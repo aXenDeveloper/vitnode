@@ -83,7 +83,7 @@ import { type WebSocket, WebSocketServer } from "ws"
 
 // `app` is your OpenAPIHono app, already passed to VitNodeAPI({ app, ... })
 const webOrigin = process.env.VITNODE_WEB_URL ?? "http://localhost:3000"
-const wss = new WebSocketServer({ noServer: true })
+const wss = new WebSocketServer({ maxPayload: 4 * 1024 * 1024, noServer: true })
 
 // Ping every 30 s and drop sockets that did not answer the previous ping.
 const awaitingPong = new WeakSet<WebSocket>()
@@ -136,7 +136,7 @@ export default {
   fetch: app.fetch,
   hostname: process.env.HOST,
   port: Number(process.env.PORT ?? 8000),
-  websocket,
+  websocket: { ...websocket, maxPayloadLength: 4 * 1024 * 1024 },
 }
 ```
 
@@ -149,11 +149,24 @@ Both setups check every handshake before a socket opens:
 | Check | Rule |
 | --- | --- |
 | Origin | Allowed: the configured web and API origins, any extra `origin` you pass, and the handshake's own origin (such as a preview deployment). No `Origin` header means not a browser, also allowed. Anything else gets `403` |
-| Session | The session cookie decides the user. Guests connect as `null`, so a handler that needs a user checks `c.get("user")`. Live editing checks the AdminCP session on every message |
+| Session | The session cookie decides the user. Guests connect as `null`, so a handler that needs a user checks `c.get("user")`. Live editing checks the AdminCP session and the edit permission as messages arrive, and trusts one answer for 15 seconds |
 | Session, once open | A signed-in socket has its session read once more. Until that ends it receives nothing and its messages wait in order, then reach your handlers. If the session was revoked meanwhile, the socket closes with `1008` |
 | Redis | With `REDIS_URL`, the instance answers `503` until it is subscribed to the realtime channel. The client retries. Cloudflare uses its hub instead |
 
 A rejected handshake registers nothing. Identity is fixed for the life of a socket, so the client reconnects after sign-in or sign-out.
+
+## Message limits
+
+`handleVitNodeWebSocket` closes a connection that sends too much, before it parses the message:
+
+| Limit | Signed in | Guest | Closes with |
+| --- | --- | --- | --- |
+| One message | 4 MiB | 64 KiB | `1009` |
+| Messages in 10 seconds | 3,000 | 300 | `1008` |
+
+All tabs of a browser share one connection, so they share its limits. The client reconnects on its own, and the message that broke a limit isn't sent again. Send larger data over HTTP.
+
+The server buffers a frame before VitNode sees it, so cap it there too, as `maxPayload` (Node) and `maxPayloadLength` (Bun) do in the examples above. On Cloudflare the [hub](/docs/dev/websocket/cloudflare) refuses oversized frames itself.
 
 ## Check the result
 

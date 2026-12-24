@@ -5,10 +5,19 @@ import { HTTPException } from "hono/http-exception";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
+import {
+  contentAuthorStanding,
+  lockContentAuthorStanding,
+} from "../../lib/moderation/sanctions/load";
 import { buildRoute } from "../../lib/route";
 import { json } from "../../modules/openapi";
 import { canAccessContentRecord } from "../access/server/decide";
 import { contentTypeName } from "../admin/labels";
+import {
+  assertOwnContentStanding,
+  isContentOwnedByVisitor,
+  lockAuthorizedContentRow,
+} from "./content-actions-access";
 import {
   canMoveContentRecord,
   moveContentRecord,
@@ -58,11 +67,12 @@ export const contentPublicMoveRoute = <
         401: { description: "Not signed in" },
         403: { description: `Not allowed to move this ${name} there` },
         404: { description: `${name} not found` },
-        409: { description: "Saved by someone else since it was read" },
+        409: { description: "Saved or moved by someone else meanwhile" },
       },
     },
     handler: async c => {
-      if (!c.get("user")) {
+      const user = c.get("user");
+      if (!user) {
         throw new HTTPException(401, { message: "Sign in first." });
       }
 
@@ -93,6 +103,13 @@ export const contentPublicMoveRoute = <
         throw new HTTPException(404, { message: `${name} not found.` });
       }
 
+      const own = isContentOwnedByVisitor(c, definition, row);
+      if (own) {
+        assertOwnContentStanding(
+          definition,
+          await contentAuthorStanding(c, user.id),
+        );
+      }
       if (
         !(await canMoveContentRecord(c, {
           model: anyModel,
@@ -111,6 +128,20 @@ export const contentPublicMoveRoute = <
         id,
         pluginId,
         to,
+        // The checks above read the record before the write. Here neither the
+        // author's sanctions nor the container it leaves can change anymore.
+        transact: async write =>
+          await c.get("db").transaction(async tx => {
+            if (own) {
+              assertOwnContentStanding(
+                definition,
+                await lockContentAuthorStanding(tx, user.id),
+              );
+            }
+            await lockAuthorizedContentRow(tx, model, row);
+
+            return await write(tx);
+          }),
       });
       if (!result) {
         throw new HTTPException(404, { message: `${name} not found.` });

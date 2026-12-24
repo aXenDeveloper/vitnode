@@ -307,7 +307,8 @@ export const CONTENT_PUBLIC_WRITABLE_KINDS = [
  * `edit_window_closed` and `moderators_only` come with a `403` from a
  * container's publishing policy, `not_writable` flags a field outside the
  * allowlist, `unavailable` a relation or container target the writer may not
- * use, and `invalid_json` a body that is not JSON.
+ * use, `files_too_large` documents with too many bytes of files, and
+ * `invalid_json` a body that is not JSON.
  */
 export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   /** The scope's access rules keep this member from reading, creating or replying there. */
@@ -322,6 +323,11 @@ export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   editWindowClosed: "edit_window_closed",
   /** A word filter refused the text; `message` lists the words to remove. */
   filteredWord: "filtered_word",
+  /**
+   * The member's files in one document are larger together than their roles let
+   * one post hold; `message` is that limit, such as `5 MB`.
+   */
+  filesTooLarge: "files_too_large",
   invalidJson: "invalid_json",
   moderatorsOnly: "moderators_only",
   /** Members below the trust threshold may not post links here yet. */

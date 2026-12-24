@@ -31,11 +31,18 @@ Turn on **Suggest new tags** under **Tags** to let members [suggest a tag](/docs
 - Enable **Allow browsing anonymously** to let members [hide their status](/docs/guides/account/privacy). **Always browse anonymously** hides it for everyone with the role.
 - Turn off **Allow deleting own account** to require [staff assistance](/docs/guides/users/account-deletion). Members need this permission on every role to request deletion themselves.
 
-To limit avatars to 1,024 kB, turn on **Allow avatar upload** and enter `1024` in **Maximum avatar size**. Use **Uploads & media** for general upload limits.
+To limit avatars to 1,024 kB, turn on **Allow avatar upload** and enter `1024` in **Maximum avatar size**. Use **Uploads & media** for files in posts.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={editRole} alt="Editing Regular with Maximum avatar size set to 1,024 kB and Save changes enabled" />
 
 If a member can upload a larger avatar, check their other roles. VitNode uses the largest limit among roles that allow avatar uploads.
+
+**Allow file upload** under **Uploads & media** decides whether the role lets members add files to posts and other rich text at all. Turn it on to choose images, videos and documents, and to set two limits in kB. Both are **Unlimited** by default:
+
+- **Maximum per post** limits all files in one post or comment together. A single file over it is refused at once, and the rest is checked when the member saves. An edit that adds no files always saves, even if you lower the limit later.
+- **Maximum total storage** limits what a member keeps in all their uploads together, avatar and cover included. An editor upload that doesn't fit is refused until the member deletes something in **My files**. `0` refuses every editor upload. Files already stored stay, even over the limit.
+
+With several roles, only those with **Allow file upload** on count. A member gets every kind of file any of them allows and the largest of their limits, and one unlimited role lifts a limit. None of this applies to files staff add in AdminCP editors.
 
 ## Plugin settings
 

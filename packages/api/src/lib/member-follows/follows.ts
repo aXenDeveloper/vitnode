@@ -73,12 +73,15 @@ export const readMemberFollow = async (
   return stateOf(row);
 };
 
-/** Counts on both sides of a follow; `step` is `1` or `-1`. Never below zero. */
+/**
+ * Counts on both sides of a follow; `step` is `1` or `-1`. Never below zero.
+ * Returns how many members the follower follows now.
+ */
 const shiftCounters = async (
   tx: ContentDatabase,
   { followerId, followingId }: MemberFollowKey,
   step: -1 | 1,
-) => {
+): Promise<number> => {
   const shift = (column: typeof core_users.followersCount): SQL =>
     sql`GREATEST(${column} + ${step}, 0)`;
 
@@ -86,11 +89,22 @@ const shiftCounters = async (
     .update(core_users)
     .set({ followersCount: shift(core_users.followersCount) })
     .where(eq(core_users.id, followingId));
-  await tx
+  const [follower] = await tx
     .update(core_users)
     .set({ followingCount: shift(core_users.followingCount) })
-    .where(eq(core_users.id, followerId));
+    .where(eq(core_users.id, followerId))
+    .returning({ following: core_users.followingCount });
+
+  return follower?.following ?? 0;
 };
+
+/** The follower already follows as many members as their roles allow. */
+export class MemberFollowLimitError extends Error {
+  constructor() {
+    super("The member follow limit is reached.");
+    this.name = "MemberFollowLimitError";
+  }
+}
 
 /** What {@link followMember} did. */
 export interface MemberFollowResult {
@@ -106,7 +120,10 @@ export interface MemberFollowResult {
  * is saved. `anonymous` works the same way, falling back to
  * `defaultAnonymous`. Concurrent follows of the same pair count once: the
  * insert and the restart each change a row only when it was not active.
- * The caller checks that the follow is allowed. Server-only.
+ * The caller checks that the follow is allowed, except for `maxFollowing`: only
+ * the locked counter can hold parallel follows to it. Server-only.
+ *
+ * @throws {MemberFollowLimitError} When a new follow goes over `maxFollowing`.
  */
 export const followMember = async (
   db: ContentDatabase,
@@ -115,10 +132,13 @@ export const followMember = async (
     anonymous,
     defaultAnonymous = false,
     delivery,
+    maxFollowing = null,
   }: {
     anonymous?: boolean;
     defaultAnonymous?: boolean;
     delivery?: FollowDelivery;
+    /** The most members the follower may follow; `null` for no limit. */
+    maxFollowing?: null | number;
   } = {},
 ): Promise<MemberFollowResult> =>
   await db.transaction(async tx => {
@@ -150,7 +170,10 @@ export const followMember = async (
 
     const started = inserted ?? restarted;
     if (started) {
-      await shiftCounters(tx, key, 1);
+      const following = await shiftCounters(tx, key, 1);
+      if (maxFollowing !== null && following > maxFollowing) {
+        throw new MemberFollowLimitError();
+      }
 
       return { started: true, state: stateOf(started) };
     }

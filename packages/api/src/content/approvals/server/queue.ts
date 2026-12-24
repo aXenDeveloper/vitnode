@@ -27,12 +27,16 @@ import {
   CONTENT_SEARCH_SLUG_PLACEHOLDER,
 } from "../../const";
 import { contentContainerSourceOf } from "../../containers/association";
-import { expandContentContainerScope } from "../../containers/server/policy";
+import {
+  expandContentContainerScope,
+  resolveContentRowContainer,
+} from "../../containers/server/policy";
 import { contentContainerAncestors } from "../../containers/tree";
 import { parseContentId } from "../../ids";
 import { contentDefinitionOf } from "../../server/model";
 import { isContentBaseRowPublic } from "../../server/visibility";
-import { findSubmissionModel } from "./submissions";
+import { CONTENT_TAGS_KEY } from "../../tags/server/store";
+import { contentSubmissionRevision, findSubmissionModel } from "./submissions";
 
 export interface ReviewableContentType {
   /** `null` for a type whose collection has no policies: its grants are unscoped. */
@@ -351,7 +355,10 @@ export interface ContentSubmissionField {
 
 export interface ContentSubmissionDetail extends ContentSubmissionListItem {
   baseValues: null | Record<string, unknown>;
-  /** The record as it is now - what readers see, for comparison. */
+  /**
+   * The record as it is now - what readers see, for comparison. `null` when it
+   * is gone, or filed where the moderator may not review.
+   */
   current: null | Record<string, unknown>;
   fields: ContentSubmissionField[];
   history: ContentSubmissionListItem[];
@@ -361,25 +368,47 @@ export interface ContentSubmissionDetail extends ContentSubmissionListItem {
     slug: null | string;
     url: null | string;
   };
+  /** What {@link contentSubmissionRevision} names; approving sends it back. */
+  revision: string;
+  /**
+   * What approving puts on the site. For a new record that waits, the draft as
+   * it is now: staff may have edited it since the submission was stored.
+   */
   values: Record<string, unknown>;
 }
 
+/**
+ * One submission for a moderator whose reviewable `types` cover it. The record
+ * may have moved since it was filed, and its other submissions may be from
+ * elsewhere, so each part is shown only where `types` cover it now.
+ */
 export const showContentSubmission = async (
   c: Context,
   row: ContentSubmissionRow,
+  types: readonly ReviewableContentType[],
 ): Promise<ContentSubmissionDetail> => {
   const model = findSubmissionModel(c, row);
   const definition = model ? contentDefinitionOf(model) : null;
   const itemId = definition
     ? parseContentId(definition.idStrategy, row.itemId)
     : null;
-  const live =
+  const record =
     model && itemId !== null
       ? ((await model.service(c).findById(itemId)) as null | Record<
           string,
           unknown
         >)
       : null;
+  const container =
+    definition && record
+      ? await resolveContentRowContainer(c, c.get("db"), definition, record)
+      : null;
+  const live = canReviewSubmission(types, {
+    ...row,
+    containerId: container?.container.id ?? null,
+  })
+    ? record
+    : null;
 
   const readable = definition
     ? [
@@ -389,23 +418,26 @@ export const showContentSubmission = async (
         ]),
       ]
     : Object.keys(row.values);
+  const tagged = definition?.tags.enabled === true;
+  const names = tagged ? [...readable, CONTENT_TAGS_KEY] : readable;
   const collections =
     live && model && itemId !== null
       ? await model.service(c).advancedFields(
           itemId,
-          readable.filter(name => {
+          names.filter(name => {
             const field = definition?.fields[name];
 
             return (
-              (field?.kind === "relation" || field?.kind === "file") &&
-              field.multiple
+              (tagged && name === CONTENT_TAGS_KEY) ||
+              ((field?.kind === "relation" || field?.kind === "file") &&
+                field.multiple)
             );
           }),
         )
       : {};
   const current = live
     ? Object.fromEntries(
-        readable.map(name => [name, collections[name] ?? live[name] ?? null]),
+        names.map(name => [name, collections[name] ?? live[name] ?? null]),
       )
     : null;
 
@@ -433,6 +465,7 @@ export const showContentSubmission = async (
       and(
         eq(core_content_submissions.contentTypeId, row.contentTypeId),
         eq(core_content_submissions.itemId, row.itemId),
+        reviewableCondition(types),
       ),
     )
     .orderBy(
@@ -441,8 +474,12 @@ export const showContentSubmission = async (
     )
     .limit(20);
 
+  const values =
+    row.kind === "create" && row.status === "pending"
+      ? { ...row.values, ...current }
+      : row.values;
   const [self, ...history] = await toListItems(c, [
-    row,
+    { ...row, values },
     ...historyRows.filter(entry => entry.id !== row.id),
   ]);
 
@@ -468,8 +505,9 @@ export const showContentSubmission = async (
         : []),
     ],
     history,
-    record: { exists: live !== null, public: isPublic, slug, url },
-    values: row.values,
+    record: { exists: record !== null, public: isPublic, slug, url },
+    revision: contentSubmissionRevision(definition, row, live),
+    values,
   };
 };
 

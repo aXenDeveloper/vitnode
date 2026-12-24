@@ -21,8 +21,14 @@ export const core_roles = camelCase.table.withRLS(
     guest: t.boolean().notNull().default(false),
     color: t.varchar({ length: 50 }),
     prefix: t.varchar({ length: 64 }),
-    allowUploadFiles: t.boolean().notNull().default(false),
+    /**
+     * Whether this role lets its members upload files into editors at all. Off,
+     * its `editorUploadKinds` and both limits below count for nothing.
+     */
+    allowUploadFiles: t.boolean().notNull().default(true),
+    // Everything a member keeps in their uploads, in kB; null = unlimited.
     totalMaxStorage: t.integer(),
+    // The files a member adds to one post, together, in kB; null = unlimited.
     maxStorageForSubmit: t.integer(),
     /**
      * What members of this role may upload into editors: `image`, `video`,

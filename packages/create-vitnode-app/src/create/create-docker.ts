@@ -227,6 +227,7 @@ export const dockerfile = ({
 
 /** Keeps secrets, local data and anything the build regenerates out of the image. */
 export const DOCKERIGNORE = `# Never send secrets or local data to the build
+# (a leading **/ covers the project root and every workspace folder)
 **/.env
 **/.env.*
 !**/.env.example
@@ -317,7 +318,7 @@ ${build("api")}
     restart: unless-stopped
     environment: *server-env
     ports:
-      - '\${API_PORT:-8000}:8000'
+      - '\${API_BIND:-127.0.0.1}:\${API_PORT:-8000}:8000'
     volumes:
       - uploads:${uploadsPath(layout)}
 ${ready}`);
@@ -333,11 +334,15 @@ ${build("app")}
         ? `
       # The web app reaches the database only through the API.
       VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
-      VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}`
+      VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}
+      # Signs the visitor's address for the API, so rate limits stay per visitor.
+      CRON_SECRET: \${CRON_SECRET:?Set CRON_SECRET to a long random string}
+      # Proxies in front of this app. Write a number here if the API has another count.
+      VITNODE_TRUSTED_PROXY_HOPS: \${VITNODE_TRUSTED_PROXY_HOPS:-0}`
         : " *server-env"
     }
     ports:
-      - '\${APP_PORT:-3000}:3000'${
+      - '\${APP_BIND:-127.0.0.1}:\${APP_PORT:-3000}:3000'${
         split
           ? ""
           : `
@@ -353,9 +358,16 @@ ${
 }`);
   }
 
+  const binds = [
+    ...(layout.app ? ["APP_BIND=0.0.0.0"] : []),
+    ...(layout.api ? ["API_BIND=0.0.0.0"] : []),
+  ].join(" and ");
+
   return `# Production stack. Put the variables below in .env.production, then:
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-# PostgreSQL and Redis are not published; only the server ports are.
+# PostgreSQL and Redis are not published. The server ports listen on 127.0.0.1,
+# for a reverse proxy on this host. To let visitors reach them without a proxy,
+# set ${binds} and keep VITNODE_TRUSTED_PROXY_HOPS at 0.
 name: ${appName}
 
 x-server-env: &server-env
@@ -365,6 +377,7 @@ x-server-env: &server-env
   VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
   CRON_SECRET: \${CRON_SECRET:?Set CRON_SECRET to a long random string}
   # 0 when visitors reach the container directly, 1 behind one reverse proxy.
+  # Above 0, anyone who reaches the port around the proxy can forge an address.
   VITNODE_TRUSTED_PROXY_HOPS: \${VITNODE_TRUSTED_PROXY_HOPS:-0}
 
 services:

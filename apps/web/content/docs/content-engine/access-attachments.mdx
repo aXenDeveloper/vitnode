@@ -28,6 +28,8 @@ With **Download attachments** set to **Nobody**, readers still see that an attac
 - File fields work the same way, with `restricted: true` on the descriptor.
 - A reply's files follow its thread: while the topic is hidden or unpublished, only the people who may still open it get them.
 - Responses are `private, no-store`, `nosniff` and sandboxed.
+- A language that isn't published keeps its files to the record's author and editors, even while the record is public.
+- Staff can't add a private file to a rich-text field when someone else uploaded it for another content type, or a file that doesn't exist: the AdminCP refuses the save and names the field. Files the record already uses in any language stay, and so do those of a restored revision or a duplicated record. Staff with **Download files** may add any file, since they can open it anyway.
 - Nothing is served through a signed URL, so taking a role away blocks the next download at once.
 
 ## Before you begin

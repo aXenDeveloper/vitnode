@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { runAfterResponse } from "@/lib/after-response";
+import { describeError } from "@/lib/error-details";
 import { processQueueTasksByIds } from "@/modules/queue/lib/process-queue-tasks";
 import {
   sealEmail,
@@ -265,7 +266,7 @@ export class EmailModel {
           await this.c
             .get("log")
             .warn(
-              `[Email] Immediate delivery deferred to the queue: ${error instanceof Error ? error.message : String(error)}`,
+              `[Email] Immediate delivery deferred to the queue: ${describeError(error)}`,
             );
         },
       ),

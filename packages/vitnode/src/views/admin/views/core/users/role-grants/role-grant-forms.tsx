@@ -16,7 +16,10 @@ import { AutoFormNumber } from "@/components/form/fields/number";
 import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
-import { adminErrorCodeOf } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  adminErrorCodeOf,
+  isAdminConfirmationCancelled,
+} from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminRoleGrantInput } from "./role-grants-api";
 
@@ -90,6 +93,8 @@ const RoleGrantForm = ({
       userId: values.userId,
     });
     if ("error" in result) {
+      if (isAdminConfirmationCancelled(result.error)) return;
+
       toast.error(t("error"), {
         description: tError(grantErrorKey(result.error.message)),
       });
@@ -214,6 +219,8 @@ export const RoleGrantExtendForm = ({
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async ({ days }) => {
     const result = await onSave(days);
     if ("error" in result) {
+      if (isAdminConfirmationCancelled(result.error)) return;
+
       toast.error(t("error"), {
         description: tError(grantErrorKey(result.error.message)),
       });

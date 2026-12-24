@@ -247,7 +247,7 @@ export const TagInput = ({
         { duration: 200 },
       );
     }
-    if (remainder) rejected.push(remainder);
+    if (remainder.trim()) rejected.push(remainder.trimStart());
     setDraft(rejected.join(", "));
     setMessage(failure);
     setNotice(
@@ -374,6 +374,8 @@ export const TagInput = ({
                 // Phone keyboards can insert a separator without a keydown.
                 if (
                   !(event.nativeEvent as InputEvent).isComposing &&
+                  // Deleting inside rejected tags leaves their separators.
+                  text.length > draft.length &&
                   separator.test(text)
                 ) {
                   const parts = text.split(separator);

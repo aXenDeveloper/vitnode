@@ -16,6 +16,7 @@ Add a **Facebook** button to `/login` and `/register`. You create a Meta app wit
 ## Before you begin
 
 - A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- An [email adapter](/docs/dev/email#configuring-email-adapters). Facebook doesn't tell VitNode whether an address was confirmed, so new members [confirm an email](/docs/dev/sso/email-confirmation) on their first sign-in.
 
 ## Create the Meta app
 
@@ -114,7 +115,7 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## Check the result
 
-Open `/login` in a private window and press **Facebook** under **Continue with**. After Meta's "Continue as ..." dialog you return to `/login/sso/facebook` and are signed in.
+Open `/login` in a private window and press **Facebook** under **Continue with**. After Meta's "Continue as ..." dialog you return to `/login/sso/facebook`. The first time, confirm your email with the link VitNode sends you. After that you are signed in right away.
 
 <ImgDocs
   alt="The login page with Discord, Google and a blue Facebook button under Continue with, next to the email and password form"
@@ -127,7 +128,7 @@ While the app is **Unpublished**, only people with a role on it (admins, develop
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Meta's dialog turns visitors away         | The app is still **Unpublished**                                                                |
 | The button only shows an error toast      | `FACEBOOK_CLIENT_ID` is unset, so the adapter throws `Missing Facebook client ID`               |
-| A generic error after Meta's dialog       | No email: the visitor unticked it, or the account uses a phone number. The adapter answers `400` |
+| **We need a verified email**              | No [email adapter](/docs/dev/email#configuring-email-adapters) is set up, so VitNode can't send the confirmation link |
 
 ## Scopes and profile fields
 
@@ -138,7 +139,7 @@ While the app is **Unpublished**, only people with a role on it (admins, develop
 | Profile URL    | `https://graph.facebook.com/v26.0/me`                                                                 |
 | Scopes         | `public_profile,email`                                                                                |
 | Fields read    | `id`, `name`, `email`, `first_name`, `last_name`, `picture.width(512).height(512){url,is_silhouette}` |
-| Email trusted  | always; the Graph API has no verification flag                                                        |
+| Email trusted  | never; the Graph API has no verification flag. The address only pre-fills the form                    |
 | Profile fields | avatar, first name, last name                                                                         |
 
-The Graph API version is pinned to `v26.0` (`FACEBOOK_GRAPH_VERSION`), so a Meta version bump never changes requests. The default silhouette picture counts as no avatar. To require a verified address, copy the adapter into your project and add a check, as [Custom adapter](/docs/dev/sso/custom-adapter) shows.
+The Graph API version is pinned to `v26.0` (`FACEBOOK_GRAPH_VERSION`), so a Meta version bump never changes requests. The default silhouette picture counts as no avatar.

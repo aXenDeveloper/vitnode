@@ -41,6 +41,7 @@ import type {
   ContentDuplicateTranslationSource,
   ContentDuplicationMethods,
 } from "./duplicate";
+import type { ContentHeldFilesOptions } from "./files";
 import type { ContentPickerTarget } from "./references";
 import type { ContentTranslationModel } from "./translation-model";
 import type { ContentProvenanceTables } from "./types";
@@ -85,9 +86,10 @@ import {
   withContentDuplicateAudit,
 } from "./audit";
 import { buildContentCollections } from "./collection-api";
+import { takeOverContentHide } from "./content-actions-access";
 import { runContentDuplicate } from "./duplicate";
 import { createContentFileBindingRevocation } from "./file-bindings";
-import { assertContentFileReferences } from "./files";
+import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
 import { deleteContentFollows } from "./follows";
 import { insertContentRecord } from "./insert-record";
 import { findContentLanguage } from "./language-resolver";
@@ -164,7 +166,7 @@ export interface ContentFindManyArgs<TDefinition> {
 
 export type ContentDatabase = Omit<Context["var"]["db"], "$client">;
 
-export interface ContentServiceOptions {
+export interface ContentServiceOptions extends ContentHeldFilesOptions {
   /** Run inside an existing transaction. */
   tx?: ContentDatabase;
 }
@@ -909,13 +911,23 @@ export const createContentService = <
       if (!current) return null;
 
       if (isInVisibilityState(action, current)) {
+        const row =
+          action === "hide"
+            ? await takeOverContentHide(
+                tx,
+                { columns, definition, table },
+                current,
+                options?.actorUserId,
+              )
+            : current;
+
         return {
           changed: false,
-          ...visibilityStateOf(current),
-          row: toRow(current),
+          ...visibilityStateOf(row),
+          row: toRow(row),
           visibility: visibilityChange({
             actorUserId: options?.actorUserId,
-            after: current,
+            after: row,
             before: current,
           }),
         };
@@ -1070,6 +1082,7 @@ export const createContentService = <
             withCreateSlugs,
           },
           parsed,
+          options?.[CONTENT_HELD_FILES],
         );
 
         await audit(tx, {
@@ -1355,6 +1368,7 @@ export const createContentService = <
         ...projectRow(current),
         ...(await store?.load(id, tx, galleryFieldNames)),
       }),
+      itemId: id,
     });
 
     if (changedPaths.length > 0) {
@@ -1449,12 +1463,10 @@ export const createContentService = <
             sourceId,
             options,
             {
-              base: async (values, tx) =>
+              base: async (values, tx, held) =>
                 await service.create(
                   values as ContentCreateInput<TDefinition>,
-                  {
-                    tx,
-                  },
+                  { [CONTENT_HELD_FILES]: held, tx },
                 ),
               idOf: row =>
                 requireContentId(
@@ -1462,7 +1474,7 @@ export const createContentService = <
                   (row as { id: unknown }).id,
                   contentTypeId,
                 ),
-              translation: async (itemId, locale, values, tx) => {
+              translation: async (itemId, locale, values, tx, held) => {
                 if (!translationModel) {
                   throw new ContentEngineError(
                     "Duplicating a translation needs the translation model.",
@@ -1474,7 +1486,7 @@ export const createContentService = <
                   itemId as ContentIdOf<TDefinition>,
                   locale,
                   values as ContentLocalizedValues<TDefinition>,
-                  { tx },
+                  { [CONTENT_HELD_FILES]: held, tx },
                 );
               },
             },

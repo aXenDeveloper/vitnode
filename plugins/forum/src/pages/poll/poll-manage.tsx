@@ -9,6 +9,7 @@ import {
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import {
   ActionSwapIcon,
@@ -33,7 +34,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { ForumPollState } from "@/polls/contract";
+import type { ForumPollState, ForumPollViewer } from "@/polls/contract";
 
 import { manifest } from "@/manifest.gen";
 import {
@@ -52,6 +53,8 @@ import {
   validatePollDraft,
 } from "./poll-draft";
 import { PollEditorPending } from "./poll-editor-pending";
+import { invalidateTopicPoll } from "./poll-queries";
+import { PollRules } from "./poll-rules";
 
 // Closing and hiding a poll do not need the editor.
 const PollEditor = React.lazy(async () => ({
@@ -231,6 +234,39 @@ const ManageDisclosure = ({
   );
 };
 
+/** The choices and rules of a waiting change, as applying it would publish them. */
+const ProposedPoll = ({
+  proposal,
+}: {
+  proposal: NonNullable<ForumPollViewer["proposal"]>;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls.manage.proposal");
+  const labelId = React.useId();
+
+  return (
+    <div className="flex flex-col gap-2 text-sm leading-relaxed">
+      <p className="font-medium" id={labelId}>
+        {t("choices")}
+      </p>
+      <ol
+        aria-labelledby={labelId}
+        className="flex list-inside list-decimal flex-col gap-1 wrap-anywhere"
+      >
+        {proposal.options.map(label => (
+          <li key={label}>{label}</li>
+        ))}
+      </ol>
+      <PollRules
+        allowVoteChange={proposal.allowVoteChange}
+        closesAt={proposal.closesAt}
+        maxChoices={proposal.maxChoices}
+        mode={proposal.mode}
+        results={proposal.results}
+      />
+    </div>
+  );
+};
+
 /**
  * What the author and moderators may do with a poll: edit or remove it before
  * anyone voted, close it for good, hide it from readers, and decide a change
@@ -251,10 +287,12 @@ const PollManage = ({
 }) => {
   const t = useTranslations("@vitnode/forum.polls.manage");
   const tErrors = useTranslations("@vitnode/forum.polls.errors");
+  const queryClient = useQueryClient();
   const [editing, setEditing] = React.useState(false);
   const [busy, setBusy] = React.useState<null | string>(null);
   const { poll, viewer } = state;
   if (!poll || !viewer) return null;
+  const { proposal } = viewer;
 
   const run = async (
     key: string,
@@ -270,6 +308,8 @@ const PollManage = ({
         onChange(zodForumPollState.parse(await res.json()));
       } else {
         const error = await readForumPollError(res);
+        // Something changed meanwhile: show it before anyone tries again.
+        if (res.status === 409) await invalidateTopicPoll(queryClient, topicId);
         toast.error(t("failed"), {
           description: error ? tErrors(error.code) : tErrors("unknown"),
         });
@@ -284,7 +324,7 @@ const PollManage = ({
     }
   };
 
-  const review = async (apply: boolean) =>
+  const review = async (apply: boolean, proposedAt: string) =>
     run(
       apply ? "apply" : "discard",
       async () =>
@@ -293,7 +333,7 @@ const PollManage = ({
           module: "forum",
           method: "post",
           path: "/topics/{id}/poll/proposal",
-          args: { params: { id: topicId }, body: { apply } },
+          args: { params: { id: topicId }, body: { apply, proposedAt } },
         }),
       apply
         ? { desc: t("proposal.applied_desc"), title: t("proposal.applied") }
@@ -314,18 +354,19 @@ const PollManage = ({
           <AlertDescription>{t("held.desc")}</AlertDescription>
         </Alert>
       ) : null}
-      {viewer.proposal ? (
+      {proposal ? (
         <Alert>
           <AlertTitle>{t("proposal.title")}</AlertTitle>
           <AlertDescription className="wrap-anywhere">
-            {t("proposal.desc", { question: viewer.proposal.question })}
+            {t("proposal.desc", { question: proposal.question })}
           </AlertDescription>
+          <ProposedPoll proposal={proposal} />
           {viewer.canReviewProposal ? (
             <div className="flex flex-wrap gap-2 pt-2 max-sm:*:min-h-11">
               <Button
                 disabled={busy !== null && busy !== "apply"}
                 isLoading={busy === "apply"}
-                onClick={() => void review(true)}
+                onClick={() => void review(true, proposal.proposedAt)}
                 size="sm"
               >
                 <CheckIcon aria-hidden />
@@ -334,7 +375,7 @@ const PollManage = ({
               <Button
                 disabled={busy !== null && busy !== "discard"}
                 isLoading={busy === "discard"}
-                onClick={() => void review(false)}
+                onClick={() => void review(false, proposal.proposedAt)}
                 size="sm"
                 variant="outline"
               >

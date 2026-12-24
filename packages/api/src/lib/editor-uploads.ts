@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
+import { eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { AnyContentModel } from "@/content/server/model";
@@ -10,13 +11,17 @@ import {
   contentPrivateAdminFileUrl,
   contentUploadVisibility,
 } from "@/content/access/server/files";
+import { core_files } from "@/database/files";
 import { fileEditorUploadedEvent } from "@/events/files";
 import { CONFIG } from "@/lib/config";
+import { resolveEditorUploadPolicy } from "@/lib/editor-upload-policy";
 import {
   EDITOR_ATTACHMENT_MIME_TYPES,
   EDITOR_IMAGE_MIME_TYPES,
   EDITOR_UPLOAD_FOLDER,
   EDITOR_UPLOAD_KINDS,
+  EDITOR_UPLOAD_STORAGE_FULL,
+  EDITOR_UPLOAD_SUBMISSION_LIMIT,
   EDITOR_VIDEO_MIME_TYPES,
   editorAttachmentKindOf,
   type EditorUploadKind,
@@ -47,7 +52,18 @@ const zodEditorUploadResult = z.object({
   width: z.number().nullable(),
 });
 
-const zodEditorUploadRejection = z.object({ error: z.string() });
+const zodEditorUploadRejection = z.object({
+  /**
+   * Set when a limit of the member's roles refused the file: no room left for
+   * it, or more than they may add to one post.
+   */
+  code: z
+    .enum([EDITOR_UPLOAD_STORAGE_FULL, EDITOR_UPLOAD_SUBMISSION_LIMIT])
+    .optional(),
+  error: z.string(),
+  /** With `submission_limit`: the bytes one post may hold. */
+  limit: z.number().optional(),
+});
 
 export const editorUploadRequest = {
   body: {
@@ -68,7 +84,7 @@ export const editorUploadResponses = {
   403: {
     content: { "application/json": { schema: zodEditorUploadRejection } },
     description:
-      "A kind of file (image, video, attachment) the uploader may not upload",
+      "A kind of file (image, video, attachment) the uploader may not upload, no storage left for it (`storage_full`), or more than one post may hold (`submission_limit`)",
   },
 };
 
@@ -129,13 +145,64 @@ const ALLOWED_MIME_TYPES: Record<EditorUploadKind, string[]> = {
 };
 
 type EditorUploadOutcome =
-  | { error: string; status: 400 | 403 }
+  | {
+      code?:
+        | typeof EDITOR_UPLOAD_STORAGE_FULL
+        | typeof EDITOR_UPLOAD_SUBMISSION_LIMIT;
+      error: string;
+      limit?: number;
+      status: 400 | 403;
+    }
   | { result: EditorUploadResult; status: 200 };
 
 const rejected = (
   error: string,
   status: 400 | 403 = 400,
 ): EditorUploadOutcome => ({ error, status });
+
+const storageFull = (): EditorUploadOutcome => ({
+  code: EDITOR_UPLOAD_STORAGE_FULL,
+  error: "There is not enough storage left for this file.",
+  status: 403,
+});
+
+const storedBytesOf = async (
+  db: Pick<Context<EnvVitNode>["var"]["db"], "select">,
+  userId: number,
+): Promise<number> => {
+  const [row] = await db
+    .select({
+      total: sql<number>`coalesce(sum(${core_files.size}), 0)`.mapWith(Number),
+    })
+    .from(core_files)
+    .where(eq(core_files.userId, userId));
+
+  return row?.total ?? 0;
+};
+
+/**
+ * Whether the file just stored still fits. Uploads run side by side - an
+ * editor sends every pasted file at once - and each may have fitted alone, so
+ * they are settled one at a time per member. A file that doesn't fit stops
+ * counting at once, for the caller to delete. The lock is not held while the
+ * storage works: that would keep a database connection for as long.
+ */
+const keepsWithinLimit = async (
+  c: Context<EnvVitNode>,
+  { fileId, limit, userId }: { fileId: number; limit: number; userId: number },
+): Promise<boolean> =>
+  await c.get("db").transaction(async tx => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`member-storage:${userId}`}))`,
+    );
+    if ((await storedBytesOf(tx, userId)) <= limit) return true;
+    await tx
+      .update(core_files)
+      .set({ size: 0 })
+      .where(eq(core_files.id, fileId));
+
+    return false;
+  });
 
 /**
  * Stores one file dropped, pasted or inserted into an editor in `core_files`
@@ -144,6 +211,12 @@ const rejected = (
  * A file of another kind is answered `403`, an unknown type `400`. Videos and
  * attachments are stored only when their first bytes match the declared type
  * (and, for attachments, the extension too).
+ *
+ * A member's upload is refused with `submission_limit` when the file alone is
+ * over what their roles let one post hold, and with `storage_full` when
+ * everything they own in `core_files` plus the file is over their total. AdminCP
+ * uploads have no such limits. The public write service checks the files of a
+ * post together when it is saved.
  */
 export const storeEditorUpload = async (
   c: Context<EnvVitNode>,
@@ -195,6 +268,26 @@ export const storeEditorUpload = async (
     : undefined;
   const visibility = model ? contentUploadVisibility(c, model) : "public";
 
+  const policy =
+    session === "member" ? await resolveEditorUploadPolicy(c) : null;
+  const submissionLimit = policy?.maxSubmissionBytes ?? null;
+  if (submissionLimit !== null && file.size > submissionLimit) {
+    return {
+      code: EDITOR_UPLOAD_SUBMISSION_LIMIT,
+      error: "The file is larger than one post may hold.",
+      limit: submissionLimit,
+      status: 403,
+    };
+  }
+
+  const limit = policy?.maxTotalBytes ?? null;
+  if (
+    limit !== null &&
+    (await storedBytesOf(c.get("db"), userId)) + file.size > limit
+  ) {
+    return storageFull();
+  }
+
   try {
     const stored = await c.get("storage").upload({
       allowedMimeTypes: ALLOWED_MIME_TYPES[kind],
@@ -208,6 +301,14 @@ export const storeEditorUpload = async (
       userId,
       visibility,
     });
+    if (
+      limit !== null &&
+      !(await keepsWithinLimit(c, { fileId: stored.id, limit, userId }))
+    ) {
+      await c.get("storage").deleteFile(stored.id, { ownerId: userId });
+
+      return storageFull();
+    }
     await c
       .get("events")
       .emit(fileEditorUploadedEvent, { fileId: stored.id, kind, userId });

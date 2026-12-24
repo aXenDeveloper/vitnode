@@ -4,6 +4,7 @@ import type { NotificationSubject } from "@/lib/notifications/types";
 
 import { core_notifications } from "@/database/notifications";
 import { runAfterResponse } from "@/lib/after-response";
+import { describeError } from "@/lib/error-details";
 import { processQueueTasksByIds } from "@/modules/queue/lib/process-queue-tasks";
 
 import type {
@@ -36,7 +37,7 @@ export class NotificationsModel {
         await this.c
           .get("log")
           .warn(
-            `[Notifications] Immediate delivery deferred to the queue: ${error instanceof Error ? error.message : String(error)}`,
+            `[Notifications] Immediate delivery deferred to the queue: ${describeError(error)}`,
           );
       }),
     );

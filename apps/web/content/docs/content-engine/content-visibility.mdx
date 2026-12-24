@@ -130,7 +130,7 @@ Hiding changes nothing else:
 - `status` and `publishedAt` stay, so unhiding restores the original date.
 - Publishing, unpublishing, scheduled publishes and revision restores never change visibility. Publishing a hidden record keeps it off the site.
 - With [`editorial`](/docs/content-engine/editorial), hiding and unhiding raise `version` and store a **Hidden** or **Unhidden** revision.
-- Hiding an already hidden record writes nothing and emits nothing.
+- Hiding an already hidden record emits nothing and adds no revision. It writes only when the author hid the record and someone else hides it again: `hiddenBy` becomes that person, so the author can no longer unhide it. `updatedAt` stays.
 - Hiding is per record. To take one language off the site, unpublish that translation.
 
 ## Who can still see it
@@ -168,7 +168,7 @@ The admin module has `POST /{id}/hide` and `POST /{id}/unhide`, such as `POST /a
 
 | Status | When |
 | --- | --- |
-| `200` | `{ changed, row }`. `changed` is `false` when the record was already in that state |
+| `200` | `{ changed, row }`. `changed` is `false` when the record was already in that state, also when a hide by its author became yours |
 | `400` | Malformed id |
 | `404` | Missing record |
 | `409` | `CONTENT_VERSION_CONFLICT`: someone saved since `expectedVersion`, like any [editorial write](/docs/content-engine/editorial#safe-concurrent-edits). With `delivery.redirects`, unhiding also fails when another record took the URL meanwhile |

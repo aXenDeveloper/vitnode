@@ -343,6 +343,8 @@ export interface EnvVariablesVitNode {
   };
   /** Dispatches background queue tasks. */
   queue: QueueModel;
+  /** @internal Spends one content write; answers `429` when none is left. Unset without a rate limiter. */
+  rateLimitContentWrite?: () => Promise<Response | undefined>;
   /** Pushes payloads to open WebSocket connections, across instances when Redis is configured. */
   realtime: VitNodeRealtime;
   /** Indexes and queries the search adapter: see {@link SearchModel}. */

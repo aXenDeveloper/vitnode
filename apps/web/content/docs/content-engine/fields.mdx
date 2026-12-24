@@ -325,7 +325,7 @@ desk: field.container({ definition: deskContainers, required: true }),
 - A content type has at most one container field. Register its collection with `buildContentAdminModule({ containers })`.
 - The column is an `ON DELETE RESTRICT` foreign key, so a container that still holds records cannot be deleted. It is indexed on the field, plus `publishedAt` when `publication` is on.
 - Every write checks that the id belongs to the field's collection. Otherwise the API answers `400` with `CONTAINER_NOT_FOUND` or `CONTAINER_DEFINITION_MISMATCH`.
-- The public API returns the container as its id. In `publicApi.filterableFields`, it filters a list with `?desk=4`, and `includeDescendants=true` widens that to the whole subtree.
+- The public API returns the container as its id. In `publicApi.filterableFields`, it filters a list with `?desk=4`, and `includeDescendants=true` widens that to the whole subtree. Records of a descendant the viewer may not read are left out.
 - In `publicWrite`, it may be listed in `create.fields` but not in `update.fields`. [Container pages](/docs/content-engine/container-frontend) shows both.
 
 ## Group

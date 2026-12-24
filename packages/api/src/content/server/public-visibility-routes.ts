@@ -2,7 +2,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { ContentId } from "../ids";
@@ -10,6 +10,10 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
 import type { AnyContentModel, ContentModel } from "./model";
 
+import {
+  contentAuthorStanding,
+  lockContentAuthorStanding,
+} from "../../lib/moderation/sanctions/load";
 import { buildRoute } from "../../lib/route";
 import { json } from "../../modules/openapi";
 import { canAccessContentRecord } from "../access/server/decide";
@@ -17,11 +21,16 @@ import { contentTypeName } from "../admin/labels";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
 import { CONTENT_HIDDEN_REASON_MAX_LENGTH } from "../const";
 import { contentIdKey } from "../ids";
+import { isContentHidden } from "../visibility";
 import { resolveContentActor } from "./actor";
 import { contentAuditLabel, recordContentAudit } from "./audit";
 import {
+  assertOwnContentStanding,
   canDeleteContentRecord,
   canHideContentRecord,
+  contentChangedMeanwhile,
+  isContentOwnedByVisitor,
+  lockAuthorizedContentRow,
 } from "./content-actions-access";
 import { contentEditorialEffects } from "./editorial-effects";
 import { emitContentEvent } from "./emit";
@@ -64,8 +73,9 @@ export const readContentRowForAction = async (
  * record from the site, through the same editorial path a ModCP report action
  * takes - revisions, search, caches and events included. Moderators may do it
  * to any record; authors to their own when a role allows it, and they may only
- * unhide what they hid themselves. Mounted for content types with
- * `visibility`. Server-only.
+ * unhide what they hid themselves, and nothing while a sanction keeps them from
+ * posting. A moderator who hides a record its author hid takes the hide over.
+ * Mounted for content types with `visibility`. Server-only.
  */
 export const contentPublicVisibilityRoutes = <
   TDefinition extends AnyContentTypeDefinition,
@@ -90,6 +100,7 @@ export const contentPublicVisibilityRoutes = <
     401: { description: "Not signed in" },
     403: { description: `Not allowed to change this ${name}` },
     404: { description: `${name} not found, or not published` },
+    409: { description: `The ${name} was changed by someone else meanwhile` },
   };
 
   const changeVisibility = async (
@@ -105,6 +116,15 @@ export const contentPublicVisibilityRoutes = <
     if (!row || !isContentBaseRowPublic({ ...row, hiddenAt: null })) {
       throw new HTTPException(404, { message: `${name} not found.` });
     }
+    // Showing one's own record again puts it on the site, so it is an edit.
+    const ownUnhide =
+      action === "unhide" && isContentOwnedByVisitor(c, definition, row);
+    if (ownUnhide) {
+      assertOwnContentStanding(
+        definition,
+        await contentAuthorStanding(c, user.id),
+      );
+    }
     if (!(await canHideContentRecord(c, { action, model, pluginId, row }))) {
       if (row.hiddenAt != null) {
         throw new HTTPException(404, { message: `${name} not found.` });
@@ -118,6 +138,23 @@ export const contentPublicVisibilityRoutes = <
     const columns = model.columns as Record<string, PgColumn>;
     const { run } = visibilityAction(anyModel, pluginId, action);
     const outcome = await c.get("db").transaction(async tx => {
+      if (ownUnhide) {
+        assertOwnContentStanding(
+          definition,
+          await lockContentAuthorStanding(tx, user.id),
+        );
+      }
+      const locked = await lockAuthorizedContentRow(tx, model, row);
+      if (!locked) return null;
+      // Undo only the hide that was checked above, never one a moderator made
+      // while this request was on its way.
+      if (
+        action === "unhide" &&
+        isContentHidden(locked) &&
+        locked.hiddenBy !== row.hiddenBy
+      ) {
+        throw contentChangedMeanwhile(definition);
+      }
       const result = await run(c, {
         actorUserId: user.id,
         targetId: contentIdKey(id),
@@ -126,7 +163,10 @@ export const contentPublicVisibilityRoutes = <
       if (result?.changed && reason) {
         await tx
           .update(table)
-          .set({ hiddenReason: reason })
+          .set({
+            hiddenReason: reason,
+            updatedAt: sql`${columns.updatedAt}`,
+          })
           .where(eq(columns.id, id as never));
       }
 

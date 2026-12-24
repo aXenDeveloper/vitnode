@@ -12,6 +12,7 @@ import type { RichTextNode } from "../rich-text/document";
 import type { AnyContentTypeDefinition } from "../types";
 
 import { filterMatchedEvent } from "../../events/spam";
+import { CONFIG } from "../../lib/config";
 import {
   filterPlainText,
   filterRichText,
@@ -92,13 +93,13 @@ const filterValue = (
 ): unknown => {
   if (typeof value === "string") {
     const result = filterPlainText(value, filters);
-    hits.push(...result.hits);
+    for (const hit of result.hits) hits.push(hit);
 
     return result.value;
   }
   if (isRichTextDocument(value)) {
     const result = filterRichText(value, filters);
-    hits.push(...result.hits);
+    for (const hit of result.hits) hits.push(hit);
 
     return result.value;
   }
@@ -116,7 +117,25 @@ const filterValue = (
 
 const URL_IN_TEXT = /(?:https?:\/\/|www\.)[^\s]+/iu;
 
-/** Whether a field value holds a link: a URL in the text or a link mark. */
+/**
+ * Whether a node's `src` leads off the site, read the way a browser would, so
+ * `//host` and `/\host` count and the site's own relative URLs don't.
+ */
+const leadsOffSite = (src: string): boolean => {
+  const url = URL.parse(src, CONFIG.web.origin);
+
+  return (
+    url !== null &&
+    /^https?:$/.test(url.protocol) &&
+    url.origin !== CONFIG.web.origin &&
+    url.origin !== CONFIG.api.origin
+  );
+};
+
+/**
+ * Whether a field value holds a link: a full URL anywhere in it, a link mark,
+ * or an image, video or attachment from another site.
+ */
 const hasLink = (value: unknown, depth = 0): boolean => {
   if (depth > 64) return false;
   if (typeof value === "string") return URL_IN_TEXT.test(value);
@@ -125,6 +144,7 @@ const hasLink = (value: unknown, depth = 0): boolean => {
   }
   if (!isRecord(value)) return false;
   if (typeof value.href === "string" && value.href !== "") return true;
+  if (typeof value.src === "string" && leadsOffSite(value.src)) return true;
 
   return Object.values(value).some(entry => hasLink(entry, depth + 1));
 };

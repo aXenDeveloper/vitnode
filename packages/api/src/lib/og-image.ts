@@ -1,4 +1,7 @@
 import type { Context } from "hono";
+import type { RateLimiterAbstract } from "rate-limiter-flexible";
+
+import RateLimiterRes from "rate-limiter-flexible/lib/RateLimiterRes.js";
 
 import type { SiteOgImageTheme } from "./metadata";
 import type {
@@ -13,6 +16,10 @@ import type {
 } from "./og-image/types";
 
 import { fingerprint } from "../content/hash";
+import {
+  createRateLimiter,
+  rateLimitKey,
+} from "../middlewares/rate-limiter.middleware";
 import { CONFIG } from "./config";
 import {
   GEIST_BOLD_WOFF2,
@@ -357,10 +364,40 @@ export const renderOgImage = async (
   });
 };
 
+/** Cards one address may have drawn per minute: far less than plain reads, as each is rendered from scratch. */
+const RENDERS_PER_MINUTE = 60;
+
+// Per process on purpose, even with Redis: what a render costs is this
+// instance's CPU.
+let renderLimiter: RateLimiterAbstract | undefined;
+
+/** Seconds until the address may have a card drawn again, or `null` when it may now. */
+const renderRetryAfter = async (c: Context): Promise<null | number> => {
+  if (CONFIG.node_development) return null;
+  renderLimiter ??= createRateLimiter({
+    duration: 60,
+    keyPrefix: "vitnode-api-og-image-rate-limiter",
+    points: RENDERS_PER_MINUTE,
+  });
+
+  try {
+    await renderLimiter.consume(rateLimitKey(c.get("ipAddress")));
+
+    return null;
+  } catch (rejection) {
+    // Anything else is the limiter failing, which must not cost a card.
+    return rejection instanceof RateLimiterRes
+      ? Math.ceil(rejection.msBeforeNext / 1000)
+      : null;
+  }
+};
+
 /**
  * A route's answer with one drawn card: `200` with the PNG, cached for a year
  * when the request's `v` matches `version` and for an hour otherwise, or
- * `503` when the renderer fails (logged). Server-only.
+ * `503` when the renderer fails (logged). One address gets 60 cards a minute
+ * from an instance, then `429` with `Retry-After`; not in development.
+ * Server-only.
  *
  * Draw only what anyone may see - the route must have checked that the record
  * or profile is public before calling this.
@@ -389,6 +426,14 @@ export const ogImageResponse = async (
     version?: string;
   } = {},
 ): Promise<Response> => {
+  const retryAfter = await renderRetryAfter(c);
+  if (retryAfter !== null) {
+    return c.json({ error: "Too Many Requests", retryAfter }, 429, {
+      "Cache-Control": "no-store",
+      "Retry-After": `${retryAfter}`,
+    });
+  }
+
   let png: Uint8Array;
   try {
     png = await renderOgImage(c, props, template);

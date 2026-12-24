@@ -68,6 +68,9 @@ in \`.env.production\`, then:
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 \`\`\`
 
+The server ports listen on \`127.0.0.1\`, for a reverse proxy on the same host.
+Behind it, set \`VITNODE_TRUSTED_PROXY_HOPS=1\` in \`.env.production\`.
+
 See [Docker](https://vitnode.com/docs/dev/deployments/docker) in the docs.
 `;
   }

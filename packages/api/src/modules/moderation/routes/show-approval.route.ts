@@ -21,6 +21,8 @@ const detailSchema = itemSchema.extend({
     slug: z.string().nullable(),
     url: z.string().nullable(),
   }),
+  /** Names what was read; approving sends it back. */
+  revision: z.string(),
   values: z.record(z.string(), z.unknown()),
 });
 
@@ -39,7 +41,7 @@ export const showApprovalRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { moderator, row } = await reviewableSubmission(
+    const { moderator, row, types } = await reviewableSubmission(
       c,
       c.req.valid("param").id,
     );
@@ -49,7 +51,7 @@ export const showApprovalRoute = buildRoute({
         (await contentAuthorStanding(c, moderator.user.id)) === "allowed");
 
     return c.json(
-      { ...(await showContentSubmission(c, row)), canApprove },
+      { ...(await showContentSubmission(c, row, types)), canApprove },
       200,
       { "Cache-Control": "private, no-store" },
     );

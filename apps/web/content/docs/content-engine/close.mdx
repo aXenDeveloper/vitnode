@@ -27,7 +27,7 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 | Who | May |
 | --- | --- |
 | Moderator with **Close and reopen** (`can_close`) | Close and reopen any record, in the forums (containers) the grant covers |
-| The author | Close their own record when one of their roles has **Allow closing own content** (off by default). They may reopen only what they closed, never what a moderator closed |
+| The author | Close their own record when one of their roles has **Allow closing own content** (off by default). They may reopen only what they closed, never what a moderator closed. When a moderator closes a record its author already closed, it counts as closed by the moderator |
 | Moderator with **Comment in closed** (`can_comment_closed`) | Keep commenting and replying under a closed record |
 | Everyone else | Read the thread; new comments and replies are refused |
 
@@ -125,7 +125,7 @@ const toggle = async () => {
 }
 ```
 
-Both routes answer `{ id, closed, changed }`; `changed` is `false` when the record was already in that state. They expire the record's cached pages, so the reload shows the new `closedAt`.
+Both routes answer `{ id, closed, changed }`; `changed` is `false` when the record was already in that state. A moderator closing what its author closed gets `true`, but no second `closed` event. They expire the record's cached pages, so the reload shows the new `closedAt`.
 
 </Step>
 

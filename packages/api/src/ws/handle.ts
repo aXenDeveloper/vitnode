@@ -20,6 +20,7 @@ import { markWebSocketEnabled } from "@/ws/registry";
 import { currentRealtimeRuntime, currentRealtimeScope } from "@/ws/runtime";
 import {
   createMessageBacklog,
+  createMessageLimit,
   withSessionCheckTimeout,
 } from "@/ws/session-gate";
 import { getWebSocketId, WS_PING_ID, WS_PONG_ID } from "@/ws/types";
@@ -124,6 +125,12 @@ type ConnectionPhase = "checking" | "closed" | "open" | "refused";
  * revoked session closes it with `1008`, a check that fails or takes too long
  * with `1011`. Guests skip this.
  *
+ * A message over 4 MiB, or over 64 KiB from a guest, closes the connection
+ * with `1009` before it is parsed; more than 3,000 messages in 10 seconds, or
+ * 300 from a guest, close it with `1008`. Set the server's own frame limit too
+ * (Bun's `maxPayloadLength`, `maxPayload` of `ws`), so a larger frame is not
+ * even buffered.
+ *
  * Server-only. Call it once where the API mounts WebSockets.
  *
  * @param createEvents Optional connection-level handlers. Their `onMessage`
@@ -181,6 +188,9 @@ export function handleVitNodeWebSocket(
     let pinned: undefined | WSContext;
     const pin = (ws: WSContext): WSContext => (pinned ??= ws);
     const backlog = createMessageBacklog();
+    const limit = createMessageLimit({ guest: userId === null });
+    // Closed for a message over its limit: what still arrives is not read.
+    let cutOff = false;
 
     const receive = (
       event: MessageEvent<WSMessageReceive>,
@@ -335,12 +345,24 @@ export function handleVitNodeWebSocket(
           : undefined,
         onMessage: (event, sender) => {
           const ws = pin(sender);
+          if (cutOff || phase === "closed" || phase === "refused") return;
+          const exceeded = limit.check(event.data);
+          if (exceeded) {
+            cutOff = true;
+            if (phase === "checking") {
+              refuse(ws, exceeded.code, exceeded.reason);
+            } else {
+              ws.close(exceeded.code, exceeded.reason);
+            }
+
+            return;
+          }
           if (phase === "open") {
             receive(event, ws);
 
             return;
           }
-          if (phase === "checking" && !backlog.add(event)) {
+          if (!backlog.add(event)) {
             refuse(ws, 1008, "Too many messages");
           }
         },

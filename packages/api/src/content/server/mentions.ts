@@ -10,6 +10,7 @@ import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel } from "./model";
 
+import { describeError } from "../../lib/error-details";
 import { deleteMentions, syncMentions } from "../../lib/mentions/sync";
 import { contentMentionsQueueTask } from "../../modules/content/tasks/content-mentions.task";
 import { contentIdKey } from "../ids";
@@ -111,7 +112,7 @@ export const queueContentMentions = async (
     await c
       .get("log")
       ?.error(
-        `[mentions] ${definition.id}: mentions of ${contentIdKey(contentId)} were not queued (${error instanceof Error ? error.message : String(error)}).`,
+        `[mentions] ${definition.id}: mentions of ${contentIdKey(contentId)} were not queued (${describeError(error)}).`,
       );
   }
 };

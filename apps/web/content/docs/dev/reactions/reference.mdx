@@ -66,7 +66,7 @@ Every route is under `/api/@vitnode/core`. Call them with `fetcher({ plugin: "@v
 | `GET`    | `/reactions/reputation/{userId}` | Reputation and reactions received per reaction.                                                                |
 | `GET`    | `/users/{userId}/timeline`       | What the member wrote and the reactions they gave, merged, newest first.                                       |
 
-AdminCP routes live under `/admin/reactions`: list, `/create`, `/{id}`, `/{id}/impact`, `/reorder`, `/upload`, `/recount` and `/roles/{roleId}`. They need `reactions:can_view` or `reactions:can_manage`; role settings need `roles:can_view` or `roles:can_edit`.
+AdminCP routes live under `/admin/reactions`: list, `/create`, `/{id}`, `/{id}/impact`, `/reorder`, `/upload`, `/recount` and `/roles/{roleId}`. They need `reactions:can_view` or `reactions:can_manage`; role settings need `roles:can_view` or `roles:can_edit`. For an image reaction, send the `fileId` and `posterFileId` that `/upload` returned: any other file answers `400 invalid_look`.
 
 ### Errors of `PUT /reactions`
 

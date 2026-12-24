@@ -18,6 +18,9 @@ const FACEBOOK_USER_FIELDS =
  * redirects back to `login/sso/facebook` under `VITNODE_WEB_URL` - register that URL
  * as the OAuth redirect URI. Supplies the avatar, first and last name for profile sync.
  *
+ * Facebook doesn't say whether it checked the email, so it is never trusted: a new
+ * visitor confirms an address by email, which needs an email adapter.
+ *
  * Server-only.
  *
  * @example
@@ -55,7 +58,8 @@ export const FacebookSSOApiPlugin = ({
   const userSchema = z.object({
     id: z.string(),
     name: z.string(),
-    email: z.string(),
+    // Missing when the visitor didn't share it, or signed up with a phone.
+    email: z.string().optional(),
     first_name: z.string().optional(),
     last_name: z.string().optional(),
     picture: z
@@ -110,8 +114,9 @@ export const FacebookSSOApiPlugin = ({
       return {
         avatarUrl:
           picture?.is_silhouette === false ? (picture.url ?? null) : null,
-        email: userData.email,
-        emailVerified: true,
+        email: userData.email ?? null,
+        // The Graph API has no field that says the address was confirmed.
+        emailVerified: false,
         firstName: userData.first_name ?? null,
         id: userData.id,
         lastName: userData.last_name ?? null,

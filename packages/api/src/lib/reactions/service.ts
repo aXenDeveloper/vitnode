@@ -17,6 +17,7 @@ import {
   reputationChangedEvent,
 } from "@/events/reactions";
 import { periodContaining } from "@/lib/ai/periods";
+import { describeError } from "@/lib/error-details";
 import { reactionReceivedNotification } from "@/lib/notifications/core-types";
 
 import type { ReactionCatalogEntry } from "./catalog";
@@ -429,7 +430,7 @@ const notifyReactionReceived = async (
     await c
       .get("log")
       ?.error(
-        `[reactions] The reaction notification was not sent (${error instanceof Error ? error.message : String(error)}).`,
+        `[reactions] The reaction notification was not sent (${describeError(error)}).`,
       );
   }
 };

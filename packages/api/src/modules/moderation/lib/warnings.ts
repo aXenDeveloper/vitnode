@@ -24,7 +24,6 @@ import {
   moderationWarningIssuedEvent,
   moderationWarningRevokedEvent,
 } from "@/events/moderation";
-import { userAuditLabel } from "@/lib/audit/labels";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { canOnReport } from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
@@ -742,7 +741,8 @@ export const issueWarning = async (
 
 /**
  * Revokes a warning: its points stop counting at once, the record stays.
- * Sanctions it led to stay too - lifting them is a separate action.
+ * Sanctions it led to stay too - lifting them is a separate action. Nobody
+ * revokes their own, and only root revokes another staff member's.
  */
 export const revokeWarning = async (
   c: Context,
@@ -760,6 +760,12 @@ export const revokeWarning = async (
   }
   if (!hasWarningPermission(moderator.set, WARNING_PERMISSIONS.revoke)) {
     throw reportError(403, { error: "forbidden" });
+  }
+  const user = await loadMember(c, warning.userId);
+  const refusal = await warningTargetRefusal(c, moderator, user);
+  // As with a sanction, one root member may still help another.
+  if (refusal === "self" || (refusal && !moderator.set.root)) {
+    throw reportError(403, { error: refusal });
   }
   if (warning.revokedAt) throw reportError(409, { error: "already_revoked" });
 
@@ -788,10 +794,7 @@ export const revokeWarning = async (
         warning.scopeFamily && warning.scopeId
           ? { family: warning.scopeFamily, id: warning.scopeId }
           : null,
-      user: {
-        id: warning.userId,
-        name: await userAuditLabel(c, warning.userId),
-      },
+      user: { id: user.id, name: user.name },
     });
     await c.get("notifications").publish({
       actorId: null,

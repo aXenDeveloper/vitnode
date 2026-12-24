@@ -2,12 +2,13 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import type {
-  TwoFactorCodesResult,
+  TwoFactorEnableResult,
   TwoFactorSetupResult,
 } from "@/views/auth/settings/two-factor/two-factor-query";
 
 import { fetcher } from "@/tanstack/fetcher";
 import {
+  enableErrorOf,
   isProofError,
   TwoFactorRequestError,
 } from "@/views/auth/settings/two-factor/two-factor-query";
@@ -74,7 +75,7 @@ export const enableAdminTwoFactor = async ({
   code,
 }: {
   code: string;
-}): Promise<TwoFactorCodesResult> => {
+}): Promise<TwoFactorEnableResult> => {
   try {
     const response = await fetcher({
       plugin: manifest.id,
@@ -90,10 +91,7 @@ export const enableAdminTwoFactor = async ({
       return { ok: true, recoveryCodes };
     }
 
-    return {
-      error: response.status === 400 ? "mfa_invalid" : "server_error",
-      ok: false,
-    };
+    return await enableErrorOf(response);
   } catch {
     return { error: "server_error", ok: false };
   }

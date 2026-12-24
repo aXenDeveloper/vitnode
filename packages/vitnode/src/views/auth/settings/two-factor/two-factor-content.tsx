@@ -18,6 +18,7 @@ import type {
   TwoFactorChangeResult,
   TwoFactorCodesResult,
   TwoFactorDisableResult,
+  TwoFactorEnableResult,
   TwoFactorLocked,
   TwoFactorSetupResult,
   TwoFactorStatus,
@@ -40,7 +41,7 @@ export interface TwoFactorActions {
     code: string;
     password?: string;
   }) => Promise<TwoFactorDisableResult>;
-  enable: (body: { code: string }) => Promise<TwoFactorCodesResult>;
+  enable: (body: { code: string }) => Promise<TwoFactorEnableResult>;
   regenerate: (body: {
     code: string;
   }) => Promise<TwoFactorCodesResult | TwoFactorLocked>;

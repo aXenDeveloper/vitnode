@@ -139,7 +139,10 @@ const DatePicker = ({
                 { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
               );
             }
-            select(date);
+            // Picking the selected day again reports no date. It keeps the day:
+            // only Clear removes it.
+            if (date) select(date);
+            else setOpen(false);
           }}
           selected={value}
         />

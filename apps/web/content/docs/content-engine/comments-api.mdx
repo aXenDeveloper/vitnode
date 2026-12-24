@@ -91,7 +91,7 @@ Each entry of `tree` and `items` is a `ContentCommentNode`:
 | `record`                 | The public record, or `null` for a placeholder                                                                                                                                                                 |
 | `deleted`                | For a placeholder: `{ byAuthor, createdAt }`, with no text and no author                                                                                                                                       |
 | `hidden`, `hiddenReason` | Set only for a hidden comment this reader may see: its author or a moderator                                                                                                                                   |
-| `editCount`              | How many times the comment was edited, from the type's [editorial revisions](/docs/content-engine/threads-editing#edit-history). `0` without `editorial` or for a placeholder; hiding and unhiding don't count |
+| `editCount`              | How many times the comment was edited, from the type's [editorial revisions](/docs/content-engine/threads-editing#edit-history). `0` without `editorial` or for a placeholder; hiding and unhiding, and edits made while it wasn't public, don't count |
 
 `buildContentCommentTree(items)` and `countContentCommentReplies(node)` are exported for layouts that work on the flat list.
 
@@ -252,9 +252,9 @@ A record that has a comment thread under it, such as a forum topic, records what
 | Action | Recorded when | Shows |
 | --- | --- | --- |
 | `closed`, `reopened` | The record is [closed](/docs/content-engine/close) or reopened | "closed this" |
-| `moved` | The record is [moved](/docs/content-engine/move-content) | "moved this from Help to Ideas", in the reader's language |
-| `renamed` | An update changes `admin.titleField` | The old title struck through and the new one |
-| `tags_changed` | An update changes its [tags](/docs/content-engine/tags) | The active tags added and removed, never suggestions |
+| `moved` | The record is [moved](/docs/content-engine/move-content) | "moved this from Help to Ideas", in the reader's language. A container the reader may not [see](/docs/content-engine/access-behavior) is left out, and so is a deleted one of a collection with access rules |
+| `renamed` | An update changes `admin.titleField` while the record is public | The old title struck through and the new one |
+| `tags_changed` | An update changes its [tags](/docs/content-engine/tags) while the record is public | The active tags added and removed, never suggestions |
 
 Nothing is recorded for records without a thread under them. A record's entries go when it is deleted, and a deleted account's entries stay without a name.
 

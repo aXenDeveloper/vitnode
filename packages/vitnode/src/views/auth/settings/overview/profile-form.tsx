@@ -218,10 +218,18 @@ const ProfileCustomSection = ({
 };
 
 // Restoring a draft as edits keeps Discard tied to the last saved values.
-const ProfileActions = ({ draft }: { draft: Record<string, unknown> }) => {
+const ProfileActions = ({
+  canAnswerNo,
+  draft,
+}: {
+  /** An unanswered switch is off already, so "No" is saved without an edit. */
+  canAnswerNo: boolean;
+  draft: Record<string, unknown>;
+}) => {
   const t = useTranslations("core.auth.settings.overview");
   const { form } = useFormApi();
-  const dirty = useSelector(form.store, state => !state.isDefaultValue);
+  const edited = useSelector(form.store, state => !state.isDefaultValue);
+  const dirty = edited || canAnswerNo;
   const restored = React.useRef(false);
   React.useEffect(() => {
     if (restored.current) return;
@@ -240,7 +248,10 @@ const ProfileActions = ({ draft }: { draft: Record<string, unknown> }) => {
       inert={!dirty}
     >
       <div className="min-h-0 overflow-hidden rounded-xl">
-        <AutoFormStickyFooter className="bg-popover text-popover-foreground border-border supports-[backdrop-filter]:bg-popover static justify-end gap-2 rounded-xl border p-2 shadow-sm sm:justify-between sm:px-3 [&>div:first-child]:max-sm:sr-only">
+        <AutoFormStickyFooter
+          canSubmitUnchanged={canAnswerNo}
+          className="bg-popover text-popover-foreground border-border supports-[backdrop-filter]:bg-popover static justify-end gap-2 rounded-xl border p-2 shadow-sm sm:justify-between sm:px-3 [&>div:first-child]:max-sm:sr-only"
+        >
           <FloppyDiskIcon aria-hidden weight="duotone" />
           {t("save")}
         </AutoFormStickyFooter>
@@ -319,6 +330,9 @@ const ProfileFormInner = ({
   const editableCustom = customFields.filter(
     field => field.access === "editable",
   );
+  const canAnswerNo = editableCustom.some(
+    field => field.missing && field.type === "checkbox",
+  );
   const missingCount = customFields.filter(field => field.missing).length;
   const maxLengthOf = (fieldId: number) => {
     const field = customFields.find(item => item.id === fieldId);
@@ -360,7 +374,7 @@ const ProfileFormInner = ({
     values,
     form,
   ) => {
-    if (form.state.isDefaultValue) return;
+    if (form.state.isDefaultValue && !canAnswerNo) return;
     const changes = profileChanges({
       canEdit,
       fields,
@@ -570,7 +584,7 @@ const ProfileFormInner = ({
               />
             ) : null}
           </ProfileFields>
-          <ProfileActions draft={draft} />
+          <ProfileActions canAnswerNo={canAnswerNo} draft={draft} />
         </>
       )}
       onSubmit={onSubmit}

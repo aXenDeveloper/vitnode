@@ -1,7 +1,8 @@
+import type { SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, inArray } from "drizzle-orm";
+import { and, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { AnyContentTypeDefinition } from "../types";
 
@@ -17,6 +18,11 @@ interface ContentParentRelation {
 }
 
 interface ContentParentVisibility {
+  /**
+   * `visible` as a condition on the record's own table, for reads that count
+   * or page over rows: no parent, or a public one.
+   */
+  condition: SQL | undefined;
   selection: Record<string, PgColumn>;
   visible: <TRow extends Record<string, unknown>>(
     rows: TRow[],
@@ -67,17 +73,19 @@ export const createContentParentVisibility = (
 
   const parentColumns = parentModel.columns as Record<string, PgColumn>;
   const parentId = parentColumns.id;
+  const parentPublication = publicationColumns(parent.target, parentColumns);
+  const reference = columns[parent.field];
 
   return {
-    selection: { [CONTENT_PARENT_KEY]: columns[parent.field] },
+    condition: or(
+      isNull(reference),
+      sql`${reference} in (select ${parentId} from ${parentModel.table} where ${publishedCondition(parentPublication)})`,
+    ),
+    selection: { [CONTENT_PARENT_KEY]: reference },
     visible: async <TRow extends Record<string, unknown>>(
       rows: TRow[],
       options?: { hiddenParents?: boolean },
     ): Promise<TRow[]> => {
-      const parentPublication = publicationColumns(
-        parent.target,
-        parentColumns,
-      );
       const ids = [
         ...new Set(
           rows.map(row => row[CONTENT_PARENT_KEY]).filter(isParentReference),

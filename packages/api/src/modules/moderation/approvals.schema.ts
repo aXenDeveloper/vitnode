@@ -72,6 +72,6 @@ export const decisionResponses = {
   404: json(decisionErrorSchema, "No such submission in your scope"),
   409: json(
     decisionErrorSchema,
-    "Already decided, the record is gone, or it changed since the proposal",
+    "Already decided, the record is gone, or it changed since the proposal or since it was reviewed",
   ),
 };

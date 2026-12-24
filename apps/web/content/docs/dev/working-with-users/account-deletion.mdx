@@ -63,12 +63,13 @@ The token lasts 10 minutes and works once. An expired or reused token returns `4
 
 ## How an account erasure runs
 
-1. Every session of the account is revoked.
-2. Each file the member uploaded is deleted from storage. A file that live content still shows is kept and counted as **files kept** on the request.
-3. In one database transaction:
+1. The request is claimed. From here on it can't be cancelled, and one that was cancelled first is skipped.
+2. Every session of the account is revoked.
+3. Each file the member uploaded is deleted from storage. A file that live content still shows is kept and counted as **files kept** on the request.
+4. In one database transaction:
    - each plugin's `personalData.erase` runs,
-   - core removes the member's name and IP from activity logs and deletes their debug logs,
+   - core removes the member's name (recorded renames included) and IP from activity logs and deletes their debug logs,
    - the `core_users` row is deleted. Tables with `onDelete: "cascade"` (sessions, passkeys, notifications, warnings) go with it, and `set null` columns (authors, reporters, payments) lose the link.
-4. The request is marked **Erased**, the [`user.deleted`](/docs/dev/events/built-in-events/users-and-roles#userdeleted) event is emitted and a goodbye email is sent.
+5. The request is marked **Erased**, the [`user.deleted`](/docs/dev/events/built-in-events/users-and-roles#userdeleted) event is emitted and a goodbye email is sent.
 
-A failure rolls the transaction back, keeps the account and stores the error on the request. The hourly job retries up to five times, then marks it **Failed**. Staff can press **Retry erasure** at any time.
+A failure rolls the transaction back, keeps the account and stores the error on the request. The request can be cancelled again until the next try. The hourly job retries up to five times, then marks it **Failed**. Staff who may delete the account can press **Retry erasure** at any time, except on their own. A staff account also needs `users:can_edit_admin`.

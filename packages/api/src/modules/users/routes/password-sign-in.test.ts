@@ -157,10 +157,10 @@ describe("authorization.password on (the default)", () => {
     const response = await app.request("/sign_in", post(CREDENTIALS));
 
     expect(response.status).toBe(201);
-    // The account, its holds, its auth revision and holds once more before the
+    // The account, whether it knows this browser, its holds, its auth revision and holds once more before the
     // second factor, the two-factor lookup, the account deletion lookup and the
     // password re-check after the session starts.
-    expect(selects).toHaveBeenCalledTimes(7);
+    expect(selects).toHaveBeenCalledTimes(8);
     expect(createSession).toHaveBeenCalledWith(1);
   });
 });

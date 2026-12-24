@@ -17,8 +17,8 @@ icon: ShippingContainer
 | File                      | What it does                                                                                         |
 | ------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `Dockerfile`              | Builds the whole workspace once, then a small image per server: `app`, `api`, and the `migrate` job. |
-| `docker-compose.prod.yml` | PostgreSQL, Redis, the `migrate` job and your server(s). Only the server ports are published.        |
-| `.dockerignore`           | Keeps `.env` files, local database data, uploads and build output out of the image.                  |
+| `docker-compose.prod.yml` | PostgreSQL, Redis, the `migrate` job and your server(s). Only the server ports are published, on `127.0.0.1`. |
+| `.dockerignore`           | Keeps `.env` files in every folder, local uploads, database data and build output out of the image. |
 
 The base image follows the runtime you picked, **Node.js** or **Bun**. The site image holds only Nitro's server bundle, about 400 MB with the base image. An API image carries its production `node_modules`.
 
@@ -35,24 +35,51 @@ Create `.env.production` next to `docker-compose.prod.yml`. Your `.gitignore` al
 POSTGRES_PASSWORD=change_me_to_a_long_random_password
 REDIS_PASSWORD=change_me_to_another_long_random_password
 VITNODE_WEB_URL=https://example.com
-CRON_SECRET=change_me_to_a_long_random_secret_string
+
+# Paste the output of openssl rand -hex 32 after the equals sign.
+CRON_SECRET=
 
 # Optional. Paste the output of openssl rand -hex 32 after the equals sign.
 VITNODE_EMAIL_QUEUE_KEY=
 
-# 0 when visitors reach the container directly, 1 behind one reverse proxy
+# 1 behind one reverse proxy on this host. Without a proxy, see "Choose who
+# reaches the ports" below.
 VITNODE_TRUSTED_PROXY_HOPS=1
 ```
 
 - A **Monorepo App** (web and API apart) also needs `VITNODE_API_URL`, the API's public address, such as `https://api.example.com`. The web image compiles it in, so set it before you build.
 - Compose builds `POSTGRES_URL` and `REDIS_URL` from these values and refuses to start while a required one is missing.
 - `APP_PORT` (default `3000`) and `API_PORT` (default `8000`) change the published ports.
+- `CRON_SECRET` goes to the web app and the API. The web app signs each visitor's address with it, so [rate limits](/docs/dev/advanced/rate-limiter#real-visitor-ips-for-server-rendered-pages) count visitors and not your web server.
+- `VITNODE_TRUSTED_PROXY_HOPS` applies to both servers. If a different number of proxies sits in front of each, write the web app's number under `app` in `docker-compose.prod.yml`.
 
-For [encrypted email retries](/docs/dev/deployments/self-hosted#encrypted-email-retries), pass the key from `.env.production` to the API container. Add this line alongside `CRON_SECRET` under `x-server-env` in `docker-compose.prod.yml`.
+The containers get only the variables that `docker-compose.prod.yml` lists, and no `.env` file is in the image. Add every other variable your config or plugins read, such as SSO, SMTP or storage keys, under `x-server-env`.
+
+For example, [encrypted email retries](/docs/dev/deployments/self-hosted#encrypted-email-retries) need this line alongside `CRON_SECRET`:
 
 ```yaml title="docker-compose.prod.yml (excerpt)"
   VITNODE_EMAIL_QUEUE_KEY: ${VITNODE_EMAIL_QUEUE_KEY:-}
 ```
+
+</Step>
+<Step>
+
+### Choose who reaches the ports
+
+The server ports listen on `127.0.0.1`, so only a reverse proxy on the same host can reach them. `APP_BIND` and `API_BIND` in `.env.production` change that address for the site and for a separate API:
+
+| Your setup | Set |
+| --- | --- |
+| Reverse proxy on this host | Nothing |
+| Visitors reach the port directly, no proxy | `APP_BIND=0.0.0.0` (and `API_BIND=0.0.0.0`) with `VITNODE_TRUSTED_PROXY_HOPS=0` |
+| Proxy or load balancer on another host | `APP_BIND` (and `API_BIND`) to this host's private address, with a firewall that lets only the proxy in |
+
+<Callout type="warn" title="Never publish a port that trusts a proxy">
+  With `VITNODE_TRUSTED_PROXY_HOPS=1`, a visitor who skips the proxy can send any
+  address in `X-Forwarded-For`. That gets them past the per-IP sign-in limits
+  and puts false addresses in your logs. Docker's published ports also skip host
+  firewalls such as UFW.
+</Callout>
 
 </Step>
 <Step>
@@ -78,7 +105,7 @@ List the services:
 docker compose -f docker-compose.prod.yml --env-file .env.production ps -a
 ```
 
-`migrate` shows **Exited (0)**, and `app` (and `api`) show **healthy** once their [health check](/docs/dev/deployments/health-checks) passes. Open `VITNODE_WEB_URL` and sign up: the first account on a fresh database becomes the administrator.
+`migrate` shows **Exited (0)**, and `app` (and `api`) show **healthy** once their [health check](/docs/dev/deployments/health-checks) passes. Open `VITNODE_WEB_URL` and sign up: the first account on a fresh database becomes the administrator, so register yours before you share the URL.
 
 If `migrate` fails, read its log with `docker compose -f docker-compose.prod.yml --env-file .env.production logs migrate`.
 
@@ -101,4 +128,12 @@ docker build --target migrate -t my-app-migrate .
   at that path or switch to [S3 or R2](/docs/dev/storage/s3-r2), or uploads
   disappear on the next deploy.
 </Callout>
+
+## Update an existing project
+
+`create-vitnode-app` writes these files once, so a project created earlier keeps its old ones. Compare yours with this list:
+
+- `.dockerignore`: replace `.env`, `.env.*` and `!.env.example` with `**/.env`, `**/.env.*` and `!**/.env.example`, and add `**/storage/private` and `**/public/uploads`. The old patterns skip `apps/api/.env`. If you pushed a **Monorepo App** image built with that file present, rotate every secret in it.
+- `docker-compose.prod.yml`: put `${APP_BIND:-127.0.0.1}:` (and `${API_BIND:-127.0.0.1}:`) in front of the published ports.
+- In a **Monorepo App**, add `CRON_SECRET` and `VITNODE_TRUSTED_PROXY_HOPS` to the `environment` of `app`.
 

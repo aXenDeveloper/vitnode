@@ -34,6 +34,7 @@ import type {
   ContentDuplicateDependencies,
   ContentEditorialDuplicationMethods,
 } from "./duplicate";
+import type { ContentHeldFilesOptions } from "./files";
 import type { ContentPublicState } from "./page-cache";
 import type { ContentRevisionsModel } from "./revisions-model";
 import type { ContentSchedulesModel } from "./schedules-model";
@@ -83,6 +84,7 @@ import {
   writeContentAuditEntries,
 } from "./audit";
 import { buildContentCollections } from "./collection-api";
+import { takeOverContentHide } from "./content-actions-access";
 import {
   applyContentDeliveryWrite,
   contentSlugHistoryFor,
@@ -91,6 +93,7 @@ import { runContentDuplicate } from "./duplicate";
 import { createContentFileBindingRevocation } from "./file-bindings";
 import {
   assertContentFileReferences,
+  CONTENT_HELD_FILES,
   ContentFileReferenceError,
   contentSnapshotFileIds,
 } from "./files";
@@ -148,7 +151,7 @@ export interface ContentEditorialOutcome<TDefinition> {
   visibility?: ContentVisibilityChange;
 }
 
-export interface ContentEditorialOptions {
+export interface ContentEditorialOptions extends ContentHeldFilesOptions {
   actor: ContentActor;
   /** Join an existing transaction instead of opening one. */
   tx?: ContentDatabase;
@@ -833,7 +836,25 @@ export const createContentEditorialService = <
       }
 
       if (isInVisibilityState(action, current)) {
-        return unchanged(action, current);
+        const row =
+          action === "hide"
+            ? await takeOverContentHide(
+                tx,
+                { columns, definition, table },
+                current,
+                options.actor.userId,
+              )
+            : current;
+
+        return {
+          ...unchanged(action, current),
+          row: toRow(row),
+          visibility: visibilityChange({
+            actorUserId: options.actor.userId,
+            after: row,
+            before: current,
+          }),
+        };
       }
 
       const row = await guardedWrite(
@@ -947,6 +968,7 @@ export const createContentEditorialService = <
           ...projectRow(current),
           ...(await store?.load(id, tx, galleryFieldNames)),
         }),
+        itemId: id,
       });
       assertNoContentSelfReference(definition, id, patch);
       await assertContentThreadPlacement(
@@ -1100,6 +1122,7 @@ export const createContentEditorialService = <
             withCreateSlugs,
           },
           parsed,
+          options[CONTENT_HELD_FILES],
         );
 
         const version = versionOf(row);
@@ -1405,11 +1428,12 @@ export const createContentEditorialService = <
             sourceId,
             options,
             {
-              base: async (values, tx) =>
+              base: async (values, tx, held) =>
                 await editorial.create(
                   values as ContentCreateInput<TDefinition>,
                   {
                     actor: options.actor,
+                    [CONTENT_HELD_FILES]: held,
                     tx,
                   },
                 ),
@@ -1419,7 +1443,7 @@ export const createContentEditorialService = <
                   (outcome.row as { id: unknown }).id,
                   contentTypeId,
                 ),
-              translation: async (itemId, locale, values, tx) => {
+              translation: async (itemId, locale, values, tx, held) => {
                 if (!translations) {
                   throw new ContentEngineError(
                     "Duplicating a translation needs the translation editorial service.",
@@ -1433,7 +1457,11 @@ export const createContentEditorialService = <
                     itemId as ContentIdOf<TDefinition>,
                     locale,
                     values as ContentLocalizedValues<TDefinition>,
-                    { actor: options.actor, tx },
+                    {
+                      actor: options.actor,
+                      [CONTENT_HELD_FILES]: held,
+                      tx,
+                    },
                   );
               },
             },

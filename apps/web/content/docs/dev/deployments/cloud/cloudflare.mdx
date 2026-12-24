@@ -146,7 +146,8 @@ Put local variables in `.dev.vars` in the app's folder, and never commit it:
 ```bash title=".dev.vars"
 POSTGRES_URL=postgresql://user:password@127.0.0.1:5432/vitnode
 VITNODE_WEB_URL=http://localhost:8787
-CRON_SECRET=a-long-random-string
+# Paste the output of openssl rand -hex 32 after the equals sign.
+CRON_SECRET=
 # Optional. Use a separate local key from openssl rand -hex 32.
 VITNODE_EMAIL_QUEUE_KEY=
 ```
@@ -289,7 +290,7 @@ If the app prerenders pages, also set `"assets": { "html_handling": "drop-traili
 
 - **Cron:** the first authenticated [cron tick](/docs/dev/cron/rest-api) after a deploy synchronizes the job list, so schedule that call even on a quiet site. Page visits do not register jobs.
 - **API cache:** the in-memory cache allows 2,000 entries, a 4 MiB string budget and 256 KiB per key and value combined. Page and sitemap entries share an 8 MiB budget. HTML responses above 512 KiB pass through uncached.
-- **Rate limiter:** each category allows up to 10,000 live counters with a bounded total key length. When full, new keys get `429` until space frees up. A zero-duration counter needs explicit deletion or an isolate restart.
+- **Rate limiter:** each category allows up to 10,000 live counters with a bounded total key length. When full, new keys get `429` until space frees up. A zero-duration counter needs explicit deletion or an isolate restart. To stop one network from filling them all, add a [Cloudflare rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/).
 - **Static prerendered pages:** to serve selected prerendered pages without checking AdminCP settings, pass their exact public paths to `vitnode({ appRoot: import.meta.dirname, staticPrerenderPaths: ['/about', '/pl/about'] })`, and list the same paths in Nitro's `prerender.routes`. Those files keep the build's menus and settings, so omit pages that need runtime updates.
 
 ## Static security headers

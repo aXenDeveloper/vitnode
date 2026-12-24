@@ -23,6 +23,7 @@ import { SessionAdminModel } from "@/models/session-admin";
 import { SSOModel } from "@/models/sso";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import { verifySsoLinkToken } from "@/models/sso-link-token";
+import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import { createMemorySsoFlowStore } from "@/tests/sso-flow-store";
 import {
@@ -91,10 +92,14 @@ const fakeDb = (accounts: Account[]) => {
     return chain;
   };
   const db = {
+    execute: async () => Promise.resolve(),
     insert: (table: unknown) => ({
-      values: async (values: unknown) => {
+      values: (values: unknown): object => {
         inserts.push({ table, values });
-        await Promise.resolve();
+
+        return Object.assign(Promise.resolve(), {
+          onConflictDoUpdate: vi.fn(async () => Promise.resolve()),
+        });
       },
     }),
     select,
@@ -213,6 +218,7 @@ const harness = ({
       email: emailAdapter ? { adapter: {} } : undefined,
     } as unknown as EnvVariablesVitNode["core"]);
     c.set("user", null as Context["var"]["user"]);
+    c.set("cache", createTestCache());
     c.set("db", (database ?? db) as unknown as Context["var"]["db"]);
     c.set("email", { send } as unknown as Context["var"]["email"]);
     c.set("i18n", {

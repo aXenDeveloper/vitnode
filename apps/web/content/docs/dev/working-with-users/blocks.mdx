@@ -78,6 +78,7 @@ Core checks blocks when it delivers each batch of an event, for every notificati
 | `syncMentions` | Skips members who ignore or block the author. They don't count towards the role's per-item cap, and `mention.created` reports them with `notified: false` |
 | Editor `@` suggestions | Leave out members who blocked the person typing |
 | `GET /users/{userId}/timeline` | `403 { error: "blocked_by_member" }` to a signed-in member the owner blocked. Profile details stay public in the API, as for guests |
+| `GET /users/profile-fields/{userId}/viewer` | `{ fields: [] }` to a signed-in member the owner blocked, so answers shared with members only stay private |
 | Content lists | Not filtered on the server, which would be costly and break page counts. Pages collapse content instead |
 
 ## Filter your own recipients

@@ -22,6 +22,7 @@ import { core_queue } from "@/database/queue";
 import { resolveQueueTaskOutcome } from "@/lib/api/resolve-queue-task-outcome";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { cacheStore } from "@/lib/cache";
+import { describeError } from "@/lib/error-details";
 import { parseJsonWire } from "@/lib/json-wire";
 import { QueueDeferError } from "@/lib/queue";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
@@ -240,7 +241,7 @@ const runQueueTask = async (
           status: "pending",
         };
       }
-      error = err instanceof Error ? err.message : String(err);
+      error = describeError(err);
       await c.get("log").error(`Queue task "${key}" failed: ${error}`);
     }
   }

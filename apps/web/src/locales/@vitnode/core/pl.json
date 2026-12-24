@@ -991,11 +991,13 @@
         "prefix_desc": "Emoji lub ikona przed nazwą każdej osoby z tą rolą.",
         "upload": {
           "allow": "Zezwól na przesyłanie plików",
+          "allow_desc": "Gdy wyłączone, nie mogą dodawać plików do postów ani innych tekstów. Awatar i obraz tła mają własne przełączniki.",
           "in_unit": "kB",
-          "max_storage_for_submit": "Maksymalnie w jednym przesłaniu",
-          "max_storage_for_submit_desc": "Łączny rozmiar plików w jednym przesłaniu.",
+          "max_storage_for_submit": "Maksymalnie w jednym poście",
+          "max_storage_for_submit_desc": "Wszystkie pliki w jednym poście lub komentarzu razem.",
           "or": "lub",
           "total_max_storage": "Maksymalne miejsce łącznie",
+          "total_max_storage_desc": "Wszystko w sekcji Moje pliki, razem z awatarem i obrazem tła.",
           "unlimited": "Bez limitu"
         },
         "editor_uploads": {
@@ -1132,7 +1134,6 @@
           "own_content_desc": "Co mogą zrobić z postami i tematami, które już opublikowali.",
           "in_editors": "W edytorach",
           "in_editors_desc": "Co mogą dodawać do postów i innych tekstów.",
-          "file_storage": "Miejsce na pliki",
           "profile": "Profil",
           "privacy": "Prywatność",
           "account": "Konto",
@@ -3769,7 +3770,7 @@
         },
         "user_limit": {
           "label": "Nowe tłumaczenia na czytelnika na godzinę",
-          "desc": "Ile pól jeden zalogowany czytelnik może wysłać do tłumaczenia w ciągu godziny."
+          "desc": "Ile pól jeden zalogowany czytelnik może wysłać do tłumaczenia w ciągu godziny. Liczą się też jego nowe i edytowane wpisy."
         },
         "retention": {
           "label": "Przechowuj nieaktualne tłumaczenia przez",
@@ -4169,7 +4170,7 @@
           "staff": "Tylko zespół z dostępem do odpowiedzi w profilach. Użytkownicy go nie widzą ani nie uzupełniają."
         },
         "confirm_widen": "Pokaż to pole większej liczbie osób",
-        "confirm_widen_desc": "Wcześniej zapisane odpowiedzi pozostają tak prywatne jak były, dopóki każdy użytkownik ich nie potwierdzi lub nie zmieni.",
+        "confirm_widen_desc": "Wcześniej zapisane odpowiedzi pozostają tak prywatne jak były, dopóki każdy użytkownik ich nie potwierdzi lub nie zmieni. Użytkownicy nie widzą odpowiedzi zapisanych jako „Tylko zespół”, a ich własna odpowiedź je zastępuje.",
         "confirm_widen_required": "Potwierdź, aby pokazać to pole większej liczbie osób.",
         "editable_by": "Kto uzupełnia",
         "editors": {
@@ -4886,6 +4887,7 @@
             "password": "Obecne hasło",
             "password_required": "Wpisz obecne hasło.",
             "password_invalid": "Hasło się nie zgadza. Spróbuj ponownie.",
+            "password_locked": "Za dużo błędnych haseł. Odczekaj około minuty i spróbuj ponownie.",
             "confirm_name": "Wpisz <b>{name}</b>, aby potwierdzić",
             "confirm_name_invalid": "To nie pasuje do Twojej nazwy. Wpisz ją dokładnie tak, jak jest pokazana.",
             "confirm": "Usuń konto",
@@ -5010,11 +5012,16 @@
             "password": "Obecne hasło",
             "password_required": "Wpisz hasło.",
             "password_invalid": "Hasło się nie zgadza. Spróbuj ponownie.",
+            "password_locked": "Za dużo błędnych haseł. Odczekaj około minuty i spróbuj ponownie.",
             "continue": "Dalej",
             "already_enabled": "Odśwież stronę, aby kontynuować.",
             "reauthentication": {
               "title": "Zaloguj się ponownie",
               "desc": "Wyloguj się, zaloguj ponownie i skonfiguruj aplikację w ciągu 10 minut."
+            },
+            "expired": {
+              "title": "Konfiguracja aplikacji wygasła",
+              "desc": "Zacznij od nowa, aby uzyskać nowy kod QR, i usuń stary wpis z aplikacji."
             },
             "scan": {
               "desc": "Połącz aplikację uwierzytelniającą.",
@@ -5883,6 +5890,7 @@
             "title": "Nie dodano pliku",
             "type": "Ten edytor nie przyjmuje pliku {name}. Spróbuj z innym typem pliku.",
             "too_large": "Plik {name} jest większy niż {size}. Wybierz mniejszy plik.",
+            "storage_full": "Brakuje Ci miejsca na plik {name}. Usuń niepotrzebne pliki w sekcji Moje pliki i spróbuj ponownie.",
             "upload": "Nie udało się przesłać {name}. Sprawdź połączenie i spróbuj ponownie."
           },
           "deleted_file": "Plik usunięty",
@@ -6493,6 +6501,7 @@
           "moderators_only": "Tylko moderatorzy mogą tu publikować.",
           "edit_window_closed": "Czas na edycję minął.",
           "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy.",
+          "files_too_large": "Twoje pliki zajmują tu razem więcej niż {words}. Usuń część z nich albo dodaj mniejsze.",
           "filtered_word": "Usuń: {words}",
           "new_member_link": "Nowi użytkownicy nie mogą jeszcze publikować linków. Usuń link albo spróbuj ponownie, gdy będziesz tu nieco dłużej.",
           "posting_restricted": "Zespół zablokował Ci publikowanie i edytowanie. Tekst nadal tu jest, więc skopiuj go, jeśli chcesz go zachować.",
@@ -7737,6 +7746,10 @@
               "title": "Treść się zmieniła",
               "desc": "Zmieniła się po przesłaniu tej propozycji. Odrzuć propozycję i poproś autora, aby przesłał ją ponownie."
             },
+            "stale_create": {
+              "title": "Propozycja się zmieniła",
+              "desc": "Zmieniła się, gdy ta strona była otwarta. Przeczytaj najnowszą wersję propozycji i podejmij decyzję."
+            },
             "gone": {
               "title": "Treść została usunięta",
               "desc": "Nikt jeszcze nie podjął decyzji, więc propozycję anulowano."
@@ -8152,12 +8165,12 @@
           "invalid_points": "Punkty muszą być liczbą całkowitą od 0 do 100.",
           "override_note_required": "Wyjaśnij, dlaczego zmieniono punkty lub termin wygaśnięcia.",
           "points_override_forbidden": "Nie masz uprawnień, aby zmieniać punkty. Użyj liczby ustawionej w powodzie.",
-          "protected": "Kont członków zespołu nie można tutaj ostrzegać.",
+          "protected": "Nie możesz tego zrobić na koncie członka zespołu.",
           "reason_disabled": "Ten powód został wyłączony. Wybierz inny.",
           "reason_not_found": "Ten powód został usunięty. Wybierz inny.",
           "report_closed": "Zgłoszenie jest już zamknięte. Udziel ostrzeżenia bez zamykania go.",
           "report_mismatch": "Zgłoszenie dotyczy innej treści. Otwórz ten formularz z właściwego zgłoszenia.",
-          "self": "Nie możesz ostrzec siebie.",
+          "self": "Nie możesz tego zrobić na własnym koncie.",
           "user_not_found": "Ten użytkownik już nie istnieje.",
           "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat."
         },

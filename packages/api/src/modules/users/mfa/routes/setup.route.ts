@@ -19,7 +19,7 @@ export const buildTotpSetupRoute = ({ admin }: { admin: boolean }) =>
     route: {
       method: "post",
       description:
-        "Start setting up an authenticator app: creates a new secret (replacing one not confirmed yet) and returns it with its `otpauth://` URI for a QR code. Asks for the current password, or a sign-in within the last 10 minutes for an account without one. Nothing changes for sign-in until `POST /totp/enable` confirms a code.",
+        "Start setting up an authenticator app: creates a new secret (replacing one not confirmed yet) and returns it with its `otpauth://` URI for a QR code. Asks for the current password, or a sign-in within the last 10 minutes for an account without one. Nothing changes for sign-in until `POST /totp/enable` confirms a code within 10 minutes.",
       path: "/totp/setup",
       request: {
         body: jsonBody(zodMfaSetupSchema),
@@ -28,9 +28,13 @@ export const buildTotpSetupRoute = ({ admin }: { admin: boolean }) =>
         200: json(zodTotpSecret, "Secret created; show it once"),
         400: json(
           z.object({
-            error: z.enum(["invalid_password", "password_required"]),
+            error: z.enum([
+              "invalid_password",
+              "password_required",
+              "too_many_attempts",
+            ]),
           }),
-          "The password is missing or wrong",
+          "The password is missing or wrong, or too many wrong ones were sent (`too_many_attempts`): wait up to about a minute",
         ),
         401: { description: "Not signed in" },
         403: json(

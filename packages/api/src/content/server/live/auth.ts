@@ -9,7 +9,10 @@ import type { RegisteredContentType } from "@/content/registry";
 import { forgetContentAccessState } from "@/content/access/server/invalidate";
 import { CONTENT_PERMISSIONS } from "@/content/const";
 import { parseContentId } from "@/content/ids";
-import { contentLiveRoom } from "@/content/live/protocol";
+import {
+  CONTENT_LIVE_HEARTBEAT_MS,
+  contentLiveRoom,
+} from "@/content/live/protocol";
 import { findContentLanguage } from "@/content/server/language-resolver";
 import { findContentModel } from "@/content/server/model";
 import { checkStaffPermissionOfUser } from "@/lib/check-staff-permission";
@@ -18,7 +21,11 @@ import { suspensionOf } from "@/lib/moderation/warnings/suspension";
 import { forgetRequestStaffPermissions } from "@/lib/staff-permission-cache";
 import { SessionAdminModel } from "@/models/session-admin";
 
-const CONTENT_LIVE_AUTH_TTL_MS = 60_000;
+/**
+ * How long one answer is trusted: a heartbeat, so an admin who loses the
+ * permission leaves the room at the next one, and typing costs no query.
+ */
+const CONTENT_LIVE_AUTH_TTL_MS = CONTENT_LIVE_HEARTBEAT_MS;
 
 const CONTENT_LIVE_DOCUMENT_FIELD_KIND = "richText";
 

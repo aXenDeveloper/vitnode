@@ -35,7 +35,7 @@ import {
   useLinkSsoAction,
   useMfaSignInAction,
 } from "./actions";
-import { parseSsoCallback } from "./contract";
+import { parseSsoCallback, providerIdSchema } from "./contract";
 import {
   authMethodsOf,
   ssoProvidersOf,
@@ -149,6 +149,12 @@ const SsoConnectionCallbackRoute = ({
 
 /** Handles sign-in, emailed confirmation and connected-account callbacks. */
 export const SsoCallbackRouteContent = (props: SsoCallbackRouteProps) => {
+  // The id is whatever the link says, and the branches below put it in a request
+  // path. The sign-in screen refuses a malformed one without sending anything.
+  if (!providerIdSchema.safeParse(props.providerId).success) {
+    return <SsoSignInCallbackRoute {...props} />;
+  }
+
   if (props.search.confirm) {
     return <SsoEmailConfirmRoute {...props} token={props.search.confirm} />;
   }

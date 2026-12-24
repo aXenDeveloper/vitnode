@@ -65,6 +65,7 @@ code, so unusual syntax can stay plain.
 | `wrap` | `boolean` | No | `false` | Wraps long lines while preserving indentation. |
 | `maxHeight` | `number \| string` | No | | Height limit for the code in pixels or CSS units, such as `"40vh"`. |
 | `copyable` | `boolean` | No | `true` | Shows the copy button. Without a label or button the header disappears. |
+| `plain` | `boolean` | No | `false` | Shows the code as one piece of text, without colors, line numbers or emphasized lines. Code over 3,000 lines or 100,000 characters always is, so a long paste doesn't freeze the page. |
 | `onCopy` | `(code: string) => void` | No | | Receives the original text after a successful copy, including trailing whitespace and excluding line numbers. |
 | `className` | `string` | No | | Classes on the outer figure. |
 | `style` | `CSSProperties` | No | | Inline styles on the outer figure. |

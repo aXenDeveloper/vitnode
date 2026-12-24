@@ -9,6 +9,7 @@ import type { SSOLinkOffer } from "../link/schema";
 import { accountDeletionHoldOf } from "../../sign-in/deletion-hold/schema";
 import { mfaChallengeOf } from "../../sign-in/mfa/schema";
 import { errorCodeOf } from "../error-code-of";
+import { providerParam } from "../provider-param";
 
 const CREDENTIALS = { credentials: "include" } as const;
 
@@ -41,7 +42,7 @@ export const sendSsoEmailLinkInBrowser = async ({
   try {
     const response = await fetcherClient({
       plugin: manifest.id,
-      args: { body: { email }, params: { providerId } },
+      args: { body: { email }, params: providerParam(providerId) },
       method: "post",
       module: "users/sso",
       options: CREDENTIALS,
@@ -72,7 +73,7 @@ export const confirmSsoEmailInBrowser = async ({
   try {
     const response = await fetcherClient({
       plugin: manifest.id,
-      args: { body: { token }, params: { providerId } },
+      args: { body: { token }, params: providerParam(providerId) },
       method: "post",
       module: "users/sso",
       options: CREDENTIALS,

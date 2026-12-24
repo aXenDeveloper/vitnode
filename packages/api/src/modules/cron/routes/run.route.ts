@@ -4,6 +4,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_cron } from "@/database/cron";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
+import { describeError } from "@/lib/error-details";
 import { cronAuthMiddleware } from "@/middlewares/cron-auth.middleware";
 
 const sameMillisecond = (lastRun: Date) =>
@@ -88,14 +89,18 @@ export const runCronRoute = buildRoute({
             );
           }
         } catch (error) {
-          await c.get("log").error(`Error inserting new cron jobs: ${error}`);
+          await c
+            .get("log")
+            .error(`Error inserting new cron jobs: ${describeError(error)}`);
         }
       }
 
       try {
         await updateCronJobs(db, jobsToUpdate);
       } catch (error) {
-        await c.get("log").error(`Error updating cron jobs: ${error}`);
+        await c
+          .get("log")
+          .error(`Error updating cron jobs: ${describeError(error)}`);
       }
 
       if (jobsToExecute.length > 0) {
@@ -144,7 +149,7 @@ export const runCronRoute = buildRoute({
             await c
               .get("log")
               .error(
-                `Error executing cron job "${job.pluginId}:${job.module}:${job.name}": ${error}`,
+                `Error executing cron job "${job.pluginId}:${job.module}:${job.name}": ${describeError(error)}`,
               );
 
             // Hand the claim back so a failed job is retried on the next tick.
@@ -170,7 +175,9 @@ export const runCronRoute = buildRoute({
 
       return c.text(`Cron jobs processed. Executed ${executedJobs} jobs.`, 200);
     } catch (error) {
-      await c.get("log").error(`Error processing cron jobs: ${error}`);
+      await c
+        .get("log")
+        .error(`Error processing cron jobs: ${describeError(error)}`);
 
       return c.text("Error processing cron jobs", 500);
     }

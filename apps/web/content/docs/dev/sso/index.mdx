@@ -88,7 +88,7 @@ Open `/login` in a private window, press the provider's button under **Continue 
 </Steps>
 
 <Callout type="warn">
-  Kick, Reddit and TikTok never give VitNode an email it can trust, and other providers sometimes don't. New members from them must [confirm an email](/docs/dev/sso/email-confirmation), which needs an [email adapter](/docs/dev/email#configuring-email-adapters). Without one, the first sign-in stops at **We need a verified email**.
+  Facebook, Kick, Reddit and TikTok never give VitNode an email it can trust, and other providers sometimes don't. New members from them must [confirm an email](/docs/dev/sso/email-confirmation), which needs an [email adapter](/docs/dev/email#configuring-email-adapters). Without one, the first sign-in stops at **We need a verified email**.
 </Callout>
 
 ## Where the files live
@@ -132,7 +132,7 @@ Every import path starts with `@vitnode/api/adapters/sso/`. "Refused" means the 
 | [Apple](/docs/dev/sso/apple)         | `AppleSSOApiPlugin` from `.../sso/apple`         | With `email_verified` (may be a relay)    | No, needs an HTTPS domain |
 | [Atlassian](/docs/dev/sso/atlassian) | `AtlassianSSOApiPlugin` from `.../sso/atlassian` | With `email_verified`                     | Yes                       |
 | [Discord](/docs/dev/sso/discord)     | `DiscordSSOApiPlugin` from `.../sso/discord`     | Always; unverified ones are refused       | Yes                       |
-| [Facebook](/docs/dev/sso/facebook)   | `FacebookSSOApiPlugin` from `.../sso/facebook`   | Always; no flag, but an email is required | Yes                       |
+| [Facebook](/docs/dev/sso/facebook)   | `FacebookSSOApiPlugin` from `.../sso/facebook`   | Never; confirmed by email                 | Yes                       |
 | [GitLab](/docs/dev/sso/gitlab)       | `GitLabSSOApiPlugin` from `.../sso/gitlab`       | With `email_verified`                     | Yes                       |
 | [Google](/docs/dev/sso/google)       | `GoogleSSOApiPlugin` from `.../sso/google`       | Always; unverified ones are refused       | Yes                       |
 | [Kick](/docs/dev/sso/kick)           | `KickSSOApiPlugin` from `.../sso/kick`           | Never; confirmed by email                 | Yes                       |
@@ -166,7 +166,7 @@ When the provider sends the visitor back, VitNode checks the state, asks the ada
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Known identity                     | The provider account was linked before, so the visitor is signed in by its stable account ID. The email decides nothing, and a stored address is kept even when the provider omits it |
 | Trusted email, existing account    | The visitor enters that account's password, then the provider account is linked and they're signed in. A matching email never links by itself |
-| Trusted email, new visitor         | A new account is created with the provider's display name and `emailVerified: true`, and linked                                      |
+| Trusted email, new visitor         | A new account is created with the provider's display name (or “_Provider_ user” when the [word filter](/docs/dev/moderation/word-filter) refuses it) and `emailVerified: true`, and linked |
 | No trusted email                   | The visitor [confirms an address by email](/docs/dev/sso/email-confirmation) first, then continues as one of the two cases above     |
 
 A new account's avatar and real name stay empty until the member imports them from [Connected accounts](/docs/dev/sso/connected-accounts), where signed-in members also connect and disconnect providers.

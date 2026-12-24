@@ -41,6 +41,7 @@ On the server, `fetcher` forwards the visitor's cookies, user agent and IP to th
 | Any status except `500` | Resolves with the `Response`. Check `response.ok` or `response.status` before reading the body. Other `4xx` and `5xx` answers are also logged to the console. |
 | `500` | Rejects, with the response body in the message. |
 | Network failure | Rejects. |
+| A path parameter that isn't one URL segment | Rejects without sending the request. See [Path parameters](#path-parameters). |
 
 `response.status` is typed as the union of the statuses the route declares, such as `200 | 404`. Narrowing on `status` or `ok` narrows `response.json()` to that status's schema. The body is typed as JSON arrives, so a `z.date()` field is an ISO `string`. Convert it with `new Date(value)`.
 
@@ -66,13 +67,23 @@ return await response.json() // narrowed to 200: one note
 
 | Option           | Description                                                                                             |
 | :--------------- | :------------------------------------------------------------------------------------------------------ |
-| `args.params`    | Path parameters, interpolated into `/{id}`.                                                             |
+| `args.params`    | Path parameters, inserted into `/{id}` as they are. See [Path parameters](#path-parameters).            |
 | `args.query`     | The query string, such as `{ search: 'term' }`.                                                         |
 | `args.body`      | The JSON body.                                                                                          |
 | `formData`       | A `FormData` body for file uploads, sent instead of `args.body`.                                        |
 | `captchaToken`   | A solved captcha token. See [Captcha](#captcha).                                                        |
 | `withPagination` | For cursor-paginated routes, fills `query.first` with `10` and `query.search` with `''` unless set. Only applies when the call passes a `query`. |
 | `options`        | Extra `fetch` options, such as `{ signal }` from an `AbortController`.                                  |
+
+### Path parameters
+
+A path parameter fills one URL segment. Numbers and ids go in as they are. Pass text, such as a slug, a name or a token, through `encodeURIComponent`:
+
+```ts
+args: { params: { slug: encodeURIComponent(slug) } }
+```
+
+`fetcher` rejects a value that contains `/`, `\`, `?`, `#` or a control character, or that is a dot segment such as `..`, because it would send the request to a different route. It doesn't encode the value for you: the API would then receive an already encoded slug encoded twice.
 
 ## Captcha
 

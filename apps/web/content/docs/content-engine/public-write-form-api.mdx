@@ -56,7 +56,7 @@ The returned record is typed from the response, so `record.slug`, `record.values
 | `409 CONTENT_VERSION_CONFLICT` | The `conflict` alert; the form keeps every value | `null` |
 | A network error or any other status | "The problem is on our side. Try again in a moment." | `null` |
 
-`not_writable`, `unavailable`, `edit_window_closed`, `moderators_only`, `closed`, `filtered_word` (with the words to remove) and `new_member_link` have their own messages. Every other code, such as Zod's `too_small`, shows "Check this value." [Write API](/docs/content-engine/public-write-api#codes) lists the codes.
+`not_writable`, `unavailable`, `edit_window_closed`, `moderators_only`, `closed`, `filtered_word` (with the words to remove), `files_too_large` (with the limit) and `new_member_link` have their own messages. Every other code, such as Zod's `too_small`, shows "Check this value." [Write API](/docs/content-engine/public-write-api#codes) lists the codes.
 
 ## The conflict alert
 

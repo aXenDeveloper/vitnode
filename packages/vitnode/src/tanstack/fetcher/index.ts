@@ -56,7 +56,9 @@ type IsomorphicFetcher = (request: never) => Promise<Response>;
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
  * logged to the console. Rejects on a `500` (with the response body in the
- * message) and on network failure.
+ * message), on network failure, and before sending anything when a path
+ * parameter is not one URL segment: pass text such as a slug through
+ * `encodeURIComponent`.
  *
  * @example
  * ```ts

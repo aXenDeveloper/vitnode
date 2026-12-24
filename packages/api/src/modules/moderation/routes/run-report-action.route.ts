@@ -2,7 +2,12 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { moderationReportActionEvent } from "@/events/moderation";
-import { canOnReport, requireModerator } from "@/lib/moderation/access";
+import {
+  canOnReport,
+  reportAuthorIds,
+  requireModerator,
+} from "@/lib/moderation/access";
+import { lockContentAuthorStanding } from "@/lib/moderation/sanctions/load";
 import { json } from "@/modules/openapi";
 
 import { recordReportAudit, withReportAudit } from "../lib/audit";
@@ -15,6 +20,7 @@ import {
   updateReport,
 } from "../lib/reports";
 import {
+  errorSchema,
   expectedVersionBody,
   reportIdParams,
   reportStateSchema,
@@ -36,6 +42,10 @@ export const reportActionRoute = buildRoute({
       200: json(
         reportStateSchema.extend({ changed: z.boolean() }),
         "The report's new state, and whether the content changed",
+      ),
+      403: json(
+        errorSchema,
+        "The moderator may not manage this report or take this action (`forbidden`), or would restore their own content under a posting restriction (`posting_restricted`) or content approval (`approval_required`)",
       ),
     },
   },
@@ -61,7 +71,31 @@ export const reportActionRoute = buildRoute({
       throw reportError(403, { error: "forbidden" });
     }
 
+    // Restoring one's own content puts it on the site again, which a sanction
+    // on the author does not allow, as in the AdminCP.
+    const ownRestore =
+      action === "unhide" &&
+      (
+        (
+          await target.definition.resolveAuthors?.(c, {
+            targetId: report.targetId,
+          })
+        )?.authorIds ?? reportAuthorIds(report)
+      ).includes(moderator.user.id);
+
     const result = await c.get("db").transaction(async tx => {
+      if (ownRestore) {
+        const standing = await lockContentAuthorStanding(tx, moderator.user.id);
+        if (standing !== "allowed") {
+          throw reportError(403, {
+            error:
+              standing === "refused"
+                ? "posting_restricted"
+                : "approval_required",
+          });
+        }
+      }
+
       // The content write the action performs is audited by its own owner (the
       // Content Engine's `content.hidden`) - as a moderator's, in the report's
       // scope.

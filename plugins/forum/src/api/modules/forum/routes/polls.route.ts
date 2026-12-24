@@ -16,6 +16,7 @@ import {
   createContentAccess,
   createContentPublicWriteService,
   effectiveContentPolicy,
+  isContentBaseRowPublic,
   lockContentAuthorStanding,
   resolveContentPublicWriteActor,
   resolveContentRowContainer,
@@ -231,6 +232,7 @@ const assertMayStartTopicIn = async (c: Context, forumId: number) => {
  * start polls.
  */
 export const createTopicWithPollRoute = buildRoute({
+  rateLimit: "contentWrite",
   route: {
     method: "post",
     path: "/topics/poll",
@@ -519,7 +521,7 @@ export const voteTopicPollRoute = buildRoute({
         signedIn: true,
         topic: {
           closedAt: topic.closedAt,
-          isPublic: access.canRead && access.topic.isPublic,
+          isPublic: access.canRead && isContentBaseRowPublic(topic),
         },
       });
       if (block) throw pollError(403, block);
@@ -633,6 +635,7 @@ const authorizePollEdit = async (c: Context, topicId: number) => {
  * shown again. Once anyone voted the poll is frozen: `409 locked`.
  */
 export const updateTopicPollRoute = buildRoute({
+  rateLimit: "contentWrite",
   route: {
     method: "patch",
     path: "/topics/{id}/poll",
@@ -798,8 +801,9 @@ const applyPollEdit = async (
 
 /**
  * Applies or discards an edit the author's change left waiting, as a moderator
- * who reviews submissions (`can_approve`) in the topic's forum. Applying it
- * still needs a poll without ballots.
+ * who reviews submissions (`can_approve`) in the topic's forum. The decision
+ * names the change it was made on by its `proposedAt`: one the author replaced
+ * since is a `409`. Applying it still needs a poll without ballots.
  */
 export const decideTopicPollProposalRoute = buildRoute({
   route: {
@@ -812,7 +816,11 @@ export const decideTopicPollProposalRoute = buildRoute({
       body: {
         content: {
           "application/json": {
-            schema: z.object({ apply: z.boolean() }),
+            schema: z.object({
+              apply: z.boolean(),
+              /** `viewer.proposal.proposedAt` of the change that was reviewed. */
+              proposedAt: z.iso.datetime(),
+            }),
           },
         },
         required: true,
@@ -823,13 +831,15 @@ export const decideTopicPollProposalRoute = buildRoute({
       401: errorResponse("Not signed in"),
       403: errorResponse("Not a moderator who reviews this forum"),
       404: errorResponse("No poll the viewer may see"),
-      409: errorResponse("No waiting change, or the poll has ballots"),
+      409: errorResponse(
+        "No waiting change, it changed since it was read, or the poll has ballots",
+      ),
     },
   },
   handler: async c => {
     const user = requireUser(c);
     const { id } = c.req.valid("param");
-    const { apply } = c.req.valid("json");
+    const { apply, proposedAt } = c.req.valid("json");
     const { access, topic } = await loadVisiblePoll(c, id);
     if (!access.canApprove) throw pollError(403, "not_allowed");
 
@@ -843,6 +853,10 @@ export const decideTopicPollProposalRoute = buildRoute({
       const proposal = zodForumPollInput.safeParse(current.proposed);
       if (!current.proposed || !proposal.success) {
         throw pollError(409, "no_proposal");
+      }
+      // The author may replace a waiting change: decide only on the one read.
+      if (current.proposedAt?.toISOString() !== proposedAt) {
+        throw pollError(409, "version_conflict");
       }
       // What a sanction sent to review needs another person.
       if (

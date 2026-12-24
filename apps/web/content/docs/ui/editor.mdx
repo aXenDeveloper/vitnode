@@ -355,7 +355,7 @@ A dropped or pasted video shows a local preview with a spinner while it uploads,
 
 ### Choose what members may upload
 
-Member editors (`session: 'member'`, the default) offer only what the member's roles allow. Set this in **AdminCP → Members → Roles**, on a role's **Content** tab:
+Member editors (`session: 'member'`, the default) offer only what the member's roles allow. Set this in **AdminCP → Members → Roles**, under a role's **Uploads & media**. **Allow file upload** is the main switch: while it is off, the role adds no kinds and its limits don't count. With it on, pick the kinds:
 
 | Switch                          | Upload kind  | Default |
 | ------------------------------- | ------------ | ------- |
@@ -366,6 +366,18 @@ Member editors (`session: 'member'`, the default) offer only what the member's r
 A member with several roles gets every kind any of them allows. The editor offers a kind only when its `uploads` option asks for it and the roles allow it. So `uploads={{ files: true, videos: true }}` shows **+ Insert → Video** only to members who may upload videos.
 
 The session (`GET /users/session`) carries the allowed kinds as `editorUploadKinds`. `POST /users/files/editor` checks the roles again and answers `403` for a kind they don't allow, so a direct API request can't get around the switches.
+
+A role's two limits count too, and a member with several roles gets the largest one. A single file over **Maximum per post** answers `403` with `code: "submission_limit"` and the `limit` in bytes. The files of one post together are checked when it is saved: the [write API](/docs/content-engine/public-write-api#codes) answers `400` with the issue `files_too_large`.
+
+**Maximum total storage** covers all of the member's files. When everything the member has uploaded plus the new file is over it, the route answers `403` with `code: "storage_full"` and the editor asks them to delete files in **My files**.
+
+<Callout title="Upgrading an existing project" type="warn">
+  Older versions stored **Allow file upload** as off for most roles but ignored it. It counts now, and the migration you generate only changes the default for new roles. Add this line to that migration, or members can't upload images until you turn the switch on for each role:
+
+  ```sql
+  UPDATE "core_roles" SET "allowUploadFiles" = true WHERE "guest" = false;
+  ```
+</Callout>
 
 ### Content Engine fields
 

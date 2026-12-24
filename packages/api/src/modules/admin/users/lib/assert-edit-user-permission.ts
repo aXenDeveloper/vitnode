@@ -21,6 +21,7 @@ import {
 } from "@/lib/check-staff-permission";
 import { hasStaffPermission } from "@/lib/staff-permission";
 import { manifest } from "@/manifest";
+import { readRunningPrimaryGrant } from "@/models/role-grants";
 import { staffGrantsWithinCeiling } from "@/modules/admin/staff/lib/scoped-grants";
 
 const STAFF_TYPES: PermissionStaffType[] = ["admin", "moderator"];
@@ -91,10 +92,23 @@ const assertTargetWithinCallerCeiling = async (
   }
 };
 
+/**
+ * Stops the request unless the admin may act on this member: staff need
+ * `users.can_edit_admin` and a target within the caller's own permissions. The
+ * role waiting under a temporary primary role counts, because it comes back
+ * when the grant ends.
+ *
+ * @throws {HTTPException} `403` when the target is out of reach.
+ */
 export const assertCanEditAdminTarget = async (
   c: Context,
   userId: number,
 ): Promise<void> => {
+  const waiting = await readRunningPrimaryGrant(c.get("db"), userId);
+  if (waiting?.previousRoleId) {
+    await assertCanAssignRoles(c, [waiting.previousRoleId]);
+  }
+
   const staffByType = await Promise.all(
     STAFF_TYPES.map(async type => await isStaff(c, { type, userId })),
   );
