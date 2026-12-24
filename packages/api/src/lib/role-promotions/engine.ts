@@ -258,10 +258,14 @@ const stillApplied = (rule: PromotionRule): SQL =>
     ? applied(rule.id)
     : sql`exists (select 1 from ${core_role_promotion_applications} join ${core_users_role_grants} on ${core_users_role_grants.id} = ${core_role_promotion_applications.grantId} where ${core_role_promotion_applications.ruleId} = ${rule.id} and ${core_role_promotion_applications.userId} = ${core_users.id} and ${core_users_role_grants.endedAt} is null)`;
 
-/** Undoing the rule would hand the member a role that carries staff powers by now. */
+/**
+ * Undoing the rule would hand the member a role that carries staff powers by
+ * now: the role a permanent promotion replaced, or the one that waits under a
+ * temporary promotion that still runs.
+ */
 const returnsToStaffRole = (rule: PromotionRule): SQL =>
   rule.action === "set_primary"
-    ? sql`exists (select 1 from ${core_role_promotion_applications} where ${core_role_promotion_applications.ruleId} = ${rule.id} and ${core_role_promotion_applications.userId} = ${core_users.id} and ${core_role_promotion_applications.grantId} is null and ${isStaffRoleCondition(core_role_promotion_applications.previousRoleId)})`
+    ? sql`exists (select 1 from ${core_role_promotion_applications} left join ${core_users_role_grants} on ${core_users_role_grants.id} = ${core_role_promotion_applications.grantId} and ${core_users_role_grants.endedAt} is null where ${core_role_promotion_applications.ruleId} = ${rule.id} and ${core_role_promotion_applications.userId} = ${core_users.id} and ((${core_role_promotion_applications.grantId} is null and ${isStaffRoleCondition(core_role_promotion_applications.previousRoleId)}) or ${isStaffRoleCondition(core_users_role_grants.previousRoleId)}))`
     : sql`false`;
 
 const matchSql = (ctx: CriterionContext, rule: PromotionRuleDraft): SQL =>
