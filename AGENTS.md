@@ -23,6 +23,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 - Migrations: `vitnode db generate` / `vitnode db migrate` (or `bun run db:prepare` in `apps/api` to generate, apply and seed). Drizzle config lives in `apps/api/drizzle.config.ts`.
 - i18n: `bun run i18n:check | i18n:create | i18n:update | i18n:update:ai` (proxied to `apps/api`).
 - Seeded admin account for driving the app locally: `test@test.com` / `Test123!`.
+- Playwright scripts reuse one signed-in state instead of signing in on every run. If `.playwright-mcp/auth.json` (gitignored) exists, pass it to `browser.newContext({ storageState })`; if it's missing or its session has ended, sign in from a context that loads it when present, then save it with `context.storageState({ path })`. The AdminCP session ends after an hour without activity. Use a separate context without that file to test signing in or out: signing out ends the shared session for every script.
 
 ## How to work
 

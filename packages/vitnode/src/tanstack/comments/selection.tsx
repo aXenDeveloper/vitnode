@@ -19,7 +19,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { ContentCommentNode } from "./thread";
 import type {
@@ -146,7 +145,7 @@ export const ContentCommentsSelectToolbar = () => {
 };
 
 /**
- * The buttons of the floating bar: Hide, Unhide and Delete, each counting the
+ * The buttons of the floating bar: Hide, Unhide and Delete, each run on the
  * selected comments it applies to. A button stays (disabled) while it applies
  * to none, so a prompt it opened survives the thread refreshing under it.
  */
@@ -252,10 +251,6 @@ const BulkActions = () => {
               <span className="max-sm:sr-only">
                 {tComments("visibility.hide.action")}
               </span>
-              <SlidingNumber
-                className="text-muted-foreground"
-                value={counts.hide}
-              />
             </PopoverTrigger>
             <PopoverContent
               align="center"
@@ -292,10 +287,6 @@ const BulkActions = () => {
             <span className="max-sm:sr-only">
               {tComments("visibility.unhide.action")}
             </span>
-            <SlidingNumber
-              className="text-muted-foreground"
-              value={counts.unhide}
-            />
           </Button>
         </>
       ) : null}
@@ -314,7 +305,6 @@ const BulkActions = () => {
           >
             <TrashIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">{tComments("delete.action")}</span>
-            <SlidingNumber value={counts.delete} />
           </Button>
           <ConfirmActionAlertDialog
             description={t("delete.desc", { count: deleteCount })}

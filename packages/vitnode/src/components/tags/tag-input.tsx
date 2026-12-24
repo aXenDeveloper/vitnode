@@ -8,7 +8,7 @@ import {
   StarIcon,
   TagIcon,
 } from "@phosphor-icons/react/ssr";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { contentTagKey } from "@vitnode/api/content/tags/normalize";
 import { cn } from "cn";
 import React from "react";
@@ -24,6 +24,7 @@ import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxItem,
+  ComboboxLeavingItem,
   ComboboxList,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
@@ -51,6 +52,54 @@ const isSuggestOption = (item: PickerOption): item is SuggestOption =>
 
 const isSameTag = (item: PickerOption, value: PickerOption) =>
   item.id === value.id;
+
+const TagRow = ({ tag }: { tag: PickerOption }) => {
+  const t = useTranslations("core.tags");
+
+  if (isSuggestOption(tag)) {
+    return (
+      <>
+        <PlusCircleIcon
+          aria-hidden="true"
+          className="text-muted-foreground"
+          weight="duotone"
+        />
+        <span className="min-w-0 truncate">
+          {t("suggest", { label: tag.label })}
+        </span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <HashIcon
+        aria-hidden="true"
+        className="text-muted-foreground"
+        weight="duotone"
+      />
+      <span className="min-w-0 truncate">{tag.label}</span>
+      {tag.recommended || tag.restricted ? (
+        <span className="text-muted-foreground ms-auto flex shrink-0 items-center gap-1 ps-2">
+          {tag.recommended ? (
+            <StarIcon
+              aria-label={t("recommended_label")}
+              role="img"
+              weight="duotone"
+            />
+          ) : null}
+          {tag.restricted ? (
+            <LockSimpleIcon
+              aria-label={t("restricted_label")}
+              role="img"
+              weight="duotone"
+            />
+          ) : null}
+        </span>
+      ) : null}
+    </>
+  );
+};
 
 export interface ContentTagInputProps {
   "aria-describedby"?: string;
@@ -94,12 +143,25 @@ export const ContentTagInput = ({
   const [inputValue, setInputValue] = React.useState("");
   const [notice, setNotice] = React.useState("");
   const [suggesting, setSuggesting] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
+  // The rows on screen when the popup started closing: picking from a search
+  // clears it, and the full list must not flash in while the popup fades out.
+  const [closing, setClosing] = React.useState<null | {
+    items: PickerOption[];
+    listed: readonly ContentTagChoice[];
+  }>(null);
+  // Tags just picked from the open list: their rows are still folding away.
+  const [leavingIds, setLeavingIds] = React.useState<readonly number[]>([]);
+  // Tags just removed from the field: their rows are unfolding in the list.
+  const [enteringIds, setEnteringIds] = React.useState<readonly number[]>([]);
   const full = value.length >= max;
-  const exclude = value.map(tag => tag.id);
-  const { data, isPending } = useQuery({
-    ...contentTagPickerQueryOptions({ exclude, search }),
+  const { data, isFetching, isPending, isPlaceholderData } = useQuery({
+    ...contentTagPickerQueryOptions({ search }),
     enabled: !disabled,
+    placeholderData: keepPreviousData,
   });
+  const chosenIds = new Set(value.map(tag => tag.id));
+  const available = (data?.tags ?? []).filter(tag => !chosenIds.has(tag.id));
   const updateSearch = useDebouncedCallback((next: string) => {
     setSearch(next.trim());
   }, 200);
@@ -116,14 +178,36 @@ export const ContentTagInput = ({
     typed !== "" &&
     search === typed &&
     !isPending &&
+    !isPlaceholderData &&
     ![...(data?.tags ?? []), ...value].some(
       tag => contentTagKey(tag.label) === typedKey,
     )
       ? { id: SUGGEST_ID, label: typed, slug: "", suggest: true }
       : null;
-  const items: PickerOption[] = full
+  const currentItems: PickerOption[] = full
     ? []
-    : [...(data?.tags ?? []), ...(suggestOption ? [suggestOption] : [])];
+    : [...available, ...(suggestOption ? [suggestOption] : [])];
+  const items = closing?.items ?? currentItems;
+  // Every loaded tag, chosen ones included, so the legend stays put on a pick.
+  const listed = closing?.listed ?? (full ? [] : (data?.tags ?? []));
+  const shownIds = new Set(items.map(tag => tag.id));
+  // The options in list order, with each leaving row still in its old place.
+  const rows: PickerOption[] =
+    closing || items.length === 0
+      ? items
+      : [
+          ...listed.filter(
+            tag => shownIds.has(tag.id) || leavingIds.includes(tag.id),
+          ),
+          ...(suggestOption ? [suggestOption] : []),
+        ];
+
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    setClosing(next ? null : { items, listed });
+    setLeavingIds([]);
+    setEnteringIds([]);
+  };
 
   const add = (tags: readonly ContentTagChoice[]) => {
     const next = [...value];
@@ -132,6 +216,7 @@ export const ContentTagInput = ({
       if (!next.some(entry => entry.id === tag.id)) next.push(tag);
     }
     onChange(next);
+    if (open && next.length >= max) changeOpen(false);
 
     return next.length - value.length;
   };
@@ -172,7 +257,7 @@ export const ContentTagInput = ({
     const found = await Promise.all(
       labels.map(async label => {
         const { tags } = await fetchContentTagPicker({
-          exclude,
+          exclude: [...chosenIds],
           search: label,
         });
         const key = contentTagKey(label);
@@ -191,8 +276,8 @@ export const ContentTagInput = ({
     );
   };
 
-  const showsRecommended = items.some(tag => tag.recommended);
-  const showsRestricted = items.some(tag => tag.restricted);
+  const showsRecommended = listed.some(tag => tag.recommended);
+  const showsRestricted = listed.some(tag => tag.restricted);
   const empty = data?.empty === true;
   const placeholder = full
     ? t("limit_reached", { max })
@@ -240,17 +325,42 @@ export const ContentTagInput = ({
           setInputValue(next);
           updateSearch(next);
         }}
+        onOpenChange={next => {
+          // Nothing left to pick at the limit, and the field says so itself.
+          if (next && full) return;
+          changeOpen(next);
+        }}
+        onOpenChangeComplete={next => {
+          if (next) return;
+          setClosing(null);
+          setLeavingIds([]);
+          setEnteringIds([]);
+        }}
         onValueChange={(next: PickerOption[]) => {
-          const picked = next.find(isSuggestOption);
-          if (picked) {
-            void suggest(picked.label);
+          const suggested = next.find(isSuggestOption);
+          if (suggested) {
+            void suggest(suggested.label);
 
             return;
           }
-          onChange(next.slice(0, max));
+          const picked = next.slice(0, max);
+          const pickedIds = new Set(picked.map(tag => tag.id));
+          onChange(picked);
+          setLeavingIds(ids => [
+            ...ids.filter(id => pickedIds.has(id)),
+            ...[...pickedIds].filter(id => shownIds.has(id)),
+          ]);
+          setEnteringIds(ids => [
+            ...ids.filter(id => !pickedIds.has(id)),
+            ...[...chosenIds].filter(id => !pickedIds.has(id)),
+          ]);
+          if (open && picked.length >= max) changeOpen(false);
           setInputValue("");
+          updateSearch.cancel();
+          setSearch("");
           setNotice("");
         }}
+        open={open}
         value={[...value]}
       >
         <ComboboxChips ref={anchor} showTrigger={!full && !empty}>
@@ -309,48 +419,30 @@ export const ContentTagInput = ({
                       : t("no_match")}
                 </span>
               </ComboboxEmpty>
-              <ComboboxList>
-                {(tag: PickerOption) =>
-                  isSuggestOption(tag) ? (
-                    <ComboboxItem key="suggest" value={tag}>
-                      <PlusCircleIcon
-                        aria-hidden="true"
-                        className="text-muted-foreground"
-                        weight="duotone"
-                      />
-                      <span className="min-w-0 truncate">
-                        {t("suggest", { label: tag.label })}
-                      </span>
+              <ComboboxList aria-busy={isFetching}>
+                {rows.map(tag =>
+                  shownIds.has(tag.id) ? (
+                    <ComboboxItem
+                      entering={enteringIds.includes(tag.id)}
+                      key={tag.id}
+                      onEntered={() => {
+                        setEnteringIds(ids => ids.filter(id => id !== tag.id));
+                      }}
+                      value={tag}
+                    >
+                      <TagRow tag={tag} />
                     </ComboboxItem>
                   ) : (
-                    <ComboboxItem key={tag.id} value={tag}>
-                      <HashIcon
-                        aria-hidden="true"
-                        className="text-muted-foreground"
-                        weight="duotone"
-                      />
-                      <span className="min-w-0 truncate">{tag.label}</span>
-                      {tag.recommended || tag.restricted ? (
-                        <span className="text-muted-foreground ms-auto flex shrink-0 items-center gap-1 ps-2">
-                          {tag.recommended ? (
-                            <StarIcon
-                              aria-label={t("recommended_label")}
-                              role="img"
-                              weight="duotone"
-                            />
-                          ) : null}
-                          {tag.restricted ? (
-                            <LockSimpleIcon
-                              aria-label={t("restricted_label")}
-                              role="img"
-                              weight="duotone"
-                            />
-                          ) : null}
-                        </span>
-                      ) : null}
-                    </ComboboxItem>
-                  )
-                }
+                    <ComboboxLeavingItem
+                      key={`leaving-${tag.id}`}
+                      onLeft={() => {
+                        setLeavingIds(ids => ids.filter(id => id !== tag.id));
+                      }}
+                    >
+                      <TagRow tag={tag} />
+                    </ComboboxLeavingItem>
+                  ),
+                )}
               </ComboboxList>
               {/* Explains the row icons; each icon already carries its own
                   label for screen readers. */}

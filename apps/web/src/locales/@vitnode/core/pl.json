@@ -7846,6 +7846,8 @@
             "list": "Lista",
             "actions": "Akcje dla zgłoszenia #{id}",
             "drag": "Przenieś zgłoszenie #{id}",
+            "move_up": "Przenieś w górę",
+            "move_down": "Przenieś w dół",
             "extra_reports": "{count, plural, one {Jeszcze # zgłoszenie tej treści} few {Jeszcze # zgłoszenia tej treści} many {Jeszcze # zgłoszeń tej treści} other {Jeszcze # zgłoszenia tej treści}}",
             "hint_take": "Upuść, aby przypisać do siebie",
             "hint_unassign": "Upuść, aby usunąć przypisanie",
@@ -7856,11 +7858,11 @@
             "unassigned": "Przeniesiono z powrotem do kolumny Nowe",
             "unassigned_desc": "Nie jest przypisane, więc każdy moderator może je przejąć.",
             "dnd": {
-              "instructions": "Naciśnij Spację, aby podnieść zgłoszenie. Strzałkami przenieś je do innej kolumny, naciśnij Spację, aby je tam upuścić, albo Escape, aby odłożyć je z powrotem. Każdą kartę można też przenieść z jej menu.",
+              "instructions": "Naciśnij Spację, aby podnieść zgłoszenie. Strzałkami w górę i w dół zmień jego miejsce, a w lewo i w prawo przenieś je do innej kolumny. Naciśnij Spację, aby je upuścić, albo Escape, aby odłożyć je z powrotem. Każdą kartę można też przenieść z jej menu.",
               "picked_up": "Podniesiono zgłoszenie #{id}.",
-              "over": "Zgłoszenie #{id} jest nad kolumną {column}.",
+              "over": "Zgłoszenie #{id} jest w kolumnie {column}, pozycja {position} z {total}.",
               "outside": "Zgłoszenie #{id} nie jest nad żadną kolumną.",
-              "dropped": "Zgłoszenie #{id} upuszczono w kolumnie {column}.",
+              "dropped": "Zgłoszenie #{id} upuszczono w kolumnie {column}, pozycja {position} z {total}.",
               "cancelled": "Zgłoszenie #{id} nie zostało przeniesione."
             }
           }

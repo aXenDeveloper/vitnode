@@ -207,27 +207,36 @@
           "unpin": "Unpin",
           "close": "Close",
           "reopen": "Reopen",
-          "move": "Move"
+          "move": "Move",
+          "delete": "Delete"
         },
         "confirm": {
           "pin": "Pin {count, plural, one {# topic} other {# topics}}?",
           "unpin": "Unpin {count, plural, one {# topic} other {# topics}}?",
           "close": "Close {count, plural, one {# topic} other {# topics}}?",
-          "reopen": "Reopen {count, plural, one {# topic} other {# topics}}?"
+          "reopen": "Reopen {count, plural, one {# topic} other {# topics}}?",
+          "delete": "Delete {count, plural, one {# topic} other {# topics}}?"
         },
         "desc": {
           "pin": "Pinned topics stay at the top of their forum.",
           "unpin": "Unpinned topics go back to their usual place in the feed.",
           "close": "Members can’t reply to closed topics.",
           "reopen": "Members can reply again where the forum allows it.",
-          "move": "The new forum decides who can read what you moved."
+          "move": "The new forum decides who can read what you moved.",
+          "delete": "This deletes {count, plural, one {the topic and all its replies} other {the topics and all their replies}} for everyone. You can’t undo this."
         },
         "done": {
           "pin": "{count, plural, one {# topic} other {# topics}} pinned",
           "unpin": "{count, plural, one {# topic} other {# topics}} unpinned",
           "close": "{count, plural, one {# topic} other {# topics}} closed",
           "reopen": "{count, plural, one {# topic} other {# topics}} reopened",
-          "move": "{count, plural, one {# topic} other {# topics}} moved"
+          "move": "{count, plural, one {# topic} other {# topics}} moved",
+          "delete": "{count, plural, one {# topic} other {# topics}} deleted"
+        },
+        "deleted_desc": "{count, plural, one {It’s gone from the forum, with all its replies.} other {They’re gone from the forum, with all their replies.}}",
+        "delete_failed": {
+          "title": "{count, plural, one {# topic couldn’t be deleted} other {# topics couldn’t be deleted}}",
+          "desc": "{count, plural, =0 {No topics were deleted.} one {# topic was deleted.} other {# topics were deleted.}} Check your permissions, then try again with the topics still selected."
         },
         "failed": "{count, plural, one {# topic couldn’t be updated} other {# topics couldn’t be updated}}",
         "failure_desc": "{count, plural, =0 {No topics were updated.} one {# topic was updated.} other {# topics were updated.}} Check your permissions, then try again with the topics still selected.",
@@ -235,7 +244,8 @@
           "pin": "{count, plural, one {Pin topic} other {Pin topics}}",
           "unpin": "{count, plural, one {Unpin topic} other {Unpin topics}}",
           "close": "{count, plural, one {Close topic} other {Close topics}}",
-          "reopen": "{count, plural, one {Reopen topic} other {Reopen topics}}"
+          "reopen": "{count, plural, one {Reopen topic} other {Reopen topics}}",
+          "delete": "{count, plural, one {Delete topic} other {Delete topics}}"
         }
       }
     },

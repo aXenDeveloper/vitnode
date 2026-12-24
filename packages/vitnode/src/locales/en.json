@@ -3700,6 +3700,8 @@
             "list": "List view",
             "actions": "Actions for report #{id}",
             "drag": "Move report #{id}",
+            "move_up": "Move up",
+            "move_down": "Move down",
             "extra_reports": "{count, plural, one {# more report on this content} other {# more reports on this content}}",
             "hint_take": "Drop to assign it to you",
             "hint_unassign": "Drop to unassign",
@@ -3710,11 +3712,11 @@
             "unassigned": "Moved back to New",
             "unassigned_desc": "It’s unassigned, so any moderator can take it.",
             "dnd": {
-              "instructions": "Press Space to pick up a report. Use the arrow keys to move it to another column, Space to drop it there, and Escape to put it back. Each card’s menu can move it too.",
+              "instructions": "Press Space to pick up a report. Use the up and down arrow keys to change its place, and left and right to move it to another column. Press Space to drop it, or Escape to put it back. Each card’s menu can move it too.",
               "picked_up": "Picked up report #{id}.",
-              "over": "Report #{id} is over the {column} column.",
+              "over": "Report #{id} is in the {column} column, position {position} of {total}.",
               "outside": "Report #{id} isn’t over a column.",
-              "dropped": "Report #{id} was dropped on the {column} column.",
+              "dropped": "Report #{id} was dropped in the {column} column, position {position} of {total}.",
               "cancelled": "Report #{id} wasn’t moved."
             }
           }

@@ -12,10 +12,13 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 import type { ModcpBoardFilter } from "../modcp-query";
 import type { BoardPerson } from "./board-moves";
+import type { DockSnapshot } from "./dock-motion";
 
+import { playDockMotion, snapshotDock } from "./dock-motion";
 import { ModcpReportsBoard } from "./reports-board";
 
 const ReportPreview = React.lazy(async () => import("./report-preview"));
@@ -46,6 +49,18 @@ export const ReportsWorkspace = ({
   const pane = React.useRef<HTMLElement>(null);
   const last = useLastPresent(selected);
   const origin = React.useRef<HTMLAnchorElement | null>(null);
+  const dockFrom = React.useRef<DockSnapshot | null>(null);
+  // `isOpen` for `onSelect`, whose identity has to hold: a new callback would
+  // re-render every card as the preview opens.
+  const isOpenRef = React.useRef(false);
+  const reduceMotion = useReducedMotion();
+  const isOpen = selected !== null;
+
+  React.useLayoutEffect(() => {
+    playDockMotion(workspace.current, dockFrom.current, isOpen);
+    dockFrom.current = null;
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
 
   React.useEffect(() => {
     const node = workspace.current;
@@ -61,40 +76,51 @@ export const ReportsWorkspace = ({
     return () => observer.disconnect();
   }, []);
 
-  const closeDock = React.useCallback(() => {
+  const closeDock = () => {
     origin.current?.focus({ preventScroll: true });
+    dockFrom.current = reduceMotion ? null : snapshotDock(workspace.current);
     setSelected(null);
-  }, []);
+  };
+
+  const onEscape = React.useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !document.querySelector(
+        '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+      )
+    )
+      closeDock();
+  });
 
   React.useEffect(() => {
-    if (!docked || selected === null) return;
-    const escape = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        !event.defaultPrevented &&
-        !document.querySelector(
-          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
-        )
-      )
-        closeDock();
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [docked, selected, closeDock]);
+    if (!docked || !isOpen) return;
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [docked, isOpen]);
 
-  const onSelect = (id: number) => {
-    origin.current =
-      workspace.current?.querySelector<HTMLAnchorElement>(
-        `[data-report-card="${id}"] a`,
-      ) ?? null;
-    setExited(false);
-    setSelected(id);
-    if (docked) {
-      requestAnimationFrame(() => {
-        pane.current?.focus({ preventScroll: true });
-      });
-    }
-  };
+  const onSelect = React.useCallback(
+    (id: number) => {
+      origin.current =
+        workspace.current?.querySelector<HTMLAnchorElement>(
+          `[data-report-card="${id}"] a`,
+        ) ?? null;
+      // Switching reports moves nothing, so a snapshot would wait for the close
+      // and play from a layout that is long gone.
+      dockFrom.current =
+        docked && !reduceMotion && !isOpenRef.current
+          ? snapshotDock(workspace.current)
+          : null;
+      setExited(false);
+      setSelected(id);
+      if (docked) {
+        requestAnimationFrame(() => {
+          pane.current?.focus({ preventScroll: true });
+        });
+      }
+    },
+    [docked, reduceMotion],
+  );
 
   const title = last === null ? null : t("title", { id: last });
   const link =
@@ -138,21 +164,21 @@ export const ReportsWorkspace = ({
       </div>
       {docked ? (
         <div
-          className="ease-fluid sticky top-24 w-0 shrink-0 overflow-hidden opacity-0 transition-[width,opacity] duration-150 data-open:w-80 data-open:opacity-100 data-open:duration-200 motion-reduce:transition-opacity"
-          data-open={selected !== null || undefined}
-          inert={selected === null}
-          onTransitionEnd={event => {
-            if (
-              event.target === event.currentTarget &&
-              selected === null &&
-              event.propertyName === "opacity"
-            )
-              setExited(true);
-          }}
+          className="group/dock pointer-events-none sticky top-24 -ms-80 w-80 shrink-0 overflow-hidden data-open:pointer-events-auto data-open:ms-0"
+          data-open={isOpen || undefined}
+          inert={!isOpen}
         >
           <aside
             aria-label={title ?? undefined}
-            className="flex max-h-[calc(100dvh-7rem)] w-80 flex-col ps-4 outline-none"
+            className="ease-fluid flex max-h-[calc(100dvh-7rem)] w-80 translate-x-full flex-col ps-4 opacity-0 transition-[translate,opacity] duration-150 outline-none group-data-open/dock:translate-x-0 group-data-open/dock:opacity-100 group-data-open/dock:duration-200 motion-reduce:transition-opacity rtl:-translate-x-full rtl:group-data-open/dock:translate-x-0"
+            onTransitionEnd={event => {
+              if (
+                event.target === event.currentTarget &&
+                !isOpen &&
+                event.propertyName === "opacity"
+              )
+                setExited(true);
+            }}
             ref={pane}
             tabIndex={-1}
           >
@@ -178,7 +204,7 @@ export const ReportsWorkspace = ({
           onOpenChange={open => {
             if (!open) setSelected(null);
           }}
-          open={selected !== null}
+          open={isOpen}
         >
           <SheetContent
             aria-describedby={undefined}

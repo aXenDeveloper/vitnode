@@ -1,4 +1,5 @@
 import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -64,6 +65,10 @@ export interface FilterDataTable {
    * read that as no filter.
    */
   single?: { allLabel: string };
+  /** Extra classes for the filter button in an inline toolbar. */
+  triggerClassName?: string;
+  /** Decorative icon before the inline filter label. Defaults to a simple funnel. */
+  triggerIcon?: React.ReactNode;
 }
 
 /** What a cleared `single` filter writes when an absent parameter means its default. */
@@ -147,12 +152,12 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         render={
           <Button
             aria-busy={isPending}
-            className="max-w-full"
+            className={cn("max-w-full", filter.triggerClassName)}
             variant="outline"
           />
         }
       >
-        <FunnelSimpleIcon aria-hidden />
+        {filter.triggerIcon ?? <FunnelSimpleIcon aria-hidden />}
         {filter.label}
         <ValueSwap className="-ms-1.5 min-w-0" swapKey={selected.join(",")}>
           {selected.length > 0 && (

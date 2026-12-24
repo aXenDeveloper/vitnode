@@ -18,6 +18,7 @@ import { listReportsRoute } from "./routes/list-reports.route";
 import { listWarningReasonsRoute } from "./routes/list-warning-reasons.route";
 import { listWarningsRoute } from "./routes/list-warnings.route";
 import { markSpammerRoute } from "./routes/mark-spammer.route";
+import { placeReportRoute } from "./routes/place-report.route";
 import { previewWarningRoute } from "./routes/preview-warning.route";
 import { rejectApprovalRoute } from "./routes/reject-approval.route";
 import { reopenReportRoute } from "./routes/reopen-report.route";
@@ -43,6 +44,7 @@ export const moderationModule = buildModule({
     showReportRoute,
     claimReportRoute,
     assignReportRoute,
+    placeReportRoute,
     noteReportRoute,
     editReportNoteRoute,
     deleteReportNoteRoute,

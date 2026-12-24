@@ -28,6 +28,8 @@ VitNode recognizes a device by its `vitnode_device` cookie, so a new browser, a 
 
 An account's first device sends nothing. Known browsers are kept in `core_users_known_devices` as a digest of their device cookie, without IP address or browser name, until that cookie expires.
 
+In development, sign-ins from headless Chrome, Node.js, Bun and curl send no alert, so browser tests don't fill your notifications. To see the alert locally, sign in from a private window. In production, every new device sends one.
+
 ## Send an alert from your plugin
 
 `sendSecurityAlert` from `@vitnode/api/lib/security-alerts` publishes a notification without failing the action it reports. If the alert can't be sent, the error is logged and your handler continues:

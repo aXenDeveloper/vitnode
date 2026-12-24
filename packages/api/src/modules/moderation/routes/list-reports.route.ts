@@ -16,6 +16,7 @@ import { findReportTarget } from "@/lib/moderation/registry";
 import { json } from "@/modules/openapi";
 
 import { loadReportPeople } from "../lib/people";
+import { byReportRank } from "../lib/report-rank";
 import { queueFilters, reportTargetTriplets } from "../lib/reports";
 import { reasonSchema, reportPersonSchema } from "../moderation.schema";
 
@@ -70,6 +71,10 @@ export const listReportsRoute = buildRoute({
           .max(100)
           .default(MODERATION_LIMITS.queuePageSize),
         search: z.string().trim().max(200).optional(),
+        sort: z.enum(["newest", "board"]).optional().openapi({
+          description:
+            "`board` follows the order moderators gave the reports on the ModCP board. Newest first without it",
+        }),
       }),
     },
     responses: {
@@ -88,7 +93,8 @@ export const listReportsRoute = buildRoute({
   },
   handler: async c => {
     const moderator = await requireModerator(c);
-    const { assigned, page, pageSize, search, status } = c.req.valid("query");
+    const { assigned, page, pageSize, search, sort, status } =
+      c.req.valid("query");
     const table = core_moderation_reports;
 
     const visible = viewableReportsCondition(c, moderator.set);
@@ -116,7 +122,11 @@ export const listReportsRoute = buildRoute({
         })
         .from(table)
         .where(where)
-        .orderBy(desc(table.createdAt), desc(table.id))
+        .orderBy(
+          ...(sort === "board"
+            ? byReportRank
+            : [desc(table.createdAt), desc(table.id)]),
+        )
         .limit(pageSize)
         .offset((page - 1) * pageSize),
     ]);

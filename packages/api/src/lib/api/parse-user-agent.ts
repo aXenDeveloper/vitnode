@@ -82,6 +82,14 @@ const getDeviceType = (ua: string): DeviceType => {
   return "desktop";
 };
 
+/**
+ * Whether the user agent names a script or headless browser rather than a
+ * person's browser. Trivial to fake, so never base a security decision on it
+ * outside development.
+ */
+export const isAutomatedUserAgent = (ua: null | string | undefined): boolean =>
+  !ua || /HeadlessChrome\/|^(?:node$|Bun\/|curl\/)/.test(ua);
+
 export const parseUserAgent = (
   ua: null | string | undefined,
 ): ParsedUserAgent => {

@@ -1,4 +1,4 @@
-import type { z } from "@hono/zod-openapi";
+import { z } from "@hono/zod-openapi";
 
 import { json } from "@/modules/openapi";
 
@@ -19,6 +19,13 @@ export const mutationResponses = {
     "The report changed since it was read, or is in the wrong state",
   ),
 };
+
+export const placementBody = z.object({
+  anchorId: z.number().int().positive().max(2_147_483_647).openapi({
+    description: "The report to place this one next to",
+  }),
+  side: z.enum(["above", "below"]),
+});
 
 export const body = <T extends z.ZodType>(schema: T) => ({
   body: { content: { "application/json": { schema } } },

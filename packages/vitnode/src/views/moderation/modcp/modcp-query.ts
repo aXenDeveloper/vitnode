@@ -10,6 +10,7 @@ export interface ModcpReportsFilter {
   page: number;
   pageSize: number;
   search?: string;
+  sort?: "board" | "newest";
   status: "all" | "done" | "in_progress" | "new" | "open";
 }
 
@@ -73,6 +74,7 @@ export const modcpBoardColumnQueryOptions = (
         ...filter,
         page: pageParam,
         pageSize: MODCP_BOARD_PAGE_SIZE,
+        sort: "board",
         status,
       }),
     queryKey: [...MODCP_ROOT, "board", status, filter],

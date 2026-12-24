@@ -5,6 +5,7 @@ import {
   LockOpenIcon,
   PushPinIcon,
   PushPinSlashIcon,
+  TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -31,6 +32,7 @@ import { manifest } from "@/manifest.gen";
 import type { FeedTopic } from "./forum-data";
 
 import {
+  deleteTopic,
   invalidateForumTopics,
   moveTopic,
   saveTopicClosed,
@@ -54,7 +56,9 @@ const loadGrants = async (forumId: number) => {
   const { items } = await response.json();
   return new Map(
     items
-      .filter(item => item.canClose || item.canMove || item.canPin)
+      .filter(
+        item => item.canClose || item.canDelete || item.canMove || item.canPin,
+      )
       .map(item => [item.forumId, item]),
   );
 };
@@ -176,13 +180,14 @@ const ModeratedFeed = ({
   );
 };
 
-type Action = "close" | "move" | "pin" | "reopen" | "unpin";
+type Action = "close" | "delete" | "move" | "pin" | "reopen" | "unpin";
 const icons = {
   pin: PushPinIcon,
   unpin: PushPinSlashIcon,
   close: LockIcon,
   reopen: LockOpenIcon,
   move: FolderOpenIcon,
+  delete: TrashIcon,
 };
 
 const TopicActions = ({
@@ -218,6 +223,8 @@ const TopicActions = ({
           (await moveTopic(topic.id, to)).status !== 200
         )
           throw new Error("Move failed");
+      } else if (action === "delete") {
+        await deleteTopic(topic.id);
       } else if (action === "pin" || action === "unpin") {
         const pinned = action === "pin";
         if (topic.pinned !== pinned) await saveTopicPin(topic.id, pinned);
@@ -233,13 +240,20 @@ const TopicActions = ({
       }
       const failed = topics.length - done.length;
       deselect(done);
-      if (failed)
+      if (failed && action === "delete")
+        toast.error(t("delete_failed.title", { count: failed }), {
+          description: t("delete_failed.desc", { count: done.length }),
+        });
+      else if (failed)
         toast.error(t("failed", { count: failed }), {
           description: t("failure_desc", { count: done.length }),
         });
       else
         toast.success(t(`done.${action}`, { count: done.length }), {
-          description: t(`desc.${action}`),
+          description:
+            action === "delete"
+              ? t("deleted_desc", { count: done.length })
+              : t(`desc.${action}`),
         });
       await invalidateForumTopics(queryClient);
       onRefresh();
@@ -252,6 +266,7 @@ const TopicActions = ({
   const pin = topics.every(topic => grants.get(topic.forum)?.canPin);
   const close = topics.every(topic => grants.get(topic.forum)?.canClose);
   const move = topics.every(topic => grants.get(topic.forum)?.canMove);
+  const remove = topics.every(topic => grants.get(topic.forum)?.canDelete);
   const button = (action: Action) => {
     const Icon = icons[action];
     const label = t(`action.${action}`);
@@ -262,7 +277,7 @@ const TopicActions = ({
         disabled={busy}
         onClick={action === "move" ? () => setMoving(true) : undefined}
         size="sm"
-        variant="ghost"
+        variant={action === "delete" ? "destructive" : "ghost"}
       >
         <ActionSwapIcon value={action}>
           <Icon aria-hidden weight="duotone" />
@@ -276,13 +291,13 @@ const TopicActions = ({
       trigger
     ) : (
       <ConfirmActionAlertDialog
-        description={t(`desc.${action}`)}
+        description={t(`desc.${action}`, { count: topics.length })}
         icon={<Icon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           await submit(action);
           onClose();
         }}
-        submitVariant="default"
+        submitVariant={action === "delete" ? "destructive" : "default"}
         textSubmit={t(`submit.${action}`, { count: topics.length })}
         title={t(`confirm.${action}`, { count: topics.length })}
       >
@@ -300,7 +315,8 @@ const TopicActions = ({
         ? button(topics.every(topic => topic.closed) ? "reopen" : "close")
         : null}
       {move ? button("move") : null}
-      {!pin && !close && !move ? (
+      {remove ? button("delete") : null}
+      {!pin && !close && !move && !remove ? (
         <span className="text-muted-foreground px-2 text-sm">{t("mixed")}</span>
       ) : null}
       {moving ? (

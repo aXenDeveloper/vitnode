@@ -44,23 +44,14 @@ export const fetchContentTagPicker = async ({
 /**
  * The tag picker's options. They depend on the member's roles (restricted
  * tags, suggesting), and the query cache is per signed-in session, so the key
- * needs no viewer; it is never fetched for a guest.
+ * needs no viewer; it is never fetched for a guest. Tags already chosen are
+ * included: hide them when rendering, so picking one never reloads the list.
  */
-export const contentTagPickerQueryOptions = ({
-  exclude,
-  search,
-}: {
-  exclude: readonly number[];
-  search: string;
-}) =>
+export const contentTagPickerQueryOptions = ({ search }: { search: string }) =>
   queryOptions({
     queryFn: async ({ signal }) =>
-      await fetchContentTagPicker({ exclude, search, signal }),
-    queryKey: [
-      ...CONTENT_TAGS_QUERY_ROOT,
-      "picker",
-      { exclude: [...exclude].sort((a, b) => a - b), search },
-    ] as const,
+      await fetchContentTagPicker({ search, signal }),
+    queryKey: [...CONTENT_TAGS_QUERY_ROOT, "picker", { search }] as const,
     staleTime: RECORD_STALE_TIME,
   });
 

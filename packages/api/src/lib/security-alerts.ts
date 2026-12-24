@@ -5,7 +5,11 @@ import { getCookie } from "hono/cookie";
 
 import { core_admin_sessions } from "@/database/admins";
 import { core_sessions, core_users_known_devices } from "@/database/sessions";
-import { parseUserAgent } from "@/lib/api/parse-user-agent";
+import {
+  isAutomatedUserAgent,
+  parseUserAgent,
+} from "@/lib/api/parse-user-agent";
+import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
 import { newDeviceSignInNotification } from "@/lib/notifications/core-types";
 import { hashSessionToken } from "@/lib/session-token";
@@ -55,7 +59,8 @@ const knownDeviceHash = async (publicId: string): Promise<string> =>
 /**
  * Remembers the browser a member is signing in from, and alerts them when the
  * account never used it before. The very first browser of an account sends
- * nothing. Call it before the new session exists.
+ * nothing, and neither do scripts and headless browsers in development. Call it
+ * before the new session exists.
  *
  * Never throws: a failed alert must not stop a sign-in. It is logged instead.
  */
@@ -122,7 +127,12 @@ export const trackSignInDevice = async (
     }
     if (!isNew) return;
 
-    const { browser, os } = parseUserAgent(c.req.header("user-agent"));
+    const userAgent = c.req.header("user-agent");
+    // Browser tests start without cookies, so each run would alert the
+    // developer. Production must alert whatever the user agent claims to be.
+    if (CONFIG.node_development && isAutomatedUserAgent(userAgent)) return;
+
+    const { browser, os } = parseUserAgent(userAgent);
     await c.get("notifications").publish({
       actorId: null,
       data: { device: `${browser}, ${os}`, ipAddress: c.get("ipAddress") },

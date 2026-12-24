@@ -1,5 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   CheckCircleIcon,
   CircleNotchIcon,
   ClockIcon,
@@ -11,6 +13,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -20,6 +23,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
@@ -94,12 +98,13 @@ const ExtraReports = ({ row }: { row: ModcpBoardReport }) => {
 };
 
 const CardMenu = ({
+  canMoveDown,
+  canMoveUp,
   onMove,
+  onShift,
   row,
-}: {
-  onMove: (row: ModcpBoardReport, to: ModcpBoardStatus) => void;
-  row: ModcpBoardReport;
-}) => {
+}: Partial<Pick<BoardCardProps, "canMoveDown" | "canMoveUp">> &
+  Pick<BoardCardProps, "onMove" | "onShift" | "row">) => {
   const t = useTranslations("core.moderation.modcp");
 
   return (
@@ -123,6 +128,25 @@ const CardMenu = ({
           <DotsThreeIcon aria-hidden className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuItem
+            disabled={!canMoveUp}
+            onClick={() => {
+              onShift(row, -1);
+            }}
+          >
+            <ArrowUpIcon aria-hidden />
+            {t("reports.board.move_up")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!canMoveDown}
+            onClick={() => {
+              onShift(row, 1);
+            }}
+          >
+            <ArrowDownIcon aria-hidden />
+            {t("reports.board.move_down")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuLabel>{t("detail.status.move_to")}</DropdownMenuLabel>
           {MODCP_BOARD_STATUSES.filter(status => status !== row.status).map(
             status => (
@@ -143,25 +167,38 @@ const CardMenu = ({
 };
 
 interface BoardCardProps {
+  canMoveDown: boolean;
+  canMoveUp: boolean;
   draggable?: boolean;
   list?: boolean;
   onMove: (row: ModcpBoardReport, to: ModcpBoardStatus) => void;
   onSelect: (id: number) => void;
+  onShift: (row: ModcpBoardReport, step: -1 | 1) => void;
+  /** Its place while a drag reorders the column, before the rows change. */
+  order?: number;
   row: ModcpBoardReport;
   selected: boolean;
 }
 
-export const BoardCardBody = ({
+export const BoardCardBody = React.memo(function BoardCardBody({
+  canMoveDown,
+  canMoveUp,
   handle,
   list,
   onMove,
   onSelect,
+  onShift,
   row,
   selected,
-}: Partial<Pick<BoardCardProps, "onMove" | "onSelect" | "selected">> &
+}: Partial<
+  Pick<
+    BoardCardProps,
+    "canMoveDown" | "canMoveUp" | "onMove" | "onSelect" | "onShift" | "selected"
+  >
+> &
   Pick<BoardCardProps, "list" | "row"> & {
     handle?: React.ReactNode;
-  }) => {
+  }) {
   const t = useTranslations("core.moderation");
   const targetLabel = useTargetLabel();
   const title = row.title ?? t("modcp.reports.untitled");
@@ -224,8 +261,14 @@ export const BoardCardBody = ({
             "@lg/report-card:col-4 @lg/report-card:row-span-2 @lg/report-card:row-start-1 @lg/report-card:mt-0 @lg/report-card:self-center",
         )}
       >
-        {onMove ? (
-          <CardMenu onMove={onMove} row={row} />
+        {onMove && onShift ? (
+          <CardMenu
+            canMoveDown={canMoveDown}
+            canMoveUp={canMoveUp}
+            onMove={onMove}
+            onShift={onShift}
+            row={row}
+          />
         ) : (
           <span className="w-5" />
         )}
@@ -274,16 +317,20 @@ export const BoardCardBody = ({
       </div>
     </div>
   );
-};
+});
 
-export const BoardCard = ({
+export const BoardCard = React.memo(function BoardCard({
+  canMoveDown,
+  canMoveUp,
   draggable = true,
   list,
   onMove,
   onSelect,
+  onShift,
+  order,
   row,
   selected,
-}: BoardCardProps) => {
+}: BoardCardProps) {
   const t = useTranslations("core.moderation.modcp.reports.board");
   const { attributes, isDragging, listeners, setActivatorNodeRef, setNodeRef } =
     useDraggable({
@@ -291,6 +338,23 @@ export const BoardCard = ({
       disabled: !draggable,
       id: boardCardId(row.id),
     });
+  // Every card hears each drag change through dnd-kit's context; a stable
+  // handle keeps that from re-rendering the card's body too.
+  const handle = React.useMemo(
+    () =>
+      draggable ? (
+        <button
+          {...attributes}
+          aria-label={t("drag", { id: row.id })}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute -inset-1 z-10 flex size-6 cursor-grab items-center justify-center rounded-sm opacity-0 transition-opacity duration-150 outline-none group-hover/handle:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:transition-none active:cursor-grabbing motion-reduce:transition-none pointer-coarse:pointer-events-none"
+          ref={setActivatorNodeRef}
+          type="button"
+        >
+          <DotsSixVerticalIcon aria-hidden className="size-4" />
+        </button>
+      ) : null,
+    [attributes, draggable, row.id, setActivatorNodeRef, t],
+  );
 
   return (
     <li
@@ -303,31 +367,23 @@ export const BoardCard = ({
         isDragging &&
           "bg-primary/5 text-foreground outline-primary/50 shadow-none ring-0 outline-2 -outline-offset-2 outline-dashed *:opacity-0",
       )}
+      data-dock-part={draggable ? undefined : "card"}
       data-report-card={row.id}
       ref={setNodeRef}
-      style={{ WebkitTouchCallout: "none" }}
+      style={{ order, WebkitTouchCallout: "none" }}
       {...listeners}
     >
       <BoardCardBody
-        handle={
-          draggable ? (
-            <button
-              {...attributes}
-              aria-label={t("drag", { id: row.id })}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute -inset-1 z-10 flex size-6 cursor-grab items-center justify-center rounded-sm opacity-0 transition-opacity duration-150 outline-none group-hover/handle:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:transition-none active:cursor-grabbing motion-reduce:transition-none pointer-coarse:pointer-events-none"
-              ref={setActivatorNodeRef}
-              type="button"
-            >
-              <DotsSixVerticalIcon aria-hidden className="size-4" />
-            </button>
-          ) : null
-        }
+        canMoveDown={canMoveDown}
+        canMoveUp={canMoveUp}
+        handle={handle}
         list={list}
         onMove={onMove}
         onSelect={onSelect}
+        onShift={onShift}
         row={row}
         selected={selected}
       />
     </li>
   );
-};
+});
