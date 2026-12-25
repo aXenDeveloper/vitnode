@@ -4,6 +4,9 @@ description: Give administrators access to Advanced Analytics, and see what priv
 icon: ShieldCheck
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import permissions from './analytics-permissions.webp'
+
 Unrestricted administrators see every report. For everyone else, choose what they can open and export.
 
 ## Give access
@@ -15,6 +18,12 @@ In **AdminCP → Staff → Administrators**, [add or edit a restricted administr
 | **View analytics**            | The Overview, Members and Retention reports. The other permissions need it          |
 | **Export analytics reports**  | [Exporting a report as CSV and saving charts as PNG](/docs/guides/analytics/export) |
 | **View moderation analytics** | The Moderation report                                                               |
+
+<ImgDocs
+  withoutBackground
+  src={permissions}
+  alt="Advanced Analytics permissions of a restricted administrator with View analytics and Export analytics reports selected and View moderation analytics left off"
+/>
 
 Content numbers also need the permission to view that content in the AdminCP, such as **View topics**, **View comments** or **View the article list**. Without any of them, the Content and Forum reports are not in the menu.
 
@@ -32,7 +41,7 @@ Members who [browse anonymously](/docs/guides/account/privacy#hide-your-online-s
 
 ## When an account is deleted
 
-[Deleting an account](/docs/guides/users/account-deletion) deletes its active days. The totals for those days are counted again within about 10 minutes, so the member also leaves past sign-ups, active members and retention.
+[Deleting an account](/docs/guides/users/account-deletion) deletes its active days. The member leaves past sign-ups and retention at once. Daily, weekly and monthly active members are counted again, usually within a minute or two and otherwise within about 10 minutes. Until then the charts keep the previous totals and the report says **Daily totals are still being built**.
 
 Posts that stay on the site still count as published, but nobody counts as their contributor.
 

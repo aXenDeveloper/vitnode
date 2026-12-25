@@ -49,7 +49,7 @@ Each value is the median of eight requests, in two runs. Read them with care:
 - The machine had 4 CPUs and 15 GB of memory, ran other work at the same time and used PostgreSQL 16 with default settings. It is not an isolated benchmark.
 - The database caches were warm. Reads from a cold disk weren't measured.
 - Single requests were slower: the Content report for 365 days took up to 4 s.
-- Exporting the Content report for 365 days, 142,518 rows and 33 MB, took 6 to 7 s. The API streams the file instead of holding it in memory.
+- Exporting the Content report for 365 days, 142,520 rows and 33 MB, took 4 to 6 s. The API streams the file and keeps only the IDs and counts of its items in memory. Each API process prepares one export at a time, so several started together wait for each other: the last of 20 was done after about a minute.
 
 At this size, four reports take a second or more for a year. Most of that time goes into reading every topic and comment of two years, which no index avoids. Only daily totals of published content would, and those would have to be corrected on every hide, move, restore and deletion. VitNode chose correct numbers over that speed.
 
