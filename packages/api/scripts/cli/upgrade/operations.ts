@@ -117,17 +117,31 @@ export const planOperations = ({
       wanted: { by: string; moves: boolean; range: string }[];
     }
   >();
+  /** The folder that declares a peer: the package's own, or the root. */
+  const ownerOf = (path: string, peer: string): null | string =>
+    [path, "."].find(folder => {
+      const manifest = readPackageJson(join(root, folder));
+
+      return (
+        manifest?.dependencies?.[peer] !== undefined ||
+        manifest?.devDependencies?.[peer] !== undefined
+      );
+    }) ?? null;
   const need = (
-    path: string,
+    folder: string,
     by: string,
     moves: boolean,
     peers: Record<string, string> = {},
   ) => {
     for (const [peer, range] of Object.entries(peers)) {
       if (isOfficialPackage(peer) || validRange(range) === null) continue;
+      const path = ownerOf(folder, peer);
+      if (path === null) continue;
       const key = `${path}\n${peer}`;
       const entry = needs.get(key) ?? { path, peer, wanted: [] };
-      entry.wanted.push({ by, moves, range });
+      // Several apps under one root ask for the same thing.
+      if (!entry.wanted.some(known => known.by === by && known.range === range))
+        entry.wanted.push({ by, moves, range });
       needs.set(key, entry);
     }
   };

@@ -320,6 +320,24 @@ const writerBlockers = (inspection: ProjectInspection): ResultIssue[] => {
       path: "package.json",
     });
   }
+  const [only] = all;
+  if (
+    all.length === 1 &&
+    only !== undefined &&
+    !LOCKFILES.some(
+      ([file, manager]) =>
+        file === basename(only) && manager === packageManager,
+    )
+  ) {
+    // The install would write a second lockfile that no record could undo.
+    blockers.push({
+      code: "upgrade.lockfile_foreign",
+      details: [only],
+      message: `The project uses ${packageManager}, but its lockfile belongs to another package manager.`,
+      nextStep: `Set packageManager to the one you use. If that's ${packageManager}, install with it and delete ${only}. Then create a new plan.`,
+      path: only,
+    });
+  }
   if (all.length > 1) {
     blockers.push({
       code: "upgrade.lockfiles_mixed",
