@@ -9,7 +9,7 @@ Four files configure a VitNode web app, and a new app has all of them with worki
 | File                           | Holds                                                  | Runs in                                 | Section                               |
 | :----------------------------- | :----------------------------------------------------- | :-------------------------------------- | :------------------------------------ |
 | `src/vitnode.config.ts`        | Locales, metadata, logo, menus, theme, enabled plugins | Browser, server **and** your Vite build | [Shared config](#shared-config)       |
-| `src/vitnode.server.config.ts` | Message loaders, SEO policy                            | Server only                             | [Server config](#server-config)       |
+| `src/vitnode.server.config.ts` | Message loaders, redirects, SEO policy                 | Server only                             | [Server config](#server-config)       |
 | `src/start.ts`                 | The request middleware                                 | Server                                  | [Request pipeline](#request-pipeline) |
 | `vite.config.ts`               | The `vitnode()` Vite plugin and its options            | Vite (dev and build)                    | [Vite config](#vite-config)           |
 
@@ -189,7 +189,7 @@ A factory's `messages` is the plugin's locale barrel, which loads JSON with `imp
 
 ## Server config
 
-`src/vitnode.server.config.ts` holds what the browser must not: message loaders, which read JSON from package build output, and the SEO policy.
+`src/vitnode.server.config.ts` holds what the browser must not: message loaders, which read JSON from package build output, redirect rules and the SEO policy.
 
 ```ts title="apps/web/src/vitnode.server.config.ts"
 import '@tanstack/react-start/server-only'
@@ -225,6 +225,7 @@ export const loadIntlMessages = createIntlMessagesLoader(vitNodeServerConfig)
 | `config`          | `VitNodeConfig`                     | Yes      | -                    | The shared config from `src/vitnode.config.ts`.                                           |
 | `messages`        | `AppMessagesMap`                    | No       | -                    | The app's own translations, merged over the packages' strings.                            |
 | `packageMessages` | `Record<string, LocaleMessagesMap>` | No       | -                    | The generated `src/generated/package-messages.gen.ts`.                                              |
+| `redirects`       | `readonly RedirectRule[]`           | No       | `[]`                 | [Legacy URL redirects](/docs/dev/seo/redirects) served by `withRedirects`.                          |
 | `seo`             | `VitNodeSeoConfig`                  | No       | `{ indexing: true }` | Search indexing, `/robots.txt`, `/sitemap.xml` and AI crawler rules, served by `withSeo`. |
 
 For example, list static paths in the sitemap:
