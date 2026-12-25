@@ -1,11 +1,12 @@
+import type { Context } from "hono";
+
 import { z } from "zod";
+
+import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { buildQueueTask } from "@/builders";
 import { runAnalyticsRefresh } from "@/lib/analytics/refresh";
 import { QueueDeferError } from "@/lib/queue";
-
-/** One waiting refresh is enough: it builds whatever is left when it runs. */
-export const ANALYTICS_REFRESH_DEDUPE_KEY = "analytics-refresh";
 
 export const analyticsRefreshTask = buildQueueTask({
   name: "analytics-refresh",
@@ -22,3 +23,15 @@ export const analyticsRefreshTask = buildQueueTask({
     }
   },
 });
+
+/**
+ * Queues a refresh for the next queue run instead of the next ten-minute job.
+ * One waiting task is enough: it builds whatever is left when it runs.
+ */
+export const dispatchAnalyticsRefresh = async (
+  c: Context<EnvVitNode>,
+): Promise<void> => {
+  await c
+    .get("queue")
+    .dispatch(analyticsRefreshTask, {}, { dedupeKey: "analytics-refresh" });
+};

@@ -4,7 +4,12 @@ import type {
   AnalyticsBreakdownId,
   AnalyticsMetricId,
 } from "../contract";
-import type { ContentCounts, PeriodCount, RankedItem } from "./content-counts";
+import type {
+  ContentCounts,
+  ItemRanking,
+  PeriodCount,
+  RankedItem,
+} from "./content-counts";
 import type {
   AnalyticsReportContext,
   FilteredAnalyticsSource,
@@ -12,7 +17,7 @@ import type {
 
 import { ANALYTICS_PAGE_SIZE } from "../contract";
 import { analyticsSectionKey } from "../sources";
-import { RANKED_COLUMNS, readRankedItems } from "./content-counts";
+import { chunkItems, RANKED_COLUMNS, readRankedItems } from "./content-counts";
 import {
   analyticsMetric,
   collectionReason,
@@ -226,14 +231,32 @@ export const itemRows = async (
   });
 };
 
+/** The first page of a ranking that is read whole anyway. */
+const firstRankedItems = async (
+  context: AnalyticsReportContext,
+  readRanking: () => Promise<ItemRanking>,
+): Promise<{ items: RankedItem[]; total: number }> => {
+  const { chunks, total } = await readRanking();
+
+  return {
+    items: chunkItems(context, chunks.at(0) ?? "[]").slice(
+      0,
+      ANALYTICS_PAGE_SIZE,
+    ),
+    total,
+  };
+};
+
 export const itemsBreakdown = async (
   context: AnalyticsReportContext,
   page: number,
 ): Promise<AnalyticsBreakdown> => {
-  const { items, total } = await readRankedItems(context, {
-    limit: ANALYTICS_PAGE_SIZE,
-    offset: (page - 1) * ANALYTICS_PAGE_SIZE,
-  });
+  const { items, total } = context.ranking
+    ? await firstRankedItems(context, context.ranking)
+    : await readRankedItems(context, {
+        limit: ANALYTICS_PAGE_SIZE,
+        offset: (page - 1) * ANALYTICS_PAGE_SIZE,
+      });
 
   return {
     columns: RANKED_COLUMNS.map(analyticsMetric),

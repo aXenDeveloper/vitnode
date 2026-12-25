@@ -77,8 +77,13 @@ const harness = async ({
     ],
   ]);
 
+  const dispatch = vi.fn(async (_task: { name: string }) => Promise.resolve());
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
+    c.set("log", {
+      warn: vi.fn(async () => Promise.resolve()),
+    } as unknown as Context["var"]["log"]);
+    c.set("queue", { dispatch } as unknown as Context["var"]["queue"]);
     c.set("core", {
       authorization: SESSION_AUTHORIZATION,
       personalData: [],
@@ -109,6 +114,7 @@ const harness = async ({
     );
 
   return {
+    dispatch,
     cancel: async (id: number) => await send("DELETE", String(id)),
     retry: async (id: number) => await send("POST", `${id}/retry`),
     statusOf: (id: number) =>
@@ -118,6 +124,17 @@ const harness = async ({
 };
 
 describe("retrying an account erasure", () => {
+  it("queues the analytics refresh, and erases when the queue is down too", async () => {
+    const h = await harness();
+    h.dispatch.mockRejectedValueOnce(new Error("offline"));
+
+    expect((await h.retry(REQUEST.failed)).status).toBe(200);
+    expect(h.dispatch.mock.calls.map(([task]) => task.name)).toEqual([
+      "analytics-refresh",
+    ]);
+    expect(h.userIds()).toEqual([EDITOR_ID, ADMIN_ID]);
+  });
+
   it("erases the account of a failed request", async () => {
     const h = await harness();
 

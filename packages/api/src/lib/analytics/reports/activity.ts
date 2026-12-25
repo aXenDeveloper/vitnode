@@ -5,6 +5,7 @@ import type { AnalyticsValue } from "../contract";
 import type { AnalyticsReportContext } from "./context";
 import type { RangeValue } from "./values";
 
+import { isActiveDayBuilt } from "../active-days";
 import { addAnalyticsDays } from "../range";
 import {
   firstPlanDay,
@@ -24,7 +25,7 @@ export interface RollingActive {
   active1: number;
   active30: number;
   active7: number;
-  /** Changed since it was built, or not built yet. */
+  /** Never built. A day that only waits to be built again has its last counts. */
   pending: boolean;
 }
 
@@ -89,12 +90,15 @@ interface RollingRow extends Record<string, unknown> {
   active1: number;
   active30: number;
   active7: number;
+  /** Milliseconds since 1970. */
+  computedAt: number;
   day: string;
-  pending: boolean;
 }
 
 /**
- * The rolling counts of the days a report shows. Finished days are read from
+ * The rolling counts of the days a report shows. Days waiting to be built again
+ * keep their last counts, and the report's status says `pending`: one erased
+ * account must not blank the charts of the whole site. Finished days are read from
  * the rebuilt table; the current one is still changing, so it is counted now.
  */
 export const readRollingActive = async ({
@@ -107,13 +111,13 @@ export const readRollingActive = async ({
     readAnalyticsRows<RollingRow>(
       c,
       "active-days",
-      sql`select to_char(day, 'YYYY-MM-DD') as day, active1, active7, active30, "dirtyAt" is not null as pending from core_analytics_active_days where ${withinDays(sql`day`, range)} and day < ${today}::date`,
+      sql`select to_char(day, 'YYYY-MM-DD') as day, active1, active7, active30, (extract(epoch from "computedAt") * 1000)::float8 as "computedAt" from core_analytics_active_days where ${withinDays(sql`day`, range)} and day < ${today}::date`,
     ),
     plan.range.end === today
       ? readAnalyticsRows<RollingRow>(
           c,
           "active-today",
-          sql`select ${today}::text as day, (count(*) filter (where last = ${today}::date))::int as active1, (count(*) filter (where last > ${today}::date - 7))::int as active7, count(*)::int as active30, false as pending from (select max(day) as last from core_analytics_member_days where ${withinDays(sql`day`, { end: today, start: addAnalyticsDays(today, -29) })} group by "userId") members`,
+          sql`select ${today}::text as day, (count(*) filter (where last = ${today}::date))::int as active1, (count(*) filter (where last > ${today}::date - 7))::int as active7, count(*)::int as active30, ${plan.cutoff.getTime()}::float8 as "computedAt" from (select max(day) as last from core_analytics_member_days where ${withinDays(sql`day`, { end: today, start: addAnalyticsDays(today, -29) })} group by "userId") members`,
         )
       : [],
   ]);
@@ -125,7 +129,7 @@ export const readRollingActive = async ({
         active1: row.active1,
         active30: row.active30,
         active7: row.active7,
-        pending: row.pending,
+        pending: !isActiveDayBuilt(new Date(row.computedAt)),
       },
     ]),
   );

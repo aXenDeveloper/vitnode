@@ -114,9 +114,11 @@ const ROWS: Record<string, Record<string, unknown>[]> = {
 const dialect = new PgDialect();
 
 const harness = async ({
+  describe,
   read,
   rows = {},
 }: {
+  describe?: AnalyticsSourceDefinition["describe"];
   read?: AnalyticsSourceDefinition["read"];
   rows?: typeof ROWS;
 } = {}) => {
@@ -153,23 +155,24 @@ const harness = async ({
 
   const answers = { ...ROWS, ...rows };
   const statements: string[] = [];
-  let fetched = false;
+  const connections = { open: 0 };
   const db: Record<string, unknown> = {
     ...memory.db,
     execute: async (query: SQL) => {
       const text = dialect.sqlToQuery(query).sql;
       statements.push(text);
-      if (text.startsWith("fetch")) {
-        const page = fetched ? [] : (answers.items ?? []);
-        fetched = true;
-
-        return await Promise.resolve(page);
-      }
       const [, name = ""] = /^\/\* analytics:([\w-]+)/.exec(text) ?? [];
 
       return await Promise.resolve(answers[name] ?? []);
     },
-    transaction: async <T>(run: (tx: unknown) => Promise<T>) => await run(db),
+    transaction: async <T>(run: (tx: unknown) => Promise<T>) => {
+      connections.open += 1;
+      try {
+        return await run(db);
+      } finally {
+        connections.open -= 1;
+      }
+    },
   };
 
   const app = new OpenAPIHono();
@@ -188,7 +191,10 @@ const harness = async ({
     c.set("core", {
       analytics: {
         sources: [
-          source("open", testCategoryContentType.id, read && { read }),
+          source("open", testCategoryContentType.id, {
+            ...(describe && { describe }),
+            ...(read && { read }),
+          }),
           source("guarded", testLocalizedCategoryContentType.id),
         ].map(definition => ({ definition, pluginId: PLUGIN })),
       },
@@ -217,23 +223,39 @@ const harness = async ({
   }
 
   return {
+    answers,
     audits: () => memory.rows(core_audit_logs),
     get: async (admin: Staff, path: string) =>
       await app.request(path, { headers: { "x-admin": admin } }),
+    /** Transactions open right now, each of which holds a connection. */
+    openTransactions: () => connections.open,
     statements,
   };
 };
 
-const rankedItem = (id: string) => ({
-  id,
-  publishedAt: "2026-02-01T00:00:00.000Z",
-  reactions: 0,
-  reactionsBefore: 0,
-  source: 0,
-  total: 1,
-  views: 5,
-  viewsBefore: 0,
+/** What the ranking statement answers: `counts` items per chunk. */
+const itemRanking = (...counts: number[]) => ({
+  "item-ranking": counts.map((size, chunk) => ({
+    items: JSON.stringify(
+      Array.from({ length: size }, (_, index) => [
+        0,
+        `${chunk}-${index}`,
+        "2026-02-01T00:00:00.000Z",
+        5,
+        0,
+        0,
+        0,
+      ]),
+    ),
+    size,
+  })),
 });
+
+const csvLines = (csv: string) => csv.trimEnd().split("\r\n").slice(1);
+
+/** The line count a file promises at its top. */
+const promisedLines = (csv: string) =>
+  Number(/,info,,lines,.*?,count,(\d+)/.exec(csv)?.[1]);
 
 describe("Advanced Analytics admin routes", () => {
   beforeEach(() => {
@@ -390,20 +412,18 @@ describe("Advanced Analytics admin routes", () => {
   });
 
   it("exports every ranked item and logs what left, without the numbers", async () => {
-    const h = await harness({
-      rows: {
-        items: [rankedItem("1"), rankedItem("2")].map(row => ({
-          ...row,
-          total: 2,
-        })),
-      },
-    });
+    const h = await harness({ rows: itemRanking(2, 1) });
 
     const csv = await (await h.get("exporter", "/content/export")).text();
-    const lines = csv.trimEnd().split("\r\n");
+    const lines = csvLines(csv);
 
-    expect(csv).toContain("'=item 1");
-    expect(csv).toContain("'=item 2");
+    for (const id of ["0-0", "0-1", "1-0"]) {
+      expect(csv).toContain(`'=item ${id}`);
+    }
+    expect(promisedLines(csv)).toBe(lines.length);
+    expect(
+      h.statements.filter(text => text.includes("analytics:item")),
+    ).toHaveLength(1);
     expect(h.audits()).toEqual([
       expect.objectContaining({
         action: "analytics.exported",
@@ -411,7 +431,7 @@ describe("Advanced Analytics admin routes", () => {
           end: "2026-03-01",
           filters: expect.any(Object),
           report: "content",
-          rows: lines.length - 1,
+          rows: lines.length,
           start: "2026-01-31",
         },
         targetId: "content",
@@ -420,13 +440,101 @@ describe("Advanced Analytics admin routes", () => {
     ]);
   });
 
-  it("breaks the download rather than ending it early", async () => {
+  it("holds no connection while it looks up titles or the client reads", async () => {
+    const open: number[] = [];
+    const h: Awaited<ReturnType<typeof harness>> = await harness({
+      describe: async () => {
+        open.push(h.openTransactions());
+
+        return await Promise.resolve(new Map());
+      },
+      rows: itemRanking(1, 1, 1),
+    });
+
+    const res = await h.get("exporter", "/content/export");
+    const reader = res.body?.getReader();
+    while (!(await reader?.read())?.done) open.push(h.openTransactions());
+
+    expect(open.length).toBeGreaterThan(3);
+    expect(new Set(open)).toEqual(new Set([0]));
+  });
+
+  it("stops looking up titles once the client leaves", async () => {
+    let lookups = 0;
     const h = await harness({
-      rows: { items: [{ ...rankedItem("1"), total: 2 }] },
+      describe: async () => {
+        lookups += 1;
+
+        return await Promise.resolve(new Map());
+      },
+      rows: itemRanking(...Array.from({ length: 50 }, () => 1)),
+    });
+
+    const res = await h.get("exporter", "/content/export");
+    await res.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(lookups).toBeLessThan(5);
+  });
+
+  it("reads one export at a time, and goes on after one that failed", async () => {
+    let calls = 0;
+    let most = 0;
+    let running = 0;
+    const h = await harness();
+    Object.defineProperty(h.answers, "item-ranking", {
+      get: async () => {
+        calls += 1;
+        const first = calls === 1;
+        running += 1;
+        most = Math.max(most, running);
+        await new Promise(resolve => setTimeout(resolve, 2));
+        running -= 1;
+        if (first) throw new Error("down");
+
+        return itemRanking(1)["item-ranking"];
+      },
+    });
+
+    const statuses = await Promise.all(
+      [1, 2, 3].map(
+        async () => (await h.get("exporter", "/content/export")).status,
+      ),
+    );
+
+    expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 200, 500]);
+    expect(most).toBe(1);
+  });
+
+  it("breaks the download when a title lookup fails", async () => {
+    const h = await harness({
+      describe: async (_c, { ids }) =>
+        ids.includes("1-0")
+          ? await Promise.reject(new Error("down"))
+          : await Promise.resolve(new Map()),
+      rows: itemRanking(1, 1),
     });
 
     const res = await h.get("exporter", "/content/export");
 
-    await expect(res.text()).rejects.toThrow("1 of 2");
+    await expect(res.text()).rejects.toThrow("down");
+  });
+
+  it("exports today while views keep arriving, and says it is provisional", async () => {
+    const h = await harness({ rows: itemRanking(1) });
+    const { cutoff, revision } = (await (
+      await h.get("exporter", "/content?range=today")
+    ).json()) as AnalyticsReport;
+    const path = `/content/export?range=today&cutoff=${cutoff}&revision=${revision}`;
+    Object.assign(h.answers, itemRanking(3));
+
+    const res = await h.get("exporter", path);
+    const csv = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(csv).toContain(",info,,provisional,true,");
+    expect(promisedLines(csv)).toBe(csvLines(csv).length);
+    // Somebody who may see less content gets no file under that revision.
+    expect((await h.get("partial", path)).status).toBe(409);
   });
 });

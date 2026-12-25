@@ -370,32 +370,44 @@ describe("analyticsRevision", () => {
     sort: "views",
     total,
   });
+  const read = (
+    breakdowns: AnalyticsReport["breakdowns"],
+    {
+      provisional = false,
+      scope = ["a", "b"],
+      type = null,
+    }: { provisional?: boolean; scope?: string[]; type?: string | null } = {},
+  ) =>
+    analyticsRevision(
+      {
+        breakdowns,
+        charts: [],
+        cohorts: null,
+        coverage: [],
+        distributions: [],
+        filters: {
+          compare: true,
+          grain: "day",
+          grainMode: "auto",
+          section: null,
+          type,
+        },
+        kpis: [],
+        notices: [],
+        previousRange: null,
+        range: {
+          days: 1,
+          end: "2026-03-01",
+          preset: null,
+          provisional,
+          start: "2026-03-01",
+        },
+        report: "content",
+      },
+      scope,
+    );
   const revision = (...breakdowns: AnalyticsReport["breakdowns"]) =>
-    analyticsRevision({
-      breakdowns,
-      charts: [],
-      cohorts: null,
-      coverage: [],
-      distributions: [],
-      filters: {
-        compare: true,
-        grain: "day",
-        grainMode: "auto",
-        section: null,
-        type: null,
-      },
-      kpis: [],
-      notices: [],
-      previousRange: null,
-      range: {
-        days: 1,
-        end: "2026-03-01",
-        preset: null,
-        provisional: false,
-        start: "2026-03-01",
-      },
-      report: "content",
-    });
+    read(breakdowns);
   const types = table("types", [{ key: "a", views: 1 }]);
   const items = table("items", [{ key: "x", views: 1 }]);
   const base = revision(types, items);
@@ -416,5 +428,15 @@ describe("analyticsRevision", () => {
     ["how many items rank", types, table("items", [], 41)],
   ])("changes with %s", (_label, ...breakdowns) => {
     expect(revision(...breakdowns)).not.toBe(base);
+  });
+
+  it("knows an unfinished day by access and filters, not by its numbers", () => {
+    const today = read([types, items], { provisional: true });
+    const later = [table("types", [{ key: "a", views: 9 }])];
+
+    expect(read(later, { provisional: true })).toBe(today);
+    expect(read(later, { provisional: true, scope: ["b", "a"] })).toBe(today);
+    expect(read(later, { provisional: true, scope: ["a"] })).not.toBe(today);
+    expect(read(later, { provisional: true, type: "a" })).not.toBe(today);
   });
 });

@@ -24,7 +24,7 @@ import {
   markActiveDaysDirty,
   markDriftedActiveDays,
 } from "./active-days";
-import { syncCoverage } from "./coverage";
+import { ANALYTICS_STATE_ID, syncCoverage } from "./coverage";
 import { addAnalyticsDays, analyticsDayOf } from "./range";
 
 /** 240 days: a whole demo or a long outage in one cron run. */
@@ -38,13 +38,16 @@ const PURGE_BATCHES = 50;
 
 const state = core_analytics_state;
 
+type AnalyticsJob = keyof typeof ANALYTICS_STATE_ID;
+
 const saveState = async (
   db: ContentDatabase,
+  job: AnalyticsJob,
   values: Omit<Partial<typeof state.$inferInsert>, "id">,
 ): Promise<void> => {
   await db
     .insert(state)
-    .values({ id: 1, ...values })
+    .values({ id: ANALYTICS_STATE_ID[job], ...values })
     .onConflictDoUpdate({ set: values, target: state.id });
 };
 
@@ -85,7 +88,7 @@ export const refreshActiveDays = async (
     onProgress?.({ built, total: pending.length });
   }
   const remaining = pending.length - built;
-  await saveState(db, {
+  await saveState(db, "refresh", {
     error: null,
     failedAt: null,
     ...(remaining === 0 ? { refreshedAt: now } : {}),
@@ -123,14 +126,16 @@ export const rebuildAnalytics = async (
   return { built };
 };
 
+/** Only a success of the same job clears what this keeps. */
 const recordingFailure = async <T>(
   db: ContentDatabase,
+  job: AnalyticsJob,
   run: () => Promise<T>,
 ): Promise<T> => {
   try {
     return await run();
   } catch (error) {
-    await saveState(db, {
+    await saveState(db, job, {
       error: failureLabel(error),
       failedAt: new Date(),
     }).catch(() => undefined);
@@ -150,7 +155,7 @@ export const runAnalyticsRefresh = async (
 ): Promise<{ remaining: number }> => {
   const db = c.get("db");
 
-  return await recordingFailure(db, async () => {
+  return await recordingFailure(db, "refresh", async () => {
     await syncCoverage(db, c.get("core").analytics.collect);
 
     return await refreshActiveDays(db);
@@ -184,7 +189,7 @@ export const purgeAnalytics = async (
   const [{ keptFrom }] = await db
     .insert(state)
     .values({
-      id: 1,
+      id: ANALYTICS_STATE_ID.refresh,
       keptFrom: addAnalyticsDays(analyticsDayOf(now), -retentionDays),
     })
     .onConflictDoUpdate({
@@ -209,7 +214,7 @@ export const runAnalyticsReconcile = async (
   const db = c.get("db");
   const now = new Date();
 
-  await recordingFailure(db, async () => {
+  await recordingFailure(db, "reconcile", async () => {
     const { keptFrom } = await purgeAnalytics(db, {
       now,
       retentionDays: c.get("core").analytics.retentionDays,
@@ -218,30 +223,39 @@ export const runAnalyticsReconcile = async (
       end: addAnalyticsDays(analyticsDayOf(now), -1),
       start: keptFrom,
     });
+    await saveState(db, "reconcile", {
+      error: null,
+      failedAt: null,
+      refreshedAt: now,
+    });
   });
 };
 
 /**
- * How current the daily totals are: `failed` when the last run failed,
- * `pending` while days wait to be built, `stale` when no run finished for an
- * hour. Server-only.
+ * How current the daily totals are: `failed` when the last refresh or the last
+ * daily check failed, `pending` while days wait to be built, `stale` when no
+ * refresh finished for an hour. Server-only.
  */
 export const loadAnalyticsStatus = async (
   db: ContentDatabase,
   now = new Date(),
 ): Promise<AnalyticsStatus> => {
-  const [[row], { unbuilt }] = await Promise.all([
+  const [rows, { unbuilt }] = await Promise.all([
     db
-      .select({ failedAt: state.failedAt, refreshedAt: state.refreshedAt })
-      .from(state)
-      .limit(1),
+      .select({
+        failedAt: state.failedAt,
+        id: state.id,
+        refreshedAt: state.refreshedAt,
+      })
+      .from(state),
     loadActiveDayWork(db, now),
   ]);
+  const refresh = rows.find(({ id }) => id === ANALYTICS_STATE_ID.refresh);
 
   return analyticsStatusOf({
-    failedAt: row?.failedAt ?? null,
+    failedAt: rows.find(({ failedAt }) => failedAt)?.failedAt ?? null,
     now,
-    refreshedAt: row?.refreshedAt ?? null,
+    refreshedAt: refresh?.refreshedAt ?? null,
     unbuilt,
   });
 };
@@ -259,7 +273,8 @@ export const analyticsStatusOf = ({
 }): AnalyticsStatus => {
   const stateOf = (): AnalyticsStatus["state"] => {
     if (failedAt) return "failed";
-    if (!refreshedAt) return "pending";
+    // Two finished days nobody built: no run ever came, so none is on its way.
+    if (!refreshedAt) return unbuilt > 1 ? "stale" : "pending";
     if (now.getTime() - refreshedAt.getTime() > STALE_AFTER_MS) return "stale";
 
     return unbuilt > 0 ? "pending" : "ok";

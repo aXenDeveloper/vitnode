@@ -12,6 +12,7 @@ import type {
 } from "../contract";
 import type { AnalyticsCoverageInterval } from "../coverage";
 import type { AnalyticsDayRange } from "../range";
+import type { ItemRanking } from "./content-counts";
 import type { AnalyticsPlan } from "./plan";
 
 import { typedContentId } from "../access";
@@ -23,6 +24,11 @@ export interface AnalyticsReportContext {
   c: Context;
   coverage: readonly AnalyticsCoverageInterval[];
   plan: AnalyticsPlan;
+  /**
+   * Set by an export, which needs every ranked item: the report then takes its
+   * first page and total from that same read.
+   */
+  ranking?: () => Promise<ItemRanking>;
   /** Some of what the filters ask for is left out for this admin. */
   restricted: boolean;
   /** Rows of the forum report's sections on one page. */
