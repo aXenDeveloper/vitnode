@@ -9,7 +9,9 @@ import {
   actionPermissions,
   type RegisteredAiAction,
 } from "@vitnode/api/lib/ai/registry";
+import { ensureServerSecret } from "@vitnode/api/lib/server-secret";
 import { and, eq } from "drizzle-orm";
+import { createHmac } from "node:crypto";
 
 import type { Capabilities } from "@/contract/conversations";
 import type { ChatsErrorCode } from "@/contract/errors";
@@ -33,6 +35,8 @@ export interface AiFeature {
   /** `off`: AI, the action or a usable model is missing. `not_allowed`: the member's roles do not grant it. */
   status: "not_allowed" | "off" | "ready";
 }
+
+const SCOPE_SECRET_NAME = "chats_ai_scope";
 
 const OFF: AiFeature = { maxInputCharacters: 0, modelIds: [], status: "off" };
 
@@ -216,6 +220,12 @@ export const featureRefusal = (feature: AiFeature): ChatsErrorCode | null => {
   return feature.status === "not_allowed" ? "not_allowed" : null;
 };
 
+/** The scope for the browser: its parts are easy to guess, such as how often a member changed their choice. */
+const sealScope = async (db: Db, scope: string): Promise<string> =>
+  createHmac("sha256", await ensureServerSecret(db, SCOPE_SECRET_NAME))
+    .update(scope)
+    .digest("base64url");
+
 /**
  * The AI part of a conversation's `capabilities`, for the server's answer to
  * the browser. Everything is checked again when a feature is used.
@@ -224,8 +234,10 @@ export const aiCapabilities = async (
   c: Context,
   db: Db,
   access: Access,
-): Promise<Pick<Capabilities, "aiBlock" | "canSummarize" | "canTranslate">> => {
-  const none = { canSummarize: false, canTranslate: false };
+): Promise<
+  Pick<Capabilities, "aiBlock" | "aiScope" | "canSummarize" | "canTranslate">
+> => {
+  const none = { aiScope: null, canSummarize: false, canTranslate: false };
   if (!isAiOn(access)) return { ...none, aiBlock: "off" };
   const { summarize, translate } = await loadAiFeatures(c, access.viewer.id);
   if (summarize.status !== "ready" && translate.status !== "ready") {
@@ -233,11 +245,12 @@ export const aiCapabilities = async (
 
     return { ...none, aiBlock: isOff ? "off" : "not_allowed" };
   }
-  if (!(await loadAiConsent(db, access)))
-    return { ...none, aiBlock: "consent" };
+  const consent = await loadAiConsent(db, access);
+  if (!consent) return { ...none, aiBlock: "consent" };
 
   return {
     aiBlock: null,
+    aiScope: await sealScope(db, consent.scope),
     canSummarize: summarize.status === "ready",
     canTranslate: translate.status === "ready",
   };

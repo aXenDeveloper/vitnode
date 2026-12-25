@@ -5,6 +5,12 @@ import type {
 
 import { richTextMentionOf } from "@vitnode/api/content/rich-text/mentions";
 
+/** What a message holds that is only files or a page. */
+export const EMPTY_BODY: RichTextDocument = {
+  content: [{ type: "paragraph" }],
+  type: "doc",
+};
+
 const inlineText = (node: RichTextNode): string => {
   switch (node.type) {
     case "emoji": {

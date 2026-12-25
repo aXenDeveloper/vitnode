@@ -61,6 +61,8 @@ export const zodCapabilities = z.object({
   canSummarize: z.boolean(),
   /** `consent`: someone in it has not agreed to AI. Never says who. */
   aiBlock: z.enum(["off", "consent", "not_allowed"]).nullable(),
+  /** Another value means that what AI made before no longer counts. Only for comparing. */
+  aiScope: z.string().nullable(),
   maxLength: z.number().int(),
   maxFileMb: z.number().int(),
 });

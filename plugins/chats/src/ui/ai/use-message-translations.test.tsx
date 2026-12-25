@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Translation } from "@/contract/ai";
+import type { Capabilities } from "@/contract/conversations";
 import type { ChatMessage } from "@/contract/messages";
 import type { TranslationMode } from "@/contract/values";
 
@@ -171,25 +172,28 @@ it("translates on request what automatic translation skips, and says when it fai
   expect(asked(calls).every(call => call.force)).toBe(true);
 });
 
-it("drops the translations on screen once translating is no longer allowed", async () => {
+it.each<[string, Partial<Capabilities>]>([
+  ["translating is no longer allowed", { aiScope: null, canTranslate: false }],
+  ["a member left and the rest still agree", { aiScope: "scope-2" }],
+])("drops the translations on screen once %s", async (_, capabilities) => {
   stubApi({ [TRANSLATE]: translateAll });
   const { queryClient, wrapper } = createBrowser();
   const { rerender, result } = renderHook(
-    ({ canTranslate }) =>
+    (props: { capabilities: Partial<Capabilities> }) =>
       useMessageTranslations({
         conversation: conversation({
-          capabilities: { canTranslate },
+          capabilities: props.capabilities,
           viewer: { translationMode: "auto" },
         }),
         profile: profile({ preferences: { translateTo: "pl" } }),
         viewerId: VIEWER,
       }),
-    { initialProps: { canTranslate: true }, wrapper },
+    { initialProps: { capabilities: {} }, wrapper },
   );
   await rest(result, [message(5)]);
   expect(result.current.entries[105]).toMatchObject({ status: "translated" });
 
-  rerender({ canTranslate: false });
+  rerender({ capabilities });
 
   expect(result.current.entries).toEqual({});
   expect(JSON.stringify(queryClient.getQueriesData({}))).not.toContain(

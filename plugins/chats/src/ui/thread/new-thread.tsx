@@ -41,6 +41,7 @@ export interface NewThreadProps {
 
 const capabilitiesFor = (maxLength: number): Capabilities => ({
   aiBlock: null,
+  aiScope: null,
   canDeleteAny: false,
   canInvite: false,
   canManageGroup: false,

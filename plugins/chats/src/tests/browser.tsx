@@ -122,6 +122,7 @@ export const conversation = ({
   ...change,
   capabilities: {
     aiBlock: null,
+    aiScope: "scope-1",
     canDeleteAny: false,
     canInvite: false,
     canManageGroup: false,

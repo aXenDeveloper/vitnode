@@ -360,9 +360,38 @@ describe("aiCapabilities", () => {
       await aiCapabilities(world.c, world.db, await world.access()),
     ).toEqual({
       aiBlock,
+      aiScope: aiBlock === null ? (expect.any(String) as string) : null,
       canSummarize: aiBlock === null,
       canTranslate: aiBlock === null,
     });
+  });
+});
+
+describe("the scope the browser compares", () => {
+  const scopeIn = async (options?: WorldOptions) => {
+    const world = createAiWorld(options);
+    const access = await world.access();
+    const consent = await loadAiConsent(world.db, access);
+
+    return {
+      inner: consent?.scope,
+      sent: (await aiCapabilities(world.c, world.db, access)).aiScope,
+    };
+  };
+
+  it("follows the members and says nothing about them", async () => {
+    const before = await scopeIn();
+
+    expect((await scopeIn()).sent).toBe(before.sent);
+    expect(before.sent).not.toBe(before.inner);
+    expect(
+      (
+        await scopeIn({
+          members: [1, 2, 3],
+          preferences: { ...AGREED, 3: { aiPrivate: true } },
+        })
+      ).sent,
+    ).not.toBe(before.sent);
   });
 });
 

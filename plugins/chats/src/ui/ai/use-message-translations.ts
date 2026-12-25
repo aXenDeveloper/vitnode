@@ -58,19 +58,20 @@ export const useMessageTranslations = ({
   const queryClient = useQueryClient();
   const conversationId = conversation.id;
   const target = profile?.preferences.translateTo ?? locale;
-  const { canTranslate } = conversation.capabilities;
+  const { aiScope, canTranslate } = conversation.capabilities;
+  /** What everyone agreed to. Translations made under anything else are void. */
+  const scope = canTranslate ? aiScope : null;
   const isAuto = canTranslate && conversation.viewer.translationMode === "auto";
   const queryKey = React.useMemo(
-    () => [...chatsKeys.translations(viewerId, conversationId), target],
-    [conversationId, target, viewerId],
+    () => [...chatsKeys.translations(viewerId, conversationId), scope, target],
+    [conversationId, scope, target, viewerId],
   );
-  const { data = NONE } = useQuery<Entries>({
+  const { data: entries = NONE } = useQuery<Entries>({
     enabled: false,
     queryFn: () => NONE,
     queryKey,
     staleTime: Infinity,
   });
-  const entries = canTranslate ? data : NONE;
   const asked = React.useRef(new Set<string>());
   const pausedUntil = React.useRef(0);
   const visible = React.useRef<readonly ChatMessage[]>([]);
@@ -167,8 +168,6 @@ export const useMessageTranslations = ({
   React.useEffect(
     () => () => {
       clearTimeout(timer.current);
-      aborter.current?.abort();
-      aborter.current = null;
     },
     [],
   );
@@ -177,21 +176,19 @@ export const useMessageTranslations = ({
     asked.current.clear();
   }, [queryKey]);
 
-  // Consent or the feature was withdrawn: the texts go, not only their display.
+  // Consent or the feature changed: the texts go, not only their display.
   React.useEffect(() => {
-    if (canTranslate) return;
-    asked.current.clear();
-    aborter.current?.abort();
-    aborter.current = null;
+    const queryKey = chatsKeys.translations(viewerId, conversationId);
     queryClient.removeQueries({
-      queryKey: chatsKeys.translations(viewerId, conversationId),
-      type: "inactive",
+      predicate: query => query.queryKey[queryKey.length] !== scope,
+      queryKey,
     });
-    queryClient.setQueriesData<Entries>(
-      { queryKey: chatsKeys.translations(viewerId, conversationId) },
-      NONE,
-    );
-  }, [canTranslate, conversationId, queryClient, viewerId]);
+
+    return () => {
+      aborter.current?.abort();
+      aborter.current = null;
+    };
+  }, [conversationId, queryClient, scope, viewerId]);
 
   const showsBoth = profile?.preferences.translateShowOriginal ?? false;
 

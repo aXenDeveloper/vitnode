@@ -26,7 +26,7 @@ import { chatsKeys } from "@/client/queries";
 
 import type { ScheduleContent } from "./send-options";
 
-import { bodyToText, trimBody } from "./body";
+import { EMPTY_BODY, bodyToText, trimBody } from "./body";
 import { ComposerInput } from "./composer-input";
 import {
   browserTimeZone,
@@ -78,7 +78,7 @@ const ScheduleDialog = ({
     try {
       if (scheduled) {
         await updateScheduled(scheduled.id, {
-          body: trimBody(body) ?? message.body,
+          body: trimBody(body) ?? EMPTY_BODY,
           sendAt,
           timeZone,
           version: scheduled.version,

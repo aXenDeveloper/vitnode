@@ -32,7 +32,7 @@ import { createTypingSignal, type TypingSignal } from "@/client/live-store";
 import type { EditorHandle } from "./editor";
 
 import { useStableCallback } from "../thread/use-stable-callback";
-import { bodyToText, trimBody } from "./body";
+import { EMPTY_BODY, bodyToText, trimBody } from "./body";
 import { ComposerBar } from "./composer-bar";
 import { ComposerInput } from "./composer-input";
 import { useCooldown } from "./cooldown";
@@ -81,11 +81,6 @@ export interface ComposerProps {
   target: ThreadTarget;
   viewerId: number;
 }
-
-const EMPTY_BODY: RichTextDocument = {
-  content: [{ type: "paragraph" }],
-  type: "doc",
-};
 
 /**
  * Typing frames while there is text, none once it is gone. Turning the choice
