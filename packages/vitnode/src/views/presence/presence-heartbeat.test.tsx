@@ -2,12 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   type PresenceHeartbeatResult,
-  presenceHeartbeatStorageKey,
   startPresenceHeartbeat,
 } from "./presence-heartbeat";
 
 const MINUTE = 60_000;
-const STORAGE_KEY = presenceHeartbeatStorageKey(7);
+const STORAGE_KEY = "vitnode:presence-heartbeat:7";
 
 let visibility: DocumentVisibilityState = "visible";
 
@@ -21,9 +20,10 @@ const start = (
   onSignedOut = vi.fn(),
 ) => {
   const stop = startPresenceHeartbeat({
+    area: "site",
     onSignedOut,
     send,
-    storageKey: STORAGE_KEY,
+    userId: 7,
   });
 
   return { onSignedOut, send, stop };
@@ -130,11 +130,31 @@ describe("startPresenceHeartbeat", () => {
     stop();
   });
 
+  it("sends its own beat for each area when tabs of both are open", async () => {
+    const send = vi.fn(async (): Promise<PresenceHeartbeatResult> => "ok");
+    const stops = (["admin", "site", "admin", "site"] as const).map(area =>
+      startPresenceHeartbeat({ area, send, userId: 7 }),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send.mock.calls).toEqual([["admin"], ["site"]]);
+
+    await vi.advanceTimersByTimeAsync(MINUTE);
+
+    expect(send.mock.calls).toEqual([["admin"], ["site"], ["admin"], ["site"]]);
+    stops.forEach(stop => {
+      stop();
+    });
+  });
+
   it("is a no-op where there is no document", () => {
     vi.stubGlobal("document", undefined);
     const send = vi.fn(async (): Promise<PresenceHeartbeatResult> => "ok");
 
-    const stop = startPresenceHeartbeat({ send, storageKey: STORAGE_KEY });
+    const stop = startPresenceHeartbeat({
+      area: "site",
+      send,
+      userId: 7,
+    });
 
     expect(stop).not.toThrow();
     expect(send).not.toHaveBeenCalled();

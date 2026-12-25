@@ -715,6 +715,14 @@
         "content": {
           "title": "Treści",
           "tags": "Tagi"
+        },
+        "analytics": {
+          "title": "Zaawansowana analityka",
+          "overview": "Przegląd",
+          "members": "Użytkownicy",
+          "retention": "Retencja",
+          "content": "Treści",
+          "moderation": "Moderacja"
         }
       },
       "search": {
@@ -877,6 +885,30 @@
           "profile_fields": {
             "desc": "Własne pola, które użytkownicy uzupełniają w profilach.",
             "keywords": "własne pola, o mnie, strona, profil, pytania"
+          },
+          "analytics_overview": {
+            "desc": "Rejestracje, aktywni użytkownicy, opublikowane treści i wyświetlenia w czasie.",
+            "keywords": "analityka, statystyki, raporty, trendy, wzrost, ruch, wyświetlenia, wykres, csv, eksport"
+          },
+          "analytics_members": {
+            "desc": "Nowi i aktywni użytkownicy oraz to, ilu z nich coś publikuje.",
+            "keywords": "rejestracje, dau, wau, mau, aktywni dziennie, aktywni miesięcznie, zaangażowanie, autorzy, wzrost"
+          },
+          "analytics_retention": {
+            "desc": "Ilu nowych użytkowników wraca w kolejnych tygodniach po rejestracji.",
+            "keywords": "retencja, kohorta, powroty, odpływ, d1, d7, d30, mapa ciepła"
+          },
+          "analytics_content": {
+            "desc": "Co jest publikowane, czytane i co zbiera reakcje.",
+            "keywords": "publikacje, wyświetlenia, reakcje, popularne, najlepsze treści, artykuły, tematy, odpowiedzi"
+          },
+          "analytics_forum": {
+            "desc": "Nowe tematy, czas odpowiedzi i rozwiązane pytania.",
+            "keywords": "tematy, bez odpowiedzi, pierwsza odpowiedź, czas odpowiedzi, rozwiązane, pytania"
+          },
+          "analytics_moderation": {
+            "desc": "Otwarte i rozwiązane zgłoszenia oraz zaległości.",
+            "keywords": "zgłoszenia, zaległości, czas rozwiązania, moderatorzy, kolejka"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -4254,6 +4286,458 @@
         "success_desc": "Usunięto {key} i {count, plural, =0 {brak odpowiedzi} one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
         "error": "Nie udało się usunąć pola",
         "error_desc": "Najpierw je zarchiwizuj i wpisz dokładnie jego klucz."
+      }
+    },
+    "analytics": {
+      "reports": {
+        "overview": {
+          "title": "Przegląd analityki",
+          "desc": "Jak rośnie społeczność, co publikuje i co jest czytane."
+        },
+        "members": {
+          "title": "Analityka użytkowników",
+          "desc": "Kto dołącza, kto jest aktywny i kto bierze udział."
+        },
+        "retention": {
+          "title": "Retencja",
+          "desc": "Ilu nowych użytkowników wraca po rejestracji."
+        },
+        "content": {
+          "title": "Analityka treści",
+          "desc": "Co jest publikowane, czytane i co zbiera reakcje."
+        },
+        "forum": {
+          "title": "Analityka forum",
+          "desc": "Czy tematy dostają odpowiedzi i jak szybko."
+        },
+        "moderation": {
+          "title": "Analityka moderacji",
+          "desc": "Czy zespół nadąża ze zgłoszeniami."
+        }
+      },
+      "metrics": {
+        "registrations": "Rejestracje",
+        "active_members": "Aktywni użytkownicy",
+        "dau": "Aktywni dziennie",
+        "wau": "Aktywni tygodniowo",
+        "mau": "Aktywni miesięcznie",
+        "dau_mau": "Dzienni do miesięcznych",
+        "contributors": "Autorzy",
+        "retention_d1": "Powrót po 1 dniu",
+        "retention_d7": "Powrót po 7 dniach",
+        "retention_d30": "Powrót po 30 dniach",
+        "retention_week": "Powrót w kolejnych tygodniach",
+        "publications": "Opublikowane pozycje",
+        "roots": "Tematy i artykuły",
+        "replies": "Odpowiedzi",
+        "views": "Wyświetlenia treści",
+        "reactions": "Reakcje",
+        "topics": "Nowe tematy",
+        "unanswered_24h": "Bez odpowiedzi po 24 godzinach",
+        "unanswered_now": "Teraz bez odpowiedzi",
+        "first_reply_median": "Mediana pierwszej odpowiedzi",
+        "first_reply_time": "Czas do pierwszej odpowiedzi",
+        "solved_rate": "Rozwiązane",
+        "reports_opened": "Otwarte zgłoszenia",
+        "reports_resolved": "Rozwiązane zgłoszenia",
+        "reports_backlog": "Teraz otwarte zgłoszenia",
+        "report_age": "Wiek otwartych zgłoszeń",
+        "resolution_median": "Mediana czasu rozwiązania"
+      },
+      "charts": {
+        "registrations": "Rejestracje",
+        "active": "Aktywni użytkownicy",
+        "stickiness": "Dzienni do miesięcznych",
+        "contributors": "Autorzy",
+        "publications": "Opublikowane pozycje",
+        "views": "Wyświetlenia treści",
+        "reactions": "Reakcje",
+        "topics": "Nowe tematy",
+        "flow": "Otwarte i rozwiązane zgłoszenia",
+        "first_reply": "Czas do pierwszej odpowiedzi",
+        "report_age": "Wiek otwartych zgłoszeń",
+        "cohorts": "Kohorty tygodniowe"
+      },
+      "units": {
+        "registrations": "Rejestracje",
+        "active": "Użytkownicy",
+        "stickiness": "Odsetek aktywnych miesięcznie",
+        "contributors": "Użytkownicy",
+        "publications": "Opublikowane pozycje",
+        "views": "Wyświetlenia",
+        "reactions": "Reakcje",
+        "topics": "Tematy",
+        "flow": "Zgłoszenia",
+        "first_reply": "Tematy",
+        "report_age": "Zgłoszenia",
+        "cohorts": "Odsetek kohorty, który wrócił"
+      },
+      "change": {
+        "points": "{value} p.p.",
+        "with_percent": "{difference} ({percent})",
+        "new": "Nowe",
+        "from": "{change}, było {previous}",
+        "none": "Bez zmian",
+        "unknown": "Brak danych do porównania",
+        "good": "lepiej",
+        "bad": "gorzej"
+      },
+      "reasons": {
+        "before_collection": "Dane z tych dni nie były zbierane",
+        "collection_gap": "Przez część tych dni zbieranie było wyłączone",
+        "immature": "Te dni jeszcze się nie skończyły",
+        "no_eligible": "W tych dniach nie ma czego mierzyć",
+        "pending": "Trwa liczenie"
+      },
+      "chart": {
+        "partial": "(niepełny)",
+        "per": {
+          "day": "{name} dziennie",
+          "week": "{name} tygodniowo",
+          "month": "{name} miesięcznie"
+        },
+        "active_daily": "Użytkownicy aktywni dziennie",
+        "active_all": "Użytkownicy aktywni dziennie, tygodniowo i miesięcznie",
+        "this_period": "Ten okres",
+        "previous_period": "Poprzedni okres",
+        "previous_all": "Poprzedni okres, wszystkie rodzaje",
+        "previous_all_range": "{range}, wszystkie rodzaje",
+        "see_retention": "Zobacz, ilu wraca",
+        "stickiness": "Odsetek aktywnych w ostatnich 30 dniach, którzy byli aktywni danego dnia.",
+        "metric": "Wskaźnik na wykresie",
+        "difference": "Różnica",
+        "series": "Widoczne linie",
+        "description": "{range}. Klawiszami strzałek przejdziesz między punktami. Dane możesz też zobaczyć w tabeli.",
+        "description_compared": "{range}, w porównaniu z {previous} (linia przerywana). Klawiszami strzałek przejdziesz między punktami. Dane możesz też zobaczyć w tabeli."
+      },
+      "notes": {
+        "misaligned": {
+          "week": "Tygodnie obu okresów nie pokrywają się, więc porównywane są tylko sumy.",
+          "month": "Miesiące obu okresów nie pokrywają się, więc porównywane są tylko sumy."
+        },
+        "partial": {
+          "week": "Puste punkty to tygodnie ucięte przez zakres dat.",
+          "month": "Puste punkty to miesiące ucięte przez zakres dat."
+        },
+        "partial_bars": {
+          "week": "Pierwszy i ostatni słupek mogą być niższe: zakres dat ucina ich tygodnie.",
+          "month": "Pierwszy i ostatni słupek mogą być niższe: zakres dat ucina ich miesiące."
+        },
+        "last": {
+          "week": "Każdy punkt to ostatni dzień tygodnia.",
+          "month": "Każdy punkt to ostatni dzień miesiąca."
+        },
+        "distinct": "Każdy użytkownik liczy się raz w punkcie, więc punkty nie sumują się do całości.",
+        "one_line": "Zostaw jedną linię, aby zobaczyć obok niej poprzedni okres.",
+        "partial_cohort": "* Zakres dat ucina ten tydzień, więc nie obejmuje wszystkich, którzy wtedy dołączyli.",
+        "longer_range": "Aby zobaczyć kolejne tygodnie, wybierz dłuższy zakres dat.",
+        "share_of_published": "Paski pokazują udział każdego rodzaju w opublikowanych pozycjach.",
+        "views_partial": "Kolejność według dotychczas policzonych wyświetleń. Wyświetleń sprzed {date} nie zbierano.",
+        "views_incomplete": "Kolejność według dotychczas policzonych wyświetleń. Brakuje części dni.",
+        "multiple_sections": "Pozycja w kilku działach liczy się w każdym z nich, ale raz w sumach."
+      },
+      "empty": {
+        "registrations": "W tym okresie nikt się nie zarejestrował.",
+        "active": "W tym okresie nie było aktywnych użytkowników.",
+        "stickiness": "W tym okresie nie było aktywnych użytkowników.",
+        "contributors": "W tym okresie nikt nic nie opublikował.",
+        "publications": "W tym okresie nic nie opublikowano.",
+        "views": "W tym okresie nic nie wyświetlono.",
+        "reactions": "W tym okresie nikt na nic nie zareagował.",
+        "topics": "W tym okresie nie rozpoczęto żadnego tematu.",
+        "flow": "W tym okresie nie otwarto ani nie rozwiązano zgłoszeń.",
+        "first_reply": "W tym okresie nie rozpoczęto żadnego tematu.",
+        "report_age": "Żadne zgłoszenie nie czeka. Kolejka jest pusta.",
+        "cohorts": "W tym okresie nikt się nie zarejestrował, więc nie ma kohort do śledzenia."
+      },
+      "table": {
+        "day": "Dzień",
+        "week": "Tydzień",
+        "month": "Miesiąc",
+        "value": "Wartość",
+        "previous": "Poprzedni okres",
+        "previous_of": "{name}, poprzednio",
+        "change": "Zmiana",
+        "change_of": "{name}, zmiana",
+        "compared_with": "Porównano z",
+        "label": "{title}: dane",
+        "share": "Udział",
+        "first_reply": "Pierwsza odpowiedź",
+        "report_age": "Otwarte od"
+      },
+      "distribution": {
+        "now": "Otwarte w tej chwili, stan na {cutoff}. Nie zależy od wybranych dat.",
+        "first_reply": "Tematy rozpoczęte w tym okresie według czasu do pierwszej odpowiedzi."
+      },
+      "bins": {
+        "lt_1h": "Poniżej 1 godziny",
+        "lt_4h": "Od 1 do 4 godzin",
+        "lt_24h": "Od 4 do 24 godzin",
+        "lt_3d": "Od 1 do 3 dni",
+        "gte_3d": "3 dni lub dłużej",
+        "none": "Bez odpowiedzi",
+        "lt_1d": "Poniżej 1 dnia",
+        "lt_7d": "Od 3 do 7 dni",
+        "lt_30d": "Od 7 do 30 dni",
+        "gte_30d": "30 dni lub dłużej"
+      },
+      "panel": {
+        "chart": "Pokaż wykres",
+        "table": "Pokaż dane",
+        "chart_named": "Pokaż wykres: {title}",
+        "table_named": "Pokaż dane: {title}"
+      },
+      "image": {
+        "download": "Pobierz wykres jako PNG",
+        "download_named": "Pobierz wykres jako PNG: {title}",
+        "source": "{site} · Zaawansowana analityka VitNode · Stan na {cutoff}",
+        "range": "{range} (UTC)",
+        "range_compared": "{range} w porównaniu z {previous} (UTC)",
+        "error": {
+          "title": "Nie udało się zapisać wykresu",
+          "desc": "Spróbuj ponownie albo zobacz dane w tabeli."
+        }
+      },
+      "kpi": {
+        "ratio": "{numerator} z {denominator} użytkowników",
+        "ratio_topics": "{numerator} z {denominator} tematów",
+        "of_topics": "{numerator} z {total} tematów starszych niż 24 godziny ({share})",
+        "previous": "{value} w {days, plural, one {poprzednim dniu} few {poprzednich # dniach} many {poprzednich # dniach} other {poprzednich # dniach}}",
+        "previous_last": "{value}, {date}",
+        "in_days": "w {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "on_date": "w dniu {date}",
+        "not_reached": "Nikt, kto dołączył w tych dniach, nie doszedł jeszcze do {day}. dnia",
+        "overdue": "{count, plural, one {# otwarte od co najmniej 30 dni} few {# otwarte od co najmniej 30 dni} many {# otwartych od co najmniej 30 dni} other {# otwartego od co najmniej 30 dni}}",
+        "open_report": "{metric}: otwórz raport {report}",
+        "topics": "Mediana z {count, plural, one {# tematu z odpowiedzią} few {# tematów z odpowiedzią} many {# tematów z odpowiedzią} other {# tematu z odpowiedzią}}",
+        "reports": "Mediana z {count, plural, one {# zgłoszenia} few {# zgłoszeń} many {# zgłoszeń} other {# zgłoszenia}}",
+        "now_topics": "Wszystkie publiczne tematy bez odpowiedzi, niezależnie od daty",
+        "now_reports": "Wszystkie nadal otwarte zgłoszenia, niezależnie od daty"
+      },
+      "cohorts": {
+        "description": "Użytkownicy, którzy dołączyli w tym samym tygodniu, i ilu z nich wróciło w kolejnych. T0 to ich pierwsze 7 dni, T1 to kolejne 7 i tak dalej.",
+        "extend": "Pokaż ostatnie 90 dni",
+        "members": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+        "week_joined": "Dołączyli",
+        "size": "Użytkownicy",
+        "week": "Tydzień {week} po rejestracji",
+        "week_short": "T{week}",
+        "joined": "Dołączyli {range}",
+        "cell": "Wróciło {active} z {size} ({rate})",
+        "table_cell": "{rate} ({active} z {size})",
+        "below": "Poniżej {value}",
+        "at_least": "{value} lub więcej",
+        "unavailable": "Jeszcze nieznane"
+      },
+      "breakdowns": {
+        "types": {
+          "title": "Rodzaje treści",
+          "column": "Rodzaj",
+          "desc": {
+            "overview": "Co opublikowano i jak często wyświetlano każdy rodzaj.",
+            "content": "Wszystkie rodzaje treści obok siebie."
+          },
+          "empty": "W tym okresie nic nie opublikowano ani nie wyświetlono."
+        },
+        "sections": {
+          "title": "Działy",
+          "column": "Dział",
+          "desc": {
+            "content": "Gdzie treści są publikowane i czytane.",
+            "forum": "Które fora dostają odpowiedzi, a które wymagają uwagi."
+          },
+          "empty": "Nie ma działów do porównania."
+        },
+        "items": {
+          "title": "Najpopularniejsze treści",
+          "column": "Tytuł",
+          "desc": {
+            "overview": "Najczęściej wyświetlane tematy i artykuły w tym okresie, niezależnie od daty publikacji.",
+            "content": "Tematy i artykuły wyświetlane w tym okresie lub z reakcjami, niezależnie od daty publikacji."
+          },
+          "empty": "W tym okresie nic nie wyświetlono i nikt na nic nie zareagował."
+        },
+        "columns": {
+          "publications": "Opublikowane",
+          "views": "Wyświetlenia"
+        },
+        "not_counted": "Nieliczone dla tego rodzaju",
+        "rows": "{from}–{to} z {total}",
+        "previous_page": "Poprzednia",
+        "next_page": "Następna",
+        "sort": "Sortuj według",
+        "ascending": "Od najmniejszych",
+        "descending": "Od największych",
+        "see_all": "Pokaż wszystkie treści",
+        "error": {
+          "title": "Nie udało się wczytać tabeli",
+          "desc": "Liczby powyżej są nadal poprawne. Spróbuj ponownie."
+        }
+      },
+      "toolbar": {
+        "range": "Zakres dat",
+        "presets": {
+          "7d": "Ostatnie 7 dni",
+          "30d": "Ostatnie 30 dni",
+          "90d": "Ostatnie 90 dni",
+          "365d": "Ostatnie 365 dni",
+          "today": "Dzisiaj do tej pory"
+        },
+        "compare_long": "Porównaj z poprzednim okresem",
+        "grain": {
+          "label": "Grupuj według",
+          "auto": "Auto",
+          "day": "Dzień",
+          "week": "Tydzień",
+          "month": "Miesiąc"
+        },
+        "type": "Rodzaj treści",
+        "all_types": "Wszystkie treści",
+        "section": "Dział",
+        "all_sections": "Wszystkie działy",
+        "filters": "Filtry",
+        "filters_active": "Filtry, aktywne: {count}",
+        "clear": "Wyczyść filtry",
+        "done": "Pokaż raport",
+        "compare_with": "Porównaj z {range}",
+        "compared_with": "W porównaniu z {range}",
+        "refreshed": "Zaktualizowano {date}",
+        "provisional": {
+          "title": "Dzień jeszcze się nie skończył",
+          "desc": "Te liczby zmieniają się do północy UTC, więc nie są porównywane z innym dniem."
+        }
+      },
+      "export": {
+        "label": "Eksportuj",
+        "csv": "Eksportuj raport do CSV",
+        "hint": "Wszystkie wiersze tego raportu, z filtrami i kolejnością. Pojedynczy wykres zapiszesz przyciskiem pobierania przy nim.",
+        "done": {
+          "title": "Raport wyeksportowany",
+          "desc": "Plik {file} znajdziesz w pobranych."
+        },
+        "stale": {
+          "title": "Liczby zmieniły się, odkąd otwarto ten raport",
+          "desc": "Najpierw odśwież raport, aby plik zgadzał się z tym, co widzisz.",
+          "refresh": "Odśwież raport",
+          "done": "Raport odświeżony",
+          "done_desc": "Możesz go teraz wyeksportować."
+        },
+        "denied": {
+          "title": "Nie możesz wyeksportować tego raportu",
+          "desc": "Poproś administratora o uprawnienie „Eksportowanie raportów analitycznych”."
+        },
+        "error": {
+          "title": "Nie udało się wyeksportować raportu",
+          "desc": "Plik nie został zapisany. Sprawdź połączenie i spróbuj ponownie.",
+          "retry": "Spróbuj ponownie"
+        }
+      },
+      "states": {
+        "error": {
+          "title": "Nie udało się wczytać raportu",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
+        "invalid": {
+          "title": "Te daty lub filtry nie działają",
+          "desc": "Wybierz zakończone dni, najwyżej 365, albo wróć do ostatnich 30 dni.",
+          "reset": "Pokaż ostatnie 30 dni"
+        },
+        "restricted": {
+          "title": "Nie możesz otworzyć tego raportu",
+          "desc": "Twoja rola go nie obejmuje. Poproś administratora o dostęp."
+        },
+        "unavailable": {
+          "title": "Tutaj nie ma czego raportować",
+          "desc": "Żaden plugin nie dodaje treści do tego raportu albo Twoja rola nie może ich wyświetlać.",
+          "back": "Otwórz przegląd"
+        },
+        "refetch": {
+          "title": "Nie udało się zaktualizować raportu",
+          "desc": "Widzisz starsze liczby."
+        },
+        "loading": "Wczytywanie raportu"
+      },
+      "notices": {
+        "pending": {
+          "title": "Dzienne sumy są jeszcze liczone",
+          "desc": "Niektóre liczby aktywnych użytkowników są jeszcze sprzed ostatniej zmiany albo ich brakuje. Zaktualizują się tu po zakończeniu."
+        },
+        "stale": {
+          "title": "Dzienne sumy są nieaktualne",
+          "desc": "Ostatnia aktualizacja: {date}. Sprawdź, czy zaplanowane zadania działają."
+        },
+        "stale_never": {
+          "title": "Dzienne sumy są nieaktualne",
+          "desc": "Nie były jeszcze aktualizowane. Sprawdź, czy zaplanowane zadania działają."
+        },
+        "failed": {
+          "title": "Ostatnia aktualizacja dziennych sum nie powiodła się",
+          "desc": "Ostatnich dni może brakować albo mogą być nieaktualne, a stare dane mogły nie zostać usunięte. Poproś osobę, która zarządza serwerem, o sprawdzenie logów."
+        },
+        "coverage": {
+          "title": "Historia jest niepełna",
+          "member_activity": "Aktywność użytkowników jest zbierana od {date}.",
+          "content_views": "Wyświetlenia z datą są zbierane od {date}.",
+          "both": "Aktywność użytkowników jest zbierana od {activity}, a wyświetlenia z datą od {views}.",
+          "gaps": "Przez część dni w tych okresach zbieranie było wyłączone.",
+          "off": "Aktywność nie jest jeszcze zbierana, więc brakuje części liczb.",
+          "hint": "Liczby, które wymagają wcześniejszych dni, mają kreskę, a nie zero."
+        },
+        "restricted_content": "Działy, których nie możesz wyświetlać, są pominięte, więc sumy nie obejmują całej strony."
+      },
+      "help": {
+        "open": "Jak to mierzymy",
+        "title": "Jak to mierzymy",
+        "desc": "Co liczy każda wartość w tym raporcie, a czego nie obejmuje.",
+        "metrics": "W tym raporcie",
+        "general": "W każdym raporcie",
+        "utc": {
+          "title": "Dni i daty",
+          "desc": "Dni zaczynają się i kończą o północy UTC. Tygodnie zaczynają się w poniedziałek. Poprzedni okres ma tyle samo dni i przypada tuż przed wybranym. Dzisiejszego dnia z niczym nie porównujemy."
+        },
+        "unknown": {
+          "title": "Kreska to nie zero",
+          "desc": "Zero oznacza, że policzyliśmy i nic nie znaleźliśmy. Kreska oznacza, że liczba nie jest znana: dni nie były zbierane, jeszcze trwają albo nie ma czego mierzyć. Aktywność i wyświetlenia wymagają danych z każdego dnia okresu."
+        },
+        "changing": {
+          "title": "Dlaczego dawne liczby się zmieniają",
+          "desc": "Ukryte, przeniesione lub usunięte treści znikają z obliczeń, także z minionych dni. Tak samo usunięte konta."
+        },
+        "ranked": {
+          "title": "Co trafia do rankingu",
+          "desc": "Wszystko, co w tym okresie otwierano lub co zebrało reakcje, niezależnie od daty publikacji."
+        },
+        "readers": {
+          "title": "Czytelnicy i autorzy",
+          "desc": "Aktywni użytkownicy odwiedzili stronę po zalogowaniu, nawet jeśli tylko czytali. Autorzy coś opublikowali."
+        }
+      },
+      "definitions": {
+        "registrations": "Konta utworzone w tym okresie, które nadal istnieją.",
+        "active_members": "Użytkownicy, którzy otworzyli stronę po zalogowaniu lub coś opublikowali. Każdy liczy się raz, niezależnie od liczby wizyt. Goście i praca w AdminCP się nie liczą.",
+        "dau": "Użytkownicy aktywni danego dnia.",
+        "wau": "Użytkownicy aktywni w ciągu 7 dni do danego dnia włącznie.",
+        "mau": "Użytkownicy aktywni w ciągu 30 dni do danego dnia włącznie.",
+        "dau_mau": "Aktywni dziennie podzieleni przez aktywnych miesięcznie w ostatnim dniu okresu. Im wyżej, tym częściej użytkownicy wracają.",
+        "contributors": "Użytkownicy, którzy opublikowali temat, artykuł lub odpowiedź, które nadal są publiczne.",
+        "retention_d1": "Użytkownicy aktywni dokładnie 1 dzień po rejestracji spośród tych, dla których ten dzień już minął i mamy z niego dane.",
+        "retention_d7": "Użytkownicy aktywni dokładnie 7 dni po rejestracji spośród tych, dla których ten dzień już minął i mamy z niego dane.",
+        "retention_d30": "Użytkownicy aktywni dokładnie 30 dni po rejestracji spośród tych, dla których ten dzień już minął i mamy z niego dane.",
+        "retention_week": "T0 to pierwsze 7 dni po rejestracji, T1 to kolejne 7 i tak dalej. Komórka pojawia się, gdy ten tydzień minie dla całej kohorty.",
+        "publications": "Tematy, artykuły i odpowiedzi, które są teraz publiczne, w dniu pierwszej publikacji. Edycje i tłumaczenia nie liczą się ponownie.",
+        "roots": "Tematy i artykuły, bez odpowiedzi pod nimi.",
+        "replies": "Komentarze pod tematami i artykułami.",
+        "views": "Otwarcia strony, także przez gości. Ta sama osoba może liczyć się więcej niż raz, więc to nie są odwiedzający.",
+        "reactions": "Reakcje, które nadal istnieją, w dniu ostatniego wyboru użytkownika.",
+        "topics": "Tematy rozpoczęte w tym okresie, które są teraz publiczne.",
+        "unanswered_24h": "Tematy z tego okresu, które w ciągu 24 godzin nie dostały odpowiedzi od innego użytkownika. Nowszych tematów jeszcze nie liczymy.",
+        "unanswered_now": "Wszystkie publiczne tematy, na które nikt inny nie odpowiedział, niezależnie od daty rozpoczęcia.",
+        "first_reply_median": "Połowa tematów z odpowiedzią dostała pierwszą odpowiedź szybciej. Odpowiedzi autora tematu się nie liczą.",
+        "solved_rate": "Tematy z tego okresu, które mają teraz najlepszą odpowiedź, spośród tematów na forach, gdzie można ją oznaczyć.",
+        "reports_opened": "Zgłoszenia utworzone w tym okresie.",
+        "reports_resolved": "Rozwiązania zgłoszeń w tym okresie, także tych otwartych ponownie.",
+        "reports_backlog": "Zgłoszenia otwarte w tej chwili, niezależnie od wybranych dat.",
+        "resolution_median": "Połowa zgłoszeń została rozwiązana szybciej. Jeśli zgłoszenie otwarto ponownie, liczy się tylko pierwsze rozwiązanie."
       }
     }
   },
@@ -8733,6 +9217,9 @@
           "archived": "Zarchiwizowano pole profilu",
           "restored": "Przywrócono pole profilu",
           "deleted": "Usunięto pole profilu"
+        },
+        "analytics": {
+          "exported": "Eksport raportu analitycznego"
         }
       },
       "fields": {
@@ -9472,6 +9959,10 @@
   "@vitnode/core:activity_logs:can_view": "Wyświetlanie dziennika aktywności",
   "@vitnode/core:activity_logs:can_view_sensitive": "Wyświetlanie adresów IP i szczegółów technicznych",
   "@vitnode/core:activity_logs:can_export": "Eksportowanie dziennika aktywności",
+  "@vitnode/core:analytics": "Zaawansowana analityka",
+  "@vitnode/core:analytics:can_view": "Wyświetlanie analityki",
+  "@vitnode/core:analytics:can_export": "Eksportowanie raportów analitycznych",
+  "@vitnode/core:analytics:can_view_moderation": "Wyświetlanie analityki moderacji",
   "@vitnode/core:moderation:can_view_reports": "Wyświetlanie zgłoszeń",
   "@vitnode/core:moderation:can_manage_reports": "Przejmowanie, przydzielanie, opisywanie i rozwiązywanie zgłoszeń",
   "@vitnode/core:moderation:can_edit_notes": "Edytowanie notatek dowolnego moderatora",

@@ -3,6 +3,7 @@ import {
   normalizeAiHistoryRouteSearch,
   normalizeAiOverviewSearch,
 } from "./tanstack/admin/ai/route-search";
+import { normalizeAnalyticsSearch } from "./tanstack/admin/analytics/route-search";
 import { contentListRouteSearch } from "./tanstack/admin/content/route-search";
 import { normalizeCronRouteSearch } from "./tanstack/admin/cron/route-search";
 import {
@@ -28,6 +29,7 @@ import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
 import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
 import {
   ADMIN_AI_NAMESPACES,
+  ADMIN_ANALYTICS_NAMESPACES,
   ADMIN_DEBUG_NAMESPACES,
   ADMIN_FILES_NAMESPACES,
   ADMIN_GENERAL_NAMESPACES,
@@ -407,6 +409,62 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/admin/ai/actions")),
     messages: ADMIN_AI_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
+  }),
+
+  page("/admin/core/analytics", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/index")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("overview"),
+  }),
+
+  page("/admin/core/analytics/overview", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/overview")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("overview"),
+  }),
+
+  page("/admin/core/analytics/members", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/members")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("members"),
+  }),
+
+  page("/admin/core/analytics/retention", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/retention")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("retention"),
+  }),
+
+  page("/admin/core/analytics/content", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/content")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("content"),
+  }),
+
+  page("/admin/core/analytics/forum", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/forum")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("forum"),
+  }),
+
+  page("/admin/core/analytics/moderation", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/analytics/moderation")),
+    messages: ADMIN_ANALYTICS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
+    search: normalizeAnalyticsSearch("moderation"),
   }),
 
   layout("/admin/core/debug", {

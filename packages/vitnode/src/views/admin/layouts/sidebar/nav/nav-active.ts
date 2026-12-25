@@ -54,3 +54,33 @@ export const navItemActivity = (
     isActive: isNavItemActive(pathname, item.href),
   };
 };
+
+/**
+ * The search string a sidebar link carries over: the params it keeps, while a
+ * sibling page under the same folder is open. Empty anywhere else, since the
+ * same param can mean something different there.
+ */
+export const keptNavSearch = ({
+  href,
+  keepSearch,
+  pathname,
+  search,
+}: {
+  href: string;
+  keepSearch: readonly string[] | undefined;
+  pathname: string;
+  search: string;
+}): string => {
+  const folder = href.slice(0, href.lastIndexOf("/"));
+  if (!keepSearch || !search || !isPathnameUnderHref(pathname, folder)) {
+    return "";
+  }
+  const current = new URLSearchParams(search);
+  const kept = new URLSearchParams();
+  for (const name of keepSearch) {
+    const value = current.get(name);
+    if (value !== null) kept.set(name, value);
+  }
+
+  return kept.size > 0 ? `?${kept.toString()}` : "";
+};

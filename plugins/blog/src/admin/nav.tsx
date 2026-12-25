@@ -3,6 +3,7 @@ import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 import { ListBulletsIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 
 import { blogCategoryContentType } from "@/content/category";
+import { blogCommentContentType } from "@/content/comment";
 import { blogPostContentType } from "@/content/post";
 import { manifest } from "@/manifest.gen";
 
@@ -24,5 +25,6 @@ export const blogCategoryNav = {
  */
 export const adminNav = {
   pluginId: manifest.id,
+  analytics: { contentTypes: [blogPostContentType, blogCommentContentType] },
   contentTypes: [blogPostNav, blogCategoryNav],
 } satisfies AdminNavPluginSource;

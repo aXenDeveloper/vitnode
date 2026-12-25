@@ -14,6 +14,13 @@ export const ADMIN_SESSION_QUERY_KEY = ["vitnode", "admin-session"] as const;
 
 export const ADMIN_ENTRY_PATH = "/admin";
 
+/**
+ * Whether the router's `pathname` is in the AdminCP. The router works with the
+ * internal path, so there is never a locale prefix to strip.
+ */
+export const isAdminPathname = (pathname: string): boolean =>
+  pathname === ADMIN_ENTRY_PATH || pathname.startsWith(`${ADMIN_ENTRY_PATH}/`);
+
 /** The AdminCP's landing page - where a finished sign-in goes by default. */
 export const ADMIN_HOME_PATH = "/admin/core";
 

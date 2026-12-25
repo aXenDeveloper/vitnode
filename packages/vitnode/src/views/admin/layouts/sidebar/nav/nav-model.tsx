@@ -1,3 +1,4 @@
+import type { AnalyticsReportId } from "@vitnode/api/lib/analytics/contract";
 import type {
   PermissionsStaffArgs,
   StaffPermissionSet,
@@ -6,11 +7,14 @@ import type {
 import {
   AddressBookIcon,
   BellIcon,
+  CalendarCheckIcon,
   ChartLineUpIcon,
   FileTextIcon,
   FlagIcon,
   FolderIcon,
   FunnelIcon,
+  GaugeIcon,
+  GavelIcon,
   GearSixIcon,
   HardDrivesIcon,
   IdentificationCardIcon,
@@ -18,6 +22,7 @@ import {
   LayoutIcon,
   LightningIcon,
   ListChecksIcon,
+  NewspaperIcon,
   PuzzlePieceIcon,
   ScalesIcon,
   ShieldCheckIcon,
@@ -29,6 +34,7 @@ import {
   TagIcon,
   TreeStructureIcon,
   UsersIcon,
+  UsersThreeIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import {
@@ -47,7 +53,10 @@ import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { staffPermissionArgs } from "@vitnode/api/lib/staff-permissions";
 
-import type { AdminDashboardWidget } from "@/lib/plugin";
+import type {
+  AdminAnalyticsContentType,
+  AdminDashboardWidget,
+} from "@/lib/plugin";
 import type { VitNodeConfig } from "@/vitnode.config";
 
 import { fitNamespaceList, MAX_NAMESPACES } from "@/routing";
@@ -64,9 +73,17 @@ export interface AdminNavSubItem {
 /** A resolved top-level item, with whatever sub-items survived the filter. */
 export interface AdminNavItem extends AdminNavSubItem {
   items?: AdminNavSubItem[];
+  /**
+   * Search params the sidebar link carries over from the page that is open,
+   * such as the date range every analytics report shares.
+   */
+  keepSearch?: readonly string[];
 }
 
 export interface NavAdminParent {
+  /** Where the group's own breadcrumb leads. Defaults to `/admin/{id}`. */
+  href?: string;
+  /** Unique in the navigation. A plugin's group uses the plugin id. */
   id: string;
   items: AdminNavItem[];
   title: string;
@@ -86,23 +103,31 @@ export type AdminNavTitle =
 
 /** A sub-item as declared: a destination, a permission, an un-translated title. */
 export interface AdminNavSubItemDeclaration {
+  /** Hides the entry from admins who hold none of these. */
+  anyPermission?: PermissionsStaffArgs[];
   href: string;
   /** Shown beside the link in the sidebar and search. */
   icon?: React.ReactNode;
   isOpenInNewTab?: boolean;
-  permission?: PermissionsStaffArgs;
+  /** Hides the entry from admins who do not hold it, or all of a list. */
+  permission?: PermissionsStaffArgs | PermissionsStaffArgs[];
   title: AdminNavTitle;
 }
 
 /** A top-level declaration, which may carry an icon and sub-items. */
 export interface AdminNavItemDeclaration extends AdminNavSubItemDeclaration {
   items?: AdminNavSubItemDeclaration[];
+  /** See {@link AdminNavItem.keepSearch}. */
+  keepSearch?: readonly string[];
 }
 
 export type AdminNavConfig = Pick<VitNodeConfig, "plugins">;
 
 /** One sidebar heading and everything declared under it. */
 export interface AdminNavGroupDeclaration {
+  /** Where the group's own breadcrumb leads. Defaults to `/admin/{id}`. */
+  href?: string;
+  /** Unique in the navigation. A plugin's group uses the plugin id. */
   id: string;
   items: AdminNavItemDeclaration[];
   title: AdminNavTitle;
@@ -122,9 +147,11 @@ const resolveTitle = (title: AdminNavTitle, t: AdminNavTranslator): string => {
 };
 
 const isAllowed = (
-  permission: PermissionsStaffArgs | undefined,
+  { anyPermission, permission }: AdminNavSubItemDeclaration,
   set: StaffPermissionSet,
-): boolean => !permission || hasStaffPermission(set, permission);
+): boolean =>
+  [permission ?? []].flat().every(args => hasStaffPermission(set, args)) &&
+  (!anyPermission || anyPermission.some(args => hasStaffPermission(set, args)));
 
 const resolveSubItem = (
   { href, icon, isOpenInNewTab, title }: AdminNavSubItemDeclaration,
@@ -142,12 +169,17 @@ export const filterNavItems = (
   t: AdminNavTranslator,
 ): AdminNavItem[] =>
   items.flatMap(item => {
-    if (!isAllowed(item.permission, set)) return [];
-    if (!item.items?.length) return [resolveSubItem(item, t)];
+    if (!isAllowed(item, set)) return [];
+    if (!item.items?.length) {
+      return [
+        {
+          ...resolveSubItem(item, t),
+          ...(item.keepSearch ? { keepSearch: item.keepSearch } : {}),
+        },
+      ];
+    }
 
-    const visible = item.items.filter(subItem =>
-      isAllowed(subItem.permission, set),
-    );
+    const visible = item.items.filter(subItem => isAllowed(subItem, set));
     if (visible.length === 0) return [];
 
     return [
@@ -167,6 +199,17 @@ const key = (value: string, namespace = "admin.global"): AdminNavTitle => ({
 const { admin } = coreStaffPermissions;
 
 export const ADMIN_PLUGINS_HREF = "/admin/core/system/plugins";
+
+export const ADMIN_ANALYTICS_HREF = "/admin/core/analytics";
+
+/** What the reports share, so moving between them keeps the period. */
+export const ANALYTICS_SHARED_SEARCH = [
+  "range",
+  "from",
+  "to",
+  "compare",
+  "grain",
+] as const;
 
 /** Core's own group, before the permission filter. */
 const coreNavGroup = (): AdminNavGroupDeclaration => ({
@@ -331,6 +374,76 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
   ],
 });
 
+/**
+ * The Advanced Analytics group: core's reports, and the ones plugins declare
+ * through `adminNav.analytics`. Content and a plugin's report need the AdminCP
+ * `can_view` of a content type they count, as the API requires.
+ */
+const analyticsNavGroup = (
+  plugins: VitNodeConfig["plugins"],
+): AdminNavGroupDeclaration => {
+  const canView = staffPermissionArgs(admin.analytics.canView);
+  const viewOf = (
+    pluginId: string,
+    { permissionModule }: AdminAnalyticsContentType,
+  ): PermissionsStaffArgs => ({
+    module: permissionModule,
+    permission: CONTENT_PERMISSIONS.view,
+    plugin: pluginId,
+  });
+  const counted = plugins.flatMap(({ analytics, pluginId }) =>
+    (analytics?.contentTypes ?? []).map(type => viewOf(pluginId, type)),
+  );
+  const item = (
+    report: AnalyticsReportId,
+    icon: React.ReactNode,
+    options: Partial<AdminNavItemDeclaration> = {},
+  ): AdminNavItemDeclaration => ({
+    href: `${ADMIN_ANALYTICS_HREF}/${report}`,
+    icon,
+    keepSearch: ANALYTICS_SHARED_SEARCH,
+    permission: canView,
+    title: key(`admin.global.nav.analytics.${report}`),
+    ...options,
+  });
+
+  return {
+    href: ADMIN_ANALYTICS_HREF,
+    id: "analytics",
+    title: key("admin.global.nav.analytics.title"),
+    items: [
+      item("overview", <GaugeIcon aria-hidden weight="duotone" />),
+      item("members", <UsersThreeIcon aria-hidden weight="duotone" />),
+      item("retention", <CalendarCheckIcon aria-hidden weight="duotone" />),
+      ...(counted.length > 0
+        ? [
+            item("content", <NewspaperIcon aria-hidden weight="duotone" />, {
+              anyPermission: counted,
+            }),
+          ]
+        : []),
+      ...plugins.flatMap(({ analytics, pluginId }) => {
+        const report = analytics?.report;
+
+        return report
+          ? [
+              item(report.id, report.icon, {
+                permission: [canView, viewOf(pluginId, report.contentType)],
+                title: key(`${pluginId}.title`, `${pluginId}.title`),
+              }),
+            ]
+          : [];
+      }),
+      item("moderation", <GavelIcon aria-hidden weight="duotone" />, {
+        permission: [
+          canView,
+          staffPermissionArgs(admin.analytics.canViewModeration),
+        ],
+      }),
+    ],
+  };
+};
+
 const contentNavItems = (
   plugin: VitNodeConfig["plugins"][number],
 ): AdminNavItemDeclaration[] =>
@@ -398,8 +511,8 @@ const declaredNavItems = (
   }));
 
 /**
- * The whole AdminCP navigation, untranslated and unfiltered: core, then one
- * group per installed plugin.
+ * The whole AdminCP navigation, untranslated and unfiltered: core, Advanced
+ * Analytics, then one group per installed plugin.
  *
  * A pure function of `VitNodeConfig`, so a host can run it where its plugin
  * registry lives: a TanStack Start host keeps the registry out of the browser
@@ -410,6 +523,7 @@ export const adminNavDeclarations = (
   vitNodeConfig: AdminNavConfig,
 ): AdminNavGroupDeclaration[] => [
   coreNavGroup(),
+  analyticsNavGroup(vitNodeConfig.plugins),
   ...vitNodeConfig.plugins.map(plugin => ({
     id: plugin.pluginId,
     // The namespace is the key itself - a leaf. `pickMessages` copies a leaf as
@@ -518,6 +632,7 @@ export const resolveAdminNav = ({
 }): NavAdminParent[] =>
   declarations
     .map(group => ({
+      href: group.href,
       id: group.id,
       items: filterNavItems(group.items, permissions, t),
       title: resolveTitle(group.title, t),
