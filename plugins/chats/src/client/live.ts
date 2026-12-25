@@ -1,0 +1,327 @@
+import type { Query, QueryClient } from "@tanstack/react-query";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { createCoalescer } from "@vitnode/core/lib/coalesce";
+import { useVitNodeWebSocket } from "@vitnode/core/ws/use-websocket";
+import React from "react";
+
+import type {
+  ChatsServerMessage,
+  IncomingMessageSignal,
+} from "@/contract/live";
+
+import { chatsChannel } from "@/contract/live";
+
+import type { ThreadData } from "./queries";
+
+import { bindAcks } from "./acks";
+import { isGone } from "./api";
+import { writeDraft } from "./drafts";
+import {
+  clearRevoked,
+  clearTyping,
+  noteReceipt,
+  noteRevoked,
+  noteTyping,
+  setLiveConnection,
+} from "./live-store";
+import { chatsKeys, refreshInbox } from "./queries";
+import { syncThread } from "./thread-cache";
+
+const DEBOUNCE_MS = 250;
+const MAX_WAIT_MS = 1500;
+/** How often a visible tab asks for news while the site has no open socket. */
+const POLL_MS = 20_000;
+
+/** A new message someone else sent, as the server announced it. */
+export interface IncomingMessage extends IncomingMessageSignal {
+  conversationId: number;
+  eventId: string;
+}
+
+const quietly = (request: Promise<unknown>): void => {
+  // A refresh that fails leaves what is on screen; the next event, focus or
+  // reconnect tries again.
+  request.catch(() => undefined);
+};
+
+interface LiveCache {
+  account: () => void;
+  conversation: (id: number) => void;
+  destroy: () => void;
+  messages: (id: number, mutation: number) => void;
+  reconcile: () => void;
+  revoke: (id: number) => void;
+  setConnected: (isConnected: boolean) => void;
+  settings: () => void;
+}
+
+/**
+ * Keeps the query cache in step with the server. The socket only ever says that
+ * something changed; everything shown is read over HTTP.
+ */
+const createLiveCache = (
+  queryClient: QueryClient,
+  viewerId: number,
+): LiveCache => {
+  /** Conversations with loaded history that missed changes while hidden. */
+  const behind = new Set<number>();
+  /** The newest change counter heard of, by conversation. */
+  const mutations = new Map<number, number>();
+  const staleLists = new Set<number>();
+  let isConnected = false;
+
+  const invalidate = async (queryKey: readonly unknown[]): Promise<void> =>
+    await queryClient.invalidateQueries({ queryKey });
+
+  const inbox = createCoalescer({
+    debounceMs: DEBOUNCE_MS,
+    maxWaitMs: MAX_WAIT_MS,
+    run: async () => await refreshInbox(queryClient, viewerId),
+  });
+  const lists = createCoalescer({
+    debounceMs: DEBOUNCE_MS,
+    maxWaitMs: MAX_WAIT_MS,
+    run: async () => {
+      const ids = [...staleLists];
+      staleLists.clear();
+      await Promise.all(
+        ids
+          .flatMap(id => [
+            chatsKeys.conversation(viewerId, id),
+            chatsKeys.pins(viewerId, id),
+            [...chatsKeys.everythingOf(viewerId, id), "shared"],
+            chatsKeys.scheduled(viewerId, id),
+          ])
+          .map(invalidate),
+      );
+    },
+  });
+
+  const threadIdOf = ({ queryKey }: Pick<Query, "queryKey">): null | number => {
+    const [plugin, viewer, scope, id, part] = queryKey;
+
+    return plugin === chatsKeys.all[0] &&
+      viewer === viewerId &&
+      scope === "conversation" &&
+      part === "thread" &&
+      typeof id === "number"
+      ? id
+      : null;
+  };
+
+  const refreshDetails = async (): Promise<void> => {
+    await queryClient.invalidateQueries({
+      predicate: ({ queryKey: [plugin, viewer, scope, , part] }) =>
+        plugin === chatsKeys.all[0] &&
+        viewer === viewerId &&
+        (scope === "global" ||
+          (scope === "conversation" && part === "details")),
+    });
+  };
+
+  const revoke = (id: number): void => {
+    noteRevoked(id);
+    writeDraft({ conversationId: id }, null);
+    behind.delete(id);
+    mutations.delete(id);
+    inbox.schedule();
+    // After the surfaces showing it have let go: removing a query someone still
+    // reads would leave its last data on their screen.
+    setTimeout(() => {
+      queryClient.removeQueries({
+        queryKey: chatsKeys.everythingOf(viewerId, id),
+      });
+    }, 0);
+  };
+
+  const sync = (id: number): void => {
+    const threads = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: chatsKeys.threads(viewerId, id) });
+    if (!threads.some(query => query.getObserversCount() > 0)) {
+      if (threads.length > 0) behind.add(id);
+
+      return;
+    }
+    behind.delete(id);
+    quietly(
+      syncThread(queryClient, viewerId, id).catch((error: unknown) => {
+        if (isGone(error)) revoke(id);
+        else behind.add(id);
+      }),
+    );
+  };
+
+  // A thread that was not on screen while things changed catches up as soon as
+  // it is shown, and so does one whose page was read before a change that
+  // arrived first.
+  const unsubscribe = queryClient.getQueryCache().subscribe(event => {
+    const id = threadIdOf(event.query);
+    if (id === null) return;
+    if (event.type === "observerAdded" && event.query.state.data) {
+      if (behind.has(id) || !isConnected) sync(id);
+    }
+    if (
+      event.type === "updated" &&
+      event.action.type === "success" &&
+      !event.action.manual
+    ) {
+      const pages = (event.query.state.data as ThreadData | undefined)?.pages;
+      const seen = Math.min(...(pages ?? []).map(page => page.mutation));
+      if (seen < (mutations.get(id) ?? 0)) sync(id);
+    }
+  });
+
+  const account = (): void => {
+    inbox.schedule();
+    quietly(
+      Promise.all([
+        invalidate(chatsKeys.profile(viewerId)),
+        invalidate(chatsKeys.contactStates(viewerId)),
+        invalidate(chatsKeys.contacts(viewerId)),
+        refreshDetails(),
+      ]),
+    );
+  };
+
+  return {
+    account,
+    conversation: id => {
+      inbox.schedule();
+      quietly(
+        Promise.all(
+          [
+            chatsKeys.conversation(viewerId, id),
+            chatsKeys.members(viewerId, id),
+            chatsKeys.invites(viewerId, id),
+            chatsKeys.summaries(viewerId, id),
+            chatsKeys.contactStates(viewerId),
+          ].map(invalidate),
+        ),
+      );
+    },
+    destroy: () => {
+      inbox.cancel();
+      lists.cancel();
+      unsubscribe();
+    },
+    messages: (id, mutation) => {
+      mutations.set(id, Math.max(mutation, mutations.get(id) ?? 0));
+      inbox.schedule();
+      staleLists.add(id);
+      lists.schedule();
+      sync(id);
+    },
+    // Reads again whatever may have changed unheard: the server replays nothing.
+    reconcile: () => {
+      inbox.schedule();
+      const threads = queryClient.getQueryCache().getAll().map(threadIdOf);
+      for (const id of new Set(threads)) if (id !== null) sync(id);
+      quietly(refreshDetails());
+    },
+    revoke,
+    setConnected: next => {
+      isConnected = next;
+    },
+    settings: () => {
+      account();
+      quietly(invalidate(chatsKeys.globalParticipants(viewerId)));
+    },
+  };
+};
+
+/**
+ * The one live controller of the browser tab: follows the chats channel on the
+ * site's shared socket, reads what changed over HTTP and hands new messages to
+ * `onIncoming`. Mounted once, by the layout overlay. Without a socket it reads
+ * again when the member comes back to the tab, and now and then while they stay.
+ */
+export const useChatsLive = ({
+  onIncoming,
+  viewerId,
+}: {
+  onIncoming: (message: IncomingMessage) => void;
+  viewerId: number;
+}): void => {
+  const queryClient = useQueryClient();
+  const cacheRef = React.useRef<LiveCache | null>(null);
+
+  const onMessage = (message: ChatsServerMessage): void => {
+    const cache = cacheRef.current;
+    if (!cache) return;
+    switch (message.type) {
+      case "account":
+        cache.account();
+        break;
+      case "conversation":
+        clearRevoked(message.conversationId);
+        cache.conversation(message.conversationId);
+        break;
+      case "global.refused":
+      case "settings":
+        cache.settings();
+        break;
+      case "messages": {
+        const { conversationId, eventId, incoming, mutation } = message;
+        cache.messages(conversationId, mutation);
+        if (!incoming || incoming.actorId === viewerId) break;
+        clearTyping(conversationId, incoming.actorId);
+        onIncoming({ ...incoming, conversationId, eventId });
+        break;
+      }
+      case "receipt":
+        if (message.userId === viewerId) cache.reconcile();
+        else noteReceipt(message.conversationId, message);
+        break;
+      case "revoked":
+        cache.revoke(message.conversationId);
+        break;
+      case "typing":
+        if (message.userId !== viewerId) noteTyping(message);
+        break;
+      default:
+        break;
+    }
+  };
+  const { connectionId, send } = useVitNodeWebSocket(chatsChannel, {
+    onMessage,
+  });
+
+  React.useEffect(() => {
+    const cache = createLiveCache(queryClient, viewerId);
+    cacheRef.current = cache;
+    bindAcks(queryClient);
+
+    return () => {
+      cache.destroy();
+      cacheRef.current = null;
+      bindAcks(null);
+    };
+  }, [queryClient, viewerId]);
+
+  React.useEffect(() => {
+    const cache = cacheRef.current;
+    cache?.setConnected(connectionId !== null);
+    setLiveConnection(connectionId, send);
+    if (connectionId !== null) cache?.reconcile();
+
+    return () => setLiveConnection(null, null);
+  }, [connectionId, send, viewerId]);
+
+  React.useEffect(() => {
+    if (connectionId !== null) return;
+    const refresh = (): void => {
+      if (document.visibilityState === "visible") cacheRef.current?.reconcile();
+    };
+    const timer = setInterval(refresh, POLL_MS);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [connectionId]);
+};

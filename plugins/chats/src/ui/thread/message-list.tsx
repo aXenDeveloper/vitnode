@@ -1,0 +1,383 @@
+import type { Range } from "@tanstack/react-virtual";
+
+import { ArrowDownIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { Button } from "@vitnode/core/components/ui/button";
+import { Spinner } from "@vitnode/core/components/ui/spinner";
+import { TooltipGroup } from "@vitnode/core/components/ui/tooltip";
+import { cn } from "cn";
+import React from "react";
+import { useTranslations } from "use-intl";
+
+import type { ThreadRow } from "./thread-rows";
+
+import { useStableCallback } from "./use-stable-callback";
+
+/** Close enough to the end to keep following new messages. */
+const NEAR_END_PX = 96;
+/** Rows this close to either edge start loading the next page. */
+const LOAD_AHEAD_ROWS = 6;
+const OVERSCAN = 6;
+const HIGHLIGHT_MS = 1800;
+/** How much of a message has to be on screen before it counts as read. */
+const READ_PX = 40;
+
+const ESTIMATE: Record<ThreadRow["type"], number> = {
+  day: 36,
+  message: 56,
+  outgoing: 56,
+  start: 96,
+  system: 32,
+  unread: 44,
+};
+
+export interface MessageListHandle {
+  focus: () => void;
+  /** The highest message sequence with enough of it on screen, or `null`. */
+  readThrough: () => null | number;
+  /** The row at the top of the screen and how far it is scrolled past, or `null` at the end. */
+  readingPlace: () => null | { key: string; offset: number };
+  scrollToEnd: () => void;
+  /** The rows on screen, without the ones mounted ahead of scrolling. */
+  visibleRows: () => ThreadRow[];
+}
+
+export interface PageState {
+  hasError: boolean;
+  hasMore: boolean;
+  isLoading: boolean;
+  load: () => void;
+}
+
+/** Where to go, with a fresh object for every request, so a repeated jump runs again. */
+export interface JumpTarget {
+  /** The row to land on. */
+  key: string;
+  /** Marks the row briefly and moves keyboard focus to it. */
+  isHighlighted: boolean;
+}
+
+const sequenceOf = (row: ThreadRow | undefined): null | number =>
+  row?.type === "message" || row?.type === "system"
+    ? row.message.sequence
+    : null;
+
+/**
+ * The scrolling history: any number of messages, with only the rows near the
+ * screen mounted. It stays at the end while someone reads there, and keeps the
+ * same message in place when older ones load above or a row changes height.
+ */
+export const MessageList = ({
+  after,
+  before,
+  footer,
+  jump,
+  label,
+  newCount,
+  onEndChange,
+  onLatest,
+  onViewChange,
+  ref,
+  renderRow,
+  rows,
+}: {
+  after: PageState;
+  before: PageState;
+  /** Shares the line under the messages with the button to the newest one. */
+  footer?: React.ReactNode;
+  jump: JumpTarget | null;
+  label: string;
+  /** Messages from others below the screen that arrived since the reader left the end. */
+  newCount: number;
+  onEndChange: (isAtEnd: boolean) => void;
+  /** Go to the newest message, loading it first when it is not in this window. */
+  onLatest: () => void;
+  /** Runs whenever what is on screen may have changed. */
+  onViewChange: () => void;
+  ref: React.Ref<MessageListHandle>;
+  renderRow: (row: ThreadRow) => React.ReactNode;
+  rows: readonly ThreadRow[];
+}) => {
+  const t = useTranslations("@vitnode/chats.thread");
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const [focusedKey, setFocusedKey] = React.useState<null | string>(null);
+  const [highlightedKey, setHighlightedKey] = React.useState<null | string>(
+    null,
+  );
+  const [isAtEnd, setIsAtEnd] = React.useState(true);
+  // Rows appended by loading the next page are not new: follow only once this
+  // window already reached the end.
+  const [follows, setFollows] = React.useState(!after.hasMore);
+  React.useEffect(() => {
+    setFollows(!after.hasMore);
+  }, [after.hasMore]);
+
+  const focusedIndex =
+    focusedKey === null ? -1 : rows.findIndex(({ key }) => key === focusedKey);
+
+  // oxlint-disable-next-line react/incompatible-library
+  const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
+    anchorTo: "end",
+    count: rows.length,
+    estimateSize: index => ESTIMATE[rows[index].type],
+    followOnAppend: follows,
+    getItemKey: index => rows[index].key,
+    getScrollElement: () => scrollRef.current,
+    overscan: OVERSCAN,
+    paddingEnd: 4,
+    paddingStart: 12,
+    // A focused row stays mounted wherever it scrolls, so focus is never lost.
+    rangeExtractor: (range: Range) => {
+      const indexes = defaultRangeExtractor(range);
+      if (focusedIndex === -1 || indexes.includes(focusedIndex)) return indexes;
+
+      return [...indexes, focusedIndex].toSorted((a, b) => a - b);
+    },
+    scrollEndThreshold: NEAR_END_PX,
+  });
+  const items = virtualizer.getVirtualItems();
+
+  const readThrough = useStableCallback((): null | number => {
+    const element = scrollRef.current;
+    if (!element || element.clientHeight === 0) return null;
+    const bottom = element.scrollTop + element.clientHeight;
+    for (const item of virtualizer.getVirtualItems().toReversed()) {
+      const sequence = sequenceOf(rows[item.index]);
+      if (sequence === null) continue;
+      if (item.start + Math.min(item.size, READ_PX) <= bottom) return sequence;
+    }
+
+    return null;
+  });
+
+  const onScreen = () => {
+    const element = scrollRef.current;
+    if (!element || element.clientHeight === 0) return [];
+    const top = element.scrollTop;
+    const bottom = top + element.clientHeight;
+
+    return virtualizer
+      .getVirtualItems()
+      .filter(item => item.end > top && item.start < bottom);
+  };
+  const visibleRows = useStableCallback(() =>
+    onScreen().map(item => rows[item.index]),
+  );
+  const readingPlace = useStableCallback(() => {
+    if (virtualizer.isAtEnd(NEAR_END_PX)) return null;
+    const first = onScreen().find(item => rows[item.index].type === "message");
+    if (!first) return null;
+
+    return {
+      key: rows[first.index].key,
+      offset: Math.round((scrollRef.current?.scrollTop ?? 0) - first.start),
+    };
+  });
+
+  const syncView = useStableCallback(() => {
+    const next = virtualizer.isAtEnd(NEAR_END_PX) && !after.hasMore;
+    if (next !== isAtEnd) {
+      setIsAtEnd(next);
+      onEndChange(next);
+    }
+    onViewChange();
+  });
+
+  const scrollToEnd = useStableCallback(() => {
+    virtualizer.scrollToEnd();
+  });
+
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => scrollRef.current?.focus({ preventScroll: true }),
+      readingPlace,
+      readThrough,
+      scrollToEnd,
+      visibleRows,
+    }),
+    [readingPlace, readThrough, scrollToEnd, visibleRows],
+  );
+
+  // The composer grows and phones open a keyboard: the end stays in view.
+  const keepEnd = useStableCallback(() => {
+    if (isAtEnd && !after.hasMore) virtualizer.scrollToEnd();
+  });
+  React.useEffect(() => {
+    if (!scrollRef.current) return;
+    const observer = new ResizeObserver(keepEnd);
+    observer.observe(scrollRef.current);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [keepEnd]);
+
+  // The first paint is already in place: at the end, or at the jump target.
+  const isPlacedRef = React.useRef(false);
+  React.useLayoutEffect(
+    () => () => {
+      // Mounting again, as development does, starts from the top again.
+      isPlacedRef.current = false;
+    },
+    [],
+  );
+  React.useLayoutEffect(() => {
+    if (isPlacedRef.current || rows.length === 0) return;
+    isPlacedRef.current = true;
+    if (!jump) virtualizer.scrollToEnd();
+  }, [jump, rows.length, virtualizer]);
+
+  const land = useStableCallback((target: JumpTarget) => {
+    const index = rows.findIndex(({ key }) => key === target.key);
+    if (index === -1) return false;
+    virtualizer.scrollToIndex(index, {
+      align: target.isHighlighted ? "center" : "start",
+    });
+
+    return true;
+  });
+  React.useLayoutEffect(() => {
+    if (!jump || !land(jump) || !jump.isHighlighted) return;
+    setHighlightedKey(jump.key);
+    setFocusedKey(jump.key);
+    const frame = requestAnimationFrame(() => {
+      scrollRef.current
+        ?.querySelector<HTMLElement>(`[data-row="${CSS.escape(jump.key)}"]`)
+        ?.focus({ preventScroll: true });
+    });
+    const timer = setTimeout(() => {
+      setHighlightedKey(null);
+    }, HIGHLIGHT_MS);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [jump, land]);
+
+  const firstIndex = items[0]?.index ?? 0;
+  const lastIndex = items.at(-1)?.index ?? 0;
+  const loadBefore = useStableCallback(before.load);
+  const loadAfter = useStableCallback(after.load);
+  const wantsBefore =
+    before.hasMore &&
+    !before.isLoading &&
+    !before.hasError &&
+    firstIndex <= LOAD_AHEAD_ROWS;
+  const wantsAfter =
+    after.hasMore &&
+    !after.isLoading &&
+    !after.hasError &&
+    lastIndex >= rows.length - 1 - LOAD_AHEAD_ROWS;
+  React.useEffect(() => {
+    if (wantsBefore) loadBefore();
+  }, [loadBefore, wantsBefore]);
+  React.useEffect(() => {
+    if (wantsAfter) loadAfter();
+  }, [loadAfter, wantsAfter]);
+
+  React.useEffect(() => {
+    syncView();
+  }, [firstIndex, lastIndex, rows, syncView]);
+
+  const showsPill = !isAtEnd || after.hasMore;
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        aria-busy={before.isLoading || after.isLoading}
+        aria-label={label}
+        // Rows mount as they scroll into view, which a live log would read out.
+        // New messages are announced on their own.
+        aria-live="off"
+        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain focus-visible:-outline-offset-2"
+        onBlurCapture={() => {
+          setFocusedKey(null);
+        }}
+        onFocusCapture={event => {
+          const row = (event.target as HTMLElement).closest<HTMLElement>(
+            "[data-row]",
+          );
+          setFocusedKey(row?.dataset.row ?? null);
+        }}
+        onScroll={syncView}
+        ref={scrollRef}
+        role="log"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
+        <TooltipGroup>
+          <div
+            className="relative mt-auto w-full shrink-0"
+            style={{ height: virtualizer.getTotalSize() }}
+          >
+            {items.map(item => {
+              const row = rows[item.index];
+
+              return (
+                <div
+                  className={cn(
+                    "absolute inset-x-0 px-3 -outline-offset-2 transition-colors duration-700 motion-reduce:transition-none",
+                    highlightedKey === row.key && "bg-primary/10 duration-150",
+                  )}
+                  data-index={item.index}
+                  data-row={row.key}
+                  key={item.key}
+                  ref={virtualizer.measureElement}
+                  style={{ top: item.start }}
+                  tabIndex={-1}
+                >
+                  {renderRow(row)}
+                </div>
+              );
+            })}
+          </div>
+        </TooltipGroup>
+      </div>
+
+      {(before.isLoading || before.hasError) && (
+        <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center">
+          {before.hasError ? (
+            <Button
+              className="pointer-events-auto rounded-full shadow-lg"
+              onClick={before.load}
+              size="sm"
+              variant="outline"
+            >
+              <WarningCircleIcon aria-hidden weight="duotone" />
+              {t("history.retry")}
+            </Button>
+          ) : (
+            <span
+              className="bg-popover text-popover-foreground rounded-full border p-1.5 shadow-lg"
+              role="status"
+            >
+              <Spinner aria-hidden className="size-4" />
+              <span className="sr-only">{t("history.loading")}</span>
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Its own line, so it never covers a message. */}
+      <div className="flex h-7 shrink-0 items-center gap-3 px-3">
+        <div className="min-w-0 flex-1">{footer}</div>
+        <Button
+          className="ease-fluid rounded-full opacity-0 transition-opacity duration-150 data-shown:opacity-100 data-shown:duration-200"
+          data-shown={showsPill ? "" : undefined}
+          inert={!showsPill}
+          isLoading={after.isLoading && after.hasMore && newCount === 0}
+          onClick={onLatest}
+          size="xs"
+          variant={newCount > 0 ? "secondary" : "outline"}
+        >
+          <ArrowDownIcon aria-hidden />
+          {newCount > 0
+            ? t("history.new_messages", { count: newCount })
+            : t("history.latest")}
+        </Button>
+      </div>
+    </div>
+  );
+};

@@ -90,7 +90,32 @@ With chats installed, the share menu of a page has **Send in chat**. Pass `conte
 
 ## Place the global chat widget
 
-The **Global chat** widget opens the chat panel from any page built with the [page builder](/docs/ui/site). The site has one global chat, so every copy of the widget opens the same panel.
+The plugin ships a **Global chat** [widget](/docs/dev/widgets) with the id `chats:global-chat`. It works on any page or zone that renders widgets with the app's `blocksRegistry`:
+
+```tsx title="src/views/lounge-screen.tsx"
+import { ContentRenderer } from "@vitnode/core/widgets/renderer";
+
+import { blocksRegistry } from "@/generated/blocks.gen";
+
+export const LoungeScreen = ({ content }: { content: readonly unknown[] }) => (
+  <ContentRenderer blocks={content} registry={blocksRegistry} />
+);
+```
+
+`ContentZone` takes the same `registry`. [Where the registry comes from](/docs/dev/widgets/rendering#where-the-registry-comes-from) explains which files may import it.
+
+| Field     | What it does                                                                                     |
+| :-------- | :----------------------------------------------------------------------------------------------- |
+| `display` | `inline` (default) shows the chat on the page. `button` shows a button that opens the chat panel |
+| `title`   | Heading of the widget, up to 120 characters. "Global chat" when empty                            |
+
+<Callout type="warn">
+  Zones rendered with `PageWidgetsZone`, such as those on forum, blog article
+  and settings pages, offer core's widgets only. The visual editor doesn't list
+  **Global chat** there.
+</Callout>
+
+The site has one global chat, so every copy of the widget shows the same messages as the panel. Guests see a sign-in link instead.
 
 ## React to chat events
 

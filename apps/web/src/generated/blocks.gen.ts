@@ -28,11 +28,13 @@ import type { BlockPluginSource } from '@vitnode/core/widgets'
 
 import { createBlockRegistry, setDefaultBlockRegistry } from '@vitnode/core/widgets'
 
-import { blocks as blocks0 } from '@vitnode/core/widgets/built-in'
+import { blocks as blocks0 } from '@vitnode/chats/widgets'
+import { blocks as blocks1 } from '@vitnode/core/widgets/built-in'
 
 
 export const pluginBlocks = [
-  blocks0, // @vitnode/core
+  blocks0, // @vitnode/chats
+  blocks1, // @vitnode/core
 ] satisfies BlockPluginSource[]
 
 export const blocksRegistry = createBlockRegistry(pluginBlocks)

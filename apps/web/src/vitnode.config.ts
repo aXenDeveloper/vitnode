@@ -82,10 +82,11 @@ export const vitNodeConfig = buildConfig({
         title: 'site.menu.community',
       },
     ],
-    // Search and Notifications open a panel from the bottom on phones.
+    // Search, Messages and Notifications open a panel from the bottom on phones.
     mobileBottomBar: [
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { item: { itemId: 'search', pluginId: '@vitnode/core' } },
+      { item: { itemId: 'messages', pluginId: '@vitnode/chats' } },
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
