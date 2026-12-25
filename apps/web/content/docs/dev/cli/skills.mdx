@@ -1,0 +1,99 @@
+---
+title: Skills
+description: Reference for vitnode skills. List, install, check and update the task guides VitNode ships for coding agents, and what each file state means.
+icon: Toolbox
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+`vitnode skills` manages the task guides VitNode writes for coding agents such as Codex, Cursor and Claude Code. It keeps them current and never overwrites your edits. To set them up in a project, start with [Project skills](/docs/dev/project-skills).
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="List the skills">
+
+```bash tab="bun"
+bun run vitnode skills list
+```
+
+```bash tab="pnpm"
+pnpm vitnode skills list
+```
+
+```bash tab="npm"
+npx vitnode skills list
+```
+
+</Tabs>
+
+Run it in the app that holds `vitnode.api.config.ts`. The commands read the project's files. They run no project code and use no network, database or AI model.
+
+## Commands
+
+| Command                             | Writes files | What it does                                                               |
+| ----------------------------------- | ------------ | -------------------------------------------------------------------------- |
+| `vitnode skills list`               | No           | Lists every skill, whether it fits this project and whether it's installed |
+| `vitnode skills install [names...]` | Yes          | Adds missing skills. Without names: every skill that fits                  |
+| `vitnode skills check [names...]`   | No           | Compares the files with this CLI's version                                 |
+| `vitnode skills update [names...]`  | Yes          | Refreshes installed skills. Adds no new skill and no new agent             |
+
+## Options
+
+| Option                    | Commands                     | Description                                                             |
+| ------------------------- | ---------------------------- | ----------------------------------------------------------------------- |
+| `--target <target>`       | `install`, `check`, `update` | `agents` for `.agents/skills`, `claude` for `.claude/skills`, or `both` |
+| `--dry-run`               | `install`, `update`          | Shows new files and a diff of changed ones. Writes nothing              |
+| `-y, --yes`               | `install`, `update`          | Writes without asking. It doesn't resolve a conflict                    |
+| `--keep-local <names...>` | `install`, `update`          | Keeps this project's version of a blocked skill or file                 |
+| `--json`                  | All                          | Prints [one JSON object](/docs/dev/cli/context#the-result)              |
+
+The first `install` needs `--target` when the terminal isn't interactive. Later runs keep the agents you chose.
+
+## File states
+
+Each file is compared three ways: what VitNode wrote last, what is on disk, and what this CLI would write now.
+
+| State        | Meaning                                             | `check`               | `update`                      |
+| ------------ | --------------------------------------------------- | --------------------- | ----------------------------- |
+| `unchanged`  | Matches this CLI's version                          | Passes                | Leaves it                     |
+| `outdated`   | You didn't edit it, and VitNode has a newer version | Fails                 | Replaces it                   |
+| `missing`    | An installed file is gone                           | Fails                 | Writes it                     |
+| `modified`   | You edited it, and VitNode has nothing newer        | Passes                | Keeps your edit               |
+| `conflicted` | You edited it, and VitNode has a newer version      | Fails                 | Stops before writing anything |
+| `unmanaged`  | A file VitNode never wrote is in the way            | Fails                 | Stops before writing anything |
+| `retired`    | VitNode no longer ships it for this project         | Passes with a warning | Leaves it. Delete it yourself |
+
+Line endings don't count as an edit.
+
+## Exit codes
+
+| Code | `check`                                              | `install` and `update`                                  |
+| ---- | ---------------------------------------------------- | ------------------------------------------------------- |
+| `0`  | Nothing needs an update, or no skills are installed  | Written, previewed, or nothing to do                    |
+| `1`  | A file is outdated, missing, conflicted or unmanaged | A conflict or a damaged lock file. Nothing was written  |
+| `2`  | The command line is wrong                            | The command line is wrong, or a confirmation is missing |
+
+To fail a pull request on outdated skills, run the check in CI:
+
+```yaml title=".github/workflows/build.yml (extra step)"
+- run: pnpm --filter web exec vitnode skills check
+```
+
+## Resolve a conflict
+
+`update` shows the difference between your file and VitNode's version. It writes nothing, not even the files that aren't in conflict. Choose one:
+
+- **Keep your version.** Merge what you want from VitNode's version, then run `vitnode skills update --keep-local vitnode-debug --dry-run`. Repeat it with `--yes`.
+- **Take VitNode's version.** Delete the file, then run `vitnode skills update`.
+
+`--keep-local` takes a skill's name, a file's path, or `AGENTS.md` for the list of skills.
+
+## The lock file
+
+`.vitnode/skills.lock.json` records the installed skills, the agents they're for and a digest of each file. Commit it. Without it, VitNode can't tell your edit from an old version.
+
+A CLI refuses to change skills that a newer VitNode wrote. It also refuses a lock file with a path outside the skill folders, and a symbolic link that leaves the project.
+
+## Related
+
+- [Project skills](/docs/dev/project-skills)
+- [Project context](/docs/dev/cli/context)
+- [CLI in CI](/docs/dev/cli/ci)

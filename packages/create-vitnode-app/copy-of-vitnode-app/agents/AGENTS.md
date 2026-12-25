@@ -12,6 +12,8 @@ Read the docs before guessing an API. They are published as plain text for agent
 - `https://vitnode.com/llms-full.txt`: all the docs in one file (large).
 - `https://vitnode.com/docs/<path>.md`: one page as Markdown, for example `https://vitnode.com/docs/dev/cli/database.md`.
 
+{{SKILLS}}
+
 ## Project layout
 
 {{LAYOUT}}

@@ -23,6 +23,7 @@ it.each([
       mode: "singleApp",
       packageManager,
       root,
+      skills: ["agents"],
       templatePath,
     });
     const readme = await readFile(join(root, "README.md"), "utf-8");

@@ -7,7 +7,9 @@
       "dependsOn": ["^build:plugins"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/create-vitnode-app/copy-of-vitnode-plugin/**"
+        "$TURBO_ROOT$/packages/create-vitnode-app/copy-of-vitnode-plugin/**",
+        "$TURBO_ROOT$/packages/create-vitnode-app/copy-of-vitnode-app/**",
+        "$TURBO_ROOT$/packages/create-vitnode-app/src/**"
       ],
       "outputs": []
     },
@@ -46,6 +48,11 @@
     },
     "@vitnode/api#build:scripts": {
       "dependsOn": ["^build:scripts"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/create-vitnode-app/copy-of-vitnode-app/agents/skills/**",
+        "$TURBO_ROOT$/packages/create-vitnode-app/src/skills/**"
+      ],
       "outputs": ["dist/scripts/**"]
     },
     "dev": {
@@ -65,10 +72,18 @@
     },
     "lint": {
       "dependsOn": ["^build:plugins"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/create-vitnode-app/src/skills/**"
+      ],
       "outputs": []
     },
     "typecheck": {
       "dependsOn": ["^build:plugins"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/create-vitnode-app/src/skills/**"
+      ],
       "outputs": []
     },
     "lint:fix": {

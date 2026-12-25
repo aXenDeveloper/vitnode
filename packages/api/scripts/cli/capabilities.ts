@@ -27,6 +27,10 @@ export const CLI_COMMANDS = {
   "inspect.routes": { json: true },
   "plugin.list": { json: true },
   "plugin.validate": { json: true },
+  "skills.check": { json: true },
+  "skills.install": { json: true },
+  "skills.list": { json: true },
+  "skills.update": { json: true },
   start: { json: false },
 } as const satisfies Record<string, { json: boolean }>;
 
