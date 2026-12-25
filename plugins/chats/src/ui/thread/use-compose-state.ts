@@ -1,3 +1,4 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
 import React from "react";
 
 import type { ChatMessage, ContentReference } from "@/contract/messages";
@@ -8,16 +9,23 @@ import {
   useDraft,
   writeDraft,
 } from "@/client/drafts";
+import { type ThreadData, threadQueryOptions } from "@/client/queries";
+import { messagesOf } from "@/client/thread-cache";
 
 /**
  * What goes with the text being written: the message it answers, the page it is
  * about, or the message it changes. The first two are part of the draft, so
  * they survive closing the window.
  */
-export const useComposeState = (
-  conversationId: number,
-  messages: readonly ChatMessage[],
-) => {
+export const useComposeState = ({
+  conversationId,
+  messages,
+  viewerId,
+}: {
+  conversationId: number;
+  messages: readonly ChatMessage[];
+  viewerId: number;
+}) => {
   const target = React.useMemo(() => ({ conversationId }), [conversationId]);
   // Live: sharing a page puts it in the draft of a thread that may be open.
   const context = useDraft(target)?.context ?? null;
@@ -34,7 +42,20 @@ export const useComposeState = (
   }
   const editedNow = editing && messages.find(({ id }) => id === editing.id);
   if (editedNow?.isDeleted) setEditing(null);
-  const answered = reply && messages.find(({ id }) => id === reply.id);
+  const isReply = ({ id }: ChatMessage) => id === reply?.id;
+  const loaded = messages.find(isReply);
+  // Not among the loaded messages: removed, or the thread shows another part of
+  // its history. Only the server can tell, and live changes reach this window too.
+  const around = useInfiniteQuery({
+    ...threadQueryOptions({
+      anchor: reply?.sequence ?? null,
+      conversationId,
+      viewerId,
+    }),
+    enabled: reply !== null && !loaded,
+  });
+  const answered =
+    loaded ?? messagesOf(around.data as ThreadData | undefined).find(isReply);
 
   const keep = (change: Partial<ThreadDraft>) => {
     const next = { body: null, ...readDraft(target), ...change };
@@ -46,14 +67,8 @@ export const useComposeState = (
     setReplyState(message);
     keep({ replyToId: message?.id ?? null });
   };
-  // Deleted, or hidden from the viewer: gone from between messages still loaded.
   const isReplyGone =
-    reply !== null &&
-    (answered
-      ? answered.isDeleted
-      : messages.length > 0 &&
-        reply.sequence >= messages[0].sequence &&
-        reply.sequence <= (messages.at(-1)?.sequence ?? 0));
+    reply !== null && (answered ? answered.isDeleted : around.isSuccess);
   React.useEffect(() => {
     if (!isReplyGone) return;
     const { replyToId: _gone, ...draft } = readDraft(target) ?? { body: null };

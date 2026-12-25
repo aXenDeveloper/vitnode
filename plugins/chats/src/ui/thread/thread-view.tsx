@@ -108,7 +108,11 @@ export const ThreadView = ({
     viewerId,
     windowKey: history.windowKey,
   });
-  const compose = useComposeState(id, messages);
+  const compose = useComposeState({
+    conversationId: id,
+    messages,
+    viewerId,
+  });
   const receipts = useReceipts(id, conversation.receipts);
 
   const [selected, setSelected] = React.useState<null | ReadonlySet<number>>(
