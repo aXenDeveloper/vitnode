@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { stripVTControlCharacters } from "node:util";
 
 import type { ReasonCode } from "../errors.ts";
 
@@ -37,7 +38,19 @@ export interface ManagedProcess {
   tail: (lines: number) => string;
 }
 
+/** What to type once a question is on screen. */
+export interface PromptAnswer {
+  /** Keys as a terminal sends them: `\r` for Enter, `\x1b[B` for down. */
+  keys: string;
+  question: RegExp;
+}
+
 export interface ProcessOptions {
+  /**
+   * Questions to answer on stdin, in the order they are asked. Stdin ends after
+   * the last one, and is closed from the start without any.
+   */
+  answers?: readonly PromptAnswer[];
   args: readonly string[];
   command: string;
   cwd: string;
@@ -253,8 +266,9 @@ export const stopTrees = async ({
   return { forced };
 };
 
-/** Starts a command in its own process group, with stdin closed. */
+/** Starts a command in its own process group. */
 export const startProcess = ({
+  answers = [],
   args,
   command,
   cwd,
@@ -268,19 +282,29 @@ export const startProcess = ({
   log.on("error", () => undefined);
 
   let kept = "";
+  const unanswered = [...answers];
+  let asked = "";
   const collect = (chunk: string) => {
     kept = (kept + chunk).slice(-KEPT_OUTPUT);
     log.write(chunk);
+    if (unanswered.length === 0) return;
+    asked += stripVTControlCharacters(chunk);
+    if (!unanswered[0].question.test(asked)) return;
+    asked = "";
+    child.stdin?.write(unanswered.shift()?.keys);
+    if (unanswered.length === 0) child.stdin?.end();
   };
 
   const child = spawn(command, args, {
     cwd,
     detached: true,
     env,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: [answers.length === 0 ? "ignore" : "pipe", "pipe", "pipe"],
   });
-  child.stdout.setEncoding("utf8").on("data", collect);
-  child.stderr.setEncoding("utf8").on("data", collect);
+  child.stdout?.setEncoding("utf8").on("data", collect);
+  child.stderr?.setEncoding("utf8").on("data", collect);
+  // A command that stopped before the last question says so by its exit.
+  child.stdin?.on("error", () => undefined);
   child.once("close", () => log.end());
 
   const pid = child.pid ?? -1;

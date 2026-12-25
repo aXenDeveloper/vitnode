@@ -10,6 +10,7 @@ import {
 } from "../../publish/pack.ts";
 import { VerificationError } from "../errors.ts";
 import { type Candidate, isVitNodePackage } from "./candidate.ts";
+import { LOCKFILES, type PackageManager } from "./package-manager.ts";
 import { hashFiles, withExtracted } from "./tarball.ts";
 
 export interface InstalledPackage {
@@ -23,6 +24,8 @@ export interface InstalledPackage {
 }
 
 export interface GeneratedRange {
+  /** The kind of dependency, such as `devDependencies`. */
+  field: string;
   /** The `package.json`, relative to the project. */
   manifest: string;
   name: string;
@@ -102,6 +105,52 @@ const findVitNodeEntries = async (
   return found;
 };
 
+/** The entries of a `node_modules`, scoped ones by their whole name. */
+const listPackages = async (nodeModules: string): Promise<string[]> => {
+  const names: string[] = [];
+  for (const name of await readdir(nodeModules).catch(() => [])) {
+    if (name.startsWith(".")) continue;
+    if (!name.startsWith("@")) names.push(name);
+    else {
+      const scoped = await readdir(join(nodeModules, name));
+      names.push(...scoped.map(entry => `${name}/${entry}`));
+    }
+  }
+
+  return names;
+};
+
+/**
+ * Every package folder Node can reach from the project's own `node_modules`.
+ * Updating in place with Bun or pnpm keeps the folders of the version before
+ * in their store, where nothing links to them any more.
+ */
+const findLinked = async (roots: readonly string[]): Promise<Set<string>> => {
+  const linked = new Set<string>();
+  const seen = new Set<string>();
+  const queue = roots.flatMap(root => [
+    root,
+    // What a package in the store falls back to for an undeclared import.
+    ...[...STORES].map(store => join(root, store, "node_modules")),
+  ]);
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    if (seen.has(next)) continue;
+    seen.add(next);
+    for (const name of await listPackages(next)) {
+      const target = await realpath(join(next, name)).catch(() => null);
+      if (target === null || linked.has(target)) continue;
+      linked.add(target);
+      // Its own dependencies: nested below it, or next to it in the store.
+      queue.push(
+        join(target, "node_modules"),
+        join(target, name.includes("/") ? "../.." : ".."),
+      );
+    }
+  }
+
+  return linked;
+};
+
 const differences = (
   expected: Map<string, string>,
   actual: Map<string, string>,
@@ -132,6 +181,7 @@ export const verifyInstalledTree = async ({
   checkoutRoot,
   directory,
   expected,
+  linkedOnly = false,
   projectRoot,
   temporary,
 }: {
@@ -140,6 +190,8 @@ export const verifyInstalledTree = async ({
   /** Holds the candidate's tarballs. */
   directory: string;
   expected: readonly string[];
+  /** Leave out store folders nothing links to: a project updated in place. */
+  linkedOnly?: boolean;
   projectRoot: string;
   temporary: string;
 }): Promise<InstalledPackage[]> => {
@@ -158,12 +210,15 @@ export const verifyInstalledTree = async ({
   }
 
   const entries: { name: string; path: string }[] = [];
+  const roots: string[] = [];
   await walkSources(project, async (folder, names) => {
     if (names.includes("node_modules")) {
+      roots.push(join(folder, "node_modules"));
       entries.push(...(await findVitNodeEntries(join(folder, "node_modules"))));
     }
   });
 
+  const linked = linkedOnly ? await findLinked(roots) : null;
   const installed = new Map<string, string>();
   for (const { name, path } of entries) {
     const target = await realpath(path).catch(() => {
@@ -183,6 +238,7 @@ export const verifyInstalledTree = async ({
     }
     // A link to a workspace of the generated project, such as its own plugin.
     if (!target.split(sep).includes("node_modules")) continue;
+    if (linked !== null && !linked.has(target)) continue;
     installed.set(target, name);
   }
 
@@ -253,49 +309,89 @@ export const verifyInstalledTree = async ({
   return results;
 };
 
-interface BunLock {
-  /** `[id, registry, metadata, integrity]`; shorter for a workspace. */
-  packages?: Record<string, unknown[]>;
-}
+/** Every VitNode package a lockfile pins, as `[name, spec, integrity]`. */
+const LOCK_READERS: Record<
+  PackageManager,
+  (text: string) => { integrity?: string; name: string; spec: string }[]
+> = {
+  bun: text => {
+    // JSON but for trailing commas. Entries are `[id, registry, metadata,
+    // integrity]`, shorter for a workspace.
+    const { packages = {} } = JSON.parse(
+      text.replace(/,(\s*[}\]])/g, "$1"),
+    ) as { packages?: Record<string, unknown[]> };
+
+    return Object.values(packages).map(entry => {
+      const id = String(entry[0]);
+      const at = id.lastIndexOf("@", id.search(/@[^@/]*:/) + 1 || undefined);
+
+      return {
+        integrity: String(entry.at(-1)),
+        name: id.slice(0, at),
+        spec: id.slice(at + 1),
+      };
+    });
+  },
+  npm: text => {
+    const { packages = {} } = JSON.parse(text) as {
+      packages?: Record<
+        string,
+        { integrity?: string; link?: boolean; resolved?: string }
+      >;
+    };
+
+    return Object.entries(packages).flatMap(([path, entry]) => {
+      const name = path.split("node_modules/").at(-1) ?? "";
+      if (!path.includes("node_modules/") || entry.link) return [];
+
+      return [{ integrity: entry.integrity, name, spec: entry.resolved ?? "" }];
+    });
+  },
+  // The `packages` section only: `'@scope/name@1.2.3':` and the line below it.
+  pnpm: text =>
+    [
+      ...text.matchAll(
+        /^ {2}'?((?:@[^/'\s]+\/)?[^@'\s]+)@([^':\s]+)'?:\n {4}resolution: \{([^}]*)\}/gm,
+      ),
+    ].map(([, name, spec, resolution]) => ({
+      integrity: /integrity: ([^,\s]+)/.exec(resolution)?.[1],
+      name,
+      spec,
+    })),
+};
 
 /**
- * Checks that `bun.lock` pins each expected package to the candidate's hash,
- * so a later frozen install brings back the same bytes.
+ * Checks that the lockfile pins each expected package to the candidate's
+ * hash, so a later frozen install brings back the same bytes.
  */
 export const verifyLockfile = async ({
   candidate,
   expected,
+  manager,
   projectRoot,
 }: {
   candidate: Candidate;
   expected: readonly string[];
+  manager: PackageManager;
   projectRoot: string;
 }): Promise<{ digest: string; file: string }> => {
-  const file = "bun.lock";
+  const file = LOCKFILES[manager];
   const text = await readFile(join(projectRoot, file), "utf8").catch(() => {
     throw new VerificationError(
       "install-failed",
       `The install left no ${file}.`,
     );
   });
-  // JSON but for trailing commas.
-  const { packages = {} } = JSON.parse(
-    text.replace(/,(\s*[}\]])/g, "$1"),
-  ) as BunLock;
 
   const problems: string[] = [];
   const locked = new Set<string>();
-  for (const [key, entry] of Object.entries(packages)) {
-    const id = String(entry[0]);
-    const at = id.lastIndexOf("@", id.search(/@[^@/]*:/) + 1 || undefined);
-    const name = id.slice(0, at);
-    const spec = id.slice(at + 1);
+  for (const { integrity, name, spec } of LOCK_READERS[manager](text)) {
     if (!isVitNodePackage(name)) continue;
     locked.add(name);
     const wanted = candidate.packages.find(item => item.name === name);
-    if (isLocal(spec)) problems.push(`${key} is "${spec}"`);
-    else if (entry.at(-1) !== wanted?.integrity) {
-      problems.push(`${key} is pinned to ${String(entry.at(-1))}`);
+    if (isLocal(spec)) problems.push(`${name} is "${spec}"`);
+    else if (integrity !== wanted?.integrity) {
+      problems.push(`${name} is pinned to ${integrity ?? "nothing"}`);
     }
   }
   if (problems.length > 0) {
@@ -320,10 +416,15 @@ export const verifyLockfile = async ({
  * Checks the ranges the scaffold wrote, before anything resolves them: every
  * VitNode dependency accepts the candidate's version, and nothing points at a
  * workspace the generated project does not have.
+ *
+ * `reported` holds wrong ranges the product is known to write, as
+ * `<package.json> <field>.<name>`. They come back like the others, for the
+ * caller to report.
  */
 export const verifyGeneratedRanges = async (
   projectRoot: string,
   candidate: Candidate,
+  reported: readonly string[] = [],
 ): Promise<GeneratedRange[]> => {
   const manifests: { manifest: Manifest; path: string }[] = [];
   await walkSources(projectRoot, async (folder, names) => {
@@ -347,8 +448,11 @@ export const verifyGeneratedRanges = async (
         if (isLocal(spec)) {
           problems.push(`${path} ${field}.${name} is "${spec}", unresolved`);
         } else if (isVitNodePackage(name)) {
-          ranges.push({ manifest: path, name, spec });
-          if (!accepted.includes(spec)) {
+          ranges.push({ field, manifest: path, name, spec });
+          if (
+            !accepted.includes(spec) &&
+            !reported.includes(`${path} ${field}.${name}`)
+          ) {
             problems.push(
               `${path} ${field}.${name} is "${spec}", the candidate is ${version}`,
             );

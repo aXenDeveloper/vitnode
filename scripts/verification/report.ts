@@ -7,6 +7,13 @@ import { VerificationError } from "./errors.ts";
 
 export const RESULT_FORMAT_VERSION = 1;
 
+export type ResultKind = "install" | "journeys" | "matrix" | "upgrade";
+
+interface Skipped {
+  id: string;
+  reason: string;
+}
+
 interface Check {
   id: string;
   observed: string;
@@ -44,6 +51,7 @@ export interface Result {
   failure: Failure | null;
   fault: null | string;
   formatVersion: typeof RESULT_FORMAT_VERSION;
+  kind: ResultKind;
   outcome: "failed" | "passed";
   profile: string;
   registry: null | {
@@ -54,9 +62,12 @@ export interface Result {
     refused: string[];
   };
   runId: string;
+  /** What this run did not check, and why. Never counted as a pass. */
+  skipped: Skipped[];
   stages: Stage[];
   startedAt: string;
   teardown: { failed: string[]; status: "failed" | "kept" | "passed" };
+  title: string;
 }
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)}s`;
@@ -82,6 +93,7 @@ export const toFailure = (error: unknown, stage: null | string): Failure =>
 /** Times the stages of one run and collects what each of them proved. */
 export const createRecorder = ({ signal }: { signal: AbortSignal }) => {
   const checks: Check[] = [];
+  const skipped: Skipped[] = [];
   const stages: Stage[] = [];
   let failedStage: null | string = null;
 
@@ -92,6 +104,11 @@ export const createRecorder = ({ signal }: { signal: AbortSignal }) => {
     },
     checks,
     failedStage: () => failedStage,
+    skip: (id: string, reason: string): void => {
+      skipped.push({ id, reason });
+      console.log(`    - ${id} skipped: ${reason}`);
+    },
+    skipped,
     /** Runs `task` with a signal that ends at `budgetMs` or with the run. */
     stage: async <T>(
       name: string,
@@ -140,7 +157,7 @@ const summaryOf = (result: Result): string => {
   const { candidate, database, failure, registry } = result;
 
   return [
-    `# Clean install${result.fault === null ? "" : " with an injected fault"}: ${result.outcome}`,
+    `# ${result.title}${result.fault === null ? "" : " with an injected fault"}: ${result.outcome}`,
     "",
     `| | |`,
     `| --- | --- |`,
@@ -190,6 +207,16 @@ const summaryOf = (result: Result): string => {
       ({ id, observed }) =>
         `| \`${id}\` | ${observed.replaceAll("|", "\\|")} |`,
     ),
+    ...(result.skipped.length === 0
+      ? []
+      : [
+          "",
+          "| Not checked | Why |",
+          "| --- | --- |",
+          ...result.skipped.map(
+            ({ id, reason }) => `| \`${id}\` | ${reason} |`,
+          ),
+        ]),
     "",
   ].join("\n");
 };

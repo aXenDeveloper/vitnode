@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   appendFileSync,
@@ -12,6 +12,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { open, rm } from "node:fs/promises";
 import { connect } from "node:net";
 import { delimiter, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -26,7 +27,13 @@ const DATABASE = "vitnode";
 const FIELD = "\u001f";
 const RECORD = "\u001e";
 /** The database is thrown away, so nothing has to survive a power cut. */
-const FAST = ["fsync=off", "synchronous_commit=off", "full_page_writes=off"];
+const FAST = [
+  "fsync=off",
+  "synchronous_commit=off",
+  "full_page_writes=off",
+  // One pool per app server, and a journey run has several at once.
+  "max_connections=300",
+];
 
 export const RUN_LABEL = "vitnode.verification.run";
 /** Every folder a run may delete has this prefix, see `run-state.ts`. */
@@ -38,16 +45,24 @@ export interface DisposablePostgres {
   /** Deletes the server and its data. */
   destroy: () => Promise<void>;
   driver: PostgresDriver;
+  /** Writes one database to `file` in pg_dump's custom format. */
+  dump: (database: string, file: string) => Promise<void>;
   password: string;
   port: number;
   /** Rows as text, `NULL` as an empty string. */
-  query: (sql: string) => Promise<string[][]>;
+  query: (sql: string, database?: string) => Promise<string[][]>;
+  /** Loads a dump into an existing, empty database. */
+  restore: (database: string, file: string) => Promise<void>;
   /** Starts it again after `stop`, with the same port and data. */
   start: (signal: AbortSignal) => Promise<void>;
   stop: () => Promise<void>;
+  /** The connection string of the server's own first database. */
   url: string;
+  urlOf: (database: string) => string;
   version: string;
 }
+
+type Server = Omit<DisposablePostgres, "password" | "port" | "url" | "urlOf">;
 
 export interface NativeDatabase {
   dataDirectory: string;
@@ -116,7 +131,7 @@ const parseRows = (stdout: string): string[][] =>
         .split(RECORD)
         .map(row => row.split(FIELD));
 
-const psqlArgs = (sql: string): string[] => [
+const psqlArgs = (sql: string, database = DATABASE): string[] => [
   "-X",
   "-q",
   "-A",
@@ -130,10 +145,66 @@ const psqlArgs = (sql: string): string[] => [
   "-U",
   USER,
   "-d",
-  DATABASE,
+  database,
   "-c",
   sql,
 ];
+
+/** Leaves out owners and grants, so a dump loads into any server of a run. */
+const dumpArgs = (database: string): string[] => [
+  ...["--format=custom", "--no-owner", "--no-privileges"],
+  ...["-U", USER, "-d", database],
+];
+
+const restoreArgs = (database: string): string[] => [
+  ...["--no-owner", "--no-privileges", "--exit-on-error"],
+  ...["--single-transaction", "-U", USER, "-d", database],
+];
+
+/** Runs pg_dump or pg_restore with one file as its output or input. */
+const pipeFile = async (
+  command: string,
+  args: string[],
+  {
+    env,
+    input,
+    output,
+  }: { env: NodeJS.ProcessEnv; input?: string; output?: string },
+): Promise<void> => {
+  // Private: a dump has password hashes and email addresses in it.
+  const handle = await open(input ?? output ?? "", input ? "r" : "wx", 0o600);
+  try {
+    const [code, stderr] = await new Promise<[null | number, string]>(
+      (resolve, reject) => {
+        const child = spawn(command, args, {
+          env,
+          stdio: [
+            input ? handle.fd : "ignore",
+            input ? "ignore" : handle.fd,
+            "pipe",
+          ],
+          timeout: 120_000,
+        });
+        let errors = "";
+        child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+          errors = (errors + chunk).slice(-8000);
+        });
+        child.once("error", reject);
+        child.once("close", exit => resolve([exit, errors]));
+      },
+    );
+    if (code !== 0)
+      throw unavailable(
+        `${input ? "Restoring" : "Dumping"} a database failed.`,
+        stderr,
+      );
+  } catch (error) {
+    if (output) await rm(output, { force: true });
+    throw error;
+  } finally {
+    await handle.close();
+  }
+};
 
 const rowsOf = ({ code, stderr, stdout }: Result): string[][] => {
   if (code !== 0) throw unavailable("A query failed.", stderr);
@@ -163,11 +234,11 @@ const dockerState = async (): Promise<"local" | "none" | "remote"> => {
   return code === 0 && stdout.trim() !== "" ? "local" : "none";
 };
 
-/** The folder with `initdb`, `pg_ctl` and `psql`, newest server first. */
+/** The folder with the server and its client tools, newest server first. */
 const nativeBinaries = (): null | string => {
   const complete = (directory: string) =>
-    ["initdb", "pg_ctl", "postgres", "psql"].every(name =>
-      existsSync(join(directory, name)),
+    ["initdb", "pg_ctl", "pg_dump", "pg_restore", "postgres", "psql"].every(
+      name => existsSync(join(directory, name)),
     );
   const versioned = (
     parent: string,
@@ -256,7 +327,7 @@ const startNative = async ({
   password: string;
   port: number;
   signal: AbortSignal;
-}): Promise<Omit<DisposablePostgres, "password" | "port" | "url">> => {
+}): Promise<Server> => {
   const bin = nativeBinaries();
   if (!bin) {
     throw unavailable(
@@ -349,12 +420,13 @@ const startNative = async ({
       throw unavailable("PostgreSQL did not stop.", stderr);
     }
   };
-  const psql = async (sql: string, database = DATABASE) =>
-    execute(
-      join(bin, "psql"),
-      ["-h", "127.0.0.1", "-p", String(port), ...psqlArgs(sql), "-d", database],
-      { env: { ...options.env, PGPASSWORD: password }, timeout: 60_000 },
-    );
+  const address = ["-h", "127.0.0.1", "-p", String(port)];
+  const client = { ...options.env, PGPASSWORD: password };
+  const psql = async (sql: string, database?: string) =>
+    execute(join(bin, "psql"), [...address, ...psqlArgs(sql, database)], {
+      env: client,
+      timeout: 60_000,
+    });
 
   await start(signal);
   rowsOf(await psql(`CREATE DATABASE "${DATABASE}"`, "postgres"));
@@ -365,7 +437,21 @@ const startNative = async ({
       rmSync(home, { force: true, recursive: true });
     },
     driver: "native",
-    query: async sql => rowsOf(await psql(sql)),
+    dump: async (database, file) =>
+      pipeFile(join(bin, "pg_dump"), [...address, ...dumpArgs(database)], {
+        env: client,
+        output: file,
+      }),
+    query: async (sql, database) => rowsOf(await psql(sql, database)),
+    restore: async (database, file) =>
+      pipeFile(
+        join(bin, "pg_restore"),
+        [...address, ...restoreArgs(database)],
+        {
+          env: client,
+          input: file,
+        },
+      ),
     start,
     stop: async () => halt("fast"),
     version: rowsOf(await psql("SHOW server_version"))[0][0],
@@ -386,7 +472,7 @@ const startDocker = async ({
   port: number;
   runId: string;
   signal: AbortSignal;
-}): Promise<Omit<DisposablePostgres, "password" | "port" | "url">> => {
+}): Promise<Server> => {
   // The Docker CLI needs the developer's own environment to find its daemon.
   // Only this function sees it, never the generated project.
   const docker = async (args: string[], abort?: AbortSignal) => {
@@ -439,8 +525,8 @@ const startDocker = async ({
       await sleep(200);
     }
   };
-  const query = async (sql: string) =>
-    rowsOf(await docker(["exec", name, "psql", ...psqlArgs(sql)]));
+  const query = async (sql: string, database?: string) =>
+    rowsOf(await docker(["exec", name, "psql", ...psqlArgs(sql, database)]));
   const destroy = async () => {
     const { code, stderr } = await docker(["rm", "-f", "-v", name]);
     if (code !== 0 && !/no such container/i.test(stderr)) {
@@ -479,7 +565,18 @@ const startDocker = async ({
     return {
       destroy,
       driver: "docker",
+      dump: async (database, file) =>
+        pipeFile("docker", ["exec", name, "pg_dump", ...dumpArgs(database)], {
+          env: process.env,
+          output: file,
+        }),
       query,
+      restore: async (database, file) =>
+        pipeFile(
+          "docker",
+          ["exec", "-i", name, "pg_restore", ...restoreArgs(database)],
+          { env: process.env, input: file },
+        ),
       start: async abort => {
         await required(["start", name], abort);
         await ready(abort);
@@ -538,10 +635,8 @@ export const startPostgres = async ({
       ? await startDocker({ ...common, onContainer, runId })
       : await startNative({ ...common, directory, onNative });
 
-  return {
-    ...server,
-    password,
-    port,
-    url: `postgresql://${USER}:${password}@127.0.0.1:${port}/${DATABASE}`,
-  };
+  const urlOf = (database: string) =>
+    `postgresql://${USER}:${password}@127.0.0.1:${port}/${database}`;
+
+  return { ...server, password, port, url: urlOf(DATABASE), urlOf };
 };

@@ -1,0 +1,7 @@
+{
+  "name": "local-payments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small shop with a payment provider of its own.",
+  "type": "module"
+}

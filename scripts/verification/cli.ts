@@ -11,11 +11,16 @@ import { writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
+import type { Browser, JourneyId, Tier } from "../../e2e/catalog.ts";
 import type { ReasonCode } from "./errors.ts";
-import type { Fault, InstallOptions } from "./install.ts";
+import type { InstallOptions } from "./install.ts";
+import type { Fault } from "./session.ts";
 
+import { isJourneyId, journeysOf } from "../../e2e/catalog.ts";
+import { SERVE_FILE } from "../../e2e/run-file.ts";
 import { throwIfAborted, VerificationError } from "./errors.ts";
-import { artifactDirectory, buildPackages, runInstall } from "./install.ts";
+import { runInstall } from "./install.ts";
+import { runJourneys, runServe } from "./journeys.ts";
 import { packCandidate, readReleasePackages } from "./packages/candidate.ts";
 import { isProfileName, PROFILE_NAMES, profileOf } from "./profiles.ts";
 import {
@@ -24,18 +29,23 @@ import {
   createWorkDirectory,
   listStaleRuns,
 } from "./runtime/run-state.ts";
+import { artifactDirectory, buildPackages } from "./session.ts";
 
 const ROOT = resolve(__dirname, "../..");
 const DATABASES = ["auto", "docker", "native"] as const;
 const FAULTS = ["substitute", "withhold"] as const;
 
-const HELP = `Usage: bun run verify:<command> [options]
+const HELP = `Usage: bun run <command> [options]
 
 Commands
   verify:install    Pack, scaffold, install and start a fresh project
   verify:controls   Break the candidate on purpose and check it is caught
   verify:pack       Only build and pack, for --candidate
   verify:cleanup    Remove what a killed run left behind
+  e2e:smoke         Smoke journeys on a production build and a clean dev boot
+  e2e:full          Every journey, in every browser it names
+  e2e:selected      The journeys of --ids or --tier
+  e2e:serve         Keep a prepared app, to run single specs while editing
 
 Options
   --profile <name>          ${PROFILE_NAMES.map(name => `${name}: ${profileOf(name).summary}`).join("\n                            ")}
@@ -45,7 +55,15 @@ Options
   --fault <kind>:<package>  withhold or substitute one package (install only)
   --cold                    Ignore the shared download cache
   --deadline <minutes>      Stop the whole run after this long (default 20)
+  --deadline-at <ms>        Stop at this Unix time in milliseconds, if that is sooner
   --run-id <id>             Name of the report folder in .verification/
+  --ids <A,B>               Journeys to run (e2e:selected)
+  --tier <tier>             smoke, pr or full (e2e:selected)
+  --browsers <a,b>          chromium, firefox, mobile, webkit
+  --shard <i/n>             One part of the selection
+  --workers <n>             Journeys at once (default 2)
+  --repeat <n>              Run the selection again on new sites
+  --dev, --no-dev           With or without the dev boot (e2e:smoke and e2e:full have it)
   --keep                    Keep the generated project (not its services)
 
 Exit status: 0 passed, 1 failed, 2 wrong options, 130 interrupted.`;
@@ -197,27 +215,101 @@ const runCleanup = async (): Promise<number> => {
   return failed.length === 0 ? 0 : 1;
 };
 
-const COMMANDS: Record<string, (options: InstallOptions) => Promise<number>> = {
+interface Options extends InstallOptions {
+  browsers?: Browser[];
+  dev?: boolean;
+  ids?: JourneyId[];
+  repeat: number;
+  shard?: { current: number; total: number };
+  tier?: Tier;
+  workers: number;
+}
+
+const journeyCommand =
+  (preset: { dev: boolean; tier?: Tier }) =>
+  async (options: Options): Promise<number> => {
+    const tier =
+      preset.tier ?? options.tier ?? (options.ids ? "pr" : undefined);
+    if (tier === undefined) {
+      throw usage("e2e:selected needs --ids or --tier.");
+    }
+
+    return (
+      await runJourneys({
+        ...options,
+        dev: options.dev ?? preset.dev,
+        ids: options.ids ?? journeysOf(tier),
+        tier,
+      })
+    ).exitCode;
+  };
+
+const COMMANDS: Record<string, (options: Options) => Promise<number>> = {
   cleanup: runCleanup,
   controls: runControls,
   install: async options => (await runInstall(options)).exitCode,
+  "journeys-full": journeyCommand({ dev: true, tier: "full" }),
+  "journeys-selected": journeyCommand({ dev: false }),
+  "journeys-smoke": journeyCommand({ dev: true, tier: "smoke" }),
   pack: runPack,
+  serve: async options =>
+    (await runServe({ ...options, serveFile: SERVE_FILE })).exitCode,
+};
+
+const BROWSERS = ["chromium", "firefox", "mobile", "webkit"] as const;
+const TIERS = ["smoke", "pr", "full"] as const;
+
+const parseCount = (value: string, option: string, most: number): number => {
+  const count = Number(value);
+  if (!Number.isInteger(count) || count < 1 || count > most) {
+    throw usage(`${option} is a number from 1 to ${String(most)}.`);
+  }
+
+  return count;
+};
+
+const parseShard = (value: string): { current: number; total: number } => {
+  const [, current = "", total = ""] = /^(\d+)\/(\d+)$/.exec(value) ?? [];
+  if (!(Number(current) >= 1 && Number(current) <= Number(total))) {
+    throw usage("--shard looks like 1/4.");
+  }
+
+  return { current: Number(current), total: Number(total) };
+};
+
+const parseIds = (value: string): JourneyId[] => {
+  const ids = [...new Set(value.split(","))];
+  const unknown = ids.filter(id => !isJourneyId(id));
+  if (unknown.length > 0) {
+    throw usage(`Unknown journeys: ${unknown.join(", ")}.`);
+  }
+
+  return ids.filter(isJourneyId);
 };
 
 const parseOptions = async (signal: AbortSignal) => {
   const { positionals, values } = parseArgs({
+    allowNegative: true,
     allowPositionals: true,
     options: {
+      browsers: { type: "string" },
       candidate: { type: "string" },
       cold: { default: false, type: "boolean" },
       database: { default: "auto", type: "string" },
       deadline: { default: "20", type: "string" },
+      "deadline-at": { type: "string" },
+      dev: { type: "boolean" },
       fault: { type: "string" },
       help: { default: false, short: "h", type: "boolean" },
+      ids: { type: "string" },
       keep: { default: false, type: "boolean" },
-      profile: { default: PROFILE_NAMES[0], type: "string" },
+      profile: { type: "string" },
+      repeat: { default: "1", type: "string" },
       "run-id": { type: "string" },
+      shard: { type: "string" },
       "skip-build": { default: false, type: "boolean" },
+      tier: { type: "string" },
+      workers: { default: "2", type: "string" },
     },
   });
   const [command = "", ...rest] = positionals;
@@ -225,7 +317,8 @@ const parseOptions = async (signal: AbortSignal) => {
   if (!Object.hasOwn(COMMANDS, command) || rest.length > 0) {
     throw usage(`Unknown command "${positionals.join(" ")}".`);
   }
-  if (!isProfileName(values.profile)) {
+  const profile = values.profile ?? PROFILE_NAMES[0];
+  if (!isProfileName(profile)) {
     throw usage(`--profile must be one of ${PROFILE_NAMES.join(", ")}.`);
   }
   if (values.fault !== undefined && command !== "install") {
@@ -235,21 +328,50 @@ const parseOptions = async (signal: AbortSignal) => {
   if (!(minutes > 0 && minutes <= 120)) {
     throw usage("--deadline is a number of minutes up to 120.");
   }
+  // An absolute end, shared by every job of a pull request: a job that starts
+  // late has less time, not a fresh budget.
+  const deadlineAt = values["deadline-at"];
+  if (deadlineAt !== undefined && !/^\d{13}$/.test(deadlineAt)) {
+    throw usage("--deadline-at is a Unix time in milliseconds.");
+  }
+  const remainingMs =
+    deadlineAt === undefined ? Infinity : Number(deadlineAt) - Date.now();
+  if (remainingMs <= 0) {
+    throw new VerificationError(
+      "timeout",
+      `The time budget ended ${String(Math.round(-remainingMs / 1000))}s before this job started. Nothing ran.`,
+    );
+  }
   const runId = values["run-id"] ?? newRunId();
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/i.test(runId)) {
     throw usage("--run-id takes letters, digits and dashes.");
   }
 
-  const options: InstallOptions = {
+  const options: Options = {
+    ...(values.browsers === undefined
+      ? {}
+      : {
+          browsers: values.browsers
+            .split(",")
+            .map(name => oneOf(name, BROWSERS, "--browsers")),
+        }),
+    ...(values.dev === undefined ? {} : { dev: values.dev }),
+    ...(values.ids === undefined ? {} : { ids: parseIds(values.ids) }),
+    ...(values.shard === undefined ? {} : { shard: parseShard(values.shard) }),
+    ...(values.tier === undefined
+      ? {}
+      : { tier: oneOf(values.tier, TIERS, "--tier") }),
+    repeat: parseCount(values.repeat, "--repeat", 10),
+    workers: parseCount(values.workers, "--workers", 16),
     candidate:
       values.candidate === undefined ? undefined : resolve(values.candidate),
     cold: values.cold,
     database: oneOf(values.database, DATABASES, "--database"),
-    deadlineMs: minutes * 60_000,
+    deadlineMs: Math.min(minutes * 60_000, remainingMs),
     fault:
       values.fault === undefined ? undefined : await parseFault(values.fault),
     keep: values.keep,
-    profile: values.profile,
+    profile,
     root: ROOT,
     runId,
     signal,

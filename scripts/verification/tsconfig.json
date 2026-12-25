@@ -3,7 +3,7 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "incremental": false,
-    "lib": ["esnext"],
+    "lib": ["esnext", "dom", "dom.iterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "noEmit": true,
@@ -11,5 +11,6 @@
     "target": "esnext",
     "types": ["node"]
   },
-  "include": ["**/*.ts", "../publish/*.ts"]
+  "include": ["**/*.ts", "../publish/*.ts", "../../e2e/**/*.ts"],
+  "exclude": ["../../e2e/app"]
 }

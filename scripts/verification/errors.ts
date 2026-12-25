@@ -2,6 +2,7 @@
 export type ReasonCode =
   | "app-exited"
   | "app-not-ready"
+  | "baseline-unavailable"
   | "build-failed"
   | "candidate-invalid"
   | "cleanup-failed"
@@ -10,15 +11,22 @@ export type ReasonCode =
   | "database-unavailable"
   | "install-failed"
   | "interrupted"
+  | "journey-blocked"
+  | "journey-failed"
+  | "journeys-incomplete"
   | "package-in-checkout"
   | "package-missing"
   | "package-substituted"
   | "package-unexpected"
   | "page-unrecognized"
+  | "plan-invalid"
+  /** Something this machine lacks, so the run says nothing about VitNode. */
+  | "prerequisite-missing"
   | "prompt-unanswered"
   | "scaffold-mismatch"
   | "timeout"
   | "unexpected"
+  | "upgrade-mismatch"
   | "usage";
 
 /** A failure with a stable reason and lines that are safe to print. */

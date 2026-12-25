@@ -31,8 +31,20 @@ export interface RegistryStats {
   upstream: number;
 }
 
+/** One version of the VitNode packages, and the folder with its tarballs. */
+export interface Release {
+  candidate: Candidate;
+  directory: string;
+}
+
 export interface CandidateRegistry {
   close: () => Promise<void>;
+  /**
+   * Answers with another release from now on, and with nothing of the one
+   * before. The address stays, so a lockfile written earlier stays usable.
+   * Without an argument, the release the registry was started with.
+   */
+  serve: (release?: Release) => Promise<void>;
   stats: () => RegistryStats;
   url: string;
 }
@@ -121,45 +133,53 @@ export const startRegistry = async ({
   }
   await mkdir(cacheDirectory, { recursive: true });
 
-  const served = new Map<
-    string,
-    { bytes: Buffer; filename: string; packument: (origin: string) => string }
-  >();
-  for (const { filename, name, version } of candidate.packages) {
-    if (name === withhold) continue;
-    const path = join(directory, filename);
-    const bytes =
-      name === substitute
-        ? await alteredTarball(path, temporary)
-        : await readFile(path);
-    const manifest = readTarballManifest(path);
-    const bin =
-      typeof manifest.bin === "string"
-        ? { [name.replace(/^@[^/]+\//, "")]: manifest.bin }
-        : manifest.bin;
-    served.set(name, {
-      bytes,
-      filename,
-      packument: origin =>
-        JSON.stringify({
-          _id: name,
-          "dist-tags": { canary: version, latest: version },
-          name,
-          time: { [version]: candidate.createdAt },
-          versions: {
-            [version]: {
-              ...manifest,
-              bin,
-              dist: {
-                integrity: integrityOf(bytes),
-                shasum: shasumOf(bytes),
-                tarball: `${origin}/${name}/-/${filename}`,
+  /** The packages of one release. The faults only ever hit the candidate. */
+  const readRelease = async (release: Release) => {
+    const packages = new Map<
+      string,
+      { bytes: Buffer; filename: string; packument: (origin: string) => string }
+    >();
+    const faulty = release.candidate === candidate;
+    for (const { filename, name, version } of release.candidate.packages) {
+      if (faulty && name === withhold) continue;
+      const path = join(release.directory, filename);
+      const bytes =
+        faulty && name === substitute
+          ? await alteredTarball(path, temporary)
+          : await readFile(path);
+      const manifest = readTarballManifest(path);
+      const bin =
+        typeof manifest.bin === "string"
+          ? { [name.replace(/^@[^/]+\//, "")]: manifest.bin }
+          : manifest.bin;
+      packages.set(name, {
+        bytes,
+        filename,
+        packument: origin =>
+          JSON.stringify({
+            _id: name,
+            "dist-tags": { canary: version, latest: version },
+            name,
+            time: { [version]: release.candidate.createdAt },
+            versions: {
+              [version]: {
+                ...manifest,
+                bin,
+                dist: {
+                  integrity: integrityOf(bytes),
+                  shasum: shasumOf(bytes),
+                  tarball: `${origin}/${name}/-/${filename}`,
+                },
               },
             },
-          },
-        }),
-    });
-  }
+          }),
+      });
+    }
+
+    return packages;
+  };
+  const own: Release = { candidate, directory };
+  let served = await readRelease(own);
 
   const stats: RegistryStats = {
     cached: 0,
@@ -357,6 +377,10 @@ export const startRegistry = async ({
         });
         server.closeAllConnections();
       });
+    },
+    serve: async (release = own) => {
+      served = await readRelease(release);
+      stats.refused = [];
     },
     stats: () => ({ ...stats, refused: [...stats.refused] }),
     url,
