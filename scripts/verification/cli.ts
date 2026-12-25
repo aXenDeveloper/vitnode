@@ -41,6 +41,7 @@ Commands
   verify:install    Pack, scaffold, install and start a fresh project
   verify:controls   Break the candidate on purpose and check it is caught
   verify:upgrade    Update a real earlier release in place and compare its data
+  verify:matrix     Every supported way to install, one outcome per row
   verify:pack       Only build and pack, for --candidate
   verify:cleanup    Remove what a killed run left behind
   e2e:smoke         Smoke journeys on a production build and a clean dev boot
@@ -57,6 +58,7 @@ Options
                             upgrade)
   --from <version>          Release to upgrade from (default: the newest older one)
   --recovery                Also rehearse failed migrations and restores
+  --no-redis                Leave out the Redis rows of the matrix
   --cold                    Ignore the shared download cache
   --deadline <minutes>      Stop the whole run after this long (default 20)
   --deadline-at <ms>        Stop at this Unix time in milliseconds, if that is sooner
@@ -224,7 +226,10 @@ interface Options extends InstallOptions {
   dev?: boolean;
   from?: string;
   ids?: JourneyId[];
+  /** `--profile` was on the command line, not the default. */
+  profileGiven: boolean;
   recovery: boolean;
+  redis: boolean;
   repeat: number;
   shard?: { current: number; total: number };
   tier?: Tier;
@@ -253,7 +258,20 @@ const journeyCommand =
 const COMMANDS: Record<string, (options: Options) => Promise<number>> = {
   cleanup: runCleanup,
   controls: runControls,
-  install: async options => (await runInstall(options)).exitCode,
+  install: async options => {
+    const { runProfile } = await import("./matrix/index.ts");
+
+    return (await runProfile(options)).exitCode;
+  },
+  matrix: async options => {
+    const { runMatrix } = await import("./matrix/index.ts");
+
+    return runMatrix({
+      ...options,
+      profiles: options.profileGiven ? [options.profile] : undefined,
+      redis: options.redis,
+    });
+  },
   upgrade: async options => {
     const { runUpgrade } = await import("./upgrade/index.ts");
 
@@ -323,6 +341,7 @@ const parseOptions = async (signal: AbortSignal) => {
       keep: { default: false, type: "boolean" },
       profile: { type: "string" },
       recovery: { default: false, type: "boolean" },
+      redis: { default: true, type: "boolean" },
       repeat: { default: "1", type: "string" },
       "run-id": { type: "string" },
       shard: { type: "string" },
@@ -402,7 +421,9 @@ const parseOptions = async (signal: AbortSignal) => {
       values.fault === undefined ? undefined : await parseFault(values.fault),
     keep: values.keep,
     profile,
+    profileGiven: values.profile !== undefined,
     recovery: values.recovery,
+    redis: values.redis,
     root: ROOT,
     runId,
     signal,
