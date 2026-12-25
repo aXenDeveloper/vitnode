@@ -17,7 +17,12 @@ import type { ResultEnvelope } from "../json/result";
 import type { SkillsLock } from "../skills/catalog";
 
 import { runCli } from "../index";
-import { digestOf, serializeLock, SKILLS_LOCK_PATH } from "../skills/catalog";
+import {
+  digestOf,
+  loadSkillCatalog,
+  serializeLock,
+  SKILLS_LOCK_PATH,
+} from "../skills/catalog";
 import { createFakeRuntime } from "../testing";
 
 const UPGRADE = ".agents/skills/vitnode-upgrade/SKILL.md";
@@ -255,7 +260,7 @@ describe("vitnode skills check and update", () => {
     expect(read(DEBUG)).toContain("vitnode-debug\r\n");
   });
 
-  it("limits an update to the named skills and stays on the older catalog", async () => {
+  it("limits an update to the named skills and records the newer catalog", async () => {
     releasedAs(DEBUG, "Old release\n");
     releasedAs(UPGRADE, "Old release\n");
     write(
@@ -269,7 +274,8 @@ describe("vitnode skills check and update", () => {
     await run("update", "vitnode-debug", "--yes");
     expect(read(DEBUG)).not.toBe("Old release\n");
     expect(read(UPGRADE)).toBe("Old release\n");
-    expect(readLock().catalogVersion).toBe(1);
+    // An older CLI must not mistake the newer file for an outdated one.
+    expect(readLock().catalogVersion).toBe(loadSkillCatalog().version);
   });
 
   it("reports a skill VitNode retired and never deletes it", async () => {

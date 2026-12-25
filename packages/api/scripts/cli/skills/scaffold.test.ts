@@ -91,7 +91,7 @@ const createFromFlags = (name: string, ...flags: string[]) => {
     [
       join(temp, "dist/src/index.js"),
       name,
-      ..."--package-manager pnpm --mode onlyApi --monorepo --deploy node --no-plugins --oxlint --docker --skip-git --skip-install".split(
+      ..."--package-manager bun --mode onlyApi --monorepo --deploy bun --no-plugins --oxlint --docker --skip-git --skip-install".split(
         " ",
       ),
       ...flags,
@@ -129,7 +129,6 @@ describe("skills of a new project", () => {
       "apps/web",
       {
         deploy: "cloudflare",
-        docker: true,
         mode: "singleApp",
         monorepo: true,
         oxlint: true,
@@ -153,7 +152,6 @@ describe("skills of a new project", () => {
       "apps/api",
       {
         deploy: "node",
-        docker: true,
         mode: "onlyApi",
         monorepo: true,
         oxlint: true,

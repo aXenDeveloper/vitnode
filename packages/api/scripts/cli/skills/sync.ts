@@ -221,6 +221,7 @@ export const planSkills = ({
   );
   const changes: FileChange[] = [];
   let upToDate = true;
+  let adopted = false;
   const digests: Record<string, string> = {};
   let instructions = lock?.instructions ?? null;
 
@@ -255,6 +256,7 @@ export const planSkills = ({
         (isBlocked(file) && keepLocal.includes(path)));
     const digest = accepted ? digestOf(next) : base;
     if (digest === undefined) continue;
+    if (digest !== base) adopted = true;
     if (skill === null) instructions = { digest, path: instructionsPath };
     else digests[path] = digest;
   }
@@ -262,9 +264,12 @@ export const planSkills = ({
   const current = read(root, SKILLS_LOCK_PATH);
   const present = new Set(files.map(({ skill }) => skill));
   const content: Omit<SkillsLock, "source"> = {
-    // A partial update leaves the project on the older catalog.
+    // One file from this catalog is enough: an older CLI would take it for an
+    // outdated one and put its own text back.
     catalogVersion:
-      lock === null || upToDate ? catalog.version : lock.catalogVersion,
+      lock === null || upToDate || adopted
+        ? catalog.version
+        : lock.catalogVersion,
     files: digests,
     instructions,
     lockVersion: SKILLS_LOCK_VERSION,
