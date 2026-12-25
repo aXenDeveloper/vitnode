@@ -1,3 +1,4 @@
+import type { EnvVitNode } from "@vitnode/api/middlewares/global.middleware";
 import type { Context } from "hono";
 
 import {
@@ -214,7 +215,7 @@ const storePrivately = async (c: Context, file: File, ownerId: null | number) =>
  * checked access and that they can write.
  */
 export const storeChatFile = async (
-  c: Context,
+  c: Context<EnvVitNode>,
   access: Access,
   upload: File,
 ): Promise<ChatFileRow> => {

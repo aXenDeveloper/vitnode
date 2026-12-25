@@ -135,7 +135,6 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/settings' },
   { path: '/terms' },
   { path: '/docs' },
-  { path: '/global-chat-widget' },
   { path: '/plugins' },
   { path: '/solutions' },
   { path: '/api/*' },

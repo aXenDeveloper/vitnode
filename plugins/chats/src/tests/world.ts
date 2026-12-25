@@ -2,6 +2,7 @@ import type {
   RichTextDocument,
   RichTextNode,
 } from "@vitnode/api/content/rich-text";
+import type { EnvVitNode } from "@vitnode/api/middlewares/global.middleware";
 import type { Table } from "drizzle-orm";
 import type { Context } from "hono";
 
@@ -230,7 +231,7 @@ export const createWorld = ({
     set: (key: string, value: unknown) => {
       variables[key] = value;
     },
-  } as unknown as Context;
+  } as unknown as Context<EnvVitNode>;
   variables.cache = new CacheModel(null, c, new MemoryCacheStore());
 
   return {

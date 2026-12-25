@@ -141,7 +141,7 @@ export const DesktopPanel = ({
         "bg-background fixed inset-y-0 z-30 flex max-w-[calc(100vw-3rem)] flex-col",
         side === "left" ? "left-0 border-r" : "right-0 border-l",
         !isPinned &&
-          "motion-safe:animate-in motion-safe:fade-in-0 border-t shadow-lg duration-200",
+          "motion-safe:animate-in motion-safe:fade-in-0 border-t shadow-lg transition-none duration-200",
         !isPinned &&
           (side === "left"
             ? "motion-safe:slide-in-from-left-4 rounded-tr-xl"

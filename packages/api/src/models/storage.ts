@@ -9,13 +9,13 @@ import type { StorageFileInUseBody } from "@/lib/files/in-use";
 import { core_content_file_refs } from "@/database/content";
 import { core_files } from "@/database/files";
 import { isPgReferenceViolation } from "@/lib/api/pg-error";
-import { CONFIDENTIAL_FILE_METADATA } from "@/lib/confidential-files";
 import {
   buildStorageKey,
   generateStorageFileName,
   replaceFileExtension,
   storedContentType,
 } from "@/lib/api/upload";
+import { CONFIDENTIAL_FILE_METADATA } from "@/lib/confidential-files";
 import { STORAGE_FILE_IN_USE } from "@/lib/files/in-use";
 import {
   type CommittedDeletion,

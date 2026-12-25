@@ -4,6 +4,9 @@ description: Turn on message translation and unread summaries in @vitnode/chats,
 icon: Sparkle
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import chatsSummary from "./chats-summary.webp";
+
 Members can translate messages into their own language and summarize what they missed. Both are off until an administrator, the member's role and, in private conversations, every participant allow them.
 
 ## Turn it on
@@ -42,6 +45,11 @@ Each member allows AI in their chat settings, separately for private chats and t
 ## Check the result
 
 Open a conversation with at least ten unread messages as a member who opted in. **Summarize new messages** appears above them, and the menu of a message in another language offers **Translate message**.
+
+<ImgDocs
+  src={chatsSummary}
+  alt="A summary above the new messages of a group, with topics, decisions, tasks and open questions, numbered links to their messages and a Mark as read button"
+/>
 
 ## What is sent to the provider
 

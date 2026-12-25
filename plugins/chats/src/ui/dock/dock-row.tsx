@@ -45,6 +45,8 @@ const DockCard = ({
       {...props}
       className="bg-popover ring-border group/window pointer-events-auto flex h-[min(31.25rem,calc(100dvh-6rem))] w-90 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-t-xl shadow-lg ring-1 data-dragging:z-10 data-dragging:shadow-xl"
       data-reorder={key}
+      // The row runs left to right to anchor its windows; what is in them does not.
+      dir={document.documentElement.dir || undefined}
       info={info}
       window={item}
     >
