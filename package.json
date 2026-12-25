@@ -36,7 +36,7 @@
     "verify:full": "tsx ./scripts/verification/cli.ts full --deadline 120",
     "verify:plan": "tsx ./scripts/verification/cli.ts plan",
     "verify:verdict": "tsx ./scripts/verification/cli.ts verdict",
-    "verify:self": "node --import tsx --test scripts/verification/selection/selection.check.ts",
+    "verify:self": "node --import tsx --test scripts/verification/selection/selection.check.ts scripts/verification/selection/release.check.ts",
     "verify:pack": "tsx ./scripts/verification/cli.ts pack",
     "verify:cleanup": "tsx ./scripts/verification/cli.ts cleanup",
     "e2e:smoke": "tsx ./scripts/verification/cli.ts journeys-smoke",

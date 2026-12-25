@@ -177,6 +177,27 @@ bun run verify:install
 
 The command packs the release without publishing it and creates a project outside the repository. It then installs the project, starts it against a disposable PostgreSQL and deletes everything except the report in `.verification/`. It needs Docker or a local PostgreSQL installation. See [options and troubleshooting](https://github.com/aXenDeveloper/vitnode/blob/canary/docs/verification/README.md).
 
+### Test a feature in the browser
+
+The browser journeys run on the same installed packages, so they need the same services and Chromium. Install the browser once:
+
+```bash
+bunx playwright install chromium
+```
+
+Then run the short set, or only the journeys of the feature you changed:
+
+```bash
+bun run e2e:smoke
+bun run e2e:selected --ids FOR-01,MOD-01
+```
+
+[`e2e/catalog.ts`](https://github.com/aXenDeveloper/vitnode/blob/canary/e2e/catalog.ts) lists every journey. GitHub Actions selects them from the files you changed. To see that selection without running it:
+
+```bash
+bun run verify:plan --base origin/canary --head HEAD
+```
+
 ## Docs for AI agents
 
 The docs in `apps/web` serve Markdown as well as HTML, so agents and LLM tools can read them without scraping:

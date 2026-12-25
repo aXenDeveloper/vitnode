@@ -1,0 +1,353 @@
+name: Full verification
+
+# Everything, on one candidate: weekly, by hand, and before a release goes to
+# npm. It never looks at a diff, holds no secret and can't write anywhere.
+# GitHub starts scheduled runs late or not at all when it is busy: start one by
+# hand after a missed Sunday, a large merge or a change to the selector.
+on:
+  schedule:
+    - cron: "17 4 * * 0"
+      timezone: "Europe/Warsaw"
+  workflow_dispatch:
+    inputs:
+      journeys:
+        description: "Only these journeys, such as AUTH-01,FOR-01 (partial run)"
+        required: false
+        type: string
+      browser:
+        description: "Browser for a partial run"
+        required: false
+        type: choice
+        default: chromium
+        options:
+          - chromium
+          - firefox
+          - mobile
+          - webkit
+      shards:
+        description: "Runners for the journeys, 1 to 8 (empty: the plan decides)"
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit the candidate was packed from"
+        required: true
+        type: string
+      candidate_digest:
+        description: "SHA-256 of candidate.json, in the artifact named candidate"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-verification-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  REF: ${{ inputs.ref || github.sha }}
+
+jobs:
+  pack:
+    name: Pack
+    # A release has packed already, and only those tarballs may be published.
+    if: ${{ inputs.candidate_digest == null || inputs.candidate_digest == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      candidate_digest: ${{ steps.candidate.outputs.digest }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build and pack
+        id: candidate
+        run: |
+          bun run verify:pack --run-id packed
+          echo "digest=$(sha256sum .verification/packed/candidate/candidate.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the candidate
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: candidate
+          path: .verification/packed/candidate
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  partial:
+    name: Partial run
+    needs: pack
+    if: ${{ inputs.journeys != null && inputs.journeys != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+        with:
+          browsers: ${{ inputs.browser == 'mobile' && 'chromium' || inputs.browser }}
+
+      - name: Run the chosen journeys
+        run: |
+          echo "**Partial run:** \`$JOURNEYS\` in $BROWSER. It says nothing about the rest." >> "$GITHUB_STEP_SUMMARY"
+          exec bun run e2e:selected --ids "$JOURNEYS" --browsers "$BROWSER" --candidate .verification/candidate --deadline 40 --run-id partial
+        env:
+          BROWSER: ${{ inputs.browser }}
+          JOURNEYS: ${{ inputs.journeys }}
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: partial
+
+  plan:
+    name: Plan
+    if: ${{ inputs.journeys == null || inputs.journeys == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      browsers: ${{ steps.plan.outputs.browsers }}
+      installs: ${{ steps.plan.outputs.installs }}
+      shard_count: ${{ steps.plan.outputs.shard_count }}
+      shards: ${{ steps.plan.outputs.shards }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Check the selector and the verdict
+        run: bun run verify:self
+
+      - name: Plan everything
+        id: plan
+        run: |
+          bun run verify:plan ${SHARDS:+--shards "$SHARDS"} --output .verification/plan/plan.json
+        env:
+          SHARDS: ${{ inputs.shards }}
+
+      - name: Upload the plan
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: plan
+          path: .verification/plan/plan.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  journeys:
+    name: Journeys ${{ matrix.shard }}/${{ needs.plan.outputs.shard_count }}
+    needs: [pack, plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pack.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+        with:
+          browsers: ${{ needs.plan.outputs.browsers }}
+
+      - name: Download the plan
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: plan
+          path: .verification/plan
+
+      # The first runner also boots a project that was never built.
+      - name: Run this part of the plan
+        run: exec bun run e2e:selected --plan .verification/plan/plan.json --shard "$SHARD" --candidate .verification/candidate --deadline 40 --run-id "$PART"
+        env:
+          PART: shard-${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.shard_count }}
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: shard-${{ matrix.shard }}
+
+  development:
+    name: Development boot
+    needs: [pack, plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pack.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+        with:
+          browsers: chromium
+
+      - name: Smoke journeys on a build and a clean dev boot
+        run: exec bun run e2e:smoke --candidate .verification/candidate --deadline 25 --run-id development
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: development
+
+  install:
+    name: Install (${{ matrix.profile }})
+    needs: [pack, plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pack.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.installs) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+        with:
+          browsers: chromium
+
+      - name: Install and run this profile
+        run: exec bun run verify:matrix --profile "$PROFILE" --candidate .verification/candidate --deadline 40 --run-id "install-$PROFILE"
+        env:
+          PROFILE: ${{ matrix.profile }}
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: install-${{ matrix.profile }}
+
+  upgrade:
+    name: Upgrade and recovery
+    needs: [pack, plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pack.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+
+      - name: Upgrade, fail on purpose and restore
+        run: exec bun run verify:upgrade --recovery --candidate .verification/candidate --deadline 40 --run-id upgrade
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: upgrade
+
+  controls:
+    name: Negative controls
+    needs: [pack, plan]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pack.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+
+      - name: Check that broken packages are caught
+        run: exec bun run verify:controls --candidate .verification/candidate --deadline 25 --run-id controls
+
+  verdict:
+    name: Full verdict
+    needs: [pack, plan, journeys, development, install, upgrade, controls]
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.REF }}
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Download the plan
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: plan
+          path: .verification/plan
+
+      - name: Download the receipts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: receipt-*
+          path: .verification/receipts
+
+      - name: Compare the receipts with the plan
+        run: bun run verify:verdict --plan .verification/plan/plan.json --receipts .verification/receipts --candidate-digest "$DIGEST" --output .verification/verdict/verdict.json
+        env:
+          DIGEST: ${{ inputs.candidate_digest || needs.pack.outputs.candidate_digest }}
+          NEEDS: ${{ toJSON(needs) }}
+
+      - name: Upload the verdict
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: full-verdict-${{ github.run_attempt }}
+          path: .verification/verdict/verdict.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90

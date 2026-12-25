@@ -1,8 +1,12 @@
 /**
- * Packs the release's packages with Bun, checks every tarball, then publishes
- * them to npm.
+ * Publishes the verified tarballs of a release to npm.
  *
- *   tsx scripts/publish/publish-packages.ts --tag canary [--dry-run]
+ *   tsx scripts/publish/publish-packages.ts --tag canary \
+ *     --candidate <folder> --digest <sha256 of candidate.json>
+ *   tsx scripts/publish/publish-packages.ts --tag canary --dry-run
+ *
+ * Only a dry run may leave out the candidate: it packs and checks the checkout,
+ * and publishes nothing.
  *
  * Reads `PUBLISHED_PACKAGES` (space-separated names) and `SCAFFOLD_PACKAGE`
  * (published last) from the environment, like the release workflow sets them.
@@ -14,19 +18,25 @@
  *   which pnpm did.
  * - `bun publish` has no npm provenance.
  *
- * So: Bun packs, this script checks what is inside each tarball, and npm
- * publishes the checked tarball. Every package is packed and checked before
- * the first one is published, so a bad manifest stops the release before
- * anything reaches npm. A version already on npm is skipped, so a failed
- * release can be run again in `publish` mode.
+ * So: Bun packs and `pack.ts` checks what is inside each tarball, the release
+ * workflow installs and tests exactly those files without any credentials, and
+ * this script hands the same bytes to npm. Every tarball is compared with the
+ * verified manifest before the first one is published. A version already on
+ * npm is skipped when it has the same bytes, so a failed release can be run
+ * again in `publish` mode; with other bytes, the release stops.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { fail, packRelease, resolveRelease } from "./pack.ts";
+import {
+  publishedProblems,
+  readVerifiedCandidate,
+  type VerifiedPackage,
+} from "./verified-candidate.ts";
 
 /** The dist-tag a release goes out under, and the versions it accepts. */
 const TAGS: Record<string, (version: string) => boolean> = {
@@ -35,15 +45,20 @@ const TAGS: Record<string, (version: string) => boolean> = {
   latest: version => !version.includes("-"),
 };
 
-/** Whether npm already has `name@version`. Any answer but yes or 404 throws. */
-const isOnNpm = (name: string, version: string): boolean => {
+/** npm's integrity for `name@version`, or `null` when npm doesn't have it. */
+const publishedIntegrity = (name: string, version: string): null | string => {
   const result = spawnSync(
     "npm",
-    ["view", `${name}@${version}`, "version", "--json"],
+    ["view", `${name}@${version}`, "dist.integrity", "--json"],
     { encoding: "utf8" },
   );
-  if (result.status === 0) return result.stdout.trim() !== "";
-  if (/E404|404 Not Found/.test(result.stderr)) return false;
+  if (result.status === 0) {
+    // npm prints nothing for a version that isn't there.
+    const output = result.stdout.trim();
+
+    return output === "" ? null : (JSON.parse(output) as string);
+  }
+  if (/E404|404 Not Found/.test(result.stderr)) return null;
 
   return fail(
     `npm view ${name}@${version} failed:\n${result.stderr || result.stdout}`,
@@ -53,6 +68,8 @@ const isOnNpm = (name: string, version: string): boolean => {
 const main = () => {
   const { values } = parseArgs({
     options: {
+      candidate: { type: "string" },
+      digest: { type: "string" },
       "dry-run": { type: "boolean", default: false },
       tag: { type: "string" },
     },
@@ -61,6 +78,10 @@ const main = () => {
   const dryRun = values["dry-run"];
   if (!(tag in TAGS)) {
     fail(`--tag must be one of ${Object.keys(TAGS).join(", ")}, got "${tag}".`);
+  }
+
+  if (values.candidate === undefined && !dryRun) {
+    fail("Only a verified candidate can be published: pass --candidate.");
   }
 
   const scaffold = process.env.SCAFFOLD_PACKAGE ?? "";
@@ -80,19 +101,43 @@ const main = () => {
   });
   const { order, version } = release;
 
-  const destination = mkdtempSync(join(tmpdir(), "vitnode-publish-"));
-  console.log(
-    `Packing ${order.length} packages at ${version} into ${destination}`,
-  );
-
-  const { packed: tarballs, problems } = packRelease(release, {
-    destination,
-    isOnNpm,
-  });
-  const packed = tarballs.map(entry => ({
-    ...entry,
-    onNpm: isOnNpm(entry.name, version),
-  }));
+  const temporary =
+    values.candidate === undefined
+      ? mkdtempSync(join(tmpdir(), "vitnode-publish-"))
+      : null;
+  const published = new Map<string, null | string>();
+  let packed: (Omit<VerifiedPackage, "integrity"> & { integrity?: string })[];
+  let problems: string[];
+  if (temporary === null) {
+    const verified = readVerifiedCandidate({
+      digest: values.digest ?? "",
+      directory: values.candidate ?? "",
+      order,
+      version,
+    });
+    if (verified.problems.length === 0) {
+      for (const name of order) {
+        published.set(name, publishedIntegrity(name, version));
+      }
+    }
+    packed = verified.packed;
+    problems = [
+      ...verified.problems,
+      ...publishedProblems(verified.packed, published),
+    ];
+  } else {
+    console.log(
+      `Packing ${order.length} packages at ${version} into ${temporary}`,
+    );
+    ({ packed, problems } = packRelease(release, {
+      destination: temporary,
+      isOnNpm: (name, other) => publishedIntegrity(name, other) !== null,
+    }));
+    for (const name of order) {
+      published.set(name, publishedIntegrity(name, version));
+    }
+  }
+  const isPublished = (name: string) => (published.get(name) ?? null) !== null;
 
   if (problems.length > 0) {
     fail(
@@ -102,21 +147,21 @@ const main = () => {
     );
   }
 
-  for (const { name, onNpm } of packed) {
+  for (const { name } of packed) {
     console.log(
-      `  ✔ ${name}@${version} ${onNpm ? "(already on npm, skipped)" : ""}`,
+      `  ✔ ${name}@${version} ${isPublished(name) ? "(already on npm, skipped)" : ""}`,
     );
   }
 
   if (dryRun) {
     console.log(
-      `Dry run: nothing published. The checked tarballs are in ${destination}`,
+      `Dry run: nothing published. The checked tarballs are in ${temporary ?? values.candidate ?? ""}`,
     );
     return;
   }
 
-  for (const { name, onNpm, tarball } of packed) {
-    if (onNpm) continue;
+  for (const { name, tarball } of packed) {
+    if (isPublished(name)) continue;
     console.log(`Publishing ${name}@${version} under "${tag}"...`);
     const result = spawnSync(
       "npm",
@@ -130,7 +175,6 @@ const main = () => {
     }
   }
 
-  rmSync(destination, { recursive: true, force: true });
   console.log(`✔ Published ${version} under "${tag}".`);
 };
 

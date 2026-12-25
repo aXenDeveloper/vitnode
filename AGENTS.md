@@ -14,10 +14,13 @@ bun run lint:fix         # fix lint + format; run before every commit, never com
 bun run knip             # unused, unlisted and unresolved dependencies; exceptions live in knip.jsonc
 bun run test             # vitest across packages (incl. integration); cached by Turborepo, like lint
 bun run verify:install   # pack the release, install it in a new project and start it (real PostgreSQL; docs/verification)
+bun run verify:upgrade   # update a project of an earlier release in place and compare its data
+bun run e2e:smoke        # the smoke journeys in a browser, on an installed release (Playwright, e2e/)
+bun run verify:plan --base origin/canary --head HEAD   # what a change has to pass in CI, and why; runs nothing
 ```
 
 - Always `bun run <script>`: `bun test` and `bun build` are Bun's own test runner and bundler, not the scripts.
-- Publishing goes only through the release workflow's `bun run release:publish` (Bun packs, the script checks every tarball, npm publishes). Never `npm publish` or `bun publish` from a package folder: npm ships `workspace:*` unresolved.
+- Publishing goes only through the release workflow's `bun run release:publish` (it accepts only the tarballs the workflow packed and verified, and npm publishes them). Never `npm publish` or `bun publish` from a package folder: npm ships `workspace:*` unresolved.
 
 - After changing the `vitnode` CLI (`packages/api/scripts/**`) run `bun run build:scripts`; after changing a plugin or `@vitnode/core` exports consumed by the app, `bun run build:plugins` (dev does both on start).
 - Single test: `cd packages/vitnode && bunx vitest run --project unit src/path/to/file.test.ts` (projects: `unit`, `isolated`, `dom`, `integration` in `packages/api`). Plugins have a plain `vitest run`. `bun run test:unit` in a package skips integration tests.
@@ -158,7 +161,7 @@ The `responsive-strategy`, `page-transitions` and `ux-writing` skills are pinned
 
 - Write regression tests in a separate session after a feature works, not while building it.
 - File name selects the environment: `*.test.ts` → node (`unit`, `isolate: false`), `*.test.tsx` → happy-dom (`dom`). No `// @vitest-environment` pragmas. Tests asserting process-wide state go in the `ISOLATED` list, real builds/child processes in `INTEGRATION`, in the package's `vitest.config.ts`.
-- No tests against a real database or any other running service (no `*.postgres.test.ts`): `bun run test` must pass with nothing started, which is also what lets Turborepo cache `test` and `lint`. The one exception is `scripts/verification` (`bun run verify:*`): it checks an installed release against a disposable PostgreSQL, outside Vitest, Turborepo and `bun run test`. Never name a file there `*.test.ts`. Cover queries through the `c.set("db", fake)` seam or `@/tests/memory-db`.
+- No tests against a real database or any other running service (no `*.postgres.test.ts`): `bun run test` must pass with nothing started, which is also what lets Turborepo cache `test` and `lint`. The one exception is `scripts/verification` and `e2e` (`bun run verify:*`, `bun run e2e:*`): they check an installed release against disposable services and a real browser, outside Vitest, Turborepo and `bun run test`. Never name a file there `*.test.ts`: journeys are `e2e/journeys/<id>.journey.ts`, listed in `e2e/catalog.ts`. A new feature folder needs an owner in `scripts/verification/selection/ownership.ts` (docs/verification/ci.md). Cover queries through the `c.set("db", fake)` seam or `@/tests/memory-db`.
 - Avoid `vi.mock`; use seams: `c.set("db" | "cache" | "admin" | "events", fake)`, `vi.stubGlobal`, `vi.spyOn`, props/providers. Staff permissions: `grantStaffPermissions` from `@/tests/staff-permissions` on `createTestCache()` from `@/tests/cache` — never mock `check-staff-permission`; assert `200`/`403`. `use-intl` is mocked globally in `packages/vitnode/src/tests/setup.ts` (`t("key")` → `namespace.key`); assert on keys.
 - Test a rule once, in the layer that owns it; search for an existing test before adding one; prefer pure-function tests over renders; collapse near-duplicates into `it.each`. Content Engine route permissions belong in `content/server/permission-matrix.test.ts`. Use fake timers, never real delays.
 - Don't test: wiring an existing mechanism somewhere new, Drizzle schemas/SQL, static config/constants/query keys/`staticData`, third-party or thin wrapper behavior, source text (`readFileSync` + `toContain`), locale JSON contents, CSS classes. Keep security tests (cookie scoping, auth ceremonies, timing-safe paths, open-redirect guards, per-route `403`s) even when they look redundant.
