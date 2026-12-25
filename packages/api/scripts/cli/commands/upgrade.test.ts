@@ -1047,6 +1047,13 @@ describe("upgrade apply", () => {
   it.each([
     [
       "upgrade.install_failed",
+      // Such as a wrapper whose interpreter is missing.
+      () => {
+        throw new Error("spawn npm ENOENT");
+      },
+    ],
+    [
+      "upgrade.install_failed",
       () => {
         write("package-lock.json", "half written");
 
