@@ -163,3 +163,37 @@ it("places a sent message without skipping changes nobody has read yet", () => {
   expect(sequences(read())).toEqual([1, 3]);
   expect(read()?.pages[0].mutation).toBe(4);
 });
+
+it("lets go of quotes of a removed message, and names the range it shows and quotes", async () => {
+  const quote = (id: number, sequence: number): ChatMessage["replyTo"] => ({
+    id,
+    preview: "said before",
+    senderId: 2,
+    sequence,
+    state: "available",
+  });
+  const { queryClient, read } = load(
+    thread(
+      messagePage([
+        message(5),
+        message(6, { replyTo: quote(102, 2) }),
+        message(7, { replyTo: quote(103, 3) }),
+      ]),
+    ),
+  );
+  const calls = stubApi({
+    [CHANGES]: changes({
+      messages: [message(7, { replyTo: quote(103, 3) })],
+      removedIds: [102, 103],
+    }),
+  });
+
+  await syncThread(queryClient, VIEWER, CHAT);
+
+  expect(calls[0].query).toMatchObject({ from: "2", to: "7" });
+  expect(messagesOf(read()).map(item => item.replyTo)).toEqual([
+    null,
+    { state: "unavailable" },
+    { state: "unavailable" },
+  ]);
+});

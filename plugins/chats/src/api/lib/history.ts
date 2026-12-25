@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  between,
   desc,
   eq,
   gt,
@@ -23,8 +24,8 @@ import { allOf } from "./where";
 
 /** Changes one answer lists; with more, reading the pages again is cheaper. */
 const MAX_CHANGES = 100;
-/** Messages an answer names as gone, the newest ones, for each reason. */
-const MAX_REMOVED = 200;
+/** Messages an answer names as gone, for each reason; past it, reading the pages again is cheaper. */
+const MAX_REMOVED = 1000;
 
 /** Every message of the conversation this viewer can see. */
 const inSight = (db: Db, { conversation, viewer }: Access): SQL =>
@@ -145,13 +146,14 @@ export const loadHistory = async (
 
 /**
  * What changed after the counter `since`, for a browser that already holds
- * pages. Also names the newest messages the viewer hid and those a block
- * hides, so a window opened earlier lets go of both.
+ * pages. Also names every message between the sequences `from` and `to`, the
+ * ones it shows or quotes, that the viewer hid or a block hides, so a window
+ * opened earlier lets go of them.
  */
 export const loadChanges = async (
   db: Db,
   access: Access,
-  since: number,
+  { from, since, to }: { from: number; since: number; to: number },
 ): Promise<{
   mutation: number;
   removedIds: number[];
@@ -171,33 +173,26 @@ export const loadChanges = async (
     .orderBy(asc(chats_messages.mutation))
     .limit(MAX_CHANGES + 1);
   if (rows.length > MAX_CHANGES) return reset;
+  const isHeld = and(
+    eq(chats_messages.conversationId, conversation.id),
+    between(chats_messages.sequence, from, to),
+  );
   const [hidden, blocked] = await Promise.all([
     db
       .select({ id: chats_hidden.messageId })
       .from(chats_hidden)
       .innerJoin(chats_messages, eq(chats_messages.id, chats_hidden.messageId))
-      .where(
-        and(
-          eq(chats_hidden.userId, viewer.id),
-          eq(chats_messages.conversationId, conversation.id),
-        ),
-      )
-      .orderBy(desc(chats_hidden.messageId))
-      .limit(MAX_REMOVED),
+      .where(and(eq(chats_hidden.userId, viewer.id), isHeld))
+      .limit(MAX_REMOVED + 1),
     hiddenIds.length === 0
       ? []
       : db
           .select({ id: chats_messages.id })
           .from(chats_messages)
-          .where(
-            and(
-              eq(chats_messages.conversationId, conversation.id),
-              inArray(chats_messages.senderId, hiddenIds),
-            ),
-          )
-          .orderBy(desc(chats_messages.sequence))
-          .limit(MAX_REMOVED),
+          .where(and(isHeld, inArray(chats_messages.senderId, hiddenIds)))
+          .limit(MAX_REMOVED + 1),
   ]);
+  if (hidden.length > MAX_REMOVED || blocked.length > MAX_REMOVED) return reset;
 
   return {
     mutation,

@@ -85,8 +85,18 @@ const createLiveCache = (
     run: async () => {
       const ids = [...staleLists];
       staleLists.clear();
-      await Promise.all(
-        ids
+      // Only one on screen: it may rest on a message that changed or went.
+      const summaries = ids.map(
+        async id =>
+          await queryClient.invalidateQueries({
+            predicate: query =>
+              !!(query.state.data as undefined | { summary: unknown })?.summary,
+            queryKey: chatsKeys.summaries(viewerId, id),
+          }),
+      );
+      await Promise.all([
+        ...summaries,
+        ...ids
           .flatMap(id => [
             chatsKeys.conversation(viewerId, id),
             chatsKeys.pins(viewerId, id),
@@ -94,7 +104,7 @@ const createLiveCache = (
             chatsKeys.scheduled(viewerId, id),
           ])
           .map(invalidate),
-      );
+      ]);
     },
   });
 

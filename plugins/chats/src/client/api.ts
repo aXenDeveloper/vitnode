@@ -232,7 +232,7 @@ export const getMessages = async (
 
 export const getMessageChanges = async (
   conversationId: number,
-  since: number,
+  query: { from: number; since: number; to: number },
   signal?: Read,
 ) =>
   await send<MessageChanges>({
@@ -240,7 +240,7 @@ export const getMessageChanges = async (
     module: "messages",
     params: { conversationId },
     path: "/{conversationId}/changes",
-    query: { since },
+    query,
     signal,
   });
 

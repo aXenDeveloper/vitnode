@@ -42,7 +42,7 @@ const holds = (page: MessagePage, sequence: number): boolean => {
 
 /**
  * Merges changes into loaded pages: known messages are replaced, removed ones
- * dropped, and new ones added where they fit. A new message past a gap that is
+ * dropped, quotes of them too, and new ones added where they fit. A new message past a gap that is
  * not loaded yet is left out; paging forward brings it.
  */
 export const mergeChanges = (
@@ -55,17 +55,21 @@ export const mergeChanges = (
   const removed = new Set(changes.removedIds);
   const changed = new Map(changes.messages.map(item => [item.id, item]));
   const placed = new Set<number>();
+  const withoutQuote = (message: ChatMessage): ChatMessage =>
+    message.replyTo?.state === "available" && removed.has(message.replyTo.id)
+      ? { ...message, replyTo: { state: "unavailable" } }
+      : message;
 
   const pages = data.pages.map(page => ({
     ...page,
     messages: page.messages.flatMap(message => {
       if (removed.has(message.id)) return [];
       const next = changed.get(message.id);
-      if (!next) return [message];
+      if (!next) return [withoutQuote(message)];
       placed.add(next.id);
 
       // Answers may overtake each other: an older one never wins.
-      return [next.version < message.version ? message : next];
+      return [withoutQuote(next.version < message.version ? message : next)];
     }),
     mutation: Math.max(page.mutation, changes.mutation),
   }));
@@ -100,6 +104,24 @@ export const mergeChanges = (
 const cursorOf = (data: ThreadData): number =>
   Math.min(...data.pages.map(page => page.mutation));
 
+/** The oldest and newest sequence the loaded pages show or quote. */
+const rangeOf = (data: ThreadData): { from: number; to: number } => {
+  let from = Infinity;
+  let to = 0;
+  for (const { messages } of data.pages) {
+    for (const { replyTo, sequence } of messages) {
+      from = Math.min(
+        from,
+        sequence,
+        replyTo?.state === "available" ? replyTo.sequence : sequence,
+      );
+      to = Math.max(to, sequence);
+    }
+  }
+
+  return { from: Math.min(from, to), to };
+};
+
 const loadedThreads = (
   queryClient: QueryClient,
   viewerId: number,
@@ -122,21 +144,23 @@ const syncOnce = async (
   conversationId: number,
 ): Promise<void> => {
   const threads = loadedThreads(queryClient, viewerId, conversationId);
-  if (threads.length === 0) return;
-  const since = Math.min(...threads.map(({ data }) => cursorOf(data)));
-  const changes = await getMessageChanges(conversationId, since);
-  if (changes.reset) {
-    await queryClient.resetQueries({
-      queryKey: chatsKeys.threads(viewerId, conversationId),
-    });
+  // One question for each window: they may be far apart in a long history.
+  await Promise.all(
+    threads.map(async ({ data, queryKey }) => {
+      const changes = await getMessageChanges(conversationId, {
+        ...rangeOf(data),
+        since: cursorOf(data),
+      });
+      if (changes.reset) {
+        await queryClient.resetQueries({ exact: true, queryKey });
 
-    return;
-  }
-  for (const { queryKey } of threads) {
-    queryClient.setQueryData<ThreadData>(queryKey, data =>
-      data ? mergeChanges(data, changes) : data,
-    );
-  }
+        return;
+      }
+      queryClient.setQueryData<ThreadData>(queryKey, current =>
+        current ? mergeChanges(current, changes) : current,
+      );
+    }),
+  );
 };
 
 /**

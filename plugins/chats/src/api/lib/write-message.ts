@@ -315,6 +315,30 @@ export const bumpMutation = async (
   return next?.mutation ?? refuse("not_found");
 };
 
+/**
+ * Stamps the messages that quote `ids`: an open window holds the quote as text,
+ * so it has to read them again when what they quote changes or goes.
+ */
+export const stampReplies = async (
+  tx: Db,
+  {
+    conversationId,
+    ids,
+    mutation,
+  }: { conversationId: number; ids: readonly number[]; mutation: number },
+): Promise<void> => {
+  await tx
+    .update(chats_messages)
+    .set({ mutation })
+    .where(
+      and(
+        inArray(chats_messages.replyToId, [...ids]),
+        eq(chats_messages.conversationId, conversationId),
+        isNull(chats_messages.deletedAt),
+      ),
+    );
+};
+
 const findReplyTarget = async (
   tx: Db,
   { conversation, viewer }: Access,

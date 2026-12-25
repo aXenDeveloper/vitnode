@@ -13,7 +13,7 @@ import type { Db } from "./viewer";
 
 import { dropDerivedAi } from "./ai/invalidate";
 import { releaseMessageFiles } from "./files";
-import { bumpMutation } from "./write-message";
+import { bumpMutation, stampReplies } from "./write-message";
 
 /**
  * Turns messages of one conversation into tombstones: their text, files,
@@ -59,6 +59,7 @@ export const eraseMessages = async (
     .returning({ id: chats_messages.id });
   const ids = rows.map(row => row.id);
   if (ids.length === 0) return [];
+  await stampReplies(tx, { conversationId, ids, mutation });
   for (const table of [chats_mentions, chats_reactions, chats_pins]) {
     await tx.delete(table).where(inArray(table.messageId, ids));
   }

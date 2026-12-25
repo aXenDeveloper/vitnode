@@ -1,10 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { QueryObserver, useInfiniteQuery } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { VitNodeWebSocketProvider } from "@vitnode/core/ws/provider";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import type { Summary } from "@/contract/ai";
 import type { MessageChanges, MessagePage } from "@/contract/messages";
 
 import {
@@ -29,7 +30,12 @@ import type { IncomingMessage } from "./live";
 import { readDraft, writeDraft } from "./drafts";
 import { useChatsLive } from "./live";
 import { useIsRevoked, useTyping } from "./live-store";
-import { chatsKeys, inboxQueryOptions, threadQueryOptions } from "./queries";
+import {
+  chatsKeys,
+  inboxQueryOptions,
+  summaryQueryOptions,
+  threadQueryOptions,
+} from "./queries";
 import { messagesOf } from "./thread-cache";
 import { bindViewer } from "./viewer";
 
@@ -321,4 +327,36 @@ it("reads the inbox again when the member read a conversation elsewhere", async 
   await wait(300);
 
   expect(count(INBOX)).toBe(1);
+});
+
+it("checks a summary on screen again when messages change, and only then", async () => {
+  const route = `GET ai/${CHAT}/summary`;
+  calls = stubApi({
+    [`GET messages/${CHAT}`]: () => server,
+    [CHANGES]: changes,
+    [INBOX]: { conversations: [], invites: [], nextCursor: null, people: {} },
+    [route]: { summary: null },
+  });
+  const { queryClient } = await mount();
+  const options = summaryQueryOptions({
+    afterSequence: 0,
+    conversationId: CHAT,
+    locale: "en",
+    viewerId: VIEWER,
+  });
+  const observer = new QueryObserver(queryClient, options);
+  const stop = observer.subscribe(() => undefined);
+  await wait(0);
+  expect(count(route)).toBe(1);
+
+  announce(2);
+  await wait(2000);
+  expect(count(route)).toBe(1);
+
+  queryClient.setQueryData(options.queryKey, { summary: { id: 4 } as Summary });
+  announce(3);
+  await wait(2000);
+  expect(count(route)).toBe(2);
+  expect(observer.getCurrentResult().data).toEqual({ summary: null });
+  stop();
 });

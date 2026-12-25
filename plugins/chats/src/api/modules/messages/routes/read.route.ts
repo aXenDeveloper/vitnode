@@ -87,7 +87,12 @@ export const changesRoute = buildRoute({
     description: "What changed since a page was read, after its `mutation`",
     request: {
       params: zodParams,
-      query: z.object({ since: zodSequence }),
+      query: z.object({
+        /** The oldest and newest message the browser shows or quotes. */
+        from: zodSequence,
+        since: zodSequence,
+        to: zodSequence,
+      }),
     },
     responses: { ...REFUSALS, 200: json(zodMessageChanges, "The changes") },
   },
@@ -101,7 +106,7 @@ export const changesRoute = buildRoute({
     const { rows, ...changes } = await loadChanges(
       db,
       access,
-      c.req.valid("query").since,
+      c.req.valid("query"),
     );
 
     return c.json(

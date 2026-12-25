@@ -24,13 +24,13 @@ Private events go to one member at a time, and never include who else gets them.
 
 ## After a lost connection
 
-Each conversation counts its changes. A browser that was offline asks for everything after the last number it knows:
+Each conversation counts its changes. A browser that was offline asks for everything after the last number it knows, and names the first and last message it shows or quotes:
 
 ```http
-GET /api/@vitnode/chats/messages/{conversationId}/changes?since=118
+GET /api/@vitnode/chats/messages/{conversationId}/changes?since=118&from=40&to=96
 ```
 
-The answer has the new, edited and deleted messages. When too much changed, it is `reset: true` and the browser loads the newest page again.
+The answer has the new, edited and deleted messages, and replies whose quoted message changed. `removedIds` lists messages in that range the member can no longer see, for example after a block, so the browser drops them and their quotes. When too much changed, it is `reset: true` and the browser loads the newest page again.
 
 While the socket is closed, a visible tab asks for news every 20 seconds. Sending keeps working, because messages are sent over HTTP. Each one carries a `clientId`, so a retry after a lost answer does not send it twice.
 

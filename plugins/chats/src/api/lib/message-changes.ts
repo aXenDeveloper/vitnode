@@ -39,6 +39,7 @@ import {
   applyMentions,
   bumpMutation,
   prepareBody,
+  stampReplies,
   storeMentions,
 } from "./write-message";
 
@@ -111,18 +112,20 @@ export const editMessage = async (
       if (!file) refuse("invalid_content");
     }
     const next = await applyMentions(scoped, tx, access, clean);
+    const mutation = await bumpMutation(tx, conversationId);
     const [edited] = await tx
       .update(chats_messages)
       .set({
         body: next.body,
         editedAt: new Date(),
         mentionsAll: next.mentionsAll,
-        mutation: await bumpMutation(tx, conversationId),
+        mutation,
         text: next.text,
         version: current.version + 1,
       })
       .where(eq(chats_messages.id, messageId))
       .returning(MESSAGE_COLUMNS);
+    await stampReplies(tx, { conversationId, ids: [messageId], mutation });
     await storeMentions(tx, messageId, viewer.id, next.mentionIds);
     await dropDerivedAi(tx, { conversationId, messageIds: [messageId] });
 
