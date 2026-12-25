@@ -138,13 +138,15 @@ const createLiveCache = (
       : null;
   };
 
-  const refreshDetails = async (): Promise<void> => {
+  /** Reads these parts of every conversation again. */
+  const refreshParts = async (...parts: string[]): Promise<void> => {
     await queryClient.invalidateQueries({
       predicate: ({ queryKey: [plugin, viewer, scope, , part] }) =>
         plugin === chatsKeys.all[0] &&
         viewer === viewerId &&
-        (scope === "global" ||
-          (scope === "conversation" && part === "details")),
+        (scope === "conversation"
+          ? parts.includes(`${part}`)
+          : scope === "global" && parts.includes("details")),
     });
   };
 
@@ -237,7 +239,7 @@ const createLiveCache = (
         invalidate(chatsKeys.profile(viewerId)),
         invalidate(chatsKeys.contactStates(viewerId)),
         invalidate(chatsKeys.contacts(viewerId)),
-        refreshDetails(),
+        refreshParts("details"),
       ]),
     );
   };
@@ -253,7 +255,7 @@ const createLiveCache = (
   const readElsewhere = (): void => {
     inbox.schedule();
     for (const id of loadedIds()) sync(id);
-    quietly(refreshDetails());
+    quietly(refreshParts("details"));
   };
 
   return {
@@ -266,6 +268,7 @@ const createLiveCache = (
             chatsKeys.conversation(viewerId, id),
             chatsKeys.members(viewerId, id),
             chatsKeys.invites(viewerId, id),
+            chatsKeys.scheduled(viewerId, id),
             chatsKeys.summaries(viewerId, id),
             chatsKeys.contactStates(viewerId),
           ].map(invalidate),
@@ -311,7 +314,12 @@ const createLiveCache = (
     reconcile: () => {
       readElsewhere();
       recheckRevoked();
-      quietly(Promise.all(loadedIds().map(refreshDerived)));
+      quietly(
+        Promise.all([
+          refreshParts("invites", "members", "scheduled"),
+          ...loadedIds().map(refreshDerived),
+        ]),
+      );
     },
     readElsewhere,
     revoke,

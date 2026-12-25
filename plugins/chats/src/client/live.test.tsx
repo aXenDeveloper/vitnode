@@ -39,6 +39,7 @@ import {
   globalChatQueryOptions,
   inboxQueryOptions,
   messageSearchQueryOptions,
+  scheduledQueryOptions,
   summaryQueryOptions,
   threadQueryOptions,
 } from "./queries";
@@ -494,5 +495,32 @@ it("catches up with the global chat when its panel opens again", async () => {
   socket.push({ type: "global.joined" });
   await wait(500);
   expect(count(CHANGES)).toBe(before + 1);
+  stop();
+});
+
+it("reads the open list of scheduled messages again when it changed elsewhere", async () => {
+  calls = stubApi({
+    [`GET conversations/${CHAT}`]: conversation(),
+    [INBOX]: { conversations: [], invites: [], nextCursor: null, people: {} },
+    "GET scheduled": { people: {}, scheduled: [] },
+  });
+  const { queryClient } = await mount();
+  const stop = new QueryObserver(
+    queryClient,
+    scheduledQueryOptions(VIEWER, CHAT),
+  ).subscribe(() => undefined);
+  await wait(100);
+  expect(count("GET scheduled")).toBe(1);
+
+  socket.push({ conversationId: CHAT, type: "conversation" });
+  await wait(500);
+  expect(count("GET scheduled")).toBe(2);
+
+  // Nobody tells it what changed while the connection was gone.
+  socket.drop();
+  await wait(100);
+  socket.open();
+  await wait(500);
+  expect(count("GET scheduled")).toBe(3);
   stop();
 });
