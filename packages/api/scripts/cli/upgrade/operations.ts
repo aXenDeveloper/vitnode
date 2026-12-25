@@ -3,6 +3,7 @@ import { join } from "node:path";
 import satisfies from "semver/functions/satisfies.js";
 import minVersion from "semver/ranges/min-version.js";
 import subset from "semver/ranges/subset.js";
+import validRange from "semver/ranges/valid.js";
 
 import type { ResultIssue } from "../json/result";
 import type { PackageJson } from "../project/packages";
@@ -55,17 +56,39 @@ const overriddenPackages = (root: string): string[] => {
   ];
 };
 
-/** One range inside all of `ranges`, or `null` when they share no version. */
-const commonRange = (ranges: readonly string[]): null | string => {
-  const narrowest = ranges.find(range =>
-    ranges.every(other => subset(range, other)),
-  );
-  if (narrowest !== undefined) return narrowest;
-  // Side by side means "and", but not next to an "or".
-  if (ranges.some(range => range.includes("||"))) return null;
-  const combined = [...new Set(ranges)].join(" ");
+/** Both ranges at once, neither holding an "or", or `null` for no version. */
+const bothOf = (left: string, right: string): null | string => {
+  if (subset(left, right)) return left;
+  if (subset(right, left)) return right;
+  const both = `${left} ${right}`;
 
-  return minVersion(combined) === null ? null : combined;
+  return minVersion(both) === null ? null : both;
+};
+
+/** The versions all of `ranges` accept, or `null` when they share none. */
+const commonRange = (ranges: readonly string[]): null | string => {
+  const [first = [], ...others] = ranges.map(range =>
+    range.split("||").map(option => {
+      const trimmed = option.trim();
+
+      // "1 - 2" can't stand beside another range.
+      return trimmed.includes(" - ")
+        ? (validRange(trimmed) ?? trimmed)
+        : trimmed;
+    }),
+  );
+  const common = others.reduce(
+    (accepted, options) => [
+      ...new Set(
+        accepted.flatMap(left =>
+          options.flatMap(right => bothOf(left, right) ?? []),
+        ),
+      ),
+    ],
+    first,
+  );
+
+  return common.length === 0 ? null : common.join(" || ");
 };
 
 /**
@@ -85,11 +108,29 @@ export const planOperations = ({
 }): { blockers: ResultIssue[]; operations: UpgradeOperation[] } => {
   const blockers: ResultIssue[] = [];
   const operations: UpgradeOperation[] = [];
-  /** What the new versions ask of other packages, by folder and package. */
+  /** What the versions after the upgrade ask of others, by folder and package. */
   const needs = new Map<
     string,
-    { path: string; peer: string; wanted: { by: string; range: string }[] }
+    {
+      path: string;
+      peer: string;
+      wanted: { by: string; moves: boolean; range: string }[];
+    }
   >();
+  const need = (
+    path: string,
+    by: string,
+    moves: boolean,
+    peers: Record<string, string> = {},
+  ) => {
+    for (const [peer, range] of Object.entries(peers)) {
+      if (isOfficialPackage(peer) || validRange(range) === null) continue;
+      const key = `${path}\n${peer}`;
+      const entry = needs.get(key) ?? { path, peer, wanted: [] };
+      entry.wanted.push({ by, moves, range });
+      needs.set(key, entry);
+    }
+  };
   const targets = new Map<string, string>();
   for (const { id, status, target } of resolution.packages) {
     if (status === "available" && target !== null) targets.set(id, target);
@@ -97,7 +138,16 @@ export const planOperations = ({
 
   for (const { declared, id, installed } of inventory.packages) {
     const target = targets.get(id);
-    if (target === undefined) continue;
+    const paths = new Set(declared.map(entry => entry.path));
+    if (target === undefined) {
+      // It stays, so what it asks for has to hold after the upgrade too.
+      for (const path of paths) {
+        const dir = findPackageDir(join(root, path), id);
+        const own = dir === null ? null : readPackageJson(dir);
+        need(path, `${id} ${own?.version ?? ""}`, false, own?.peerDependencies);
+      }
+      continue;
+    }
     const result = registry.get(id);
     const published =
       result?.status === "ok" ? Object.keys(result.versions) : [];
@@ -155,20 +205,12 @@ export const planOperations = ({
 
     const metadata =
       result?.status === "ok" ? result.versions[target] : undefined;
-    for (const [peer, range] of Object.entries(
-      metadata?.peerDependencies ?? {},
-    )) {
-      if (isOfficialPackage(peer)) continue;
-      for (const path of new Set(declared.map(entry => entry.path))) {
-        const key = `${path}\n${peer}`;
-        const entry = needs.get(key) ?? { path, peer, wanted: [] };
-        entry.wanted.push({ by: `${id} ${target}`, range });
-        needs.set(key, entry);
-      }
+    for (const path of paths) {
+      need(path, `${id} ${target}`, true, metadata?.peerDependencies);
     }
   }
 
-  for (const { path, peer, wanted } of needs.values()) {
+  for (const { path, peer, wanted: asked } of needs.values()) {
     const manifest = readPackageJson(join(root, path));
     const dir = findPackageDir(join(root, path), peer);
     const version = dir === null ? null : readPackageJson(dir)?.version;
@@ -177,10 +219,16 @@ export const planOperations = ({
       if (range === undefined) continue;
       const current = version ?? minVersion(range)?.version;
       if (current === undefined) continue;
-      const missing = wanted.filter(need => !satisfies(current, need.range));
+      const missing = asked.filter(
+        ({ moves, range: wants }) => moves && !satisfies(current, wants),
+      );
       if (missing.length === 0) continue;
-      const details = wanted.map(need => `${need.by} needs ${need.range}.`);
-      const to = commonRange(wanted.map(need => need.range));
+      // What a package that stays already does without isn't this plan's work.
+      const wanted = asked.filter(
+        ({ moves, range: wants }) => moves || satisfies(current, wants),
+      );
+      const details = wanted.map(entry => `${entry.by} needs ${entry.range}.`);
+      const to = commonRange(wanted.map(entry => entry.range));
       if (to === null) {
         blockers.push({
           code: "upgrade.peers_conflict",
@@ -207,7 +255,7 @@ export const planOperations = ({
         from: range,
         id: peer,
         path: manifestPath(path),
-        reason: `${missing.map(need => `${need.by} needs ${peer} ${need.range}`).join(", ")}, and ${current} is installed.`,
+        reason: `${missing.map(entry => `${entry.by} needs ${peer} ${entry.range}`).join(", ")}, and ${current} is installed.`,
         to,
       });
     }

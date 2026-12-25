@@ -78,10 +78,16 @@ const installPackage = (
   id: string,
   version: string,
   feed: null | string = null,
+  peerDependencies: Record<string, string> = {},
 ) => {
   write(
     `node_modules/${id}/package.json`,
-    JSON.stringify({ bin: { vitnode: "./cli.mjs" }, name: id, version }),
+    JSON.stringify({
+      bin: { vitnode: "./cli.mjs" },
+      name: id,
+      peerDependencies,
+      version,
+    }),
   );
   if (feed !== null) {
     write(
@@ -647,6 +653,16 @@ describe("upgrade check and plan", () => {
     ["combines ranges that overlap", [">=8.5.0", "^8.0.0"], ">=8.5.0 ^8.0.0"],
     ["keeps an installed version that fits", ["^7.0.0", ">=7.1.0"], ""],
     ["blocks when nothing fits both", ["^8.0.0", "^9.0.0"], null],
+    [
+      "finds what alternatives share",
+      ["^8.0.0 || ^9.0.0", ">=8.5.0 <9.0.0 || ^10.0.0"],
+      "^8.0.0 >=8.5.0 <9.0.0",
+    ],
+    [
+      "blocks when no alternative fits both",
+      ["^8.0.0 || ^9.0.0", "^10.0.0 || ^11.0.0"],
+      null,
+    ],
   ])(
     "reconciles what two packages need of a peer: %s",
     async (_, [api, blog], to) => {
@@ -681,6 +697,41 @@ describe("upgrade check and plan", () => {
       expect(
         plan.operations.filter(({ id }) => id === "vite").map(edit => edit.to),
       ).toEqual(to === null || to === "" ? [] : [to]);
+    },
+  );
+
+  it.each<[string, string, string[], string[]]>([
+    ["blocks when it can't follow", "^7.0.0", ["upgrade.peers_conflict"], []],
+    ["keeps within its range", ">=7.0.0 <8.4.0", [], ["^8.0.0 >=7.0.0 <8.4.0"]],
+    ["ignores a range it already breaks", "^6.0.0", [], ["^8.0.0"]],
+  ])(
+    "counts what a package that stays needs of a peer: %s",
+    async (_, range, expected, edits) => {
+      useThirdParty();
+      installPackage(THIRD_PARTY, "1.0.0", null, { vite: range });
+      editJson<{ dependencies: Record<string, string> }>(
+        "package.json",
+        manifest => {
+          manifest.dependencies.vite = "^7.0.0";
+        },
+      );
+      installPackage("vite", "7.1.0");
+      const { errors, plan } = await planned(
+        {},
+        createWorld({
+          registry: {
+            "@vitnode/api": {
+              [LATEST]: release({}, { peerDependencies: { vite: "^8.0.0" } }),
+              [OLD]: release(),
+            },
+          },
+        }),
+      );
+
+      expect(errors).toEqual(expected);
+      expect(
+        plan.operations.filter(({ id }) => id === "vite").map(edit => edit.to),
+      ).toEqual(edits);
     },
   );
 
