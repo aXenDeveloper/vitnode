@@ -1,0 +1,60 @@
+---
+title: Redirects
+description: Keep old links working with server-only path, query and content redirects before the VitNode page cache.
+---
+
+Add `redirects` to `buildServerConfig` to send old GET and HEAD requests to current pages. For a bulk import, [generate the rules from your migration](/docs/dev/seo/migration-redirects).
+
+## Set up the server
+
+New apps already wrap the server entry with `withRedirects`. For an existing app, keep the current handler as `site` and wrap it once, outside `withSeo` and `withPageCache`. Keep your existing `vitNodeServerConfig` import.
+
+```ts title="src/server.ts (excerpt)"
+import { withRedirects } from '@vitnode/core/tanstack/redirects/server'
+
+// After the existing site declaration
+export default withRedirects(site, { config: vitNodeServerConfig })
+```
+
+Add the following property to the existing `buildServerConfig` call. Restart the server after changing the rules.
+
+```ts title="src/vitnode.server.config.ts (excerpt)"
+redirects: [
+  { source: '/about-us', destination: '/about' },
+  { source: '/articles/:slug', destination: '/blog/article/:slug', permanent: true },
+  { source: '/archive/:path*', destination: '/blog/:path*', status: 301 },
+  {
+    source: '/index.php',
+    query: { showtopic: ':id' },
+    destination: { plugin: '@vitnode/forum', content: 'topics', id: ':id' },
+  },
+],
+```
+
+Use paths that exist in your app. The last rule requires Forum with published topics and unchanged IDs. It reads the current canonical route from public delivery as a guest. The old title can change without another rule.
+
+## Choose a rule
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `source` | `string` | Yes | - | Internal path. A trailing slash is optional. `:slug` captures one segment, `:id-:slug` splits at the first hyphen and a final `:path*` captures one or more segments. |
+| `query` | `Record<string, string>` | No | None | Match each named key once, by literal value or capture. Other keys are ignored. |
+| `destination` | Path, content reference or function | Yes | - | Use an internal path without a query or fragment. A content reference takes `plugin`, `content` (the public API path), `id` and an optional `ids` map. |
+| `permanent` | `boolean` | No | `false` | Changes 307 to 308. |
+| `status` | `301 \| 302 \| 307 \| 308` | No | 307 | Explicit status. Omit `permanent` when using this. |
+
+Write paths without a language prefix. VitNode uses the incoming URL's language and the configured [localized URLs](/docs/dev/i18n/localized-urls) for the destination. Incoming query strings are dropped. URL fragments never reach the server.
+
+Exact paths win over patterns. Patterns starting with a fixed segment come before those starting with a capture. Within each group, query rules run first, then declaration order breaks ties. The first match owns the request. A missing target resumes normal routing. API and admin requests bypass the rules.
+
+The server rejects duplicate patterns, unknown captures and static chains or cycles at startup. Point directly at the final page. A destination that matches another redirect without a query falls through to normal routing to prevent loops. External destinations are refused.
+
+## Check the result
+
+With English as the default language and the default prefix policy, run:
+
+```bash
+curl -I http://localhost:3000/about-us
+```
+
+Expect `307` and `Location: /about`. Check the destination before switching to a permanent status. If the response comes from a static asset or a CDN rule, the request may never reach the server entry.

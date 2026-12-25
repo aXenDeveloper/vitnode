@@ -12,13 +12,19 @@ import type { VitNodeLogo } from "./components/logo-context";
 import type { ThemeProviderProps } from "./components/theme-provider";
 import type { NavigationConfig } from "./lib/navigation";
 import type { BuildPluginReturn } from "./lib/plugin";
+import type { RedirectRule } from "./tanstack/redirects/types";
 import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
 import { assertNavigationConfig } from "./lib/navigation";
 
-export type { LocaleConfig, VitNodeSeoConfig, VitNodeWebAppConfig };
+export type {
+  LocaleConfig,
+  RedirectRule,
+  VitNodeSeoConfig,
+  VitNodeWebAppConfig,
+};
 
 /**
  * An app's frontend configuration, written in `src/vitnode.config.ts` with
@@ -96,6 +102,9 @@ export interface VitNodeServerConfig<
   /** Each package's message loaders - the generated `src/generated/package-messages.gen.ts`. */
   packageMessages?: Record<string, LocaleMessagesMap | undefined>;
 
+  /** Legacy paths resolved by withRedirects before page rendering. Defaults to none. */
+  redirects?: readonly RedirectRule[];
+
   /**
    * Search indexing, `/robots.txt`, the sitemap and AI crawler rules, served
    * by `withSeo` from `@vitnode/core/tanstack/seo/server`. Defaults to
@@ -171,8 +180,8 @@ export function buildConfig<const AppLocales extends LocaleConfig[]>(
 
 /**
  * Declares the server-only part of the frontend configuration: app message
- * overrides, the generated package message loaders and the site's `seo`
- * policy. Import it only from server code.
+ * overrides, the generated package message loaders, redirects and the site's
+ * `seo` policy. Import it only from server code.
  */
 export function buildServerConfig<const AppLocales extends LocaleConfig[]>(
   args: VitNodeServerConfig<AppLocales>,

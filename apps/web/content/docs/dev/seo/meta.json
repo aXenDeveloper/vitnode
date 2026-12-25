@@ -9,6 +9,8 @@
     "robots-txt",
     "ai-crawlers",
     "sitemap",
+    "redirects",
+    "migration-redirects",
     "page-metadata",
     "hreflang",
     "social-images",
