@@ -372,7 +372,9 @@ A role's two limits count too, and a member with several roles gets the largest 
 **Maximum total storage** covers all of the member's files. When everything the member has uploaded plus the new file is over it, the route answers `403` with `code: "storage_full"` and the editor asks them to delete files in **My files**.
 
 <Callout title="Upgrading an existing project" type="warn">
-  Older versions stored **Allow file upload** as off for most roles but ignored it. It counts now, and the migration you generate only changes the default for new roles. Add this line to that migration, or members can't upload images until you turn the switch on for each role:
+  Older versions stored **Allow file upload** as off for most roles but ignored it. It counts now, so `vitnode db generate` adds a line to your migration that turns it on for every role except guests.
+
+  Did you upgrade to `2.0.0-canary.18`? That version didn't add the line, so members can't upload images. Turn the switch on for each role, or run this once:
 
   ```sql
   UPDATE "core_roles" SET "allowUploadFiles" = true WHERE "guest" = false;

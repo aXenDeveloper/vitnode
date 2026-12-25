@@ -4,6 +4,7 @@ import type { DatabaseServices } from "./database";
 import { rootCauseMessage, RuntimeError } from "../errors";
 import { withQuietOutput } from "../ui/capture-output";
 import { plural } from "../ui/format";
+import { addDataSteps } from "./data-steps";
 import { explain } from "./database";
 import { computeMigrationState, readJournal } from "./migration-state";
 
@@ -30,15 +31,16 @@ export const prepareDevelopmentDatabase = async (
   services: DatabaseServices,
 ): Promise<PreparedDatabase> => {
   const config = await services.drizzleConfig();
-  const before = new Set(
-    services.listMigrationFolders(config.migrationsFolder),
-  );
-
   const planned = await ui.runTask("Checking database schema", async () => {
     await explain(services, ["up", "--output", "json"]);
 
     return explain(services, ["generate", "--explain", "--output", "json"]);
   });
+
+  // After `up`, which may rewrite the folders of applied migrations.
+  const before = new Set(
+    services.listMigrationFolders(config.migrationsFolder),
+  );
 
   if (planned.status === "missing_hints") {
     if (ui.interactive) {
@@ -67,6 +69,9 @@ export const prepareDevelopmentDatabase = async (
   const generated = services
     .listMigrationFolders(config.migrationsFolder)
     .filter(folder => !before.has(folder));
+  addDataSteps(config.migrationsFolder, generated).forEach(reason => {
+    ui.note(`Added a data step to the migration. ${reason}`);
+  });
 
   const task = ui.task("Connecting to the database");
   const handle = await services.open(config).catch((error: unknown) => {

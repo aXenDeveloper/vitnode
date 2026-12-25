@@ -108,7 +108,7 @@ export const DATA_CONTROLS: Record<string, Control> = {
     ),
     notices: ["guest.article.pl", "guest.page.article.pl", "panel.article"],
   },
-  // What an upgrade does to a site that skips the documented line.
+  // What an upgrade did before the CLI added this step to the migration.
   "lost-upload-right": {
     damage: damaging(
       () => `update core_roles set "allowUploadFiles" = false where "default"`,

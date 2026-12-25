@@ -1,7 +1,17 @@
-import { describe, expect, it } from "vitest";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { AppliedMigration, LocalMigration } from "./migration-state";
 
+import { addDataSteps } from "./data-steps";
 import { computeMigrationState, readJournal } from "./migration-state";
 import {
   formatHintEntity,
@@ -58,6 +68,45 @@ describe("computeMigrationState", () => {
       computeMigrationState([local("0001_init"), local("0002_users")], journal)
         .pending,
     ).toEqual([]);
+  });
+});
+
+describe("addDataSteps", () => {
+  const SWITCH = `ALTER TABLE "core_roles" ALTER COLUMN "allowUploadFiles" SET DEFAULT true;`;
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "vitnode-steps-"));
+    for (const [name, sql] of [
+      ["0001_applied", SWITCH],
+      ["0002_other", "SELECT 1;"],
+      ["0003_new", SWITCH],
+    ]) {
+      mkdirSync(join(folder, name));
+      writeFileSync(join(folder, name, "migration.sql"), sql);
+    }
+  });
+
+  afterEach(() => {
+    rmSync(folder, { force: true, recursive: true });
+  });
+
+  const read = (name: string) =>
+    readFileSync(join(folder, name, "migration.sql"), "utf8");
+
+  it("keeps members' uploads on in a new migration, and changes no other", () => {
+    expect(
+      addDataSteps(folder, ["0002_other", "0003_new", "0004_missing"]),
+    ).toHaveLength(1);
+
+    expect(read("0003_new").split("--> statement-breakpoint")).toEqual([
+      SWITCH,
+      expect.stringContaining(
+        `UPDATE "core_roles" SET "allowUploadFiles" = true WHERE "guest" = false;`,
+      ),
+    ]);
+    expect(read("0001_applied")).toBe(SWITCH);
+    expect(read("0002_other")).toBe("SELECT 1;");
   });
 });
 

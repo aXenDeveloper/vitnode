@@ -1,4 +1,4 @@
-import { appendFile, cp, readFile } from "node:fs/promises";
+import { cp, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { DisposablePostgres } from "../runtime/postgres.ts";
@@ -140,8 +140,6 @@ export const expectDeployed = async (
 
 export interface Delta {
   added: string[];
-  /** Guides that asked for a line in the generated migration. */
-  guides: string[];
   migrations: string[];
   statements: number;
 }
@@ -162,7 +160,6 @@ export const readDelta = async (
       lost,
     );
   }
-  const guides = await addDocumentedLines(project, added);
   const folder = join(project, PROFILE.appDirectory, "migrations");
   let statements = 0;
   for (const name of added) {
@@ -178,45 +175,7 @@ export const readDelta = async (
   }
   if (added.length > 0) session.evidence.push("migrations");
 
-  return { added, guides, migrations, statements };
-};
-
-/**
- * What the guides tell an existing site to add to the migration it generates,
- * before applying it. By the statement that makes it necessary, so a release
- * without that change gets no extra line.
- */
-const DOCUMENTED_LINES = [
-  {
-    add: `UPDATE "core_roles" SET "allowUploadFiles" = true WHERE "guest" = false;`,
-    guide: "docs/ui/editor#choose-what-members-may-upload",
-    when: `ALTER TABLE "core_roles" ALTER COLUMN "allowUploadFiles" SET DEFAULT true`,
-  },
-];
-
-/** Follows them, and names the guides it followed. */
-const addDocumentedLines = async (
-  project: string,
-  added: readonly string[],
-): Promise<string[]> => {
-  const followed: string[] = [];
-  for (const name of added) {
-    const path = join(
-      project,
-      PROFILE.appDirectory,
-      "migrations",
-      name,
-      "migration.sql",
-    );
-    const sql = await readFile(path, "utf8");
-    for (const { add, guide, when } of DOCUMENTED_LINES) {
-      if (!sql.includes(when)) continue;
-      await appendFile(path, `--> statement-breakpoint\n${add}\n`);
-      followed.push(guide);
-    }
-  }
-
-  return followed;
+  return { added, migrations, statements };
 };
 
 export const digestOf = async (project: string): Promise<string> =>

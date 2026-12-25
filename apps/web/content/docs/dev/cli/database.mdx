@@ -57,7 +57,9 @@ Schema changes detected
   Apply it with vitnode db migrate.
 ```
 
-The change list is drizzle-kit's own plan, so it matches the migration exactly. With no changes, the command prints `No schema changes - nothing to generate.` and exits with `0`.
+The change list is drizzle-kit's own plan, so it matches the schema changes in the migration exactly. With no changes, the command prints `No schema changes - nothing to generate.` and exits with `0`.
+
+Some VitNode updates also have to change rows you already have. The command then adds that SQL to the end of the migration, with a comment that says why, and prints a note. Review it like the rest of the file.
 
 When drizzle-kit can't tell a renamed column from a replaced one, it lists those changes and hands you the terminal to answer. Without an interactive terminal, it exits with code `2` instead of guessing.
 

@@ -3,6 +3,7 @@ import type { DatabaseHandle, DatabaseServices } from "../db/database";
 import type { DrizzleStatement, MissingHint } from "../db/statements";
 import type { Ui } from "../ui/ui";
 
+import { addDataSteps } from "../db/data-steps";
 import {
   createDatabaseServices,
   explain,
@@ -150,10 +151,14 @@ export const runDbGenerateCommand = async (
   const created = services
     .listMigrationFolders(config.migrationsFolder)
     .filter(folder => !before.has(folder));
+  const added = addDataSteps(config.migrationsFolder, created);
 
   ui.line();
   created.forEach(folder => {
     ui.success(folder);
+  });
+  added.forEach(reason => {
+    ui.note(`Added a data step. ${reason}`);
   });
   ui.note(`Apply it with ${ui.colors.command("vitnode db migrate")}.`);
   ui.line();

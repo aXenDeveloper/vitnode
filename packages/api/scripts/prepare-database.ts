@@ -19,6 +19,7 @@ import { REACTIONS_DEFAULT } from "@/lib/reactions/const.js";
 import type { VitNodeApiI18nConfig } from "../src/lib/i18n/types.js";
 import type { VitNodeApiConfig } from "../src/vitnode.config.js";
 
+import { addDataSteps, listMigrationFolders } from "./cli/db/data-steps.js";
 import { restoreMissingIndexes } from "./cli/db/missing-indexes.js";
 import { RuntimeError } from "./cli/errors.js";
 import { resolveBin } from "./cli/project/packages.js";
@@ -72,7 +73,7 @@ export const runDrizzleKit = async (
 export const generateDatabaseMigrations = async ({
   root = process.cwd(),
 }: { root?: string } = {}) => {
-  for (const command of ["up", "generate"]) {
+  const run = async (command: string) => {
     const { code } = await runDrizzleKit([command], { root });
 
     if (code !== 0) {
@@ -80,7 +81,18 @@ export const generateDatabaseMigrations = async ({
         `drizzle-kit ${command} exited with code ${String(code)}.`,
       );
     }
-  }
+  };
+  const { migrationsFolder } = await readDrizzleConfig(root);
+
+  await run("up");
+  // After `up`, which may rewrite the folders of applied migrations.
+  const before = new Set(listMigrationFolders(migrationsFolder));
+  await run("generate");
+
+  addDataSteps(
+    migrationsFolder,
+    listMigrationFolders(migrationsFolder).filter(name => !before.has(name)),
+  );
 };
 
 export interface DrizzleProjectConfig {

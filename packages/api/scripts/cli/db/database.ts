@@ -1,5 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 
 import type { DrizzleProjectConfig } from "../../prepare-database";
 import type { ProcessResult } from "../project/processes";
@@ -8,6 +7,7 @@ import type { ExplainResult } from "./statements";
 
 import { RuntimeError } from "../errors";
 import { generateAppRegistries } from "../plugins/registries";
+import { listMigrationFolders } from "./data-steps";
 import { parseDrizzleJson } from "./statements";
 
 /** A live connection to the project's database, through its own config. */
@@ -116,12 +116,7 @@ export const createDatabaseServices = (root: string): DatabaseServices => {
 
       return runDrizzleKit(args, { capture, root });
     },
-    listMigrationFolders: folder =>
-      existsSync(folder)
-        ? readdirSync(folder)
-            .filter(entry => statSync(join(folder, entry)).isDirectory())
-            .sort()
-        : [],
+    listMigrationFolders,
     open: async config => {
       await ensureRegistries();
       const [{ getConfig }, bootstrap, { sql }] = await Promise.all([
