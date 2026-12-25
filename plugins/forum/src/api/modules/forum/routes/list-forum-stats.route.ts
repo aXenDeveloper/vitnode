@@ -10,7 +10,7 @@ import {
   zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
 import { createContentAccess } from "@vitnode/api/content/server";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
@@ -66,7 +66,7 @@ export const forumStatsRoute = buildRoute({
     method: "get",
     path: "/stats/forums",
     description:
-      "Public topic and comment counts per forum, with each forum's newest public topic, its first picture or video, and the newest public post with its author",
+      "Public topic and comment counts per forum, with each forum's newest public topic, a recent cover, and the newest public post with its author",
     responses: {
       200: json(
         z.object({
@@ -74,7 +74,7 @@ export const forumStatsRoute = buildRoute({
             z.object({
               forumId: z.number(),
               latestTopic: zodLatestTopic.nullable(),
-              /** The newest topic's first picture or video, for a cover. */
+              /** A recent public topic’s picture or video thumbnail. */
               cover: zodRichTextMedia.nullable(),
               /** The newest public topic or comment, whichever came last. */
               lastPost: zodLastPost.nullable(),
@@ -98,13 +98,52 @@ export const forumStatsRoute = buildRoute({
       .get("cache")
       .entry(forumStatsCache, await readForumStatsGeneration(c))
       .remember(async () => {
+        // A text-only post should not immediately displace the forum image.
+        // Bound the rich-text scan using the forum/publishedAt index. Cache
+        // only an id, never an upload URL signed for the current reader.
+        const counts = db
+          .select({ forumId: topics.forum, value: count().as("topic_count") })
+          .from(topics)
+          .where(publicTopic())
+          .groupBy(topics.forum)
+          .as("counts");
+        const recent = db
+          .select({
+            id: topics.id,
+            publishedAt: topics.publishedAt,
+            body: topics.body,
+          })
+          .from(topics)
+          .where(and(eq(topics.forum, counts.forumId), publicTopic()))
+          .orderBy(desc(topics.publishedAt), desc(topics.id))
+          .limit(8)
+          .as("recent");
+        const cover = db
+          .select({ id: recent.id })
+          .from(recent)
+          .where(
+            sql`jsonb_path_exists(${recent.body}, '$.** ? (@.type == "image" || @.type == "youtube")')`,
+          )
+          // Prefer a photograph to a cropped video thumbnail.
+          .orderBy(
+            desc(
+              sql`jsonb_path_exists(${recent.body}, '$.** ? (@.type == "image")')`,
+            ),
+            desc(recent.publishedAt),
+            desc(recent.id),
+          )
+          .limit(1)
+          .as("cover");
         const [topicCounts, commentCounts, latest, latestComments] =
           await Promise.all([
             db
-              .select({ forumId: topics.forum, value: count() })
-              .from(topics)
-              .where(publicTopic())
-              .groupBy(topics.forum),
+              .select({
+                forumId: counts.forumId,
+                value: counts.value,
+                coverId: cover.id,
+              })
+              .from(counts)
+              .leftJoinLateral(cover, sql`true`),
             db
               .select({ forumId: topics.forum, value: count() })
               .from(comments)
@@ -186,13 +225,22 @@ export const forumStatsRoute = buildRoute({
         return newest ? [newest.id] : [];
       });
     const [topicRows, commentRows] = await Promise.all([
-      topicService.findManyByIds(idsOf(latestOf)),
+      topicService.findManyByIds([
+        ...new Set([
+          ...idsOf(latestOf),
+          ...visible.flatMap(({ coverId }) =>
+            coverId === null ? [] : [coverId],
+          ),
+        ]),
+      ]),
       commentService.findManyByIds(idsOf(latestCommentOf)),
     ]);
     const topicRowOf = new Map(topicRows.map(row => [row.id, row]));
     const commentRowOf = new Map(commentRows.map(row => [row.id, row]));
 
-    const items = visible.map(({ forumId, value }) => {
+    const items = visible.map(({ forumId, value, coverId }) => {
+      const coverRow = coverId === null ? undefined : topicRowOf.get(coverId);
+      const media = coverRow ? richTextMediaOf(coverRow.body) : [];
       const newestTopic = latestOf.get(forumId);
       const topicRow = newestTopic ? topicRowOf.get(newestTopic.id) : undefined;
       const newestComment = latestCommentOf.get(forumId);
@@ -237,9 +285,7 @@ export const forumStatsRoute = buildRoute({
               title: newestTopic.title,
             }
           : null,
-        cover: topicRow
-          ? (richTextMediaOf(topicRow.body, { limit: 1 })[0] ?? null)
-          : null,
+        cover: media.find(item => item.kind === "image") ?? media[0] ?? null,
         lastPost,
         commentCount: commentCountOf.get(forumId) ?? 0,
         topicCount: value,

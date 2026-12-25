@@ -23,6 +23,8 @@ export interface AutoTranslation<TFields extends Record<string, unknown>> {
   canShowTranslation: boolean;
   /** A Translate action makes sense: the site allows it and the text qualifies. */
   canTranslate: boolean;
+  /** A lookup timed out or the model could not produce a usable answer. */
+  failed?: boolean;
   isPending: boolean;
   /** At least one field shows a translation. */
   isTranslated: boolean;
@@ -226,7 +228,25 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
     name: field.name,
     result: store.get(locale, item, field.name, field.fingerprint),
   }));
-  const active = (auto || manual) && !original;
+  const failed = results.some(({ result }) => result?.reason === "failed");
+  // A topic has one control. Keep the original together until every
+  // requested field has settled, even if its title finished immediately.
+  const softSkipped = results.some(
+    ({ result }) =>
+      result?.reason === "single_word" ||
+      result?.reason === "uncertain_language",
+  );
+
+  const unfinished =
+    softSkipped ||
+    results.some(
+      ({ result }) =>
+        !result ||
+        result.state === "pending" ||
+        result.state === "missing" ||
+        result.state === "unavailable",
+    );
+  const active = (auto || manual) && !original && !unfinished;
   const values: Record<string, unknown> = { ...fields };
   let sourceLocale: null | string = null;
   let isTranslated = false;
@@ -241,7 +261,8 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
       sourceLocale ??= result.sourceLocale ?? null;
     }
   }
-  const hasReady = results.some(({ result }) => result?.state === "ready");
+  const hasReady =
+    !unfinished && results.some(({ result }) => result?.state === "ready");
   const isPending =
     manual && results.some(({ result }) => result?.state === "pending");
   const blocked = results.every(
@@ -249,14 +270,9 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
       result?.state === "original" ||
       (result?.reason !== undefined && HARD_STOPS.has(result.reason)),
   );
-  const softSkipped = results.some(
-    ({ result }) =>
-      result?.reason === "single_word" ||
-      result?.reason === "uncertain_language",
-  );
-
   return {
     automatic: auto && !manual,
+    failed,
     canShowTranslation: hasReady && !isTranslated,
     canTranslate:
       translatable &&

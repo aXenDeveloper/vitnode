@@ -13,6 +13,7 @@ import {
   BreadcrumbSeparator,
 } from "@vitnode/core/components/ui/breadcrumb";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -47,6 +48,7 @@ import {
   forumColor,
   ForumCover,
   ForumIconTile,
+  ForumCounts,
 } from "./forum-cover";
 import { forumTreeStats, indexBy } from "./forum-data";
 import { ForumFollowButton } from "./forum-follow-button";
@@ -183,11 +185,7 @@ export const route = defineRoute<ForumPageData, ForumSearch>({
   notFound: ForumNotFound,
 });
 
-/**
- * The forum's cover (its newest topic's picture, or its color), its icon on a
- * tile over it, name, description, counts and New topic. A parent counts its
- * subforums and takes the newest cover among them.
- */
+/** Use the forum color behind the avatar when no readable cover is available. */
 const ForumHeader = ({
   canRead,
   container,
@@ -204,68 +202,65 @@ const ForumHeader = ({
     { ...container, children: subforums },
     stats,
   );
-  const number = (chunks: React.ReactNode) => (
-    <span className="text-foreground font-medium">{chunks}</span>
-  );
-
   return (
-    <header className="bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs">
-      <ForumCover
-        className="h-32 md:h-44"
-        color={forumColor(container)}
-        media={summary.cover}
-      />
-      <div className="relative -mt-10 flex flex-col gap-4 px-4 pb-5 md:-mt-12 md:flex-row md:items-end md:justify-between md:gap-6 md:px-6 md:pb-6">
-        <div className="flex min-w-0 flex-col gap-3">
+    <Card render={<header />} className="@container/forum-header">
+      <CardContent className="p-0">
+        <ForumCover
+          className={cn(
+            "rounded-t-lg",
+            summary.cover ? "h-32 md:h-44" : "h-20 md:h-24",
+          )}
+          color={forumColor(container)}
+          media={summary.cover}
+        />
+        <div className="relative -mt-10 flex min-w-0 flex-col gap-3 px-4 pb-4 sm:-mt-12 sm:px-6 sm:pb-6">
           <ForumIconTile
-            className="bg-card size-20 md:size-24"
+            className="bg-card dark:bg-popover size-20 sm:size-24"
             forum={container}
-            glyphClassName="*:size-9 *:text-4xl md:*:size-11 md:*:text-5xl"
+            glyphClassName="*:size-9 *:text-4xl sm:*:size-11 sm:*:text-5xl"
             {...sharedPagePart("avatar")}
           />
-          <div className="flex min-w-0 flex-col gap-2">
-            <h1
-              className="text-foreground w-fit max-w-full text-3xl font-semibold tracking-tight text-balance"
-              {...sharedPagePart("title")}
-            >
-              {container.name}
-            </h1>
-            {container.metadata.description ? (
-              <p className="text-muted-foreground leading-relaxed text-pretty">
-                {container.metadata.description}
-              </p>
-            ) : null}
-          </div>
-          {canRead ? (
-            <div className="text-muted-foreground flex flex-wrap gap-1.5 text-sm tabular-nums">
-              <span className="bg-muted rounded-full px-3 py-1">
-                {t.rich("card.topics", { count: summary.topics, n: number })}
-              </span>
-              <span className="bg-muted rounded-full px-3 py-1">
-                {t.rich("card.comments", {
-                  count: summary.comments,
-                  n: number,
-                })}
-              </span>
-            </div>
-          ) : null}
-        </div>
-        {canRead ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-end">
-            <ForumFollowButton forumId={container.id} />
-            {canStartTopic(container) ? (
-              <HrefLink
-                className={buttonVariants()}
-                href={topicNewHref(container.id)}
+          <div className="flex min-w-0 flex-col gap-4 @2xl/forum-header:flex-row @2xl/forum-header:items-end @2xl/forum-header:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1
+                className="text-foreground w-fit max-w-full text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
+                {...sharedPagePart("title")}
               >
-                <NotePencilIcon aria-hidden="true" weight="duotone" />
-                {t("new_topic")}
-              </HrefLink>
+                {container.name}
+              </h1>
+              {container.metadata.description ? (
+                <p className="text-muted-foreground leading-relaxed text-pretty">
+                  {container.metadata.description}
+                </p>
+              ) : null}
+              {canRead ? (
+                <ForumCounts
+                  comments={summary.comments}
+                  topics={summary.topics}
+                />
+              ) : null}
+            </div>
+            {canRead ? (
+              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 @max-xs/forum-header:*:grow @max-xs/forum-header:[&>[data-slot=button-group]>*:first-child]:grow">
+                <ForumFollowButton forumId={container.id} />
+                {canStartTopic(container) ? (
+                  <HrefLink
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                    href={topicNewHref(container.id)}
+                  >
+                    <NotePencilIcon aria-hidden="true" weight="duotone" />
+                    {t("new_topic")}
+                  </HrefLink>
+                ) : null}
+              </div>
             ) : null}
           </div>
-        ) : null}
-      </div>
-    </header>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
@@ -298,7 +293,7 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
             <TopicFeed
               canCreate={canStartTopic(container)}
               forumId={container.id}
-              forums={indexBy([container, ...children], item => item.id)}
+              forums={indexBy(children, item => item.id)}
               hrefFor={hrefFor}
               request={request}
               selectTopic={selectTopic}

@@ -1,5 +1,16 @@
-import { ArrowRightIcon, LockIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowRightIcon,
+  LockIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
+import {
+  Card,
+  CardHeader,
+  CardIcon,
+  CardTitle,
+  CardContent,
+} from "@vitnode/core/components/ui/card";
 import { CopyButton } from "@vitnode/core/components/ui/copy-button";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
@@ -47,7 +58,7 @@ interface Highlight {
   y: number;
 }
 
-interface Card {
+interface PreviewPosition {
   /** The first open and keyboard focus place the card without gliding. */
   instant: boolean;
   node: ForumTreeNode;
@@ -226,7 +237,7 @@ export const ForumTree = ({
   const cardRef = React.useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const [highlight, setHighlight] = React.useState<Highlight | null>(null);
-  const [card, setCard] = React.useState<Card | null>(null);
+  const [card, setCard] = React.useState<PreviewPosition | null>(null);
   const [open, setOpen] = React.useState(false);
   const openRef = React.useRef(false);
   const openTimer = React.useRef<number>(undefined);
@@ -467,3 +478,28 @@ export const ForumTree = ({
     </MotionFeatures>
   );
 };
+
+/** The directory stays unclipped so a forum preview can open beside it. */
+export const ForumDirectory = ({
+  className,
+  nodes,
+  stats,
+  title,
+}: {
+  className?: string;
+  nodes: ForumTreeNode[];
+  stats: Stats;
+  title: string;
+}) => (
+  <Card className={className} render={<section />} size="sm">
+    <CardHeader>
+      <CardIcon>
+        <TreeStructureIcon aria-hidden="true" weight="duotone" />
+      </CardIcon>
+      <CardTitle render={<h2 id="forum-tree" />}>{title}</CardTitle>
+    </CardHeader>
+    <CardContent className="p-1">
+      <ForumTree labelledBy="forum-tree" nodes={nodes} stats={stats} />
+    </CardContent>
+  </Card>
+);

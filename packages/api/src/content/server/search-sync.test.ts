@@ -75,6 +75,7 @@ const harness = async ({
   };
   const service = {
     create: vi.fn(),
+    createHistorical: vi.fn(),
     delete: vi.fn(),
     advanced: vi.fn(),
     advancedFields: vi.fn(),

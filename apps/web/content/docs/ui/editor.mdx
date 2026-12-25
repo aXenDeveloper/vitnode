@@ -1,6 +1,6 @@
 ---
 title: Editor
-description: Rich text editor built on Tiptap with slash commands, emoji, panels, task lists, and image, video and file uploads.
+description: Rich text editor built on Tiptap with slash commands, emoji, GIFs, panels, task lists, and image, video and file uploads.
 icon: PencilLine
 ---
 
@@ -131,7 +131,7 @@ The toolbar stays one row, even in a narrow form, with the rest in menus:
 - **Bold**, **italic** and **…**: underline, strikethrough, inline code,
   alignment, _Clear formatting_.
 - **Text color**, **lists** (bulleted, numbered, task), **link**, **emoji**,
-  **table**, **code block**.
+  **GIF** (with a [GIPHY key](#gifs)), **table**, **code block**.
 - **+ Insert**: quote, code block, table, divider, emoji, audio, YouTube video
   and panels, plus images and files when the editor allows
   [uploads](#images-and-files).
@@ -154,6 +154,7 @@ code stays plain text, and so do short snippets that could be anything.
 
 Press <kbd>Tab</kbd> to indent and <kbd>Shift</kbd> + <kbd>Tab</kbd> to go
 back. To leave the block, press <kbd>Enter</kbd> three times or
+
 <kbd>↓</kbd> on the last line.
 
 `RichTextContent` shows the same block to readers, with line numbers unless they
@@ -192,6 +193,46 @@ export const vitNodeConfig = buildConfig({
 
 `name` is the shortcode (`:vitnode:`), `tags` are extra search words, and
 `label` heads the section in the picker.
+
+## GIFs
+
+Members can search [GIPHY](https://giphy.com) and insert a GIF from the toolbar. The button appears once the app has a GIPHY API key.
+
+1. Create an API key in the [GIPHY developer dashboard](https://developers.giphy.com/dashboard).
+2. Add it to your environment:
+
+```bash title=".env"
+VITE_GIPHY_API_KEY=your-key
+```
+
+3. Pass it to the editor:
+
+```ts title="src/vitnode.config.ts"
+export const vitNodeConfig = buildConfig({
+  editor: {
+    giphy: { apiKey: import.meta.env?.VITE_GIPHY_API_KEY, rating: 'pg' },
+  },
+})
+```
+
+Keep the `?.`: Node.js also loads this file, and it has no `import.meta.env`. Restart the dev server after you change `.env`.
+
+| Option   | What it does                                                                                                                  | Default |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `apiKey` | Turns GIF search on. Without it the button is hidden, and GIFs already posted keep showing                                    | -       |
+| `rating` | The strongest [content rating](https://developers.giphy.com/docs/optional-settings) search returns: `g`, `pg`, `pg-13` or `r` | `'pg'`  |
+
+<Callout title="Requests go straight to GIPHY" type="warn">
+  GIPHY’s terms forbid proxying its API and storing copies of its files. The key
+  is therefore public, and GIPHY sees the IP address of everyone who searches or
+  views a GIF. Mention that in your privacy policy if you need to.
+</Callout>
+
+New keys are limited to 100 requests an hour for the whole site. Before you launch, ask for a production key in the dashboard.
+
+Clicking a GIF pauses it, and clicking again plays it, in the editor and in posts rendered with `RichTextContent`. `EditorContent` shows GIFs without the pause.
+
+A GIF is stored as a `giphy` node with the address GIPHY returned. Renderers show only files from GIPHY’s media servers, and readers who prefer reduced motion get a still frame.
 
 ## Panels
 
@@ -374,9 +415,10 @@ A role's two limits count too, and a member with several roles gets the largest 
 <Callout title="Upgrading an existing project" type="warn">
   Older versions stored **Allow file upload** as off for most roles but ignored it. It counts now, and the migration you generate only changes the default for new roles. Add this line to that migration, or members can't upload images until you turn the switch on for each role:
 
-  ```sql
-  UPDATE "core_roles" SET "allowUploadFiles" = true WHERE "guest" = false;
-  ```
+```sql
+UPDATE "core_roles" SET "allowUploadFiles" = true WHERE "guest" = false;
+```
+
 </Callout>
 
 ### Content Engine fields

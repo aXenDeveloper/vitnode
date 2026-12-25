@@ -1,10 +1,8 @@
-import { UsersIcon } from "@phosphor-icons/react/ssr";
+import { UserCheckIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { formatShortNumber } from "@/components/ui/short-number";
-import { SlidingNumber } from "@/components/ui/sliding-number";
-import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { CONTENT_FOLLOW_NAMESPACES } from "@/tanstack/follow/follow-button";
 import {
@@ -14,7 +12,7 @@ import {
 } from "@/tanstack/follow/member";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 
-import { ProfileStat } from "./profile-content";
+import { ProfileStat } from "./profile-stats";
 
 const FollowersDialog = React.lazy(
   async () => await import("@/tanstack/follow/followers-dialog"),
@@ -61,32 +59,22 @@ export const ProfileFollowStats = ({
       ? t("followers_label", { count })
       : t("following_label", { count });
 
-  const stat = (list: FollowList, count: number) => {
-    const label = tStats(list, { count });
-    const value = (
-      <SlidingNumber formatter={countFormatter(locale, false)} value={count} />
-    );
-    if (!canOpen) return <ProfileStat label={label}>{value}</ProfileStat>;
-
-    return (
-      <ProfileStat
-        label={
-          <button
-            aria-label={openLabel(list, count)}
-            className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-3"
-            onClick={() => {
+  const stat = (list: FollowList, count: number) => (
+    <ProfileStat
+      actionLabel={canOpen ? openLabel(list, count) : undefined}
+      icon={list === "followers" ? UsersIcon : UserCheckIcon}
+      label={tStats(list, { count })}
+      onClick={
+        canOpen
+          ? () => {
               openList(list);
-            }}
-            type="button"
-          >
-            {label}
-          </button>
-        }
-      >
-        {value}
-      </ProfileStat>
-    );
-  };
+            }
+          : undefined
+      }
+    >
+      {count}
+    </ProfileStat>
+  );
 
   const icon = (
     <UsersIcon

@@ -20,36 +20,42 @@ import {
 } from "../../../models/storage-image-variants";
 import { contentIdKey, parseContentId } from "../../ids";
 import {
+  DELETED_ATTRS,
   fileSources,
   jsonbColumnsOf,
   referencesFile,
+  UPLOAD_NODE_TYPES,
 } from "../../server/file-documents";
 import { contentDefinitionOf, findContentModel } from "../../server/model";
 import {
   contentTranslationPublicationColumns,
   publishedCondition,
 } from "../../server/publication";
-import { CONTENT_ACCESS_OPEN_FLAGS } from "../policy";
 import { contentRecordAccessFlags } from "./decide";
+import { findContentFileOrigins } from "./file-origin";
 import { contentAccessSourceOf } from "./source";
 
-const UPLOAD_NODE_TYPES: ReadonlySet<string> = new Set([
-  "attachment",
-  "audio",
-  "image",
-  "video",
-]);
-
-/** Shown in place, so they follow `read` rather than the download right. */
-const INLINE_MEDIA_NODE_TYPES: ReadonlySet<string> = new Set([
-  "image",
-  "video",
-]);
+/**
+ * What a reader needs on a record to open one of its files, from the MIME type
+ * in `core_files`: `read` for an image, `downloadAttachments` on top of it for
+ * anything else, audio, video and an unknown type included.
+ *
+ * Documents, file fields and the download route all ask here, so they agree.
+ * Never pass a type a client or a document supplied.
+ */
+export const contentFileAccessAction = (
+  storedMimeType: null | string | undefined,
+): "downloadAttachments" | "read" =>
+  storedMimeType?.startsWith("image/") === true
+    ? "read"
+    : "downloadAttachments";
 
 interface FileFacts {
   isImage: boolean;
   /** The ThumbHash recorded at upload, for a blurred preview. */
   placeholder: null | string;
+  /** Who uploaded it. */
+  userId: null | number;
   /** Smaller public copies for `srcset`; never for a private file. */
   variants: ImageVariant[];
   visibility: "private" | "public";
@@ -63,35 +69,57 @@ const positiveId = (value: unknown): null | number =>
     ? value
     : null;
 
-/** Every `attrs.fileId` a rich-text document names. */
-const richTextFileIds = (value: unknown, into: Set<number>): void => {
+const isUploadNode = (node: Record<string, unknown>): boolean =>
+  typeof node.type === "string" && UPLOAD_NODE_TYPES.has(node.type);
+
+/**
+ * Whether a node points at a stored file, or did until the file was deleted.
+ * An upload node that does neither is an external embed, which no rule covers.
+ */
+const namesStoredFile = (
+  node: Record<string, unknown>,
+  attrs: Record<string, unknown>,
+): boolean =>
+  (attrs.fileId !== undefined && attrs.fileId !== null) ||
+  (attrs.deleted === true && isUploadNode(node));
+
+/** Calls `visit` for every node of a document that has attributes. */
+const eachNodeWithAttrs = (
+  value: unknown,
+  visit: (
+    node: Record<string, unknown>,
+    attrs: Record<string, unknown>,
+  ) => void,
+): void => {
   if (Array.isArray(value)) {
-    for (const item of value) richTextFileIds(item, into);
+    for (const item of value) eachNodeWithAttrs(item, visit);
 
     return;
   }
   if (!isRecord(value)) return;
-  if (
-    typeof value.type === "string" &&
-    UPLOAD_NODE_TYPES.has(value.type) &&
-    isRecord(value.attrs)
-  ) {
-    const id = positiveId(value.attrs.fileId);
-    if (id !== null) into.add(id);
-  }
-  if (Array.isArray(value.content)) richTextFileIds(value.content, into);
+  if (isRecord(value.attrs)) visit(value, value.attrs);
+  if (Array.isArray(value.content)) eachNodeWithAttrs(value.content, visit);
 };
 
 /** The files a document's upload nodes name - what the download route can serve. */
 export const richTextUploadFileIdsOf = (value: unknown): Set<number> => {
   const into = new Set<number>();
-  richTextFileIds(value, into);
+  eachNodeWithAttrs(value, (node, attrs) => {
+    const id = isUploadNode(node) ? positiveId(attrs.fileId) : null;
+    if (id !== null) into.add(id);
+  });
 
   return into;
 };
 
 const asList = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : [value];
+
+/** The files one node names. SQL finds `fileId: [7]` too, and so does this. */
+const namedFileIdsOf = (attrs: Record<string, unknown>): number[] =>
+  asList(attrs.fileId)
+    .map(positiveId)
+    .filter(id => id !== null);
 
 /**
  * Every file id the documents inside `value` name, on any node and at any
@@ -152,6 +180,7 @@ const readFileFacts = async (
       id: core_files.id,
       metadata: core_files.metadata,
       mimeType: core_files.mimeType,
+      userId: core_files.userId,
       visibility: core_files.visibility,
     })
     .from(core_files)
@@ -159,13 +188,14 @@ const readFileFacts = async (
 
   return new Map(
     rows.map(row => {
-      const isImage = row.mimeType?.startsWith("image/") === true;
+      const isImage = contentFileAccessAction(row.mimeType) === "read";
 
       return [
         row.id,
         {
           isImage,
           placeholder: isImage ? storedImagePlaceholderOf(row.metadata) : null,
+          userId: row.userId,
           variants:
             isImage && row.visibility === "public"
               ? storedImageVariantsOf(row.metadata).flatMap(variant => {
@@ -186,10 +216,16 @@ const readFileFacts = async (
  * becomes the authorized download route, and an attachment (anything but an
  * image) the reader may not download loses its name, size and link - in file
  * fields and in rich-text documents alike. Images follow `read`; a reader
- * who can read the record sees them, and can save what they see. A
+ * who can read the record sees them, and can save what they see. A private
+ * file the record may not serve (`findContentFileOrigins`) is hidden from
+ * everyone, images included, because its link would answer 404. A
  * rich-text image also gets the `variants` (smaller public copies, for
  * `srcset`) and `placeholder` (a ThumbHash) its upload recorded; whatever
  * the stored document said for those two is dropped.
+ *
+ * What a file is comes from its `core_files` row, never from the document: a
+ * PDF in an `image` node is an attachment. A file without a row counts as one
+ * too, and a reader who may download gets the deleted-file placeholder for it.
  *
  * Runs on every public read after the file descriptors are resolved.
  * Server-only.
@@ -216,8 +252,11 @@ export const protectContentPublicRowFiles = async (
   }
   if (fileFields.length === 0 && richFields.length === 0) return rows;
 
-  const ids = new Set<number>();
-  for (const row of rows) {
+  const idsByRow = rows.map(() => new Set<number>());
+  let hasStoredFiles = false;
+  let hasUploads = false;
+  for (const [index, row] of rows.entries()) {
+    const ids = idsByRow[index];
     for (const name of fileFields) {
       const value = row[name];
       for (const item of Array.isArray(value) ? value : [value]) {
@@ -225,31 +264,65 @@ export const protectContentPublicRowFiles = async (
         if (id !== null) ids.add(id);
       }
     }
-    for (const name of richFields) richTextFileIds(row[name], ids);
+    for (const name of richFields) {
+      eachNodeWithAttrs(row[name], (node, attrs) => {
+        hasUploads ||= isUploadNode(node);
+        if (!namesStoredFile(node, attrs)) return;
+        hasStoredFiles = true;
+        for (const id of namedFileIdsOf(attrs)) ids.add(id);
+      });
+    }
   }
-  if (ids.size === 0) return rows;
+  const ids = new Set(idsByRow.flatMap(named => [...named]));
+  if (ids.size === 0 && !hasStoredFiles && !hasUploads) return rows;
 
   const facts = await readFileFacts(c, [...ids]);
   const itemIds = rows.map(row =>
     parseContentId(definition.idStrategy, row.id),
   );
-  const flags: Map<string, ContentAccessFlags> = contentAccessSourceOf(
+  // `null` when no rule can apply to this content type.
+  const flags: Map<string, ContentAccessFlags> | null =
+    (ids.size > 0 || hasStoredFiles) &&
+    contentAccessSourceOf(c, registered.model)
+      ? await contentRecordAccessFlags(
+          c,
+          registered.model,
+          itemIds.filter(id => id !== null),
+        )
+      : null;
+
+  const comesFrom = await findContentFileOrigins(
     c,
     registered.model,
-  )
-    ? await contentRecordAccessFlags(
-        c,
-        registered.model,
-        itemIds.filter(id => id !== null),
-      )
-    : new Map();
+    itemIds.flatMap((itemId, index) =>
+      itemId === null
+        ? []
+        : [...idsByRow[index]].flatMap(id => {
+            const fact = facts.get(id);
+
+            return fact?.visibility === "private"
+              ? [{ file: { ...fact, id }, itemId }]
+              : [];
+          }),
+    ),
+  );
 
   return rows.map((row, index) => {
     const itemId = itemIds[index];
-    const rowFlags =
-      itemId === null
-        ? CONTENT_ACCESS_OPEN_FLAGS
-        : (flags.get(contentIdKey(itemId)) ?? CONTENT_ACCESS_OPEN_FLAGS);
+    // A record the rules can't be read for is closed, as on the download route.
+    const canDownload =
+      flags === null ||
+      (itemId !== null &&
+        flags.get(contentIdKey(itemId))?.canDownloadAttachments === true);
+    // A public file has its own address, which no check here can take back.
+    const isForeign = (id: number): boolean =>
+      facts.get(id)?.visibility === "private" &&
+      (itemId === null || !comesFrom(itemId, id));
+    const isDenied = (
+      fact: FileFacts | undefined,
+      named: readonly number[],
+    ): boolean =>
+      (!canDownload && fact?.isImage !== true) || named.some(isForeign);
     const urlOf = (fileId: number): string =>
       itemId === null
         ? ""
@@ -263,10 +336,10 @@ export const protectContentPublicRowFiles = async (
     const fixDescriptor = (descriptor: unknown): unknown => {
       if (!isRecord(descriptor)) return descriptor;
       const id = positiveId(descriptor.id);
-      const fact = id === null ? undefined : facts.get(id);
-      if (!fact || id === null) return descriptor;
+      if (id === null) return descriptor;
+      const fact = facts.get(id);
 
-      if (!fact.isImage && !rowFlags.canDownloadAttachments) {
+      if (isDenied(fact, [id])) {
         return {
           id,
           mimeType: null,
@@ -277,7 +350,7 @@ export const protectContentPublicRowFiles = async (
         } satisfies ContentFileDescriptor;
       }
 
-      return fact.visibility === "private"
+      return fact?.visibility === "private"
         ? { ...descriptor, url: urlOf(id) }
         : descriptor;
     };
@@ -289,56 +362,58 @@ export const protectContentPublicRowFiles = async (
       const next: Record<string, unknown> = { ...node };
       if (Array.isArray(node.content)) next.content = node.content.map(fixNode);
 
-      if (
-        typeof node.type !== "string" ||
-        !UPLOAD_NODE_TYPES.has(node.type) ||
-        !isRecord(node.attrs)
-      ) {
-        return next;
-      }
+      if (!isRecord(node.attrs)) return next;
       const id = positiveId(node.attrs.fileId);
       const fact = id === null ? undefined : facts.get(id);
-      let attrs: Record<string, unknown> = node.attrs;
-      if (node.type === "image") {
-        // Only the file record vouches for these: an author cannot point
-        // `srcset` somewhere else through the stored document.
-        const {
-          placeholder: _placeholder,
-          variants: _variants,
-          ...stored
-        } = node.attrs;
-        attrs = {
-          ...stored,
-          ...(fact?.placeholder ? { placeholder: fact.placeholder } : {}),
-          ...(fact && fact.variants.length > 0
-            ? { variants: fact.variants }
-            : {}),
-        };
-        next.attrs = attrs;
-      }
-      if (!fact || id === null) return next;
+      const isUpload = isUploadNode(node);
 
       if (
-        !INLINE_MEDIA_NODE_TYPES.has(node.type) &&
-        !rowFlags.canDownloadAttachments
+        namesStoredFile(node, node.attrs) &&
+        isDenied(fact, namedFileIdsOf(node.attrs))
       ) {
-        next.attrs = {
-          fileId: null,
-          mimeType: null,
-          name: null,
-          restricted: true,
-          size: null,
-          src: null,
+        // A plugin's own node keeps its content and loses what it says about
+        // the file.
+        if (!isUpload) return { ...next, attrs: {} };
+        // Its file is gone, and the name it had is still not for this reader.
+        if (node.attrs.deleted === true) {
+          return { attrs: { ...DELETED_ATTRS }, type: node.type };
+        }
+
+        return {
+          attrs: {
+            fileId: null,
+            mimeType: null,
+            name: null,
+            restricted: true,
+            size: null,
+            src: null,
+          },
+          type: "attachment",
         };
-        next.type = "attachment";
-
-        return next;
       }
-      if (fact.visibility === "private") {
-        next.attrs = { ...attrs, src: urlOf(id) };
+      if (!isUpload) return next;
+
+      // Only the file record vouches for these two: an author cannot point
+      // `srcset` somewhere else through the stored document.
+      const {
+        placeholder: _placeholder,
+        variants: _variants,
+        ...stored
+      } = node.attrs;
+      let attrs: Record<string, unknown> = stored;
+      if (node.type === "image" && fact) {
+        attrs = {
+          ...stored,
+          ...(fact.placeholder ? { placeholder: fact.placeholder } : {}),
+          ...(fact.variants.length > 0 ? { variants: fact.variants } : {}),
+        };
+      }
+      if (id !== null && !fact) attrs = { ...attrs, ...DELETED_ATTRS };
+      if (id !== null && fact?.visibility === "private") {
+        attrs = { ...attrs, src: urlOf(id) };
       }
 
-      return next;
+      return { ...next, attrs };
     };
 
     const patched: Record<string, unknown> = { ...row };

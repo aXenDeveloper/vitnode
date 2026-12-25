@@ -35,7 +35,7 @@ export const loadAdminStaffCreateRoute = async ({
 
   return await Promise.resolve({
     backHref: staffListHref(type),
-    backLabel: t("admin.staff.create.back"),
+    backLabel: t(`admin.staff.create.back_${STAFF_TYPE_SEGMENT[type]}`),
     description: t("admin.staff.create.desc"),
     title: t(`admin.staff.create.${STAFF_TYPE_SEGMENT[type]}`),
     type,

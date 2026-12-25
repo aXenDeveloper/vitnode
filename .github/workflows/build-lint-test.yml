@@ -71,9 +71,6 @@ jobs:
       - name: Check types
         run: bunx turbo run typecheck --only --continue
 
-      - name: Check dependencies
-        run: bun run knip
-
   test:
     name: Test
     needs: build

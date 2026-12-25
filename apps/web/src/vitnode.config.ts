@@ -32,6 +32,8 @@ export const vitNodeConfig = buildConfig({
         label: 'VitNode',
       },
     ],
+    // Off until the key is set. The browser calls GIPHY itself, so it's public.
+    giphy: { apiKey: import.meta.env?.VITE_GIPHY_API_KEY },
   },
   i18n: {
     defaultLocale: 'en',

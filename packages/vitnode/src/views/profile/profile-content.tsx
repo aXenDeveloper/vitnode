@@ -18,7 +18,15 @@ import { Avatar } from "@/components/avatar";
 import { MotionFeatures } from "@/components/motion-features";
 import { RoleFormat } from "@/components/role-format";
 import { useDocumentBody } from "@/components/table/use-document-body";
-import { Card, CardFooter, CardPanel } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Drawer,
   DrawerContent,
@@ -35,7 +43,10 @@ import type { UserProfile } from "./profile-query";
 
 import { userCoverStyle } from "./images/cover-style";
 import { SelfUserImageDialog } from "./images/self-image-dialog";
-import { ReputationChip } from "./reputation-chip";
+import { ProfileBackLink } from "./profile-back-link";
+import { ProfileStats } from "./profile-stats";
+
+export { ProfileStat } from "./profile-stats";
 
 /** Where the sticky card sits under the site header. */
 const STICK_AT = 96;
@@ -253,36 +264,7 @@ export const ProfileBadge = ({
   </span>
 );
 
-/** One stat cell: the number above its label. */
-export const ProfileStat = ({
-  children,
-  label,
-}: {
-  children: React.ReactNode;
-  label: React.ReactNode;
-}) => (
-  <div className="relative flex min-w-0 flex-col-reverse gap-0.5">
-    <dt className="text-muted-foreground text-xs">{label}</dt>
-    <dd className="text-base font-semibold tracking-tight tabular-nums">
-      {children}
-    </dd>
-  </div>
-);
-
-const ReputationStat = ({ value }: { value: number }) => {
-  const t = useTranslations("core.profile.stats");
-
-  return (
-    <ProfileStat label={t("reputation")}>
-      <ReputationChip value={value} />
-    </ProfileStat>
-  );
-};
-
-/**
- * A sidebar section: a quiet uppercase header with its icon and a rule running
- * to the card edge, then the body. Sections are always open.
- */
+/** A titled card in the desktop sidebar or the mobile About drawer. */
 export const ProfileSidebarSection = ({
   children,
   icon: Icon,
@@ -295,20 +277,15 @@ export const ProfileSidebarSection = ({
   const id = React.useId();
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="text-muted-foreground flex items-center gap-2">
-        <Icon
-          aria-hidden="true"
-          className="size-3.5 shrink-0"
-          weight="duotone"
-        />
-        <h2 className="text-xs font-medium tracking-wide uppercase" id={id}>
-          {title}
-        </h2>
-        <span aria-hidden="true" className="bg-border h-px min-w-4 flex-1" />
-      </div>
-      {children}
-    </section>
+    <Card render={<section aria-labelledby={id} />} variant="secondary">
+      <CardHeader>
+        <CardIcon className="text-muted-foreground">
+          <Icon aria-hidden weight="duotone" />
+        </CardIcon>
+        <CardTitle render={<h2 id={id} />}>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">{children}</CardContent>
+    </Card>
   );
 };
 
@@ -345,7 +322,12 @@ const AboutSections = ({
   const t = useTranslations("core.profile");
 
   return (
-    <div className="flex flex-col gap-7 p-4 empty:hidden">
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-3 empty:hidden",
+        !includeAbout && "max-lg:hidden",
+      )}
+    >
       {includeAbout || about ? (
         <ProfileSidebarSection icon={InfoIcon} title={t("about")}>
           {includeAbout ? (
@@ -403,7 +385,7 @@ export interface ProfileContentProps {
   editor?: UserImageEditor;
   /** Above `children` in the main column - plugins' `profile.header` blocks, for example. */
   header?: React.ReactNode;
-  /** Shown in the About section on desktop and inline under the handle on mobile. */
+  /** Shown below the handle and repeated in the mobile About drawer. */
   presence?: React.ReactNode;
   /** Raw presence data for the mobile avatar status dot and sticky scroll bar. */
   presenceData?: UserPresence;
@@ -433,7 +415,7 @@ export interface ProfileContentProps {
  * The profile layout: a cover band (the photo, or a gradient in the
  * member's avatar color when there is none), the avatar rising into its bottom
  * edge beside the actions on mobile or beside the name on desktop, and a right
- * card on large screens holding the actions, stats, `aside` and About / Other
+ * sidebar on large screens holding the actions, stats, `aside` and About / Other
  * roles sections. On mobile, online status and joined date sit visibly under
  * the handle, stats span a hairline strip, About / Other roles / plugin sidebar
  * sections open in a swipeable bottom drawer, and a compact sticky bar glides
@@ -441,7 +423,7 @@ export interface ProfileContentProps {
  *
  * @example
  * ```tsx
- * <ProfileContent action={<FollowButton />} stats={<ProfileStat label="Followers">12</ProfileStat>} user={user}>
+ * <ProfileContent action={<FollowButton />} stats={<ProfileStat icon={UsersIcon} label="Followers">{12}</ProfileStat>} user={user}>
  *   <Timeline />
  * </ProfileContent>
  * ```
@@ -471,12 +453,12 @@ export const ProfileContent = ({
   const [aboutOpen, setAboutOpen] = React.useState(false);
   const compact = wide || Boolean(restricted);
   const statCells = restricted ? null : (
-    <dl className="flex flex-wrap justify-between gap-x-4 gap-y-3">
+    <ProfileStats
+      className="max-lg:border-y max-lg:py-2"
+      reputation={user.reputation}
+    >
       {stats}
-      {typeof user.reputation === "number" ? (
-        <ReputationStat value={user.reputation} />
-      ) : null}
-    </dl>
+    </ProfileStats>
   );
 
   return (
@@ -501,6 +483,7 @@ export const ProfileContent = ({
             fetchPriority="high"
             url={user.coverUrl}
           />
+          <ProfileBackLink />
           {editor ? (
             <div className="absolute inset-e-3 top-3">
               <SelfUserImageDialog
@@ -519,7 +502,7 @@ export const ProfileContent = ({
           className="relative -mt-14 flex min-w-0 flex-col gap-3 px-1 sm:-mt-16 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:mt-0 lg:flex-row lg:items-start lg:gap-5 lg:px-6"
           data-slot="profile-identity"
         >
-          <div className="flex items-start justify-between gap-2 lg:block lg:shrink-0">
+          <div className="flex items-start justify-between gap-3 lg:block lg:shrink-0">
             <div className="relative shrink-0">
               <Avatar
                 className="ring-background size-20 rounded-full ring-4 sm:size-24"
@@ -642,102 +625,94 @@ export const ProfileContent = ({
             </Card>
           ) : (
             <>
-              <div className="bg-card hidden flex-col overflow-hidden rounded-xl border shadow-lg shadow-black/10 lg:flex">
-                <div className="flex flex-col gap-4 p-4">
-                  {action ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {action}
-                    </div>
-                  ) : null}
-                  {statCells}
-                  {aside && !wide ? aside : null}
-                </div>
-                {compact ? null : (
-                  <div className="has-[>div>*]:border-t">
-                    <AboutSections
-                      about={about}
-                      includeAbout={false}
-                      presence={presence}
-                      sidebar={sidebar}
-                      user={user}
-                    />
+              <Card className="max-lg:contents">
+                {action ? (
+                  <div className="hidden flex-wrap items-center gap-2 p-2 lg:flex">
+                    {action}
                   </div>
-                )}
-              </div>
-
-              {/* Mobile stats, warnings and About drawer. */}
-              <div className="flex flex-col gap-3 lg:hidden">
-                <div className="border-y py-3">{statCells}</div>
-                {aside && !wide ? aside : null}
-                {compact ? null : (
-                  <Drawer onOpenChange={setAboutOpen} open={aboutOpen}>
-                    <DrawerTrigger asChild>
-                      <button
-                        className="bg-card hover:bg-muted/50 ease-fluid focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-[background-color,scale] duration-150 outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none"
-                        type="button"
-                      >
-                        <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg">
-                          <InfoIcon
-                            aria-hidden="true"
-                            className="size-4"
-                            weight="duotone"
-                          />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-foreground text-sm font-medium">
-                            {t("about_toggle", { name: user.name })}
-                          </span>
-                          <span className="text-muted-foreground truncate text-xs">
-                            {t("about_toggle_desc")}
-                          </span>
-                        </span>
-                        <CaretRightIcon
-                          aria-hidden="true"
-                          className="text-muted-foreground size-4 shrink-0"
-                        />
-                      </button>
-                    </DrawerTrigger>
-                    <DrawerContent
-                      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+                ) : null}
+                <CardContent className="p-2 max-lg:contents">
+                  {statCells}
+                </CardContent>
+              </Card>
+              {compact ? null : (
+                <AboutSections
+                  about={about}
+                  includeAbout={false}
+                  presence={presence}
+                  sidebar={sidebar}
+                  user={user}
+                />
+              )}
+              {aside && !wide ? aside : null}
+              {compact ? null : (
+                <Drawer onOpenChange={setAboutOpen} open={aboutOpen}>
+                  <DrawerTrigger asChild>
+                    <button
+                      className="bg-card text-card-foreground hover:bg-muted/50 ease-fluid focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-[background-color,scale] duration-150 outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none lg:hidden"
+                      type="button"
                     >
-                      <DrawerHeader className="flex-row items-center gap-3 border-b text-start group-data-[swipe-direction=down]/drawer-content:text-start">
-                        <span className="relative inline-flex size-fit shrink-0">
-                          <Avatar
-                            alt=""
-                            className="ring-popover size-10 rounded-full ring-2"
-                            size={40}
-                            user={user}
-                          />
-                          <AvatarPresenceDot
-                            dotSize={11}
-                            presence={presenceData}
-                            ringClassName="ring-popover"
-                          />
+                      <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg">
+                        <InfoIcon
+                          aria-hidden="true"
+                          className="size-4"
+                          weight="duotone"
+                        />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-foreground text-sm font-medium">
+                          {t("about_toggle", { name: user.name })}
                         </span>
-                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <DrawerTitle className="truncate text-base font-semibold">
-                            {user.name}
-                          </DrawerTitle>
-                          <DrawerDescription className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="truncate">@{user.nameCode}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="sr-only">{t("role")}: </span>
-                            <RoleFormat role={user.role} />
-                          </DrawerDescription>
-                        </div>
-                      </DrawerHeader>
-                      <div className="max-h-[65dvh] overflow-y-auto">
-                        <AboutSections
-                          about={about}
-                          presence={presence}
-                          sidebar={sidebar}
+                        <span className="text-muted-foreground truncate text-xs">
+                          {t("about_toggle_desc")}
+                        </span>
+                      </span>
+                      <CaretRightIcon
+                        aria-hidden="true"
+                        className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+                      />
+                    </button>
+                  </DrawerTrigger>
+                  <DrawerContent
+                    style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+                  >
+                    <DrawerHeader className="flex-row items-center gap-3 border-b text-start group-data-[swipe-direction=down]/drawer-content:text-start">
+                      <span className="relative inline-flex size-fit shrink-0">
+                        <Avatar
+                          alt=""
+                          className="ring-popover size-10 rounded-full ring-2"
+                          size={40}
                           user={user}
                         />
+                        <AvatarPresenceDot
+                          dotSize={11}
+                          presence={presenceData}
+                          ringClassName="ring-popover"
+                        />
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <DrawerTitle className="truncate text-base font-semibold">
+                          {user.name}
+                        </DrawerTitle>
+                        <DrawerDescription className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="truncate">@{user.nameCode}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="sr-only">{t("role")}: </span>
+                          <RoleFormat role={user.role} />
+                        </DrawerDescription>
                       </div>
-                    </DrawerContent>
-                  </Drawer>
-                )}
-              </div>
+                    </DrawerHeader>
+                    <div className="max-h-[65dvh] overflow-y-auto overscroll-contain p-4">
+                      <AboutSections
+                        about={about}
+                        presence={presence}
+                        sidebar={sidebar}
+                        user={user}
+                      />
+                    </div>
+                  </DrawerContent>
+                </Drawer>
+              )}
             </>
           )}
         </aside>

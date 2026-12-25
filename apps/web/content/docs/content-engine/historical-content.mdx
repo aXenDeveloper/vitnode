@@ -1,230 +1,504 @@
 ---
 title: Import archived content
-description: Bring older discussions into a content type from a queue task, keep a guest author's name and confirm private attachments, in the transaction that writes the record.
+description: Bring older discussions into VitNode from a script, with their original dates, guest authors and private attachments, and run it again safely.
 icon: Archive
 ---
 
-Posts from an older site often have an author without an account, or a file that somebody else uploaded. Your import can keep both facts: a **historical attribution** names the author without creating an account, and a **confirmed attachment** lets readers open a private file that the usual rules would refuse.
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-Both are written by server code only. No form, public API, editor or restored revision can set them, and neither makes anybody the owner of a record.
+An import writes older posts as they were: with their own dates, a guest's name instead of an account, and a private file that somebody else uploaded. Nobody is notified, and running it again creates nothing twice.
 
-This guide imports one reply into the forum from a plugin called `archive`. The forum's topics and replies have both options on.
+This guide imports one forum topic with a guest's reply and an attachment. Your code decides what to import and remembers what it stored. VitNode checks and writes the content.
 
 ## Before you begin
 
-- A plugin with a [queue task](/docs/dev/advanced/queue). A queue task or a [cron job](/docs/dev/cron) gives your code the context `c` that the functions need.
+- A deployed app and `@vitnode/forum` that have the functions used here. The running app finishes part of the work, so update it first, and keep its [cron](/docs/dev/cron) running.
+- A plugin called `archive`, registered in `vitnode.api.config.ts`, with `@vitnode/forum` in its dependencies. [Create a plugin](/docs/dev/plugins/create) shows how.
+- A [storage adapter](/docs/content-engine/access-attachments#give-the-storage-adapter-a-private-store) with a private store.
+- The members, before their posts. A mention of somebody who doesn't exist yet isn't stored, and the next edit of that post would notify them.
 - A decision, made outside VitNode, about which names may be shown and where each file comes from.
-- For attachments, a storage adapter with a [private store](/docs/content-engine/access-attachments) and the files already in `core_files` as private.
+
+The forum's topics and replies already keep guest names and confirmed files. For your own content type, [turn both options on](/docs/content-engine/historical-content-api#turn-the-options-on) first.
 
 <Steps>
 
 <Step>
 
-### Turn the options on
-
-The forum already has them. For your own content type, add them to the fields and export the two generated tables, then run the [migration](/docs/content-engine/database):
-
-```ts title="plugins/newsroom/src/content/letter.ts (excerpt)"
-fields: {
-  body: field.richText({ required: true, attachmentBindings: true }), // [!code highlight]
-  author: field.user({ historicalAttribution: true }), // [!code highlight]
-},
-```
-
-```ts title="plugins/newsroom/src/database/letters.ts (excerpt)"
-export const newsroom_letters_attributions =
-  letterContent.provenanceTables.attributions;
-export const newsroom_letters_file_bindings =
-  letterContent.provenanceTables.fileBindings;
-```
-
-</Step>
-
-<Step>
-
 ### Remember what you imported
 
-Keep your own table that maps a source id to the record it became, so a repeated task finds the reply instead of creating a second one:
+Create three tables: which record each source post became, which stored file each source file became, and the work the app still has to finish.
 
-```ts title="plugins/archive/src/database/comments.ts"
+```ts title="plugins/archive/src/database/imports.ts"
+import type { ContentHistoricalMaintenance } from "@vitnode/api/content/server";
+
 import { camelCase } from "drizzle-orm/pg-core";
 
-export const archive_comments = camelCase.table.withRLS(
-  "archive_comments",
+export const archive_records = camelCase.table.withRLS(
+  "archive_records",
   t => ({
-    sourceId: t.varchar({ length: 64 }).primaryKey(),
-    commentId: t.integer().notNull(),
+    sourceId: t.varchar({ length: 64 }).primaryKey(), // "topic:12", "reply:812"
+    targetId: t.varchar({ length: 64 }),
+    problem: t.varchar({ length: 255 }), // why its file was left out
   }),
 );
+
+export const archive_files = camelCase.table.withRLS("archive_files", t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(),
+  fileId: t.integer().notNull(), // core_files.id
+}));
+
+export const archive_tasks = camelCase.table.withRLS("archive_tasks", t => ({
+  id: t.serial().primaryKey(),
+  taskId: t.integer().notNull(), // core_queue.id
+  items: t.jsonb().$type<ContentHistoricalMaintenance[]>().notNull(),
+  finishedAt: t.timestamp(),
+}));
 ```
+
+Build the plugin and [run the migration](/docs/content-engine/database#generate-and-apply-a-migration).
 
 </Step>
 
 <Step>
 
-### Write the reply, its author and its file together
+### Store each file privately
 
-One transaction holds all of it. If anything throws, the reply, the name and the confirmation are all gone.
+Files go first, because a storage upload can't be part of a database transaction. `upload` stores the object and commits its `core_files` row at once:
 
-```ts title="plugins/archive/src/api/tasks/import-comment.task.ts"
-import { ContentProvenanceError } from "@vitnode/api/content";
+```ts title="plugins/archive/src/lib/store-file.ts"
+import type { Context } from "hono";
+
+import { eq } from "drizzle-orm";
+
+import { archive_files } from "@/database/imports";
+
+/** Stores one file of the archive, or finds it, and returns its `core_files` id. */
+export const storeArchiveFile = async (
+  c: Context,
+  { file, sourceId }: { file: File; sourceId: string },
+): Promise<number> => {
+  const db = c.get("db");
+  const [known] = await db
+    .select({ fileId: archive_files.fileId })
+    .from(archive_files)
+    .where(eq(archive_files.sourceId, sourceId));
+  if (known) return known.fileId;
+
+  const { id } = await c.get("storage").upload({
+    file,
+    folder: "archive",
+    keepFormat: true,
+    metadata: { archiveFile: sourceId },
+    userId: null,
+    visibility: "private",
+  });
+  await db.insert(archive_files).values({ fileId: id, sourceId });
+
+  return id;
+};
+```
+
+The name and the type of the `File` become the stored name and MIME type that readers see. Take them from a source you trust. Read each stored object back before you rely on it, because the next step checks the row, not the bytes.
+
+</Step>
+
+<Step>
+
+### Write one discussion in one transaction
+
+The topic, its replies, the names, the confirmed files, your own rows and the remaining work are committed together or not at all:
+
+```ts title="plugins/archive/src/lib/import-thread.ts"
+import type {
+  ContentAttachmentNode,
+  ContentDatabase,
+  ContentHistoricalAttribution,
+  ContentHistoricalCreateOptions,
+  ContentHistoricalMaintenance,
+  ContentHistoricalState,
+} from "@vitnode/api/content/server";
+import type { Context } from "hono";
+
 import {
   bindContentAttachment,
   CONTENT_SYSTEM_ACTOR,
-  contentEditorialWriteEffects,
-  contentHistoricalAttributionEffects,
+  dispatchContentHistoricalMaintenance,
+  resolveContentAttachmentNode,
   setContentHistoricalAttribution,
 } from "@vitnode/api/content/server";
 import { commentContent } from "@vitnode/forum/database/comments";
+import { topicContent } from "@vitnode/forum/database/topics";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 
-import { buildQueueTask } from "@/api/builders";
-import { archive_comments } from "@/database/comments";
+import { archive_records, archive_tasks } from "@/database/imports";
 
 const pluginId = "@vitnode/forum";
-const contentTypeId = "forum.comment";
 
-export const importCommentTask = buildQueueTask({
-  name: "import-comment",
-  payload: z.object({
-    fileId: z.number().int().positive().nullable(),
-    guestName: z.string(),
-    sourceId: z.string().max(64),
-    text: z.string().min(1),
-    topicId: z.number().int().positive(),
-  }),
-  handler: async (c, source) => {
-    const comments = commentContent.editorialService?.(c, { pluginId });
-    if (!comments) throw new Error("Forum replies need revisions.");
-    const problems: string[] = [];
+export interface ArchivePost {
+  /** A member's id, or who wrote it without an account. */
+  author: ContentHistoricalAttribution | number;
+  /** The id `storeArchiveFile` returned. */
+  fileId: null | number;
+  /** Unique in the archive, such as "reply:812". */
+  sourceId: string;
+  state: ContentHistoricalState;
+  text: string;
+}
 
-    const result = await c.get("db").transaction(async tx => {
-      const [known] = await tx
-        .select({ commentId: archive_comments.commentId })
-        .from(archive_comments)
-        .where(eq(archive_comments.sourceId, source.sourceId));
+export interface ArchiveThread {
+  forum: number;
+  /** Oldest first. */
+  replies: ArchivePost[];
+  title: string;
+  topic: ArchivePost;
+}
 
-      const outcomes: Awaited<ReturnType<typeof comments.publish>>[] = [];
-      let itemId = known?.commentId;
-      if (itemId === undefined) {
-        const options = { actor: CONTENT_SYSTEM_ACTOR, tx };
-        const created = await comments.create(
-          {
-            body: {
-              type: "doc",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: source.text }],
-                },
-                ...(source.fileId === null
-                  ? []
-                  : [{ type: "attachment", attrs: { fileId: source.fileId } }]),
-              ],
-            },
-            topic: source.topicId,
-          },
-          options,
-        );
-        itemId = created.row.id;
-        outcomes.push(created, await comments.publish(itemId, options));
-        await tx
-          .insert(archive_comments)
-          .values({ commentId: itemId, sourceId: source.sourceId });
-      }
-
-      const author = { contentTypeId, field: "author", itemId };
-      const attribution = await setContentHistoricalAttribution(c, tx, author, {
-        name: source.guestName,
-        type: "guest",
-      });
-      if (attribution.status === "conflict") problems.push(attribution.reason);
-
-      if (source.fileId !== null) {
-        try {
-          const file = await bindContentAttachment(
-            c,
-            tx,
-            { contentTypeId, field: "body", itemId },
-            source.fileId,
-          );
-          if (file.status === "conflict") problems.push(file.reason);
-        } catch (error) {
-          if (!(error instanceof ContentProvenanceError)) throw error;
-          problems.push(error.code);
-        }
-      }
-
-      return { attribution, author, isNew: known === undefined, outcomes };
-    });
-
-    // Only after the commit.
-    await contentEditorialWriteEffects(c, commentContent, {
-      outcomes: result.outcomes,
-      pluginId,
-    });
-    if (!result.isNew && result.attribution.status === "applied") {
-      await contentHistoricalAttributionEffects(c, result.author);
-    }
-    if (problems.length > 0) {
-      await c
-        .get("log")
-        .warn(`Archive reply ${source.sourceId}: ${problems.join(", ")}`);
-    }
-  },
+const paragraph = (text: string) => ({
+  content: [{ text, type: "text" }],
+  type: "paragraph",
 });
+
+type Create = (
+  values: {
+    author: null | number;
+    body: {
+      content: (ContentAttachmentNode | ReturnType<typeof paragraph>)[];
+      type: "doc";
+    };
+  },
+  options: ContentHistoricalCreateOptions,
+) => Promise<{
+  maintenance: ContentHistoricalMaintenance;
+  row: { id: number };
+}>;
+
+const writePost = async (
+  c: Context,
+  tx: ContentDatabase,
+  { author, fileId, sourceId, state, text }: ArchivePost,
+  create: Create,
+) => {
+  const isMember = typeof author === "number";
+  const file =
+    fileId === null ? null : await resolveContentAttachmentNode(c, tx, fileId);
+  const content: Parameters<Create>[0]["body"]["content"] = [paragraph(text)];
+  if (file) {
+    content.push(
+      file.status === "ready"
+        ? file.node
+        : paragraph("[Attachment not available]"),
+    );
+  }
+
+  const { maintenance, row } = await create(
+    { author: isMember ? author : null, body: { content, type: "doc" } },
+    { actor: CONTENT_SYSTEM_ACTOR, state, tx },
+  );
+  const target = { contentTypeId: maintenance.contentTypeId, itemId: row.id };
+
+  if (!isMember) {
+    const result = await setContentHistoricalAttribution(
+      c,
+      tx,
+      { ...target, field: "author" },
+      author,
+    );
+    if (result.status === "conflict")
+      throw new Error(`${sourceId}: ${result.reason}`);
+  }
+  if (file?.status === "ready") {
+    const result = await bindContentAttachment(
+      c,
+      tx,
+      { ...target, field: "body" },
+      file.node.attrs.fileId,
+    );
+    if (result.status === "conflict")
+      throw new Error(`${sourceId}: ${result.reason}`);
+  }
+
+  await tx
+    .update(archive_records)
+    .set({
+      problem: file?.status === "refused" ? file.code : null,
+      targetId: maintenance.itemId,
+    })
+    .where(eq(archive_records.sourceId, sourceId));
+
+  return { id: row.id, maintenance };
+};
+
+/** "known" when an earlier run stored this discussion. */
+export const importThread = async (
+  c: Context,
+  { forum, replies, title, topic }: ArchiveThread,
+): Promise<"imported" | "known"> => {
+  const topics = topicContent.editorialService?.(c, { pluginId });
+  const comments = commentContent.editorialService?.(c, { pluginId });
+  if (!topics || !comments)
+    throw new Error("The forum has no editorial service.");
+
+  return await c.get("db").transaction(async tx => {
+    // Claim every post. Another import that holds one is waited for here.
+    const posts = [topic, ...replies];
+    const claimed = await tx
+      .insert(archive_records)
+      .values(posts.map(({ sourceId }) => ({ sourceId })))
+      .onConflictDoNothing()
+      .returning({ sourceId: archive_records.sourceId });
+    if (claimed.length === 0) return "known";
+    if (claimed.length < posts.length)
+      throw new Error(`${topic.sourceId} shares a post with another topic.`);
+
+    const stored = await writePost(
+      c,
+      tx,
+      topic,
+      async (values, options) =>
+        await topics.createHistorical({ ...values, forum, title }, options),
+    );
+    const pending = [stored.maintenance];
+    for (const reply of replies) {
+      const { maintenance } = await writePost(
+        c,
+        tx,
+        reply,
+        async (values, options) =>
+          await comments.createHistorical(
+            { ...values, topic: stored.id },
+            options,
+          ),
+      );
+      pending.push(maintenance);
+    }
+
+    // The running app indexes the posts and refreshes its caches after the commit.
+    const tasks = await dispatchContentHistoricalMaintenance(c, pending, {
+      tx,
+    });
+    if (tasks.length > 0) {
+      await tx
+        .insert(archive_tasks)
+        .values(tasks.map(({ items, taskId }) => ({ items, taskId })));
+    }
+
+    return "imported";
+  });
+};
 ```
 
-- A `ContentProvenanceError` is thrown before anything is written, so catching it leaves the transaction usable. The example keeps the reply and reports the file. An error you don't catch rolls everything back and the queue retries.
-- Publishing through the service runs the content type's notification rules, as it does for a new reply. Setting an attribution or confirming a file notifies nobody.
-- Don't log the rejected name. It may be an email address.
+| Part | Why it matters |
+| --- | --- |
+| `createHistorical` | Writes the dates in `state` and tells nobody. `create` and `publish` would store the time of the import |
+| `resolveContentAttachmentNode` | Builds the attachment from the file's own row. A file that can't be confirmed is `refused`, so the post says so and never names it |
+| `bindContentAttachment` | Confirms the file for this one post. An error or a conflict rolls the whole discussion back |
+| `CONTENT_SYSTEM_ACTOR` | Who the revision and the audit log name. It isn't the author |
+| `tx` | Every call takes it. One that doesn't would survive a rollback |
+
+Let every error leave the transaction. A refused address is noticed after the row was written, so catching it would keep half a topic.
+
+</Step>
+
+<Step>
+
+### Check what the app finished
+
+New posts reach the search index and cached pages through a queue task. This function records the tasks that completed and sends the others again:
+
+```ts title="plugins/archive/src/lib/finish-import.ts"
+import type { Context } from "hono";
+
+import {
+  contentHistoricalMaintenanceTasks,
+  dispatchContentHistoricalMaintenance,
+} from "@vitnode/api/content/server";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
+
+import { archive_tasks } from "@/database/imports";
+
+/** The import is finished once `open` is 0. */
+export const finishImport = async (
+  c: Context,
+): Promise<{ open: number; problems: string[] }> => {
+  const db = c.get("db");
+  const problems: string[] = [];
+  let open = 0;
+  let after = 0;
+
+  for (;;) {
+    const rows = await db
+      .select()
+      .from(archive_tasks)
+      .where(and(gt(archive_tasks.id, after), isNull(archive_tasks.finishedAt)))
+      .orderBy(asc(archive_tasks.id))
+      .limit(100);
+    if (rows.length === 0) return { open, problems };
+
+    const tasks = await contentHistoricalMaintenanceTasks(
+      c,
+      rows.map(({ taskId }) => taskId),
+    );
+    for (const [index, { id, items }] of rows.entries()) {
+      const { error, status } = tasks[index];
+      if (status === "completed") {
+        await db
+          .update(archive_tasks)
+          .set({ finishedAt: new Date() })
+          .where(eq(archive_tasks.id, id));
+        continue;
+      }
+
+      open++;
+      if (status === "accepted") continue; // still waiting or running
+      if (error) problems.push(error);
+      await db.transaction(async tx => {
+        const [task] = await dispatchContentHistoricalMaintenance(c, items, {
+          tx,
+        });
+        await tx
+          .update(archive_tasks)
+          .set({ taskId: task.taskId })
+          .where(eq(archive_tasks.id, id));
+      });
+    }
+    after = rows[rows.length - 1].id;
+  }
+};
+```
+
+Each entry of `problems` names the content type, the work, a [code](/docs/content-engine/historical-content-api#maintenance-codes) and the ids. Fix the cause before you run it again.
+
+</Step>
+
+<Step>
+
+### Run it from a script
+
+Create the script next to the API config. [`withServerContext`](/docs/dev/advanced/server-scripts) gives it the same services as a request, without a server. Replace `threads` with a reader of your own archive, and `forum: 1` with the id of a forum you have:
+
+```ts title="apps/api/src/import-archive.ts"
+import type { ArchiveThread } from "archive/lib/import-thread";
+
+import { closeDatabase } from "@vitnode/api/lib/close-database";
+import { withServerContext } from "@vitnode/api/server-context";
+import { finishImport } from "archive/lib/finish-import";
+import { importThread } from "archive/lib/import-thread";
+import { storeArchiveFile } from "archive/lib/store-file";
+
+import { vitNodeApiConfig } from "./vitnode.api.config.js";
+
+const THREADS_PER_CONTEXT = 20;
+
+try {
+  const fileId = await withServerContext(
+    vitNodeApiConfig,
+    async c =>
+      await storeArchiveFile(c, {
+        file: new File(["Tent, stove, map"], "packing-list.txt", {
+          type: "text/plain",
+        }),
+        sourceId: "file:77",
+      }),
+  );
+
+  const threads: ArchiveThread[] = [
+    {
+      forum: 1,
+      title: "Which tent for autumn?",
+      topic: {
+        author: { name: "Tomek", type: "guest" },
+        fileId: null,
+        sourceId: "topic:12",
+        state: {
+          createdAt: new Date("2014-10-02T17:20:00Z"),
+          publishedAt: new Date("2014-10-02T17:20:00Z"),
+        },
+        text: "Two of us, a week in the mountains.",
+      },
+      replies: [
+        {
+          author: { name: "Kasia", type: "guest" },
+          fileId,
+          sourceId: "reply:812",
+          state: {
+            createdAt: new Date("2014-10-03T08:05:00Z"),
+            publishedAt: new Date("2014-10-03T08:05:00Z"),
+          },
+          text: "Take a warm one. My list is attached.",
+        },
+      ],
+    },
+  ];
+
+  for (let start = 0; start < threads.length; start += THREADS_PER_CONTEXT) {
+    await withServerContext(vitNodeApiConfig, async c => {
+      for (const thread of threads.slice(start, start + THREADS_PER_CONTEXT)) {
+        console.log(thread.topic.sourceId, await importThread(c, thread));
+      }
+    });
+  }
+
+  console.log(await withServerContext(vitNodeApiConfig, finishImport));
+} finally {
+  await closeDatabase(vitNodeApiConfig.dbProvider);
+}
+```
+
+Build the plugin, then run the script in the API's folder. Local uploads are stored relative to it:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Run the import">
+
+```bash tab="bun"
+bun src/import-archive.ts
+```
+
+```bash tab="pnpm"
+pnpm tsx src/import-archive.ts
+```
+
+```bash tab="npm"
+npx tsx src/import-archive.ts
+```
+
+</Tabs>
+
+The first run prints `topic:12 imported` and `{ open: 1, problems: [] }`.
+
+`importThread` also works in a [queue task](/docs/dev/advanced/queue), whose `c` has the same services. Send the dates in its payload as ISO strings.
 
 </Step>
 
 </Steps>
 
-## Run it again safely
+## Check the result
 
-Repeating the same call changes nothing and answers `unchanged`, so a queue retry is safe. A call that finds a different state never overwrites it. It answers `conflict` with a `reason` and the `current` state:
+1. Open the topic. It shows its date from 2014, and both posts show a name with a guest mark, without a link or a profile:
 
-| `reason`        | What happened                                                             | What to do                                                          |
-| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `author_linked` | The record has an account now                                             | Nothing. The account is the author                                  |
-| `state_changed` | Another value is stored, or somebody removed or withdrew it since         | Put it in a report. After a decision, pass `expectedRevision`       |
-| `anonymized`    | The author was anonymized. This is permanent, even with `expectedRevision` | Drop the name from your source too                                  |
+   <Preview name="author-attribution" />
 
-`expectedRevision` is the `current.revision` of the conflict somebody looked at. Don't read it and retry automatically: that is how an erased name comes back.
+2. As a member who may download attachments, open `packing-list.txt`. It downloads.
+3. Copy that address and open it signed out, in a forum that only members read. It answers `404`.
+4. Wait for the next cron run, then run the script again. It prints `topic:12 known` and `{ open: 0, problems: [] }`. No second topic appears, and the search finds the first one.
 
-## Remove a name or withdraw a file
+For a public read, VitNode adds the address of the reply's own download route to the stored attachment. Never write a `src` yourself:
 
-Removing a name needs no revision. Use `null` to take the attribution away, or `{ type: "anonymous" }` to anonymize the author for good:
-
-```ts
-const target = { contentTypeId: "forum.comment", field: "author", itemId };
-
-const result = await c
-  .get("db")
-  .transaction(async tx =>
-    setContentHistoricalAttribution(c, tx, target, { type: "anonymous" }),
-  );
-if (result.status === "applied") {
-  await contentHistoricalAttributionEffects(c, target);
+```json title="The attachment as the reply's public API returns it"
+{
+  "type": "attachment",
+  "attrs": {
+    "fileId": 340,
+    "mimeType": "text/plain",
+    "name": "packing-list.txt",
+    "size": 16,
+    "src": "https://example.com/api/@vitnode/forum/content/comments/5021/files/340"
+  }
 }
 ```
 
-Always run `contentHistoricalAttributionEffects` afterwards on a public record. Without it, cached pages keep the old name until they expire.
-
-`unbindContentAttachment(c, tx, { contentTypeId, field: "body", itemId }, fileId)` withdraws one confirmation. Other records that confirmed the same file keep theirs. Downloads are checked on every request, so there is nothing to run after it.
-
-## Check the result
-
-1. Open the topic. The reply shows the name followed by **(guest)**, with no link and no avatar.
-2. As a member who may download attachments, open the file. It downloads.
-3. Sign out of a forum that only members read and open the same address. It answers `404`.
-4. Dispatch the task again. No second reply appears and nothing is logged.
+If a run stops halfway, or you import a large archive, read [Recover an import](/docs/content-engine/historical-content-recovery).
 
 ## Related
 
-- [Historical content API](/docs/content-engine/historical-content-api): every function, result and error code
-- [Protected attachments](/docs/content-engine/access-attachments): how private files are served
+- [Recover an import](/docs/content-engine/historical-content-recovery): what survives a failure, and when an import is complete
+- [Historical content API](/docs/content-engine/historical-content-api): every function, date rule and code
+- [Server scripts](/docs/dev/advanced/server-scripts): what a script's context opens and closes

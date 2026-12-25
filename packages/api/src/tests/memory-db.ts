@@ -23,6 +23,8 @@ type Node =
   | { args: "*" | Node[]; kind: "call"; name: string }
   | { branches: [Node, Node][]; fallback: Node; item: Node; kind: "case" }
   | { column: Column; kind: "column" }
+  | { condition: Node; kind: "exists"; table: Table }
+  | { kind: "excluded"; name: string }
   | {
       insensitive: boolean;
       kind: "like";
@@ -40,12 +42,16 @@ type Node =
       left: Node;
       negated: boolean;
       options: Node[];
+      /** `(select <column> from <table> where <condition>)`, written as text. */
+      rows?: { column: Node; condition: Node; table: Table };
       subquery?: () => MemoryRow[];
     }
   | { kind: "value"; value: unknown };
 
 type Token =
   | { column: Column; kind: "column" }
+  | { kind: "excluded"; name: string }
+  | { kind: "table"; table: Table }
   | { kind: "value"; value: unknown }
   | { kind: "word"; value: string };
 
@@ -63,6 +69,12 @@ interface Join {
 
 /** Selects built by a memory db, so one can stand inside `in (...)`. */
 const subqueries = new WeakMap<object, () => MemoryRow[]>();
+
+/**
+ * The rows of the db whose statement is running, for an `exists` inside a
+ * condition. A statement runs synchronously, so there is only ever one.
+ */
+let runningRowsOf: ((table: Table) => MemoryRow[]) | undefined;
 
 const columnsOf = (table: Table): Record<string, Column> => getColumns(table);
 
@@ -110,10 +122,18 @@ const tokenizeText = (text: string): Token[] => {
   return tokens;
 };
 
+/** `excluded."<column>"`: the row an upsert could not insert. */
+const EXCLUDED_PATTERN = /^\s*excluded\."([^"]+)"\s*$/;
+
 const tokenize = (chunk: unknown): Token[] => {
   if (is(chunk, SQL)) return chunk.queryChunks.flatMap(tokenize);
   if (is(chunk, SQL.Aliased)) return tokenize(chunk.sql);
-  if (is(chunk, StringChunk)) return tokenizeText(chunk.value);
+  if (is(chunk, StringChunk)) {
+    const excluded = EXCLUDED_PATTERN.exec(chunk.value);
+    if (excluded) return [{ kind: "excluded", name: excluded[1] }];
+
+    return tokenizeText(chunk.value);
+  }
   if (is(chunk, Column)) return [{ column: chunk, kind: "column" }];
   if (is(chunk, Param)) return [{ kind: "value", value: chunk.value }];
   if (Array.isArray(chunk)) {
@@ -126,7 +146,7 @@ const tokenize = (chunk: unknown): Token[] => {
       { kind: "word", value: ")" },
     ];
   }
-  if (is(chunk, Table)) unsupported(`a table inside an expression`);
+  if (is(chunk, Table)) return [{ kind: "table", table: chunk }];
   if (
     chunk === null ||
     ["bigint", "boolean", "number", "string", "undefined"].includes(
@@ -172,6 +192,37 @@ const parseTokens = (tokens: Token[], source: string) => {
     return items;
   };
 
+  /** `exists (select 1 from <table> where <condition>)`. */
+  const parseExists = (): Node => {
+    expect("(");
+    expect("select");
+    position++;
+    expect("from");
+    const from = peek();
+    if (from?.kind !== "table") return unsupported(`the subquery "${source}"`);
+    position++;
+    expect("where");
+    const condition = parseOr();
+    expect(")");
+
+    return { condition, kind: "exists", table: from.table };
+  };
+
+  const parseRows = () => {
+    expect("(");
+    expect("select");
+    const column = parsePrimary();
+    expect("from");
+    const from = peek();
+    if (from?.kind !== "table") return unsupported(`the subquery "${source}"`);
+    position++;
+    expect("where");
+    const condition = parseOr();
+    expect(")");
+
+    return { column, condition, table: from.table };
+  };
+
   const parsePrimary = (): Node => {
     const token = peek();
     if (!token) return unsupported(`"${source}" (unexpected end)`);
@@ -179,6 +230,11 @@ const parseTokens = (tokens: Token[], source: string) => {
     if (token.kind === "column")
       return { column: token.column, kind: "column" };
     if (token.kind === "value") return { kind: "value", value: token.value };
+    if (token.kind === "excluded") return token;
+    if (token.kind === "table") {
+      return unsupported(`a table inside an expression in "${source}"`);
+    }
+    if (token.value === "exists") return parseExists();
     if (token.value === "(") {
       const inner = parseOr();
       if (isWord(",")) unsupported(`the row comparison in "${source}"`);
@@ -289,6 +345,10 @@ const parseTokens = (tokens: Token[], source: string) => {
         return { kind: "in", left, negated, options: [], subquery };
       }
 
+      if (isWord("(") && isWord("select", 1)) {
+        return { kind: "in", left, negated, options: [], rows: parseRows() };
+      }
+
       return { kind: "in", left, negated, options: parseList() };
     }
     if (keyword.value === "like" || keyword.value === "ilike") {
@@ -376,9 +436,13 @@ const render = (chunk: unknown): string =>
     .map(token =>
       token.kind === "column"
         ? `${getTableName(getColumnTable(token.column))}.${token.column.name}`
-        : token.kind === "value"
-          ? JSON.stringify(token.value)
-          : token.value,
+        : token.kind === "table"
+          ? getTableName(token.table)
+          : token.kind === "value"
+            ? JSON.stringify(token.value)
+            : token.kind === "excluded"
+              ? `excluded.${token.name}`
+              : token.value,
     )
     .join(" ");
 
@@ -528,12 +592,44 @@ const evaluate = (
     }
     case "compare":
       return compare(of(node.left), node.operator, of(node.right));
+    case "excluded": {
+      const upsert = scope.get("excluded");
+      if (!upsert) return unsupported("excluded outside an upsert");
+      const column = Object.values(columnsOf(upsert.table)).find(
+        ({ name }) => name === node.name,
+      );
+      if (!column) return unsupported(`excluded."${node.name}"`);
+
+      return upsert.row?.[keyOf(column)] ?? null;
+    }
+    case "exists": {
+      const { condition, table } = node;
+      if (!runningRowsOf) return unsupported("exists outside a statement");
+
+      return runningRowsOf(table).some(
+        row =>
+          evaluate(
+            condition,
+            new Map([...scope, ...scopeOf([table, row])]),
+            undefined,
+          ) === true,
+      );
+    }
     case "in": {
       const left = of(node.left);
       if (isMissing(left)) return null;
-      const options = node.subquery
-        ? node.subquery().map(row => Object.values(row)[0])
-        : node.options.map(of);
+      const { rows } = node;
+      if (rows && !runningRowsOf) return unsupported("in outside a statement");
+      const options = rows
+        ? (runningRowsOf?.(rows.table) ?? [])
+            .map(row => new Map([...scope, ...scopeOf([rows.table, row])]))
+            .filter(
+              inner => evaluate(rows.condition, inner, undefined) === true,
+            )
+            .map(inner => evaluate(rows.column, inner, undefined))
+        : node.subquery
+          ? node.subquery().map(row => Object.values(row)[0])
+          : node.options.map(of);
       const found = options.some(option => compare(left, "=", option) === true);
       if (found) return !node.negated;
 
@@ -582,7 +678,7 @@ const call = (
       member => !isMissing(evaluate(argument, member, undefined)),
     ).length;
   }
-  if (node.name === "max" || node.name === "min") {
+  if (["max", "min", "sum"].includes(node.name)) {
     if (!group) return unsupported(`${node.name}() outside an aggregate query`);
     const [argument] = node.args === "*" ? [] : node.args;
     if (!argument || node.args.length > 1) return unsupported(`${node.name}()`);
@@ -590,6 +686,9 @@ const call = (
       .map(member => evaluate(argument, member, undefined))
       .filter(value => !isMissing(value));
     if (present.length === 0) return null;
+    if (node.name === "sum") {
+      return present.reduce<number>((total, value) => total + Number(value), 0);
+    }
 
     return present.reduce((best, value) =>
       compare(value, node.name === "max" ? ">" : "<", best) ? value : best,
@@ -678,6 +777,7 @@ const isAggregate = (node: Node): boolean => {
         node.name === "count" ||
         node.name === "max" ||
         node.name === "min" ||
+        node.name === "sum" ||
         (node.args !== "*" && node.args.some(isAggregate))
       );
     case "cast":
@@ -888,7 +988,8 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
             : is(given, SQL)
               ? evaluate(parseExpression(given), scopeOf(), undefined)
               : given;
-        if (isMissing(value) && column.notNull) {
+        // Generated columns are PostgreSQL's to compute, so they stay empty.
+        if (isMissing(value) && column.notNull && !column.generated) {
           throw Object.assign(
             new Error(
               `null value in column ${getTableName(table)}.${key} violates not-null constraint`,
@@ -1008,16 +1109,24 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
         : (fullRow(table, row) ?? {}),
     );
 
-  const thenable = <T>(run: () => T) => ({
-    catch: async <R = never>(
-      onRejected?: (reason: unknown) => PromiseLike<R> | R,
-    ) => await Promise.resolve().then(run).catch(onRejected),
-    execute: async () => await Promise.resolve().then(run),
-    then: async <R1 = T, R2 = never>(
-      onFulfilled?: (value: T) => PromiseLike<R1> | R1,
-      onRejected?: (reason: unknown) => PromiseLike<R2> | R2,
-    ) => await Promise.resolve().then(run).then(onFulfilled, onRejected),
-  });
+  const thenable = <T>(statement: () => T) => {
+    const run = (): T => {
+      runningRowsOf = rowsOf;
+
+      return statement();
+    };
+
+    return {
+      catch: async <R = never>(
+        onRejected?: (reason: unknown) => PromiseLike<R> | R,
+      ) => await Promise.resolve().then(run).catch(onRejected),
+      execute: async () => await Promise.resolve().then(run),
+      then: async <R1 = T, R2 = never>(
+        onFulfilled?: (value: T) => PromiseLike<R1> | R1,
+        onRejected?: (reason: unknown) => PromiseLike<R2> | R2,
+      ) => await Promise.resolve().then(run).then(onFulfilled, onRejected),
+    };
+  };
 
   const locks = new Map<string, Promise<void>>();
 

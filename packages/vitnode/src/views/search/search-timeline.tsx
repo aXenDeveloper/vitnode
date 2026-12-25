@@ -225,7 +225,7 @@ const RailNode = ({ item }: { item: SearchResultItem }) => {
 
   return (
     <TooltipWithContent text={t(renderer.labelKey)}>
-      <span className="bg-card text-muted-foreground ring-foreground/8 flex size-8 shrink-0 items-center justify-center rounded-full shadow-xs ring-1 @2xl:size-9">
+      <span className="bg-card text-muted-foreground ring-border flex size-8 shrink-0 items-center justify-center rounded-full shadow-xs ring-1 @2xl:size-9">
         <Icon aria-hidden className="size-4" weight="duotone" />
       </span>
     </TooltipWithContent>
@@ -303,13 +303,13 @@ const DayRows = React.memo(
               ) : (
                 <div
                   className={cn(
-                    "bg-card text-card-foreground border-foreground/10 relative min-w-0 flex-1 border-x border-t px-1 @2xl:px-1.5",
-                    first ? "rounded-t-3xl pt-1" : "border-t-border/60",
-                    end && "rounded-b-3xl border-b pb-1",
+                    "bg-card text-card-foreground border-border relative min-w-0 flex-1 border-x border-t",
+                    first ? "rounded-t-xl pt-1" : "border-t-border/60",
+                    end && "rounded-b-xl border-b pb-1",
                     "has-[a.timeline-link:focus-visible]:ring-ring hover:has-[a.timeline-link:hover]:bg-muted/65 hover:has-[a.timeline-link:hover]:text-foreground has-[a.timeline-link:focus-visible]:ring-2 has-[a.timeline-link:focus-visible]:ring-inset motion-safe:transition-colors motion-safe:duration-150",
                   )}
                 >
-                  <TimelineCard item={row} ownerId={owner?.id} />
+                  <TimelineCard item={row} owner={owner} />
                 </div>
               )}
             </li>

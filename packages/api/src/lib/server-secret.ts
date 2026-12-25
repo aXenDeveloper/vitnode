@@ -46,7 +46,8 @@ const readOrCreate = async (
   throw new Error(`Could not read or create the "${name}" server secret.`);
 };
 
-const cached = new Map<string, SettledMemo<string>>();
+// Per database: a process may open two installations, each with its own secrets.
+let cached = new WeakMap<object, Map<string, SettledMemo<string>>>();
 
 /**
  * The `core_secrets` value called `name`, created on first use - by `create`,
@@ -58,15 +59,20 @@ export const ensureServerSecret = async (
   name: string,
   create: () => Promise<string> | string = generate,
 ): Promise<string> => {
-  let memo = cached.get(name);
+  let memos = cached.get(db);
+  if (!memos) {
+    memos = new Map();
+    cached.set(db, memos);
+  }
+  let memo = memos.get(name);
   if (!memo) {
     memo = createSettledMemo<string>();
-    cached.set(name, memo);
+    memos.set(name, memo);
   }
 
   return await memo.get(async () => await readOrCreate(db, name, create));
 };
 
 export const resetServerSecrets = (): void => {
-  cached.clear();
+  cached = new WeakMap();
 };

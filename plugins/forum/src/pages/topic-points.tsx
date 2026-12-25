@@ -23,17 +23,17 @@ const topicFormatter = (locale: string) => {
 };
 
 const LAYOUTS = {
-  // A feed card's header: a small bordered column, the arrow over the number.
-  column: {
+  // A feed card's header: a compact score beside its arrow.
+  compact: {
     icon: "size-4",
-    root: "min-w-10 flex-col gap-0.5 rounded-lg border px-2 py-1.5 text-sm font-semibold",
-    skeleton: "h-12 w-10 rounded-lg",
+    root: "bg-muted text-foreground min-w-10 justify-center gap-1 rounded-md px-2 py-1 text-sm font-semibold",
+    skeleton: "h-7 w-10 rounded-md",
   },
-  // The topic rail's Points tile: the arrow beside the number.
-  inline: {
+  // The topic rail's Points tile: the arrow above the number.
+  tile: {
     icon: "size-5",
-    root: "gap-1.5",
-    skeleton: "my-0.5 h-6 w-12",
+    root: "flex-col justify-between h-full",
+    skeleton: "h-11 w-6",
   },
 } as const;
 
@@ -42,7 +42,7 @@ const LAYOUTS = {
  * number, a red down-arrow below zero, a gray outline arrow at zero - the
  * arrow carries the sign, so the number has none and color is never the only
  * signal. It follows the `ReactionBar` rendered for the same topic - the
- * column rolls its digits to each live count - and until that bar's data is
+ * score rolls its digits to each live count - and until that bar's data is
  * in it shows `initial`, or a placeholder of the same size.
  */
 export const TopicPoints = ({
@@ -85,17 +85,11 @@ export const TopicPoints = ({
         {format.number(points, { signDisplay: "exceptZero" })}{" "}
         {t("unit", { count: points })}
       </span>
-      {layout === "inline" ? (
-        // Beside Replies and Views in the rail: the same plain digits, which
-        // the rolling ones (each a fixed 1ch) would not match.
-        <span aria-hidden="true">{formatter.format(Math.abs(points))}</span>
-      ) : (
-        <SlidingNumber
-          aria-hidden="true"
-          formatter={formatter}
-          value={Math.abs(points)}
-        />
-      )}
+      <SlidingNumber
+        aria-hidden="true"
+        formatter={formatter}
+        value={Math.abs(points)}
+      />
     </span>
   );
 };

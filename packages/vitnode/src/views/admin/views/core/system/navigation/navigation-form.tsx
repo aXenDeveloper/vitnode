@@ -195,7 +195,7 @@ const NavigationWorkspace = ({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/navigation flex min-w-0 flex-col gap-4">
       {draft.mode === "override" ? <CopyNotes notes={notes} /> : null}
       {submitted && issues.length > 0 ? (
         <Alert variant="destructive">

@@ -25,7 +25,7 @@ export interface QueueDispatchOptions {
   priority?: number;
   /**
    * Queue name. Defaults to `"default"`. The default worker drains every queue
-   * except `ai`, which core's AI cron drains on its own.
+   * except `ai` and `content-translation`, which the AI cron drains separately.
    */
   queue?: string;
   /**

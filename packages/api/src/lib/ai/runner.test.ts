@@ -44,7 +44,12 @@ const generated = (
 const answering = (...texts: string[]) =>
   new MockLanguageModelV4({ doGenerate: texts.map(text => generated(text)) });
 
-const failingThen = (texts: string[], failures: number) => {
+const failingThen = (
+  texts: string[],
+  failures: number,
+  statusCode = 529,
+  responseHeaders?: Record<string, string>,
+) => {
   let calls = 0;
 
   return new MockLanguageModelV4({
@@ -55,7 +60,8 @@ const failingThen = (texts: string[], failures: number) => {
           isRetryable: true,
           message: "overloaded",
           requestBodyValues: {},
-          statusCode: 529,
+          statusCode,
+          responseHeaders,
           url: "https://provider.test",
         });
       }
@@ -206,6 +212,31 @@ describe("AiRunner.run", () => {
     expect(ledger.spentPoints(7)).toBe(0n);
     expect(ledger.runs[0]).toMatchObject({ settled: true, status: "failed" });
   });
+
+  it.each([
+    { status: 503, headers: undefined, retries: 0, busy: true },
+    { status: 503, headers: { "retry-after": "120" }, retries: 0, busy: false },
+    { status: 503, headers: undefined, retries: 1, busy: false },
+    { status: 400, headers: undefined, retries: 0, busy: false },
+  ])(
+    "signals an overload only for a single refused call without a deadline ($status, $headers, $retries)",
+    async ({ status, headers, retries, busy }) => {
+      const ledger = new MemoryAiLedger({
+        actionSettings: { [SUMMARY]: { maxRetries: retries } },
+      });
+      const { runner } = setup({
+        ledger,
+        models: [textModel(failingThen([], 5, status, headers))],
+      });
+      await expect(
+        runner.run({ action: SUMMARY, input: { text: "x" } }),
+      ).rejects.toMatchObject({
+        code: "AI_PROVIDER_FAILED",
+        providerBusy: busy,
+        body: expect.not.objectContaining({ providerBusy: expect.anything() }),
+      });
+    },
+  );
 
   it("retries, then sums every billable call once", async () => {
     const model = failingThen(["Done."], 1);

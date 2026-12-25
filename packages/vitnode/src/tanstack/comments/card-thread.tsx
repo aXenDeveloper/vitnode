@@ -26,6 +26,7 @@ import { SharePopover } from "@/components/share-popover";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipGroup, TooltipGroupTrigger } from "@/components/ui/tooltip";
@@ -79,6 +80,8 @@ export interface ContentCommentsDisplay<TRecord> {
    * starter.
    */
   authorIds?: readonly number[];
+  /** Use an inset card for each conversation. Omit for the plain bordered thread. */
+  cardVariant?: React.ComponentProps<typeof Card>["variant"];
   /**
    * Comments outlined in green where they are, such as a topic's accepted
    * answer. The outline fades in and out as the list changes.
@@ -938,7 +941,12 @@ const ThreadReplyField = ({
       ) : (
         <CommentRevealPanel className="p-3" key="field">
           <button
-            className="border-input bg-background text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+            className={cn(
+              "border-input text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3",
+              entry.thread.display.cardVariant
+                ? "bg-card dark:bg-input/30 min-h-9 pointer-coarse:min-h-11"
+                : "bg-background py-2.5",
+            )}
             onClick={() => {
               void openContentCommentComposer(() => {
                 entry.item.setIsReplying(true);
@@ -975,6 +983,7 @@ const ThreadHead = ({
   replyCount: number;
 }) => {
   const t = useTranslations("core.comments");
+  const Body = entry.thread.display.cardVariant ? CardContent : "div";
 
   return (
     <div
@@ -986,8 +995,10 @@ const ThreadHead = ({
     >
       <div
         className={cn(
-          "border-b px-4 py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
-          !entry.isSelected && "bg-muted/40",
+          "py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
+          entry.thread.display.cardVariant
+            ? "px-3"
+            : ["border-b px-4", !entry.isSelected && "bg-muted/40"],
         )}
       >
         <div className="flex items-center gap-3">
@@ -997,7 +1008,7 @@ const ThreadHead = ({
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
+      <Body className="flex flex-col gap-2 px-4 py-3">
         <CommentBody entry={entry} />
         <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
           <LeadingAndReactions entry={entry} />
@@ -1019,7 +1030,7 @@ const ThreadHead = ({
             </div>
           </div>
         </div>
-      </div>
+      </Body>
     </div>
   );
 };
@@ -1058,6 +1069,55 @@ export const ContentCommentCard = ({
   );
 };
 
+/** The first comment of a conversation, its editor, or what is left of it. */
+const CardHead = ({
+  entry,
+  node,
+  onQuote,
+  onShownChange,
+  replyCount,
+}: {
+  entry: ReturnType<typeof useEntry>;
+  node: CommentTreeNode;
+  onQuote: React.ComponentProps<typeof ThreadHead>["onQuote"];
+  onShownChange: (shown: boolean) => void;
+  replyCount: number;
+}) =>
+  entry.record ? (
+    <HiddenGate entry={entry} onShownChange={onShownChange}>
+      {entry.item.editing ? (
+        <div className="p-4">
+          <EditComposer entry={entry} />
+        </div>
+      ) : (
+        <ThreadHead entry={entry} onQuote={onQuote} replyCount={replyCount} />
+      )}
+    </HiddenGate>
+  ) : (
+    <RemovedHeader node={node} />
+  );
+
+const CardReplies = ({
+  node,
+  replies,
+}: {
+  node: CommentTreeNode;
+  replies: ReturnType<typeof flattenReplies>;
+}) =>
+  replies.length > 0 ? (
+    <ol>
+      {replies.map((reply, index) => (
+        <ReplyRow
+          isFirst={index === 0}
+          isLast={index === replies.length - 1}
+          key={String(reply.node.id)}
+          node={reply.node}
+          replyingTo={reply.parent === node ? null : reply.parent}
+        />
+      ))}
+    </ol>
+  ) : null;
+
 /**
  * The inside of `ContentCommentCard`, memoized: a virtual list moves the card
  * on every frame a row above it grows (a reply form opening), and only the
@@ -1073,55 +1133,34 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
         .toSorted((a, b) => nodeTime(a.node) - nodeTime(b.node)),
     [node],
   );
-  const replyCount = replies.length;
   // An ignored or blocked author's conversation offers no reply field until
   // the reader shows its first comment.
   const headBlocked = useUserBlockLevel(entry.author?.id) !== null;
   const [headShown, setHeadShown] = React.useState(false);
   const canReplyHere = !headBlocked || headShown || entry.isHighlighted;
 
-  return (
-    <div
-      className={cn(
-        "text-card-foreground overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
-        // An input's focus look in green: a solid border and a soft ring.
-        entry.isOutlined &&
-          "border-success ring-success/25 dark:ring-success/40 ring-3",
-        entry.isHighlighted && "ring-primary/50 ring-2",
-      )}
-    >
-      {entry.record ? (
-        <HiddenGate entry={entry} onShownChange={setHeadShown}>
-          {entry.item.editing ? (
-            <div className="p-4">
-              <EditComposer entry={entry} />
-            </div>
-          ) : (
-            <ThreadHead
-              entry={entry}
-              onQuote={startQuote}
-              replyCount={replyCount}
-            />
-          )}
-        </HiddenGate>
-      ) : (
-        <RemovedHeader node={node} />
-      )}
+  const variant = entry.thread.display.cardVariant;
+  const outline = cn(
+    entry.isOutlined &&
+      "border-success ring-success/25 dark:ring-success/40 ring-3",
+    entry.isHighlighted && "ring-primary/50 ring-2",
+  );
+  const conversation = (
+    <>
+      <CardHead
+        entry={entry}
+        node={node}
+        onQuote={startQuote}
+        onShownChange={setHeadShown}
+        replyCount={replies.length}
+      />
       {replies.length > 0 || (entry.record && canReplyHere) ? (
-        <div className="bg-muted/40 dark:bg-background border-t">
-          {replies.length > 0 ? (
-            <ol>
-              {replies.map((reply, index) => (
-                <ReplyRow
-                  isFirst={index === 0}
-                  isLast={index === replies.length - 1}
-                  key={String(reply.node.id)}
-                  node={reply.node}
-                  replyingTo={reply.parent === node ? null : reply.parent}
-                />
-              ))}
-            </ol>
-          ) : null}
+        <div
+          className={
+            variant ? undefined : "bg-muted/40 dark:bg-background border-t"
+          }
+        >
+          <CardReplies node={node} replies={replies} />
           {canReplyHere ? (
             <div className={cn(replies.length > 0 && "border-t")}>
               <ThreadReplyField
@@ -1133,6 +1172,24 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
           ) : null}
         </div>
       ) : null}
+    </>
+  );
+
+  return variant ? (
+    <Card
+      className={cn("overflow-hidden", entry.isOutlined && "border", outline)}
+      variant={variant}
+    >
+      {conversation}
+    </Card>
+  ) : (
+    <div
+      className={cn(
+        "text-card-foreground overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+        outline,
+      )}
+    >
+      {conversation}
     </div>
   );
 });

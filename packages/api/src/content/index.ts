@@ -154,6 +154,7 @@ export {
   CONTENT_PREVIEW_PATH_MAX_LENGTH,
   CONTENT_PREVIEW_QUERY_PARAM,
   CONTENT_PREVIEW_TOKEN_PLACEHOLDER,
+  CONTENT_HISTORICAL_STATE_CODES,
   CONTENT_PROVENANCE_CODES,
   CONTENT_PUBLIC_ALWAYS_ORDERABLE,
   CONTENT_PUBLIC_DEFAULT_PAGE_SIZE,
@@ -316,6 +317,7 @@ export type {
 } from "./delivery";
 export type {
   ContentAdvancedCode,
+  ContentHistoricalStateCode,
   ContentProvenanceCode,
   ContentPublicWriteDenial,
 } from "./errors";
@@ -327,6 +329,7 @@ export {
   ContentDuplicateSlugConflict,
   ContentDuplicateUniqueRequired,
   ContentEngineError,
+  ContentHistoricalStateError,
   ContentInputError,
   ContentLanguageError,
   ContentProvenanceError,

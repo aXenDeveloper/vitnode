@@ -133,7 +133,7 @@ if (id === null) throw new HTTPException(400);
 | Service            | Methods                                                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `publicService`    | Reads only: `findMany`, `findById`, `findBySlug`                                                                                                 |
-| `editorialService` | Writes only: `create`, `update`, `delete`, `publish`, `unpublish`, `restore`, `relations`, `repeatable`, plus `hide`, `unhide` and `duplicate` when their option is on |
+| `editorialService` | Writes only: `create`, `update`, `delete`, `publish`, `unpublish`, `restore`, `relations`, `repeatable`, `createHistorical`, plus `hide`, `unhide` and `duplicate` when their option is on |
 | `service`          | Everything in the table below                                                                                                                    |
 
 
@@ -142,6 +142,7 @@ if (id === null) throw new HTTPException(400);
 | `findMany({ filters, orderBy, query, where })` | `{ edges, pageInfo }`, drafts included. `where` takes a Drizzle condition   |
 | `findById(id)`, `findDetail(id)`               | The row, or `null`. `findDetail` adds relations, repeatables and files      |
 | `create(values)`                               | The new row                                                                 |
+| `createHistorical(values, { actor, state })`   | `{ row, revisionId, maintenance }`. [Imports an older record](/docs/content-engine/historical-content) with its dates. Without `editorial` |
 | `update(id, values)`                           | `{ row, changedFields }`, or `null`                                         |
 | `delete(id)`                                   | The deleted row, or `null`                                                  |
 | `publish(id)`, `unpublish(id)`                 | `{ changed, publishedAt, row }`, or `null`. With `publication`              |

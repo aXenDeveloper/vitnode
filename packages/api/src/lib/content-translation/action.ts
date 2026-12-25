@@ -14,11 +14,14 @@ const zodSegment = z.object({
   text: z.string().max(CONTENT_TRANSLATE_MAX_INPUT),
 });
 
+const translatedSegments = z.array(zodSegment).min(1).max(2000);
+
 const inputSchema = z.object({
   blocks: z
     .array(z.object({ segments: z.array(zodSegment).min(1).max(2000) }))
     .min(1)
     .max(2000),
+  repair: z.boolean().optional(),
   sourceLocale: z.string().min(2).max(32).nullable(),
   targetLocale: z.string().min(2).max(32),
 });
@@ -42,6 +45,11 @@ export const contentTranslateAiAction = defineAiAction({
       } into ${languageName(input.targetLocale)}.`,
       "The input is JSON: blocks of text segments. Segments in one block are consecutive runs of the same paragraph, so translate them together, in context, but return each segment under its own id.",
       "Return every segment id exactly once, and no other ids. Keep each segment's text in that segment, even when word order changes.",
+      ...(input.repair
+        ? [
+            "Your previous answer could not be applied. Copy the segment ids in order. Never merge or omit runs. Return nonempty text even for punctuation and copy each placeholder once in its original segment.",
+          ]
+        : []),
       "Keep every placeholder like ⟦1⟧ exactly as written. They stand for links, mentions and code.",
       "Keep the author's meaning, tone and register. Do not add, explain, censor or summarize anything. Leave names, product names and code as they are.",
       "If a segment is already in the target language, return it unchanged.",
@@ -68,10 +76,14 @@ export const contentTranslateAiAction = defineAiAction({
     ),
   output: "object",
   outputSchema: z.object({
-    segments: z.array(z.object({ id: z.string(), text: z.string() })),
+    // Gemini rejects large bounded arrays of constrained strings. Send only
+    // the shape to the provider and enforce the limits locally on its answer.
+    segments: z
+      .array(z.object({ id: z.string(), text: z.string() }))
+      .refine(segments => translatedSegments.safeParse(segments).success),
   }),
   permission: { defaultGranted: false, key: "content.translate" },
-  promptVersion: 1,
+  promptVersion: 2,
   requiredCapabilities: ["text", "structured-output"],
 });
 

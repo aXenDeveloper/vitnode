@@ -33,40 +33,36 @@ const PendingRegion = ({
 export const FeedCardSkeleton = ({ withForum }: { withForum: boolean }) => (
   <div
     aria-hidden="true"
-    className="bg-card flex flex-col rounded-xl border shadow-xs"
+    className="bg-card text-card-foreground ring-border/50 flex flex-col rounded-xl p-1 ring-1"
   >
-    <div className="flex items-center gap-3 px-4 pt-4">
-      {withForum ? (
-        <Skeleton className="size-11 shrink-0 rounded-xl" />
-      ) : (
-        <Skeleton className="size-10 shrink-0 rounded-full" />
-      )}
+    <div className="flex items-center gap-3 px-3 py-2.5">
+      <Skeleton
+        className={cn(
+          "size-10 shrink-0",
+          withForum ? "rounded-lg" : "rounded-full",
+        )}
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        {withForum ? <Skeleton className="h-4 w-32" /> : null}
+        <Skeleton className="h-4 w-32 max-w-full" />
         <Skeleton className="h-3.5 w-40 max-w-full" />
       </div>
-      <div className="flex min-w-12 shrink-0 flex-col items-center gap-1">
-        <Skeleton className="h-5 w-8 rounded-md" />
-        <Skeleton className="h-3 w-12" />
-      </div>
+      <Skeleton className="h-7 w-10 shrink-0 rounded-md" />
     </div>
 
-    <div className="flex flex-col gap-3 px-4 pt-3 pb-4">
+    <div className="bg-popover text-popover-foreground ring-border flex flex-col gap-3 rounded-lg px-4 py-3 ring-1">
       <Skeleton className="h-6 w-4/5" />
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-11/12" />
         <Skeleton className="hidden h-4 w-2/3 sm:block" />
       </div>
+      <div className="flex items-center justify-between gap-2 border-t pt-2">
+        <Skeleton className="size-8 rounded-full" />
+        <Skeleton className="h-8 w-28" />
+      </div>
     </div>
-
-    <div className="flex items-center justify-between gap-2 border-t px-4 py-2">
-      <Skeleton className="size-8 rounded-full" />
-      <Skeleton className="h-8 w-28" />
-    </div>
-
-    <div className="bg-muted/40 flex items-center gap-3 rounded-b-xl border-t px-4 py-3">
-      <Skeleton className="h-10 flex-1 rounded-full" />
+    <div className="flex items-center gap-3 px-3 py-2.5">
+      <Skeleton className="h-9 flex-1 rounded-md" />
     </div>
   </div>
 );
@@ -96,10 +92,10 @@ const TREE_ROWS = [
 const ForumTreeSkeleton = () => (
   <div
     aria-hidden="true"
-    className="bg-card flex flex-col gap-2 rounded-xl border p-2 shadow-xs"
+    className="bg-card text-card-foreground ring-border/50 flex flex-col gap-3 rounded-xl p-1 ring-1"
   >
     <Skeleton className="mx-2 mt-2 h-4 w-20" />
-    <div className="flex flex-col gap-0.5">
+    <div className="bg-popover text-popover-foreground ring-border flex flex-col gap-0.5 rounded-lg p-1 ring-1">
       {TREE_ROWS.map(row => (
         <div
           className={cn(
@@ -135,7 +131,7 @@ export const ForumsPendingSkeleton = () => (
         aria-hidden="true"
         className="flex h-11 items-center justify-between gap-4 sm:h-9"
       >
-        <Skeleton className="h-6 w-16" />
+        <Skeleton className="h-8 w-20" />
         <Skeleton className="h-9 w-28" />
       </div>
 
@@ -152,7 +148,7 @@ export const ForumsPendingSkeleton = () => (
   </PendingRegion>
 );
 
-/** `/forum/:slug` while it loads: the cover header, then the forum's feed. */
+/** `/forum/:slug` while it loads: the forum header, then the forum's feed. */
 export const ForumPendingSkeleton = () => (
   <PendingRegion className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pt-3 pb-28">
     <div className="flex h-11 items-center">
@@ -160,26 +156,20 @@ export const ForumPendingSkeleton = () => (
     </div>
     <div
       aria-hidden="true"
-      className="bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs"
+      className="bg-card text-card-foreground ring-border/50 rounded-xl p-1 ring-1"
     >
-      <Skeleton className="h-32 rounded-none md:h-44" />
-      <div className="relative -mt-10 flex flex-col gap-4 px-4 pb-5 md:-mt-12 md:flex-row md:items-end md:justify-between md:gap-6 md:px-6 md:pb-6">
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="bg-card flex size-20 rounded-2xl p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_8px_-2px_rgb(0_0_0/0.12)] md:size-24 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-            <Skeleton className="size-full rounded-xl" />
+      <Skeleton className="h-32 rounded-t-lg md:h-44" />
+      <div className="bg-popover text-popover-foreground flex flex-col gap-3 rounded-b-lg px-4 pb-4 sm:px-6 sm:pb-6">
+        <Skeleton className="relative -mt-10 size-20 rounded-2xl sm:-mt-12 sm:size-24" />
+        <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="flex min-w-0 flex-col gap-2">
+            <Skeleton className="h-8 w-40 max-w-full" />
+            <Skeleton className="h-4 w-48 max-w-full" />
           </div>
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-9 w-56 max-w-full" />
-            <Skeleton className="h-4 w-80 max-w-full" />
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-32" />
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <Skeleton className="h-7 w-24 rounded-full" />
-            <Skeleton className="h-7 w-28 rounded-full" />
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Skeleton className="h-9 w-24" />
-          <Skeleton className="h-9 w-32" />
         </div>
       </div>
     </div>
@@ -190,7 +180,7 @@ export const ForumPendingSkeleton = () => (
         <div className="flex min-h-14 items-center">
           <FeedToolbarSkeleton />
         </div>
-        <FeedCardsSkeleton withForum />
+        <FeedCardsSkeleton withForum={false} />
       </div>
       <aside className="hidden flex-col gap-4 pt-2 lg:flex">
         <ForumTreeSkeleton />

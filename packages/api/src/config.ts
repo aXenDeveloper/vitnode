@@ -9,11 +9,9 @@ import { secureHeaders } from "hono/secure-headers";
 
 import type { VitNodeApiConfig } from "@/vitnode.config";
 
-import {
-  createBlockRegistry,
-  setDefaultBlockRegistry,
-} from "@/blocks/registry";
+import { setDefaultBlockRegistry } from "@/blocks/registry";
 import { CONTENT_HIDDEN_HEADER } from "@/content/const";
+import { prepareApiPlugins } from "@/lib/api-plugins";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { createCacheClient } from "@/lib/cache-client";
 import { clientIpMiddleware } from "@/lib/client-ip";
@@ -30,15 +28,9 @@ import {
   pageCacheRuntime,
   pageCacheStoreFor,
 } from "@/page-cache/store.server";
-import { newBuildPluginApiCore } from "@/plugin";
 import { initRealtimePubSub } from "@/ws/registry";
 import { isWorkerdRuntime, realtimeScopeRequirement } from "@/ws/runtime";
 
-import {
-  assertPluginContentModules,
-  generatedContentModules,
-  packageContentModules,
-} from "./lib/content-modules";
 import { bodyLimitMiddleware } from "./middlewares/body-limit.middleware";
 import {
   globalAdminMiddleware,
@@ -148,18 +140,8 @@ export function VitNodeAPI({
     }
   }
 
-  const plugins = [newBuildPluginApiCore, ...vitNodeApiConfig.plugins];
-
-  assertPluginContentModules({
-    loader: vitNodeApiConfig.contentModules
-      ? generatedContentModules(vitNodeApiConfig.contentModules)
-      : packageContentModules(),
-    plugins,
-  });
-
-  setDefaultBlockRegistry(
-    createBlockRegistry(plugins.flatMap(plugin => plugin.blocks ?? [])),
-  );
+  const { blockRegistry, plugins } = prepareApiPlugins(vitNodeApiConfig);
+  setDefaultBlockRegistry(blockRegistry);
 
   // The generated document names every route, parameter and response shape in
   // the install, including the admin tree - a map of the attack surface, handed

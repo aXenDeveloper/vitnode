@@ -26,10 +26,24 @@ export interface EditorImagesConfig {
   remote?: boolean;
 }
 
+/** GIF search in the editor, powered by GIPHY. */
+export interface EditorGiphyConfig {
+  /**
+   * API key from https://developers.giphy.com/dashboard. GIPHY only allows
+   * requests from the visitor's browser, so this key is public. Without it
+   * the editor has no GIF button; GIFs already posted keep showing.
+   */
+  apiKey?: string;
+  /** The strongest content rating search returns. Defaults to `"pg"`. */
+  rating?: "g" | "pg" | "pg-13" | "r";
+}
+
 /** Editor settings, from the `editor` option of the app's `buildConfig`. */
 export interface VitNodeEditorConfig {
   /** Custom emoji sections in the picker. Empty sections are dropped. */
   emojis?: EditorEmojiSection[];
+  /** Search GIPHY and insert GIFs. Off until it has an `apiKey`. */
+  giphy?: EditorGiphyConfig;
   /** Where images inserted into an editor may come from. */
   images?: EditorImagesConfig;
 }
@@ -47,9 +61,10 @@ export const EditorConfigProvider = ({
   const value = React.useMemo(
     () => ({
       emojis: config.emojis?.filter(section => section.emojis.length),
+      giphy: config.giphy,
       images: config.images,
     }),
-    [config.emojis, config.images],
+    [config.emojis, config.giphy, config.images],
   );
 
   return <EditorConfigContext value={value}>{children}</EditorConfigContext>;

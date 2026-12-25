@@ -12,7 +12,7 @@ import {
   useAdminStaffPermission,
 } from "@/components/staff-permission/provider";
 import { PageTitle } from "@/components/ui/page-title";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsTrigger } from "@/components/ui/tabs";
 import {
   CreateWarningReasonButton,
   WarningReasonsContent,
@@ -40,6 +40,7 @@ import type { AdminWarningsRouteData } from "./route";
 import { RouteMessages } from "../../i18n/route-messages";
 import { PageRegion } from "../../view-transitions/region";
 import { useAdminIdentity } from "../identity";
+import { AdminPageTabs } from "../page-tabs";
 import {
   useRegisterWarningsCreate,
   WarningsCreateActionContext,
@@ -221,28 +222,24 @@ const WarningsLayout = ({
           </AdminStaffPermissionGate>
         </PageTitle>
 
-        <Tabs className="min-w-0" value={tab}>
-          <TabsList className="h-11" variant="line">
-            <TabsTrigger
-              className="px-3"
-              nativeButton={false}
-              render={<Link to={ADMIN_WARNINGS_TAB_PATHS.reasons} />}
-              value="reasons"
-            >
-              {t("reasons")}
-              <TabCount value={reasons.length} />
-            </TabsTrigger>
-            <TabsTrigger
-              className="px-3"
-              nativeButton={false}
-              render={<Link to={ADMIN_WARNINGS_TAB_PATHS.thresholds} />}
-              value="thresholds"
-            >
-              {t("thresholds")}
-              <TabCount value={thresholds.length} />
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <AdminPageTabs value={tab}>
+          <TabsTrigger
+            nativeButton={false}
+            render={<Link to={ADMIN_WARNINGS_TAB_PATHS.reasons} />}
+            value="reasons"
+          >
+            {t("reasons")}
+            <TabCount value={reasons.length} />
+          </TabsTrigger>
+          <TabsTrigger
+            nativeButton={false}
+            render={<Link to={ADMIN_WARNINGS_TAB_PATHS.thresholds} />}
+            value="thresholds"
+          >
+            {t("thresholds")}
+            <TabCount value={thresholds.length} />
+          </TabsTrigger>
+        </AdminPageTabs>
       </header>
 
       <WarningsCreateActionContext value={registerCreate}>

@@ -58,8 +58,7 @@ import {
 } from "@/views/profile-fields/profile-fields-about";
 import { ProfileBrowse } from "@/views/profile/profile-browse";
 import { ProfileBadge, ProfileContent } from "@/views/profile/profile-content";
-import { ProfileContentStat } from "@/views/profile/profile-content-stat";
-import { ProfileFollowStats } from "@/views/profile/profile-follows";
+import { ProfileActivityStats } from "@/views/profile/profile-content-stat";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-query";
 import {
@@ -570,28 +569,19 @@ const ProfileScreen = ({
       restricted={restricted}
       sidebar={<ProfileSlots pick="sidebar" props={extension} />}
       stats={
-        <>
-          <ProfileContentStat
-            onOpen={() => {
-              setView("all");
-            }}
-            userId={user.id}
-          />
-          {typeof user.followersCount === "number" ? (
-            <ProfileFollowStats
-              canOpen={
-                user.showFollows !== false ||
-                isOwner ||
-                isModerator ||
-                !!session?.user?.isAdmin
-              }
-              followersCount={user.followersCount}
-              followingCount={user.followingCount ?? 0}
-              userId={user.id}
-              viewerId={viewerId}
-            />
-          ) : null}
-        </>
+        <ProfileActivityStats
+          canOpenFollows={
+            user.showFollows !== false ||
+            isOwner ||
+            isModerator ||
+            !!session?.user?.isAdmin
+          }
+          onOpen={() => {
+            setView("all");
+          }}
+          user={user}
+          viewerId={viewerId}
+        />
       }
       stickyAction={stickyLead}
       titleAside={<ProfileSlots pick="title" props={extension} />}

@@ -94,8 +94,14 @@ const overview = (
   firstDay: "2026-07-09",
   range: {
     days: [
-      { ...totals({ knownCostUsd: "10", operations: 3 }), day: "2026-10-01" },
-      { ...totals({ knownCostUsd: "20", operations: 4 }), day: "2026-10-02" },
+      {
+        ...totals({ knownCostUsd: "10", knownOperations: 1, operations: 3 }),
+        day: "2026-10-01",
+      },
+      {
+        ...totals({ knownCostUsd: "20", knownOperations: 2, operations: 4 }),
+        day: "2026-10-02",
+      },
     ],
     end: "2026-10-02",
     preset: "this-month",
@@ -136,6 +142,11 @@ const renderOverview = async (
     </IntlProvider>,
   );
 
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "admin.ai.overview.usage.source",
+    }),
+  );
   await screen.findByText("admin.ai.overview.breakdown.title");
 };
 

@@ -112,7 +112,7 @@ export const Spot = ({
   <div className="relative">
     <div
       className={cn(
-        "-m-3 rounded-2xl p-3 transition-[opacity,filter,box-shadow,background-color] duration-300 ease-out motion-reduce:transition-none",
+        "-m-2 rounded-xl p-2 transition-[opacity,filter,box-shadow,background-color] duration-300 ease-out motion-reduce:transition-none",
         state === "on" && "bg-primary/5 ring-primary/60 ring-2",
         state === "off" && "opacity-30 saturate-0",
       )}
@@ -122,7 +122,7 @@ export const Spot = ({
     <span
       aria-hidden="true"
       className={cn(
-        "bg-primary text-primary-foreground pointer-events-none absolute end-0 -top-6 rounded-full px-2 py-0.5 text-xs font-medium shadow-sm transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
+        "bg-primary text-primary-foreground pointer-events-none absolute end-0 -top-5 max-w-full truncate rounded-full px-2 py-0.5 text-xs font-medium shadow-sm transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
         state === "on" && label
           ? "translate-y-0 opacity-100"
           : "translate-y-1 opacity-0",
