@@ -66,6 +66,10 @@
   "@vitnode/core:activity_logs:can_view": "View activity logs",
   "@vitnode/core:activity_logs:can_view_sensitive": "View IP addresses and technical details",
   "@vitnode/core:activity_logs:can_export": "Export activity logs",
+  "@vitnode/core:analytics": "Advanced Analytics",
+  "@vitnode/core:analytics:can_view": "View analytics",
+  "@vitnode/core:analytics:can_export": "Export analytics reports",
+  "@vitnode/core:analytics:can_view_moderation": "View moderation analytics",
   "@vitnode/core:report_reasons": "Report reasons",
   "@vitnode/core:report_reasons:can_view": "View report reasons",
   "@vitnode/core:report_reasons:can_create": "Create report reasons",
@@ -4597,6 +4601,9 @@
           "archived": "Archived profile field",
           "restored": "Restored profile field",
           "deleted": "Deleted profile field"
+        },
+        "analytics": {
+          "exported": "Exported an analytics report"
         }
       },
       "fields": {
@@ -5538,6 +5545,14 @@
         "content": {
           "title": "Content",
           "tags": "Tags"
+        },
+        "analytics": {
+          "title": "Advanced Analytics",
+          "overview": "Overview",
+          "members": "Members",
+          "retention": "Retention",
+          "content": "Content",
+          "moderation": "Moderation"
         }
       },
       "search": {
@@ -5705,6 +5720,30 @@
           "profile_fields": {
             "desc": "Custom fields members fill in on their profiles.",
             "keywords": "custom fields, about, website, profile, questions"
+          },
+          "analytics_overview": {
+            "desc": "Sign-ups, active members, published content and views over time.",
+            "keywords": "analytics, statistics, stats, reports, trends, growth, traffic, views, chart, csv, export"
+          },
+          "analytics_members": {
+            "desc": "New and active members, and how many of them contribute.",
+            "keywords": "registrations, sign-ups, dau, wau, mau, daily active, monthly active, stickiness, contributors, growth"
+          },
+          "analytics_retention": {
+            "desc": "How many new members come back in the weeks after they join.",
+            "keywords": "retention, cohort, churn, returning, d1, d7, d30, heatmap"
+          },
+          "analytics_content": {
+            "desc": "What gets published, read and reacted to.",
+            "keywords": "publications, views, reactions, popular, top content, articles, topics, replies"
+          },
+          "analytics_forum": {
+            "desc": "New topics, reply times and solved questions.",
+            "keywords": "topics, unanswered, first reply, response time, solved, questions, answers"
+          },
+          "analytics_moderation": {
+            "desc": "Reports opened and resolved, and the backlog.",
+            "keywords": "reports, backlog, resolution time, moderators, queue"
           }
         }
       },
@@ -9787,6 +9826,459 @@
         "success_desc": "{key} and {count, plural, =0 {no answers} one {# answer} other {# answers}} were deleted.",
         "error": "Couldn’t delete the field",
         "error_desc": "Archive it first and type its key exactly."
+      }
+    },
+    "analytics": {
+      "reports": {
+        "overview": {
+          "title": "Analytics overview",
+          "desc": "How the community is growing, what it publishes and what gets read."
+        },
+        "members": {
+          "title": "Member analytics",
+          "desc": "Who joins, who’s active and who takes part."
+        },
+        "retention": {
+          "title": "Retention",
+          "desc": "How many new members come back after they join."
+        },
+        "content": {
+          "title": "Content analytics",
+          "desc": "What gets published, read and reacted to."
+        },
+        "forum": {
+          "title": "Forum analytics",
+          "desc": "Whether topics get replies, and how fast."
+        },
+        "moderation": {
+          "title": "Moderation analytics",
+          "desc": "Whether the team keeps up with reports."
+        }
+      },
+      "metrics": {
+        "registrations": "Sign-ups",
+        "active_members": "Active members",
+        "dau": "Daily active",
+        "wau": "Weekly active",
+        "mau": "Monthly active",
+        "dau_mau": "Daily to monthly active",
+        "contributors": "Contributors",
+        "retention_d1": "Back after 1 day",
+        "retention_d7": "Back after 7 days",
+        "retention_d30": "Back after 30 days",
+        "retention_week": "Back each week",
+        "publications": "Published items",
+        "roots": "Topics and articles",
+        "replies": "Replies",
+        "views": "Content views",
+        "reactions": "Reactions",
+        "topics": "New topics",
+        "unanswered_24h": "No reply after 24 hours",
+        "unanswered_now": "Unanswered now",
+        "first_reply_median": "Median first reply",
+        "first_reply_time": "Time to first reply",
+        "solved_rate": "Solved",
+        "reports_opened": "Reports opened",
+        "reports_resolved": "Reports resolved",
+        "reports_backlog": "Open reports now",
+        "report_age": "Age of open reports",
+        "resolution_median": "Median time to resolve"
+      },
+      "charts": {
+        "registrations": "Sign-ups",
+        "active": "Active members",
+        "stickiness": "Daily to monthly active",
+        "contributors": "Contributors",
+        "publications": "Published items",
+        "views": "Content views",
+        "reactions": "Reactions",
+        "topics": "New topics",
+        "flow": "Reports opened and resolved",
+        "first_reply": "Time to first reply",
+        "report_age": "Age of open reports",
+        "cohorts": "Weekly cohorts"
+      },
+      "units": {
+        "registrations": "Sign-ups",
+        "active": "Members",
+        "stickiness": "Share of monthly active members",
+        "contributors": "Members",
+        "publications": "Published items",
+        "views": "Views",
+        "reactions": "Reactions",
+        "topics": "Topics",
+        "flow": "Reports",
+        "first_reply": "Topics",
+        "report_age": "Reports",
+        "cohorts": "Share of the cohort that came back"
+      },
+      "change": {
+        "points": "{value} pp",
+        "with_percent": "{difference} ({percent})",
+        "new": "New",
+        "from": "{change} from {previous}",
+        "none": "No change",
+        "unknown": "Nothing to compare with",
+        "good": "better",
+        "bad": "worse"
+      },
+      "reasons": {
+        "before_collection": "Not collected for these days",
+        "collection_gap": "Collection was off for some of these days",
+        "immature": "These days aren’t over yet",
+        "no_eligible": "Nothing to measure in these days",
+        "pending": "Still being counted"
+      },
+      "chart": {
+        "partial": "(partial)",
+        "per": {
+          "day": "{name} per day",
+          "week": "{name} per week",
+          "month": "{name} per month"
+        },
+        "active_daily": "Daily active members",
+        "active_all": "Daily, weekly and monthly active members",
+        "this_period": "This period",
+        "previous_period": "Previous period",
+        "previous_all": "Previous period, all types",
+        "previous_all_range": "{range}, all types",
+        "see_retention": "See how many return",
+        "stickiness": "The share of the last 30 days’ active members who were active that day.",
+        "metric": "Metric on the chart",
+        "difference": "Difference",
+        "series": "Lines to show",
+        "description": "{range}. Use the arrow keys to move between points, or view the data as a table.",
+        "description_compared": "{range}, compared with {previous} as a dashed line. Use the arrow keys to move between points, or view the data as a table."
+      },
+      "notes": {
+        "misaligned": {
+          "week": "The weeks of the two periods don’t line up, so only the totals are compared.",
+          "month": "The months of the two periods don’t line up, so only the totals are compared."
+        },
+        "partial": {
+          "week": "Hollow points are weeks cut short by the date range.",
+          "month": "Hollow points are months cut short by the date range."
+        },
+        "partial_bars": {
+          "week": "The first and last bars can be shorter: the date range cuts their weeks.",
+          "month": "The first and last bars can be shorter: the date range cuts their months."
+        },
+        "last": {
+          "week": "Each point is the last day of its week.",
+          "month": "Each point is the last day of its month."
+        },
+        "distinct": "Each member counts once per point, so the points don’t add up to the total.",
+        "one_line": "Leave one line on to see the previous period beside it.",
+        "partial_cohort": "* The date range cuts this week, so not everyone who joined in it is counted.",
+        "longer_range": "To see later weeks, pick a longer date range.",
+        "share_of_published": "Bars show each type’s share of published items.",
+        "views_partial": "Ranked by the views counted so far. Views before {date} weren’t collected.",
+        "views_incomplete": "Ranked by the views counted so far. Some days are missing.",
+        "multiple_sections": "An item in several sections counts in each of them, but once in the totals."
+      },
+      "empty": {
+        "registrations": "Nobody signed up in this period.",
+        "active": "No members were active in this period.",
+        "stickiness": "No members were active in this period.",
+        "contributors": "Nobody published anything in this period.",
+        "publications": "Nothing was published in this period.",
+        "views": "Nothing was viewed in this period.",
+        "reactions": "Nobody reacted to anything in this period.",
+        "topics": "No topics were started in this period.",
+        "flow": "No reports were opened or resolved in this period.",
+        "first_reply": "No topics were started in this period.",
+        "report_age": "No reports are waiting. The queue is clear.",
+        "cohorts": "Nobody signed up in this period, so there are no cohorts to follow."
+      },
+      "table": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "value": "Value",
+        "previous": "Previous period",
+        "previous_of": "{name}, previous",
+        "change": "Change",
+        "change_of": "{name}, change",
+        "compared_with": "Compared with",
+        "label": "{title}: data",
+        "share": "Share",
+        "first_reply": "First reply",
+        "report_age": "Open for"
+      },
+      "distribution": {
+        "now": "Open right now, as of {cutoff}. Not limited to the dates above.",
+        "first_reply": "Topics started in this period, by how long the first reply took."
+      },
+      "bins": {
+        "lt_1h": "Under 1 hour",
+        "lt_4h": "1 to 4 hours",
+        "lt_24h": "4 to 24 hours",
+        "lt_3d": "1 to 3 days",
+        "gte_3d": "3 days or more",
+        "none": "No reply yet",
+        "lt_1d": "Under 1 day",
+        "lt_7d": "3 to 7 days",
+        "lt_30d": "7 to 30 days",
+        "gte_30d": "30 days or more"
+      },
+      "panel": {
+        "chart": "View chart",
+        "table": "View data",
+        "chart_named": "View chart: {title}",
+        "table_named": "View data: {title}"
+      },
+      "image": {
+        "download": "Download chart as PNG",
+        "download_named": "Download chart as PNG: {title}",
+        "source": "{site} · Advanced Analytics · Data as of {cutoff}",
+        "range": "{range} (UTC)",
+        "range_compared": "{range} compared with {previous} (UTC)",
+        "error": {
+          "title": "Couldn’t save the chart",
+          "desc": "Try again, or view the data as a table instead."
+        }
+      },
+      "kpi": {
+        "ratio": "{numerator} of {denominator} members",
+        "ratio_topics": "{numerator} of {denominator} topics",
+        "of_topics": "{numerator} of {total} topics older than 24 hours ({share})",
+        "previous": "{value} in the previous {days, plural, one {day} other {# days}}",
+        "previous_last": "{value} on {date}",
+        "in_days": "in {days, plural, one {# day} other {# days}}",
+        "on_date": "on {date}",
+        "not_reached": "Nobody who joined in these days has reached day {day} yet",
+        "overdue": "{count} open for 30 days or more",
+        "open_report": "{metric}: open {report}",
+        "topics": "Median of {count, plural, one {# answered topic} other {# answered topics}}",
+        "reports": "Median of {count, plural, one {# report} other {# reports}}",
+        "now_topics": "All public topics without a reply, whenever started",
+        "now_reports": "Every report still open, whenever opened"
+      },
+      "cohorts": {
+        "description": "Members who joined in the same week, and how many came back in the weeks after. W0 is their first 7 days, W1 the next 7, and so on.",
+        "extend": "Show last 90 days",
+        "members": "{count, plural, one {# member} other {# members}}",
+        "week_joined": "Joined",
+        "size": "Members",
+        "week": "Week {week} after joining",
+        "week_short": "W{week}",
+        "joined": "Joined {range}",
+        "cell": "{active} of {size} came back ({rate})",
+        "table_cell": "{rate} ({active} of {size})",
+        "below": "Under {value}",
+        "at_least": "{value} or more",
+        "unavailable": "Not known yet"
+      },
+      "breakdowns": {
+        "types": {
+          "title": "Content mix",
+          "column": "Type",
+          "desc": {
+            "overview": "What was published, and how often each type was viewed.",
+            "content": "Every type of content, side by side."
+          },
+          "empty": "Nothing was published or viewed in this period."
+        },
+        "sections": {
+          "title": "Sections",
+          "column": "Section",
+          "desc": {
+            "content": "Where content is published and read.",
+            "forum": "Which forums get replies, and which need attention."
+          },
+          "empty": "There are no sections to compare."
+        },
+        "items": {
+          "title": "Top content",
+          "column": "Title",
+          "desc": {
+            "overview": "The most viewed topics and articles in this period, whenever published.",
+            "content": "Topics and articles viewed or reacted to in this period, whenever published."
+          },
+          "empty": "Nothing was viewed or reacted to in this period."
+        },
+        "columns": {
+          "publications": "Published",
+          "views": "Views"
+        },
+        "not_counted": "Not counted for this type",
+        "rows": "{from}–{to} of {total}",
+        "previous_page": "Previous",
+        "next_page": "Next",
+        "sort": "Sort by",
+        "ascending": "Lowest first",
+        "descending": "Highest first",
+        "see_all": "View all content",
+        "error": {
+          "title": "Couldn’t load the table",
+          "desc": "The numbers above are still correct. Try again."
+        }
+      },
+      "toolbar": {
+        "range": "Date range",
+        "presets": {
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "90d": "Last 90 days",
+          "365d": "Last 365 days",
+          "today": "Today so far"
+        },
+        "compare_long": "Compare with the previous period",
+        "grain": {
+          "label": "Group by",
+          "auto": "Auto",
+          "day": "Day",
+          "week": "Week",
+          "month": "Month"
+        },
+        "type": "Content type",
+        "all_types": "All content",
+        "section": "Section",
+        "all_sections": "All sections",
+        "filters": "Filters",
+        "filters_active": "Filters, {count} active",
+        "clear": "Clear filters",
+        "done": "Show report",
+        "compare_with": "Compare with {range}",
+        "compared_with": "Compared with {range}",
+        "refreshed": "Updated {date}",
+        "provisional": {
+          "title": "Today isn’t over yet",
+          "desc": "These numbers change until midnight UTC, so they aren’t compared with another day."
+        }
+      },
+      "export": {
+        "label": "Export",
+        "csv": "Export report as CSV",
+        "hint": "Every row of this report, with its filters and order. To save a single chart, use the download button on it.",
+        "done": {
+          "title": "Report exported",
+          "desc": "Look for {file} in your downloads."
+        },
+        "stale": {
+          "title": "The numbers changed since you opened this report",
+          "desc": "Refresh the report first, so the file matches what you see.",
+          "refresh": "Refresh report",
+          "done": "Report refreshed",
+          "done_desc": "You can export it now."
+        },
+        "denied": {
+          "title": "You can’t export this report",
+          "desc": "Ask an administrator for the “Export analytics reports” permission."
+        },
+        "error": {
+          "title": "Couldn’t export the report",
+          "desc": "The file wasn’t saved. Check your connection and try again.",
+          "retry": "Try again"
+        }
+      },
+      "states": {
+        "error": {
+          "title": "Couldn’t load this report",
+          "desc": "Check your connection and try again."
+        },
+        "invalid": {
+          "title": "These dates or filters don’t work",
+          "desc": "Pick finished days, at most 365 of them, or go back to the last 30 days.",
+          "reset": "Show last 30 days"
+        },
+        "restricted": {
+          "title": "You can’t open this report",
+          "desc": "Your role doesn’t include it. Ask an administrator for access."
+        },
+        "unavailable": {
+          "title": "Nothing to report here",
+          "desc": "No plugin adds content to this report, or your role can’t view that content.",
+          "back": "Open the overview"
+        },
+        "refetch": {
+          "title": "Couldn’t update this report",
+          "desc": "You’re looking at older numbers."
+        },
+        "loading": "Loading report"
+      },
+      "notices": {
+        "pending": {
+          "title": "Daily totals are still being built",
+          "desc": "Some active member numbers are still from before the last change, or missing. They update here once that finishes."
+        },
+        "stale": {
+          "title": "Daily totals are out of date",
+          "desc": "They were last updated {date}. Check that scheduled tasks are running."
+        },
+        "stale_never": {
+          "title": "Daily totals are out of date",
+          "desc": "They haven’t been updated yet. Check that scheduled tasks are running."
+        },
+        "failed": {
+          "title": "The last update of daily totals failed",
+          "desc": "Recent days can be missing or out of date, and old data may not have been deleted. Ask whoever runs the server to check the logs."
+        },
+        "coverage": {
+          "title": "History is incomplete",
+          "member_activity": "Member activity is collected from {date}.",
+          "content_views": "Dated views are collected from {date}.",
+          "same": "Member activity and dated views are collected from {date}.",
+          "both": "Member activity is collected from {activity}, and dated views from {views}.",
+          "gaps": "Collection was off for some days of these periods.",
+          "off": "Activity isn’t being collected yet, so some numbers are missing.",
+          "hint": "Numbers that need earlier days show a dash, not zero."
+        },
+        "restricted_content": "Sections you can’t view are left out, so totals aren’t for the whole site."
+      },
+      "help": {
+        "open": "How it’s measured",
+        "title": "How it’s measured",
+        "desc": "What each number in this report counts, and what it leaves out.",
+        "metrics": "In this report",
+        "general": "In every report",
+        "utc": {
+          "title": "Days and dates",
+          "desc": "Days start and end at midnight UTC. Weeks start on Monday. The previous period is the same number of days, right before. Today isn’t compared."
+        },
+        "unknown": {
+          "title": "A dash isn’t a zero",
+          "desc": "Zero means we counted and found nothing. A dash means the number isn’t known: the days weren’t collected, aren’t over yet or have nothing to measure. Activity and views need every day of the period."
+        },
+        "changing": {
+          "title": "Why past numbers change",
+          "desc": "Content that is hidden, moved or deleted leaves the counts, past days included. So do deleted accounts."
+        },
+        "ranked": {
+          "title": "What gets into the ranking",
+          "desc": "Everything viewed or reacted to in the period, whenever it was published."
+        },
+        "readers": {
+          "title": "Readers and contributors",
+          "desc": "Active members visited while signed in, even if they only read. Contributors published something."
+        }
+      },
+      "definitions": {
+        "registrations": "Accounts created in the period that still exist.",
+        "active_members": "Members who opened the site while signed in, or published something. Each counts once, however often they came. Guests and work in the AdminCP don’t count.",
+        "dau": "Members active on that day.",
+        "wau": "Members active in the 7 days up to that day.",
+        "mau": "Members active in the 30 days up to that day.",
+        "dau_mau": "Daily active divided by monthly active on the last day of the period. The higher it is, the more often members return.",
+        "contributors": "Members who published a topic, article or reply that is still public.",
+        "retention_d1": "Members active exactly 1 day after they joined, out of those whose day has passed and was collected.",
+        "retention_d7": "Members active exactly 7 days after they joined, out of those whose day has passed and was collected.",
+        "retention_d30": "Members active exactly 30 days after they joined, out of those whose day has passed and was collected.",
+        "retention_week": "W0 is the first 7 days after joining, W1 the next 7, and so on. A cell appears once that week is over for everyone in the cohort.",
+        "publications": "Topics, articles and replies that are public now, on the day they were first published. Edits and translations don’t count again.",
+        "roots": "Topics and articles, without the replies under them.",
+        "replies": "Comments under topics and articles.",
+        "views": "Times a page was opened, guests included. The same person can count more than once, so these aren’t visitors.",
+        "reactions": "Reactions that are still there, on the day the member last chose them.",
+        "topics": "Topics started in the period that are public now.",
+        "unanswered_24h": "Topics from the period that got no reply from another member within 24 hours. Newer topics aren’t counted yet.",
+        "unanswered_now": "Every public topic nobody else has replied to, whenever it was started.",
+        "first_reply_median": "Half of the answered topics got their first reply faster than this. The author’s own replies don’t count.",
+        "solved_rate": "Topics from the period with a best answer now, out of those in forums where answers can be marked.",
+        "reports_opened": "Reports created in the period.",
+        "reports_resolved": "Times a report was resolved in the period, reopened reports included.",
+        "reports_backlog": "Reports that are open right now, whatever dates you pick.",
+        "resolution_median": "Half of the reports were resolved faster than this. If a report was reopened, only its first resolution counts."
       }
     }
   },

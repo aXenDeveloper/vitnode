@@ -38,6 +38,7 @@
     "reactions",
     "mentions",
     "audit-logs",
+    "analytics",
     "events",
     "notifications",
     "---Integrations---",

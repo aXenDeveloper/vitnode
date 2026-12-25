@@ -44,12 +44,43 @@ export type DemoSql = (
   params?: (null | number | string)[],
 ) => Promise<Record<string, unknown>[]>;
 
+/** A record whose view count the demo sets, and spreads over days. */
+export interface DemoViewedRecord {
+  /** When it was published. */
+  at: string;
+  id: number;
+  /**
+   * An article that was shared around: what readers write under it. Only the
+   * showcase uses it.
+   */
+  readers?: readonly string[];
+  /** When it was hidden; it collects no views after. */
+  until?: string;
+  views: number;
+}
+
+/** Records of one type a run made, by the table they are in. */
+export interface DemoPosts {
+  ids: number[];
+  table: string;
+  type: string;
+}
+
+/** What a module's records mean for Advanced Analytics. */
+export interface DemoAnalyticsFacts {
+  /** The forums the run created, by their key in `DEMO_FORUMS`. */
+  forums?: { id: number; key: string }[];
+  viewed: { contentTypeId: string; records: DemoViewedRecord[] };
+}
+
 /**
  * One area of VitNode the demo fills (forum, blog, …). `state` is the module's
  * part of the run manifest: what it created, so `cleanup` can remove it, and
  * when each thing should look like it happened, for `backdate`.
  */
 export interface DemoModule<TState extends object = object> {
+  /** The records whose views are dated once everything is backdated. */
+  analytics?: (state: TState) => DemoAnalyticsFacts;
   /**
    * Moves what `seed` created back to the times it planned, straight in the
    * database: the APIs always stamp "now". Runs inside one transaction.
@@ -78,6 +109,11 @@ export interface DemoModule<TState extends object = object> {
   description: string;
   id: string;
   initialState: () => TState;
+  /**
+   * The posts members answered to. Reports about them and reactions to them
+   * outlive the posts, so cleanup removes those afterwards.
+   */
+  posts?: (state: TState) => DemoPosts[];
   /** Where to look at the result, printed when the run ends. Default `/<id>`. */
   path?: string;
   /** Redis key prefixes holding data `backdate` makes stale. */

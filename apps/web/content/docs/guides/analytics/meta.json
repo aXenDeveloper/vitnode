@@ -1,0 +1,5 @@
+{
+  "title": "Analytics",
+  "icon": "ChartLineUp",
+  "pages": ["index", "metrics", "access", "export"]
+}

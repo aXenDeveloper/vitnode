@@ -72,10 +72,16 @@ export const approveHeld = async (
       `${contentTypeId} ${String(id)} is held, but not in the approval queue.`,
     );
   }
-  await staff.send(
-    api(CORE_PLUGIN, `/moderation/approvals/${String(item.id)}/approve`),
-    { method: "POST" },
+  const submission = api(
+    CORE_PLUGIN,
+    `/moderation/approvals/${String(item.id)}`,
   );
+  // Approving names the revision that was read, like the moderator's dialog.
+  const { revision } = await staff.send<{ revision: string }>(submission);
+  await staff.send(`${submission}/approve`, {
+    body: { revision },
+    method: "POST",
+  });
   const { version } = await author.send<WrittenRecord>(
     `${path}/${String(id)}/edit`,
   );

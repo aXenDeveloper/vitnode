@@ -14,6 +14,8 @@ import {
   setDefaultBlockRegistry,
 } from "@/blocks/registry";
 import { CONTENT_HIDDEN_HEADER } from "@/content/const";
+import { syncCoverage } from "@/lib/analytics/coverage";
+import { resolveAnalyticsSettings } from "@/lib/analytics/settings";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { createCacheClient } from "@/lib/cache-client";
 import { clientIpMiddleware } from "@/lib/client-ip";
@@ -275,6 +277,7 @@ export function VitNodeAPI({
       notifications: vitNodeApiConfig.notifications,
       ogImage: vitNodeApiConfig.ogImage,
       activityLogs: vitNodeApiConfig.activityLogs,
+      analytics: vitNodeApiConfig.analytics,
       payments: vitNodeApiConfig.payments,
       queue: vitNodeApiConfig.queue,
       search: vitNodeApiConfig.search,
@@ -321,6 +324,20 @@ export function VitNodeAPI({
   // due work. On Workers there is no process to bootstrap. Doing this on
   // each isolate's first request opens a database connection for cold reads.
   if (!isWorkerdRuntime()) void registerCron();
+
+  // Reports only vouch for days collection was on from start to end, so its
+  // start is noted now, not at the first cron run. Workers leave it to cron.
+  if (!isWorkerdRuntime()) {
+    void syncCoverage(
+      vitNodeApiConfig.dbProvider,
+      resolveAnalyticsSettings(vitNodeApiConfig.analytics).collect,
+    ).catch((error: unknown) => {
+      // oxlint-disable-next-line no-console
+      console.warn(
+        `\x1b[34m[VitNode]\x1b[0m \x1b[33mFailed to note analytics collection:\x1b[0m ${describeError(error)}`,
+      );
+    });
+  }
 
   plugins.map(root => {
     app.route(`/${root.pluginId}`, root.hono);

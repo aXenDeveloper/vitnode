@@ -4,6 +4,7 @@ import {
   activeChildHref,
   isNavItemActive,
   isPathnameUnderHref,
+  keptNavSearch,
   navItemActivity,
 } from "./nav-active";
 
@@ -124,5 +125,43 @@ describe("navItemActivity", () => {
       hasActiveChild: false,
       isActive: true,
     });
+  });
+});
+
+describe("keptNavSearch", () => {
+  const link = {
+    href: "/admin/core/analytics/members",
+    keepSearch: ["range", "from", "to"],
+  };
+
+  it("carries the kept params between sibling pages", () => {
+    expect(
+      keptNavSearch({
+        ...link,
+        pathname: "/admin/core/analytics/content",
+        search: "?range=90d&type=blog%3Aarticles&page=3",
+      }),
+    ).toBe("?range=90d");
+  });
+
+  it("carries nothing in from another part of the AdminCP", () => {
+    expect(
+      keptNavSearch({
+        ...link,
+        pathname: "/admin/core/users",
+        search: "?range=90d",
+      }),
+    ).toBe("");
+  });
+
+  it("carries nothing for links that keep no params", () => {
+    expect(
+      keptNavSearch({
+        ...link,
+        keepSearch: undefined,
+        pathname: "/admin/core/analytics/content",
+        search: "?range=90d",
+      }),
+    ).toBe("");
   });
 });

@@ -23,6 +23,34 @@ const nav: NavAdminParent[] = [
 ];
 
 describe("resolveBreadcrumb", () => {
+  it("starts a group with its own address at that group", () => {
+    const withAnalytics: NavAdminParent[] = [
+      ...nav,
+      {
+        href: "/admin/core/analytics",
+        id: "analytics",
+        items: [{ href: "/admin/core/analytics/members", title: "Members" }],
+        title: "Advanced Analytics",
+      },
+    ];
+
+    expect(
+      resolveBreadcrumb(withAnalytics, ["core", "analytics", "members"]),
+    ).toMatchObject([
+      {
+        href: "/admin/core/analytics",
+        isLink: true,
+        label: "Advanced Analytics",
+      },
+      { isCurrent: true, label: "Members" },
+    ]);
+    expect(
+      resolveBreadcrumb(withAnalytics, ["core", "users"]).map(
+        ({ label }) => label,
+      ),
+    ).toEqual(["Core", "Users"]);
+  });
+
   it("names a group from its own id", () => {
     expect(resolveBreadcrumb(nav, ["core"])).toEqual([
       {

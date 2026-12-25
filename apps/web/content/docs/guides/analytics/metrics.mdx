@@ -1,0 +1,119 @@
+---
+title: What each number means
+description: How Advanced Analytics counts active members, retention, cohorts, medians, solved topics, reactions and views, and why a dash isn't a zero.
+icon: Ruler
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import forum from './analytics-forum.webp'
+import limitedHistory from './analytics-limited-history.webp'
+import retention from './analytics-retention.webp'
+
+Advanced Analytics counts UTC days. This page explains the numbers that are easy to misread. In the AdminCP, **How it's measured** in each report lists every definition.
+
+## A dash isn't a zero
+
+**Zero** means VitNode counted and found nothing. **A dash** means the number isn't known, and the report says why:
+
+| Reason                                        | What it means                                                                                                                 |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Not collected for these days**              | The days are before collection started, or older than the [days kept](/docs/guides/analytics/access#how-long-history-is-kept) |
+| **Collection was off for some of these days** | Someone turned collection off for a while                                                                                     |
+| **These days aren't over yet**                | For example, a cohort's week that is still running                                                                            |
+| **Nothing to measure in these days**          | For example, no topics, so no median reply time                                                                               |
+| **Still being counted**                       | The background job hasn't reached these days yet                                                                              |
+
+Active members and views are collected from the day after you install or update to a version with Advanced Analytics. Earlier visits can't be recovered. On a new install, expect this:
+
+| Number                         | First known                     |
+| ------------------------------ | ------------------------------- |
+| Daily active members and views | After the first full day        |
+| Weekly active members          | After 7 full days               |
+| Monthly active members         | After 30 full days              |
+| A total for the last 30 days   | When all 30 days were collected |
+
+Sign-ups, published items, reactions, forum answers and moderation reports go back as far as your site does, because they are counted from the records themselves.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={limitedHistory}
+  alt="History is incomplete notice on a new install, with a dash and Not collected for these days under Active members and Content views, and zero under Sign-ups and Published items"
+/>
+
+## Readers and contributors
+
+- **Active members** had the site open while signed in, even if they only read, or published something. Each member counts once a day, however often they came. Guests and time spent in the AdminCP don't count.
+- **Contributors** published a topic, article or reply that is still public.
+
+A member who reads every day and never posts is active, but not a contributor.
+
+| Number                      | Members active…                                                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Daily active**            | on that day                                                                                                                                                      |
+| **Weekly active**           | in the 7 days up to that day                                                                                                                                     |
+| **Monthly active**          | in the 30 days up to that day                                                                                                                                    |
+| **Daily to monthly active** | on the last day of the range, as a share of monthly active. With 20 daily and 100 monthly active members it is 20%. A higher share means members come more often |
+
+These numbers count different people, not visits, so daily numbers don't add up to the weekly one.
+
+## Retention
+
+**Back after 1 day**, **7 days** and **30 days** show how many new members were active exactly that many days after they joined. Only members whose day is over and was collected are counted.
+
+For example, Ana, Ben and Cara joined on 1 June, and Dan joined on 8 June. Ana and Ben visited on 8 June, their day 7. On 9 June, **Back after 7 days** is 2 of 3, or 66.7%. Dan's day 7 hasn't come yet, so Dan isn't in either number.
+
+While no one has reached the day, you see a dash and **Nobody who joined in these days has reached day 7 yet**.
+
+**Weekly cohorts** group members by the week they joined and follow each group:
+
+- **W0** is a member's first 7 days, starting with the day they joined. **W1** is the next 7 days, and so on.
+- A cell shows the share of the group that was active at least once in that week. It appears once the week is over for everyone in the group.
+- A week with `*` is cut by your date range, so not everyone who joined in it is counted.
+- Striped cells are not known yet. To see later weeks, choose **Show last 90 days** or pick a longer range.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={retention}
+  alt="Retention for the last 90 days with Back after 1, 7 and 30 days, and Weekly cohorts from W0 to W8 where later weeks of newer groups are striped as not known yet"
+/>
+
+## Published items, views and reactions
+
+- **Published items** are topics, articles and replies that are public now, on the day they were first published. Edits and translations don't count again.
+- **Content views** count opened pages, guests included. The same reader opening the same page again within 30 minutes counts once. After that it counts again, so **views are not visitors**.
+- **Reactions** are those still in place, on the day the member last chose them.
+- **Top content** ranks everything that was viewed or reacted to in the range, whenever it was published.
+
+## Forum answers
+
+A topic counts as answered when somebody other than its author replies.
+
+- **No reply after 24 hours** leaves out topics younger than 24 hours. They still have time.
+- **Median first reply** is the middle value: half of the answered topics got their reply faster. If replies took 1, 2 and 60 hours, the median is 2 hours. One very late reply doesn't distort it.
+- **Solved** is the share of topics with a best answer now, among topics in forums where answers can be marked.
+- **Unanswered now** counts every public topic without such a reply. Your dates don't change it.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={forum}
+  alt="Forum analytics with New topics, No reply after 24 hours, Median first reply, Solved and Unanswered now above New topics per day and Time to first reply"
+/>
+
+## Member reports
+
+- **Median time to resolve** uses the first time each report was resolved, even if it was reopened.
+- **Open reports now** and **Age of open reports** show the current queue. Your dates don't change them. If some reports have been open for 30 days or more, **Open reports now** says how many.
+
+The Moderation report has totals only. It never shows which member reported, was reported or resolved a report.
+
+## Why past numbers change
+
+A report shows the site as it is now. When content is hidden, moved to another section or deleted, past days change with it. When an account is deleted, its sign-up and visits leave the numbers too. To keep numbers as they were, [export the report](/docs/guides/analytics/export).
+
+## Related
+
+- [Access and privacy](/docs/guides/analytics/access)
+- [How analytics data is collected](/docs/dev/analytics/collection)

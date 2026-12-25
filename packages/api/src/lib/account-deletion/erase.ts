@@ -14,6 +14,7 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { describeError } from "@/lib/error-details";
 import { revokeSessions } from "@/models/session-revoke";
 import { isOrphanedDevice } from "@/modules/cron/cron/clean.cron";
+import { dispatchAnalyticsRefresh } from "@/modules/cron/tasks/analytics-refresh.task";
 
 import { OPEN_ACCOUNT_DELETION_STATUSES } from "./requests";
 
@@ -200,6 +201,14 @@ export const eraseAccount = async (
     };
   }
 
+  // Only sooner: the account is gone and the cron job would find the days too.
+  await dispatchAnalyticsRefresh(c).catch(async (error: unknown) => {
+    await c
+      .get("log")
+      .warn(
+        `Account deletion #${deletionId}: the analytics refresh was not queued. ${describeEraseError(error)}`,
+      );
+  });
   await db
     .delete(core_sessions_known_devices)
     .where(isOrphanedDevice(db))

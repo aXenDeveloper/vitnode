@@ -40,6 +40,22 @@ export interface VitNodeApiConfig {
      */
     retentionDays?: number;
   };
+  /** What Advanced Analytics collects from the site and for how long. */
+  analytics?: {
+    /**
+     * Records which members were active each day and how often content was
+     * viewed each day. With `false` nothing new is recorded and reports show
+     * those days as unknown; everything read from existing records
+     * (registrations, topics, reports) keeps working. Defaults to `true`.
+     */
+    collect?: boolean;
+    /**
+     * How many days the collected facts are kept. A whole number from `60`;
+     * anything else falls back to the default. Defaults to `760`: two 365-day
+     * ranges and the month before them.
+     */
+    retentionDays?: number;
+  };
   /** AI models and providers, resolved through `c.get("ai")`. AI features are off without it. */
   ai?: AIConfig;
   /** Sessions, cookies and sign-in methods. */

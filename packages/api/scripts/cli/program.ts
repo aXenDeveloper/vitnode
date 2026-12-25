@@ -212,6 +212,21 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       run(async () => (await import("./commands/db")).runDbStatusCommand),
     );
 
+  const analytics = program
+    .command("analytics")
+    .description("Maintain the data behind Advanced Analytics");
+
+  outputOptions(analytics.command("rebuild"))
+    .description(describe("analytics rebuild"))
+    .option("--from <day>", "first changed UTC day, YYYY-MM-DD (default: all)")
+    .option("--to <day>", "last changed UTC day, YYYY-MM-DD (default: all)")
+    .action(
+      run(
+        async () =>
+          (await import("./commands/analytics")).runAnalyticsRebuildCommand,
+      ),
+    );
+
   registerI18nCommands(program, run);
   registerLegacyCommands(program, run);
 

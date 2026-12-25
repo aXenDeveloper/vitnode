@@ -10,6 +10,7 @@
  *
  *   bun run demo:seed                    # every module, localhost:3000
  *   bun run demo:seed --only forum
+ *   bun run demo:seed --analytics-showcase --days 120
  *   bun run demo:seed --cleanup last     # or --cleanup <runId>
  *
  * The APIs stamp everything "now", so afterwards the run moves its content
@@ -17,6 +18,11 @@
  * reactions, follows, notifications, join dates - and clears the Redis caches
  * that held the old dates. Connection settings come from the environment or
  * `apps/web/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
+ *
+ * In the same transaction it writes the history Advanced Analytics reports on
+ * (`analytics/`): the days members came back and the views per day. With
+ * `--analytics-showcase` a few hundred more members join over 120 days, with
+ * threads, comments and reports of their own, inserted directly.
  *
  * What a run creates is recorded in `runs/<runId>.json` for `--cleanup`.
  * Every demo account signs in with the password in `people.ts`.
@@ -26,8 +32,20 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
+import type { DemoPersona } from "./analytics/members";
+import type { AnalyticsState } from "./analytics/state";
 import type { DemoContext, DemoMember, DemoModule } from "./types";
 
+import { dayOf } from "./analytics/calendar";
+import {
+  cleanupDemoFacts,
+  cleanupDemoReactions,
+  cleanupDemoReports,
+  cleanupDemoStory,
+  waitingDays,
+} from "./analytics/cleanup";
+import { type AnalyticsSummary, enrichDemoHistory } from "./analytics/enrich";
+import { refreshAnalytics } from "./analytics/refresh";
 import { blogDemo } from "./blog";
 import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
 import { forumDemo } from "./forum";
@@ -35,6 +53,7 @@ import { legalDemo } from "./legal";
 import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
+import { seededRandom } from "./lib/random";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import {
@@ -68,19 +87,43 @@ const REPO_ROOT = resolve(SCRIPT_DIR, "../..");
 /** Pages cached by the SSR page cache, whichever module rendered them. */
 const PAGE_CACHE_PREFIX = "vitnode:page-cache:";
 const HOUR = 3_600_000;
+/** `--now` must leave what is scheduled for later still ahead of us. */
+const OLDEST_NOW = 48 * HOUR;
+const ANALYTICS_REPORTS = [
+  "overview",
+  "members",
+  "retention",
+  "content",
+  "forum",
+  "moderation",
+] as const;
+
+/** How often the people of `people.ts` come by; the others are regulars. */
+const PERSONAS: Readonly<Record<string, DemoPersona | null>> = {
+  // Signed up to advertise, and only ever did that.
+  deals: null,
+  hana: "casual",
+  ines: "casual",
+  leo: "casual",
+  maya: "contributor",
+  sofia: "contributor",
+  tomasz: "contributor",
+};
 
 const { values: args } = parseArgs({
   options: {
     "admin-email": { default: "test@test.com", type: "string" },
     "admin-password": { default: "Test123!", type: "string" },
     "allow-remote": { default: false, type: "boolean" },
+    "analytics-showcase": { default: false, type: "boolean" },
     api: { type: "string" },
     base: { default: "http://localhost:3000", type: "string" },
     cleanup: { type: "string" },
     "database-url": { type: "string" },
-    days: { default: "42", type: "string" },
+    days: { type: "string" },
     help: { default: false, short: "h", type: "boolean" },
     "no-backdate": { default: false, type: "boolean" },
+    now: { type: "string" },
     only: { type: "string" },
     "redis-url": { type: "string" },
     seed: { default: "vitnode-demo", type: "string" },
@@ -96,8 +139,10 @@ if (args.help) {
   --admin-email <email>   Admin that creates accounts and structure (default test@test.com)
   --admin-password <pw>   (default Test123!)
   --seed <text>           Changes who reacts to what (default vitnode-demo)
-  --days <n>              How far back the content goes (default 42)
-  --no-backdate           Leave everything dated now and unviewed (no database access)
+  --days <n>              How far back the content goes, 1-365 (default 42, 120 for the showcase)
+  --analytics-showcase    Add a few hundred members with visits, threads and reports for Advanced Analytics
+  --now <iso>             End the timeline here instead of now, at most 48 hours ago (to compare two runs)
+  --no-backdate           Leave everything dated now and unviewed (no database access, no analytics history)
   --database-url <url>    Postgres for backdating (default POSTGRES_URL, from apps/web/.env)
   --redis-url <url>       Redis to clear after backdating (default REDIS_URL)
   --cleanup <runId|last>  Delete everything a run created, then exit
@@ -134,20 +179,32 @@ const log = (line: string) => {
 };
 
 // Seeded, so the same --seed gives the same reactions.
-let state = [...args.seed].reduce(
-  (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0,
-  2166136261,
-);
-const random = (): number => {
-  state = (state + 0x6d2b79f5) >>> 0;
-  let t = state;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+const random = seededRandom(args.seed);
 
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+/** How many days the run spans, checked before anything is created. */
+const timelineDays = (): number => {
+  const days = Number(args.days ?? (args["analytics-showcase"] ? 120 : 42));
+  if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
+
+  return days;
+};
+
+/** The one clock of the run: every date is counted back from here. */
+const timelineEnd = (): Date => {
+  const actual = new Date();
+  if (args.now === undefined) return actual;
+  const now = new Date(args.now);
+  const age = actual.getTime() - now.getTime();
+  if (!(age >= 0 && age <= OLDEST_NOW)) {
+    throw new Error("--now must be an ISO date within the last 48 hours.");
+  }
+
+  return now;
 };
 
 interface Manifest {
+  /** The history written for Advanced Analytics. Missing in older runs. */
+  analytics?: AnalyticsState;
   base: string;
   modules: Record<string, object>;
   /** Custom profile fields this run created; reused ones are left alone on cleanup. */
@@ -281,6 +338,18 @@ const acceptCurrentTerms = async (members: DemoMember[]) => {
   if (accepted > 0) log(`terms accepted for ${String(accepted)} members`);
 };
 
+/** Named after the minute; a second run in the same one gets a letter. */
+const newRunId = async (): Promise<string> => {
+  const minute = `demo-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
+  const names = await readdir(RUNS_DIR).catch(() => []);
+  const free = ["", ..."bcdefghijklmnopqrstuvwxyz"].find(
+    suffix => !names.some(name => name.startsWith(`${minute}${suffix}.`)),
+  );
+  if (free === undefined) throw new Error("Too many runs in one minute.");
+
+  return `${minute}${free}`;
+};
+
 /** The manifests of runs not cleaned up yet, oldest first. */
 const runFiles = async (): Promise<string[]> =>
   (await readdir(RUNS_DIR).catch(() => []))
@@ -336,7 +405,9 @@ const seed = async () => {
   if (unknown.length > 0)
     throw new Error(`Unknown module: ${unknown.join(", ")}`);
 
-  const runId = `demo-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
+  const days = timelineDays();
+  const now = timelineEnd();
+  const runId = await newRunId();
   const manifest: Manifest = {
     base: base.origin,
     modules: {},
@@ -466,16 +537,16 @@ const seed = async () => {
     },
   });
 
-  const days = Number(args.days);
-  if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
-  const now = new Date();
-  const activity = new Map<number, { first: Date; last: Date }>();
+  const activity: Activity = new Map();
 
   const byHandle = new Map(members.map(m => [m.handle, m]));
   const context: DemoContext = {
     activity: (userId, at) => {
       const known = activity.get(userId);
+      const seenOn = known?.days ?? new Set<string>();
       activity.set(userId, {
+        // What is planned for later is not a visit yet.
+        days: at > now ? seenOn : seenOn.add(dayOf(at)),
         first: !known || at < known.first ? at : known.first,
         last: !known || at > known.last ? at : known.last,
       });
@@ -519,43 +590,67 @@ const seed = async () => {
     await saveManifest(manifest);
   }
 
+  let analytics: AnalyticsSummary | null = null;
   if (args["no-backdate"]) {
-    log("\nLeft dated now (--no-backdate).");
+    log(
+      "\nLeft dated now (--no-backdate). Skipped the analytics history: it is written to the database along with the old dates.",
+    );
   } else {
-    await backdate({ activity, days, manifest, members, modules, now });
+    analytics = await backdate({
+      activity,
+      admin,
+      days,
+      manifest,
+      members,
+      modules,
+      now,
+    });
   }
 
   console.log(`
-Done. Open ${modules.map(m => `${base.origin}${m.path ?? `/${m.id}`}`).join(" or ")}
+Done. Run ${runId}. Open ${modules.map(m => `${base.origin}${m.path ?? `/${m.id}`}`).join(" or ")}
 Sign in as any member: <handle>@demo.example.com / ${DEMO_PASSWORD}
-  (${DEMO_PEOPLE.map(p => p.handle).join(", ")})
+  (${DEMO_PEOPLE.map(p => p.handle).join(", ")})${
+    analytics
+      ? `
+
+Advanced Analytics:
+${ANALYTICS_REPORTS.map(report => `  ${base.origin}/admin/core/analytics/${report}`).join("\n")}
+`
+      : ""
+  }
 Remove it again: bun run demo:seed --cleanup ${runId}`);
 };
 
+/** What each member did: the first and last moment, and every day of it. */
+type Activity = Map<number, { days: Set<string>; first: Date; last: Date }>;
+
 const backdate = async ({
   activity,
+  admin,
   days,
   manifest,
   members,
   modules,
   now,
 }: {
-  activity: Map<number, { first: Date; last: Date }>;
+  activity: Activity;
+  admin: Client;
   days: number;
   manifest: Manifest;
   members: DemoMember[];
   modules: DemoModule[];
   now: Date;
-}) => {
+}): Promise<AnalyticsSummary | null> => {
   console.log(`\nbackdating over ${String(days)} days`);
   const env = await loadDemoEnv(REPO_ROOT);
   const databaseUrl = args["database-url"] ?? env.POSTGRES_URL;
   if (!databaseUrl) {
     log(
-      "No POSTGRES_URL (environment, apps/web/.env or --database-url): everything stays dated now.",
+      "No POSTGRES_URL (environment, apps/web/.env or --database-url): everything stays dated now, and there is no analytics history.",
     );
 
-    return;
+    return null;
   }
 
   // Regulars joined around the opening, newcomers just before their first post.
@@ -574,16 +669,21 @@ const backdate = async ({
       seen.last.getTime() + (5 + random() * 85) * 60_000,
       now.getTime(),
     );
+    const persona = PERSONAS[member.handle];
 
     return [
       {
+        activeDays: seen.days,
         id: member.id,
-        joined: new Date(joined).toISOString(),
+        joinedAt: new Date(joined),
         lastSeen: new Date(lastSeen).toISOString(),
+        name: member.name,
+        persona: persona === undefined ? ("regular" as const) : persona,
       },
     ];
   });
 
+  let analytics: AnalyticsSummary | null = null;
   try {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
       for (const module of modules) {
@@ -593,21 +693,92 @@ const backdate = async ({
       for (const user of users) {
         await sql(
           `update core_users set "createdAt" = $1::timestamp, "lastSeenAt" = $2::timestamp where id = $3`,
-          [user.joined, user.lastSeen, user.id],
+          [user.joinedAt.toISOString(), user.lastSeen, user.id],
         );
       }
+      analytics = await enrichDemoHistory(sql, {
+        days,
+        facts: modules.flatMap(module => {
+          const state = manifest.modules[module.id];
+
+          return module.analytics && state ? [module.analytics(state)] : [];
+        }),
+        members: users,
+        now,
+        runId: manifest.runId,
+        save: async state => {
+          manifest.analytics = state;
+          await saveManifest(manifest);
+        },
+        seed: args.seed,
+        showcase: args["analytics-showcase"],
+        staffId: members[0]?.id ?? 0,
+        startsAt: new Date(opened),
+      });
     });
   } catch (error) {
+    delete manifest.analytics;
+    await saveManifest(manifest);
     log(
       `Backdating failed, nothing was changed: ${error instanceof Error ? error.message : String(error)}`,
     );
 
-    return;
+    return null;
   }
   log(
     `moved ${modules.map(m => m.id).join(", ")} and ${String(users.length)} members into the past`,
   );
 
+  await purgeCaches(modules);
+  await reportAnalytics(admin, databaseUrl, analytics);
+
+  return analytics;
+};
+
+/** Prints what the history holds and has the site count it. */
+const reportAnalytics = async (
+  admin: Client,
+  databaseUrl: string,
+  analytics: AnalyticsSummary | null,
+) => {
+  if (!analytics) return;
+  console.log("\nanalytics history");
+  log(`covered: ${analytics.coverage}`);
+  for (const line of analytics.inserted) log(line);
+  for (const line of analytics.skipped) log(`skipped: ${line}`);
+  if (analytics.others > 0) {
+    log(
+      `careful: ${String(analytics.others)} accounts of your own were here before today. Reports show them as inactive on the seeded days until you clean up.`,
+    );
+  }
+  for (const { label, ok, value } of analytics.checks) {
+    log(`${ok ? "ok    " : "FAILED"} ${label} (${value})`);
+    if (!ok) process.exitCode = 1;
+  }
+  if (await refreshHistory(admin, databaseUrl)) {
+    log("active members are counted for every finished day");
+  }
+};
+
+const refreshHistory = async (
+  admin: Client,
+  databaseUrl: string,
+): Promise<boolean> =>
+  await refreshAnalytics(admin, {
+    log,
+    waiting: async () => {
+      let waiting = 0;
+      await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
+        waiting = await waitingDays(sql);
+      });
+
+      return waiting;
+    },
+  });
+
+/** Drops the pages and stats cached before the database was changed directly. */
+const purgeCaches = async (modules: readonly DemoModule[]) => {
+  const env = await loadDemoEnv(REPO_ROOT);
   const redisUrl = args["redis-url"] ?? env.REDIS_URL;
   if (!redisUrl) return;
   try {
@@ -636,6 +807,28 @@ const cleanup = async (which: string) => {
   ) as Manifest;
   const admin = await signInAdmin();
   console.log(`Cleaning up ${runId}`);
+  const env = await loadDemoEnv(REPO_ROOT);
+  const databaseUrl = args["database-url"] ?? env.POSTGRES_URL;
+  const { analytics } = manifest;
+
+  // Showcase accounts the API has to erase; all of them without a database.
+  let showcaseUsers = analytics?.users ?? [];
+  const posts = MODULES.flatMap(module => {
+    const state = manifest.modules[module.id];
+
+    return state ? (module.posts?.(state) ?? []) : [];
+  });
+  if (databaseUrl) {
+    await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
+      await cleanupDemoReports(sql, manifest.users, posts);
+      if (analytics) showcaseUsers = await cleanupDemoStory(sql, analytics);
+    });
+    if (analytics) {
+      log(
+        `showcase deleted: ${String(analytics.users.length)} members, ${String(analytics.topics.length)} topics, ${String(analytics.reports.length)} reports`,
+      );
+    }
+  }
 
   for (const module of [...MODULES].reverse()) {
     const moduleState = manifest.modules[module.id];
@@ -644,17 +837,16 @@ const cleanup = async (which: string) => {
     await module.cleanup(admin, moduleState, log);
   }
 
-  const env = await loadDemoEnv(REPO_ROOT);
-  const databaseUrl = args["database-url"] ?? env.POSTGRES_URL;
   const withDatabase = MODULES.filter(
     m => m.cleanupDatabase && manifest.modules[m.id],
   );
-  if (databaseUrl && withDatabase.length > 0) {
+  if (databaseUrl) {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
       for (const module of withDatabase) {
         const moduleState = manifest.modules[module.id];
         if (moduleState) await module.cleanupDatabase?.(sql, moduleState);
       }
+      await cleanupDemoReactions(sql, posts);
     });
   } else if (withDatabase.length > 0) {
     log(
@@ -664,7 +856,7 @@ const cleanup = async (which: string) => {
 
   // One at a time, with one retry: erasing accounts that replied to and
   // reacted to each other can fail with a 409 when run in parallel.
-  for (const id of manifest.users) {
+  for (const id of [...showcaseUsers, ...manifest.users]) {
     const erase = async () =>
       await admin.request(api(CORE_PLUGIN, `/admin/users/${String(id)}`), {
         body: { immediately: true },
@@ -683,6 +875,21 @@ const cleanup = async (which: string) => {
   await cleanupDemoRoles(admin, manifest.roles ?? [], log);
   await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
   await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);
+
+  if (analytics && databaseUrl) {
+    await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
+      await cleanupDemoFacts(sql, analytics);
+    });
+    await purgeCaches(MODULES);
+    if (await refreshHistory(admin, databaseUrl)) {
+      log("analytics history removed, active members counted again");
+    }
+  } else if (analytics) {
+    // Keep the manifest: it is the only record of what is left.
+    throw new Error(
+      "No POSTGRES_URL: the analytics coverage is still there. Run the cleanup again with --database-url.",
+    );
+  }
 
   await rename(
     manifestPath(runId),

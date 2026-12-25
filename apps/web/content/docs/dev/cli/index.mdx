@@ -42,6 +42,7 @@ Run it inside an app, API app or plugin folder. The workspace root of a monorepo
 | `vitnode db migrate`      | Apply pending migrations and seed initial data | [Database](/docs/dev/cli/database)      |
 | `vitnode db status`       | Show the connection and what is pending        | [Database](/docs/dev/cli/database)      |
 | `vitnode db push`         | Sync the schema directly, in development only  | [Database](/docs/dev/cli/database)      |
+| `vitnode analytics rebuild` | Rebuild active member totals from collected data | [Database](/docs/dev/cli/database#rebuild-analytics-totals) |
 | `vitnode i18n <command>`  | Add, check, sync and translate languages       | [Internationalization](/docs/dev/i18n)  |
 
 `vitnode --help` gives an overview with examples, `vitnode <command> --help` lists a command's options, and `vitnode --version` prints the installed `@vitnode/api` version (`@vitnode/core` shares it). To create a plugin, run `create-vitnode-app --plugin`, as in [Create a plugin](/docs/dev/plugins/create).

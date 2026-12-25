@@ -1,0 +1,15 @@
+{
+  "@vitnode/forum": {
+    "title": "Forum",
+    "content": {
+      "topic": {
+        "label": "{count, plural, one {Temat} few {Tematy} many {Tematów} other {Tematu}}",
+        "title": "Tematy"
+      },
+      "comment": {
+        "label": "{count, plural, one {Komentarz} few {Komentarze} many {Komentarzy} other {Komentarza}}",
+        "title": "Komentarze"
+      }
+    }
+  }
+}
