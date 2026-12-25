@@ -4490,7 +4490,7 @@
       "image": {
         "download": "Pobierz wykres jako PNG",
         "download_named": "Pobierz wykres jako PNG: {title}",
-        "source": "{site} · Zaawansowana analityka VitNode · Stan na {cutoff}",
+        "source": "{site} · Zaawansowana analityka · Stan na {cutoff}",
         "range": "{range} (UTC)",
         "range_compared": "{range} w porównaniu z {previous} (UTC)",
         "error": {

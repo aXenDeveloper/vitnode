@@ -10030,7 +10030,7 @@
       "image": {
         "download": "Download chart as PNG",
         "download_named": "Download chart as PNG: {title}",
-        "source": "{site} · VitNode Advanced Analytics · Data as of {cutoff}",
+        "source": "{site} · Advanced Analytics · Data as of {cutoff}",
         "range": "{range} (UTC)",
         "range_compared": "{range} compared with {previous} (UTC)",
         "error": {
