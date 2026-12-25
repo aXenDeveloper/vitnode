@@ -8,7 +8,7 @@ import {
 } from "@vitnode/api/content/server";
 import { core_content_containers as containers } from "@vitnode/api/database/content-containers";
 import { createRequestMemo } from "@vitnode/api/lib/request-scope";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { forumContainers } from "@/content/forums";
@@ -176,24 +176,29 @@ export const loadEffectiveSolutions = async (
 };
 
 /**
- * Whether one comment may become the solution of one topic: the same rule
- * as {@link effectiveSolutionsQuery}, for a candidate that is not stored yet.
+ * The publication dates, earliest first, of the replies matching `where` that
+ * stand in public: the reply and every comment above it, up to the root, are
+ * public. `where` may name a column of an enclosing query, so this also works
+ * as a correlated subquery.
  */
-export const isEligibleAnswer = async (
+export const visibleRepliesQuery = (
   db: Database,
-  { commentId, topicId }: { commentId: number; topicId: number },
-): Promise<boolean> => {
-  let query = db.select({ id: answer.id }).from(answer).$dynamic();
+  where: (reply: CommentAlias) => SQL | undefined,
+) => {
+  let query = db
+    .select({ publishedAt: answer.publishedAt })
+    .from(answer)
+    .$dynamic();
   let child: CommentAlias = answer;
   for (const parent of ancestors) {
     query = query.leftJoin(parent, eq(parent.id, child.parent));
     child = parent;
   }
-  const [row] = await query
+
+  return query
     .where(
       and(
-        eq(answer.id, commentId),
-        eq(answer.topic, topicId),
+        where(answer),
         commentPublic(answer),
         ...ancestors.map(parent =>
           or(isNull(parent.id), commentPublic(parent)),
@@ -201,7 +206,20 @@ export const isEligibleAnswer = async (
         isNull(child.parent),
       ),
     )
-    .limit(1);
+    .orderBy(asc(answer.publishedAt), asc(answer.id));
+};
+
+/**
+ * Whether one comment may become the solution of one topic: the same rule
+ * as {@link effectiveSolutionsQuery}, for a candidate that is not stored yet.
+ */
+export const isEligibleAnswer = async (
+  db: Database,
+  { commentId, topicId }: { commentId: number; topicId: number },
+): Promise<boolean> => {
+  const [row] = await visibleRepliesQuery(db, reply =>
+    and(eq(reply.id, commentId), eq(reply.topic, topicId)),
+  ).limit(1);
 
   return row !== undefined;
 };
