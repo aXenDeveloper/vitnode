@@ -129,8 +129,12 @@ export const buildRows = ({
     const nextId = messages[index + 1]?.id;
     const entryDay = localDay(entry.at);
     if (entryDay !== day) {
+      // Above the oldest loaded message this day may go on. The row would also
+      // hold the top of the list while older messages arrive under it.
+      if (index > 0 || !hasBefore) {
+        rows.push({ date: entry.at, key: `day:${entryDay}`, type: "day" });
+      }
       day = entryDay;
-      rows.push({ date: entry.at, key: `day:${entryDay}`, type: "day" });
     }
 
     const startsUnread = !!message && message.id === unreadId;

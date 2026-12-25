@@ -24,9 +24,10 @@ import {
   noteReceipt,
   noteRevoked,
   noteTyping,
+  revokedIds,
   setLiveConnection,
 } from "./live-store";
-import { chatsKeys, refreshInbox } from "./queries";
+import { chatsKeys, conversationQueryOptions, refreshInbox } from "./queries";
 import { syncThread } from "./thread-cache";
 
 const DEBOUNCE_MS = 250;
@@ -206,8 +207,23 @@ const createLiveCache = (
     }
   });
 
+  /** Access that went with a role or a restriction may be back. */
+  const recheckRevoked = (): void => {
+    for (const id of revokedIds()) {
+      queryClient
+        .query({ ...conversationQueryOptions(viewerId, id), staleTime: 0 })
+        .then(
+          () => {
+            clearRevoked(id);
+          },
+          () => undefined, // Still gone: the surface keeps saying so.
+        );
+    }
+  };
+
   const account = (): void => {
     inbox.schedule();
+    recheckRevoked();
     quietly(
       Promise.all([
         invalidate(chatsKeys.profile(viewerId)),
@@ -267,6 +283,7 @@ const createLiveCache = (
     // Reads again whatever may have changed unheard: the server replays nothing.
     reconcile: () => {
       readElsewhere();
+      recheckRevoked();
       quietly(Promise.all(loadedIds().map(refreshDerived)));
     },
     readElsewhere,

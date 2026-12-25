@@ -446,3 +446,29 @@ it("shows the global chat again once the site turned it back on", async () => {
   expect(result.current).toBe(false);
   stop();
 });
+
+it("opens a private chat again once the account may use chats again", async () => {
+  let isAllowed = false;
+  const route = `GET conversations/${CHAT}`;
+  calls = stubApi({
+    [`GET messages/${CHAT}`]: () => server,
+    [CHANGES]: changes,
+    [INBOX]: { conversations: [], invites: [], nextCursor: null, people: {} },
+    [route]: () =>
+      isAllowed ? conversation() : refusal(404, { code: "not_found" }),
+  });
+  await mount();
+  const { result } = renderHook(() => useIsRevoked(CHAT));
+  socket.push({ conversationId: CHAT, type: "revoked" });
+  await wait(100);
+
+  socket.push({ type: "account" });
+  await wait(500);
+  expect(count(route)).toBe(1);
+  expect(result.current).toBe(true);
+
+  isAllowed = true;
+  socket.push({ type: "account" });
+  await wait(500);
+  expect(result.current).toBe(false);
+});

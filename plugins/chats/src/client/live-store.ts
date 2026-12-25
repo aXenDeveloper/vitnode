@@ -169,6 +169,8 @@ export const clearRevoked = (conversationId: number): void => {
   });
 };
 
+export const revokedIds = (): number[] => [...store.get().revoked];
+
 /** The viewer lost access while the conversation was open: show that instead of it. */
 export const useIsRevoked = (conversationId: number): boolean =>
   useStore(store, state => state.revoked.has(conversationId), false);

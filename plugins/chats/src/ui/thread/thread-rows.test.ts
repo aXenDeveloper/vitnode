@@ -84,7 +84,7 @@ it("breaks a group at a system line, at midnight and at the unread divider", () 
 
   expect(
     outline(rowsOf({ hasBefore: true, messages, unreadAfter: 3 })),
-  ).toEqual(["day", "1", "system 2", "3", "unread", "4", "5", "day", "6"]);
+  ).toEqual(["1", "system 2", "3", "unread", "4", "5", "day", "6"]);
 });
 
 it.each<[string, ChatMessage[], boolean, string[]]>([
@@ -104,7 +104,7 @@ it.each<[string, ChatMessage[], boolean, string[]]>([
     "nowhere while the real start of unread may not be loaded",
     [message(8), message(9)],
     true,
-    ["day", "8-", "-9"],
+    ["8-", "-9"],
   ],
   [
     "at the top once all of the history is loaded",
@@ -136,4 +136,21 @@ it("puts what is being sent last and keeps its row once the server has it", () =
   expect(outline(before).slice(-2)).toEqual(["client-1-", "-client-2"]);
   expect(outline(after).slice(-2)).toEqual(["2-", "-client-2"]);
   expect(after.map(row => row.key)).toEqual(before.map(row => row.key));
+});
+
+it("names no day above the oldest loaded message while that day may go on", () => {
+  const messages = [message(8), message(9, { createdAt: at(24 * HOUR) })];
+
+  expect(outline(rowsOf({ hasBefore: true, messages }))).toEqual([
+    "8",
+    "day",
+    "9",
+  ]);
+  expect(outline(rowsOf({ messages }))).toEqual([
+    "start",
+    "day",
+    "8",
+    "day",
+    "9",
+  ]);
 });
