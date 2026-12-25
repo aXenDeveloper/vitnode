@@ -1,0 +1,15 @@
+{
+  "extends": "@vitnode/config/tsconfig",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "incremental": false,
+    "lib": ["esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "target": "esnext",
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../publish/*.ts"]
+}

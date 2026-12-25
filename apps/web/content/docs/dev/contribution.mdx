@@ -167,6 +167,16 @@ Before opening a pull request, run what GitHub Actions runs, in this order, from
 
 The apps and tests read the built CLI and plugins, so build first. Run `bun run lint:fix` before you commit: it fixes formatting and most lint errors.
 
+### Test the packed release
+
+If you change the generator, a package's `exports`, `files` or dependencies, or the release scripts, install the packages the way a customer gets them:
+
+```bash
+bun run verify:install
+```
+
+The command packs the release without publishing it and creates a project outside the repository. It then installs the project, starts it against a disposable PostgreSQL and deletes everything except the report in `.verification/`. It needs Docker or a local PostgreSQL installation. See [options and troubleshooting](https://github.com/aXenDeveloper/vitnode/blob/canary/docs/verification/README.md).
+
 ## Docs for AI agents
 
 The docs in `apps/web` serve Markdown as well as HTML, so agents and LLM tools can read them without scraping:

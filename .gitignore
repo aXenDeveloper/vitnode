@@ -36,3 +36,6 @@ yarn-error.log*
 
 # Phosphor Duotone data for the icon picker and SSR
 /packages/vitnode/src/icon-data/
+
+# Reports of scripts/verification
+/.verification/
