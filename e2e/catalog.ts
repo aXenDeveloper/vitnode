@@ -58,6 +58,50 @@ export const JOURNEYS = {
     tier: "smoke",
     title: "a member reads a persisted reply to their topic",
   },
+  "AUTH-02": {
+    areas: ["accounts"],
+    roles: ["member"],
+    tier: "pr",
+    title: "a password reset from the emailed link replaces the old password",
+  },
+  "AUTH-03": {
+    areas: ["accounts"],
+    roles: ["member"],
+    tier: "full",
+    title: "an authenticator is enrolled, recovered and a session revoked",
+  },
+  "ADM-01": {
+    areas: ["admin", "accounts"],
+    roles: ["administrator", "staff"],
+    tier: "pr",
+    title: "a scoped staff permission is granted and revoked",
+  },
+  "ADM-02": {
+    areas: ["admin", "ui"],
+    roles: ["administrator", "guest"],
+    tier: "pr",
+    title: "navigation and site identity change for guests and on mobile",
+  },
+  "ADM-03": {
+    areas: ["admin", "ui"],
+    roles: ["administrator", "staff", "guest"],
+    tier: "full",
+    title: "a page widget layout is saved, shown and restored",
+  },
+  "USER-01": {
+    areas: ["accounts", "files"],
+    browsers: ["firefox", "webkit"],
+    roles: ["administrator", "member A", "member B", "guest"],
+    tier: "pr",
+    title: "a profile, avatar and privacy choice reach another member",
+  },
+  "A11Y-01": {
+    areas: ["ui"],
+    browsers: ["firefox", "mobile", "webkit"],
+    roles: ["member"],
+    tier: "pr",
+    title: "a dialog and the narrow menu work by keyboard in two languages",
+  },
 } as const satisfies Record<string, JourneyEntry>;
 
 export type JourneyId = keyof typeof JOURNEYS;
