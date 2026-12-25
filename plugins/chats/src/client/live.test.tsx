@@ -472,3 +472,27 @@ it("opens a private chat again once the account may use chats again", async () =
   await wait(500);
   expect(result.current).toBe(false);
 });
+
+it("catches up with the global chat when its panel opens again", async () => {
+  calls = stubApi({
+    [`GET messages/${CHAT}`]: () => server,
+    [CHANGES]: changes,
+    [INBOX]: { conversations: [], invites: [], nextCursor: null, people: {} },
+    "GET global": { conversation: conversation({ kind: "global" }) },
+  });
+  const { queryClient } = await mount();
+  await queryClient.query(globalChatQueryOptions(VIEWER));
+  await queryClient.infiniteQuery(threadOptions);
+  const before = count(CHANGES);
+
+  const stop = new InfiniteQueryObserver(queryClient, threadOptions).subscribe(
+    () => undefined,
+  );
+  await wait(500);
+  expect(count(CHANGES)).toBe(before);
+
+  socket.push({ type: "global.joined" });
+  await wait(500);
+  expect(count(CHANGES)).toBe(before + 1);
+  stop();
+});

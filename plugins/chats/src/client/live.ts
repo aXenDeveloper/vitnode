@@ -27,7 +27,12 @@ import {
   revokedIds,
   setLiveConnection,
 } from "./live-store";
-import { chatsKeys, conversationQueryOptions, refreshInbox } from "./queries";
+import {
+  chatsKeys,
+  conversationQueryOptions,
+  globalChatQueryOptions,
+  refreshInbox,
+} from "./queries";
 import { syncThread } from "./thread-cache";
 
 const DEBOUNCE_MS = 250;
@@ -51,6 +56,8 @@ interface LiveCache {
   account: () => void;
   conversation: (id: number) => void;
   destroy: () => void;
+  /** The global chat's room is open here, which it was not until now. */
+  joinedGlobal: () => void;
   messages: (id: number, mutation: number, isReload: boolean) => void;
   reconcile: () => void;
   /** The member read something in another tab or on another device. */
@@ -75,6 +82,7 @@ const createLiveCache = (
   const staleLists = new Set<number>();
   const globalHash = hashKey(chatsKeys.global(viewerId));
   let isConnected = false;
+  let hasJoinedGlobal = false;
 
   const invalidate = async (queryKey: readonly unknown[]): Promise<void> =>
     await queryClient.invalidateQueries({ queryKey });
@@ -203,7 +211,7 @@ const createLiveCache = (
     ) {
       const pages = (event.query.state.data as ThreadData | undefined)?.pages;
       const seen = Math.min(...(pages ?? []).map(page => page.mutation));
-      if (seen < (mutations.get(id) ?? 0)) sync(id);
+      if (behind.has(id) || seen < (mutations.get(id) ?? 0)) sync(id);
     }
   });
 
@@ -269,6 +277,25 @@ const createLiveCache = (
       lists.cancel();
       unsubscribe();
     },
+    // Nobody told this browser what changed while its panel was closed.
+    joinedGlobal: () => {
+      const id = queryClient.getQueryData(
+        globalChatQueryOptions(viewerId).queryKey,
+      )?.conversation?.id;
+      const isAgain = hasJoinedGlobal;
+      hasJoinedGlobal = true;
+      if (id === undefined) return;
+      sync(id);
+      // Its first page may have been read just before the room opened.
+      const isLoading = queryClient
+        .getQueryCache()
+        .findAll({ queryKey: chatsKeys.threads(viewerId, id) })
+        .some(query => query.state.data === undefined);
+      if (isLoading) behind.add(id);
+      if (!isAgain) return;
+      staleLists.add(id);
+      lists.schedule();
+    },
     messages: (id, mutation, isReload) => {
       mutations.set(id, Math.max(mutation, mutations.get(id) ?? 0));
       inbox.schedule();
@@ -324,6 +351,9 @@ export const useChatsLive = ({
       case "conversation":
         clearRevoked(message.conversationId);
         cache.conversation(message.conversationId);
+        break;
+      case "global.joined":
+        cache.joinedGlobal();
         break;
       case "global.refused":
         noteGlobalRefused();

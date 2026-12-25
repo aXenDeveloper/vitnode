@@ -1,8 +1,16 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { bindViewer } from "@/client/viewer";
 import {
+  body,
+  CHAT,
   conversation,
   createBrowser,
   PEER,
@@ -56,3 +64,33 @@ it("sends nothing while there is nothing to send", () => {
 
   expect(onSend).not.toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  "saves an emptied caption only when something else stays: %s",
+  async canBeEmpty => {
+    const onSaveEdit = vi.fn<() => Promise<boolean>>(async () =>
+      Promise.resolve(true),
+    );
+    render(
+      <Composer
+        autoFocus={false}
+        capabilities={conversation().capabilities}
+        conversation={conversation()}
+        edit={{ body: body(""), canBeEmpty, id: 7 }}
+        label="Write a message"
+        onSaveEdit={onSaveEdit}
+        onSend={vi.fn<() => void>()}
+        profile={undefined}
+        target={{ conversationId: CHAT }}
+        viewerId={VIEWER}
+      />,
+      { wrapper: createBrowser().wrapper },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      await Promise.resolve();
+    });
+
+    expect(onSaveEdit).toHaveBeenCalledTimes(canBeEmpty ? 1 : 0);
+  },
+);

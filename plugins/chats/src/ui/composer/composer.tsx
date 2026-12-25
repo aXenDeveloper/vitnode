@@ -52,6 +52,8 @@ export interface ComposerHandle {
 
 export interface ComposerEdit {
   body: RichTextDocument;
+  /** Files or a page stay in the message when its text goes. */
+  canBeEmpty: boolean;
   id: number;
 }
 
@@ -197,7 +199,8 @@ export const Composer = ({
   const over = text.length - maxLength;
   const isUploading = files.some(file => file.status !== "done");
   const hasFailedFile = files.some(file => file.status === "error");
-  const hasContent = text !== "" || (!edit && (files.length > 0 || hasContext));
+  const hasContent =
+    text !== "" || (edit ? edit.canBeEmpty : files.length > 0 || hasContext);
   const canSend =
     hasContent &&
     over <= 0 &&
@@ -216,9 +219,9 @@ export const Composer = ({
   const submit = () => {
     if (!canSend) return;
     typing.current?.stop();
-    const message = trimBody(body);
+    const message = trimBody(body) ?? EMPTY_BODY;
     if (edit) {
-      if (!message || !onSaveEdit) return;
+      if (!onSaveEdit) return;
       setIsSaving(true);
       void onSaveEdit(edit.id, message).finally(() => {
         setIsSaving(false);
@@ -227,7 +230,7 @@ export const Composer = ({
       return;
     }
     onSend({
-      body: message ?? EMPTY_BODY,
+      body: message,
       files: conversationId === null ? [] : takeFiles(conversationId),
     });
     // A new conversation keeps the text until the server has accepted it.

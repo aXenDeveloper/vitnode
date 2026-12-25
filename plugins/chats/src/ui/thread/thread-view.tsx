@@ -476,7 +476,12 @@ export const ThreadView = ({
                 conversation={conversation}
                 edit={
                   editing?.body
-                    ? { body: toEditableBody(editing.body), id: editing.id }
+                    ? {
+                        body: toEditableBody(editing.body),
+                        canBeEmpty:
+                          editing.files.length > 0 || editing.context !== null,
+                        id: editing.id,
+                      }
                     : null
                 }
                 hasContext={compose.context !== null}
