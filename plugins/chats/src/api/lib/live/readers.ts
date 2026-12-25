@@ -36,8 +36,8 @@ export const loadGlobalReaders = async (
         id =>
           canUse.get(id) === true &&
           canRead.get(id) === true &&
-          // Someone who may not post can still read.
-          (standings.get(id) ?? "gone") !== "gone",
+          // Someone who may not post can still read; someone suspended is a guest.
+          !["gone", "suspended"].includes(standings.get(id) ?? "gone"),
       )
       .map(id => [
         id,

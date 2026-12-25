@@ -11,7 +11,10 @@ import type { ConversationKind, ConversationStatus } from "@/contract/values";
 export interface PairFacts {
   /** A block in either direction. */
   isBlocked: boolean;
-  /** Both accounts exist and neither is suspended, held or being deleted. */
+  /**
+   * The other account exists and its roles open chats. A suspended member can
+   * still be written to: a refusal would tell others about the suspension.
+   */
   isPeerReachable: boolean;
   peerAllowsDirect: boolean;
   viewerAllowsDirect: boolean;

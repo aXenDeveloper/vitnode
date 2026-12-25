@@ -199,6 +199,7 @@ export const transferGroup = async (
     if (
       standing === "gone" ||
       standing === "refused" ||
+      standing === "suspended" ||
       access.relations.blocked.has(userId)
     ) {
       return refuse("unavailable");

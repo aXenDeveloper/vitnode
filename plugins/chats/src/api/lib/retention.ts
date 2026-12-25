@@ -16,6 +16,7 @@ import {
   sql,
 } from "drizzle-orm";
 
+import type { ChatsSettings } from "@/contract/settings";
 import type { ConversationKind } from "@/contract/values";
 
 import {
@@ -66,43 +67,41 @@ export const deleteOldMessages = async (
   kinds: readonly ConversationKind[],
   before: Date,
 ): Promise<number> => {
-  const { byConversation, total } = await c
-    .get("db")
-    .transaction(async tx => {
-      const rows = await tx
-        .select({
-          conversationId: chats_messages.conversationId,
-          id: chats_messages.id,
-        })
-        .from(chats_messages)
-        .innerJoin(
-          chats_conversations,
-          eq(chats_conversations.id, chats_messages.conversationId),
-        )
-        .where(
-          and(
-            lt(chats_messages.createdAt, before),
-            inArray(chats_conversations.kind, [...kinds]),
-          ),
-        )
-        .orderBy(asc(chats_messages.createdAt))
-        .limit(BATCH)
-        .for("update", { of: chats_messages, skipLocked: true });
-      const byConversation = Map.groupBy(rows, row => row.conversationId);
-      for (const [conversationId, messages] of byConversation) {
-        await dropDerivedAi(tx, {
-          conversationId,
-          messageIds: messages.map(row => row.id),
-        });
-      }
-      const ids = rows.map(row => row.id);
-      if (ids.length > 0) {
-        await releaseMessageFiles(c, tx, ids);
-        await tx.delete(chats_messages).where(inArray(chats_messages.id, ids));
-      }
+  const { byConversation, total } = await c.get("db").transaction(async tx => {
+    const rows = await tx
+      .select({
+        conversationId: chats_messages.conversationId,
+        id: chats_messages.id,
+      })
+      .from(chats_messages)
+      .innerJoin(
+        chats_conversations,
+        eq(chats_conversations.id, chats_messages.conversationId),
+      )
+      .where(
+        and(
+          lt(chats_messages.createdAt, before),
+          inArray(chats_conversations.kind, [...kinds]),
+        ),
+      )
+      .orderBy(asc(chats_messages.createdAt))
+      .limit(BATCH)
+      .for("update", { of: chats_messages, skipLocked: true });
+    const byConversation = Map.groupBy(rows, row => row.conversationId);
+    for (const [conversationId, messages] of byConversation) {
+      await dropDerivedAi(tx, {
+        conversationId,
+        messageIds: messages.map(row => row.id),
+      });
+    }
+    const ids = rows.map(row => row.id);
+    if (ids.length > 0) {
+      await releaseMessageFiles(c, tx, ids);
+      await tx.delete(chats_messages).where(inArray(chats_messages.id, ids));
+    }
 
-      return { byConversation, total: rows.length };
-    });
+    return { byConversation, total: rows.length };
+  });
   for (const [conversationId, messages] of byConversation) {
     cancelAiRuns(
       conversationId,
@@ -113,20 +112,36 @@ export const deleteOldMessages = async (
   return total;
 };
 
+/** Which messages are past the age the site keeps them; `null` keeps that kind forever. */
+export const retentionCutoffs = ({
+  globalRetentionDays,
+  privateRetentionDays,
+}: Pick<ChatsSettings, "globalRetentionDays" | "privateRetentionDays">): {
+  before: Date;
+  kinds: ConversationKind[];
+}[] => [
+  ...(globalRetentionDays === null
+    ? []
+    : [
+        {
+          before: daysAgo(globalRetentionDays),
+          kinds: ["global" as const],
+        },
+      ]),
+  ...(privateRetentionDays === null
+    ? []
+    : [
+        {
+          before: daysAgo(privateRetentionDays),
+          kinds: ["direct" as const, "group" as const],
+        },
+      ]),
+];
+
 const applyRetention = async (c: Context, until: number): Promise<void> => {
-  const { globalRetentionDays, privateRetentionDays } = await loadChatsSettings(
-    c.get("db"),
-  );
-  if (globalRetentionDays !== null) {
-    const before = daysAgo(globalRetentionDays);
-    await drain(until, async () => await deleteOldMessages(c, ["global"], before));
-  }
-  if (privateRetentionDays !== null) {
-    const before = daysAgo(privateRetentionDays);
-    await drain(
-      until,
-      async () => await deleteOldMessages(c, ["direct", "group"], before),
-    );
+  const cutoffs = retentionCutoffs(await loadChatsSettings(c.get("db")));
+  for (const { before, kinds } of cutoffs) {
+    await drain(until, async () => await deleteOldMessages(c, kinds, before));
   }
 };
 
@@ -206,7 +221,10 @@ const expireInvites = async (c: Context): Promise<void> => {
     .update(chats_invites)
     .set({ respondedAt: now, status: "expired" })
     .where(
-      and(eq(chats_invites.status, "pending"), lt(chats_invites.expiresAt, now)),
+      and(
+        eq(chats_invites.status, "pending"),
+        lt(chats_invites.expiresAt, now),
+      ),
     );
 };
 

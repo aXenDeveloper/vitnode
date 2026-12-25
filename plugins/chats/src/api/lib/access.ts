@@ -44,12 +44,18 @@ export type ConversationRow = typeof chats_conversations.$inferSelect;
 export type MemberRow = typeof chats_members.$inferSelect;
 
 /** How far an account's restrictions reach; `gone` for one that is deleted or on hold. */
-export type Standing = "allowed" | "approval" | "gone" | "refused";
+export type Standing =
+  | "allowed"
+  | "approval"
+  | "gone"
+  | "refused"
+  | "suspended";
 
 /**
- * Whether each account may act now: `refused` for a suspension or posting
- * restriction, `gone` for a held or unknown account; `approval` when their posts wait for a
- * person, which chats have no queue for. Read live, for the request's member,
+ * Whether each account may act now: `refused` for a posting restriction,
+ * `suspended` for one that is a guest everywhere, `gone` for a held or unknown
+ * account; `approval` when their posts wait for a person, which chats have no
+ * queue for. Read live, for the request's member,
  * a socket's or a job's alike.
  */
 export const loadStandings = async (
@@ -74,9 +80,8 @@ export const loadStandings = async (
     ids.map(id => {
       const types = new Set((sanctions.get(id) ?? []).map(item => item.type));
       if (!known.has(id) || heldIds.has(id)) return [id, "gone"];
-      if (types.has("suspension") || types.has("posting_restriction")) {
-        return [id, "refused"];
-      }
+      if (types.has("suspension")) return [id, "suspended"];
+      if (types.has("posting_restriction")) return [id, "refused"];
 
       return [id, types.has("content_approval") ? "approval" : "allowed"];
     }),
@@ -298,6 +303,7 @@ export const findWriteBlock = async (
     isRestricted:
       standing === "gone" ||
       standing === "refused" ||
+      standing === "suspended" ||
       (isGlobal && standing === "approval"),
     isSilenced: silence !== null,
     kind: conversation.kind,
@@ -326,7 +332,9 @@ export const assertCanWrite = async (
   ) {
     refuse("read_only");
   }
-  refuse(block as Exclude<typeof block, "closed" | "declined" | "request_received">);
+  refuse(
+    block as Exclude<typeof block, "closed" | "declined" | "request_received">,
+  );
 };
 
 const NOBODY: ReadonlySet<number> = new Set();

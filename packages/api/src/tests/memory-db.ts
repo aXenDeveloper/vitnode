@@ -35,6 +35,7 @@ type Node =
   | { item: Node; kind: "not" }
   | { items: Node[]; kind: "and" | "or" }
   | { kind: "compare"; left: Node; operator: string; right: Node }
+  | { kind: "distinct"; left: Node; negated: boolean; right: Node }
   | {
       kind: "in";
       left: Node;
@@ -82,7 +83,7 @@ const originalNameOf = (table: Table): string => {
 };
 
 const WORD_PATTERN =
-  /\s*(>=|<=|<>|!=|::|\|\||[(),*=<>+-]|'(?:[^']|'')*'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
+  /\s*(->>|>=|<=|<>|!=|::|\|\||[(),*=<>+-]|'(?:[^']|'')*'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
 
 const tokenizeText = (text: string): Token[] => {
   const tokens: Token[] = [];
@@ -234,8 +235,8 @@ const parseTokens = (tokens: Token[], source: string) => {
 
   const parseConcat = (): Node => {
     let node = parseCast();
-    while (isWord("||") || isWord("+") || isWord("-")) {
-      const operator = isWord("+") ? "+" : isWord("-") ? "-" : "||";
+    let operator = ["->>", "||", "+", "-"].find(word => isWord(word));
+    while (operator !== undefined) {
       position++;
       node = {
         kind: "compare",
@@ -243,6 +244,7 @@ const parseTokens = (tokens: Token[], source: string) => {
         operator,
         right: parseCast(),
       };
+      operator = ["->>", "||", "+", "-"].find(word => isWord(word));
     }
 
     return node;
@@ -267,6 +269,12 @@ const parseTokens = (tokens: Token[], source: string) => {
       position++;
       const negated = isWord("not");
       if (negated) position++;
+      if (isWord("distinct")) {
+        position++;
+        expect("from");
+
+        return { kind: "distinct", left, negated, right: parseConcat() };
+      }
       expect("null");
 
       return { item: left, kind: "isNull", negated };
@@ -431,6 +439,11 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 const compare = (left: unknown, operator: string, right: unknown) => {
   if (isMissing(left) || isMissing(right)) return null;
+  if (operator === "->>") {
+    const value = isPlainObject(left) ? left[textOf(right)] : null;
+
+    return isMissing(value) ? null : textOf(value);
+  }
   if (operator === "||") {
     if (isPlainObject(left) && isPlainObject(right)) {
       return { ...left, ...right };
@@ -528,6 +541,11 @@ const evaluate = (
     }
     case "compare":
       return compare(of(node.left), node.operator, of(node.right));
+    case "distinct": {
+      const [left, right] = [of(node.left) ?? null, of(node.right) ?? null];
+
+      return equal(left, right) === node.negated;
+    }
     case "in": {
       const left = of(node.left);
       if (isMissing(left)) return null;

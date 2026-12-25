@@ -4,6 +4,7 @@
   "exclude": [
     "node_modules",
     "vitest.config.ts",
+    "src/tests",
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/*.test-d.ts"
