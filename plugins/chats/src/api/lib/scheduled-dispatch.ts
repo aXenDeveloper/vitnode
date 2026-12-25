@@ -80,9 +80,13 @@ export const dispatchScheduled = async (
   const now = Date.now();
   if (row?.status !== "pending" || row.sendAt.getTime() > now) return;
 
-  const isThisRow = eq(chats_scheduled.id, row.id);
+  // An edit or a new time meanwhile wins, whether this attempt sends or fails.
+  const isAsRead = and(
+    eq(chats_scheduled.id, row.id),
+    eq(chats_scheduled.version, row.version),
+  );
   const fail = async () => {
-    tellSenders(c, await endPending(db, "failed", isThisRow));
+    tellSenders(c, await endPending(db, "failed", isAsRead));
   };
   const viewer = await loadActor(db, row.senderId);
   if (!viewer || row.sendAt.getTime() < now - GRACE_MS) {
@@ -119,13 +123,7 @@ export const dispatchScheduled = async (
             messageId: message.id,
             status: "sent",
           })
-          .where(
-            and(
-              isThisRow,
-              eq(chats_scheduled.status, "pending"),
-              eq(chats_scheduled.version, row.version),
-            ),
-          )
+          .where(and(isAsRead, eq(chats_scheduled.status, "pending")))
           .returning({ id: chats_scheduled.id });
         if (sent.length === 0) throw new ScheduledChangedError();
       },

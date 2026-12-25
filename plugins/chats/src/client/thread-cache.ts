@@ -41,6 +41,35 @@ const holds = (page: MessagePage, sequence: number): boolean => {
 };
 
 /**
+ * Lets go of pages that lost every message: paging goes on from the messages at
+ * both ends, so an empty page there would cut off what lies beyond it.
+ */
+export const withoutEmptyPages = (data: ThreadData): ThreadData => {
+  const { pageParams, pages } = data;
+  if (pages.every(page => page.messages.length > 0)) return data;
+  const filled = pages.flatMap((page, index) =>
+    page.messages.length > 0 ? [index] : [],
+  );
+  const kept = filled.length > 0 ? filled : [pages.length - 1];
+
+  return {
+    pageParams: kept.map(index => pageParams[index]),
+    pages: kept.map((index, position) => ({
+      ...pages[index],
+      ...(position === 0 && { hasBefore: pages[0].hasBefore }),
+      ...(position === kept.length - 1 && {
+        hasAfter: pages[pages.length - 1].hasAfter,
+      }),
+    })),
+  };
+};
+
+/** Nothing is left of this window, but there is more to read around it. */
+const isCutOff = ({ pages }: ThreadData): boolean =>
+  pages.every(page => page.messages.length === 0) &&
+  Boolean(pages[0]?.hasBefore || pages.at(-1)?.hasAfter);
+
+/**
  * Merges changes into loaded pages: known messages are replaced, removed ones
  * dropped, quotes of them too, and new ones added where they fit. A new message past a gap that is
  * not loaded yet is left out; paging forward brings it.
@@ -99,7 +128,7 @@ export const mergeChanges = (
     };
   }
 
-  return { ...data, pages };
+  return withoutEmptyPages({ ...data, pages });
 };
 
 /** The oldest change counter any loaded page reflects: what to ask changes since. */
@@ -161,6 +190,10 @@ const syncOnce = async (
       queryClient.setQueryData<ThreadData>(queryKey, current =>
         current ? mergeChanges(current, changes) : current,
       );
+      const left = queryClient.getQueryData<ThreadData>(queryKey);
+      if (left && isCutOff(left)) {
+        await queryClient.resetQueries({ exact: true, queryKey });
+      }
     }),
   );
 };

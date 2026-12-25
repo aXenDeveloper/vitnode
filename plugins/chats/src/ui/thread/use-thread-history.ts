@@ -15,7 +15,7 @@ import {
   type ThreadData,
   threadQueryOptions,
 } from "@/client/queries";
-import { messagesOf } from "@/client/thread-cache";
+import { messagesOf, withoutEmptyPages } from "@/client/thread-cache";
 
 import type { JumpTarget, PageState } from "./message-list";
 
@@ -40,7 +40,8 @@ export const patchMessage = (
   queryClient.setQueriesData<ThreadData>(
     { queryKey: chatsKeys.threads(viewerId, conversationId) },
     data =>
-      data && {
+      data &&
+      withoutEmptyPages({
         ...data,
         pages: data.pages.map(page =>
           page.messages.some(message => message.id === messageId)
@@ -55,7 +56,7 @@ export const patchMessage = (
               }
             : page,
         ),
-      },
+      }),
   );
 };
 

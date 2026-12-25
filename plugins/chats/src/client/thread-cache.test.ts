@@ -224,3 +224,66 @@ it("lets go of messages deleted for their age, and of quotes of them", async () 
   expect(sequences(read())).toEqual([3]);
   expect(messagesOf(read())[0].replyTo).toEqual({ state: "unavailable" });
 });
+
+it.each<[string, number[], { hasAfter: boolean; hasBefore: boolean }]>([
+  ["oldest", [1, 2], { hasAfter: true, hasBefore: false }],
+  ["newest", [5, 6], { hasAfter: true, hasBefore: false }],
+])(
+  "goes on paging after every message of the %s page is gone",
+  (_, gone, ends) => {
+    const start = thread(
+      messagePage([message(1), message(2)], { hasAfter: true }),
+      messagePage([message(3), message(4)], {
+        hasAfter: true,
+        hasBefore: true,
+      }),
+      messagePage([message(5), message(6)], {
+        hasAfter: true,
+        hasBefore: true,
+      }),
+    );
+
+    const next = mergeChanges(
+      start,
+      changes({ removedIds: gone.map(sequence => 100 + sequence) }),
+    );
+
+    expect(next.pages.every(page => page.messages.length > 0)).toBe(true);
+    expect(next.pageParams).toHaveLength(next.pages.length);
+    expect({
+      hasAfter: next.pages.at(-1)?.hasAfter,
+      hasBefore: next.pages[0].hasBefore,
+    }).toEqual(ends);
+  },
+);
+
+it("appends a new message after the newest page lost all of its own", () => {
+  const emptied = mergeChanges(
+    thread(
+      messagePage([message(1)], { hasAfter: true }),
+      messagePage([message(2)], { hasBefore: true }),
+    ),
+    changes({ removedIds: [102] }),
+  );
+
+  expect(
+    sequences(mergeChanges(emptied, changes({ messages: [message(3)] }))),
+  ).toEqual([1, 3]);
+});
+
+it("reads a window again when none of its messages are left but others are", async () => {
+  const { queryClient, read } = load(
+    thread(messagePage([message(1), message(2)], { hasAfter: true })),
+  );
+  const reset = vi.spyOn(queryClient, "resetQueries");
+  stubApi({ [CHANGES]: changes({ keptFrom: 40 }) });
+  await syncThread(queryClient, VIEWER, CHAT);
+  expect(reset).toHaveBeenCalledWith({ exact: true, queryKey });
+
+  reset.mockClear();
+  queryClient.setQueryData(queryKey, thread(messagePage([message(41)])));
+  stubApi({ [CHANGES]: changes({ removedIds: [141] }) });
+  await syncThread(queryClient, VIEWER, CHAT);
+  expect(reset).not.toHaveBeenCalled();
+  expect(sequences(read())).toEqual([]);
+});
