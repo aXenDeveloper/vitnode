@@ -110,6 +110,7 @@ export const ThreadView = ({
   });
   const compose = useComposeState({
     conversationId: id,
+    isLoaded: history.query.isSuccess,
     messages,
     viewerId,
   });
@@ -514,7 +515,9 @@ export const ThreadView = ({
                     files,
                     replyTo: reply && {
                       id: reply.id,
-                      preview: copyableText(reply.body),
+                      preview: reply.message
+                        ? copyableText(reply.message.body)
+                        : "",
                       senderId: reply.senderId,
                       sequence: reply.sequence,
                       state: "available",
@@ -531,7 +534,9 @@ export const ThreadView = ({
                   reply && {
                     id: reply.id,
                     name: nameOf(reply.senderId),
-                    preview: copyableText(reply.body) || t("reply.file"),
+                    preview: reply.message
+                      ? copyableText(reply.message.body) || t("reply.file")
+                      : "",
                   }
                 }
                 target={compose.target}

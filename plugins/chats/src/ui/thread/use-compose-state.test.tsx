@@ -27,7 +27,12 @@ const answering = (sequence: number, server: ChatMessage[]) => {
   writeDraft(target, { body: body("my answer") });
   const hook = renderHook(
     ({ messages }: { messages: ChatMessage[] }) =>
-      useComposeState({ conversationId: CHAT, messages, viewerId: VIEWER }),
+      useComposeState({
+        conversationId: CHAT,
+        isLoaded: true,
+        messages,
+        viewerId: VIEWER,
+      }),
     {
       initialProps: { messages: LOADED },
       wrapper: createBrowser().wrapper,
@@ -52,7 +57,10 @@ it("lets go of the message it answers once that is deleted, and keeps what was w
   });
 
   expect(result.current.reply).toBeNull();
-  expect(readDraft(target)).toEqual({ body: body("my answer") });
+  expect(readDraft(target)).toMatchObject({
+    body: body("my answer"),
+    replyTo: null,
+  });
   expect(calls).toEqual([]);
 });
 
@@ -67,7 +75,10 @@ it.each([
     rerender({ messages });
 
     await waitFor(() => expect(result.current.reply).toBeNull());
-    expect(readDraft(target)).toEqual({ body: body("my answer") });
+    expect(readDraft(target)).toMatchObject({
+      body: body("my answer"),
+      replyTo: null,
+    });
   },
 );
 
@@ -83,7 +94,35 @@ it("keeps the answer while another part of the history is shown, with the text a
   const { calls, rerender, result } = answering(2, [LOADED[0], edited]);
   rerender({ messages: [message(40), message(41)] });
 
-  expect(result.current.reply?.id).toBe(LOADED[1].id);
-  await waitFor(() => expect(result.current.reply).toEqual(edited));
+  // Its text may be gone by now, so none is shown before the answer.
+  expect(result.current.reply).toMatchObject({ id: 102, message: null });
+  await waitFor(() => expect(result.current.reply?.message).toEqual(edited));
   expect(calls).toHaveLength(1);
+});
+
+it("finds the message it answers again when the thread opens elsewhere in the history", async () => {
+  const far = message(2);
+  const calls = stubApi({ [HISTORY]: messagePage([far]) });
+  writeDraft(target, {
+    body: body("my answer"),
+    replyTo: { id: far.id, senderId: far.senderId, sequence: far.sequence },
+  });
+  const { rerender, result } = renderHook(
+    ({ isLoaded }: { isLoaded: boolean }) =>
+      useComposeState({
+        conversationId: CHAT,
+        isLoaded,
+        messages: isLoaded ? [message(40), message(41)] : [],
+        viewerId: VIEWER,
+      }),
+    { initialProps: { isLoaded: false }, wrapper: createBrowser().wrapper },
+  );
+  expect(result.current.reply).toMatchObject({ id: far.id, message: null });
+  expect(calls).toEqual([]);
+
+  rerender({ isLoaded: true });
+
+  // Sending in between keeps the answer: only its text is still missing.
+  expect(result.current.reply?.id).toBe(far.id);
+  await waitFor(() => expect(result.current.reply?.message).toEqual(far));
 });

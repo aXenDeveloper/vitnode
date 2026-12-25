@@ -19,73 +19,76 @@ import { messagesOf } from "@/client/thread-cache";
  */
 export const useComposeState = ({
   conversationId,
+  isLoaded,
   messages,
   viewerId,
 }: {
   conversationId: number;
+  /** Whether `messages` are there yet: none can also mean none are left. */
+  isLoaded: boolean;
   messages: readonly ChatMessage[];
   viewerId: number;
 }) => {
   const target = React.useMemo(() => ({ conversationId }), [conversationId]);
   // Live: sharing a page puts it in the draft of a thread that may be open.
-  const context = useDraft(target)?.context ?? null;
-  const [waitingReplyId, setWaitingReplyId] = React.useState(
-    () => readDraft(target)?.replyToId ?? null,
-  );
-  const [reply, setReplyState] = React.useState<ChatMessage | null>(null);
+  const draft = useDraft(target);
+  const replyTo = draft?.replyTo ?? null;
   const [editing, setEditing] = React.useState<ChatMessage | null>(null);
 
-  // A draft holds only the id of the message; the thread has the rest.
-  if (waitingReplyId !== null && messages.length > 0) {
-    setWaitingReplyId(null);
-    setReplyState(messages.find(({ id }) => id === waitingReplyId) ?? null);
-  }
   const editedNow = editing && messages.find(({ id }) => id === editing.id);
   if (editedNow?.isDeleted) setEditing(null);
-  const isReply = ({ id }: ChatMessage) => id === reply?.id;
+
+  const isReply = ({ id }: ChatMessage) => id === replyTo?.id;
   const loaded = messages.find(isReply);
   // Not among the loaded messages: removed, or the thread shows another part of
   // its history. Only the server can tell, and live changes reach this window too.
   const around = useInfiniteQuery({
     ...threadQueryOptions({
-      anchor: reply?.sequence ?? null,
+      anchor: replyTo?.sequence ?? null,
       conversationId,
       viewerId,
     }),
-    enabled: reply !== null && !loaded,
+    enabled: replyTo !== null && isLoaded && !loaded,
   });
   const answered =
     loaded ?? messagesOf(around.data as ThreadData | undefined).find(isReply);
-
-  const keep = (change: Partial<ThreadDraft>) => {
-    const next = { body: null, ...readDraft(target), ...change };
-    const isEmpty = !next.body && !next.context && !next.replyToId;
-    writeDraft(target, isEmpty ? null : next);
-  };
-  const setReply = (message: ChatMessage | null) => {
-    setWaitingReplyId(null);
-    setReplyState(message);
-    keep({ replyToId: message?.id ?? null });
-  };
   const isReplyGone =
-    reply !== null && (answered ? answered.isDeleted : around.isSuccess);
+    replyTo !== null &&
+    (answered ? answered.isDeleted : isLoaded && around.isSuccess);
+
+  const keep = React.useCallback(
+    (change: Partial<ThreadDraft>) => {
+      const next = { body: null, ...readDraft(target), ...change };
+      const isEmpty = !next.body && !next.context && !next.replyTo;
+      writeDraft(target, isEmpty ? null : next);
+    },
+    [target],
+  );
   React.useEffect(() => {
-    if (!isReplyGone) return;
-    const { replyToId: _gone, ...draft } = readDraft(target) ?? { body: null };
-    writeDraft(target, draft.body || draft.context ? draft : null);
-  }, [isReplyGone, target]);
-  const setContext = (next: ContentReference | null) => {
-    keep({ context: next });
-  };
+    if (isReplyGone) keep({ replyTo: null });
+  }, [isReplyGone, keep]);
 
   return {
-    context,
+    context: draft?.context ?? null,
     editing,
-    // The text as it is now: it may have been edited since.
-    reply: isReplyGone ? null : (answered ?? reply),
-    setContext,
+    /** The message it answers; `message` is missing until it is known to be there still. */
+    reply:
+      replyTo === null || isReplyGone
+        ? null
+        : { ...replyTo, message: answered ?? null },
+    setContext: (context: ContentReference | null) => {
+      keep({ context });
+    },
     setEditing,
-    setReply,
+    setReply: (message: ChatMessage | null) => {
+      keep({
+        replyTo: message && {
+          id: message.id,
+          senderId: message.senderId,
+          sequence: message.sequence,
+        },
+      });
+    },
     target,
   };
 };

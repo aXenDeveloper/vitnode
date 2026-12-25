@@ -86,7 +86,10 @@ it.each([
 it("clears what a member left behind as soon as they sign out", async () => {
   const { signIn, status } = await open(VIEWER);
   expect(boundViewer()).toBe(VIEWER);
-  writeDraft({ conversationId: 10 }, { body: null, replyToId: 3 });
+  writeDraft(
+    { conversationId: 10 },
+    { body: null, replyTo: { id: 3, senderId: 1, sequence: 1 } },
+  );
 
   act(() => signIn(null));
   await settle();

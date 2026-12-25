@@ -1,6 +1,6 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text";
 
-import type { ContentReference } from "@/contract/messages";
+import type { ChatMessage, ContentReference } from "@/contract/messages";
 
 import { createStore, useStore } from "./store";
 import { onViewerChange } from "./viewer";
@@ -10,7 +10,8 @@ export interface ThreadDraft {
   body: null | RichTextDocument;
   /** The page the message is about. */
   context?: ContentReference | null;
-  replyToId?: null | number;
+  /** The message it answers. Not its text: that may be gone when the thread opens again. */
+  replyTo?: null | Pick<ChatMessage, "id" | "senderId" | "sequence">;
 }
 
 /** A place on screen to come back to: the message at the top and how far into it. */

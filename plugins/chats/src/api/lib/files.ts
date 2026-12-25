@@ -14,7 +14,16 @@ import {
   isEditorImageMimeType,
 } from "@vitnode/api/lib/shared/editor-uploads";
 import { loadUserRoles } from "@vitnode/api/lib/user-roles";
-import { and, count, eq, inArray, isNull, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  type SQL,
+  sum,
+} from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { ChatFile } from "@/contract/messages";
@@ -336,6 +345,22 @@ export const claimFiles = async (
   }
 
   return claimed;
+};
+
+/**
+ * Holds the files of scheduled messages. Whatever changes both takes these rows
+ * before the scheduled ones, as sending does, or the two could deadlock.
+ */
+export const holdScheduledFiles = async (
+  tx: Db,
+  where: SQL | undefined,
+): Promise<void> => {
+  await tx
+    .select({ id: chats_files.id })
+    .from(chats_files)
+    .where(and(isNotNull(chats_files.scheduledId), where))
+    .orderBy(chats_files.id)
+    .for("update");
 };
 
 /**

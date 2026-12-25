@@ -2,6 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 
 import { buildRoute } from "@/api/builders";
 import { REFUSALS, refuse } from "@/api/lib/errors";
+import { holdScheduledFiles } from "@/api/lib/files";
 import { queueFileDrop } from "@/api/lib/files-cleanup";
 import { zodIdParam } from "@/api/lib/params";
 import { publishConversation } from "@/api/lib/publish";
@@ -25,6 +26,13 @@ export const deleteScheduledRoute = buildRoute({
       eq(chats_scheduled.senderId, viewer.id),
     );
     const conversationId = await c.get("db").transaction(async tx => {
+      await holdScheduledFiles(
+        tx,
+        and(
+          eq(chats_files.scheduledId, id),
+          eq(chats_files.uploaderId, viewer.id),
+        ),
+      );
       const [held] = await tx
         .select({ status: chats_scheduled.status })
         .from(chats_scheduled)

@@ -121,10 +121,13 @@ it("keeps one window with the text written when a member gets a conversation", (
 });
 
 it("does not replace what was already written in that conversation", () => {
-  const written = { body: null, replyToId: 3 };
+  const written = { body: null, replyTo: { id: 3, senderId: 1, sequence: 1 } };
   writeDraft({ conversationId: 10 }, written);
   openMember(5);
-  writeDraft({ memberId: 5 }, { body: null, replyToId: 4 });
+  writeDraft(
+    { memberId: 5 },
+    { body: null, replyTo: { id: 4, senderId: 1, sequence: 2 } },
+  );
 
   attachConversation(dockState().windows[0].key, 10);
 
@@ -143,7 +146,10 @@ it("stores nothing but ids and whether a window is minimized", () => {
     },
   });
   openConversation(10);
-  writeDraft({ conversationId: 10 }, { body: null, replyToId: 77 });
+  writeDraft(
+    { conversationId: 10 },
+    { body: null, replyTo: { id: 77, senderId: 1, sequence: 7 } },
+  );
   openConversation(11);
   minimize(keyOf(10));
 

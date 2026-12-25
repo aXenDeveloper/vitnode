@@ -10,7 +10,7 @@ import {
   chats_invites,
   chats_members,
 } from "@/database/conversations";
-import { chats_scheduled } from "@/database/messages";
+import { chats_files, chats_scheduled } from "@/database/messages";
 
 import type { MessageRow } from "./serialize";
 import type { Actor, Db } from "./viewer";
@@ -18,6 +18,7 @@ import type { Actor, Db } from "./viewer";
 import { loadMemberIds, loadStandings } from "./access";
 import { dropDerivedAi } from "./ai/invalidate";
 import { refuse } from "./errors";
+import { holdScheduledFiles } from "./files";
 import {
   assertGroupRole,
   assertMayAct,
@@ -259,6 +260,7 @@ export const closeGroup = async (
         eq(chats_invites.status, "pending"),
       ),
     );
+  await holdScheduledFiles(tx, eq(chats_files.conversationId, conversationId));
   await tx
     .delete(chats_scheduled)
     .where(eq(chats_scheduled.conversationId, conversationId));
