@@ -965,6 +965,8 @@
       "request_pending": "Twoja prośba o kontakt czeka na odpowiedź.",
       "request_text_only": "Do czasu przyjęcia prośby możesz wysyłać tylko tekst.",
       "request_expired": "Ta prośba wygasła.",
+      "request_withdrawn": "Poprzednia prośba do tej osoby została wycofana. Poczekaj, zanim wyślesz nową.",
+      "request_withdrawn_until": "Poprzednia prośba do tej osoby została wycofana. Nową możesz wysłać po {time}.",
       "cannot_message_self": "Nie możesz pisać do siebie.",
       "direct_off": "Masz wyłączone wiadomości prywatne. Włącz je w ustawieniach czatu, aby tu pisać.",
       "invites_off": "Masz wyłączone zaproszenia do grup. Włącz je w ustawieniach czatu, aby dołączać do grup.",

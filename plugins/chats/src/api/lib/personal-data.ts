@@ -1,5 +1,5 @@
 import { definePersonalData } from "@vitnode/api/lib/personal-data";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import {
   chats_conversations,
@@ -48,7 +48,10 @@ const exportMemberships = async (db: Db, userId: number) =>
     .select({
       archivedAt: chats_members.archivedAt,
       conversationId: chats_members.conversationId,
-      groupName: chats_conversations.name,
+      // What a group they left is called now is not theirs to know.
+      groupName: sql<
+        null | string
+      >`case when ${chats_members.state} = 'active' then ${chats_conversations.name} end`,
       joinedAt: chats_members.joinedAt,
       kind: chats_conversations.kind,
       leftAt: chats_members.leftAt,

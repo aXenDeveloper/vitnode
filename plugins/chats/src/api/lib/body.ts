@@ -13,6 +13,8 @@ import { isSingleEmoji } from "@vitnode/api/lib/emoji-icon";
 
 import type { CHAT_MARKS, CHAT_NODES } from "@/contract/messages";
 
+import { cleanText } from "@/contract/text";
+
 import { refuse } from "./errors";
 
 type ChatNode = (typeof CHAT_NODES)[number];
@@ -21,6 +23,8 @@ type ChatMark = (typeof CHAT_MARKS)[number];
 const MAX_DEPTH = 12;
 const MAX_NODES = 3000;
 const MAX_HREF = 2048;
+/** Room for formatting and links on top of the text, in characters of JSON. */
+const MARKUP_ALLOWANCE = 32_768;
 const EMOJI_NAME = /^[\w+-]{1,64}$/;
 
 const BLOCKS: ReadonlySet<string> = new Set<ChatNode>([
@@ -64,7 +68,9 @@ const isSpoiler = (node: RichTextNode): boolean =>
 /** Only web and mail addresses, or a path on this site. */
 const cleanHref = (value: unknown): null | string => {
   const href = sanitizeRichTextHref(value);
-  if (!href || href.length > MAX_HREF) return null;
+  if (!href || href.length > MAX_HREF || !href.isWellFormed()) return null;
+  // Browsers drop a tab or line break, which turns "/\t/site" into "//site".
+  if (/\p{Cc}/u.test(href)) return null;
   if (/^(?:https?|mailto):/i.test(href)) return href;
 
   return href.startsWith("/") && !/^\/[/\\]/.test(href) ? href : null;
@@ -134,8 +140,7 @@ const cleanNode = (
 
     return {
       ...(marks.length > 0 && { marks }),
-      // Postgres cannot store a NUL character.
-      text: value.text.replaceAll("\0", ""),
+      text: cleanText(value.text),
       type,
     };
   }
@@ -152,7 +157,11 @@ const cleanNode = (
 
       return {
         ...withMarks,
-        attrs: { id: mention.id, label: mention.label, nameCode: null },
+        attrs: {
+          id: mention.id,
+          label: cleanText(mention.label),
+          nameCode: null,
+        },
         type,
       };
     }
@@ -227,8 +236,7 @@ const textOf = (
 };
 
 /** Everything a reader can see, spoilers included. What the length limit counts. */
-const visibleText = (doc: RichTextNode): string =>
-  textOf(doc, text => text).trim();
+const visibleText = (doc: RichTextNode): string => textOf(doc, text => text);
 
 /** The stored text of a body: what search, previews and AI may read. Spoilers are left out. */
 export const bodyText = (doc: RichTextDocument): string =>
@@ -286,7 +294,7 @@ const describe = (body: RichTextDocument): CleanBody => ({
 
 /** Whether a body shows nothing: only then does a message need a file. */
 export const isBodyEmpty = (doc: RichTextDocument): boolean =>
-  visibleText(doc) === "";
+  visibleText(doc).trim() === "";
 
 /**
  * Rebuilds a body from the nodes, marks and attributes chats allow, so nothing
@@ -294,8 +302,9 @@ export const isBodyEmpty = (doc: RichTextDocument): boolean =>
  * {@link resolveMentions} replaces it. An empty body is allowed: whoever writes
  * the message decides whether files make up for it.
  *
- * @throws `invalid_content` for anything outside the allowed schema and
- * `too_long` above `maxLength` visible characters.
+ * @throws `invalid_content` for anything outside the allowed schema or with far
+ * more markup than text, and `too_long` above `maxLength` characters, spaces
+ * included.
  */
 export const cleanBody = (
   input: unknown,
@@ -308,6 +317,10 @@ export const cleanBody = (
   };
   if (visibleText(body).length > maxLength) {
     refuse("too_long", { limit: maxLength });
+  }
+  // Link addresses and formatting are not counted above, but every reader loads them.
+  if (JSON.stringify(body).length > maxLength * 4 + MARKUP_ALLOWANCE) {
+    refuse("invalid_content");
   }
 
   return describe(body);

@@ -11,6 +11,7 @@ import { publishAccount } from "@/api/lib/publish";
 import { readConversation } from "@/api/lib/serialize";
 import { requireViewer } from "@/api/lib/viewer";
 import { zodConversation } from "@/contract/conversations";
+import { zodText } from "@/contract/text";
 
 export const createGroupRoute = buildRoute({
   route: {
@@ -24,7 +25,7 @@ export const createGroupRoute = buildRoute({
         content: {
           "application/json": {
             schema: z.object({
-              clientId: z.string().min(8).max(64),
+              clientId: zodText().min(8).max(64),
               description: zodGroupDescription.nullish(),
               memberIds: z
                 .array(z.number().int().positive())

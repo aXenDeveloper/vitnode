@@ -26,6 +26,7 @@ import {
   zodReaction,
   zodSendMessage,
 } from "@/contract/messages";
+import { zodText } from "@/contract/text";
 
 const zodId = z.coerce.number().int().positive();
 const zodParams = z.object({ conversationId: zodId });
@@ -107,16 +108,24 @@ export const deleteMessageRoute = buildRoute({
       "Hide a message for the caller (`me`), or delete it for everyone (`all`). Somebody else's needs a moderator and a reason",
     request: {
       params: zodMessageParams,
-      query: z.object({
-        reason: z.string().trim().max(500).optional(),
-        scope: z.enum(["me", "all"]),
-      }),
+      // Not in the address: a moderator's reason would end up in access logs.
+      body: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: z.object({
+              reason: zodText().trim().max(500).optional(),
+              scope: z.enum(["me", "all"]),
+            }),
+          },
+        },
+      },
     },
     responses: { ...REFUSALS, 204: { description: "Gone" } },
   },
   handler: async c => {
     const viewer = await requireViewer(c);
-    const { reason, scope } = c.req.valid("query");
+    const { reason, scope } = c.req.valid("json");
     if (scope === "me") await hideMessage(c, viewer, c.req.valid("param"));
     else await deleteMessage(c, viewer, c.req.valid("param"), reason);
 
@@ -218,7 +227,7 @@ export const forwardRoute = buildRoute({
       body: body(
         z.object({
           // Room for the destination's id: both together are one `clientId`.
-          clientId: z.string().min(8).max(48),
+          clientId: zodText().min(8).max(48),
           conversationIds: zodConversationIds.min(1).max(5),
         }),
       ),

@@ -164,14 +164,9 @@ export const recordStart = async (
   userId: number,
   conversationId: number,
 ): Promise<void> => {
-  const createdAt = new Date();
   await tx
     .insert(chats_starts)
-    .values({ conversationId, createdAt, userId })
-    .onConflictDoUpdate({
-      set: { createdAt },
-      target: [chats_starts.userId, chats_starts.conversationId],
-    });
+    .values({ conversationId, createdAt: new Date(), userId });
 };
 
 /**

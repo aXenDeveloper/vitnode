@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { zodChatsSettings } from "./settings";
+import { zodText } from "./text";
 
 const zodId = z.number().int().positive();
 
@@ -10,7 +11,7 @@ export const SILENCE_MAX_MINUTES = 30 * 24 * 60;
 export const zodSilenceInput = z.object({
   userId: zodId,
   minutes: z.number().int().min(1).max(SILENCE_MAX_MINUTES),
-  reason: z.string().trim().min(1).max(500),
+  reason: zodText().trim().min(1).max(500),
 });
 export type SilenceInput = z.infer<typeof zodSilenceInput>;
 

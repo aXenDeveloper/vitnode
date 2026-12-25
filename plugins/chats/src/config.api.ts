@@ -2,9 +2,9 @@ import type { ApiPluginContract } from "@vitnode/api/lib/plugin";
 
 import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
+import { chatsEventDefinitions } from "@/api/event-definitions";
 import { chatsAiActions } from "@/api/lib/ai/actions";
 import { chatsAuditActions } from "@/api/lib/audit-actions";
-import { chatsEventDefinitions } from "@/api/event-definitions";
 import {
   chatsInvitationNotification,
   chatsRequestNotification,
@@ -41,10 +41,7 @@ export const chatsApiPlugin = () =>
     eventDefinitions: chatsEventDefinitions,
     messages,
     moderation: {
-      reportTargets: [
-        chatsMessageReportTarget,
-        chatsGlobalMessageReportTarget,
-      ],
+      reportTargets: [chatsMessageReportTarget, chatsGlobalMessageReportTarget],
     },
     modules: [
       accountModule,

@@ -27,7 +27,7 @@ import { isBodyEmpty } from "./body";
 import { deliverChange } from "./deliver";
 import { eraseMessages } from "./erase-messages";
 import { refuse } from "./errors";
-import { findVisibleMessage } from "./history";
+import { findAnyMessage, findVisibleMessage } from "./history";
 import { MESSAGE_COLUMNS, type MessageRow } from "./message-row";
 import { canModerateGlobal } from "./moderators";
 import { newEventId, publishTo } from "./publish";
@@ -152,16 +152,15 @@ export const deleteMessage = async (
       lock: true,
       viewer,
     });
-    const row = await findVisibleMessage(tx, access, messageId);
+    const isModerator =
+      access.conversation.kind === "global" &&
+      (await canModerateGlobal(scoped, viewer, "can_remove"));
+    // Whom a moderator blocked or what they hid is out of their sight, not of their reach.
+    const row = isModerator
+      ? await findAnyMessage(tx, { conversationId, messageId })
+      : await findVisibleMessage(tx, access, messageId);
     const isOwn = row.senderId === viewer.id;
-    if (row.system) refuse("not_allowed");
-    if (
-      !isOwn &&
-      (access.conversation.kind !== "global" ||
-        !(await canModerateGlobal(scoped, viewer, "can_remove")))
-    ) {
-      refuse("not_allowed");
-    }
+    if (row.system || !(isOwn || isModerator)) refuse("not_allowed");
     if (row.deletedAt) return [];
     if (!isOwn && !reason) refuse("invalid_content");
     const erased = await eraseMessages(c, tx, {

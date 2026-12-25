@@ -13,6 +13,7 @@ import {
   zodInboxFilter,
   zodInboxPage,
 } from "@/contract/conversations";
+import { zodText } from "@/contract/text";
 
 export const inboxRoute = buildRoute({
   route: {
@@ -24,7 +25,7 @@ export const inboxRoute = buildRoute({
       query: z.object({
         cursor: z.string().max(64).optional(),
         filter: zodInboxFilter.default("all"),
-        search: z.string().trim().max(100).optional(),
+        search: zodText().trim().max(100).optional(),
       }),
     },
     responses: { ...REFUSALS, 200: json(zodInboxPage, "One page") },

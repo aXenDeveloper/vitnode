@@ -2,7 +2,7 @@ import type { Context } from "hono";
 
 import { core_users } from "@vitnode/api/database/users";
 import { getRoleSetting } from "@vitnode/api/lib/get-role-setting";
-import { and, eq, gt, inArray, or } from "drizzle-orm";
+import { and, count, eq, gt, inArray, or } from "drizzle-orm";
 
 import type { SystemEvent } from "@/contract/messages";
 
@@ -37,8 +37,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const MAX_INVITES_AT_ONCE = 50;
 const MAX_PENDING_INVITES = 250;
 
-/** After "no", the same group cannot ask the same member again for this long. */
-const DECLINE_COOLDOWN_MS = DAY_MS;
+/** Members one member can invite in 24 hours, over all of their groups. */
+const MAX_INVITES_PER_DAY = 100;
+
+/** After a "no" or a withdrawal, the same group cannot ask the same member again for this long. */
+const ASK_AGAIN_MS = DAY_MS;
 
 export interface InviteOutcome {
   /** Members with an open invitation now, including ones who already had it. */
@@ -74,7 +77,7 @@ export const inviteMembers = async (
 
   const now = new Date();
   const scoped = contextOn(c, tx);
-  const [accounts, standings, preferences, relations, members, invites] =
+  const [accounts, standings, preferences, relations, members, invites, today] =
     await Promise.all([
       tx
         .select({ id: core_users.id, roleId: core_users.roleId })
@@ -107,19 +110,28 @@ export const inviteMembers = async (
             or(
               eq(chats_invites.status, "pending"),
               and(
-                eq(chats_invites.status, "declined"),
+                inArray(chats_invites.status, ["cancelled", "declined"]),
                 gt(
                   chats_invites.respondedAt,
-                  new Date(now.getTime() - DECLINE_COOLDOWN_MS),
+                  new Date(now.getTime() - ASK_AGAIN_MS),
                 ),
               ),
             ),
           ),
         ),
+      tx
+        .select({ value: count() })
+        .from(chats_invites)
+        .where(
+          and(
+            eq(chats_invites.inviterId, inviter.id),
+            gt(chats_invites.createdAt, new Date(now.getTime() - DAY_MS)),
+          ),
+        ),
     ]);
   const inGroup = new Set(members.map(row => row.userId));
-  const declined = new Set(
-    invites.filter(row => row.status === "declined").map(row => row.inviteeId),
+  const askedLately = new Set(
+    invites.filter(row => row.status !== "pending").map(row => row.inviteeId),
   );
   const open = invites.filter(
     row => row.status === "pending" && row.expiresAt > now,
@@ -132,7 +144,7 @@ export const inviteMembers = async (
     if (
       openInvitees.has(id) ||
       inGroup.has(id) ||
-      declined.has(id) ||
+      askedLately.has(id) ||
       relations.blocked.has(id) ||
       standings.get(id) === "gone" ||
       preferences.get(id)?.allowInvites !== true ||
@@ -144,7 +156,13 @@ export const inviteMembers = async (
   }
   const fresh = allowed.slice(
     0,
-    Math.max(0, MAX_PENDING_INVITES - open.length),
+    Math.max(
+      0,
+      Math.min(
+        MAX_PENDING_INVITES - open.length,
+        MAX_INVITES_PER_DAY - (today[0]?.value ?? 0),
+      ),
+    ),
   );
 
   const lapsed = invites

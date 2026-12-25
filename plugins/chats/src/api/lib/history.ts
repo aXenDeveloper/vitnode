@@ -48,6 +48,25 @@ export const findVisibleMessage = async (
   return row ?? refuse("not_found");
 };
 
+/** A message whether or not the viewer can see it. Only for moderators of the conversation. */
+export const findAnyMessage = async (
+  db: Db,
+  { conversationId, messageId }: { conversationId: number; messageId: number },
+): Promise<MessageRow> => {
+  const [row] = await db
+    .select(MESSAGE_COLUMNS)
+    .from(chats_messages)
+    .where(
+      and(
+        eq(chats_messages.id, messageId),
+        eq(chats_messages.conversationId, conversationId),
+      ),
+    )
+    .limit(1);
+
+  return row ?? refuse("not_found");
+};
+
 export interface HistoryPage {
   hasAfter: boolean;
   hasBefore: boolean;

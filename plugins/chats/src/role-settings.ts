@@ -41,7 +41,13 @@ export const roleSettings = defineRoleSettings(manifest, {
       guests: false,
     },
     /** Accepted participants, the owner included. Decided by the owner's roles. */
-    max_members: { type: "number", default: 10, min: 2, max: 250, guests: false },
+    max_members: {
+      type: "number",
+      default: 10,
+      min: 2,
+      max: 250,
+      guests: false,
+    },
   },
   messages: {
     per_minute: {
@@ -52,7 +58,13 @@ export const roleSettings = defineRoleSettings(manifest, {
       unlimited: true,
       guests: false,
     },
-    max_length: { type: "number", default: 2000, min: 1, max: 10_000, guests: false },
+    max_length: {
+      type: "number",
+      default: 2000,
+      min: 1,
+      max: 10_000,
+      guests: false,
+    },
     /** Minutes a sent message can be edited. `0` turns editing off. */
     edit_minutes: {
       type: "number",

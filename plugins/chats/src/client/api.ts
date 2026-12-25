@@ -333,14 +333,14 @@ export const editMessage = async (
 /** `me` hides it for the viewer only; `all` removes it for everyone. */
 export const deleteMessage = async (
   { conversationId, messageId }: MessageRef,
-  query: { reason?: string; scope: "all" | "me" },
+  body: { reason?: string; scope: "all" | "me" },
 ) =>
   await send<undefined>({
+    body,
     method: "delete",
     module: "messages",
     params: { conversationId, messageId },
     path: "/{conversationId}/{messageId}",
-    query,
   });
 
 export const setReaction = async (

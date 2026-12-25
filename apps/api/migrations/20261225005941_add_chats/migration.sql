@@ -108,10 +108,10 @@ CREATE TABLE "chats_restrictions" (
 --> statement-breakpoint
 ALTER TABLE "chats_restrictions" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "chats_starts" (
-	"userId" integer,
-	"conversationId" integer,
-	"createdAt" timestamp DEFAULT now() NOT NULL,
-	CONSTRAINT "chats_starts_pkey" PRIMARY KEY("userId","conversationId")
+	"id" serial PRIMARY KEY,
+	"userId" integer NOT NULL,
+	"conversationId" integer NOT NULL,
+	"createdAt" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "chats_starts" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -252,6 +252,7 @@ CREATE INDEX "chats_files_conversation_idx" ON "chats_files" ("conversationId","
 CREATE INDEX "chats_files_file_idx" ON "chats_files" ("fileId");--> statement-breakpoint
 CREATE INDEX "chats_files_uploader_idx" ON "chats_files" ("uploaderId");--> statement-breakpoint
 CREATE INDEX "chats_files_unsent_idx" ON "chats_files" ("createdAt") WHERE "messageId" IS NULL;--> statement-breakpoint
+CREATE INDEX "chats_files_scheduled_idx" ON "chats_files" ("scheduledId") WHERE "scheduledId" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "chats_hidden_message_idx" ON "chats_hidden" ("messageId");--> statement-breakpoint
 CREATE INDEX "chats_mentions_user_idx" ON "chats_mentions" ("userId","messageId");--> statement-breakpoint
 CREATE UNIQUE INDEX "chats_messages_sequence_key" ON "chats_messages" ("conversationId","sequence");--> statement-breakpoint
@@ -260,12 +261,15 @@ CREATE INDEX "chats_messages_mutation_idx" ON "chats_messages" ("conversationId"
 CREATE INDEX "chats_messages_sender_idx" ON "chats_messages" ("senderId","createdAt");--> statement-breakpoint
 CREATE INDEX "chats_messages_created_idx" ON "chats_messages" ("createdAt");--> statement-breakpoint
 CREATE INDEX "chats_messages_reply_idx" ON "chats_messages" ("replyToId") WHERE "replyToId" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "chats_messages_deleted_by_idx" ON "chats_messages" ("deletedById") WHERE "deletedById" IS NOT NULL;--> statement-breakpoint
 CREATE INDEX "chats_messages_search_idx" ON "chats_messages" USING gin ("search");--> statement-breakpoint
 CREATE INDEX "chats_pins_conversation_idx" ON "chats_pins" ("conversationId","createdAt");--> statement-breakpoint
 CREATE INDEX "chats_reactions_user_idx" ON "chats_reactions" ("userId");--> statement-breakpoint
 CREATE INDEX "chats_scheduled_due_idx" ON "chats_scheduled" ("sendAt") WHERE "status" = 'pending';--> statement-breakpoint
 CREATE INDEX "chats_scheduled_sender_idx" ON "chats_scheduled" ("senderId","status","sendAt");--> statement-breakpoint
 CREATE INDEX "chats_scheduled_conversation_idx" ON "chats_scheduled" ("conversationId");--> statement-breakpoint
+CREATE INDEX "chats_scheduled_reply_idx" ON "chats_scheduled" ("replyToId") WHERE "replyToId" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "chats_scheduled_message_idx" ON "chats_scheduled" ("messageId") WHERE "messageId" IS NOT NULL;--> statement-breakpoint
 ALTER TABLE "chats_summaries" ADD CONSTRAINT "chats_summaries_conversationId_chats_conversations_id_fkey" FOREIGN KEY ("conversationId") REFERENCES "chats_conversations"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "chats_summaries" ADD CONSTRAINT "chats_summaries_userId_core_users_id_fkey" FOREIGN KEY ("userId") REFERENCES "core_users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "chats_translations" ADD CONSTRAINT "chats_translations_conversationId_chats_conversations_id_fkey" FOREIGN KEY ("conversationId") REFERENCES "chats_conversations"("id") ON DELETE CASCADE;--> statement-breakpoint

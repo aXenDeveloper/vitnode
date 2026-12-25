@@ -6,6 +6,7 @@ import { json, PRIVATE, REFUSALS } from "@/api/lib/errors";
 import { loadContactState, searchContacts } from "@/api/lib/inbox-contacts";
 import { requireViewer } from "@/api/lib/viewer";
 import { zodContactState } from "@/contract/conversations";
+import { zodText } from "@/contract/text";
 
 export const contactsRoute = buildRoute({
   route: {
@@ -17,7 +18,7 @@ export const contactsRoute = buildRoute({
       query: z.object({
         conversationId: z.coerce.number().int().positive().optional(),
         purpose: z.enum(["direct", "group"]).default("direct"),
-        search: z.string().trim().max(100).default(""),
+        search: zodText().trim().max(100).default(""),
       }),
     },
     responses: {

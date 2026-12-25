@@ -18,6 +18,7 @@ import type { ContentDatabase } from "./service";
 import { core_files, core_files_alt } from "../../database/files";
 import { parseImageDimensions } from "../../lib/api/upload";
 import { checkStaffPermission } from "../../lib/check-staff-permission";
+import { isConfidentialFile } from "../../lib/confidential-files";
 import { coreStaffPermissions } from "../../lib/core-staff-permissions";
 import {
   contentPrivateAdminFileUrl,
@@ -355,7 +356,7 @@ const DOCUMENT_FILES_BATCH = 1000;
  *
  * Only private files are refused - a public one is open to anyone by its URL -
  * and never one the record already holds, nor any for an admin with "Download
- * files", who can read every stored file anyway. An id without a file is refused
+ * files", who can read stored files anyway - except those members sent each other. An id without a file is refused
  * the same way: ids are handed out in order, so a document could otherwise name
  * the next private upload before it exists. Member writes have their own, stricter check in the
  * public write service, so a moderator can approve a member's document.
@@ -381,6 +382,7 @@ const assertContentDocumentFiles = async (
   }
   const ids = [...named.keys()];
   const foreign = new Set<number>();
+  const confidential = new Set<number>();
   for (let start = 0; start < ids.length; start += DOCUMENT_FILES_BATCH) {
     const batch = ids.slice(start, start + DOCUMENT_FILES_BATCH);
     // One transaction, one connection: its statements run in turn anyway.
@@ -397,6 +399,7 @@ const assertContentDocumentFiles = async (
     const byId = new Map(rows.map(row => [row.id, row]));
     for (const id of batch) {
       const row = byId.get(id);
+      if (row && isConfidentialFile(row)) confidential.add(id);
       const allowed =
         row !== undefined &&
         (row.visibility !== "private" ||
@@ -423,11 +426,13 @@ const assertContentDocumentFiles = async (
     }
   }
   if (foreign.size === 0) return;
+  // Files members sent each other are out of reach for staff too.
   if (
-    await checkStaffPermission(c, {
+    confidential.isDisjointFrom(foreign) &&
+    (await checkStaffPermission(c, {
       ...coreStaffPermissions.admin.files.canDownload,
       type: "admin",
-    })
+    }))
   ) {
     return;
   }

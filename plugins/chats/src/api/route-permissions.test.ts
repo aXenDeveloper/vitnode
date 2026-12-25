@@ -75,6 +75,7 @@ const call = async (
   };
 };
 
+const REMOVAL = { reason: "Spam", scope: "all" };
 const SILENCE = { minutes: 60, reason: "Spam", userId: 2 };
 const SETTINGS = { ...zodChatsSettings.parse({}), revision: 3 };
 const SILENCED: WorldOptions = {
@@ -206,12 +207,12 @@ describe("staff routes", () => {
     ],
     [
       "DELETE",
-      "/messages/5/60?scope=all&reason=Spam",
+      "/messages/5/60",
       {
         needs: { moderator: ["global.can_remove"] },
         withOnly: { moderator: ["global.can_silence"] },
       },
-      MESSAGE,
+      { ...MESSAGE, body: REMOVAL },
       204,
     ],
     [
@@ -246,12 +247,11 @@ describe("staff routes", () => {
           "global.can_silence",
         ],
       };
-      const removed = await call(
-        "DELETE",
-        "/messages/5/60?scope=all&reason=Spam",
-        all,
-        { kind, ...MESSAGE },
-      );
+      const removed = await call("DELETE", "/messages/5/60", all, {
+        body: REMOVAL,
+        kind,
+        ...MESSAGE,
+      });
       const read = await call("GET", "/messages/5", all, {
         kind,
         members: [2, 3],

@@ -1,13 +1,7 @@
-import { core_users } from "@vitnode/api/database/users";
 import { core_files } from "@vitnode/api/database/files";
+import { core_users } from "@vitnode/api/database/users";
 import { type SQL, sql } from "drizzle-orm";
-import {
-  camelCase,
-  check,
-  index,
-  primaryKey,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { camelCase, check, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 import type {
   ConversationKind,
@@ -137,7 +131,11 @@ export const chats_members = camelCase.table.withRLS(
       .integer()
       .notNull()
       .references(() => core_users.id, { onDelete: "cascade" }),
-    role: t.varchar({ length: 8 }).$type<MemberRole>().notNull().default("member"),
+    role: t
+      .varchar({ length: 8 })
+      .$type<MemberRole>()
+      .notNull()
+      .default("member"),
     state: t
       .varchar({ length: 8 })
       .$type<MemberState>()
@@ -231,12 +229,14 @@ export const chats_invites = camelCase.table.withRLS(
 );
 
 /**
- * Every conversation a member started, for the rolling 24-hour limit. A row
- * outlives a deleted conversation, so deleting one never gives a start back.
+ * Every start of a conversation, for the rolling 24-hour limit: a request sent
+ * again is one more. A row outlives a deleted conversation, so deleting one
+ * never gives a start back.
  */
 export const chats_starts = camelCase.table.withRLS(
   "chats_starts",
   t => ({
+    id: t.serial().primaryKey(),
     userId: t
       .integer()
       .notNull()
@@ -244,10 +244,7 @@ export const chats_starts = camelCase.table.withRLS(
     conversationId: t.integer().notNull(),
     createdAt: t.timestamp().notNull().defaultNow(),
   }),
-  t => [
-    primaryKey({ columns: [t.userId, t.conversationId] }),
-    index("chats_starts_user_created_idx").on(t.userId, t.createdAt),
-  ],
+  t => [index("chats_starts_user_created_idx").on(t.userId, t.createdAt)],
 );
 
 /** A temporary silence in the global chat. */

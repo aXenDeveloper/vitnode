@@ -110,7 +110,7 @@ export const putAvatarRoute = buildRoute({
     const viewer = await requireViewer(c);
     const conversationId = c.req.valid("param").id;
     await assertManager(c, viewer, conversationId);
-    const fileId = await storeGroupAvatar(c, c.req.valid("form").file);
+    const fileId = await storeGroupAvatar(c, viewer, c.req.valid("form").file);
     try {
       await setAvatar(c, { conversationId, fileId, viewer });
     } catch (error) {

@@ -100,6 +100,40 @@ describe("cleanBody", () => {
     ).toEqual({ code: "too_long", limit: 100, status: 422 });
   });
 
+  it("counts the spaces around the text too", async () => {
+    for (const text of [`hi${" ".repeat(99)}`, `${"\n".repeat(99)}hi`]) {
+      expect(await refusalOf(() => clean(doc(text)))).toMatchObject({
+        code: "too_long",
+      });
+    }
+  });
+
+  it("refuses a short text buried in formatting and link addresses", async () => {
+    const heavy = Array.from({ length: 40 }, (_, index) => ({
+      marks: [
+        {
+          attrs: { href: `https://x.test/${index}/${"a".repeat(1900)}` },
+          type: "link",
+        },
+      ],
+      text: "a",
+      type: "text",
+    }));
+
+    expect(clean(doc(...heavy.slice(0, 5))).text).toBe("aaaaa");
+    expect(await refusalOf(() => clean(doc(...heavy)))).toMatchObject({
+      code: "invalid_content",
+    });
+  });
+
+  it("drops halves of an emoji, which JSON columns refuse", () => {
+    const { body } = clean(doc("a\uD83D b\0", mention(2, "Ben\uDE00")));
+
+    expect(JSON.stringify(body)).toBe(
+      JSON.stringify(body).replaceAll(/\\u(?:d|0000)/gi, ""),
+    );
+  });
+
   it.each([
     "https://vitnode.com/a?b=c",
     "mailto:ava@example.com",
@@ -121,6 +155,9 @@ describe("cleanBody", () => {
     "tel:123",
     "//evil.test",
     "/\\evil.test",
+    "/\t/evil.test",
+    "/\n/evil.test",
+    "https://x.test/\uD800",
     "#top",
     `https://x.test/${"a".repeat(2048)}`,
     null,

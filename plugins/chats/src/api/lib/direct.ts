@@ -189,16 +189,23 @@ const openAgain = async (
   const { conversation, peerId, viewer } = access;
   if (peerId === null) return refuse("unavailable");
   const decision = await decide(scoped, tx, viewer, peerId);
+  const { closedById, initiatorId, requestExpiresAt } = conversation;
+  const wasClosed = conversation.status === "closed";
   // They closed it themselves, or the other side is who asked to talk.
   const isWelcome =
-    (conversation.status === "closed" &&
-      conversation.closedById === viewer.id) ||
-    (conversation.closedById === null && conversation.initiatorId === peerId);
+    (wasClosed && closedById === viewer.id) ||
+    ((!wasClosed || closedById === null) && initiatorId === peerId);
   if (decision === "request" && !isWelcome) {
-    if (conversation.closedById !== null) refuse("unavailable");
+    if (wasClosed && closedById !== null) refuse("unavailable");
+    // One request at a time, also after taking it back: otherwise somebody
+    // turned down could ask again and again. It answers the same either way.
+    if (!wasClosed && requestExpiresAt && requestExpiresAt > new Date()) {
+      refuse("request_withdrawn", { retryAt: requestExpiresAt });
+    }
     await assertCanStart(scoped, tx, viewer, { isRequest: true });
     await recordStart(tx, viewer.id, conversation.id);
     await setStatus(tx, conversation, {
+      closedById: null,
       initiatorId: viewer.id,
       requestExpiresAt: requestExpiry(),
       status: "request",
@@ -431,10 +438,11 @@ export const closeDirect = async (
       return { change: "none" };
     }
     if (conversation.initiatorId !== viewer.id) refuse("not_allowed");
-    // An expired request, not a closed conversation: nobody ever accepted it.
+    // Still a request, not a closed conversation: nobody ever accepted it. When
+    // it would have expired stays, for whoever wants to send it again.
     await tx
       .update(chats_conversations)
-      .set({ requestExpiresAt: new Date() })
+      .set({ closedById: viewer.id })
       .where(eq(chats_conversations.id, conversationId));
 
     return { change: "none" };

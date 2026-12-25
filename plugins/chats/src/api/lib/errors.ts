@@ -31,6 +31,7 @@ const STATUS: Partial<Record<ChatsErrorCode, ContentfulStatusCode>> = {
   request_expired: 409,
   request_pending: 409,
   request_text_only: 422,
+  request_withdrawn: 409,
   schedule_time: 422,
   sign_in_required: 401,
   slow_mode: 429,

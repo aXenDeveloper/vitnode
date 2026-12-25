@@ -92,7 +92,13 @@ describe("statusFor", () => {
     status: "closed" | "declined" | "open" | "request",
     requestExpiresAt: Date | null,
     viewerId: number,
-  ) => statusFor({ initiatorId: 1, requestExpiresAt, status }, viewerId, now);
+    closedById: null | number = null,
+  ) =>
+    statusFor(
+      { closedById, initiatorId: 1, requestExpiresAt, status },
+      viewerId,
+      now,
+    );
 
   it("hides a decline from whoever sent the request", () => {
     expect(of("declined", waiting, 1)).toBe("request");
@@ -104,6 +110,13 @@ describe("statusFor", () => {
     expect(of("request", waiting, 2)).toBe("request");
     expect(of("request", over, 1)).toBe("closed");
     expect(of("request", over, 2)).toBe("closed");
+  });
+
+  it("closes a request its sender took back, declined or not", () => {
+    expect(of("request", waiting, 1, 1)).toBe("closed");
+    expect(of("request", waiting, 2, 1)).toBe("closed");
+    expect(of("declined", waiting, 1, 1)).toBe("closed");
+    expect(of("declined", waiting, 2, 1)).toBe("declined");
   });
 
   it("ignores an old expiry date once the conversation is open", () => {

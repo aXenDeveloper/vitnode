@@ -3,6 +3,7 @@ import type { RichTextDocument } from "@vitnode/api/content/rich-text";
 import { zodContentPublicPerson } from "@vitnode/api/content/public-person";
 import { z } from "zod";
 
+import { zodText } from "./text";
 import { FILE_KINDS, SYSTEM_EVENTS } from "./values";
 
 /** Whoever a chats response names, keyed by member id in `people`. A missing id is a deleted account. */
@@ -49,9 +50,9 @@ export const CHAT_MARKS = [
 
 /** A page of another plugin a message is about, resolved for each reader when it is read. */
 export const zodContentReference = z.object({
-  pluginId: z.string().min(1).max(100),
-  type: z.string().min(1).max(100),
-  id: z.string().min(1).max(64),
+  pluginId: zodText().min(1).max(100),
+  type: zodText().min(1).max(100),
+  id: zodText().min(1).max(64),
 });
 export type ContentReference = z.infer<typeof zodContentReference>;
 
@@ -168,7 +169,7 @@ export type MessageChanges = z.infer<typeof zodMessageChanges>;
 
 /** `clientId` is a fresh random id per send; repeating one returns the first result. */
 export const zodSendMessage = z.object({
-  clientId: z.string().min(8).max(64),
+  clientId: zodText().min(8).max(64),
   body: zodBody,
   replyToId: zodId.nullish(),
   fileIds: z.array(zodId).max(10).optional(),

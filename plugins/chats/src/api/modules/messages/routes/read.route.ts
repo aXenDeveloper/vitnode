@@ -16,6 +16,7 @@ import {
   zodPeople,
   zodSearchResult,
 } from "@/contract/messages";
+import { zodText } from "@/contract/text";
 import { MESSAGES_PAGE_MAX, MESSAGES_PAGE_SIZE } from "@/contract/values";
 
 const zodParams = z.object({
@@ -118,7 +119,7 @@ export const searchRoute = buildRoute({
     description: "Find messages by their words. Spoilers are never found",
     request: {
       params: zodParams,
-      query: z.object({ cursor: zodCursor, q: z.string().trim().max(200) }),
+      query: z.object({ cursor: zodCursor, q: zodText().trim().max(200) }),
     },
     responses: {
       ...REFUSALS,

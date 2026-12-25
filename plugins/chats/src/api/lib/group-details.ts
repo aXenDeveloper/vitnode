@@ -3,14 +3,15 @@ import type { Context } from "hono";
 import { filterPlainText } from "@vitnode/api/lib/moderation/spam/matcher";
 import { loadCompiledWordFilters } from "@vitnode/api/lib/moderation/spam/settings";
 import { skipsWordFilter } from "@vitnode/api/lib/moderation/spam/trust";
-import { z } from "zod";
+
+import { zodText } from "@/contract/text";
 
 import type { Actor } from "./viewer";
 
 import { refuse } from "./errors";
 
-export const zodGroupName = z.string().trim().min(1).max(80);
-export const zodGroupDescription = z.string().trim().max(500);
+export const zodGroupName = zodText().trim().min(1).max(80);
+export const zodGroupDescription = zodText().trim().max(500);
 
 /** The site's word filters over a group's name or description. */
 export const cleanGroupText = async (

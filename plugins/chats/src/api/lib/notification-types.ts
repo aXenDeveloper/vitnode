@@ -80,6 +80,7 @@ export const chatsRequestNotification = buildNotificationType({
           eq(chats_conversations.kind, "direct"),
           eq(chats_conversations.status, "request"),
           gt(chats_conversations.requestExpiresAt, new Date()),
+          isNull(chats_conversations.closedById),
         ),
       )
       .limit(1);

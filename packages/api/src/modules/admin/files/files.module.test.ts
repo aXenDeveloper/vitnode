@@ -49,6 +49,7 @@ const createHarness = async () => {
     ],
     [core_languages, [{ code: "en", name: "English" }]],
   ]);
+  const deleteFile = vi.fn(async () => Promise.resolve());
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
     c.set("admin", { user: { id: 9 } } as Context["var"]["admin"]);
@@ -61,6 +62,7 @@ const createHarness = async () => {
       emit: vi.fn(async () => Promise.resolve()),
     } as unknown as Context["var"]["events"]);
     c.set("storage", {
+      deleteFile,
       openFile: async () => Promise.resolve({ body: "bytes" }),
     } as unknown as Context["var"]["storage"]);
     await next();
@@ -76,6 +78,7 @@ const createHarness = async () => {
         }),
         method,
       }),
+    deleteFile,
     memory,
   };
 };
@@ -104,6 +107,14 @@ describe("files members sent each other", () => {
     ).toBe(404);
     expect(memory.rows(core_files_alt)).toEqual([]);
     expect((await call(method, `/${TAGGED}/${path}`, body)).status).toBe(200);
+  });
+
+  it("cannot be deleted by their id", async () => {
+    const { call, deleteFile } = await createHarness();
+
+    expect((await call("DELETE", `/${BETWEEN_MEMBERS}`)).status).toBe(404);
+    expect(deleteFile).not.toHaveBeenCalled();
+    expect((await call("DELETE", `/${TAGGED}`)).status).toBe(200);
   });
 
   it("cannot be opened to AI by changing their alt policy", async () => {

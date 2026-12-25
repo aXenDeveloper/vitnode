@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { chats_conversations, chats_members } from "@/database/conversations";
@@ -17,25 +17,29 @@ import {
 const MAX_SHARED = 200;
 
 /**
- * Ends a request still waiting between two members, as if it had run out. Its
- * notification goes too, so the recipient is not asked about someone they
- * blocked.
+ * Ends a request still waiting between two members when one blocks the other,
+ * the way the blocker could have ended it themselves: they decline it or take
+ * it back. So the sender sees what a declined request shows, not that there is
+ * a block. Its notification goes too.
  */
 export const endPendingRequest = async (
   c: Context,
-  first: number,
-  second: number,
+  blockerId: number,
+  blockedId: number,
 ): Promise<void> => {
-  const now = new Date();
+  const isSender = sql`${chats_conversations.initiatorId} = ${blockerId}`;
   const [row] = await c
     .get("db")
     .update(chats_conversations)
-    .set({ requestExpiresAt: now })
+    .set({
+      closedById: sql`case when ${isSender} then ${blockerId}::int else ${chats_conversations.closedById} end`,
+      status: sql`case when ${isSender} then ${chats_conversations.status} else 'declined' end`,
+    })
     .where(
       and(
         eq(chats_conversations.kind, "direct"),
-        eq(chats_conversations.directLowId, Math.min(first, second)),
-        eq(chats_conversations.directHighId, Math.max(first, second)),
+        eq(chats_conversations.directLowId, Math.min(blockerId, blockedId)),
+        eq(chats_conversations.directHighId, Math.max(blockerId, blockedId)),
         eq(chats_conversations.status, "request"),
       ),
     )

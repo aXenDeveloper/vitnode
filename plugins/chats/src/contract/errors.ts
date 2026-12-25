@@ -29,6 +29,7 @@ export const CHATS_ERROR_CODES = [
   "request_pending",
   "request_text_only",
   "request_expired",
+  "request_withdrawn",
   "cannot_message_self",
   "direct_off",
   "invites_off",

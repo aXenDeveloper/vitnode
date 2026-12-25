@@ -965,6 +965,8 @@
       "request_pending": "Your message request is waiting for an answer.",
       "request_text_only": "You can only send text until your request is accepted.",
       "request_expired": "This request has expired.",
+      "request_withdrawn": "You took your last request to this member back. Wait before you send a new one.",
+      "request_withdrawn_until": "You took your last request to this member back. You can send a new one after {time}.",
       "cannot_message_self": "You can’t start a chat with yourself.",
       "direct_off": "You turned off direct messages. Turn them on in your chat settings to write here.",
       "invites_off": "You turned off group invitations. Turn them on in your chat settings to join groups.",

@@ -58,10 +58,12 @@ export const startDecision = (
 /**
  * The state of a conversation as one side is told it. Whoever sent a request
  * never learns that it was declined: it stays pending until it would have
- * expired anyway. An unanswered request that ran out reads as closed.
+ * expired anyway. An unanswered request that ran out, or that its sender took
+ * back (`closedById`), reads as closed.
  */
 export const statusFor = (
   conversation: {
+    closedById: null | number;
     initiatorId: null | number;
     requestExpiresAt: Date | null;
     status: ConversationStatus;
@@ -70,10 +72,12 @@ export const statusFor = (
   now: Date = new Date(),
 ): ConversationStatus => {
   const { requestExpiresAt, status } = conversation;
-  const isExpired = requestExpiresAt !== null && requestExpiresAt <= now;
-  if (status === "request") return isExpired ? "closed" : "request";
+  const isOver =
+    conversation.closedById !== null ||
+    (requestExpiresAt !== null && requestExpiresAt <= now);
+  if (status === "request") return isOver ? "closed" : "request";
   if (status === "declined" && conversation.initiatorId === viewerId) {
-    return isExpired ? "closed" : "request";
+    return isOver ? "closed" : "request";
   }
 
   return status;

@@ -53,11 +53,9 @@ export const chats_messages = camelCase.table.withRLS(
     ),
     system: t.jsonb().$type<SystemEvent>(),
     context: t.jsonb().$type<ContentReference>(),
-    replyToId: t
-      .integer()
-      .references((): AnyPgColumn => chats_messages.id, {
-        onDelete: "set null",
-      }),
+    replyToId: t.integer().references((): AnyPgColumn => chats_messages.id, {
+      onDelete: "set null",
+    }),
     mentionsAll: t.boolean().notNull().default(false),
     isForwarded: t.boolean().notNull().default(false),
     version: t.integer().notNull().default(1),
@@ -79,6 +77,9 @@ export const chats_messages = camelCase.table.withRLS(
     index("chats_messages_reply_idx")
       .on(t.replyToId)
       .where(sql`${t.replyToId} IS NOT NULL`),
+    index("chats_messages_deleted_by_idx")
+      .on(t.deletedById)
+      .where(sql`${t.deletedById} IS NOT NULL`),
     index("chats_messages_search_idx").using("gin", t.search),
   ],
 );
@@ -202,6 +203,9 @@ export const chats_files = camelCase.table.withRLS(
     index("chats_files_unsent_idx")
       .on(t.createdAt)
       .where(sql`${t.messageId} IS NULL`),
+    index("chats_files_scheduled_idx")
+      .on(t.scheduledId)
+      .where(sql`${t.scheduledId} IS NOT NULL`),
   ],
 );
 
@@ -249,5 +253,11 @@ export const chats_scheduled = camelCase.table.withRLS(
       .where(sql`${t.status} = 'pending'`),
     index("chats_scheduled_sender_idx").on(t.senderId, t.status, t.sendAt),
     index("chats_scheduled_conversation_idx").on(t.conversationId),
+    index("chats_scheduled_reply_idx")
+      .on(t.replyToId)
+      .where(sql`${t.replyToId} IS NOT NULL`),
+    index("chats_scheduled_message_idx")
+      .on(t.messageId)
+      .where(sql`${t.messageId} IS NOT NULL`),
   ],
 );

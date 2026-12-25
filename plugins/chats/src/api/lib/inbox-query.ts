@@ -42,6 +42,7 @@ export const isIncomingRequest = (viewerId: number): SQL =>
     eq(chats_conversations.status, "request"),
     sql`${chats_conversations.initiatorId} is distinct from ${viewerId}`,
     gt(chats_conversations.requestExpiresAt, new Date()),
+    isNull(chats_conversations.closedById),
   );
 
 /**

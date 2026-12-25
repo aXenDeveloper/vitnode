@@ -1,6 +1,7 @@
 import type { ModerationReportTargetDefinition } from "@vitnode/api/lib/moderation/targets";
 import type { Context } from "hono";
 
+import { core_moderation_reports } from "@vitnode/api/database/moderation";
 import { core_users } from "@vitnode/api/database/users";
 import { defineReportTarget } from "@vitnode/api/lib/moderation/targets";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
@@ -89,7 +90,28 @@ const canReporterRead = async (
   return visible !== undefined;
 };
 
+const isReported = async (
+  db: Db,
+  type: string,
+  targetId: string,
+): Promise<boolean> => {
+  const [report] = await db
+    .select({ id: core_moderation_reports.id })
+    .from(core_moderation_reports)
+    .where(
+      and(
+        eq(core_moderation_reports.pluginId, manifest.id),
+        eq(core_moderation_reports.targetType, type),
+        eq(core_moderation_reports.targetId, targetId),
+      ),
+    )
+    .limit(1);
+
+  return report !== undefined;
+};
+
 const targetFor = (
+  type: string,
   kinds: readonly ConversationKind[],
 ): Pick<
   ModerationReportTargetDefinition,
@@ -144,7 +166,12 @@ const targetFor = (
       : null,
   parseId,
   resolveAuthors: async (c, { targetId }) => {
-    const message = await findMessage(c.get("db"), targetId, kinds);
+    const db = c.get("db");
+    // Staff may only ask who wrote a private message that somebody reported.
+    if (!kinds.includes("global") && !(await isReported(db, type, targetId))) {
+      return null;
+    }
+    const message = await findMessage(db, targetId, kinds);
 
     return message?.senderId
       ? { authorIds: [message.senderId], title: null }
@@ -160,7 +187,7 @@ const targetFor = (
  * either; staff act on the account instead. Server-only.
  */
 export const chatsMessageReportTarget = defineReportTarget({
-  ...targetFor(["direct", "group"]),
+  ...targetFor("chats.message", ["direct", "group"]),
   label: `${manifest.id}.report_target.private`,
   permissionModule: "messages",
   type: "chats.message",
@@ -172,7 +199,7 @@ export const chatsMessageReportTarget = defineReportTarget({
  * it. Server-only.
  */
 export const chatsGlobalMessageReportTarget = defineReportTarget({
-  ...targetFor(["global"]),
+  ...targetFor("chats.global_message", ["global"]),
   actions: {
     hide: {
       available: () => true,

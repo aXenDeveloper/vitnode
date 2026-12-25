@@ -364,9 +364,11 @@ const MAX_AVATAR_MB = 2;
 /** Stores a group's picture, owned by the group rather than whoever uploaded it. The caller checks they manage it. */
 export const storeGroupAvatar = async (
   c: Context,
+  viewer: Actor,
   upload: File,
 ): Promise<number> => {
   if (!c.get("storage").supportsPrivateFiles()) refuse("feature_off");
+  if (!(await uploadLimitsOf(c, viewer))) refuse("not_allowed");
   if (upload.size > MAX_AVATAR_MB * MB) {
     refuse("file_too_large", { limit: MAX_AVATAR_MB });
   }

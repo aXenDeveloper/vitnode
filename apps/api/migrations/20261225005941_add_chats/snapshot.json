@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "53b3f1f2-6d40-41f3-b570-15b54842e0bf",
+  "id": "a2b0c9fa-9aee-4fc7-99ef-085691ac843c",
   "prevIds": [
     "df8aa272-744b-433a-833b-f31d36733e3b"
   ],
@@ -835,6 +835,26 @@
       "statementTarget": [
         "index",
         "public",
+        "chats_files",
+        "chats_files_scheduled_idx"
+      ],
+      "writes": [
+        "s|idx|public.chats_files_scheduled_idx",
+        "n|idx|public.chats_files_scheduled_idx",
+        "e|idx|public.chats_files_scheduled_idx",
+        "n|rel|public.chats_files_scheduled_idx"
+      ],
+      "reads": [
+        "n|tbl|public.chats_files",
+        "n|sch|public",
+        "n|col|public.chats_files.scheduledId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
         "chats_hidden",
         "chats_hidden_message_idx"
       ],
@@ -1002,6 +1022,26 @@
         "index",
         "public",
         "chats_messages",
+        "chats_messages_deleted_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.chats_messages_deleted_by_idx",
+        "n|idx|public.chats_messages_deleted_by_idx",
+        "e|idx|public.chats_messages_deleted_by_idx",
+        "n|rel|public.chats_messages_deleted_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.chats_messages",
+        "n|sch|public",
+        "n|col|public.chats_messages.deletedById"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chats_messages",
         "chats_messages_search_idx"
       ],
       "writes": [
@@ -1117,6 +1157,46 @@
         "n|tbl|public.chats_scheduled",
         "n|sch|public",
         "n|col|public.chats_scheduled.conversationId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chats_scheduled",
+        "chats_scheduled_reply_idx"
+      ],
+      "writes": [
+        "s|idx|public.chats_scheduled_reply_idx",
+        "n|idx|public.chats_scheduled_reply_idx",
+        "e|idx|public.chats_scheduled_reply_idx",
+        "n|rel|public.chats_scheduled_reply_idx"
+      ],
+      "reads": [
+        "n|tbl|public.chats_scheduled",
+        "n|sch|public",
+        "n|col|public.chats_scheduled.replyToId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chats_scheduled",
+        "chats_scheduled_message_idx"
+      ],
+      "writes": [
+        "s|idx|public.chats_scheduled_message_idx",
+        "n|idx|public.chats_scheduled_message_idx",
+        "e|idx|public.chats_scheduled_message_idx",
+        "n|rel|public.chats_scheduled_message_idx"
+      ],
+      "reads": [
+        "n|tbl|public.chats_scheduled",
+        "n|sch|public",
+        "n|col|public.chats_scheduled.messageId"
       ]
     },
     {
@@ -3468,6 +3548,22 @@
       "row": {
         "schema": "public",
         "table": "chats_starts",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chats_starts",
         "name": "userId",
         "type": "integer",
         "typeSchema": null,
@@ -5362,6 +5458,29 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "chats_files",
+        "name": "chats_files_scheduled_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "scheduledId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scheduledId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "chats_hidden",
         "name": "chats_hidden_message_idx",
         "nameExplicit": true,
@@ -5589,6 +5708,29 @@
       "row": {
         "schema": "public",
         "table": "chats_messages",
+        "name": "chats_messages_deleted_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "deletedById",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"deletedById\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chats_messages",
         "name": "chats_messages_search_idx",
         "nameExplicit": true,
         "columns": [
@@ -5738,6 +5880,52 @@
         ],
         "isUnique": false,
         "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chats_scheduled",
+        "name": "chats_scheduled_reply_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "replyToId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"replyToId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chats_scheduled",
+        "name": "chats_scheduled_message_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "messageId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"messageId\" IS NOT NULL",
         "with": "",
         "method": "btree",
         "entityType": "indexes"
@@ -6587,20 +6775,6 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "chats_starts",
-        "name": "chats_starts_pkey",
-        "columns": [
-          "userId",
-          "conversationId"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
         "table": "chats_hidden",
         "name": "chats_hidden_pkey",
         "columns": [
@@ -6711,6 +6885,19 @@
         "schema": "public",
         "table": "chats_restrictions",
         "name": "chats_restrictions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chats_starts",
+        "name": "chats_starts_pkey",
         "columns": [
           "id"
         ],
