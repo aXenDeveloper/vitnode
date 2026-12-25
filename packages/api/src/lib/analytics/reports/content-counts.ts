@@ -236,6 +236,14 @@ interface RankedRow extends Record<string, unknown> {
   viewsBefore: number;
 }
 
+/** What the ranking is made of; a row names its source by the index in here. */
+const rankedSources = ({
+  sources,
+}: Pick<AnalyticsReportContext, "sources">): FilteredAnalyticsSource[] =>
+  sources.filter(
+    source => source.kind === "root" && (source.reactions || source.views),
+  );
+
 /**
  * Root items that were viewed or reacted to in the selected period, whenever
  * they were published. Facts are added up per item before the join, so an item
@@ -253,9 +261,7 @@ const rankedItemsQuery = (
   sources: FilteredAnalyticsSource[];
 } | null => {
   const { plan } = context;
-  const sources = context.sources.filter(
-    source => source.kind === "root" && (source.reactions || source.views),
-  );
+  const sources = rankedSources(context);
   if (sources.length === 0) return null;
 
   const perSource = sources.map((source, index) => {
@@ -312,7 +318,7 @@ const rankedItemsQuery = (
   };
 };
 
-export const toRankedItems = (
+const toRankedItems = (
   sources: readonly FilteredAnalyticsSource[],
   rows: readonly RankedRow[],
 ): RankedItem[] =>
@@ -357,39 +363,64 @@ export const readRankedItems = async (
   };
 };
 
-/**
- * Hands over the whole ranking in order, `size` items at a time. It runs once,
- * behind a cursor, so later pages come from the same snapshot and only one
- * page is ever held in memory.
- */
-export const eachRankedItemPage = async (
-  context: AnalyticsReportContext,
-  size: number,
-  onPage: (items: RankedItem[]) => Promise<void>,
-): Promise<void> => {
-  const query = rankedItemsQuery(context);
-  if (!query) return;
-  const { columns, orderBy, rows, sources } = query;
+/** Items in one chunk of an `ItemRanking`. */
+const RANKING_CHUNK = 500;
 
-  await context.c.get("db").transaction(async tx => {
-    await tx.execute(sql`set local jit = off`);
-    // A reader that stalls gives the connection back instead of keeping it.
-    await tx.execute(
-      sql`set local idle_in_transaction_session_timeout = '60s'`,
-    );
-    await tx.execute(
-      sql`declare analytics_items no scroll cursor for select ${columns}, 0 as total from (${rows}) ranked order by ${orderBy}`,
-    );
-    for (;;) {
-      const page: RankedRow[] = [
-        ...(await tx.execute<RankedRow>(
-          sql`fetch forward ${sql.raw(String(size))} from analytics_items`,
-        )),
-      ];
-      if (page.length > 0) await onPage(toRankedItems(sources, page));
-      if (page.length < size) return;
-    }
-  });
+/**
+ * Every ranked item, from one read. An export may hold all of a site's items
+ * while somebody downloads slowly, so they stay JSON text, some 70 bytes each,
+ * until a chunk is written; as objects they would take several times that.
+ */
+export interface ItemRanking {
+  chunks: string[];
+  total: number;
+}
+
+type ChunkedItem = [
+  source: number,
+  id: string,
+  publishedAt: string,
+  views: number,
+  viewsBefore: number,
+  reactions: number,
+  reactionsBefore: number,
+];
+
+export const readItemRanking = async (
+  context: AnalyticsReportContext,
+): Promise<ItemRanking> => {
+  const query = rankedItemsQuery(context);
+  if (!query) return { chunks: [], total: 0 };
+  const { columns, orderBy, rows } = query;
+
+  const chunks = await readAnalyticsRows<{ items: string; size: number }>(
+    context.c,
+    "item-ranking",
+    sql`with ranked as materialized (${rows}), placed as (select ${columns}, row_number() over (order by ${orderBy}) - 1 as place from ranked) select json_agg(json_build_array(source, id, "publishedAt", views, "viewsBefore", reactions, "reactionsBefore") order by place)::text as items, count(*)::int as size from placed group by place / ${sql.raw(String(RANKING_CHUNK))} order by min(place)`,
+  );
+
+  return {
+    chunks: chunks.map(({ items }) => items),
+    total: chunks.reduce((total, { size }) => total + size, 0),
+  };
+};
+
+/** The items of one chunk of `readItemRanking`. */
+export const chunkItems = (
+  context: Pick<AnalyticsReportContext, "sources">,
+  chunk: string,
+): RankedItem[] => {
+  const sources = rankedSources(context);
+
+  return (JSON.parse(chunk) as ChunkedItem[]).map(
+    ([source, id, publishedAt, views, viewsBefore, reactions, before]) => ({
+      id,
+      publishedAt,
+      reactions: { current: reactions, previous: before },
+      source: sources[source],
+      views: { current: views, previous: viewsBefore },
+    }),
+  );
 };
 
 /** The metric a paged column reads from an item. */

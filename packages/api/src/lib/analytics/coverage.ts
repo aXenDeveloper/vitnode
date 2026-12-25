@@ -30,6 +30,9 @@ export interface AnalyticsCoverageInterval {
   start: string;
 }
 
+/** The rows of `core_analytics_state`: one background job never clears the other's failure. */
+export const ANALYTICS_STATE_ID = { reconcile: 2, refresh: 1 } as const;
+
 /** The site's own collection; a demo run owns rows under another name. */
 export const ANALYTICS_COLLECTOR = "collector";
 
@@ -53,6 +56,7 @@ export const loadAnalyticsCoverage = async (
     db
       .select({ keptFrom: core_analytics_state.keptFrom })
       .from(core_analytics_state)
+      .where(eq(core_analytics_state.id, ANALYTICS_STATE_ID.refresh))
       .limit(1),
   ]);
 

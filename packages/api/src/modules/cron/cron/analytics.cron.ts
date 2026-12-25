@@ -4,10 +4,7 @@ import {
 } from "@/lib/analytics/refresh";
 import { buildCron } from "@/lib/cron";
 
-import {
-  ANALYTICS_REFRESH_DEDUPE_KEY,
-  analyticsRefreshTask,
-} from "../tasks/analytics-refresh.task";
+import { dispatchAnalyticsRefresh } from "../tasks/analytics-refresh.task";
 
 export const analyticsRefreshCron = buildCron({
   name: "analytics-refresh",
@@ -16,15 +13,7 @@ export const analyticsRefreshCron = buildCron({
   schedule: "7-59/10 * * * *",
   handler: async c => {
     const { remaining } = await runAnalyticsRefresh(c);
-    if (remaining === 0) return;
-
-    await c
-      .get("queue")
-      .dispatch(
-        analyticsRefreshTask,
-        {},
-        { dedupeKey: ANALYTICS_REFRESH_DEDUPE_KEY },
-      );
+    if (remaining > 0) await dispatchAnalyticsRefresh(c);
   },
 });
 

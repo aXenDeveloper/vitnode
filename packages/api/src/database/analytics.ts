@@ -45,7 +45,8 @@ export const core_analytics_content_views = camelCase.table.withRLS(
 /**
  * Distinct active members of the 1, 7 and 30 days ending on `day`, rebuilt
  * from `core_analytics_member_days` by the `analytics-refresh` job. A finished
- * day with no row, or with `dirtyAt` set, is waiting to be built.
+ * day with no row, or with `dirtyAt` set, is waiting to be built. Until then a
+ * marked row keeps its last counts; `computedAt` 1970-01-01 means it has none.
  */
 export const core_analytics_active_days = camelCase.table.withRLS(
   "core_analytics_active_days",
@@ -79,11 +80,15 @@ export const core_analytics_coverage = camelCase.table.withRLS(
   t => [index("core_analytics_coverage_series_idx").on(t.series, t.startsOn)],
 );
 
-/** One row: how the last refresh went, and the oldest day still kept. */
+/**
+ * How the background jobs went, one row each: 1 is `analytics-refresh`, which
+ * also holds the oldest day still kept, and 2 is `analytics-reconcile`.
+ */
 export const core_analytics_state = camelCase.table.withRLS(
   "core_analytics_state",
   t => ({
     id: t.integer().primaryKey().default(1),
+    /** The last success. */
     refreshedAt: t.timestamp(),
     failedAt: t.timestamp(),
     /** For the logs and the AdminCP: a short message, never data. */

@@ -20,6 +20,7 @@ import {
 } from "../contract";
 import { coveredSince, coverageOf, loadAnalyticsCoverage } from "../coverage";
 import { loadAnalyticsStatus } from "../refresh";
+import { analyticsSectionKey } from "../sources";
 import { buildContentReport } from "./content";
 import { itemsBreakdown } from "./content-breakdowns";
 import { filterAnalyticsSources } from "./context";
@@ -57,14 +58,34 @@ export const loadAnalyticsReportContext = async (
   };
 };
 
+const fingerprint = (value: unknown): string =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
 /**
  * A fingerprint of the numbers. The rows of the ranked table are left out, so
  * sorting it, opening its next page or reading it in another language does not
  * make a report look changed; its totals are in. Names are left out too.
+ *
+ * The numbers of an unfinished day are never the same twice: views and
+ * activity have no time of day, so not even `cutoff` holds them still. Such a
+ * report is known by what it covers: its days, filters, coverage and `scope`,
+ * the sources and sections the admin may see.
  */
 export const analyticsRevision = (
   report: Omit<AnalyticsReport, "cutoff" | "revision" | "status" | "version">,
+  scope: readonly string[],
 ): string => {
+  if (report.range.provisional) {
+    const { coverage, filters, range } = report;
+
+    return fingerprint({
+      coverage,
+      filters,
+      range,
+      report: report.report,
+      scope: [...scope].sort(),
+    });
+  }
   const paged = ANALYTICS_PAGED_BREAKDOWN[report.report]?.id;
   const breakdowns = report.breakdowns.map(({ id, rows, total }) => ({
     id,
@@ -77,10 +98,17 @@ export const analyticsRevision = (
     total,
   }));
 
-  return createHash("sha256")
-    .update(JSON.stringify({ ...report, breakdowns }))
-    .digest("hex");
+  return fingerprint({ ...report, breakdowns });
 };
+
+/** Keys of every source and section the admin may see, filtered or not. */
+const accessScope = ({ sources }: AnalyticsAccess): string[] =>
+  sources.flatMap(({ key, read, registered }) => [
+    key,
+    ...read.sections.map(
+      ({ id }) => `${key}/${analyticsSectionKey(registered, id)}`,
+    ),
+  ]);
 
 export const buildAnalyticsReport = async (
   context: AnalyticsReportContext,
@@ -127,7 +155,7 @@ export const buildAnalyticsReport = async (
   return {
     ...report,
     cutoff: plan.cutoff.toISOString(),
-    revision: analyticsRevision(report),
+    revision: analyticsRevision(report, accessScope(context.access)),
     status,
     version: ANALYTICS_VERSION,
   };

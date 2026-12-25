@@ -30,6 +30,13 @@ const SETTLE_MS = 60 * 60_000;
 const LAST_DAY = "9999-12-01";
 const FIRST_DAY = "0001-01-01";
 
+/** `computedAt` of a placeholder: a day nothing was ever counted for. */
+const NEVER_BUILT = new Date(0);
+
+/** Whether a row holds real counts, if perhaps outdated, or is a placeholder. */
+export const isActiveDayBuilt = (computedAt: Date): boolean =>
+  computedAt.getTime() !== NEVER_BUILT.getTime();
+
 const active = core_analytics_active_days;
 const facts = core_analytics_member_days;
 
@@ -42,7 +49,8 @@ const markDays = async (db: ContentDatabase, days: SQL): Promise<void> => {
   // In day order, like the refresh, so the two cannot deadlock.
   await db.execute(sql`insert into ${active} as target
     ("day", "active1", "active7", "active30", "computedAt", "dirtyAt")
-    select marked."day", 0, 0, 0, timestamp 'epoch',
+    select marked."day", 0, 0, 0,
+      ${sql.param(NEVER_BUILT, active.computedAt)}::timestamp,
       clock_timestamp() at time zone 'utc'
     from (${days}) marked
     order by marked."day"
@@ -118,7 +126,7 @@ export interface ActiveDayWork {
   pending: string[];
   /** Rows of days that are not covered (any more). */
   stray: string[];
-  /** Of `pending`, those a report cannot use yet: no row, or marked. */
+  /** Of `pending`, those a report has no or outdated counts of. */
   unbuilt: number;
 }
 

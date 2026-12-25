@@ -297,7 +297,9 @@ export const zodAnalyticsReport = z.object({
   report: z.enum(ANALYTICS_REPORTS),
   /**
    * Fingerprint of the report's numbers, whatever the language and the sorting
-   * of its ranked table. An export sends it back.
+   * of its ranked table. An export sends it back. While the range is
+   * `provisional` its numbers never stand still, so it then covers only the
+   * dates, filters, coverage and what the admin may see.
    */
   revision: z.string(),
   status: zodAnalyticsStatus,

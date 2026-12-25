@@ -126,6 +126,7 @@ export const analyticsBreakdownCsvRows = (
       panel: id,
       period_end: range.end,
       period_start: range.start,
+      partial: range.provisional,
       published_at: row.publishedAt,
       report,
       scope: "period",
@@ -163,11 +164,13 @@ const infoRows = (
     info("time_zone", "UTC"),
     info("cutoff", cutoff),
     info("refreshed_at", status.refreshedAt),
+    info("refresh_state", status.state),
     info("range", range.preset ?? "custom", {
       partial: range.provisional,
       period_end: range.end,
       period_start: range.start,
     }),
+    info("provisional", range.provisional),
     ...(previousRange
       ? [
           info("previous_range", null, {
@@ -252,6 +255,7 @@ export const analyticsReportCsvRows = (
         dimension_key: bin.id,
         metric_id: metric,
         panel: id,
+        partial: range.provisional,
         scope,
         section: "distribution",
         unit: "count",
