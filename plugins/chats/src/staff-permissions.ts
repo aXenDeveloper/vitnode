@@ -16,6 +16,16 @@ export const staffPermissions = defineStaffPermissions(manifest, {
     ],
   },
   moderator: {
-    global: ["can_remove", "can_silence", "can_pin"],
+    global: [
+      "can_remove",
+      "can_silence",
+      "can_pin",
+      // Reports of global messages: a module declared here gets none by itself.
+      "can_view_reports",
+      { permission: "can_manage_reports", dependsOn: ["can_view_reports"] },
+      { permission: "can_edit_notes", dependsOn: ["can_manage_reports"] },
+      { permission: "can_delete_notes", dependsOn: ["can_manage_reports"] },
+      "can_warn",
+    ],
   },
 });

@@ -34,9 +34,11 @@ import type { LoadedPreferences } from "./settings";
 import type { Actor, Db } from "./viewer";
 
 import { refuse } from "./errors";
-import { writeBlock } from "./policy";
+import { statusFor, writeBlock } from "./policy";
 import { loadRelations, notBlockedPair } from "./relations";
+import { loadRoleValues } from "./role-values";
 import { loadChatsSettings, loadPreferences } from "./settings";
+import { allOf } from "./where";
 
 export type ConversationRow = typeof chats_conversations.$inferSelect;
 export type MemberRow = typeof chats_members.$inferSelect;
@@ -232,15 +234,18 @@ export const loadPairFacts = async (
       viewerAllowsDirect: preferences.allowDirect,
     };
   }
-  const [standings, peers] = await Promise.all([
+  const [standings, peers, canUse] = await Promise.all([
     loadStandings(c, db, [peerId]),
     loadPreferences(db, settings, [peerId]),
+    loadRoleValues(c, db, roleSettings.access.use, [peerId]),
   ]);
 
   return {
     isBlocked: relations.blocked.has(peerId),
-    // Someone who may not post can still be written to; someone gone cannot.
-    isPeerReachable: standings.get(peerId) !== "gone",
+    // Someone who may not post can still be written to; someone gone, or whose
+    // roles do not open chats, cannot.
+    isPeerReachable:
+      standings.get(peerId) !== "gone" && canUse.get(peerId) === true,
     peerAllowsDirect: peers.get(peerId)?.allowDirect ?? false,
     viewerAllowsDirect: preferences.allowDirect,
   };
@@ -297,7 +302,7 @@ export const findWriteBlock = async (
     isSilenced: silence !== null,
     kind: conversation.kind,
     pair,
-    status: conversation.status,
+    status: statusFor(conversation, viewer.id),
     viewerStarted: conversation.initiatorId === viewer.id,
   });
 };
@@ -324,10 +329,21 @@ export const assertCanWrite = async (
   refuse(block as Exclude<typeof block, "closed" | "declined" | "request_received">);
 };
 
+const NOBODY: ReadonlySet<number> = new Set();
+
+/** Whose content a block hides from the reader here; see {@link visibleMessages}. */
+export const hiddenAuthors = ({
+  conversation,
+  relations,
+}: Pick<Access, "conversation" | "relations">): ReadonlySet<number> =>
+  conversation.kind === "direct" ? NOBODY : relations.blocked;
+
 /**
  * Which messages of `chats_messages` a member can see, for any `where`: written
- * during one of their stays, not hidden by them, and not by someone with a
- * block between them. Put it in every read - history, search, quotes, pins,
+ * during one of their stays, not hidden by them, and, outside direct
+ * conversations, not by someone with a block between them. Two members keep
+ * the history they share when one blocks the other; it only turns read-only.
+ * Put it in every read - history, search, quotes, pins,
  * files, counters and AI - before paging. Deleted ones still pass: they show as
  * tombstones. It does not check that the member is still in the conversation;
  * {@link loadAccess} does.
@@ -348,11 +364,23 @@ export const visibleMessages = (db: Db, viewerId: number): SQL => {
       ),
     );
 
-  return and(
+  const isDirect = exists(
+    db
+      .select({ id: chats_conversations.id })
+      .from(chats_conversations)
+      .where(
+        and(
+          eq(chats_conversations.id, chats_messages.conversationId),
+          eq(chats_conversations.kind, "direct"),
+        ),
+      ),
+  );
+
+  return allOf(
     exists(stay),
     sql`not exists (select 1 from ${chats_hidden} where ${chats_hidden.messageId} = ${chats_messages.id} and ${chats_hidden.userId} = ${viewerId})`,
-    notBlockedPair(chats_messages.senderId, viewerId),
-  ) as SQL;
+    sql`(${isDirect} or ${notBlockedPair(chats_messages.senderId, viewerId)})`,
+  );
 };
 
 /** The active members of a conversation, for deliveries. Never call it for the global chat. */

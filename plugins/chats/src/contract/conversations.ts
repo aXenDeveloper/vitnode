@@ -156,6 +156,16 @@ export const zodInvite = z.object({
 });
 export type Invite = z.infer<typeof zodInvite>;
 
+/** An open invitation as the group's owner and admins see it. */
+export const zodGroupInvite = z.object({
+  id: zodId,
+  inviteeId: zodId,
+  inviterId: zodId,
+  createdAt: z.string(),
+  expiresAt: z.string(),
+});
+export type GroupInvite = z.infer<typeof zodGroupInvite>;
+
 /** Pinned rows come first, then the newest. `invites` only with the first `requests` page. */
 export const zodInboxPage = z.object({
   conversations: z.array(zodConversationSummary),

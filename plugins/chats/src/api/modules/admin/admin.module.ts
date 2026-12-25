@@ -1,3 +1,22 @@
 import { buildModule } from "@/api/builders";
 
-export const adminModule = buildModule({ name: "admin", routes: [] });
+import {
+  createRestrictionAdminRoute,
+  deleteRestrictionAdminRoute,
+  listRestrictionsAdminRoute,
+} from "./routes/restrictions.route";
+import {
+  readSettingsAdminRoute,
+  saveSettingsAdminRoute,
+} from "./routes/settings.route";
+
+export const adminModule = buildModule({
+  name: "admin",
+  routes: [
+    readSettingsAdminRoute,
+    saveSettingsAdminRoute,
+    listRestrictionsAdminRoute,
+    createRestrictionAdminRoute,
+    deleteRestrictionAdminRoute,
+  ],
+});

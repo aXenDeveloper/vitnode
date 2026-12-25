@@ -61,6 +61,8 @@ export const zodSummary = z.object({
   from: z.string(),
   to: z.string(),
   content: zodSummaryContent,
+  /** Sequence of every message the points name, by message id, to jump to them. */
+  sequences: z.record(z.string(), z.number().int()),
   createdAt: z.string(),
 });
 export type Summary = z.infer<typeof zodSummary>;

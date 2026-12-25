@@ -1,0 +1,178 @@
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, type SQL } from "drizzle-orm";
+
+import { chats_hidden, chats_messages } from "@/database/messages";
+
+import type { Access } from "./access";
+import type { Db } from "./viewer";
+
+import { hiddenAuthors, visibleMessages } from "./access";
+import { refuse } from "./errors";
+import { MESSAGE_COLUMNS, type MessageRow } from "./message-row";
+import { allOf } from "./where";
+
+/** Changes one answer lists; with more, reading the pages again is cheaper. */
+const MAX_CHANGES = 100;
+/** Messages an answer names as gone, the newest ones, for each reason. */
+const MAX_REMOVED = 200;
+
+/** Every message of the conversation this viewer can see. */
+const inSight = (db: Db, { conversation, viewer }: Access): SQL =>
+  allOf(
+    eq(chats_messages.conversationId, conversation.id),
+    visibleMessages(db, viewer.id),
+  );
+
+/** One message the viewer can see here, or 404: the same for a hidden and an unknown one. */
+export const findVisibleMessage = async (
+  db: Db,
+  access: Access,
+  messageId: number,
+): Promise<MessageRow> => {
+  const [row] = await db
+    .select(MESSAGE_COLUMNS)
+    .from(chats_messages)
+    .where(and(eq(chats_messages.id, messageId), inSight(db, access)))
+    .limit(1);
+
+  return row ?? refuse("not_found");
+};
+
+export interface HistoryPage {
+  hasAfter: boolean;
+  hasBefore: boolean;
+  /** Oldest first. */
+  rows: MessageRow[];
+}
+
+/** A page before, after or around a sequence, or the newest one. Visibility comes before paging. */
+export const loadHistory = async (
+  db: Db,
+  access: Access,
+  {
+    after,
+    around,
+    before,
+    limit,
+  }: { after?: number; around?: number; before?: number; limit: number },
+): Promise<HistoryPage> => {
+  const older = async (bound: SQL | undefined, size: number) => {
+    const rows = await db
+      .select(MESSAGE_COLUMNS)
+      .from(chats_messages)
+      .where(and(inSight(db, access), bound))
+      .orderBy(desc(chats_messages.sequence))
+      .limit(size + 1);
+
+    return { hasMore: rows.length > size, rows: rows.slice(0, size).reverse() };
+  };
+  const newer = async (bound: SQL, size: number) => {
+    const rows = await db
+      .select(MESSAGE_COLUMNS)
+      .from(chats_messages)
+      .where(and(inSight(db, access), bound))
+      .orderBy(asc(chats_messages.sequence))
+      .limit(size + 1);
+
+    return { hasMore: rows.length > size, rows: rows.slice(0, size) };
+  };
+
+  if (after !== undefined) {
+    const [page, previous] = await Promise.all([
+      newer(gt(chats_messages.sequence, after), limit),
+      older(lte(chats_messages.sequence, after), 0),
+    ]);
+
+    return {
+      hasAfter: page.hasMore,
+      hasBefore: previous.hasMore,
+      rows: page.rows,
+    };
+  }
+  if (around !== undefined) {
+    const half = Math.ceil(limit / 2);
+    const [head, tail] = await Promise.all([
+      older(lt(chats_messages.sequence, around), half),
+      newer(gte(chats_messages.sequence, around), limit - half),
+    ]);
+
+    return {
+      hasAfter: tail.hasMore,
+      hasBefore: head.hasMore,
+      rows: [...head.rows, ...tail.rows],
+    };
+  }
+  const page = await older(
+    before === undefined ? undefined : lt(chats_messages.sequence, before),
+    limit,
+  );
+  const next =
+    before === undefined
+      ? { hasMore: false }
+      : await newer(gte(chats_messages.sequence, before), 0);
+
+  return { hasAfter: next.hasMore, hasBefore: page.hasMore, rows: page.rows };
+};
+
+/**
+ * What changed after the counter `since`, for a browser that already holds
+ * pages. Also names the newest messages the viewer hid and those a block
+ * hides, so a window opened earlier lets go of both.
+ */
+export const loadChanges = async (
+  db: Db,
+  access: Access,
+  since: number,
+): Promise<{
+  mutation: number;
+  removedIds: number[];
+  reset: boolean;
+  rows: MessageRow[];
+}> => {
+  const { conversation, viewer } = access;
+  const hiddenIds = [...hiddenAuthors(access)];
+  // From before the rows were read: one that changed since is only read twice.
+  const { mutation } = conversation;
+  const reset = { mutation, removedIds: [], reset: true, rows: [] };
+  if (since > mutation) return reset;
+  const rows = await db
+    .select(MESSAGE_COLUMNS)
+    .from(chats_messages)
+    .where(and(inSight(db, access), gt(chats_messages.mutation, since)))
+    .orderBy(asc(chats_messages.mutation))
+    .limit(MAX_CHANGES + 1);
+  if (rows.length > MAX_CHANGES) return reset;
+  const [hidden, blocked] = await Promise.all([
+    db
+      .select({ id: chats_hidden.messageId })
+      .from(chats_hidden)
+      .innerJoin(chats_messages, eq(chats_messages.id, chats_hidden.messageId))
+      .where(
+        and(
+          eq(chats_hidden.userId, viewer.id),
+          eq(chats_messages.conversationId, conversation.id),
+        ),
+      )
+      .orderBy(desc(chats_hidden.messageId))
+      .limit(MAX_REMOVED),
+    hiddenIds.length === 0
+      ? []
+      : db
+          .select({ id: chats_messages.id })
+          .from(chats_messages)
+          .where(
+            and(
+              eq(chats_messages.conversationId, conversation.id),
+              inArray(chats_messages.senderId, hiddenIds),
+            ),
+          )
+          .orderBy(desc(chats_messages.sequence))
+          .limit(MAX_REMOVED),
+  ]);
+
+  return {
+    mutation,
+    removedIds: [...new Set([...hidden, ...blocked].map(row => row.id))],
+    reset: false,
+    rows: rows.toSorted((a, b) => a.sequence - b.sequence),
+  };
+};

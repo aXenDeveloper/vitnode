@@ -52,6 +52,30 @@ export const startDecision = (
     : "unavailable";
 };
 
+/**
+ * The state of a conversation as one side is told it. Whoever sent a request
+ * never learns that it was declined: it stays pending until it would have
+ * expired anyway. An unanswered request that ran out reads as closed.
+ */
+export const statusFor = (
+  conversation: {
+    initiatorId: null | number;
+    requestExpiresAt: Date | null;
+    status: ConversationStatus;
+  },
+  viewerId: number,
+  now: Date = new Date(),
+): ConversationStatus => {
+  const { requestExpiresAt, status } = conversation;
+  const isExpired = requestExpiresAt !== null && requestExpiresAt <= now;
+  if (status === "request") return isExpired ? "closed" : "request";
+  if (status === "declined" && conversation.initiatorId === viewerId) {
+    return isExpired ? "closed" : "request";
+  }
+
+  return status;
+};
+
 /** Everything that decides whether the viewer can write in one conversation now. */
 export interface WriteFacts {
   /** Their role lets them use chats, and post here when it is the global chat. */
