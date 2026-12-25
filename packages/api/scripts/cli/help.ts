@@ -22,6 +22,7 @@ export const PUBLIC_COMMANDS = [
   { description: "List plugins", name: "plugin list" },
   { description: "Validate plugins", name: "plugin validate" },
   { description: "Check plugins for configuration problems", name: "doctor" },
+  { description: "Show what this project is made of", name: "context" },
   {
     description: "Show what plugins register: routes, jobs or events",
     name: "inspect <what>",
@@ -43,6 +44,7 @@ const EXAMPLES = [
   "vitnode build --analyze",
   "vitnode g route notes/list --dry-run",
   "vitnode doctor",
+  "vitnode context --json",
   "vitnode db migrate --yes",
 ];
 

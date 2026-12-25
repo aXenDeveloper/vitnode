@@ -3,6 +3,7 @@ import type {
   InspectedPermissionRef,
   PluginApiMetadata,
 } from "../inspect/api-metadata";
+import type { PluginReport } from "../plugins/check-report";
 import type { LoadConfiguredPluginIds } from "../plugins/discover";
 import type {
   CheckStatus,
@@ -24,6 +25,12 @@ import {
   registrationCheck,
   registryCheck,
 } from "../inspect/static-checks";
+import {
+  collectChecks,
+  countChecks,
+  notInstalledCheck,
+  outcomeOf,
+} from "../plugins/check-report";
 import { findAppRoot } from "../plugins/discover";
 import { validatePlugin } from "../plugins/validate";
 import { findWorkspaceRoot } from "../plugins/workspace";
@@ -42,7 +49,11 @@ export interface DoctorOptions extends OutputOptions {
 const PERMISSIONS_CHECK = "Staff permission guards";
 const ENDPOINTS_CHECK = "Endpoints";
 const BACKGROUND_CHECK = "Background registrations";
-const METADATA_CHECKS = [PERMISSIONS_CHECK, ENDPOINTS_CHECK, BACKGROUND_CHECK];
+const METADATA_CHECKS = [
+  PERMISSIONS_CHECK,
+  ENDPOINTS_CHECK,
+  BACKGROUND_CHECK,
+] as const;
 
 const GUARD_OPTION = {
   admin: "adminStaffPermission",
@@ -208,55 +219,39 @@ const metadataChecks = (
   ];
 };
 
-/**
- * `vitnode doctor [name] [--strict]`: validates each plugin, then checks what
- * its build output declares. Exits `1` on an error or a check that could not
- * run; with `--strict`, on a warning too.
- */
-export const runDoctorCommand = async (
-  { cwd, ui }: CommandContext,
-  { name, strict = false }: DoctorOptions,
-  deps: {
-    importModule?: ModuleImporter;
-    loadIds?: LoadConfiguredPluginIds;
-  } = {},
-): Promise<number> => {
-  ui.header(strict ? "Doctor (strict)" : "Doctor");
+interface DoctorDeps {
+  importModule?: ModuleImporter;
+  loadIds?: LoadConfiguredPluginIds;
+}
 
+/** Runs every check of every target. Prints nothing. */
+const diagnosePlugins = async (
+  cwd: string,
+  name: string | undefined,
+  deps: DoctorDeps,
+): Promise<PluginReport[]> => {
   const targets = await diagnosticTargets(cwd, name, deps.loadIds);
   if (name !== undefined && targets.length === 0) {
-    throw new UserError(`No plugin named "${name}" was found.`);
-  }
-  if (targets.length === 0) {
-    ui.note("No plugins to check.");
-    ui.line();
-
-    return EXIT_CODE.ok;
+    throw new UserError(`No plugin named "${name}" was found.`, {
+      code: "plugin.not_found",
+    });
   }
 
   const workspaceRoot = findWorkspaceRoot(cwd);
   const appRoot = findAppRoot(cwd, workspaceRoot);
-  const totals = { blocked: 0, error: 0, ok: 0, skipped: 0, warning: 0 };
-  const failing: string[] = [];
+  const reports: PluginReport[] = [];
 
-  for (const [index, target] of targets.entries()) {
-    if (index > 0) ui.line();
-    renderTarget(ui, cwd, target);
-
-    const checks: PluginCheck[] = [];
+  for (const target of targets) {
     if (target.root === null) {
-      checks.push({
-        details: [
-          `${target.id} is configured but not installed - run your package manager's install.`,
-        ],
-        name: "Package",
-        status: "error",
-      });
-    } else {
-      const validation = await validatePlugin(target.root, {
-        importModule: deps.importModule,
-      });
-      checks.push(
+      reports.push({ ...target, checks: [notInstalledCheck(target.id)] });
+      continue;
+    }
+    const validation = await validatePlugin(target.root, {
+      importModule: deps.importModule,
+    });
+    reports.push({
+      ...target,
+      checks: [
         ...validation.checks,
         registrationCheck(target.root),
         registryCheck(target.root),
@@ -269,30 +264,63 @@ export const runDoctorCommand = async (
           workspaceRoot,
         }),
         ...metadataChecks(target.id, target.root, validation.api),
-      );
-    }
-
-    for (const check of checks) {
-      if (check.status === "skipped" && check.blockedBy !== undefined) {
-        totals.blocked += 1;
-      } else totals[check.status] += 1;
-      renderCheck(ui, check);
-    }
-    if (
-      checks.some(
-        check =>
-          check.status === "error" ||
-          check.blockedBy !== undefined ||
-          (strict && check.status === "warning"),
-      )
-    ) {
-      failing.push(target.id);
-    }
+      ],
+    });
   }
+
+  return reports;
+};
+
+/**
+ * `vitnode doctor [name] [--strict]`: validates each plugin, then checks what
+ * its build output declares. Exits `1` on an error or a check that could not
+ * run; with `--strict`, on a warning too.
+ */
+export const runDoctorCommand = async (
+  { cwd, result, ui }: CommandContext,
+  { name, strict = false }: DoctorOptions,
+  deps: DoctorDeps = {},
+): Promise<number> => {
+  ui.header(strict ? "Doctor (strict)" : "Doctor");
+
+  const reports = await diagnosePlugins(cwd, name, deps);
+  const totals = countChecks(reports);
+  result.set({
+    strict,
+    summary: totals,
+    plugins: collectChecks(result, "doctor", cwd, reports),
+  });
+
+  if (reports.length === 0) {
+    ui.note("No plugins to check.");
+    ui.line();
+
+    return EXIT_CODE.ok;
+  }
+
+  for (const [index, report] of reports.entries()) {
+    if (index > 0) ui.line();
+    renderTarget(ui, cwd, report);
+    for (const check of report.checks) renderCheck(ui, check);
+  }
+
+  const failing = reports
+    .filter(({ checks }) =>
+      checks.some(check => {
+        const outcome = outcomeOf(check);
+
+        return (
+          outcome === "failed" ||
+          outcome === "blocked" ||
+          (strict && outcome === "warning")
+        );
+      }),
+    )
+    .map(({ id }) => id);
 
   ui.line();
   ui.note(
-    `${plural(totals.ok, "check")} passed, ${plural(totals.warning, "warning")}, ${String(totals.error)} failed, ${String(totals.blocked)} not run, ${String(totals.skipped)} not applicable.`,
+    `${plural(totals.passed, "check")} passed, ${plural(totals.warning, "warning")}, ${String(totals.failed)} failed, ${String(totals.blocked)} not run, ${String(totals.notApplicable)} not applicable.`,
   );
   ui.note(
     "Read from each plugin's build output (dist/), declarations only: staff permission guards declared on buildRoute were checked, access checks inside handlers or middleware were not. Rebuild first - doctor cannot tell whether dist/ is older than src/.",
@@ -303,6 +331,7 @@ export const runDoctorCommand = async (
     throw new ValidationError(
       `${plural(failing.length, "plugin")} with problems: ${failing.join(", ")}`,
       {
+        code: "doctor.failed",
         hint: strict
           ? "--strict fails on warnings too. Fix them, or run vitnode doctor without --strict to fail on errors only."
           : undefined,

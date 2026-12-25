@@ -1,6 +1,7 @@
 import { basename, relative } from "node:path";
 
 import type { CommandContext, OutputOptions } from "../context";
+import type { PluginReport } from "../plugins/check-report";
 import type {
   DiscoveredPlugin,
   LoadConfiguredPluginIds,
@@ -9,6 +10,11 @@ import type { ModuleImporter, PluginCheck } from "../plugins/validate";
 import type { Ui } from "../ui/ui";
 
 import { EXIT_CODE, UserError, ValidationError } from "../errors";
+import {
+  collectChecks,
+  countChecks,
+  notInstalledCheck,
+} from "../plugins/check-report";
 import { discoverPlugins, isPluginPackage } from "../plugins/discover";
 import { validatePlugin } from "../plugins/validate";
 import { findPackageRoot, readPackageJson } from "../project/packages";
@@ -81,92 +87,109 @@ export const renderCheck = (ui: Ui, check: PluginCheck) => {
   });
 };
 
-export const runPluginValidateCommand = async (
-  { cwd, ui }: CommandContext,
-  { name }: PluginValidateOptions,
-  deps: {
-    importModule?: ModuleImporter;
-    loadIds?: LoadConfiguredPluginIds;
-  } = {},
-): Promise<number> => {
-  ui.header("Validate plugins");
+interface ValidateDeps {
+  importModule?: ModuleImporter;
+  loadIds?: LoadConfiguredPluginIds;
+}
 
+/** The plugins to validate: the one `cwd` is in, or the ones that match `name`. */
+const validationTargets = async (
+  cwd: string,
+  name: string | undefined,
+  loadIds?: LoadConfiguredPluginIds,
+): Promise<Omit<PluginReport, "checks">[]> => {
   const packageRoot = findPackageRoot(cwd);
-  const insidePlugin =
-    name === undefined && packageRoot !== null && isPluginPackage(packageRoot);
-
-  let targets: { id: string; root: null | string }[];
-
-  if (insidePlugin) {
-    targets = [
+  if (
+    name === undefined &&
+    packageRoot !== null &&
+    isPluginPackage(packageRoot)
+  ) {
+    return [
       {
+        configured: false,
         id: readPackageJson(packageRoot)?.name ?? packageRoot,
         root: packageRoot,
       },
     ];
-  } else {
-    const { plugins } = await discoverPlugins(cwd, { loadIds: deps.loadIds });
-    const selected =
-      name === undefined
-        ? plugins
-        : plugins.filter(plugin => matchesPlugin(plugin, name));
-
-    if (name !== undefined && selected.length === 0) {
-      throw new UserError(`No plugin named "${name}" was found.`, {
-        hint:
-          plugins.length === 0
-            ? "Create one with npx create-vitnode-app --plugin <name>."
-            : `Known plugins: ${plugins.map(plugin => plugin.id).join(", ")}`,
-      });
-    }
-
-    targets = selected.map(plugin => ({ id: plugin.id, root: plugin.root }));
   }
 
-  if (targets.length === 0) {
+  const { plugins } = await discoverPlugins(cwd, { loadIds });
+  const selected =
+    name === undefined
+      ? plugins
+      : plugins.filter(plugin => matchesPlugin(plugin, name));
+
+  if (name !== undefined && selected.length === 0) {
+    throw new UserError(`No plugin named "${name}" was found.`, {
+      code: "plugin.not_found",
+      hint:
+        plugins.length === 0
+          ? "Create one with npx create-vitnode-app --plugin <name>."
+          : `Known plugins: ${plugins.map(plugin => plugin.id).join(", ")}`,
+    });
+  }
+
+  return selected.map(({ configured, id, root }) => ({ configured, id, root }));
+};
+
+export const runPluginValidateCommand = async (
+  { cwd, result, ui }: CommandContext,
+  { name }: PluginValidateOptions,
+  deps: ValidateDeps = {},
+): Promise<number> => {
+  ui.header("Validate plugins");
+
+  const targets = await validationTargets(cwd, name, deps.loadIds);
+  const reports: PluginReport[] = [];
+  for (const target of targets) {
+    reports.push({
+      ...target,
+      checks:
+        target.root === null
+          ? [notInstalledCheck(target.id)]
+          : (
+              await validatePlugin(target.root, {
+                importModule: deps.importModule,
+              })
+            ).checks,
+    });
+  }
+
+  result.set({
+    summary: countChecks(reports),
+    // Whether an app configures it is only known when all plugins were listed.
+    plugins: collectChecks(result, "plugin", cwd, reports).map(
+      ({ checks, id, path }) => ({ id, path, checks }),
+    ),
+  });
+
+  if (reports.length === 0) {
     ui.note("No plugins to validate.");
     ui.line();
 
     return EXIT_CODE.ok;
   }
 
-  const invalid: string[] = [];
-
-  for (const [index, target] of targets.entries()) {
+  for (const [index, report] of reports.entries()) {
     // The header already ends with a blank line.
     if (index > 0) ui.line();
-    renderTarget(ui, cwd, target);
-
-    if (target.root === null) {
-      renderCheck(ui, {
-        details: [
-          `${target.id} is configured but not installed - run your package manager's install.`,
-        ],
-        name: "Package",
-        status: "error",
-      });
-      invalid.push(target.id);
-      continue;
-    }
-
-    const result = await validatePlugin(target.root, {
-      importModule: deps.importModule,
-    });
-    result.checks.forEach(check => {
-      renderCheck(ui, check);
-    });
-    if (!result.valid) invalid.push(target.id);
+    renderTarget(ui, cwd, report);
+    for (const check of report.checks) renderCheck(ui, check);
   }
 
   ui.line();
 
+  const invalid = reports
+    .filter(({ checks }) => checks.some(({ status }) => status === "error"))
+    .map(({ id }) => id);
   if (invalid.length > 0) {
     throw new ValidationError(
       `${plural(invalid.length, "plugin")} failed validation: ${invalid.join(", ")}`,
+      { code: "plugin.validation_failed" },
     );
   }
 
-  ui.success(`${plural(targets.length, "plugin")} valid`);
+  ui.success(`${plural(reports.length, "plugin")} valid`);
   ui.line();
 
   return EXIT_CODE.ok;

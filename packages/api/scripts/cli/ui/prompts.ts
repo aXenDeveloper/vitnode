@@ -39,7 +39,10 @@ const toOptions = (choices: readonly PromptChoice<string>[]) =>
   choices.map(({ name, value }) => ({ label: name, value }));
 
 const cancelled = () =>
-  new CliError("usage", "Cancelled.", { exitCode: EXIT_CODE.interrupted });
+  new CliError("usage", "Cancelled.", {
+    code: "usage.cancelled",
+    exitCode: EXIT_CODE.interrupted,
+  });
 
 /**
  * Prompts in the CLI's own visual language: `◆` while asking, `◇` once
@@ -55,6 +58,7 @@ export const createPrompter = (ui: Ui): Prompter => {
     if (!ui.interactive) {
       throw new UserError(
         "This command needs an answer, but the terminal is not interactive.",
+        { code: "usage.answer_required" },
       );
     }
 
@@ -146,7 +150,10 @@ export const requireConfirmation = async ({
   if (!ui.interactive) {
     throw new UserError(
       `${message} Confirmation is required, but the terminal is not interactive.`,
-      { hint: `Pass ${flag} to confirm from a script or CI job.` },
+      {
+        code: "usage.confirmation_required",
+        hint: `Pass ${flag} to confirm from a script or CI job.`,
+      },
     );
   }
 

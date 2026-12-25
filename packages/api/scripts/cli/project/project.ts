@@ -49,6 +49,10 @@ const DRIZZLE_CONFIGS = [
 export const findDrizzleConfig = (root: string): null | string =>
   firstExisting(root, DRIZZLE_CONFIGS);
 
+/** The Vite config a project uses, whichever extension it chose. */
+export const findViteConfig = (root: string): null | string =>
+  firstExisting(root, VITE_CONFIGS);
+
 const firstExisting = (root: string, files: readonly string[]) => {
   const found = files.find(file => existsSync(join(root, file)));
 
@@ -92,6 +96,7 @@ export const detectProject = (cwd: string): Project => {
 
   if (root === null || packageJson === null) {
     throw new ConfigError(`No package.json found in ${cwd} or above it.`, {
+      code: "project.not_found",
       hint: "Run VitNode commands from inside a VitNode app or plugin.",
     });
   }
@@ -102,6 +107,7 @@ export const detectProject = (cwd: string): Project => {
     throw new ConfigError(
       `${relative(cwd, root) || "This directory"} is not a VitNode app, API or plugin package.`,
       {
+        code: "project.not_vitnode",
         details: [
           "An app has a vite.config.ts, an API has src/vitnode.api.config.ts,",
           "and a plugin package has tsconfig.build.json and exports from ./dist/src/.",
@@ -138,6 +144,7 @@ export const requireDatabaseProject = (
     throw new ConfigError(
       "This project does not own a database: no drizzle.config.ts was found.",
       {
+        code: "project.no_database",
         hint: "Run database commands in the app that owns the schema - the API app, or a single app that mounts the API.",
       },
     );
