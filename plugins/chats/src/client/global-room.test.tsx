@@ -3,7 +3,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { ChatsClientMessage } from "@/contract/live";
 
-import { useGlobalRoom } from "./global-room";
+import {
+  noteGlobalRefused,
+  rejoinGlobalRoom,
+  useGlobalRoom,
+} from "./global-room";
 import { setLiveConnection } from "./live-store";
 
 const send = vi.fn<(frame: ChatsClientMessage) => void>();
@@ -67,4 +71,17 @@ it("does not follow a global chat that is not open", () => {
   render(<Room isEnabled={false} />);
 
   expect(sent()).toEqual([]);
+});
+
+it("joins once more when access returns while the chat stayed open", () => {
+  connect("first");
+  render(<Room />);
+  rejoinGlobalRoom();
+  expect(sent()).toEqual(["global.join"]);
+
+  noteGlobalRefused();
+  rejoinGlobalRoom();
+  rejoinGlobalRoom();
+
+  expect(sent()).toEqual(["global.join", "global.join"]);
 });

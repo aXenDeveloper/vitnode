@@ -12,6 +12,25 @@ let members = 0;
 /** The connection this tab already joined on. */
 let joinedOn: ReturnType<typeof useLiveConnection> = null;
 
+let wasRefused = false;
+
+const join = (): void => {
+  tab ??= newTabId();
+  sendLive({ tab, type: "global.join" });
+};
+
+/** The server took this browser out of the room, or never let it in. */
+export const noteGlobalRefused = (): void => {
+  wasRefused = true;
+};
+
+/** The server handed out the global chat again: joins once more after a refusal. */
+export const rejoinGlobalRoom = (): void => {
+  if (!wasRefused) return;
+  wasRefused = false;
+  if (members > 0 && joinedOn !== null) join();
+};
+
 /**
  * Follows the global chat's events while the component is mounted. The panel
  * and a widget on the same page share one subscription, and every new
@@ -37,7 +56,7 @@ export const useGlobalRoom = (isEnabled = true): void => {
       return;
     }
     joinedOn = connectionId;
-    tab ??= newTabId();
-    sendLive({ tab, type: "global.join" });
+    wasRefused = false;
+    join();
   }, [connectionId, isEnabled]);
 };

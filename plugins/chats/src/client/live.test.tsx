@@ -36,6 +36,7 @@ import { useChatsLive } from "./live";
 import { useIsRevoked, useTyping } from "./live-store";
 import {
   chatsKeys,
+  globalChatQueryOptions,
   inboxQueryOptions,
   messageSearchQueryOptions,
   summaryQueryOptions,
@@ -414,5 +415,34 @@ it("reads an open search again when messages change", async () => {
   await wait(2000);
 
   expect(count(route)).toBe(2);
+  stop();
+});
+
+it("shows the global chat again once the site turned it back on", async () => {
+  let isOn = false;
+  calls = stubApi({
+    [`GET messages/${CHAT}`]: () => server,
+    [CHANGES]: changes,
+    [INBOX]: { conversations: [], invites: [], nextCursor: null, people: {} },
+    "GET global": () => ({
+      conversation: isOn ? conversation({ kind: "global" }) : null,
+    }),
+  });
+  const { queryClient } = await mount();
+  const stop = new QueryObserver(
+    queryClient,
+    globalChatQueryOptions(VIEWER),
+  ).subscribe(() => undefined);
+  const { result } = renderHook(() => useIsRevoked(CHAT));
+
+  socket.push({ conversationId: CHAT, type: "revoked" });
+  socket.push({ type: "settings" });
+  await wait(500);
+  expect(result.current).toBe(true);
+
+  isOn = true;
+  socket.push({ type: "settings" });
+  await wait(500);
+  expect(result.current).toBe(false);
   stop();
 });

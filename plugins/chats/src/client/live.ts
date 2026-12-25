@@ -1,6 +1,6 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQueryClient } from "@tanstack/react-query";
 import { createCoalescer } from "@vitnode/core/lib/coalesce";
 import { useVitNodeWebSocket } from "@vitnode/core/ws/use-websocket";
 import React from "react";
@@ -15,8 +15,9 @@ import { chatsChannel } from "@/contract/live";
 import type { ThreadData } from "./queries";
 
 import { bindAcks } from "./acks";
-import { isGone } from "./api";
+import { type getGlobalChat, isGone } from "./api";
 import { writeDraft } from "./drafts";
+import { noteGlobalRefused, rejoinGlobalRoom } from "./global-room";
 import {
   clearRevoked,
   clearTyping,
@@ -71,6 +72,7 @@ const createLiveCache = (
   /** The newest change counter heard of, by conversation. */
   const mutations = new Map<number, number>();
   const staleLists = new Set<number>();
+  const globalHash = hashKey(chatsKeys.global(viewerId));
   let isConnected = false;
 
   const invalidate = async (queryKey: readonly unknown[]): Promise<void> =>
@@ -174,6 +176,20 @@ const createLiveCache = (
   // it is shown, and so does one whose page was read before a change that
   // arrived first.
   const unsubscribe = queryClient.getQueryCache().subscribe(event => {
+    if (
+      event.type === "updated" &&
+      event.action.type === "success" &&
+      event.query.queryHash === globalHash
+    ) {
+      // The site turned it on again: the server only hands it to who may read it.
+      const { conversation } = event.query.state.data as Awaited<
+        ReturnType<typeof getGlobalChat>
+      >;
+      if (conversation) {
+        clearRevoked(conversation.id);
+        rejoinGlobalRoom();
+      }
+    }
     const id = threadIdOf(event.query);
     if (id === null) return;
     if (event.type === "observerAdded" && event.query.state.data) {
@@ -293,6 +309,9 @@ export const useChatsLive = ({
         cache.conversation(message.conversationId);
         break;
       case "global.refused":
+        noteGlobalRefused();
+        cache.settings();
+        break;
       case "settings":
         cache.settings();
         break;
