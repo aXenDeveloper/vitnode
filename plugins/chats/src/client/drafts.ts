@@ -63,6 +63,24 @@ export const writeDraft = (
   });
 };
 
+/** Moves a member's draft into the conversation the two have. What was already written there stays first. */
+export const moveDraft = (memberId: number, conversationId: number): void => {
+  const from = { memberId };
+  const draft = readDraft(from);
+  if (!draft) return;
+  const held = readDraft({ conversationId });
+  const written = [held?.body, draft.body].flatMap(body => body?.content ?? []);
+  writeDraft(
+    { conversationId },
+    {
+      body: written.length > 0 ? { content: written, type: "doc" } : null,
+      context: draft.context ?? held?.context ?? null,
+      replyTo: held?.replyTo ?? draft.replyTo ?? null,
+    },
+  );
+  writeDraft(from, null);
+};
+
 /** Where a thread was scrolled when it was last closed or minimized; `null` is the newest message. */
 export const readScrollAnchor = (conversationId: number): null | ScrollAnchor =>
   anchors.get(conversationId) ?? null;

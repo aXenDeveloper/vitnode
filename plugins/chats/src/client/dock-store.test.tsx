@@ -1,5 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 
+import { body } from "@/tests/browser";
+
 import {
   attachConversation,
   close,
@@ -116,22 +118,31 @@ it("keeps one window with the text written when a member gets a conversation", (
   expect(dockState().windows).toEqual([
     expect.objectContaining({ conversationId: 10, key, memberId: null }),
   ]);
-  expect(readDraft({ conversationId: 10 })).toEqual(draft);
+  expect(readDraft({ conversationId: 10 })).toMatchObject({ ...draft });
   expect(readDraft({ memberId: 5 })).toBeNull();
 });
 
-it("does not replace what was already written in that conversation", () => {
-  const written = { body: null, replyTo: { id: 3, senderId: 1, sequence: 1 } };
-  writeDraft({ conversationId: 10 }, written);
-  openMember(5);
-  writeDraft(
-    { memberId: 5 },
-    { body: null, replyTo: { id: 4, senderId: 1, sequence: 2 } },
-  );
+it("adds what is shared to what was already written in that conversation", () => {
+  const replyTo = { id: 3, senderId: 1, sequence: 1 };
+  const context = { id: "7", pluginId: "@vitnode/blog", type: "a" };
+  writeDraft({ conversationId: 10 }, { body: body("written"), replyTo });
+  openMember(5, { context });
+  writeDraft({ memberId: 5 }, { body: body("a link"), context });
 
   attachConversation(dockState().windows[0].key, 10);
 
-  expect(readDraft({ conversationId: 10 })).toEqual(written);
+  expect(readDraft({ conversationId: 10 })).toEqual({
+    body: {
+      content: [
+        ...(body("written").content ?? []),
+        ...(body("a link").content ?? []),
+      ],
+      type: "doc",
+    },
+    context,
+    replyTo,
+  });
+  expect(readDraft({ memberId: 5 })).toBeNull();
 });
 
 it("stores nothing but ids and whether a window is minimized", () => {

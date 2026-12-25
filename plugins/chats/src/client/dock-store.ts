@@ -2,7 +2,7 @@ import type { ContentPublicPerson } from "@vitnode/api/content/public-person";
 
 import type { ContentReference } from "@/contract/messages";
 
-import { readDraft, writeDraft } from "./drafts";
+import { moveDraft, readDraft, writeDraft } from "./drafts";
 import { createStore, useStore } from "./store";
 import { boundViewer, onViewerChange } from "./viewer";
 
@@ -155,12 +155,7 @@ export const attachConversation = (
   store.set(state => {
     const window = state.windows.find(item => item.key === key);
     if (!window || window.memberId === null) return state;
-    const from = { memberId: window.memberId };
-    const draft = readDraft(from);
-    if (draft && !readDraft({ conversationId })) {
-      writeDraft({ conversationId }, draft);
-    }
-    writeDraft(from, null);
+    moveDraft(window.memberId, conversationId);
     const windows = state.windows.filter(
       item => item.key === key || item.conversationId !== conversationId,
     );
