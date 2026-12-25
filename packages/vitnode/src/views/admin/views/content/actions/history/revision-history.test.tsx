@@ -70,7 +70,10 @@ const getRevision = async (
     } as unknown as ContentRevisionDetail,
   });
 
-const setup = (transport: Partial<ContentEditorialTransport>) => {
+const setup = (
+  transport: Partial<ContentEditorialTransport>,
+  locales?: string[],
+) => {
   const queryClient = createVitNodeQueryClient();
   const open = () =>
     render(
@@ -89,7 +92,8 @@ const setup = (transport: Partial<ContentEditorialTransport>) => {
                 permissionModule="notes"
                 pluginId="@vitnode/example"
                 singular="Note"
-                spec={spec}
+                locales={locales}
+                spec={locales ? { ...spec, defaultLocale: "en" } : spec}
                 title="A note"
               />
             </ContentEditorialTransportProvider>
@@ -112,6 +116,37 @@ const LOAD_FAILED = "core.content.history.load_failed";
 const LIST_LOAD_FAILED = "core.content.history.list_load_failed";
 
 describe("RevisionHistory", () => {
+  it("opens the default language first and keeps shared fields separate", async () => {
+    const listRevisions = vi.fn().mockResolvedValue(page([2, 1]));
+    setup({ listRevisions }, ["en", "pl"]).open();
+    await screen.findByText("v2");
+    expect(listRevisions).toHaveBeenLastCalledWith(
+      "test.note",
+      7,
+      undefined,
+      "en",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "pl" }));
+    await waitFor(() => {
+      expect(listRevisions).toHaveBeenLastCalledWith(
+        "test.note",
+        7,
+        undefined,
+        "pl",
+      );
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "core.content.history.shared" }),
+    );
+    await waitFor(() => {
+      expect(listRevisions).toHaveBeenLastCalledWith(
+        "test.note",
+        7,
+        undefined,
+        undefined,
+      );
+    });
+  });
   it("compares the last loaded revision with one from the next page", async () => {
     const listRevisions = vi
       .fn()
@@ -123,7 +158,12 @@ describe("RevisionHistory", () => {
 
     expect(await screen.findByText("Title 1")).toBeTruthy();
     expect(screen.getByText("Title 2")).toBeTruthy();
-    expect(listRevisions).toHaveBeenLastCalledWith("test.note", 7, 2);
+    expect(listRevisions).toHaveBeenLastCalledWith(
+      "test.note",
+      7,
+      2,
+      undefined,
+    );
   });
 
   it("does not show a diff when the older revision could not be read", async () => {

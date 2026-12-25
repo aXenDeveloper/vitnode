@@ -33,7 +33,7 @@ export const commentContentType = defineContentType({
   visibility: true,
   autoTranslate: { fields: ["body"] },
   // A comment has no title of its own, so moderators read its body.
-  reports: { snapshotFields: ["body"] },
+  reports: { titleField: "body", snapshotFields: ["body"] },
   reactions: true,
   editorial: { revisions: { retention: 20 } },
 

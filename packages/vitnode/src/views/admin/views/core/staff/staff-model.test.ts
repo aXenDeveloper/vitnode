@@ -567,6 +567,15 @@ describe("the message keys the labels need", () => {
 });
 
 describe("looking a label up in loaded messages", () => {
+  it("reads a scope title under the plugin's container namespace", () => {
+    const lookup = staffLabelLookupFrom({
+      "@vitnode/forum": {
+        title: "Forum",
+        containers: { forums: { title: "Forums" } },
+      },
+    });
+    expect(lookup("@vitnode/forum.containers.forums.title")).toBe("Forums");
+  });
   it("reads a plain string key", () => {
     expect(label(`${CORE}:users`)).toBe("Users");
   });

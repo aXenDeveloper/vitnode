@@ -50,7 +50,7 @@ publicApi: {
 
 - [ ] **Call the cron endpoint.** Scheduled publishing is a queue task, and the `process-queue` [cron job](/docs/dev/cron) drains the queue every minute.
 - [ ] **Set `CRON_SECRET`** to your own random value. Outside development the API rejects the built-in default, which stops cron runs and front-end revalidation calls.
-- [ ] **Set `VITNODE_WEB_URL` and `VITNODE_API_URL`** to your public URLs. Preview links are built from them, and they default to localhost. If either is not a valid absolute URL, the API logs a warning at startup and previews stay off.
+- [ ] **Set `VITNODE_WEB_URL`** to your public web origin. Set `VITNODE_API_URL` only for a separate API. Preview links use these settings. If either is not a valid absolute URL, the API logs a warning at startup and previews stay off.
 - [ ] **Send the version you read from integrations.** With `editorial`, a save with an outdated `expectedVersion` fails with `409 CONTENT_VERSION_CONFLICT` instead of overwriting newer work.
 - [ ] **List a separate caching front end** in `content.revalidateOrigins` with an `https` URL. See [Caching](/docs/content-engine/caching).
 - [ ] **Meet the live editing requirements** listed in the [Live editing API](/docs/content-engine/live-editing-api).

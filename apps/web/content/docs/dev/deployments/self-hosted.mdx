@@ -107,11 +107,13 @@ Generate a dedicated key once per environment with `openssl rand -hex 32`. Give 
 
 ### Where the API lives
 
-A **Single App** answers `/api/*` itself, so leave `VITNODE_API_URL` unset. Server-side calls go straight to the API in the same process, and the browser uses the page's origin. The same build then works on every hostname.
+A **Single App** answers `/api/*` itself, so leave `VITNODE_API_URL` unset. Server-side calls go straight to the API in the same process, and the browser uses the page's origin. Set `VITNODE_WEB_URL` to the public HTTPS origin so the API can build avatar and attachment links outside a browser. The built-in scheduler still calls `http://localhost:3000` when `VITNODE_API_URL` is unset.
+
+After deployment, open an uploaded avatar in a new tab. Its URL should start with your public origin unless you configured a separate storage host.
 
 Never leave a development value in a Single App's production environment: a set value wins over the request origin, so `http://localhost:3000` would point production at the visitor's own machine.
 
-A **split deployment** runs the web app and `apps/api` as two processes. Set `VITNODE_API_URL` in the web app's environment before the build, because it is compiled into the browser bundle. Without it, every server-side call returns 404, starting with the session read.
+A **split deployment** runs the web app and `apps/api` as two processes. Set `VITNODE_API_URL` to the public API origin in the API environment and in the web app's environment before the build, because it is compiled into the browser bundle. Without it, every server-side call returns 404, starting with the session read.
 
 ```bash title="apps/web/.env"
 VITNODE_API_URL=http://localhost:8000

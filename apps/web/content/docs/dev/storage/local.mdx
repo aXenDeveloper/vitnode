@@ -124,7 +124,7 @@ npm i @hono/node-server
 
 ### Point the URLs at the right origin
 
-The adapter builds URLs as `{baseUrl}/{publicPath}/{key}`. `baseUrl` defaults to the API origin from `VITNODE_API_URL`, so a wrong value gives URLs that `404`:
+The adapter builds URLs as `{baseUrl}/{publicPath}/{key}`. `baseUrl` defaults to `VITNODE_API_URL` in a split deployment and `VITNODE_WEB_URL` in a Single App. For a separate local API on port 8000, use the following setting.
 
 ```bash title=".env"
 VITNODE_API_URL=http://localhost:8000
@@ -161,7 +161,7 @@ curl -I http://localhost:8000/api/uploads/2026/09/admin-storage-test/<uuid>.webp
     },
     baseUrl: {
       description:
-        'Origin used to build absolute URLs. Defaults to the configured API origin (`VITNODE_API_URL`).',
+        'Origin used to build absolute URLs. Defaults to `VITNODE_API_URL` or the Single App web origin.',
       type: 'string',
     },
   }}

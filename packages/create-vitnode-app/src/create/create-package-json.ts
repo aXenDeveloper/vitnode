@@ -230,7 +230,7 @@ const rootDevDeps = (oxlint: boolean) => ({
 const apiDeps = (runtime: Runtime) => ({
   ...(runtime === "bun"
     ? { "@hono/bun": versionsPackageJson.honoBun }
-    : { "@hono/node-server": "^2.0" }),
+    : { "@hono/node-server": "^2.2.0" }),
   "@hono/zod-openapi": versionsPackageJson.honoZodOpenapi,
   "@vitnode/api": "", // filled dynamically
   dotenv: versionsPackageJson.dotenv,
@@ -245,7 +245,9 @@ const apiDeps = (runtime: Runtime) => ({
 
 const apiDevDeps = (oxlint: boolean, runtime: Runtime) => ({
   "react-email": versionsPackageJson.reactEmail,
-  ...(runtime === "bun" ? { "@types/bun": versionsPackageJson.typesBun } : {}),
+  ...(runtime === "bun"
+    ? { "@types/bun": versionsPackageJson.typesBun }
+    : { "@types/ws": "^8" }),
   "@types/node": versionsPackageJson.typesNode,
   "@types/react": versionsPackageJson.typesReact,
   "@types/react-dom": versionsPackageJson.typesReactDom,
@@ -319,7 +321,6 @@ const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
  */
 const webDevDeps = (oxlint: boolean) => ({
   ...tanstackWebDevDeps,
-  "@vitnode/api": "",
   "class-variance-authority": versionsPackageJson.cva,
   ...withIf(oxlint, oxcDevDeps),
 });

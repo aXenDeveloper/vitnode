@@ -577,6 +577,9 @@ const ContentFormFields = ({
     }
 
     followOwnWrite(mutation.version);
+    // Publishing also transitions each language. Re-read its version before
+    // saving, retaining the old guard wherever another writer changed text.
+    if (localized) unconfirmedRef.current = true;
 
     await notifySaved(mutation.id ?? data.id);
 

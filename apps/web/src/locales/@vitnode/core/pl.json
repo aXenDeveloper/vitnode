@@ -152,6 +152,7 @@
       }
     },
     "dashboard": {
+      "restricted": "Nie masz dostępu do pulpitu. Wybierz inną sekcję z menu.",
       "dev_mode": "Tryb deweloperski",
       "version": "Wersja: {version}",
       "widgets": {
@@ -7377,6 +7378,7 @@
       },
       "history": {
         "title": "Historia wersji",
+        "shared": "Pola wspólne",
         "desc": "Wszystkie wersje tego rekordu, od najnowszej.",
         "empty": "Brak wersji. Pierwsza edycja pojawi się tutaj.",
         "current": "Bieżąca",

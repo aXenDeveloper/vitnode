@@ -2968,6 +2968,7 @@
       },
       "history": {
         "title": "Version history",
+        "shared": "Shared fields",
         "desc": "Every version of this record, newest first.",
         "empty": "No versions yet. The first edit shows up here.",
         "current": "Current",
@@ -5324,6 +5325,7 @@
   },
   "admin": {
     "dashboard": {
+      "restricted": "You don’t have access to the dashboard. Choose another section from the menu.",
       "dev_mode": "Development mode",
       "version": "Version: {version}",
       "widgets": {

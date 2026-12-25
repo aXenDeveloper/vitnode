@@ -536,7 +536,8 @@ const searchPrivateImageUrl = (
   });
 };
 
-const toRow = (doc: SearchDocument) => ({
+const toRow = (doc: SearchDocument, stemmingLocale: string) => ({
+  stemmingLocale,
   pluginId: doc.pluginId ?? "core",
   itemType: doc.itemType,
   itemId: contentIdKey(doc.itemId),
@@ -814,8 +815,10 @@ export class SearchModel {
    */
   private async upsertRows(docs: SearchDocument[]): Promise<void> {
     const byKey = new Map<string, ReturnType<typeof toRow>>();
+    const defaultLocale =
+      this.c.get("core")?.i18n?.localeRouting?.defaultLocale ?? "en";
     for (const doc of docs) {
-      const row = toRow(doc);
+      const row = toRow(doc, defaultLocale);
       const key = JSON.stringify([row.itemType, row.itemId, row.languageCode]);
       byKey.delete(key);
       byKey.set(key, row);
@@ -837,6 +840,7 @@ export class SearchModel {
             // Included so a rebuild corrects the owner of a row written before
             // the indexer declared one, rather than leaving the first writer's
             // guess.
+            stemmingLocale: sql`excluded."stemmingLocale"`,
             pluginId: sql`excluded."pluginId"`,
             authorIds: sql`excluded."authorIds"`,
             title: sql`excluded."title"`,

@@ -62,7 +62,9 @@ To see them, open the row's **More actions** menu in the AdminCP list and choose
   alt="Version history dialog: v3 by aXen expanded to show the title change from Spring menu launch to Spring menu launches Monday and Featured switched on, with a Restore button on v2"
 />
 
-**Restore** writes that version's field values as a new version, so nothing in between is lost.
+For a localized record, choose a language to see its title, text and other translated fields. Choose **Shared fields** for values such as the category. Each language and the shared fields have separate version numbers.
+
+**Restore** affects only the selected history. If the values differ, it saves a new version and keeps the intervening versions.
 
 - The publication status and the [hidden](/docs/content-engine/content-visibility) state stay as they are.
 - It needs `can_restore` and emits `content.newsroom.story.restored`.

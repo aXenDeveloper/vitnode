@@ -1,6 +1,7 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentPublicPerson } from "@vitnode/api/content/public-person";
 import type {
+  ContentAnyRevisionSnapshot,
   ContentRevisionDetail,
   ContentRevisionMeta,
 } from "@vitnode/api/content/revisions";
@@ -33,7 +34,15 @@ const zodRevisionList = z.object({
 
 const zodRevision = z.object({ id: z.number() }).loose();
 
-const zodRow = z.object({ id: contentAnyIdSchema }).loose();
+const zodRow = z.union([
+  z.object({ id: contentAnyIdSchema }).loose(),
+  z.object({ itemId: contentAnyIdSchema, locale: z.string() }).loose(),
+]);
+
+const historyPath = (id: ContentId, locale?: string) =>
+  locale
+    ? `/${id}/translations/${encodeURIComponent(locale)}/revisions`
+    : `/${id}/revisions`;
 
 const zodRestoreResult = z.object({ changed: z.boolean(), row: zodRow });
 
@@ -107,11 +116,12 @@ export const listContentRevisionsInBrowser = async (
   target: ContentApiTarget,
   id: ContentId,
   cursor?: number,
+  locale?: string,
 ): Promise<ContentRevisionPageResult> => {
   const result = await sendContentApiRequest(
     {
       method: "get",
-      path: `/${id}/revisions`,
+      path: historyPath(id, locale),
       ...(cursor === undefined ? {} : { query: { cursor: String(cursor) } }),
       target,
     },
@@ -132,9 +142,13 @@ export const getContentRevisionInBrowser = async (
   target: ContentApiTarget,
   id: ContentId,
   revisionId: number,
-): Promise<{ error?: string; revision?: ContentRevisionDetail }> => {
+  locale?: string,
+): Promise<{
+  error?: string;
+  revision?: ContentRevisionDetail<ContentAnyRevisionSnapshot>;
+}> => {
   const result = await sendContentApiRequest(
-    { method: "get", path: `/${id}/revisions/${revisionId}`, target },
+    { method: "get", path: `${historyPath(id, locale)}/${revisionId}`, target },
     zodRevision,
   );
 
@@ -142,7 +156,10 @@ export const getContentRevisionInBrowser = async (
     return { error: result.error ?? "" };
   }
 
-  return { revision: result.data as unknown as ContentRevisionDetail };
+  return {
+    revision:
+      result.data as unknown as ContentRevisionDetail<ContentAnyRevisionSnapshot>,
+  };
 };
 
 /**
@@ -154,12 +171,13 @@ export const restoreContentRevisionInBrowser = async (
   id: ContentId,
   revisionId: number,
   expectedVersion: number,
+  locale?: string,
 ): Promise<ContentMutationResult> => {
   const result = await sendContentApiRequest(
     {
       body: { expectedVersion },
       method: "post",
-      path: `/${id}/revisions/${revisionId}/restore`,
+      path: `${historyPath(id, locale)}/${revisionId}/restore`,
       target,
     },
     zodRestoreResult,
@@ -167,7 +185,10 @@ export const restoreContentRevisionInBrowser = async (
 
   if (!contentWriteSucceeded(result, 200)) return contentFailureResult(result);
 
-  return { version: contentVersionOf(result.data?.row) };
+  return {
+    unchanged: result.data?.changed === false,
+    version: contentVersionOf(result.data?.row),
+  };
 };
 
 /**

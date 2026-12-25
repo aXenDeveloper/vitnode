@@ -33,6 +33,8 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { topicRef } from "@/content/refs";
+
 import type { Forum } from "./forum-data";
 
 import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
@@ -90,6 +92,7 @@ export const BodyField = (props: ItemAutoFormComponentProps) => {
       description={t("desc")}
       disableScroll
       format="json"
+      uploads={{ contentType: topicRef.id, files: true, videos: true }}
       label={t("label")}
     />
   );
