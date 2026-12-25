@@ -52,6 +52,7 @@ import { assertPluginManifest } from "@/lib/plugin-manifest";
 
 import type { SearchIndexer } from "../models/search";
 import type { AnyAiActionDefinition } from "./ai/action";
+import type { AnalyticsPluginConfig } from "./analytics/sources";
 import type { CronJobConfig } from "./cron";
 import type { RegisteredEditablePage } from "./editable-pages";
 import type { EventDefinition } from "./event-definition";
@@ -108,6 +109,8 @@ export interface BuildPluginApiReturn<
   aiActions?: AnyAiActionDefinition[];
   /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
   integrations?: readonly IntegrationPermission[];
+  /** Content the plugin adds to Advanced Analytics. */
+  analytics?: AnalyticsPluginConfig;
   /** The audit actions the plugin records, for the Activity Logs filters. */
   auditActions?: readonly AuditActionDefinition[];
   blocks?: BlockPluginSource;
@@ -212,6 +215,7 @@ export function buildApiPlugin<
 >({
   aiActions,
   integrations,
+  analytics,
   auditActions,
   blocks,
   contentMaintenance,
@@ -239,6 +243,11 @@ export function buildApiPlugin<
   aiActions?: AnyAiActionDefinition[];
   /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
   integrations?: readonly IntegrationPermission[];
+  /**
+   * Content Advanced Analytics counts, each built with
+   * `defineAnalyticsSource`. Without it the plugin's content is in no report.
+   */
+  analytics?: AnalyticsPluginConfig;
   /**
    * The audit actions the plugin records with `c.get("audit").record()`, from
    * `defineAuditActions`. Optional: an undeclared action is still recorded and
@@ -515,6 +524,7 @@ export function buildApiPlugin<
     pluginId,
     aiActions,
     integrations,
+    analytics,
     auditActions,
     blocks,
     editablePages: registeredPages.map(entry => entry.page),

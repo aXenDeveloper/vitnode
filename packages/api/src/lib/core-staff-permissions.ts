@@ -91,6 +91,13 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_edit", dependsOn: ["can_view"] },
       { permission: "can_manage", dependsOn: ["can_view"] },
     ],
+    // `can_view` shows site-wide member numbers; content numbers also need the
+    // content type's own `can_view` and stop at sections the admin cannot read.
+    analytics: [
+      "can_view",
+      { permission: "can_export", dependsOn: ["can_view"] },
+      { permission: "can_view_moderation", dependsOn: ["can_view"] },
+    ],
     ai: ["can_view", { permission: "can_manage", dependsOn: ["can_view"] }],
     site_status: [
       "can_view",

@@ -30,6 +30,8 @@ import { collectIntegrations } from "@/integrations/registry";
 import { resolvePrivacySettings } from "@/lib/account-deletion/settings";
 import { assertAiModelPricing } from "@/lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "@/lib/ai/registry";
+import { resolveAnalyticsSettings } from "@/lib/analytics/settings";
+import { validateAnalyticsRegistry } from "@/lib/analytics/sources";
 import { collectAuditActions } from "@/lib/audit/registry";
 import { resolveAuditRetentionDays } from "@/lib/audit/settings";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
@@ -92,6 +94,7 @@ export type ServerServicesOptions = Pick<VitNodeApiConfig, "metadata"> &
     VitNodeApiConfig,
     | "activityLogs"
     | "ai"
+    | "analytics"
     | "authorization"
     | "captcha"
     | "content"
@@ -137,6 +140,7 @@ export interface ServerServices {
 export const createServerServices = ({
   activityLogs,
   ai,
+  analytics,
   authorization,
   content,
   metadata,
@@ -404,12 +408,21 @@ export const createServerServices = ({
     definitionsOf(plugin => plugin.reactions?.targets),
   );
 
+  const analyticsMetadata = {
+    ...resolveAnalyticsSettings(analytics),
+    ...validateAnalyticsRegistry(
+      definitionsOf(plugin => plugin.analytics?.sources),
+      new Set(contentTypesMetadata.map(entry => entry.definition.id)),
+    ),
+  };
+
   // Everything in `core` but the two values below is fixed once the plugins are
   // in, so it is built once here - adapters, nested config objects and all.
   const staticCore: Omit<CoreVariables, "contentPreviewSecret" | "cronSecret"> =
     {
       ai,
       aiActions: aiActionsMetadata,
+      analytics: analyticsMetadata,
       integrations: collectIntegrations(plugins, [
         ...(authorization?.ssoAdapters ?? []),
         ...(authorization?.integrationAdapters ?? []),

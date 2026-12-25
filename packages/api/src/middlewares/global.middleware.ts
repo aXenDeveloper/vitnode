@@ -42,6 +42,8 @@ import { SessionAdminModel } from "@/models/session-admin";
 import { runWithRealtimeKeepAlive } from "@/ws/registry";
 
 import type { AiActionRegistry } from "../lib/ai/registry";
+import type { AnalyticsSettings } from "../lib/analytics/settings";
+import type { AnalyticsRegistry } from "../lib/analytics/sources";
 import type { RegisteredAuditAction } from "../lib/audit/registry";
 import type { BuildCronReturn } from "../lib/cron";
 import type { RegisteredEditablePage } from "../lib/editable-pages";
@@ -168,6 +170,8 @@ export interface EnvVariablesVitNode {
     integrations?: readonly RegisteredIntegration[];
     /** Every declared audit action - core's, the Content Engine's and each plugin's. */
     auditActions: RegisteredAuditAction[];
+    /** Advanced Analytics: collection settings and every plugin's sources. */
+    analytics: AnalyticsRegistry & AnalyticsSettings;
     /** Days an Activity Logs entry is kept (`activityLogs.retentionDays`); `0` keeps everything. */
     auditRetentionDays: number;
     authorization: {
