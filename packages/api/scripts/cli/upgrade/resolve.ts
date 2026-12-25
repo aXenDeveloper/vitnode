@@ -143,14 +143,15 @@ export const readSources = async (
 
 const CORE_IDS = [CORE_PLUGIN_ID, API_PACKAGE];
 
-/** The core versions a published version says it works with. */
-const declaredCoreRange = ({
+/**
+ * What a published version asks of core. Core's packages share one version, so
+ * the target has to fit every range.
+ */
+const declaredCoreRanges = ({
   dependencies,
   peerDependencies,
-}: RegistryVersion): null | string =>
-  CORE_IDS.map(id => peerDependencies[id] ?? dependencies[id]).find(
-    range => range !== undefined,
-  ) ?? null;
+}: RegistryVersion): string[] =>
+  CORE_IDS.flatMap(id => peerDependencies[id] ?? dependencies[id] ?? []);
 
 const versionsOf = (
   result: RegistryResult | undefined,
@@ -397,11 +398,17 @@ export const resolveUpgrade = ({
     if (newest === undefined) return NOT_INSTALLED;
     const compatibilityOf = (version: string): Compatibility => {
       const metadata = published[version];
-      const range =
-        feed?.releases[version]?.requiresCore ??
-        (metadata === undefined ? null : declaredCoreRange(metadata));
-      if (range !== null && range !== undefined) {
-        return accepts(range, core) ? "compatible" : "incompatible";
+      const stated = feed?.releases[version]?.requiresCore;
+      const ranges =
+        stated !== undefined
+          ? [stated]
+          : metadata === undefined
+            ? []
+            : declaredCoreRanges(metadata);
+      if (ranges.length > 0) {
+        return ranges.every(range => accepts(range, core))
+          ? "compatible"
+          : "incompatible";
       }
 
       // An adapter needs no core of its own. VitNode releases them together.

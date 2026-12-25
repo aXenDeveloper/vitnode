@@ -97,6 +97,7 @@ A check that should have run and couldn't is `blocked`, and the upgrade isn't ve
 | `upgrade.peers_conflict`              | Wait for releases that agree on that package, or choose another core version            |
 | `upgrade.no_fix`                      | Read the advisory for a workaround                                                      |
 | `upgrade.overridden`                  | Update the VitNode entries in `overrides` or `resolutions` by hand                      |
+| `upgrade.lockfile_foreign`            | Set `packageManager` to the one you use, or replace the lockfile                       |
 | `upgrade.lockfiles_mixed`             | Keep the lockfile of the package manager you use                                        |
 | `upgrade.package_manager_unsupported` | `apply` works with Bun, pnpm and npm. With Yarn, make the planned changes by hand       |
 | `upgrade.cli_mismatch`                | Run `verify` with the CLI installed in the project                                      |

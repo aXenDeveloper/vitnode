@@ -631,6 +631,16 @@ describe("upgrade check and plan", () => {
       },
     ],
     [
+      "upgrade.lockfile_foreign",
+      () => {
+        rmSync(join(root, "package-lock.json"));
+        write("bun.lock", "{}\n");
+        editJson<Record<string, unknown>>("package.json", manifest => {
+          manifest.packageManager = "npm@11.0.0";
+        });
+      },
+    ],
+    [
       "upgrade.package_manager_unsupported",
       () => {
         rmSync(join(root, "package-lock.json"));
@@ -734,6 +744,66 @@ describe("upgrade check and plan", () => {
       ).toEqual(edits);
     },
   );
+
+  it("changes a peer where the workspace root declares it", async () => {
+    write(
+      "apps/api/package.json",
+      JSON.stringify({ dependencies: { "@vitnode/api": OLD }, name: "api" }),
+    );
+    editJson<Record<string, unknown>>("package.json", manifest => {
+      manifest.workspaces = ["apps/*"];
+      manifest.dependencies = {};
+      manifest.devDependencies = { typescript: "^6.0.0" };
+    });
+    installPackage("typescript", "6.0.0");
+    const { plan } = await planned(
+      {},
+      createWorld({
+        registry: {
+          "@vitnode/api": {
+            [LATEST]: release(
+              {},
+              { peerDependencies: { typescript: "^7.0.0" } },
+            ),
+            [OLD]: release(),
+          },
+        },
+      }),
+    );
+
+    expect(
+      plan.operations.filter(({ id }) => id === "typescript"),
+    ).toMatchObject([{ path: "package.json", to: "^7.0.0" }]);
+  });
+
+  it("holds a plugin to everything it asks of core", async () => {
+    useThirdParty();
+    const { errors, plan } = await planned(
+      {},
+      createWorld({
+        registry: {
+          "@vitnode/api": { [LATEST]: release(), [OLD]: release() },
+          [THIRD_PARTY]: {
+            "1.0.0": release(
+              {},
+              {
+                peerDependencies: {
+                  "@vitnode/api": OLD,
+                  "@vitnode/core": ">=2.0.0-canary.1",
+                },
+              },
+            ),
+          },
+        },
+      }),
+    );
+
+    expect(
+      plan.packages.find(({ id }) => id === THIRD_PARTY)?.compatibility,
+    ).toBe("incompatible");
+    expect(plan.status).toBe("blocked");
+    expect(errors).toEqual(["upgrade.plugin_incompatible"]);
+  });
 
   it("makes the same plan whichever feed answers first", async () => {
     useThirdParty("1.0.0", THIRD_PARTY_FEED);
