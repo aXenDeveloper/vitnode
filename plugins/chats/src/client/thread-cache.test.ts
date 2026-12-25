@@ -9,6 +9,7 @@ import {
   message,
   messagePage,
   person,
+  START,
   stubApi,
   VIEWER,
 } from "@/tests/browser";
@@ -45,7 +46,11 @@ const changes = (change: Partial<MessageChanges> = {}): MessageChanges => ({
 const sequences = (data: ThreadData | undefined) =>
   messagesOf(data).map(item => item.sequence);
 const edited = (sequence: number, version: number): ChatMessage =>
-  message(sequence, { body: body(`edit ${version}`), version });
+  message(sequence, {
+    body: body(`edit ${version}`),
+    editedAt: START.toISOString(),
+    version,
+  });
 
 const load = (data: ThreadData) => {
   const queryClient = new QueryClient();
@@ -164,6 +169,24 @@ it("places a sent message without skipping changes nobody has read yet", () => {
   expect(sequences(read())).toEqual([1, 3]);
   expect(read()?.pages[0].mutation).toBe(4);
 });
+
+it.each<[string, ChatMessage[]]>([
+  ["deleted", [message(1), message(2, { body: null, isDeleted: true })]],
+  [
+    "deleted after the edit",
+    [message(1), { ...edited(2, 2), isDeleted: true }],
+  ],
+  ["removed", [message(1)]],
+])(
+  "does not bring back a message %s before its edit was answered",
+  (_, now) => {
+    const { queryClient, read } = load(thread(messagePage(now)));
+
+    placeMessage(queryClient, VIEWER, edited(2, 2));
+
+    expect(messagesOf(read())).toEqual(now);
+  },
+);
 
 it("lets go of quotes of a removed message, and names the range it shows and quotes", async () => {
   const quote = (id: number, sequence: number): ChatMessage["replyTo"] => ({

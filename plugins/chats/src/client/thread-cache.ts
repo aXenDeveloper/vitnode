@@ -99,8 +99,13 @@ export const mergeChanges = (
       if (!next) return [withoutQuote(message)];
       placed.add(next.id);
 
-      // Answers may overtake each other: an older one never wins.
-      return [withoutQuote(next.version < message.version ? message : next)];
+      // Answers may overtake each other: an older one never wins, and nothing
+      // brings back a deleted message.
+      const isOlder =
+        next.version < message.version ||
+        (message.isDeleted && !next.isDeleted);
+
+      return [withoutQuote(isOlder ? message : next)];
     }),
     mutation: Math.max(page.mutation, changes.mutation),
   }));
@@ -230,6 +235,17 @@ export const syncThread = async (
   return await run;
 };
 
+/**
+ * Whether the pages can take what a request answered with. The changes read
+ * meanwhile know more about the same version: reactions, or that it was deleted.
+ */
+const takes = (data: ThreadData, message: ChatMessage): boolean => {
+  const held = messagesOf(data).find(({ id }) => id === message.id);
+
+  // An edited message that is not here any more was removed meanwhile.
+  return held ? held.version < message.version : message.editedAt === null;
+};
+
 /** Puts one message the API answered with into the loaded pages, such as a sent or edited one. */
 export const placeMessage = (
   queryClient: QueryClient,
@@ -242,7 +258,7 @@ export const placeMessage = (
     message.conversationId,
   )) {
     queryClient.setQueryData<ThreadData>(queryKey, data =>
-      data
+      data && takes(data, message)
         ? // The counter stays: other changes up to it have not been read.
           mergeChanges(data, {
             keptFrom: 0,
