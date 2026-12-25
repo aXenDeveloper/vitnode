@@ -2,6 +2,7 @@ import type { ApiPluginContract } from "@vitnode/api/lib/plugin";
 
 import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
+import { forumAnalyticsSources } from "@/api/analytics/sources";
 import { forumAuditActions } from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
@@ -35,6 +36,7 @@ import { staffPermissions } from "@/staff-permissions";
 export const forumApiPlugin = () =>
   buildApiPlugin({
     manifest,
+    analytics: { sources: forumAnalyticsSources },
     auditActions: [...forumAuditActions, ...forumPollAuditActions],
     contentNotifications: [commentNotifications, topicNotifications],
     editablePages: [

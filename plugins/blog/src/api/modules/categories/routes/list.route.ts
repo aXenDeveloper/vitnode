@@ -69,8 +69,9 @@ const categorySort = (locale: string) => {
   return lastSort.collator;
 };
 
-const readCategorySummaries = async (
-  c: Context<EnvVitNode>,
+/** Every category readers can be shown in `locale`, by name. Not cached. */
+export const readCategorySummaries = async (
+  c: Context,
   locale: string | undefined,
 ): Promise<LocalizedBlogCategory[]> => {
   const rows = await c
