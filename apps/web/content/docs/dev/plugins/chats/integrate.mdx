@@ -4,26 +4,26 @@ description: Add a message button with a content card to your plugin, make its p
 icon: PuzzlePiece
 ---
 
-import { TypeTable } from 'fumadocs-ui/components/type-table'
+import { TypeTable } from "fumadocs-ui/components/type-table";
 
 Use `StartConversation` to let a member write to another one from your own page, such as a shop's product page. It shows the page as a card with the first message.
 
 ## Add the button
 
 ```tsx title="src/pages/product-page.tsx"
-import { StartConversation } from '@vitnode/chats/start-conversation'
+import { StartConversation } from "@vitnode/chats/start-conversation";
 
 export const AskSeller = ({ product }: { product: Product }) => (
   <StartConversation
     content={{
       id: `${product.id}`,
-      pluginId: '@acme/shop',
-      type: 'product',
+      pluginId: "@acme/shop",
+      type: "product",
     }}
     recipientId={product.sellerId}
     variant="outline"
   />
-)
+);
 ```
 
 It opens a composer, or the conversation the two already have. Nothing is created before the member sends the message. The button renders nothing for guests, for the member themselves and when the two can't message each other.
@@ -31,21 +31,22 @@ It opens a composer, or the conversation the two already have. Nothing is create
 <TypeTable
   type={{
     recipientId: {
-      description: 'The member to write to',
+      description: "The member to write to",
       required: true,
-      type: 'number',
+      type: "number",
     },
     content: {
-      description: 'The page the message is about, shown to both as a card',
-      type: '{ pluginId: string; type: string; id: string }',
+      description: "The page the message is about, shown to both as a card",
+      type: "{ pluginId: string; type: string; id: string }",
     },
     recipientName: {
-      description: "Added to the button's accessible name, to tell several apart",
-      type: 'string',
+      description:
+        "Added to the button's accessible name, to tell several apart",
+      type: "string",
     },
     children: {
-      description: 'Replaces the icon and text',
-      type: 'ReactNode',
+      description: "Replaces the icon and text",
+      type: "ReactNode",
     },
   }}
 />
@@ -64,13 +65,13 @@ A card is built for each reader when they load the message. Someone who can't op
 Content Engine types, such as forum topics and blog articles, work without setup. For other pages, register a resolver in the app, next to `chatsApiPlugin()`:
 
 ```ts title="src/vitnode.api.config.ts"
-import { registerChatsContext } from '@vitnode/chats/api/lib/content-context'
+import { registerChatsContext } from "@vitnode/chats/api/lib/content-context";
 
 registerChatsContext({
-  pluginId: '@acme/shop',
-  type: 'product',
+  pluginId: "@acme/shop",
+  type: "product",
   resolve: async (c, { ids, reader }) => await readProductCards(c, ids, reader),
-})
+});
 ```
 
 `resolve` gets every id one read needs, and returns a `Map` from id to `{ title, url, excerpt?, imageUrl? }`. Leave out the pages `reader` may not open.
@@ -81,7 +82,7 @@ With chats installed, the share menu of a page has **Send in chat**. Pass `conte
 
 ```tsx
 <SharePopover
-  content={{ id: `${product.id}`, pluginId: '@acme/shop', type: 'product' }}
+  content={{ id: `${product.id}`, pluginId: "@acme/shop", type: "product" }}
   title={product.name}
   url={url}
 />

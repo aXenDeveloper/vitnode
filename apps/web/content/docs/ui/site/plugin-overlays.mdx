@@ -1,0 +1,138 @@
+---
+title: Layout, share and settings slots
+description: Keep plugin UI on every public page, add an entry to the share menu, and add a section to a member's privacy settings.
+icon: Stack
+---
+
+A plugin can add components to three places in core without the site owner editing a page: the public layout, the share menu and **Settings → Privacy & data**. Each one is its own chunk, and a component that throws renders nothing instead of breaking the page.
+
+## Keep UI on every page
+
+Use an overlay for something that stays while the visitor moves around, such as a radio player or a chat dock:
+
+```tsx title="src/player/player.tsx"
+import type { LayoutOverlayProps } from '@vitnode/core/lib/plugin'
+
+import { createPortal } from 'react-dom'
+import { useTranslations } from 'use-intl'
+
+const Player = ({ viewerId }: LayoutOverlayProps) => {
+  const t = useTranslations('@acme/radio.player')
+
+  return createPortal(
+    <section aria-label={t('title')} className="fixed end-4 bottom-4 z-40">
+      {viewerId === null ? t('guest') : t('playing')}
+    </section>,
+    document.body,
+  )
+}
+
+export default Player
+```
+
+Register it in `src/config.tsx`:
+
+```tsx title="src/config.tsx"
+import { buildPlugin } from '@vitnode/core/lib/plugin'
+
+import messages from './locales'
+import { manifest } from './manifest.gen'
+
+export const radioPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: { en: '@acme/radio/locales/en.json' },
+    messages,
+    layout: {
+      overlays: [
+        {
+          id: 'player',
+          load: async () => await import('./player/player'),
+          messages: ['@acme/radio.player'],
+          visible: ({ pathname }) => !pathname.startsWith('/login'),
+        },
+      ],
+    },
+  })
+```
+
+- An overlay renders in the browser only, after the session is known. Cached pages stay the same for everyone.
+- It mounts again when the member signs in, signs out or switches accounts, so nothing carries over from one member to the next.
+- It unmounts in AdminCP. Keep state that has to survive outside the component.
+- Portal fixed elements to `document.body`. An open bottom drawer moves the page, and everything inside it.
+
+## Add an entry to the share menu
+
+The component renders the button. It gets the `url` and `title`, `content` when the page is a known item, and `onShared`, which closes the menu.
+
+```tsx title="src/share/share-target.tsx"
+import type { ShareTargetProps } from '@vitnode/core/lib/plugin'
+
+import { Button } from '@vitnode/core/components/ui/button'
+import { useTranslations } from 'use-intl'
+
+import { playLater } from '../player/queue'
+
+const ShareTarget = ({ onShared, title, url }: ShareTargetProps) => {
+  const t = useTranslations('@acme/radio.player')
+
+  return (
+    <Button
+      onClick={() => {
+        playLater({ title, url })
+        onShared()
+      }}
+      variant="outline"
+    >
+      {t('play_later')}
+    </Button>
+  )
+}
+
+export default ShareTarget
+```
+
+```tsx title="src/config.tsx"
+share: {
+  targets: [
+    {
+      id: 'radio',
+      load: async () => await import('./share/share-target'),
+      messages: ['@acme/radio.player'],
+      visible: ({ viewerId }) => viewerId !== null,
+    },
+  ],
+},
+```
+
+The menu unmounts the component on `onShared`, so open a dialog from an overlay, not from here.
+
+## Add a privacy section
+
+Sections follow core's own choices on **Settings → Privacy & data** and render on the server. The component gets `viewerId`. Build it from `SettingsGroup` and `SettingsRow` in `@vitnode/core/views/auth/settings/settings-group`.
+
+```tsx title="src/config.tsx"
+settings: {
+  privacy: [
+    {
+      id: 'radio',
+      load: async () => await import('./settings/privacy-section'),
+      messages: ['@acme/radio.settings'],
+    },
+  ],
+},
+```
+
+## Check the result
+
+Open a public page: the overlay appears and stays when you follow a link. In AdminCP it is gone. Its chunk is requested only on pages where `visible` returns `true`.
+
+## Options
+
+| Name       | Type                                    | Required | Default | Description                                                                                                               |
+| ---------- | --------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | `string`                                | Yes      |         | Unique within the plugin and the place. `buildPlugin` throws when an id is listed twice.                                  |
+| `load`     | `() => Promise<{ default: Component }>` | Yes      |         | Loads the component, usually `() => import('./player')`.                                                                  |
+| `messages` | `string[]`                              | No       | `[]`    | Namespaces the component renders with. Core adds `core.global`.                                                           |
+| `pending`  | `ComponentType`                         | No       | Nothing | Shown while the code loads, at the slot's final size.                                                                     |
+| `visible`  | `(context) => boolean`                  | No       | Always  | Overlays get `{ pathname, viewerId }`, share targets `{ viewerId }`. Privacy sections don't have it. Keep it synchronous. |

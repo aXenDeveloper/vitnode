@@ -18,7 +18,7 @@ import {
   normalizeNamespaceList,
 } from "../routing/namespaces";
 
-export const NAVIGATION_BOTTOM_BAR_MAX_ITEMS = 3;
+export const NAVIGATION_BOTTOM_BAR_MAX_ITEMS = 4;
 
 // One link rule for the configured menus and the ones saved in the AdminCP.
 export {
@@ -139,7 +139,7 @@ const BOTTOM_BAR_HINTS: DevErrorHint[] = [
   {
     description: `The bottom bar fits ${String(NAVIGATION_BOTTOM_BAR_MAX_ITEMS)} links. Move the rest to navigation.header, where they open from the menu.`,
     snippet:
-      "navigation: {\n  header: [/* the extra links */],\n  mobileBottomBar: [/* up to 3 */],\n}",
+      "navigation: {\n  header: [/* the extra links */],\n  mobileBottomBar: [/* up to 4 */],\n}",
     title: "Move extra links to the header",
   },
 ];

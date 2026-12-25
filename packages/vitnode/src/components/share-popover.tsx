@@ -4,6 +4,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
+import type { ShareContent } from "@/lib/plugin-slots";
+
+import { PluginSlot, pluginSlots } from "@/components/plugin-slot";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import {
@@ -19,7 +22,9 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { useSessionQuery } from "@/tanstack/auth/session-query";
 import { localizeHref } from "@/tanstack/i18n/locale";
 
 interface ShareNetwork {
@@ -84,12 +89,44 @@ const isRootRelative = (url: string) =>
 const canUseShareSheet = () =>
   typeof navigator !== "undefined" && typeof navigator.share === "function";
 
+const ShareTargets = ({
+  content,
+  onShared,
+  title,
+  url,
+}: {
+  content?: ShareContent;
+  onShared: () => void;
+  title: string;
+  url: string;
+}) => {
+  const viewerId = useSessionQuery().data?.user?.id ?? null;
+
+  return (
+    <>
+      {pluginSlots(plugin => plugin.share?.targets)
+        .filter(({ definition }) => definition.visible?.({ viewerId }) ?? true)
+        .map(({ definition, key }) => (
+          <PluginSlot
+            definition={definition}
+            fallback={<Skeleton className="h-10 w-full rounded-md" />}
+            key={key}
+            props={{ content, onShared, title, url }}
+            resetKey={url}
+          />
+        ))}
+    </>
+  );
+};
+
 const ShareLinks = ({
+  content,
   copyRef,
   onShared,
   title,
   url,
 }: {
+  content?: ShareContent;
   copyRef: React.Ref<HTMLButtonElement>;
   onShared: () => void;
   title: string;
@@ -201,14 +238,22 @@ const ShareLinks = ({
           {t("more")}
         </Button>
       ) : null}
+
+      <ShareTargets
+        content={content}
+        onShared={onShared}
+        title={title}
+        url={absoluteUrl}
+      />
     </>
   );
 };
 
 /**
  * A share menu anchored to its trigger: the link with a copy button, one-click
- * sharing to X, Bluesky, Facebook, Reddit, LinkedIn and email, and the
- * device's own share sheet where the browser has one. Universal; the link is
+ * sharing to X, Bluesky, Facebook, Reddit, LinkedIn and email, the device's
+ * own share sheet where the browser has one, and the `share.targets` of
+ * installed plugins. Universal; the link is
  * resolved in the browser when the menu opens, so a root-relative `url` such
  * as `/blog/article/hello#comment-x` is fine during SSR. A root-relative `url`
  * is an internal path: it is shared in the current locale's public form
@@ -227,6 +272,7 @@ const ShareLinks = ({
 export const SharePopover = ({
   align = "start",
   children,
+  content,
   description,
   heading,
   side = "bottom",
@@ -237,6 +283,12 @@ export const SharePopover = ({
   align?: React.ComponentProps<typeof PopoverContent>["align"];
   /** The trigger, such as a `Button`; it must forward its ref and props. */
   children: React.ReactElement;
+  /**
+   * The content item behind `url`, named like `contentTarget` does. Plugins'
+   * share targets use it to refer to the item instead of a bare link; it is
+   * never part of what the networks get.
+   */
+  content?: ShareContent;
   /** A line under the heading, such as what is being shared. */
   description?: React.ReactNode;
   /** The popover heading. Defaults to the translated "Share". */
@@ -273,6 +325,7 @@ export const SharePopover = ({
           ) : null}
         </PopoverHeader>
         <ShareLinks
+          content={content}
           copyRef={copyRef}
           onShared={() => {
             setOpen(false);

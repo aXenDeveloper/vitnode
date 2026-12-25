@@ -4,7 +4,7 @@ description: Add private messages, groups and an optional global chat to a VitNo
 icon: ChatCircleText
 ---
 
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
 `@vitnode/chats` gives members one-to-one conversations, private groups and one optional site-wide chat. Conversations open in a dock at the bottom of the page, so members keep reading while they write.
 
@@ -46,12 +46,12 @@ npm install @vitnode/chats@canary
 In the app serving the API, append `chatsApiPlugin()` to the existing `plugins` array:
 
 ```ts title="src/vitnode.api.config.ts"
-import { buildApiConfig } from '@vitnode/api/vitnode.config'
-import { chatsApiPlugin } from '@vitnode/chats/config.api'
+import { buildApiConfig } from "@vitnode/api/vitnode.config";
+import { chatsApiPlugin } from "@vitnode/chats/config.api";
 
 export const vitNodeApiConfig = buildApiConfig({
   plugins: [chatsApiPlugin()],
-})
+});
 ```
 
 </Step>
@@ -62,12 +62,12 @@ export const vitNodeApiConfig = buildApiConfig({
 In the web app, append `chatsPlugin()` to `plugins`:
 
 ```ts title="src/vitnode.config.ts"
-import { buildConfig } from '@vitnode/core/vitnode.config'
-import { chatsPlugin } from '@vitnode/chats/config'
+import { buildConfig } from "@vitnode/core/vitnode.config";
+import { chatsPlugin } from "@vitnode/chats/config";
 
 export const vitNodeConfig = buildConfig({
   plugins: [chatsPlugin()],
-})
+});
 ```
 
 This adds **Messages** to the header. For an icon in the phone's bottom bar, which opens the inbox as a sheet, list it there too:

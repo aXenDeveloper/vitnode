@@ -10,15 +10,15 @@ Chats use the [shared VitNode WebSocket](/docs/dev/websocket) to say that someth
 
 Every event has a random `eventId`, the same for all of a member's tabs, so one browser handles it once.
 
-| Event                              | Meaning                                                                                 |
-| :--------------------------------- | :-------------------------------------------------------------------------------------- |
-| `messages`                         | Messages changed. `mutation` is the conversation's newest change number                 |
-| `conversation`                     | Its members, name, status or the viewer's own state changed                             |
-| `receipt`                          | A member received or read up to a message. Never sent for the global chat               |
-| `typing`                           | A member started or stopped typing. It expires by itself                                |
-| `revoked`                          | The viewer lost access: the browser drops what it loaded                                |
-| `account`, `settings`              | The viewer's requests, invitations or limits changed, or the site's chat settings did   |
-| `global.joined`, `global.refused`  | The answer to opening the global chat                                                   |
+| Event                             | Meaning                                                                               |
+| :-------------------------------- | :------------------------------------------------------------------------------------ |
+| `messages`                        | Messages changed. `mutation` is the conversation's newest change number               |
+| `conversation`                    | Its members, name, status or the viewer's own state changed                           |
+| `receipt`                         | A member received or read up to a message. Never sent for the global chat             |
+| `typing`                          | A member started or stopped typing. It expires by itself                              |
+| `revoked`                         | The viewer lost access: the browser drops what it loaded                              |
+| `account`, `settings`             | The viewer's requests, invitations or limits changed, or the site's chat settings did |
+| `global.joined`, `global.refused` | The answer to opening the global chat                                                 |
 
 Private events go to one member at a time, and never include who else gets them. The global chat uses a room that only holds members who have it open.
 

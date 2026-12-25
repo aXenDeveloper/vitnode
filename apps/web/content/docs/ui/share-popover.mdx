@@ -20,6 +20,11 @@ icon: ShareNetwork
         'Text the networks prefill next to the link, and the email subject.',
       type: 'string',
     },
+    content: {
+      description:
+        'The content item behind the link, such as contentTarget(). Only plugin entries get it, never the networks.',
+      type: '{ id: string; pluginId: string; type: string }',
+    },
     heading: {
       description: 'The popover heading.',
       type: 'React.ReactNode',
@@ -62,6 +67,7 @@ The child is the trigger. Any button that forwards its ref and props works.
 | Link field        | Read-only, selects itself on focus, with a [Copy Button](/docs/ui/copy-button) at the end.                                                                          |
 | Network buttons   | X, Bluesky, Facebook, Reddit, LinkedIn and email. Each opens a new tab with the link (and `title`, where the network takes text) filled in, and closes the popover. |
 | **More options…** | Opens the device's share sheet (Messages, WhatsApp, AirDrop, ...). Shown only in browsers that support it, such as most phones, Safari and Edge.                    |
+| Plugin entries    | Buttons installed plugins add, such as **Send in chat**. See [share slots](/docs/ui/site/plugin-overlays#add-an-entry-to-the-share-menu).                           |
 
 ## Relative links
 

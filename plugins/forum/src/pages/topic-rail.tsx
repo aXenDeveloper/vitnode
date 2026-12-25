@@ -132,17 +132,23 @@ const CompactCount = ({
 
 const TopicShareButton = ({
   className,
+  topicId,
   topicSlug,
   topicTitle,
   variant,
-}: Pick<TopicRailProps, "topicSlug" | "topicTitle"> & {
+}: Pick<TopicRailProps, "topicId" | "topicSlug" | "topicTitle"> & {
   className?: string;
   variant: "ghost" | "outline";
 }) => {
   const t = useTranslations("core.global.share");
 
   return (
-    <SharePopover align="end" title={topicTitle} url={topicHref(topicSlug)}>
+    <SharePopover
+      align="end"
+      content={contentTarget(manifest.id, topicRef, topicId)}
+      title={topicTitle}
+      url={topicHref(topicSlug)}
+    >
       <Button className={className} size="sm" variant={variant}>
         <ShareNetworkIcon aria-hidden="true" weight="duotone" />
         {t("title")}
@@ -422,6 +428,7 @@ export const TopicRail = ({
           </div>
           {inDrawer ? null : (
             <TopicShareButton
+              topicId={props.topicId}
               topicSlug={props.topicSlug}
               topicTitle={props.topicTitle}
               variant="outline"
@@ -495,6 +502,7 @@ export const TopicDetails = ({
         </a>
         <span className="ms-auto flex gap-1">
           <TopicShareButton
+            topicId={props.topicId}
             topicSlug={props.topicSlug}
             topicTitle={props.topicTitle}
             variant="ghost"
