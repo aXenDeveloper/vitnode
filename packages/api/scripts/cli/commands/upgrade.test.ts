@@ -1515,6 +1515,36 @@ describe("upgrade guides", () => {
     },
   );
 
+  it("finds what a plugin without an app has installed", async () => {
+    rmSync(join(root, "src"), { force: true, recursive: true });
+    write("src/config.tsx", "export const notes = () => buildPlugin({});\n");
+    editJson<Record<string, unknown>>("package.json", manifest => {
+      manifest.dependencies = {
+        "@vitnode/api": OLD,
+        "@vitnode/core": OLD,
+        react: "^19.0.0",
+      };
+    });
+    installPackage("@vitnode/core", OLD);
+    installPackage("react", "19.2.0");
+    const { errors, plan } = await planned(
+      {},
+      guided(
+        [change("a", { requires: { packages: { react: "^19.1.0" } } })],
+        undefined,
+        {
+          registry: {
+            "@vitnode/api": { [LATEST]: release(), [OLD]: release() },
+            "@vitnode/core": { [LATEST]: release(), [OLD]: release() },
+          },
+        },
+      ),
+    );
+
+    expect(plan.project.mode).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
   it("holds an app whose copy stays to a guide", async () => {
     const app = (name: string, dependencies: Record<string, string>) => {
       write(

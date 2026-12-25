@@ -459,7 +459,7 @@ export interface PreparedPlan {
 }
 
 /**
- * What the apps can have of a package once the ranges are changed. `apply`
+ * What the project can have of a package once the ranges are changed. `apply`
  * checks that VitNode's packages got exactly their target. Anything else may
  * become whatever its new range allows.
  */
@@ -470,13 +470,18 @@ const rangesAfter = (
 ): string[] => {
   const planned = operations.filter(entry => entry.id === id);
   const edited = new Set(planned.map(({ path }) => path));
+  // A repository of a single plugin has no app.
+  const folders =
+    context.apps.length > 0
+      ? context.apps.map(({ path }) => path)
+      : context.plugins.flatMap(({ path }) => path ?? []);
 
   return [
     ...new Set([
       ...planned.flatMap(({ to }) =>
         isOfficialPackage(id) ? (minVersion(to)?.version ?? []) : to,
       ),
-      ...context.apps.flatMap(({ path }) => {
+      ...folders.flatMap(path => {
         if (planned.length > 0) {
           // Its own entry stays as it is. Without one, it gets an edited copy.
           const manifest = readPackageJson(join(root, path));
