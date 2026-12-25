@@ -207,4 +207,5 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "payment.expired", targetType: "payment" },
   { action: "audit_logs.pruned", targetType: "settings" },
   { action: "audit_logs.exported", targetType: "settings" },
+  { action: "analytics.exported", targetType: "analytics_report" },
 ] as const);

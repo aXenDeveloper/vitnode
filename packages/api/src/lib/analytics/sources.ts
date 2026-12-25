@@ -38,7 +38,8 @@ export interface AnalyticsSourceRead {
    * that are public right now (published, not hidden, not deleted, not
    * scheduled) and that `viewer` may see:
    *
-   * - `"itemId"` text - the canonical content id key;
+   * - `"itemId"` - the raw primary key column. Never cast it: core compares it
+   *   with views and reactions, and a cast would hide the primary key index;
    * - `"publishedAt"` timestamp - the original publication, never null;
    * - `"authorIds"` integer[] - distinct, empty when unknown;
    * - `"sectionIds"` text[] - only sections in `sections`; may be empty.
@@ -51,7 +52,7 @@ export interface AnalyticsSourceRead {
    * For a root source whose items are questions people answer: the same rows
    * and pushdown rule as `items`, with
    *
-   * - `"itemId"` text, `"publishedAt"` timestamp, `"sectionIds"` text[];
+   * - `"itemId"`, `"publishedAt"` and `"sectionIds"` as in `items`;
    * - `"firstReplyAt"` timestamp or null - the earliest visible reply by
    *   somebody other than the author, whenever it came;
    * - `"answerable"` boolean - filed where answers can be accepted;
@@ -145,7 +146,7 @@ const assertId = (value: string, what: string) => {
  *   contentTypeId: "kitchen.recipe",
  *   kind: "root",
  *   read: async () => ({
- *     items: sql`(select r.id::text as "itemId", r."publishedAt",
+ *     items: sql`(select r.id as "itemId", r."publishedAt",
  *       array[r.author] as "authorIds", array[]::text[] as "sectionIds"
  *       from kitchen_recipes r
  *       where r.status = 'published' and r."publishedAt" <= now())`,
