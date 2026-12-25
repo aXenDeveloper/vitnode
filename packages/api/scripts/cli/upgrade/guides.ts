@@ -2,6 +2,7 @@ import compare from "semver/functions/compare.js";
 import gt from "semver/functions/gt.js";
 import lt from "semver/functions/lt.js";
 import satisfies from "semver/functions/satisfies.js";
+import subset from "semver/ranges/subset.js";
 
 import type {
   UpgradeChange,
@@ -131,20 +132,20 @@ export const resolveGuides = ({
   codemods,
   inspection,
   hasDatabase,
-  installedVersionsOf,
   nodeVersion,
   overlay,
   packages,
+  rangesAfter,
   result,
 }: {
   codemods: readonly Codemod[];
   hasDatabase: boolean;
   inspection: ProjectInspection;
-  /** Of any npm package, after the plan's own version changes. */
-  installedVersionsOf: (id: string) => string[];
   nodeVersion: string;
   overlay: GenerationPlan;
   packages: readonly PackageDecision[];
+  /** What the project may have of a package once the plan is applied. */
+  rangesAfter: (id: string) => string[];
   result: "disabled" | GuidesResult;
 }): ResolvedGuides => {
   const blockers: ResultIssue[] = [];
@@ -273,10 +274,10 @@ export const resolveGuides = ({
       });
     }
     for (const [id, wanted] of Object.entries(needed)) {
-      const found = installedVersionsOf(id);
+      const found = rangesAfter(id);
       if (
         found.length > 0 &&
-        found.every(version => versionInRange(version, wanted))
+        found.every(range => subset(range, wanted, { includePrerelease: true }))
       ) {
         continue;
       }

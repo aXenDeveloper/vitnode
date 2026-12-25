@@ -17,6 +17,7 @@ import { UPDATE_CHANNELS } from "../../../src/lib/updates/manifest";
 import { ConfigError, UserError } from "../errors";
 import { unifiedDiff } from "../generate/diff";
 import { GenerationPlan } from "../generate/plan";
+import { isOfficialPackage } from "../project/context";
 import { LOCKFILES } from "../project/package-manager";
 import { findPackageDir, readPackageJson } from "../project/packages";
 import { loadSkillCatalog } from "../skills/catalog";
@@ -448,15 +449,21 @@ export interface PreparedPlan {
   plan: UpgradePlan;
 }
 
-/** The versions of a package the apps have once the ranges are changed. */
-const installedAfter = (
+/**
+ * What the apps can have of a package once the ranges are changed. `apply`
+ * checks that VitNode's packages got exactly their target. Anything else may
+ * become whatever its new range allows.
+ */
+const rangesAfter = (
   { context, root }: ProjectInspection,
   operations: readonly UpgradeOperation[],
   id: string,
 ): string[] => {
   const planned = operations.filter(entry => entry.id === id);
   if (planned.length > 0) {
-    return planned.flatMap(({ to }) => minVersion(to)?.version ?? []);
+    return planned.flatMap(({ to }) =>
+      isOfficialPackage(id) ? (minVersion(to)?.version ?? []) : to,
+    );
   }
 
   return [
@@ -562,10 +569,10 @@ export const createPlan = async ({
     codemods: adapters.codemods,
     hasDatabase: migrationsPath !== null,
     inspection,
-    installedVersionsOf: id => installedAfter(inspection, edits.operations, id),
     nodeVersion: adapters.nodeVersion,
     overlay,
     packages: resolution.packages,
+    rangesAfter: id => rangesAfter(inspection, edits.operations, id),
     result:
       inventory.updates.enabled !== true
         ? "disabled"

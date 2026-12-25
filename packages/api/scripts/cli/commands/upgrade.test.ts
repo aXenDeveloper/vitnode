@@ -1467,6 +1467,39 @@ describe("upgrade guides", () => {
     expect(read("package.json")).toBe(before);
   });
 
+  it.each([
+    [">=19.0.0", ["upgrade.package_required"]],
+    ["^19.1.0", []],
+  ])(
+    "holds everything a new peer range allows to a guide: %s",
+    async (peer, expected) => {
+      editJson<{ dependencies: Record<string, string> }>(
+        "package.json",
+        manifest => {
+          manifest.dependencies.react = "^18.0.0";
+        },
+      );
+      installPackage("react", "18.0.0");
+      const { errors } = await planned(
+        {},
+        guided(
+          [change("a", { requires: { packages: { react: "^19.0.0" } } })],
+          undefined,
+          {
+            registry: {
+              "@vitnode/api": {
+                [LATEST]: release({}, { peerDependencies: { react: peer } }),
+                [OLD]: release(),
+              },
+            },
+          },
+        ),
+      );
+
+      expect(errors).toEqual(expected);
+    },
+  );
+
   it.each<[string, () => World, string]>([
     [
       "a required code change this CLI doesn't have",
