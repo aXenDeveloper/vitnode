@@ -101,6 +101,8 @@ interface World {
   packages: Record<string, Partial<UpdatePackage>>;
   /** What `git status` prints. `null`: not a repository. */
   pending: null | string;
+  /** What `db status` finds that isn't applied yet. */
+  pendingMigrations: string[];
   registry: Record<string, "offline" | Record<string, RegistryVersion>>;
   /** Exit codes by a part of the command line. */
   results: Record<string, number>;
@@ -133,6 +135,7 @@ const createWorld = (changes: Partial<World> = {}): World => ({
   nodeVersion: "22.24.0",
   packages: {},
   pending: "",
+  pendingMigrations: [],
   registry: {
     "@vitnode/api": {
       [LATEST]: release(),
@@ -204,7 +207,9 @@ const runFake = (
           schemaVersion: 1,
           command: "test",
           ok: code === 0,
-          data: null,
+          data: line.includes("db status")
+            ? { migrations: { pending: world.pendingMigrations } }
+            : null,
           errors: [],
           warnings: [],
         },
@@ -993,5 +998,12 @@ describe("upgrade verify", () => {
     expect(ran.filter(line => line.includes(" db "))).toEqual([
       expect.stringContaining("db status --json"),
     ]);
+
+    const behind = await verify(
+      createWorld({ pendingMigrations: ["20260102_upgrade"] }),
+      { database: true },
+    );
+    expect(behind.code).toBe(1);
+    expect(behind.errors).toEqual(["upgrade.database_failed"]);
   });
 });

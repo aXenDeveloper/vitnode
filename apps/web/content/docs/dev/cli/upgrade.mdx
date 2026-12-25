@@ -29,7 +29,7 @@ No command commits, pushes, deploys or changes a database. Run them in your app'
 | `--dry-run`           | `apply`           | Checks the plan and shows the changes. Writes, installs and builds nothing  |
 | `--reviewed <plan-id>` | `apply`          | Confirms that someone did the plan's review. The id must match the plan     |
 | `-y, --yes`           | `apply`           | Applies without asking. It skips neither a review nor a blocker             |
-| `--database`          | `verify`          | Also reads the migration status. Applies and seeds nothing                  |
+| `--database`          | `verify`          | Also reads the migration status, and fails while one is pending. Applies nothing |
 | `--json`              | All               | Prints [one JSON object](/docs/dev/cli/context#the-result)                  |
 
 ## Statuses

@@ -414,22 +414,29 @@ export const runVerification = async ({
         const unreachable = failed.some(({ code }) =>
           code.startsWith("db.unreachable"),
         );
+        // Pending migrations are an answer, not an error, to `db status`.
+        const { migrations } = (result.envelope?.data ?? {}) as {
+          migrations?: { pending?: string[] };
+        };
+        const pending = migrations?.pending ?? [];
 
         return [
           outcome(
             result.envelope === null || unreachable
               ? "blocked"
-              : result.code === 0
+              : result.code === 0 && pending.length === 0
                 ? "passed"
                 : "failed",
             {
               command: "vitnode db status",
-              details: failed.map(({ message }) => message),
+              details: [...failed.map(({ message }) => message), ...pending],
               path: folder,
               reason:
-                result.code === 0
-                  ? null
-                  : "The database isn't up to date, or it can't be read.",
+                pending.length > 0
+                  ? "These migrations aren't applied to it yet."
+                  : result.code === 0
+                    ? null
+                    : "The database isn't up to date, or it can't be read.",
             },
           ),
         ];
