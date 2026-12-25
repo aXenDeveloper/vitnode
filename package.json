@@ -31,6 +31,7 @@
     "test": "turbo test",
     "verify:install": "tsx ./scripts/verification/cli.ts install",
     "verify:controls": "tsx ./scripts/verification/cli.ts controls",
+    "verify:upgrade": "tsx ./scripts/verification/cli.ts upgrade",
     "verify:pack": "tsx ./scripts/verification/cli.ts pack",
     "verify:cleanup": "tsx ./scripts/verification/cli.ts cleanup",
     "e2e:smoke": "tsx ./scripts/verification/cli.ts journeys-smoke",

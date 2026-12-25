@@ -40,6 +40,7 @@ const HELP = `Usage: bun run <command> [options]
 Commands
   verify:install    Pack, scaffold, install and start a fresh project
   verify:controls   Break the candidate on purpose and check it is caught
+  verify:upgrade    Update a real earlier release in place and compare its data
   verify:pack       Only build and pack, for --candidate
   verify:cleanup    Remove what a killed run left behind
   e2e:smoke         Smoke journeys on a production build and a clean dev boot
@@ -52,7 +53,10 @@ Options
   --candidate <folder>      Test tarballs that are already packed
   --skip-build              Pack the current dist folders without building
   --database <driver>       auto (default), docker or native
-  --fault <kind>:<package>  withhold or substitute one package (install only)
+  --fault <kind>:<package>  withhold or substitute one package (install and
+                            upgrade)
+  --from <version>          Release to upgrade from (default: the newest older one)
+  --recovery                Also rehearse failed migrations and restores
   --cold                    Ignore the shared download cache
   --deadline <minutes>      Stop the whole run after this long (default 20)
   --deadline-at <ms>        Stop at this Unix time in milliseconds, if that is sooner
@@ -218,7 +222,9 @@ const runCleanup = async (): Promise<number> => {
 interface Options extends InstallOptions {
   browsers?: Browser[];
   dev?: boolean;
+  from?: string;
   ids?: JourneyId[];
+  recovery: boolean;
   repeat: number;
   shard?: { current: number; total: number };
   tier?: Tier;
@@ -248,6 +254,17 @@ const COMMANDS: Record<string, (options: Options) => Promise<number>> = {
   cleanup: runCleanup,
   controls: runControls,
   install: async options => (await runInstall(options)).exitCode,
+  upgrade: async options => {
+    const { runUpgrade } = await import("./upgrade/index.ts");
+
+    return (
+      await runUpgrade({
+        ...options,
+        from: options.from,
+        recovery: options.recovery,
+      })
+    ).exitCode;
+  },
   "journeys-full": journeyCommand({ dev: true, tier: "full" }),
   "journeys-selected": journeyCommand({ dev: false }),
   "journeys-smoke": journeyCommand({ dev: true, tier: "smoke" }),
@@ -301,9 +318,11 @@ const parseOptions = async (signal: AbortSignal) => {
       dev: { type: "boolean" },
       fault: { type: "string" },
       help: { default: false, short: "h", type: "boolean" },
+      from: { type: "string" },
       ids: { type: "string" },
       keep: { default: false, type: "boolean" },
       profile: { type: "string" },
+      recovery: { default: false, type: "boolean" },
       repeat: { default: "1", type: "string" },
       "run-id": { type: "string" },
       shard: { type: "string" },
@@ -321,8 +340,18 @@ const parseOptions = async (signal: AbortSignal) => {
   if (!isProfileName(profile)) {
     throw usage(`--profile must be one of ${PROFILE_NAMES.join(", ")}.`);
   }
-  if (values.fault !== undefined && command !== "install") {
-    throw usage("--fault only works with verify:install.");
+  if (
+    values.from !== undefined &&
+    !/^\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?$/.test(values.from)
+  ) {
+    throw usage("--from is an exact version, such as 2.0.0-canary.17.");
+  }
+  if (
+    values.fault !== undefined &&
+    command !== "install" &&
+    command !== "upgrade"
+  ) {
+    throw usage("--fault only works with verify:install and verify:upgrade.");
   }
   const minutes = Number(values.deadline);
   if (!(minutes > 0 && minutes <= 120)) {
@@ -356,6 +385,7 @@ const parseOptions = async (signal: AbortSignal) => {
             .map(name => oneOf(name, BROWSERS, "--browsers")),
         }),
     ...(values.dev === undefined ? {} : { dev: values.dev }),
+    ...(values.from === undefined ? {} : { from: values.from }),
     ...(values.ids === undefined ? {} : { ids: parseIds(values.ids) }),
     ...(values.shard === undefined ? {} : { shard: parseShard(values.shard) }),
     ...(values.tier === undefined
@@ -372,6 +402,7 @@ const parseOptions = async (signal: AbortSignal) => {
       values.fault === undefined ? undefined : await parseFault(values.fault),
     keep: values.keep,
     profile,
+    recovery: values.recovery,
     root: ROOT,
     runId,
     signal,
