@@ -322,7 +322,16 @@ const writerBlockers = (inspection: ProjectInspection): ResultIssue[] => {
     });
   }
   const [only] = all;
-  if (
+  if (all.length === 1 && nested.length === 1) {
+    // The install runs in the root, and writes its lockfile there.
+    blockers.push({
+      code: "upgrade.lockfile_nested",
+      details: nested,
+      message: "The project's only lockfile isn't in its root.",
+      nextStep: `Install with ${packageManager} in the root, delete the lockfile listed, then create a new plan.`,
+      path: nested[0],
+    });
+  } else if (
     all.length === 1 &&
     only !== undefined &&
     !LOCKFILES.some(
