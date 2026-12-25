@@ -123,12 +123,18 @@ export const runApply = async (
 
     enter("install");
     const task = ui.task(`Installing with ${manager}`);
-    const install = await adapters.run({
-      args: [...executable.args, ...installArguments(manager)],
-      capture: true,
-      command: executable.command,
-      cwd: root,
-    });
+    const install = await adapters
+      .run({
+        args: [...executable.args, ...installArguments(manager)],
+        capture: true,
+        command: executable.command,
+        cwd: root,
+      })
+      // It never started. The manifests have to go back all the same.
+      .catch((error: unknown) => ({
+        code: EXIT_CODE.failure,
+        output: error instanceof Error ? error.message : String(error),
+      }));
     if (ui.verbose) ui.line(install.output.trimEnd());
     // The install wrote the lockfile, so undoing covers it. It writes no
     // package.json: one that changed meanwhile is somebody's edit.
