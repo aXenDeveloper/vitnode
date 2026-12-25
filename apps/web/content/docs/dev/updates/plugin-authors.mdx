@@ -64,6 +64,10 @@ The package key must equal the `name` in `package.json`. `publishedAt`, `require
   </Step>
 </Steps>
 
+## Tell people about breaking changes
+
+[Upgrade guides](/docs/dev/updates/upgrade-guides) cover VitNode's own packages only. When someone's plan moves your plugin, it asks them to read your release notes, so put breaking changes, manual steps and new migrations there, and set `url` on the release.
+
 ## Check the result
 
 Install the plugin in an app, open **AdminCP → Core → System → Plugins** and press **Check for updates**. With the plugin at `1.1.0`, the row shows an **Update available** badge and _Update to 1.2.0_. At `1.2.0` it shows **Up to date** and _Newest release on the stable channel._

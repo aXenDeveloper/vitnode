@@ -5,11 +5,13 @@
   "pages": [
     "index",
     "upgrade",
+    "deploy-upgrade",
     "---Publish updates---",
     "plugin-authors",
     "manifest",
     "security-updates",
     "official-releases",
+    "upgrade-guides",
     "---How it works---",
     "lease"
   ]

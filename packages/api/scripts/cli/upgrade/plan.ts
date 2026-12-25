@@ -1,19 +1,24 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { join } from "node:path";
+import minVersion from "semver/ranges/min-version.js";
 import { z } from "zod";
 
+import type { FileChange } from "../generate/plan";
 import type { ResultIssue } from "../json/result";
 import type { ProjectInspection } from "../project/context";
 import type { Inventory } from "./inventory";
+import type { UpgradeOperation } from "./operations";
 import type { UpgradeRequest } from "./resolve";
 import type { UpgradeAdapters } from "./sources";
 
 import { API_PACKAGE } from "../../../src/framework/plugin-routes/core";
 import { UPDATE_CHANNELS } from "../../../src/lib/updates/manifest";
 import { ConfigError, UserError } from "../errors";
+import { unifiedDiff } from "../generate/diff";
+import { GenerationPlan } from "../generate/plan";
 import { LOCKFILES } from "../project/package-manager";
-import { readPackageJson } from "../project/packages";
+import { findPackageDir, readPackageJson } from "../project/packages";
 import { loadSkillCatalog } from "../skills/catalog";
 import { readSkillsLock } from "../skills/lock-file";
 import {
@@ -23,16 +28,18 @@ import {
   projectFolders,
   readFingerprints,
 } from "./fingerprints";
+import { OFFICIAL_GUIDES, resolveGuides } from "./guides";
 import { readInventory } from "./inventory";
 import { planOperations } from "./operations";
+import { editRanges } from "./package-json";
 import { readSources, resolveUpgrade } from "./resolve";
 
-export const PLAN_SCHEMA_VERSION = 1;
+export const PLAN_SCHEMA_VERSION = 2;
 /**
  * Grows when the same project and releases can lead to another plan. A plan of
  * another planner version is made again, not applied.
  */
-export const PLANNER_VERSION = 1;
+export const PLANNER_VERSION = 2;
 
 /** The writers an upgrade knows. A Yarn project gets a plan and no `apply`. */
 const WRITERS = ["bun", "npm", "pnpm"] as const;
@@ -177,6 +184,50 @@ const planSchema = z.strictObject({
       web: z.string(),
     }),
   ),
+  guides: z.strictObject({
+    status: z.enum([
+      "disabled",
+      "failed",
+      "missing",
+      "notNeeded",
+      "offline",
+      "ok",
+      "unsupported",
+    ]),
+    url: z.string(),
+    /** The format of the guides that were read, `null` when none were. */
+    schemaVersion: z.int().nullable(),
+    /** The parts of the way nobody reviewed. */
+    gaps: z.array(z.strictObject({ from: z.string(), to: z.string() })),
+    /** Every change on the way, in order. */
+    changes: z.array(
+      z.strictObject({
+        codemod: z.string().nullable(),
+        database: z.enum(["data", "destructive", "none", "schema"]),
+        description: z.string(),
+        files: z.array(pathSchema),
+        id: z.string(),
+        leftAlone: z.array(
+          z.strictObject({ path: pathSchema, reason: z.string() }),
+        ),
+        optional: z.boolean(),
+        release: z.string(),
+        steps: z.array(
+          z.strictObject({
+            text: z.string(),
+            when: z.enum(["after", "before"]),
+          }),
+        ),
+        title: z.string(),
+        url: z.string(),
+        work: z.enum(["codemod", "nothing", "person"]),
+      }),
+    ),
+    /** What the codemods change, without the version ranges. */
+    edits: z.array(
+      z.strictObject({ diff: z.array(z.string()), path: pathSchema }),
+    ),
+  }),
   blockers: z.array(issueSchema),
   reviews: z.array(issueSchema),
   warnings: z.array(issueSchema),
@@ -225,6 +276,7 @@ export const VERIFICATION_CHECKS = [
   "versions",
   "lockfile",
   "registrations",
+  "codemods",
   "skills",
   "pluginBuilds",
   "pluginValidate",
@@ -283,19 +335,39 @@ const writerBlockers = (inspection: ProjectInspection): ResultIssue[] => {
 const stepsOf = (
   plan: Pick<
     UpgradePlan,
-    "migrations" | "operations" | "reviews" | "skills" | "status"
+    "guides" | "migrations" | "operations" | "reviews" | "skills" | "status"
   >,
   hasLocalPlugins: boolean,
 ): UpgradePlan["steps"] => {
   if (plan.status !== "available") return [];
+  const byPerson = (when: "after" | "before") =>
+    plan.guides.changes.flatMap(({ id, release, steps }) =>
+      steps
+        .filter(step => step.when === when)
+        .map((step, index) => ({
+          by: "person" as const,
+          id: `${id}.${when}.${String(index + 1)}`,
+          title: `${step.text} (${release})`,
+        })),
+    );
 
   return [
     {
       by: "person" as const,
       id: "review",
       title:
-        "Read the release notes of every version in between, then review this plan.",
+        plan.guides.gaps.length > 0
+          ? "Read the release notes of the versions no guide covers, then review this plan."
+          : "Review this plan.",
     },
+    ...byPerson("before"),
+    ...plan.guides.changes
+      .filter(({ files }) => files.length > 0)
+      .map(({ id, release, title }) => ({
+        by: "apply" as const,
+        id: `${id}.codemod`,
+        title: `${title} (${release})`,
+      })),
     {
       by: "apply" as const,
       id: "manifests",
@@ -325,6 +397,7 @@ const stepsOf = (
           },
         ]
       : []),
+    ...byPerson("after"),
     ...(plan.migrations.review === "required"
       ? [
           {
@@ -350,10 +423,63 @@ const stepsOf = (
 };
 
 export interface PreparedPlan {
+  /** The new text of every file `apply` writes before the install. */
+  changes: FileChange[];
   inspection: ProjectInspection;
   inventory: Inventory;
   plan: UpgradePlan;
 }
+
+/** The versions of a package the apps have once the ranges are changed. */
+const installedAfter = (
+  { context, root }: ProjectInspection,
+  operations: readonly UpgradeOperation[],
+  id: string,
+): string[] => {
+  const planned = operations.filter(entry => entry.id === id);
+  if (planned.length > 0) {
+    return planned.flatMap(({ to }) => minVersion(to)?.version ?? []);
+  }
+
+  return [
+    ...new Set(
+      context.apps.flatMap(({ path }) => {
+        const dir = findPackageDir(join(root, path), id);
+
+        return (dir === null ? null : readPackageJson(dir)?.version) ?? [];
+      }),
+    ),
+  ];
+};
+
+/** Puts the new ranges on top of what the codemods changed. */
+const planRangeEdits = (
+  operations: readonly UpgradeOperation[],
+  overlay: GenerationPlan,
+): ResultIssue[] =>
+  [...new Set(operations.map(({ path }) => path))].flatMap(path => {
+    const edits = operations.filter(entry => entry.path === path);
+    try {
+      overlay.update(
+        path,
+        editRanges(path, overlay.read(path) ?? "", edits),
+        [...new Set(edits.map(({ id }) => id))].join(", "),
+      );
+    } catch (error) {
+      if (!(error instanceof ConfigError)) throw error;
+
+      return [
+        {
+          code: "upgrade.steps_conflict",
+          message: `Two steps of this plan change the same version in ${path}.`,
+          nextStep: "Make these changes by hand, one release at a time.",
+          path,
+        },
+      ];
+    }
+
+    return [];
+  });
 
 /** Makes a plan from the project as it is. Writes nothing. */
 export const createPlan = async ({
@@ -387,15 +513,39 @@ export const createPlan = async ({
     resolution,
     root,
   });
+  const migrationsPath = migrationsPathOf(inspection);
+  const overlay = new GenerationPlan(root);
+  const guides = resolveGuides({
+    codemods: adapters.codemods,
+    hasDatabase: migrationsPath !== null,
+    inspection,
+    installedVersionsOf: id => installedAfter(inspection, edits.operations, id),
+    nodeVersion: adapters.nodeVersion,
+    overlay,
+    packages: resolution.packages,
+    result:
+      inventory.updates.enabled !== true
+        ? "disabled"
+        : moves
+          ? await adapters.guides(OFFICIAL_GUIDES)
+          : { status: "missing" },
+  });
+  const codeEdits = overlay.changes();
+  const conflicts = planRangeEdits(edits.operations, overlay);
   const blockers = [
     ...resolution.blockers,
+    ...guides.blockers,
+    ...conflicts,
     ...(moves ? [...edits.blockers, ...writerBlockers(inspection)] : []),
   ];
   const status = blockers.length > 0 ? "blocked" : resolution.status;
   const lock = readSkillsLock(root);
-  const migrationsPath = migrationsPathOf(inspection);
   const [lockfile] = context.lockfiles;
-  const warnings = [...inspection.warnings, ...resolution.warnings];
+  const warnings = [
+    ...inspection.warnings,
+    ...resolution.warnings,
+    ...guides.warnings,
+  ];
   if (moves && lockfile === undefined) {
     warnings.push({
       code: "upgrade.lockfile_missing",
@@ -406,6 +556,13 @@ export const createPlan = async ({
   }
 
   const parts = {
+    guides: {
+      ...guides.path,
+      edits: codeEdits.map(({ after, before, path }) => ({
+        diff: unifiedDiff(path, before, after),
+        path,
+      })),
+    },
     migrations: {
       existing: listMigrations(root, migrationsPath),
       path: migrationsPath,
@@ -415,7 +572,7 @@ export const createPlan = async ({
           : ("notApplicable" as const),
     },
     operations: edits.operations as UpgradePlan["operations"],
-    reviews: resolution.reviews.map(plainIssue),
+    reviews: [...guides.reviews, ...resolution.reviews].map(plainIssue),
     skills: {
       installedCatalogVersion: lock?.catalogVersion ?? null,
       reviewedCatalogVersion: loadSkillCatalog().version,
@@ -423,16 +580,6 @@ export const createPlan = async ({
     },
     status,
   };
-  if (status === "available") {
-    parts.reviews.unshift({
-      code: "upgrade.release_notes",
-      message:
-        "No verified list of breaking changes covers this step, so someone has to read the release notes.",
-      nextStep:
-        "Read them at https://github.com/aXenDeveloper/vitnode/releases, then pass --reviewed with the plan's id to apply.",
-    });
-  }
-
   const content: Omit<UpgradePlan, "createdAt" | "planId"> = {
     schemaVersion: PLAN_SCHEMA_VERSION,
     plannerVersion: PLANNER_VERSION,
@@ -471,11 +618,21 @@ export const createPlan = async ({
       context.plugins.some(({ source }) => source === "workspace"),
     ),
     verification: status === "available" ? [...VERIFICATION_CHECKS] : [],
-    fingerprints,
+    fingerprints: [
+      ...fingerprints,
+      // Files only a codemod reads. The rest was read before the network.
+      ...codeEdits
+        .filter(({ path }) => fingerprints.every(entry => entry.path !== path))
+        .map(({ before, path }) => ({
+          digest: digestOfText(before ?? ""),
+          path,
+        })),
+    ],
     ...parts,
   };
 
   return {
+    changes: overlay.changes(),
     inspection,
     inventory,
     plan: planSchema.parse({

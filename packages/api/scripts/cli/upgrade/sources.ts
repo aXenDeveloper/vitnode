@@ -3,8 +3,10 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import type { UpdateManifest } from "../../../src/lib/updates/manifest";
+import type { UpgradeGuides } from "../../update-manifest/upgrade-guides";
 import type { Env } from "../context";
 import type { ProcessResult, RunProcessOptions } from "../project/processes";
+import type { Codemod } from "./codemods";
 
 import { readBoundedChunks } from "../../../src/lib/read-bounded-chunks";
 import {
@@ -12,7 +14,9 @@ import {
   UpdateSourceError,
 } from "../../../src/lib/updates/fetch-source";
 import { parseUpdateManifest } from "../../../src/lib/updates/manifest";
+import { parseUpgradeGuides } from "../../update-manifest/upgrade-guides";
 import { runProcess } from "../project/processes";
+import { CODEMODS } from "./codemods";
 
 /** What one npm version declares about the packages around it. */
 export interface RegistryVersion {
@@ -29,6 +33,12 @@ export type FeedResult =
   | { detail: string; status: SourceFailure }
   | { manifest: UpdateManifest; status: "ok" };
 
+/** `missing`: the publisher has no such file, which is not an error. */
+export type GuidesResult =
+  | { detail: string; status: SourceFailure }
+  | { guides: UpgradeGuides; status: "ok" }
+  | { status: "missing" };
+
 export type RegistryResult =
   | { detail: string; status: "failed" | "offline" }
   | { status: "missing" }
@@ -39,8 +49,12 @@ export type RegistryResult =
  * can run them on local fixtures.
  */
 export interface UpgradeAdapters {
+  /** The code changes this CLI ships. */
+  codemods: readonly Codemod[];
   /** One publisher's update manifest. Never throws. */
   feed: (url: string) => Promise<FeedResult>;
+  /** The upgrade guides VitNode publishes. Never throws. */
+  guides: (url: string) => Promise<GuidesResult>;
   /** The Node.js version the project's tools run on. */
   nodeVersion: string;
   now: () => Date;
@@ -224,6 +238,35 @@ const readFeed = async (url: string): Promise<FeedResult> => {
   }
 };
 
+const readGuides = async (url: string): Promise<GuidesResult> => {
+  try {
+    const result = await fetchUpdateSource(url);
+    if (result.kind !== "fetched") {
+      return { detail: "The server sent no content.", status: "failed" };
+    }
+    const parsed = parseUpgradeGuides(result.body);
+
+    return parsed.ok
+      ? { guides: parsed.guides, status: "ok" }
+      : { detail: parsed.error, status: "unsupported" };
+  } catch (error) {
+    if (!(error instanceof UpdateSourceError)) {
+      return { detail: "Unknown error.", status: "failed" };
+    }
+    const { detail, reason } = error;
+    if (reason === "http_error" && detail === "404") {
+      return { status: "missing" };
+    }
+    if (reason === "invalid_json" || reason === "too_large") {
+      return { detail: "The file isn't valid.", status: "unsupported" };
+    }
+
+    return reason === "network" || reason === "timeout"
+      ? { detail: "The server can't be reached.", status: "offline" }
+      : { detail: `The file can't be used (${reason}).`, status: "failed" };
+  }
+};
+
 /** Keeps one request per address, however many packages share it. */
 const once = <T>(read: (key: string) => Promise<T>) => {
   const results = new Map<string, Promise<T>>();
@@ -240,7 +283,9 @@ export const createUpgradeAdapters = (
   root: string,
   env: Env,
 ): UpgradeAdapters => ({
+  codemods: CODEMODS,
   feed: once(readFeed),
+  guides: once(readGuides),
   nodeVersion: process.versions.node,
   now: () => new Date(),
   registry: once(async id => readRegistry(id, root, env)),

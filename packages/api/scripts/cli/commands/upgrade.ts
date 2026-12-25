@@ -17,10 +17,10 @@ import {
 } from "../../../src/lib/updates/manifest";
 import { ConfigError, EXIT_CODE, UserError, ValidationError } from "../errors";
 import { inspectProject } from "../project/context";
-import { printChanges, printDiff } from "../ui/diff";
+import { printChanges, printDiff, printDiffLines } from "../ui/diff";
 import { plural } from "../ui/format";
 import { requireConfirmation } from "../ui/prompts";
-import { assertSamePlan, manifestChanges, runApply } from "../upgrade/apply";
+import { assertSamePlan, runApply } from "../upgrade/apply";
 import { isSharedBranch, readGitState } from "../upgrade/git";
 import {
   createPlan,
@@ -218,6 +218,7 @@ export const runUpgradeCheckCommand = async (
     core: plan.core,
     sources: plan.sources,
     packages: plan.packages,
+    guides: plan.guides,
     reviews: plan.reviews,
   });
   reportIssues(context, plan);
@@ -244,6 +245,46 @@ export const runUpgradeCheckCommand = async (
   return exitCodeOf(plan.status);
 };
 
+const DATABASE_LABELS = {
+  data: "changes data",
+  destructive: "deletes data",
+  schema: "changes the schema",
+} as const;
+
+/** The way to the target, release by release, and what the CLI rewrites. */
+const printGuides = (ui: Ui, { guides }: UpgradePlan): void => {
+  if (guides.changes.length > 0) {
+    ui.section("Upgrade guides");
+    guides.changes.forEach((change, index) => {
+      const { database, files, optional, release, steps, title, url, work } =
+        change;
+      const labels = [
+        ...(optional ? ["optional"] : []),
+        work === "codemod" && steps.length === 0
+          ? `the CLI changes ${plural(files.length, "file")}`
+          : work === "nothing"
+            ? "nothing to do here"
+            : files.length > 0
+              ? `the CLI changes ${plural(files.length, "file")}, and you do the rest`
+              : steps.length === 0 && database !== "none"
+                ? "you review the migration"
+                : "you do this",
+        ...(database === "none" ? [] : [DATABASE_LABELS[database]]),
+      ];
+      ui.line(
+        `  ${String(index + 1)}. ${ui.colors.bold(release)}  ${title}  ${ui.colors.muted(`(${labels.join(", ")})`)}`,
+      );
+      ui.line(`     ${ui.colors.muted(url)}`);
+    });
+    ui.line();
+  }
+  if (guides.edits.length > 0) {
+    ui.section("Code changes");
+    for (const { diff } of guides.edits) printDiffLines(ui, diff);
+    ui.line();
+  }
+};
+
 const printPlan = (ui: Ui, plan: UpgradePlan): void => {
   printPackages(ui, plan);
   printAdvisories(ui, plan);
@@ -257,8 +298,9 @@ const printPlan = (ui: Ui, plan: UpgradePlan): void => {
     );
   }
   if (explained) ui.line();
+  printGuides(ui, plan);
   if (plan.operations.length > 0) {
-    ui.section("Changes");
+    ui.section("Version changes");
     let last = "";
     for (const { from, id, path, reason, to } of plan.operations) {
       if (path !== last) ui.line(`  ${ui.colors.bold(path)}`);
@@ -386,7 +428,9 @@ export const runUpgradeApplyCommand = async (
           saved.status === "blocked"
             ? "upgrade.plan_blocked"
             : "upgrade.plan_empty",
-        details: saved.blockers.map(({ message }) => message),
+        details: saved.blockers.flatMap(({ message, nextStep }) =>
+          nextStep === undefined ? [message] : [message, nextStep],
+        ),
         hint:
           saved.status === "blocked"
             ? "Solve what blocks it, then create a new plan. No option skips this."
@@ -396,10 +440,13 @@ export const runUpgradeApplyCommand = async (
   }
 
   // The file only says what was reviewed. What happens comes from here.
-  const { adapters, plan } = await makePlan(context, saved.request, injected);
+  const { adapters, changes, plan } = await makePlan(
+    context,
+    saved.request,
+    injected,
+  );
   assertSamePlan(saved, plan);
 
-  const changes = manifestChanges(root, plan);
   const git = await readGitState(context, adapters.run, root, ownedFiles(plan));
   if (git.pending.length > 0) {
     throw new ConfigError(
@@ -489,6 +536,7 @@ export const runUpgradeApplyCommand = async (
 
 const CHECK_LABELS: Record<CheckResult["id"], string> = {
   appBuilds: "App build",
+  codemods: "Code changes",
   database: "Database",
   doctor: "Doctor",
   lockfile: "One lockfile",
@@ -551,6 +599,11 @@ export const runUpgradeVerifyCommand = async (
     },
   });
   const migrations = migrationReviewOf(inspection, plan);
+  // Only a person knows whether these are done, so they never pass or fail.
+  const manualSteps = plan.guides.changes.flatMap(
+    ({ id, release, steps, title, url }) =>
+      steps.map(({ text }) => ({ id, release, text, title, url })),
+  );
   const count = (status: CheckStatus) =>
     checks.filter(check => check.status === status).length;
   const verified = count("failed") === 0 && count("blocked") === 0;
@@ -559,6 +612,7 @@ export const runUpgradeVerifyCommand = async (
     core: target ?? plan.core.target,
     verified,
     checks,
+    manualSteps,
     migrations,
   });
   for (const { details, id, path, reason, status } of checks) {
@@ -572,6 +626,14 @@ export const runUpgradeVerifyCommand = async (
   }
 
   ui.line();
+  if (manualSteps.length > 0) {
+    ui.warning(
+      `No check can tell whether ${manualSteps.length === 1 ? "this step is" : "these steps are"} done:`,
+    );
+    for (const { release, text } of manualSteps) {
+      ui.line(`      ${text} ${ui.colors.muted(`(${release})`)}`);
+    }
+  }
   if (migrations.status === "needsReview") {
     ui.warning(
       `${plural(migrations.added.length, "new migration")} in ${String(migrations.path)}. A person has to review the SQL.`,
