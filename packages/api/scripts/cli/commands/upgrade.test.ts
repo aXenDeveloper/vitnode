@@ -642,6 +642,76 @@ describe("upgrade check and plan", () => {
     expect(errors).toEqual([code]);
   });
 
+  it.each<[string, [string, string], null | string]>([
+    ["takes the narrower range", ["^8.0.0", "^8.2.0"], "^8.2.0"],
+    ["combines ranges that overlap", [">=8.5.0", "^8.0.0"], ">=8.5.0 ^8.0.0"],
+    ["keeps an installed version that fits", ["^7.0.0", ">=7.1.0"], ""],
+    ["blocks when nothing fits both", ["^8.0.0", "^9.0.0"], null],
+  ])(
+    "reconciles what two packages need of a peer: %s",
+    async (_, [api, blog], to) => {
+      editJson<{ dependencies: Record<string, string> }>(
+        "package.json",
+        manifest => {
+          manifest.dependencies["@vitnode/blog"] = OLD;
+          manifest.dependencies.vite = "^7.0.0";
+        },
+      );
+      installPackage("@vitnode/blog", OLD);
+      installPackage("vite", "7.1.0");
+      const needing = (range: string) => ({
+        [LATEST]: release({}, { peerDependencies: { vite: range } }),
+        [OLD]: release(),
+      });
+      const { errors, plan } = await planned(
+        {},
+        createWorld({
+          core: {
+            channels: { canary: LATEST },
+            releases: { [LATEST]: {}, [OLD]: {} },
+          },
+          registry: {
+            "@vitnode/api": needing(api),
+            "@vitnode/blog": needing(blog),
+          },
+        }),
+      );
+
+      expect(errors).toEqual(to === null ? ["upgrade.peers_conflict"] : []);
+      expect(
+        plan.operations.filter(({ id }) => id === "vite").map(edit => edit.to),
+      ).toEqual(to === null || to === "" ? [] : [to]);
+    },
+  );
+
+  it("makes the same plan whichever feed answers first", async () => {
+    useThirdParty("1.0.0", THIRD_PARTY_FEED);
+    const planWith = async (slow: string) => {
+      const world = createWorld();
+      const answer = adaptersOf(world).feed;
+      const { plan } = await planned(
+        {},
+        {
+          ...world,
+          feed: async url => {
+            // The other feed gets a few turns of the event loop ahead.
+            for (let turn = 0; url === slow && turn < 5; turn += 1) {
+              await Promise.resolve();
+            }
+
+            return answer(url);
+          },
+        },
+      );
+
+      return plan.planId;
+    };
+
+    expect(await planWith(OFFICIAL_FEED)).toBe(
+      await planWith(THIRD_PARTY_FEED),
+    );
+  });
+
   it("repairs a range that promises no version", async () => {
     editJson<Record<string, unknown>>("package.json", manifest => {
       manifest.devDependencies = { "@vitnode/api": "" };

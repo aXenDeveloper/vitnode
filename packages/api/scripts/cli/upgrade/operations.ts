@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import satisfies from "semver/functions/satisfies.js";
 import minVersion from "semver/ranges/min-version.js";
+import subset from "semver/ranges/subset.js";
 
 import type { ResultIssue } from "../json/result";
 import type { PackageJson } from "../project/packages";
@@ -54,6 +55,19 @@ const overriddenPackages = (root: string): string[] => {
   ];
 };
 
+/** One range inside all of `ranges`, or `null` when they share no version. */
+const commonRange = (ranges: readonly string[]): null | string => {
+  const narrowest = ranges.find(range =>
+    ranges.every(other => subset(range, other)),
+  );
+  if (narrowest !== undefined) return narrowest;
+  // Side by side means "and", but not next to an "or".
+  if (ranges.some(range => range.includes("||"))) return null;
+  const combined = [...new Set(ranges)].join(" ");
+
+  return minVersion(combined) === null ? null : combined;
+};
+
 /**
  * The exact `package.json` edits behind a resolution: the VitNode packages
  * that move, and direct dependencies their new versions can't work with.
@@ -71,6 +85,11 @@ export const planOperations = ({
 }): { blockers: ResultIssue[]; operations: UpgradeOperation[] } => {
   const blockers: ResultIssue[] = [];
   const operations: UpgradeOperation[] = [];
+  /** What the new versions ask of other packages, by folder and package. */
+  const needs = new Map<
+    string,
+    { path: string; peer: string; wanted: { by: string; range: string }[] }
+  >();
   const targets = new Map<string, string>();
   for (const { id, status, target } of resolution.packages) {
     if (status === "available" && target !== null) targets.set(id, target);
@@ -136,46 +155,61 @@ export const planOperations = ({
 
     const metadata =
       result?.status === "ok" ? result.versions[target] : undefined;
-    for (const [peer, needed] of Object.entries(
+    for (const [peer, range] of Object.entries(
       metadata?.peerDependencies ?? {},
     )) {
       if (isOfficialPackage(peer)) continue;
       for (const path of new Set(declared.map(entry => entry.path))) {
-        const manifest = readPackageJson(join(root, path));
-        const dir = findPackageDir(join(root, path), peer);
-        const version = dir === null ? null : readPackageJson(dir)?.version;
-        for (const field of ["dependencies", "devDependencies"] as const) {
-          const range = manifest?.[field]?.[peer];
-          if (range === undefined) continue;
-          const current = version ?? minVersion(range)?.version;
-          if (current === undefined || satisfies(current, needed)) continue;
-          const known = operations.some(
-            entry =>
-              entry.path === manifestPath(path) &&
-              entry.field === field &&
-              entry.id === peer,
-          );
-          if (known) continue;
-          if (selectorKindOf(range) !== "range") {
-            blockers.push({
-              code: "upgrade.peer_unsatisfied",
-              details: [`${id} ${target} needs ${peer} ${needed}.`],
-              message: `${manifestPath(path)} has ${peer} ${current}, which is too old.`,
-              nextStep: `Update ${peer} by hand, then create a new plan.`,
-              path: manifestPath(path),
-            });
-            continue;
-          }
-          operations.push({
-            field,
-            from: range,
-            id: peer,
-            path: manifestPath(path),
-            reason: `${id} ${target} needs ${peer} ${needed}, and ${current} is installed.`,
-            to: needed,
-          });
-        }
+        const key = `${path}\n${peer}`;
+        const entry = needs.get(key) ?? { path, peer, wanted: [] };
+        entry.wanted.push({ by: `${id} ${target}`, range });
+        needs.set(key, entry);
       }
+    }
+  }
+
+  for (const { path, peer, wanted } of needs.values()) {
+    const manifest = readPackageJson(join(root, path));
+    const dir = findPackageDir(join(root, path), peer);
+    const version = dir === null ? null : readPackageJson(dir)?.version;
+    for (const field of ["dependencies", "devDependencies"] as const) {
+      const range = manifest?.[field]?.[peer];
+      if (range === undefined) continue;
+      const current = version ?? minVersion(range)?.version;
+      if (current === undefined) continue;
+      const missing = wanted.filter(need => !satisfies(current, need.range));
+      if (missing.length === 0) continue;
+      const details = wanted.map(need => `${need.by} needs ${need.range}.`);
+      const to = commonRange(wanted.map(need => need.range));
+      if (to === null) {
+        blockers.push({
+          code: "upgrade.peers_conflict",
+          details,
+          message: `No version of ${peer} works with every package of this plan.`,
+          nextStep:
+            "Wait for releases that agree, or choose another core version with --target.",
+          path: manifestPath(path),
+        });
+        continue;
+      }
+      if (selectorKindOf(range) !== "range") {
+        blockers.push({
+          code: "upgrade.peer_unsatisfied",
+          details,
+          message: `${manifestPath(path)} has ${peer} ${current}, which doesn't fit.`,
+          nextStep: `Update ${peer} by hand, then create a new plan.`,
+          path: manifestPath(path),
+        });
+        continue;
+      }
+      operations.push({
+        field,
+        from: range,
+        id: peer,
+        path: manifestPath(path),
+        reason: `${missing.map(need => `${need.by} needs ${peer} ${need.range}`).join(", ")}, and ${current} is installed.`,
+        to,
+      });
     }
   }
 

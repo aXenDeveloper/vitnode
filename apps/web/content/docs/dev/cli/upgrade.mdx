@@ -87,6 +87,7 @@ A check that should have run and couldn't is `blocked`, and the upgrade isn't ve
 | `upgrade.running`                     | Wait for the other run. If there is none, delete `.vitnode/upgrade/running.json`        |
 | `upgrade.interrupted`                 | See [Recover from a failed upgrade](/docs/dev/updates/upgrade#recover-from-a-failed-upgrade) |
 | `upgrade.plugin_incompatible`         | Wait for a compatible release, replace the plugin, or choose another core version       |
+| `upgrade.peers_conflict`              | Wait for releases that agree on that package, or choose another core version            |
 | `upgrade.no_fix`                      | Read the advisory for a workaround                                                      |
 | `upgrade.overridden`                  | Update the VitNode entries in `overrides` or `resolutions` by hand                      |
 | `upgrade.lockfiles_mixed`             | Keep the lockfile of the package manager you use                                        |

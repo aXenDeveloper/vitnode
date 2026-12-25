@@ -113,19 +113,21 @@ export const readSources = async (
   { packages, updates }: Inventory,
   adapters: Pick<UpgradeAdapters, "feed" | "registry">,
 ): Promise<Pick<ResolveInput, "feeds" | "registry">> => {
-  const feeds = new Map<string, "disabled" | FeedResult>();
   const registry = new Map<string, RegistryResult>();
-  const urls = new Set(
-    packages.flatMap(({ feedUrl }) => (feedUrl === null ? [] : [feedUrl])),
-  );
-  await Promise.all(
-    [...urls].map(async url => {
+  const urls = [
+    ...new Set(
+      packages.flatMap(({ feedUrl }) => (feedUrl === null ? [] : [feedUrl])),
+    ),
+  ].sort();
+  const answers = await Promise.all(
+    urls.map(async url =>
       // A setting nobody can read may well be "off".
-      feeds.set(
-        url,
-        updates.enabled === true ? await adapters.feed(url) : "disabled",
-      );
-    }),
+      updates.enabled === true ? adapters.feed(url) : ("disabled" as const),
+    ),
+  );
+  // In a fixed order: a plan's id must not depend on who answers first.
+  const feeds = new Map(
+    urls.map((url, index) => [url, answers[index] ?? "disabled"] as const),
   );
   const pending = packages.map(({ id }) => id);
   await Promise.all(
