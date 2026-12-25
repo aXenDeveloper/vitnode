@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/card";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { saveBlob } from "@/lib/save-blob";
+import { useSiteMetadata } from "@/tanstack/site-settings/hooks";
 
 import type { ChartImageContent } from "./chart-image/model";
 
@@ -50,6 +51,7 @@ const DownloadImageButton = ({
   const t = useTranslations("admin.analytics.image");
   const format = useAnalyticsFormat();
   const { data } = useAnalyticsReport();
+  const { title: siteTitle } = useSiteMetadata();
   const [isSaving, setIsSaving] = React.useState(false);
 
   const download = async () => {
@@ -62,7 +64,7 @@ const DownloadImageButton = ({
         ...content,
         source: t("source", {
           cutoff: format.instant(data.cutoff),
-          site: window.location.host,
+          site: siteTitle,
         }),
         subtitle:
           isCompared && data.previousRange
