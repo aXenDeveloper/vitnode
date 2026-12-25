@@ -631,6 +631,18 @@ describe("upgrade check and plan", () => {
       },
     ],
     [
+      "upgrade.lockfile_nested",
+      () => {
+        rmSync(join(root, "package-lock.json"));
+        write("apps/api/package.json", '{ "name": "api" }\n');
+        write("apps/api/package-lock.json", "{}\n");
+        editJson<Record<string, unknown>>("package.json", manifest => {
+          manifest.packageManager = "npm@11.0.0";
+          manifest.workspaces = ["apps/*"];
+        });
+      },
+    ],
+    [
       "upgrade.lockfile_foreign",
       () => {
         rmSync(join(root, "package-lock.json"));
