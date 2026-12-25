@@ -1515,6 +1515,57 @@ describe("upgrade guides", () => {
     },
   );
 
+  it("holds an app whose copy stays to a guide", async () => {
+    const app = (name: string, dependencies: Record<string, string>) => {
+      write(
+        `apps/${name}/package.json`,
+        JSON.stringify({ dependencies, name }),
+      );
+      write(
+        `apps/${name}/src/vitnode${name === "api" ? ".api" : ""}.config.ts`,
+        name === "api"
+          ? "export const vitNodeApiConfig = buildApiConfig({ plugins: [] });\n"
+          : "export const vitNodeConfig = buildConfig({ plugins: [] });\n",
+      );
+    };
+    editJson<Record<string, unknown>>("package.json", manifest => {
+      manifest.dependencies = {};
+      manifest.workspaces = ["apps/*"];
+    });
+    rmSync(join(root, "src"), { force: true, recursive: true });
+    app("api", { "@vitnode/api": OLD, react: "^18.0.0" });
+    app("web", { react: "^19.0.0" });
+    write("apps/web/vite.config.ts", "export default {};\n");
+    write(
+      "apps/api/node_modules/react/package.json",
+      '{ "version": "18.0.0" }',
+    );
+    write(
+      "apps/web/node_modules/react/package.json",
+      '{ "version": "19.0.0" }',
+    );
+    const { errors, plan } = await planned(
+      {},
+      guided(
+        [change("a", { requires: { packages: { react: "^19.1.0" } } })],
+        undefined,
+        {
+          registry: {
+            "@vitnode/api": {
+              [LATEST]: release({}, { peerDependencies: { react: "^19.1.0" } }),
+              [OLD]: release(),
+            },
+          },
+        },
+      ),
+    );
+
+    expect(
+      plan.operations.filter(({ id }) => id === "react").map(edit => edit.path),
+    ).toEqual(["apps/api/package.json"]);
+    expect(errors).toEqual(["upgrade.package_required"]);
+  });
+
   it.each<[string, () => World, string]>([
     [
       "a required code change this CLI doesn't have",

@@ -469,20 +469,27 @@ const rangesAfter = (
   id: string,
 ): string[] => {
   const planned = operations.filter(entry => entry.id === id);
-  if (planned.length > 0) {
-    return planned.flatMap(({ to }) =>
-      isOfficialPackage(id) ? (minVersion(to)?.version ?? []) : to,
-    );
-  }
+  const edited = new Set(planned.map(({ path }) => path));
 
   return [
-    ...new Set(
-      context.apps.flatMap(({ path }) => {
+    ...new Set([
+      ...planned.flatMap(({ to }) =>
+        isOfficialPackage(id) ? (minVersion(to)?.version ?? []) : to,
+      ),
+      ...context.apps.flatMap(({ path }) => {
+        if (planned.length > 0) {
+          // Its own entry stays as it is. Without one, it gets an edited copy.
+          const manifest = readPackageJson(join(root, path));
+          const declares =
+            manifest?.dependencies?.[id] ?? manifest?.devDependencies?.[id];
+          const file = path === "." ? "package.json" : `${path}/package.json`;
+          if (declares === undefined || edited.has(file)) return [];
+        }
         const dir = findPackageDir(join(root, path), id);
 
         return (dir === null ? null : readPackageJson(dir)?.version) ?? [];
       }),
-    ),
+    ]),
   ];
 };
 
