@@ -634,7 +634,10 @@ describe("upgrade check and plan", () => {
       "upgrade.lockfile_nested",
       () => {
         rmSync(join(root, "package-lock.json"));
-        write("apps/api/package.json", '{ "name": "api" }\n');
+        write(
+          "apps/api/package.json",
+          JSON.stringify({ dependencies: { "@vitnode/api": OLD } }),
+        );
         write("apps/api/package-lock.json", "{}\n");
         editJson<Record<string, unknown>>("package.json", manifest => {
           manifest.packageManager = "npm@11.0.0";
