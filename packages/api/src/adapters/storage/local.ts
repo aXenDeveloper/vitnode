@@ -43,7 +43,7 @@ export const LocalStorageAdapter = ({
   baseUrl,
   publicPath = "/api/uploads",
 }: {
-  /** The origin public URLs start with. Defaults to the origin of `VITNODE_API_URL` (`http://localhost:3000` when unset). */
+  /** The origin public URLs start with. Defaults to the origin of `VITNODE_API_URL` (the web origin in a Single App). */
   baseUrl?: string;
   /** The URL path files are served under. Defaults to `/api/uploads`. */
   publicPath?: string;

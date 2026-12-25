@@ -4,11 +4,13 @@ import { HTTPException } from "hono/http-exception";
 import { EDITABLE_PAGE_ID_MAX_LENGTH } from "@/content/editor/const";
 import { pageLayoutUpdatedEvent } from "@/events/pages";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
+import { invalidatePageCacheTags } from "@/lib/page-cache";
 import { buildRoute } from "@/lib/route";
 
 import {
   canonicalPageLayoutZones,
   findEditablePage,
+  pageLayoutTag,
   pageLayoutPayload,
   parsePageLayoutZones,
   requireEditablePageZone,
@@ -96,6 +98,9 @@ export const buildUpdatePageLayoutRoute = <P extends string>({
       });
 
       if (changed.length > 0) {
+        await invalidatePageCacheTags([pageLayoutTag(page.id)], {
+          mode: "hard",
+        });
         await c
           .get("events")
           .emit(

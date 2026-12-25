@@ -89,6 +89,7 @@ export const usePostComments = (articleId: number, canComment = true) =>
           },
         },
       }),
+    uploadContentType: blogCommentRef.id,
     live: { contentTypeId: blogCommentRef.id, rootId: articleId },
     permissions: async ids =>
       await fetcher({

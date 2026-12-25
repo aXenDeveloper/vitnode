@@ -2,7 +2,7 @@ import type { ContentId } from "@vitnode/api/content/ids";
 import type {
   ContentRevisionMeta,
   ContentRevisionOperation,
-  ContentRevisionSnapshot,
+  ContentAnyRevisionSnapshot,
 } from "@vitnode/api/content/revisions";
 
 import {
@@ -80,11 +80,13 @@ const OperationBadge = ({
 
 const useRevisionSnapshot = ({
   contentTypeId,
+  locale,
   enabled,
   itemId,
   revisionId,
 }: {
   contentTypeId: string;
+  locale?: string;
   enabled: boolean;
   itemId: ContentId;
   revisionId: null | number | undefined;
@@ -94,6 +96,7 @@ const useRevisionSnapshot = ({
   return useQuery({
     ...contentRevisionQueryOptions({
       contentTypeId,
+      locale,
       getRevision: transport.getRevision,
       itemId,
       revisionId: revisionId ?? 0,
@@ -106,6 +109,7 @@ const useRevisionSnapshot = ({
 
 const RevisionRestoreAction = ({
   contentTypeId,
+  locale,
   currentVersion,
   id,
   onRestored,
@@ -114,6 +118,7 @@ const RevisionRestoreAction = ({
   title,
 }: {
   contentTypeId: string;
+  locale?: string;
   currentVersion: number;
   id: ContentId;
   onRestored: () => void;
@@ -140,6 +145,7 @@ const RevisionRestoreAction = ({
           id,
           revision.id,
           currentVersion,
+          locale,
         );
 
         if (mutation.error !== undefined) {
@@ -159,6 +165,12 @@ const RevisionRestoreAction = ({
           itemId: id,
           scope: "record",
         });
+
+        if (mutation.unchanged) {
+          toast.info(t("no_changes"));
+          onClose();
+          return;
+        }
 
         toast.success(t("restore.success", { name: singular }), {
           description: t("restore.success_desc", {
@@ -221,9 +233,9 @@ const RevisionChangesBody = ({
   failed,
   spec,
 }: {
-  after: ContentRevisionSnapshot | undefined;
+  after: ContentAnyRevisionSnapshot | undefined;
   /** `null` for the first revision; `undefined` while it is not read. */
-  before: ContentRevisionSnapshot | null | undefined;
+  before: ContentAnyRevisionSnapshot | null | undefined;
   failed: boolean;
   spec: ContentFormSpec;
 }) => {
@@ -254,6 +266,7 @@ const RevisionChangesBody = ({
 export const RevisionRow = ({
   canRestore,
   contentTypeId,
+  locale,
   currentVersion,
   id,
   isCurrent,
@@ -268,6 +281,7 @@ export const RevisionRow = ({
 }: {
   canRestore: boolean;
   contentTypeId: string;
+  locale?: string;
   currentVersion: number;
   id: ContentId;
   isCurrent: boolean;
@@ -289,12 +303,14 @@ export const RevisionRow = ({
 
   const current = useRevisionSnapshot({
     contentTypeId,
+    locale,
     enabled: open,
     itemId: id,
     revisionId: revision.id,
   });
   const earlier = useRevisionSnapshot({
     contentTypeId,
+    locale,
     enabled: open,
     itemId: id,
     revisionId: previousId,
@@ -354,6 +370,7 @@ export const RevisionRow = ({
                 contentTypeId={contentTypeId}
                 currentVersion={currentVersion}
                 id={id}
+                locale={locale}
                 onRestored={onRestored}
                 revision={revision}
                 singular={singular}

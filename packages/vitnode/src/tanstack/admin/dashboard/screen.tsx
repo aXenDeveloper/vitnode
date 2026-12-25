@@ -28,9 +28,9 @@ import type { AdminDashboardRouteData } from "./route";
 import { RouteMessages } from "../../i18n/route-messages";
 import { useAdminIdentity } from "../identity";
 import { useAdminDashboardPluginWidgets } from "../nav";
-import { useAdminPermissions } from "../permissions";
+import { useAdminPermission, useAdminPermissions } from "../permissions";
 import { dashboardLayoutQuery, useDashboardActions } from "./query";
-import { ADMIN_DASHBOARD_NAMESPACES } from "./route";
+import { ADMIN_DASHBOARD_NAMESPACES, DASHBOARD_VIEW_PERMISSION } from "./route";
 import { coreDashboardBrowserWidgets } from "./widgets";
 
 /** One plugin's dashboard widgets, keyed by the plugin that declared them. */
@@ -55,6 +55,7 @@ export const AdminDashboardRouteContent = ({
   pluginWidgets,
   vitnodeVersion,
 }: AdminDashboardRouteProps) => {
+  const canView = useAdminPermission(DASHBOARD_VIEW_PERMISSION);
   const shellWidgets = useAdminDashboardPluginWidgets();
   const widgets = pluginWidgets ?? shellWidgets;
   const namespaces = React.useMemo(
@@ -72,13 +73,22 @@ export const AdminDashboardRouteContent = ({
   return (
     <RouteMessages namespaces={namespaces}>
       <div className="p-6">
-        <AdminDashboardBoard
-          pluginWidgets={widgets}
-          vitnodeVersion={vitnodeVersion}
-        />
+        {canView ? (
+          <AdminDashboardBoard
+            pluginWidgets={widgets}
+            vitnodeVersion={vitnodeVersion}
+          />
+        ) : (
+          <RestrictedDashboard />
+        )}
       </div>
     </RouteMessages>
   );
+};
+
+const RestrictedDashboard = () => {
+  const t = useTranslations("admin.dashboard");
+  return <p role="status">{t("restricted")}</p>;
 };
 
 const AdminDashboardBoard = ({

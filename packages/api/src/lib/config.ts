@@ -31,7 +31,7 @@ const browserOrigin = (): string | undefined => {
 export const CONFIG = {
   /**
    * The API's origin: `VITNODE_API_URL`, else the page's own origin in the
-   * browser, else `http://localhost:3000`.
+   * browser, else the public web URL for a Single App.
    *
    * @throws When `VITNODE_API_URL` is set but not a valid URL - an empty value
    * included.
@@ -41,7 +41,7 @@ export const CONFIG = {
     // deployment that got it wrong, and `contentPreviewConfigProblems` reads the
     // throw to say so. Only an absent one falls through.
     return new URL(
-      process.env.VITNODE_API_URL ?? browserOrigin() ?? "http://localhost:3000",
+      process.env.VITNODE_API_URL ?? browserOrigin() ?? CONFIG.web.origin,
     );
   },
   /** `CRON_SECRET`, authenticating cron and revalidation calls. Falls back to an insecure default. */

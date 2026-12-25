@@ -123,8 +123,8 @@ const sameSnapshotValue = (
  */
 export const contentRevisionDiff = (
   names: readonly string[],
-  before: ContentRevisionSnapshot | null,
-  after: ContentRevisionSnapshot,
+  before: ContentAnyRevisionSnapshot | null,
+  after: ContentAnyRevisionSnapshot,
 ): ContentRevisionDiffEntry[] => {
   const entries: ContentRevisionDiffEntry[] = [];
 

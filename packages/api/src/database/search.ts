@@ -66,7 +66,7 @@ export const resolveSearchTextConfig = (languageCode?: null | string): string =>
 // Inlined, because a generated column's DDL cannot carry bind parameters.
 const regconfig = (config: string): SQL => sql`${config}::regconfig`;
 const SEARCH_CONFIG_CASE =
-  sql`CASE lower(split_part("core_search_index"."languageCode", '-', 1)) ${sql.join(
+  sql`CASE lower(split_part(coalesce(nullif("core_search_index"."languageCode", ''), "core_search_index"."stemmingLocale"), '-', 1)) ${sql.join(
     Object.entries(SEARCH_TEXT_CONFIGS).map(
       ([code, config]) => sql`WHEN ${code} THEN ${regconfig(config)}`,
     ),
@@ -87,6 +87,9 @@ export const core_search_index = camelCase.table.withRLS(
     itemType: t.varchar({ length: 100 }).notNull(),
     itemId: t.varchar({ length: CONTENT_ID_KEY_LENGTH }).notNull(),
     languageCode: t.varchar({ length: 32 }).notNull().default(""),
+    // Locale-neutral content stays visible in every language. Only the text
+    // analyzer needs a locale. Existing rows start with the framework default.
+    stemmingLocale: t.varchar({ length: 32 }).notNull().default("en"),
     authorIds: t
       .integer()
       .array()

@@ -122,7 +122,11 @@ const CRON_TICK_TIMEOUT_MS = 55_000;
  * response is written to `console.error`.
  */
 export const handleCronJobs = async () => {
-  const url = new URL("/api/@vitnode/core/cron", CONFIG.api.origin);
+  // Keep the bearer token on loopback for a Single App, even behind a public proxy.
+  const url = new URL(
+    "/api/@vitnode/core/cron",
+    process.env.VITNODE_API_URL ?? "http://localhost:3000",
+  );
   const headers: HeadersInit = {
     "Content-Type": "application/json",
   };

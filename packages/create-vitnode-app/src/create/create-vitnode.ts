@@ -141,6 +141,12 @@ export const createVitNode = async ({
 
   if (hasApi) {
     await cp(join(templatePath, "api"), apiDir, { recursive: true });
+    if (!monorepo) {
+      await cp(
+        join(templatePath, "monorepo", "apps", "api", ".env.example"),
+        join(apiDir, ".env.example"),
+      );
+    }
     if (deploy === "bun") {
       await cp(join(templatePath, "api-bun"), apiDir, { recursive: true });
     }

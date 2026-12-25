@@ -20,7 +20,7 @@ export interface RawApiFetchArgs {
 
   /**
    * The API's origin. Defaults to `VITNODE_API_URL`, else the page's origin in
-   * a browser, else `http://localhost:3000`.
+   * a browser, else the configured web origin.
    */
   origin?: string;
   /**

@@ -136,7 +136,7 @@ const leadsOffSite = (src: string): boolean => {
  * Whether a field value holds a link: a full URL anywhere in it, a link mark,
  * or an image, video or attachment from another site.
  */
-const hasLink = (value: unknown, depth = 0): boolean => {
+export const hasLink = (value: unknown, depth = 0): boolean => {
   if (depth > 64) return false;
   if (typeof value === "string") return URL_IN_TEXT.test(value);
   if (Array.isArray(value)) {
@@ -146,7 +146,13 @@ const hasLink = (value: unknown, depth = 0): boolean => {
   if (typeof value.href === "string" && value.href !== "") return true;
   if (typeof value.src === "string" && leadsOffSite(value.src)) return true;
 
-  return Object.values(value).some(entry => hasLink(entry, depth + 1));
+  // A media source has already been checked as a URL. Plain text in the
+  // same node (such as a caption) still goes through the link policy.
+  return Object.entries(value).some(
+    ([key, entry]) =>
+      !(key === "src" && typeof entry === "string") &&
+      hasLink(entry, depth + 1),
+  );
 };
 
 const LINK_POLICY_RANK: Record<NewMemberLinkPolicy, number> = {

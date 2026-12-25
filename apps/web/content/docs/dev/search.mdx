@@ -12,6 +12,10 @@ import searchResults from '../content-engine/search-results.webp'
 
 Site-wide search keeps the searchable records of every plugin in one table, `core_search_index`, which powers `/search`, `/discover` and the [header search dialog](/docs/dev/search-suggestions). For a search box on a single table, see [Table search](/docs/dev/database/search).
 
+PostgreSQL uses the site’s default language to stem words in content without translations, such as forum topics. A topic that mentions “boats” can match “boat” on an English site. Topics remain visible across languages, subject to the same permissions.
+
+When upgrading, run the database migration before deploying the new API. It rebuilds the search vector and its index. Existing entries without a language start with English stemming. If your default language is different or you change it later, select **Rebuild index** under **AdminCP → Debug Panel → Search**.
+
 ## Index your records
 
 <Steps>

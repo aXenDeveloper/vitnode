@@ -44,21 +44,23 @@ export const contentEditorialTransport = (
       locale,
     ),
 
-  getRevision: async (contentTypeId, itemId, revisionId) =>
+  getRevision: async (contentTypeId, itemId, revisionId, locale) =>
     await getContentRevisionInBrowser(
       targetFor(contentTypeId),
       itemId,
       revisionId,
+      locale,
     ),
 
   livePreviewPeople: async (contentTypeId, ids) =>
     await loadContentLivePreviewPeopleInBrowser(targetFor(contentTypeId), ids),
 
-  listRevisions: async (contentTypeId, itemId, cursor) =>
+  listRevisions: async (contentTypeId, itemId, cursor, locale) =>
     await listContentRevisionsInBrowser(
       targetFor(contentTypeId),
       itemId,
       cursor,
+      locale,
     ),
 
   listSchedules: async (contentTypeId, itemId) =>
@@ -71,12 +73,19 @@ export const contentEditorialTransport = (
       locale,
     ),
 
-  restoreRevision: async (contentTypeId, itemId, revisionId, expectedVersion) =>
+  restoreRevision: async (
+    contentTypeId,
+    itemId,
+    revisionId,
+    expectedVersion,
+    locale,
+  ) =>
     await restoreContentRevisionInBrowser(
       targetFor(contentTypeId),
       itemId,
       revisionId,
       expectedVersion,
+      locale,
     ),
 
   schedule: async (contentTypeId, itemId, action, scheduledFor) =>

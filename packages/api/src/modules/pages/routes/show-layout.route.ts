@@ -2,10 +2,12 @@ import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
 import { EDITABLE_PAGE_ID_MAX_LENGTH } from "@/content/editor/const";
+import { setPageCacheTags } from "@/lib/page-cache";
 import { buildRoute } from "@/lib/route";
 
 import {
   findEditablePage,
+  pageLayoutTag,
   pageLayoutPayload,
   readPageLayout,
 } from "../lib/page-layout";
@@ -42,6 +44,7 @@ export const buildShowPageLayoutRoute = <P extends string>({
 
       const { page } = entry;
 
+      setPageCacheTags(c, [pageLayoutTag(page.id)]);
       return c.json(
         pageLayoutPayload({
           page,

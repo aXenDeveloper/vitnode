@@ -158,6 +158,64 @@ describe("ContentForm", () => {
     });
   });
 
+  it.each([
+    ["Stored title", 4],
+    ["Another writer", 3],
+  ])(
+    "checks translation versions after publish with %s on the server",
+    async (title, version) => {
+      const publish = vi.fn().mockResolvedValue({ version: 2 });
+      const editLocalized = vi.fn().mockResolvedValue({ unchanged: true });
+      const listTranslations = vi
+        .fn()
+        .mockResolvedValueOnce(stored)
+        .mockResolvedValue({
+          edges: [
+            {
+              ...stored.edges[0],
+              values: { title },
+              status: "published",
+              version: 4,
+            },
+          ],
+        });
+      const Layout = () => {
+        const { fields, publication } = useContentForm();
+        return (
+          <>
+            {fields.title}
+            <button
+              type="button"
+              onClick={() => void publication.transition?.("publish")}
+            >
+              Publish
+            </button>
+            <button type="submit">Save</button>
+          </>
+        );
+      };
+      renderForm({ publish, editLocalized, listTranslations }, Layout, {
+        id: 7,
+        version: 1,
+      });
+      fireEvent.change(await screen.findByDisplayValue("Stored title"), {
+        target: { value: "Mine" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+      await waitFor(() => {
+        expect(publish).toHaveBeenCalledOnce();
+      });
+      await act(async () => {});
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(editLocalized).toHaveBeenCalledOnce();
+      });
+      expect(editLocalized.mock.calls[0][3]).toEqual([
+        { locale: "en", expectedVersion: version, values: { title: "Mine" } },
+      ]);
+    },
+  );
+
   it("saves again after the languages could not be read back", async () => {
     const reread = {
       edges: [

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import React from "react";
 
 import { ActivityContentPanel } from "@/views/admin/views/content/actions/activity-action";
@@ -6,11 +7,16 @@ import { contentDeliveryRequestLocale } from "@/views/admin/views/content/action
 import { HistoryContentPanel } from "@/views/admin/views/content/actions/history-action";
 import { PreviewContentPanel } from "@/views/admin/views/content/actions/preview-action";
 import { ScheduleContentPanel } from "@/views/admin/views/content/actions/schedule-action";
+import {
+  contentTranslationsQueryOptions,
+  fetchContentTranslations,
+} from "@/views/admin/views/content/form/item-query";
 
 import type { ContentRowPanelProps } from "../slots";
 
 import { RouteMessages } from "../../../i18n/route-messages";
 import { useContentTypeForm } from "../form/spec";
+import { contentApiTarget } from "../query";
 import { ContentEditorialHost } from "./host";
 
 const HistoryPanelBody = ({
@@ -24,12 +30,24 @@ const HistoryPanelBody = ({
   title,
 }: ContentRowPanelProps) => {
   const { spec } = useContentTypeForm(entry);
+  const translations = useQuery({
+    ...contentTranslationsQueryOptions({
+      fetchTranslations: fetchContentTranslations,
+      request: {
+        contentTypeId: entry.definition.id,
+        itemId,
+        target: contentApiTarget(entry.definition, entry.pluginId),
+      },
+    }),
+    enabled: open && entry.definition.localization.enabled,
+  });
 
   return (
     <ContentEditorialHost>
       <HistoryContentPanel
         contentTypeId={entry.definition.id}
         currentVersion={currentVersion}
+        locales={translations.data?.map(row => row.locale)}
         finalFocus={finalFocus}
         id={itemId}
         onOpenChange={onOpenChange}

@@ -37,6 +37,18 @@ describe("handleCronJobs", () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
+  it("keeps Single App ticks on loopback when web links use a public host", async () => {
+    vi.stubEnv("VITNODE_API_URL", undefined);
+    vi.stubEnv("VITNODE_WEB_URL", "https://community.example");
+    const tick = vi.fn().mockResolvedValue(new Response("ok"));
+    vi.stubGlobal("fetch", tick);
+    await handleCronJobs();
+    expect(tick).toHaveBeenCalledWith(
+      "http://localhost:3000/api/@vitnode/core/cron",
+      expect.anything(),
+    );
+  });
+
   it("reports a tick the API rejects instead of dropping it", async () => {
     vi.stubGlobal(
       "fetch",

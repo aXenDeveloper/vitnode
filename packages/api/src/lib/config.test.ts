@@ -62,6 +62,14 @@ describe("CONFIG.api", () => {
     ).toBe("https://api.example.com/");
   });
 
+  it("builds absolute Single App links from the public web origin on the server", () => {
+    vi.stubEnv("VITNODE_API_URL", undefined);
+    vi.stubEnv("VITNODE_WEB_URL", "https://community.example");
+    expect(inBrowserAt(undefined, () => CONFIG.api.origin)).toBe(
+      "https://community.example",
+    );
+  });
+
   it("falls back to localhost off a document, where there is no origin to read", () => {
     // Node: the API server, a script, a build. Nothing to read, so the
     // configured value - or its default - is all there is.

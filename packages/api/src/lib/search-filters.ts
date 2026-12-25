@@ -75,6 +75,24 @@ const fallbackLanguageConditions = (
     return condition ? [condition] : [];
   });
 
+/** Neutral documents use the site language for stemming, independent of visibility. */
+export const searchTextQueries = (
+  c: Context,
+  languageCode: string | undefined,
+  term: string,
+) => {
+  const site = resolveSearchTextConfig(
+    c.get("core")?.i18n?.localeRouting?.defaultLocale ?? "en",
+  );
+  const requested = languageCode ? resolveSearchTextConfig(languageCode) : site;
+  const query = (config: string) =>
+    sql`websearch_to_tsquery(${config}::regconfig, ${term})`;
+  return {
+    requested: query(requested),
+    neutral: requested === site ? undefined : query(site),
+  };
+};
+
 export const searchIndexFilters = (
   c: Context,
   params: SearchQueryParams,
@@ -83,11 +101,17 @@ export const searchIndexFilters = (
 
   const term = params.term?.trim();
   if (term) {
-    // Match the config the row's vector was built with (scoped by locale, else
-    // `simple`) so `websearch_to_tsquery` stems the term the same way.
-    const config = resolveSearchTextConfig(params.languageCode);
+    const { requested, neutral } = searchTextQueries(
+      c,
+      params.languageCode,
+      term,
+    );
+    const vector = core_search_index.searchVector;
+    // Keep both queries constant for the GIN index.
     conditions.push(
-      sql`"core_search_index"."search_vector" @@ websearch_to_tsquery(${config}::regconfig, ${term})`,
+      neutral
+        ? sql`((${core_search_index.languageCode} = '' AND ${vector} @@ ${neutral}) OR (${core_search_index.languageCode} <> '' AND ${vector} @@ ${requested}))`
+        : sql`${vector} @@ ${requested}`,
     );
   }
   if (params.languageCode) {

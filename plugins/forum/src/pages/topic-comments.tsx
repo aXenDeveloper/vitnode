@@ -271,6 +271,7 @@ export const TopicComments = ({
           },
         },
       }),
+    uploadContentType: commentRef.id,
     live: { contentTypeId: commentRef.id, rootId: topicId },
     onChanged: async queryClient => {
       await Promise.all([

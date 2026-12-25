@@ -10,6 +10,7 @@ import {
 
 import { runInStartRequest } from "@/tests/start-request";
 
+import { restoreContentRevisionInBrowser } from "../actions/editorial-api";
 import {
   createContentInBrowser,
   editContentInBrowser,
@@ -84,6 +85,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+it.each([true, false])(
+  "restores a language using its own version and honors changed=%s",
+  async changed => {
+    const version = changed ? 4 : 3;
+    answers(200, {
+      changed,
+      row: { itemId: 7, locale: "pl", version },
+    });
+    const result = await restoreContentRevisionInBrowser(
+      TARGET,
+      7,
+      12,
+      3,
+      "pl",
+    );
+    expect(sent()).toMatchObject({
+      body: { expectedVersion: 3 },
+      method: "POST",
+      path: `${MODULE_PATH}/7/translations/pl/revisions/12/restore`,
+    });
+    expect(result).toEqual({ unchanged: !changed, version });
+  },
+);
 
 describe("a refused write", () => {
   it("reads a version conflict as a conflict, not as a sentence", async () => {

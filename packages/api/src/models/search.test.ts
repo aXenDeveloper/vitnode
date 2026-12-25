@@ -132,6 +132,7 @@ describe("SearchModel", () => {
 
     expect(insert).toHaveBeenCalledWith(core_search_index);
     const row = values.mock.calls[0][0][0];
+    expect(row).toMatchObject({ languageCode: "", stemmingLocale: "en" });
     expect(row.content).toBe("Hello world");
     expect(row.pluginId).toBe("core");
     expect(row.isPublic).toBe(true);

@@ -28,6 +28,7 @@ export const FoldReveal = ({
       "group/fold grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-in-out data-open:grid-rows-[1fr] data-open:duration-250 motion-reduce:transition-none",
       outerClassName,
     )}
+    aria-hidden={!open}
     data-open={open ? "" : undefined}
     inert={!open}
   >
