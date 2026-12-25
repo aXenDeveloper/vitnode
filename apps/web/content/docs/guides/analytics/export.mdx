@@ -1,0 +1,56 @@
+---
+title: Export analytics reports
+description: Download an Advanced Analytics report as CSV for a spreadsheet or save a single chart as PNG, and read the columns of the CSV file.
+icon: DownloadSimple
+---
+
+Export a whole report as CSV to work with it in a spreadsheet, or save one chart as PNG for a presentation. Both need the [Export analytics reports](/docs/guides/analytics/access#give-access) permission.
+
+## Export a report as CSV
+
+1. Open the report and set the dates and filters you want.
+2. Choose **Export → Export report as CSV**.
+
+The file contains the whole report in its current order, including the rows of **Top content** on other pages. Its name says what is inside, for example `vitnode-analytics-content-2026-06-01_2026-06-30.csv`.
+
+If you see **The numbers changed since you opened this report**, press **Refresh report** and export again. The file always matches what is on your screen.
+
+VitNode notes who exported which report, dates and filters in the [activity logs](/docs/dev/audit-logs), without the numbers.
+
+## Save a chart as PNG
+
+Press **Download chart as PNG** on a chart. The image includes its title, dates and legend, and shows the lines you left on. The button is missing while nothing on the chart is known.
+
+## Read the CSV file
+
+Each row holds one number. Column names are always English, so formulas keep working in every language.
+
+| Column                                          | Contains                                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `report`, `section`, `panel`                    | Where the number belongs. `section` is `info`, `summary`, `chart`, `distribution`, `cohort` or `breakdown` |
+| `dimension`, `dimension_key`, `dimension_label` | What the number is about, such as a section or an article                                                  |
+| `source`, `url`, `published_at`                 | The kind of content, and the link and date of an item                                                      |
+| `period_start`, `period_end`, `partial`         | The first and last day it covers, and whether the range cuts the week or month                             |
+| `scope`                                         | `period` for your dates, `now` for a current state such as open reports                                    |
+| `aggregation`                                   | `sum`, `last` (the last day) or `distinct` (different members)                                             |
+| `metric_id`, `unit`, `value`                    | The number. Shares go from `0` to `1`, and durations are in seconds                                        |
+| `numerator`, `denominator`                      | The two counts behind a share                                                                              |
+| `reason`                                        | Why `value` is empty                                                                                       |
+| `previous_…`                                    | The same columns for the previous period                                                                   |
+
+An empty `value` is never a zero. Its `reason` is one of:
+
+| `reason`            | Meaning                                   |
+| ------------------- | ----------------------------------------- |
+| `before_collection` | Not collected for these days              |
+| `collection_gap`    | Collection was off for some of these days |
+| `immature`          | These days aren't over yet                |
+| `no_eligible`       | Nothing to measure                        |
+| `pending`           | Still being counted                       |
+| `not_applicable`    | This row doesn't have that number         |
+
+The first rows, with `info` in `section`, record the time zone, the dates, the filters and any notice the report showed. The `coverage` rows use `reason` differently: `full`, `partial` or `none` says how many of the days were collected.
+
+To check that a file is complete, compare the `lines` value there with the number of rows after the header. They must match.
+
+Text that a spreadsheet would run as a formula, such as a title starting with `=`, gets a `'` in front. Numbers are left alone.

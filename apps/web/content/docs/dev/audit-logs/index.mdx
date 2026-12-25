@@ -15,10 +15,10 @@ Activity logs (audit logs) record administrative, moderation, plugin and content
 
 Each staff list in the AdminCP has a **Logs** button that opens its log:
 
-| Log | Path | Shows |
-| --- | --- | --- |
+| Log                    | Path                                                                          | Shows                                                              |
+| ---------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | **Administrator logs** | **AdminCP → Staff → Administrators → Logs** (`/admin/core/staff/admins/logs`) | AdminCP changes, plus what members, plugins and scheduled jobs did |
-| **Moderator logs** | **AdminCP → Staff → Moderators → Logs** (`/admin/core/staff/moderators/logs`) | What moderators did: reports, approvals and hidden content |
+| **Moderator logs**     | **AdminCP → Staff → Moderators → Logs** (`/admin/core/staff/moderators/logs`) | What moderators did: reports, approvals and hidden content         |
 
 <ImgDocs
   src={adminList}
@@ -26,13 +26,13 @@ Each staff list in the AdminCP has a **Logs** button that opens its log:
   withoutBackground
 />
 
-| Control | What it does |
-| --- | --- |
-| Search box | Matches the target, the actor name and the action label in your language, with or without accents: "zawieszono" finds "Zawieszono konto" |
-| **Filters** | **Plugin**, **Action** and **Actor** selects, plus **Area** in the admin log. Press **Show results** to apply. On a phone, filters and dates open in a drawer |
-| Date | Today, the last 7 or 30 days, or a from-to range picked in a calendar |
-| **Export CSV** | Next to the page title. See [Export](/docs/dev/audit-logs/access-and-retention#export) |
-| Pagination | Page and page size under the table. The URL keeps the filters, the page and the page size |
+| Control        | What it does                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search box     | Matches the target, the actor name and the action label in your language, with or without accents: "zawieszono" finds "Zawieszono konto"                      |
+| **Filters**    | **Plugin**, **Action** and **Actor** selects, plus **Area** in the admin log. Press **Show results** to apply. On a phone, filters and dates open in a drawer |
+| Date           | Today, the last 7 or 30 days, or a from-to range picked in a calendar                                                                                         |
+| **Export CSV** | Next to the page title. See [Export](/docs/dev/audit-logs/access-and-retention#export)                                                                        |
+| Pagination     | Page and page size under the table. The URL keeps the filters, the page and the page size                                                                     |
 
 The admin log shows an **Area** column only when the entries on screen come from more than one area.
 
@@ -46,15 +46,15 @@ Click an entry to open its details under its row, one entry at a time. Details s
 
 ## What gets recorded without any code
 
-| Area            | Recorded automatically |
-| --------------- | ---------------------- |
-| Content Engine  | Create, edit, delete, duplicate, publish, unpublish, hide, unhide, restore, schedule and every translation change of every content type; access rule changes and protected files |
-| Roles and staff | Roles created, edited and deleted; administrator and moderator permissions added, changed and removed |
-| Members         | Profile and role changes made in the AdminCP, password resets, email verification, signed-out devices |
-| Settings        | AI settings and access, notification types and danger-zone actions, report reasons, warning reasons and thresholds, and log exports |
-| Moderation      | Taking, assigning, resolving and reopening reports, report notes, acting on reported content, approving and rejecting submissions, [warnings and suspensions](/docs/dev/moderation/warnings) |
-| Background work | Scheduled publishing, cron jobs and queue tasks, attributed to the system; manual cron runs, attributed to the admin who started them |
-| Payments        | Checkouts started by members, and every status change the provider reports (processing, succeeded, failed, expired) |
+| Area            | Recorded automatically                                                                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content Engine  | Create, edit, delete, duplicate, publish, unpublish, hide, unhide, restore, schedule and every translation change of every content type; access rule changes and protected files               |
+| Roles and staff | Roles created, edited and deleted; administrator and moderator permissions added, changed and removed                                                                                          |
+| Members         | Profile and role changes made in the AdminCP, password resets, email verification, signed-out devices                                                                                          |
+| Settings        | AI settings and access, notification types and danger-zone actions, report reasons, warning reasons and thresholds, and exports of logs and [analytics reports](/docs/guides/analytics/export) |
+| Moderation      | Taking, assigning, resolving and reopening reports, report notes, acting on reported content, approving and rejecting submissions, [warnings and suspensions](/docs/dev/moderation/warnings)   |
+| Background work | Scheduled publishing, cron jobs and queue tasks, attributed to the system; manual cron runs, attributed to the admin who started them                                                          |
+| Payments        | Checkouts started by members, and every status change the provider reports (processing, succeeded, failed, expired)                                                                            |
 
 To record your plugin's own operations, such as creating a note, see [Record plugin events](/docs/dev/audit-logs/record-plugin-events). [Content Engine activity logs](/docs/content-engine/activity-logs) covers what content types record and how to tune it.
 

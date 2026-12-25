@@ -1,0 +1,224 @@
+---
+title: Add plugin content to analytics
+description: Register an analytics source with defineAnalyticsSource so a plugin's articles, recipes or questions appear in the Advanced Analytics reports.
+icon: PuzzlePiece
+---
+
+An analytics source tells Advanced Analytics which of your plugin's records are public, who wrote them and where they are filed. Core does the counting: published items, contributors, views, reactions and moderation reports. The blog and forum plugins use the same API.
+
+## Before you begin
+
+You need a [content type](/docs/content-engine/create-a-content-type) with [`publication: true`](/docs/content-engine/publication) that staff can open in the AdminCP. The example uses the newsroom's articles with an [`author`](/docs/content-engine/public-write) and a [`category`](/docs/content-engine/relations), and pages at [`/news/:slug`](/docs/content-engine/public-pages).
+
+To get views and reactions too, turn on [`views`](/docs/content-engine/views) and [`reactions`](/docs/content-engine/reactions) for the content type.
+
+<Steps>
+
+<Step>
+
+### Define the source
+
+Create `src/api/analytics/sources.ts`:
+
+```ts title="plugins/newsroom/src/api/analytics/sources.ts"
+import type { AnalyticsViewer } from '@vitnode/api/analytics'
+import type { Context } from 'hono'
+
+import { defineAnalyticsSource } from '@vitnode/api/analytics'
+import { parseContentIdOf } from '@vitnode/api/content'
+import {
+  contentAccessCondition,
+  publicationColumns,
+  publishedCondition,
+} from '@vitnode/api/content/server'
+import { and, asc, inArray, sql } from 'drizzle-orm'
+
+import { articleContent, newsroom_articles } from '@/database/articles'
+import { newsroom_categories } from '@/database/categories'
+
+/** Articles that are public now and that `viewer` may read. */
+const visibleArticles = async (c: Context, viewer: AnalyticsViewer) =>
+  and(
+    publishedCondition(
+      publicationColumns(articleContent.definition, articleContent.columns),
+    ),
+    viewer.all
+      ? undefined
+      : await contentAccessCondition(c, articleContent, 'read', viewer.actor),
+  )
+
+export const articlesSource = defineAnalyticsSource({
+  id: 'articles',
+  contentTypeId: articleContent.definition.id,
+  kind: 'root',
+  sectionsKey: 'categories',
+
+  read: async (c, viewer) => {
+    const [where, categories] = await Promise.all([
+      visibleArticles(c, viewer),
+      c
+        .get('db')
+        .select({ id: newsroom_categories.id, name: newsroom_categories.name })
+        .from(newsroom_categories)
+        .orderBy(asc(newsroom_categories.name)),
+    ])
+
+    return {
+      items: sql`(select
+        ${newsroom_articles.id} as "itemId",
+        ${newsroom_articles.publishedAt} as "publishedAt",
+        array_remove(array[${newsroom_articles.author}], null) as "authorIds",
+        array_remove(array[${newsroom_articles.category}::text], null) as "sectionIds"
+        from ${newsroom_articles} where ${where})`,
+      restricted: false,
+      sections: categories.map(({ id, name }) => ({
+        href: null,
+        id: String(id),
+        label: name,
+      })),
+    }
+  },
+
+  describe: async (c, { ids, viewer }) => {
+    const rows = await c
+      .get('db')
+      .select({
+        id: newsroom_articles.id,
+        slug: newsroom_articles.slug,
+        title: newsroom_articles.title,
+      })
+      .from(newsroom_articles)
+      .where(
+        and(
+          inArray(
+            newsroom_articles.id,
+            ids.flatMap(
+              (id) => parseContentIdOf(articleContent.definition, id) ?? [],
+            ),
+          ),
+          await visibleArticles(c, viewer),
+        ),
+      )
+
+    return new Map(
+      rows.map(({ id, slug, title }) => [
+        String(id),
+        { href: `/news/${encodeURIComponent(slug)}`, title },
+      ]),
+    )
+  },
+})
+```
+
+- `read` returns SQL, not rows. Core adds the dates, joins and sums.
+- `contentAccessCondition` keeps articles an administrator can't read out of every number. It returns nothing while your content type has no [access rules](/docs/content-engine/access), so you can always include it. With access rules, also return only the sections the viewer may read, and `restricted: true` when you left something out.
+- `describe` gives titles and links to **Top content**. It gets all ids at once.
+
+</Step>
+
+<Step>
+
+### Register it
+
+Pass the source to `buildApiPlugin` in `src/config.api.ts`:
+
+```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
+import { articlesSource } from './api/analytics/sources' // [!code ++]
+
+export const newsroomApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    modules: [adminModule],
+    analytics: { sources: [articlesSource] }, // [!code ++]
+  })
+```
+
+The API refuses to start with an `AnalyticsRegistryError` when two sources share an id, two sources count the same content type, or the content type isn't in an AdminCP module.
+
+</Step>
+
+<Step>
+
+### Show the Content report in the menu
+
+Name the counted content types in `src/admin/nav.tsx`. Administrators who may view one of them then see **Advanced Analytics → Content**:
+
+```tsx title="plugins/newsroom/src/admin/nav.tsx"
+import type { AdminNavPluginSource } from '@vitnode/core/lib/plugin'
+
+import { NewspaperIcon } from '@phosphor-icons/react/ssr'
+
+import { articleContentType } from '@/content/article'
+import { manifest } from '@/manifest.gen'
+
+export const adminNav = {
+  pluginId: manifest.id,
+  analytics: { contentTypes: [articleContentType] }, // [!code ++]
+  contentTypes: [
+    {
+      definition: articleContentType,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+  ],
+} satisfies AdminNavPluginSource
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Publish an article and open **AdminCP → Advanced Analytics → Content**.
+2. Choose **Today so far**. **Published items** counts the article, and **Sections** lists its category.
+3. Unpublish the article and reload. It is gone from the count.
+
+Also sign in as an administrator who can't view articles. The numbers must not include them.
+
+## Source options
+
+| Name            | Type                     | Required | Default | Description                                                                                                                                        |
+| --------------- | ------------------------ | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | `string`                 | Yes      |         | Names the source in links and exports. Lowercase letters, digits, `-` and `_`, up to 40 characters, starting with a letter. Never rename it        |
+| `contentTypeId` | `string`                 | Yes      |         | The content type of the items. Its AdminCP `can_view` permission decides who gets the source                                                       |
+| `kind`          | `"root" \| "reply"`      | Yes      |         | `root` starts something, such as a topic or an article. `reply` answers it, such as a comment                                                      |
+| `sectionsKey`   | `string`                 | No       | `id`    | Sources of one plugin with the same key share their sections, so articles and their comments add up in one row                                     |
+| `read`          | `(c, viewer) => Promise` | Yes      |         | Resolves to the [items and sections](#what-read-returns) for one administrator, or `null` to leave the source out                                  |
+| `describe`      | `(c, args) => Promise`   | Yes      |         | Gets `{ ids, viewer }` and resolves to a `Map` from id to `{ title, href }`. `href` is a site path or `null`. Leave out ids the viewer may not see |
+
+`viewer.all` is `true` for unrestricted administrators. For everyone else, use `viewer.actor` to check what their roles may read.
+
+## What `read` returns
+
+| Name         | Type                    | Required | Description                                                                 |
+| ------------ | ----------------------- | -------- | --------------------------------------------------------------------------- |
+| `items`      | `SQL`                   | Yes      | A `select` in parentheses with the columns below                            |
+| `sections`   | `{ id, label, href }[]` | Yes      | The sections the viewer may see, in display order. Can be empty             |
+| `restricted` | `boolean`               | Yes      | `true` when something was left out for this viewer. The report then says so |
+| `questions`  | `SQL`                   | No       | For topics people answer: adds the source to the Forum report               |
+
+Every row of `items` is public now, and has exactly these columns:
+
+| Column          | Type            | Contains                                                        |
+| --------------- | --------------- | --------------------------------------------------------------- |
+| `"itemId"`      | The primary key | The plain column. Don't cast it, or reports can't use its index |
+| `"publishedAt"` | `timestamp`     | The first publication. Never null                               |
+| `"authorIds"`   | `integer[]`     | The authors, each once. Empty when unknown                      |
+| `"sectionIds"`  | `text[]`        | Ids from `sections`. Can be empty                               |
+
+Keep it a plain select. `distinct`, `group by` or `limit` would stop PostgreSQL from reading only the chosen dates.
+
+`questions` selects the same rows with `"itemId"`, `"publishedAt"`, `"sectionIds"` and three more columns:
+
+| Column           | Type                | Contains                                                 |
+| ---------------- | ------------------- | -------------------------------------------------------- |
+| `"firstReplyAt"` | `timestamp` or null | The first visible reply by someone other than the author |
+| `"answerable"`   | `boolean`           | Whether answers can be accepted where it is filed        |
+| `"solved"`       | `boolean`           | Whether it has a visible accepted answer now             |
+
+If a source throws, the whole report fails. A total without one source would look complete.
+
+## Related
+
+- [How analytics works](/docs/dev/analytics)
+- [AdminCP navigation for plugins](/docs/dev/plugins/admin)

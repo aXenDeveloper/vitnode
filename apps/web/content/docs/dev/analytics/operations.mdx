@@ -1,0 +1,69 @@
+---
+title: Run and repair analytics
+description: Check the Advanced Analytics cron jobs, fix failed or late totals, rebuild them with the CLI, and upgrade or roll back an install.
+icon: Wrench
+---
+
+Two cron jobs keep the active member totals current and delete old data. They run with every other VitNode job, so all they need is a [cron adapter](/docs/dev/cron).
+
+| Job                   | Schedule          | What it does                                                                                                                    |
+| --------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `analytics-refresh`   | `7-59/10 * * * *` | Builds the totals of new and changed days, up to 240 days per run. The queue task of the same name builds the rest              |
+| `analytics-reconcile` | `33 3 * * *`      | Deletes facts older than `retentionDays` in batches, then checks all totals against the member days and marks those that differ |
+
+A day is built once it has been over for an hour, so yesterday's active members appear shortly after 01:00 UTC. **Today so far** is counted directly.
+
+## Fix failed or late totals
+
+Reports show the state of the last refresh:
+
+| Message in the AdminCP                     | Status    | Cause                                                       |
+| ------------------------------------------ | --------- | ----------------------------------------------------------- |
+| **Daily totals are still being built**     | `pending` | Days are waiting, for example after an upgrade or a rebuild |
+| **Daily totals are out of date**           | `stale`   | No refresh has finished for 60 minutes                      |
+| **The last update of daily totals failed** | `failed`  | The last run stopped with an error                          |
+
+For `stale`, check that the cron adapter runs. For `failed`, read the short reason:
+
+```sql
+SELECT "refreshedAt", "failedAt", "error" FROM "core_analytics_state";
+```
+
+The reason is a short label, such as `Database error 53300` when PostgreSQL has no free connections. The [technical logs](/docs/dev/debugging/logging) have the details. After you fix the cause, the next run clears the state. Sign-ups, content and moderation numbers stay correct meanwhile, because they are read live.
+
+## Rebuild totals
+
+You only need this after changing `core_analytics_member_days` yourself, such as in a restore:
+
+```bash
+vitnode analytics rebuild
+```
+
+It replaces totals and never adds activity. [Rebuild analytics totals](/docs/dev/cli/database#rebuild-analytics-totals) explains `--from` and `--to`.
+
+## Upgrade an existing site
+
+Run `db:migrate`, then deploy the new version. The migration adds five tables and one index on `core_moderation_report_events`, and changes no existing data. Writes to that table wait while the index is built, which only takes noticeable time with very many report events.
+
+After the first start:
+
+- Reports from live data work at once, for all dates.
+- Active members, retention and views start with the next UTC day. [Nothing is backfilled](/docs/dev/analytics/collection#nothing-is-backfilled).
+- Existing restricted administrators don't see the reports until you [give them access](/docs/guides/analytics/access#give-access).
+
+## Roll back
+
+The older version ignores the new tables, so you can deploy it without touching the database. While it runs, nothing is collected.
+
+First set `analytics.collect` to `false` and restart the API. This records the last collected day. Skip it, and the days on the older version count as collected and show **zero** activity after you upgrade again.
+
+If you had to roll back without that step, end the collection by hand with the last full day before the rollback:
+
+```sql
+UPDATE "core_analytics_coverage" SET "endsOn" = '2026-06-14'
+WHERE "owner" = 'collector' AND "endsOn" IS NULL;
+```
+
+The next start or refresh with collection on begins a new period on the following day.
+
+VitNode has no down migrations. Leaving the tables in place is safe. Dropping them deletes the collected history for good, and an install that upgrades later would miss them, because its migration is already marked as applied.
