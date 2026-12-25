@@ -1,0 +1,126 @@
+---
+title: Upgrade guides
+description: Describe what a VitNode release asks of existing projects, such as manual steps, code changes and data impact, so vitnode upgrade plan can show it in order.
+icon: ListChecks
+---
+
+An upgrade guide is one entry in `upgrade-guides/upgrade-guides.json`. It says what a VitNode release asks of a project that upgrades to it. `vitnode upgrade plan` reads the published copy, puts the entries in order across every skipped version, and tells people when nobody reviewed a release.
+
+This page is for people who release VitNode. To upgrade your own project, follow [Upgrade VitNode](/docs/dev/updates/upgrade).
+
+## Add a guide
+
+<Steps>
+<Step>
+
+### Describe the change
+
+Add an entry in the pull request that makes the change. This example is illustrative, not a real release:
+
+```json title="upgrade-guides/upgrade-guides.json"
+{
+  "schemaVersion": 1,
+  "reviewed": [{ "from": "3.0.0", "to": "3.1.0" }],
+  "changes": [
+    {
+      "id": "session-cookie-name",
+      "release": "3.1.0",
+      "packages": ["@vitnode/api"],
+      "title": "Rename the session cookie in your proxy rules",
+      "description": "The session cookie has a new name. A proxy that reads the old one stops seeing sessions.",
+      "url": "https://vitnode.com/docs/dev/updates/upgrade-guides",
+      "steps": [
+        { "when": "after", "text": "Search your proxy config for the old cookie name and replace it." }
+      ]
+    }
+  ]
+}
+```
+
+</Step>
+<Step>
+
+### Mark the release as reviewed
+
+Before a release, go through everything since the last one. When every change that needs attention has an entry, add the span to `reviewed`. A span without changes means that there is nothing to do.
+
+A release in no span counts as **not reviewed**. Every upgrade to it asks a person to read the release notes, so leaving the span out is safe and a wrong span isn't.
+
+</Step>
+<Step>
+
+### Validate the file
+
+```bash
+bun run release:update-manifest check-guides
+```
+
+The **Publish upgrade guides** workflow runs the same check on the pull request.
+
+</Step>
+</Steps>
+
+## Fields of a change
+
+| Name          | Type                                             | Required | Default                    | Description                                                                              |
+| ------------- | ------------------------------------------------ | -------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `id`          | string                                           | Yes      | -                          | Lowercase letters, digits and `-`. Never rename or reuse it                              |
+| `release`     | SemVer version                                   | Yes      | -                          | The first release with the change                                                        |
+| `packages`    | package names                                    | Yes      | -                          | Projects with none of these packages skip the change                                     |
+| `title`       | string                                           | Yes      | -                          | One line that says what to do                                                            |
+| `description` | string                                           | Yes      | -                          | What changed and why it matters                                                          |
+| `url`         | `https://` URL                                   | Yes      | -                          | A page on vitnode.com or in the VitNode repository                                       |
+| `appliesFrom` | SemVer range                                     | No       | All older versions         | Installed versions it matters for, such as when a patch release already has the change   |
+| `appliesTo`   | SemVer range                                     | No       | `release` and newer        | Targets it matters for, such as when a later release takes the change back               |
+| `after`       | change ids                                       | No       | `[]`                       | Changes to handle first                                                                  |
+| `steps`       | `{ when, text }[]`                               | No       | `[]`                       | What a person does `before` or `after` the packages change                               |
+| `requires`    | `{ node, packages }`                             | No       | -                          | Ranges for Node.js and for npm packages. A project that doesn't meet them is blocked     |
+| `database`    | `none`, `schema`, `data`, `destructive`          | No       | `none`                     | What the release's migration does to a database with data                                |
+| `codemod`     | codemod id                                       | No       | -                          | A code change the CLI ships                                                              |
+| `optional`    | boolean                                          | No       | `false`                    | A cleanup. The project also works without it                                             |
+
+The check refuses duplicate ids, changes that wait for each other, ranges no version can match and codemods the repository doesn't have.
+
+## Codemods
+
+A guide names a codemod by its id. The code itself ships with the CLI, in `packages/api/scripts/cli/upgrade/codemods.ts`, so nothing downloaded is ever run. Each one lists the files it may read, changes nothing the second time, and asks the newly installed CLI whether the result works.
+
+A project may plan with a CLI that is older than a codemod. If the change is required, the plan is blocked and says how to use the newer CLI. If it's optional, the plan leaves it out with a warning.
+
+### Cleanups
+
+| Codemod             | Changes                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `i18n-check-script` | A `package.json` script that is exactly `vitnode i18n:check` becomes `vitnode i18n check`   |
+
+The script keeps its name. A script that also does something else is left alone and named in the plan. Both commands do the same, so you can also ignore this one.
+
+`vitnode migrate` is never rewritten to `vitnode db migrate`. The first also generates a migration, so [they aren't the same command](/docs/dev/cli/database#the-scripts-in-a-generated-app).
+
+## When a guide goes out
+
+- **With a release.** The release workflow publishes the versions and the guides in one commit.
+- **After a correction.** A change on `canary` starts the **Publish upgrade guides** workflow. It runs apart from security updates.
+
+An entry waits until its release is in the update feed. Published entries that your branch doesn't have stay, so a stable release never removes the guides of a canary. To correct an entry, edit it and keep its `id`. If a reviewed span missed a change, add the change: its release puts it in the span.
+
+The result is `upgrade-guides.v1.json`, next to `updates.json` on the `update-manifest` branch. It's a separate file, so VitNode versions from before it still read the [update manifest](/docs/dev/updates/manifest) as they did. A CLI that doesn't know a field or the format stops the upgrade instead of leaving a step out.
+
+## Test a release locally
+
+Publish to a Git repository on your own computer. Nothing leaves it:
+
+```bash
+git init --bare /tmp/update-manifest.git
+export UPDATE_MANIFEST_REMOTE=/tmp/update-manifest.git
+export GITHUB_REPOSITORY=aXenDeveloper/vitnode GITHUB_TOKEN=local
+bun run release:update-manifest guides
+git -C /tmp/update-manifest.git show update-manifest:upgrade-guides.v1.json
+```
+
+A new repository has no releases yet, so the command says that every entry is held back. Run it again: it answers that there is nothing to push.
+
+## Related
+
+- [Official releases](/docs/dev/updates/official-releases)
+- [Upgrade command reference](/docs/dev/cli/upgrade)

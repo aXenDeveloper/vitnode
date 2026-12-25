@@ -31,13 +31,13 @@ Read every statement:
 
 Never edit or delete a migration that was applied anywhere. Generate another one.
 
-## Apply it
+## Rehearse and apply it
 
-Only to a database you may change, such as your local one:
+Only on a database you may change: your local one, or a disposable copy made from a backup. Set `POSTGRES_URL` for the command itself, so you don't hit the one in `.env` by mistake:
 
-1. `{{VITNODE}} db status`: which database this is, and what is pending.
+1. `{{VITNODE}} db status`: which host and database this is, and what is pending.
 2. `{{VITNODE}} db migrate`. It asks first and applies everything pending in one transaction. It also seeds default languages, roles and permissions.
-3. `{{VITNODE}} db status` again: nothing pending.
+3. `{{VITNODE}} db status` again: nothing pending. Then use the feature the change is about.
 
 Production gets the committed files from the deployment, with `{{VITNODE}} db migrate --yes`. Never generate a migration there, and never use `db push` on a database you want to keep.
 
@@ -49,4 +49,4 @@ Production gets the committed files from the deployment, with `{{VITNODE}} db mi
 
 ## Report
 
-The migration's name, what its SQL does, the data impact, whether you applied it and to which database, and what the deployment has to do.
+The migration's name, what its SQL does, the data impact, whether you rehearsed it and on which database, whether the version that runs now still works after it, and what the deployment has to do.

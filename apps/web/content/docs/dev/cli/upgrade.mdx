@@ -11,8 +11,8 @@ icon: ArrowCircleUp
 | Command                  | Writes files        | Network            | What it does                                                          |
 | ------------------------ | ------------------- | ------------------ | --------------------------------------------------------------------- |
 | `vitnode upgrade check`  | No                  | Feeds, registry    | Says whether an update or security fix is available                   |
-| `vitnode upgrade plan`   | Only the `--out` file | Feeds, registry  | Lists every version, file change, review and step                     |
-| `vitnode upgrade apply`  | Yes                 | Feeds, registry    | Changes the version ranges, installs, updates skills, builds local plugins |
+| `vitnode upgrade plan`   | Only the `--out` file | Feeds, registry  | Lists every version, file change, guide and step                      |
+| `vitnode upgrade apply`  | Yes                 | Feeds, registry    | Makes the planned code and version changes, installs, updates skills, builds local plugins |
 | `vitnode upgrade verify` | Build output only   | No                 | Checks versions and plugins, then builds, type-checks and tests       |
 
 No command commits, pushes, deploys or changes a database. Run them in your app's folder, such as `apps/web` or `apps/api`. They need no running server, AdminCP session or AI model.
@@ -27,7 +27,7 @@ No command commits, pushes, deploys or changes a database. Run them in your app'
 | `--out <file>`        | `plan`            | Saves the plan. Replaces an earlier plan and no other file                  |
 | `--plan <file>`       | `apply`, `verify` | The saved plan. Required                                                    |
 | `--dry-run`           | `apply`           | Checks the plan and shows the changes. Writes, installs and builds nothing  |
-| `--reviewed <plan-id>` | `apply`          | Confirms that someone did the plan's review. The id must match the plan     |
+| `--reviewed <plan-id>` | `apply`          | Confirms that someone did the plan's review. Needed only when the plan has something to review |
 | `-y, --yes`           | `apply`           | Applies without asking. It skips neither a review nor a blocker             |
 | `--database`          | `verify`          | Also reads the migration status, and fails while one is pending. Applies nothing |
 | `--json`              | All               | Prints [one JSON object](/docs/dev/cli/context#the-result)                  |
@@ -49,15 +49,28 @@ No command commits, pushes, deploys or changes a database. Run them in your app'
 
 - **Update feeds.** VitNode core, Blog and Forum use [VitNode's feed](/docs/dev/updates/official-releases). A plugin from another publisher uses the `updates.url` in its build output, read as text. `updates.enabled: false` in the API config turns feeds off here too.
 - **The npm registry.** It confirms that a version is published, and tells which core, Node.js and peer versions it needs. The address comes from `.npmrc`. Tokens in `.npmrc` are never read, so a registry that needs a login can't be checked.
+- **The upgrade guides.** [One file](/docs/dev/updates/upgrade-guides) next to VitNode's feed says what each release asks of a project. It covers VitNode's own packages.
 - **Your files.** Installed versions come from `node_modules`, and your config files are parsed, never run.
 
 A plugin release counts as compatible when its feed or its dependencies name a core range that includes the target. When neither does, the plan asks you to check. If the newest core doesn't work with one of your plugins, the plan stops at the newest core that does and says so.
 
 VitNode never plans a downgrade or changes the channel on its own.
 
+## What the guides add to a plan
+
+`guides` in the plan holds every change between the oldest installed version and the target, each once and in order. Skipped releases count too, and so do the canaries before a stable release.
+
+| `guides.changes[].work` | Meaning                                                               |
+| ----------------------- | --------------------------------------------------------------------- |
+| `codemod`               | The CLI changes the listed `files`. `guides.edits` has the exact diff |
+| `person`                | You do the `steps`, review the migration or look at `leftAlone`       |
+| `nothing`               | This project has nothing the change is about                          |
+
+`guides.gaps` lists the releases nobody reviewed. A gap, a manual step, a schema change or guides that can't be reached all need `--reviewed`. A required change the CLI doesn't know blocks the plan.
+
 ## What makes a plan stale
 
-A plan holds a digest of every file it was made from: `package.json` files, the lockfile, `.npmrc`, the VitNode configs, project skills and migrations. `apply` makes the plan again and compares the two. If a file, release or target changed, it stops with `upgrade.plan_stale` before writing anything.
+A plan holds a digest of every file it was made from: `package.json` files, the lockfile, `.npmrc`, the VitNode configs, project skills and migrations. It also holds the guides. `apply` makes the plan again and compares the two. If a file, release or target changed, it stops with `upgrade.plan_stale` before writing anything.
 
 Nothing in the plan file is run. A file somebody edited is refused, even if its id was updated to match.
 
@@ -66,6 +79,7 @@ Nothing in the plan file is run. A file somebody edited is refused, even if its 
 | Check                           | Skipped when                                       |
 | ------------------------------- | -------------------------------------------------- |
 | Installed versions, one lockfile, plugin registrations | Never                       |
+| Code changes                    | Runs only when the plan had some                   |
 | Project skills                  | The project has none                               |
 | Build of each local plugin      | There are no local plugins                         |
 | Plugin validation               | No plugin is used                                  |
@@ -74,7 +88,7 @@ Nothing in the plan file is run. A file somebody edited is refused, even if its 
 | Types                           | A folder has no `tsconfig.json`                    |
 | Tests                           | No package has a `test` script. A `test` script in the root runs instead of the ones below it |
 
-A check that should have run and couldn't is `blocked`, and the upgrade isn't verified. New migrations are reported separately, because a person has to review their SQL.
+A check that should have run and couldn't is `blocked`, and the upgrade isn't verified. New migrations and manual steps are reported separately, because only a person can judge them.
 
 ## Errors
 
@@ -89,6 +103,10 @@ A check that should have run and couldn't is `blocked`, and the upgrade isn't ve
 | `upgrade.plugin_incompatible`         | Wait for a compatible release, replace the plugin, or choose another core version       |
 | `upgrade.peers_conflict`              | Wait for releases that agree on that package, or choose another core version            |
 | `upgrade.no_fix`                      | Read the advisory for a workaround                                                      |
+| `upgrade.codemod_unknown`, `upgrade.guides_unsupported` | Make the plan with [a newer CLI](/docs/dev/updates/upgrade#upgrade-an-older-project) |
+| `upgrade.codemod_conflict`, `upgrade.steps_conflict` | Two changes touch the same place. Make them by hand, one release at a time |
+| `upgrade.node_unsupported`, `upgrade.package_required` | Install the version the message names, then create a new plan          |
+| `upgrade.codemod_unconfirmed`         | The upgrade was undone. Make the plan with the CLI of the target version               |
 | `upgrade.overridden`                  | Update the VitNode entries in `overrides` or `resolutions` by hand                      |
 | `upgrade.lockfiles_mixed`             | Keep the lockfile of the package manager you use                                        |
 | `upgrade.package_manager_unsupported` | `apply` works with Bun, pnpm and npm. With Yarn, make the planned changes by hand       |
@@ -97,5 +115,5 @@ A check that should have run and couldn't is `blocked`, and the upgrade isn't ve
 ## Related
 
 - [Upgrade VitNode](/docs/dev/updates/upgrade)
+- [Deploy an upgrade](/docs/dev/updates/deploy-upgrade)
 - [Project skills](/docs/dev/project-skills)
-- [Output and exit codes](/docs/dev/cli/output)

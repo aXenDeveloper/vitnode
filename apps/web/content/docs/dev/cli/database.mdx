@@ -31,7 +31,7 @@ A generated app also has two scripts that call older, hidden commands. `pnpm dev
 | `pnpm db:migrate` | `vitnode migrate`    | Yes       | Yes     | Yes   | No         |
 | -                 | `vitnode db migrate` | No        | Yes     | Yes   | Yes, unless `--yes` |
 
-`vitnode dev` runs the `db:prepare` steps before the server starts, so in development you rarely call any of them. In CI and production, use `vitnode db migrate --yes`: it applies only committed migrations and never writes one on the server.
+`vitnode dev` runs the `db:prepare` steps before the server starts, so in development you rarely call any of them. In CI and production, use `vitnode db migrate --yes`: it applies only committed migrations and never writes one on the server. Because `vitnode migrate` also generates, an upgrade never replaces it with `vitnode db migrate` for you. To rehearse a migration before production, see [Deploy an upgrade](/docs/dev/updates/deploy-upgrade).
 
 ## Generate a migration
 

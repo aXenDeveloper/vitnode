@@ -59,8 +59,9 @@ const DEFAULT_LOCKFILE: Record<string, string> = {
   pnpm: "pnpm-lock.yaml",
 };
 
-/** The files `apply` changes itself: manifests and the lockfile. */
+/** The files `apply` changes itself: code, manifests and the lockfile. */
 export const ownedFiles = ({
+  guides,
   lockfile,
   operations,
   project,
@@ -70,6 +71,7 @@ export const ownedFiles = ({
 
   return [
     ...new Set([
+      ...guides.edits.map(({ path }) => path),
       ...operations.map(({ path }) => path),
       ...(lock === null ? [] : [lock]),
     ]),

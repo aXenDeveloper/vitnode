@@ -43,7 +43,7 @@ It adds the releases and moves only this run's channel: **canary**, **release-ca
 
 ### Commit the feed
 
-It commits `updates.json` to the `update-manifest` branch, which exists only for the feed and outlives release branches.
+It commits `updates.json`, together with the [upgrade guides](/docs/dev/updates/upgrade-guides) of the released versions, to the `update-manifest` branch, which exists only for the feed and outlives release branches.
 
 </Step>
 </Steps>
@@ -80,6 +80,10 @@ Security updates are not part of releases. Edit `security/security-updates.json`
 ```
 
 The **Publish security updates** workflow validates the file on the pull request. After the merge into `canary`, it replaces the security updates in `updates.json` with exactly what the file lists; releases and channels stay untouched. The example is illustrative: only real security updates belong in that file. To write ranges, see [Security updates](/docs/dev/updates/security-updates).
+
+## Add an upgrade guide
+
+What a release asks of existing projects lives in `upgrade-guides/upgrade-guides.json`. See [Upgrade guides](/docs/dev/updates/upgrade-guides) for the fields and the review before a release.
 
 ## Check the result
 
