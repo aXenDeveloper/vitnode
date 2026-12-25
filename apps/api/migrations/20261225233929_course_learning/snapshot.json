@@ -1,0 +1,1084 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "86bb659f-ad24-4cd6-98ed-f4887866e2e4",
+  "prevIds": [
+    "a4e84586-4930-40e1-86de-5fe431fcbd06"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_attempts"
+      ],
+      "writes": [
+        "s|tbl|public.course_attempts",
+        "n|tbl|public.course_attempts",
+        "e|tbl|public.course_attempts",
+        "n|rel|public.course_attempts",
+        "n|type|public.course_attempts",
+        "n|rel|public.course_attempts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_courses"
+      ],
+      "writes": [
+        "s|tbl|public.course_courses",
+        "n|tbl|public.course_courses",
+        "e|tbl|public.course_courses",
+        "n|rel|public.course_courses",
+        "n|type|public.course_courses",
+        "n|rel|public.course_courses_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_enrollments"
+      ],
+      "writes": [
+        "s|tbl|public.course_enrollments",
+        "n|tbl|public.course_enrollments",
+        "e|tbl|public.course_enrollments",
+        "n|rel|public.course_enrollments",
+        "n|type|public.course_enrollments",
+        "n|rel|public.course_enrollments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_releases"
+      ],
+      "writes": [
+        "s|tbl|public.course_releases",
+        "n|tbl|public.course_releases",
+        "e|tbl|public.course_releases",
+        "n|rel|public.course_releases",
+        "n|type|public.course_releases",
+        "n|rel|public.course_releases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_attempts",
+        "course_attempts_history_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_attempts_history_idx",
+        "n|idx|public.course_attempts_history_idx",
+        "e|idx|public.course_attempts_history_idx",
+        "n|rel|public.course_attempts_history_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_attempts",
+        "n|sch|public",
+        "n|col|public.course_attempts.enrollmentId",
+        "n|col|public.course_attempts.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_attempts",
+        "course_attempts_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_attempts_start_idx",
+        "n|idx|public.course_attempts_start_idx",
+        "e|idx|public.course_attempts_start_idx",
+        "n|rel|public.course_attempts_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_attempts",
+        "n|sch|public",
+        "n|col|public.course_attempts.enrollmentId",
+        "n|col|public.course_attempts.requestId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_attempts",
+        "course_attempts_active_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_attempts_active_idx",
+        "n|idx|public.course_attempts_active_idx",
+        "e|idx|public.course_attempts_active_idx",
+        "n|rel|public.course_attempts_active_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_attempts",
+        "n|sch|public",
+        "n|col|public.course_attempts.enrollmentId",
+        "n|col|public.course_attempts.itemId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_enrollments",
+        "course_enrollments_member_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_enrollments_member_idx",
+        "n|idx|public.course_enrollments_member_idx",
+        "e|idx|public.course_enrollments_member_idx",
+        "n|rel|public.course_enrollments_member_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_enrollments",
+        "n|sch|public",
+        "n|col|public.course_enrollments.userId",
+        "n|col|public.course_enrollments.courseId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_enrollments",
+        "course_enrollments_report_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_enrollments_report_idx",
+        "n|idx|public.course_enrollments_report_idx",
+        "e|idx|public.course_enrollments_report_idx",
+        "n|rel|public.course_enrollments_report_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_enrollments",
+        "n|sch|public",
+        "n|col|public.course_enrollments.courseId",
+        "n|col|public.course_enrollments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_attempts"
+      ],
+      "writes": [
+        "s|fk|public.course_attempts.course_attempts_enrollmentId_course_enrollments_id_fkey",
+        "n|fk|public.course_attempts.course_attempts_enrollmentId_course_enrollments_id_fkey",
+        "e|fk|public.course_attempts.course_attempts_enrollmentId_course_enrollments_id_fkey",
+        "n|con|public.course_attempts.course_attempts_enrollmentId_course_enrollments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_attempts",
+        "n|sch|public",
+        "n|tbl|public.course_enrollments",
+        "n|sch|public",
+        "n|col|public.course_attempts.enrollmentId",
+        "n|col|public.course_enrollments.id",
+        "e|uniqueness|public.course_enrollments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_courses"
+      ],
+      "writes": [
+        "s|fk|public.course_courses.course_courses_authorId_core_users_id_fkey",
+        "n|fk|public.course_courses.course_courses_authorId_core_users_id_fkey",
+        "e|fk|public.course_courses.course_courses_authorId_core_users_id_fkey",
+        "n|con|public.course_courses.course_courses_authorId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_courses",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.course_courses.authorId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_enrollments"
+      ],
+      "writes": [
+        "s|fk|public.course_enrollments.course_enrollments_userId_core_users_id_fkey",
+        "n|fk|public.course_enrollments.course_enrollments_userId_core_users_id_fkey",
+        "e|fk|public.course_enrollments.course_enrollments_userId_core_users_id_fkey",
+        "n|con|public.course_enrollments.course_enrollments_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_enrollments",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.course_enrollments.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_enrollments"
+      ],
+      "writes": [
+        "s|fk|public.course_enrollments.course_enrollments_Rb6oOxPwqa9u_fkey",
+        "n|fk|public.course_enrollments.course_enrollments_Rb6oOxPwqa9u_fkey",
+        "e|fk|public.course_enrollments.course_enrollments_Rb6oOxPwqa9u_fkey",
+        "n|con|public.course_enrollments.course_enrollments_Rb6oOxPwqa9u_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_enrollments",
+        "n|sch|public",
+        "n|tbl|public.course_releases",
+        "n|sch|public",
+        "n|col|public.course_enrollments.courseId",
+        "n|col|public.course_enrollments.version",
+        "n|col|public.course_releases.courseId",
+        "n|col|public.course_releases.version",
+        "e|uniqueness|public.course_releases.courseId.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_releases"
+      ],
+      "writes": [
+        "s|fk|public.course_releases.course_releases_courseId_course_courses_id_fkey",
+        "n|fk|public.course_releases.course_releases_courseId_course_courses_id_fkey",
+        "e|fk|public.course_releases.course_releases_courseId_course_courses_id_fkey",
+        "n|con|public.course_releases.course_releases_courseId_course_courses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_releases",
+        "n|sch|public",
+        "n|tbl|public.course_courses",
+        "n|sch|public",
+        "n|col|public.course_releases.courseId",
+        "n|col|public.course_courses.id",
+        "e|uniqueness|public.course_courses.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_attempts",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_courses",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_enrollments",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_releases",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "enrollmentId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "itemId",
+        "type": "varchar(128)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "requestId",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "work",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "authorId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "draft",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "publishedVersion",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "courseId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "assigned",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "revoked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "extraSeconds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "percent",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "progress",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_releases",
+        "name": "courseId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_releases",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_releases",
+        "name": "content",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_releases",
+        "name": "publishedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "course_attempts_history_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enrollmentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "course_attempts_start_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enrollmentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "requestId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "course_attempts_active_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enrollmentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "itemId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"active\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "course_enrollments_member_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "courseId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "course_enrollments_report_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "courseId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "course_attempts_enrollmentId_course_enrollments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "enrollmentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_enrollments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "course_courses_authorId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "authorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "course_enrollments_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "course_enrollments_Rb6oOxPwqa9u_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "courseId",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_releases",
+        "columnsTo": [
+          "courseId",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_releases",
+        "name": "course_releases_courseId_course_courses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "courseId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_courses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_releases",
+        "name": "course_releases_pkey",
+        "columns": [
+          "courseId",
+          "version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_attempts",
+        "name": "course_attempts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_courses",
+        "name": "course_courses_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_enrollments",
+        "name": "course_enrollments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+---
+title: Install Course
+description: Connect the course editor, learner pages and assessment API to a VitNode app.
+icon: GraduationCap
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+Stop the development server before changing the plugin list. Use the same VitNode release channel in the web app and the API.
+
+## Install the package
+
+In the VitNode repository the workspace already includes Course. For a separate app, once the package is published, run this in the web app and in the API if it runs separately.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install Course">
+
+```bash tab="bun"
+bun add @vitnode/course@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/course@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/course@canary
+```
+
+</Tabs>
+
+## Register both halves
+
+Keep your existing settings and plugins. Append the new entry to each array. For an app with its own API and a standalone API, register the backend in both hosts.
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+import { courseApiPlugin } from '@vitnode/course/config.api'
+
+export const vitNodeApiConfig = buildApiConfig({
+  plugins: [courseApiPlugin()],
+})
+```
+
+```ts title="src/vitnode.config.ts"
+import { buildConfig } from '@vitnode/core/vitnode.config'
+import { coursePlugin } from '@vitnode/course/config'
+
+export const vitNodeConfig = buildConfig({
+  plugins: [coursePlugin()],
+})
+```
+
+## Create the tables
+
+Generate migrations in the API project with `vitnode db generate` after building the plugin. Review the migration and apply it with `vitnode db migrate`. The repository includes the migration for its example apps.
+
+The four tables hold drafts, immutable published editions, enrollments and attempts. Each edition contains its own curriculum and question keys. Restrict database access accordingly. The plugin supplies account export and deletion handlers for learner data.
+
+## Check the installation
+
+Start the app and open `/courses`. The catalog can be empty until you [publish a course](/docs/guides/course). The **Courses** navigation item links to the catalog. The learner's own courses are at `/courses/me/enrolled`.
+
+For the repository demo, run `bun run demo:seed --only course` against a writable local site. The seed includes a Polish course and partial progress. The cleanup step needs database access to remove an unedited sample.
+
+## Permission checks
+
+The admin workspace at `/admin/courses` requires **Manage courses**. Authors work on their own courses by default. **Manage courses by other authors** extends that scope. Grant **Manage enrollment**, **Grade answers** and **View reports** separately. A CSV export also requires **Export results**.
+
+The public and staff APIs use separate sessions. Both read and write through typed actions on `/course/state` and `/admin/state` within the plugin. Do not cache these per-viewer responses or log their bodies. [Course events](/docs/dev/events/built-in-events/plugins#course-events) carry identifiers and a change type.

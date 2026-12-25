@@ -1,0 +1,8 @@
+{
+  "@vitnode/course": {
+    "notifications": {
+      "label": "Wyniki kursów",
+      "graded": "Twoja praca została oceniona."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "@vitnode/course": {
+    "notifications": {
+      "label": "Course results",
+      "graded": "Your assessment has been graded."
+    }
+  }
+}

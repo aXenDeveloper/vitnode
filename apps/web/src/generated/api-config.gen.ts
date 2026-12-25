@@ -46,6 +46,23 @@ export const frontendPlugins: FrontendPluginInventory = [
     },
   },
   {
+    id: "@vitnode/course",
+    manifest: {
+      id: "@vitnode/course",
+      title: "Courses",
+      icon: "graduation-cap",
+      description: "Interactive courses, practice and timed assessments for VitNode.",
+      author: {
+        name: "VitNode",
+        email: "contact@vitnode.com",
+        url: "https://vitnode.com",
+      },
+      license: "MIT",
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
+  {
     id: "@vitnode/forum",
     manifest: {
       id: "@vitnode/forum",

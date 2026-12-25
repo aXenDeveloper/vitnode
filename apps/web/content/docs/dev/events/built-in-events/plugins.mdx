@@ -1,6 +1,6 @@
 ---
 title: Plugins
-description: Events the first-party blog and forum plugins emit on top of their Content Engine events.
+description: Events first-party plugins emit on top of their Content Engine events.
 icon: PuzzlePiece
 ---
 
@@ -122,3 +122,7 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## Course events
+
+Import `courseChangedEvent` from `@vitnode/course/api/event-definitions`. The `course.changed` payload contains `courseId`, `actorId` and `change`. Changes cover `created`, `updated`, `published`, `enrolled`, `revoked`, `completed`, `submitted` and `graded`. An administrator granting access is the actor for that operation. The event omits responses, lesson content and grades.

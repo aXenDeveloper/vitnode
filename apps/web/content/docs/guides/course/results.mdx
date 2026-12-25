@@ -1,0 +1,28 @@
+---
+title: Review results
+description: Grade a written response, compare attempts and export a filtered report.
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import report from './reports.webp'
+import course from './course.webp'
+
+Open the published course in **AdminCP → Courses**. Each workspace action requires its own [staff permission](/docs/dev/plugins/course#permission-checks).
+
+## Grade a written answer
+
+In **Grading**, select a pending response, enter points up to the question maximum and write feedback. Save the grade. A test stays pending until the last written response is graded. The learner receives a notification when grading is complete.
+
+## Read the report
+
+In **Reports**, filter by course version and date. The skill bars count the first graded attempt for each assessment and edition among the learners on the current page. Check the sample size before drawing conclusions. Expand a learner’s attempts to see individual responses.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={report} alt="Course report with first-attempt results grouped by skill and a learner’s grades" />
+
+CSV export includes the filtered set across pages, up to 5,000 members. It omits free-text responses and feedback. Narrow the date range or choose an edition if the selection is too large.
+
+## Check progress as a learner
+
+Progress counts completed required activities. In the sample, three completed lessons and a failed test give 75%. Passing on the next attempt brings progress to 100%. The earlier score stays in the attempt history. Review exercises let learners revisit a skill without changing a previous grade.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={course} alt="Course outline, a review recommendation and two completed attempts scoring four and five out of six" />
