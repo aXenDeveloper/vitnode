@@ -4,7 +4,9 @@ import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentDatabase } from "./service";
 
+import { core_analytics_content_views } from "../../database/analytics";
 import { core_content_views } from "../../database/content-views";
+import { analyticsDayOf } from "../../lib/analytics/range";
 import { isWorkerdRuntime } from "../../ws/runtime";
 import { contentIdKey } from "../ids";
 import { createViewBatcher } from "./view-batch";
@@ -14,22 +16,44 @@ const batches = new WeakMap<
   ReturnType<typeof createViewBatcher>
 >();
 
+export interface ContentViewOptions {
+  /**
+   * Whether the view also counts towards its UTC day in Advanced Analytics.
+   * Pass `c.get("core").analytics.collect`. Defaults to `true`.
+   */
+  collect?: boolean;
+  /** When the view was accepted. Defaults to now. */
+  now?: Date;
+}
+
+interface ContentViewRecord {
+  contentTypeId: string;
+  itemId: ContentId;
+}
+
 /** @internal Used after the beacon has passed the per-viewer checks. */
 export const recordContentView = async (
   db: ContentDatabase,
-  record: { contentTypeId: string; itemId: ContentId },
+  record: ContentViewRecord,
+  options: ContentViewOptions = {},
 ): Promise<number> => {
-  if (isWorkerdRuntime()) return await incrementContentViews(db, record);
+  const day = viewDayOf(options);
+  if (isWorkerdRuntime()) return await addViews(db, record, 1, day);
   let batch = batches.get(db);
   if (!batch) {
     batch = createViewBatcher();
     batches.set(db, batch);
   }
+  // With the day in the key, a batch never carries a view over midnight.
   const key = JSON.stringify([
     record.contentTypeId,
     contentIdKey(record.itemId),
+    day,
   ]);
-  return await batch(key, async amount => await addViews(db, record, amount));
+  return await batch(
+    key,
+    async amount => await addViews(db, record, amount, day),
+  );
 };
 
 /**
@@ -39,25 +63,49 @@ export const recordContentView = async (
  */
 export const incrementContentViews = async (
   db: ContentDatabase,
-  { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
-): Promise<number> => {
-  return await addViews(db, { contentTypeId, itemId }, 1);
-};
+  { contentTypeId, itemId }: ContentViewRecord,
+  options: ContentViewOptions = {},
+): Promise<number> =>
+  await addViews(db, { contentTypeId, itemId }, 1, viewDayOf(options));
 
+const viewDayOf = ({
+  collect = true,
+  now = new Date(),
+}: ContentViewOptions): null | string => (collect ? analyticsDayOf(now) : null);
+
+/** The lifetime count and, with a `day`, that day's count: both or neither. */
 const addViews = async (
   db: ContentDatabase,
-  { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
+  { contentTypeId, itemId }: ContentViewRecord,
   amount: number,
+  day: null | string,
 ): Promise<number> => {
   const now = new Date();
-  const [row] = await db
+  const record = { contentTypeId, itemId: contentIdKey(itemId) };
+  const writer =
+    day === null
+      ? db
+      : db.with(
+          db.$with("dated").as(
+            db
+              .insert(core_analytics_content_views)
+              .values({ ...record, count: amount, day })
+              .onConflictDoUpdate({
+                target: [
+                  core_analytics_content_views.contentTypeId,
+                  core_analytics_content_views.itemId,
+                  core_analytics_content_views.day,
+                ],
+                set: {
+                  count: sql`${core_analytics_content_views.count} + ${amount}`,
+                },
+              })
+              .returning({ day: core_analytics_content_views.day }),
+          ),
+        );
+  const [row] = await writer
     .insert(core_content_views)
-    .values({
-      contentTypeId,
-      itemId: contentIdKey(itemId),
-      count: amount,
-      updatedAt: now,
-    })
+    .values({ ...record, count: amount, updatedAt: now })
     .onConflictDoUpdate({
       target: [core_content_views.contentTypeId, core_content_views.itemId],
       set: {
@@ -102,8 +150,8 @@ export const readContentViewCounts = async (
 };
 
 /**
- * Removes the view count of a deleted record, inside the deleting
- * transaction. A no-op for a type without `views`. Server-only.
+ * Removes the view counts of a deleted record, dated ones included, inside the
+ * deleting transaction. A no-op for a type without `views`. Server-only.
  */
 export const deleteContentViews = async (
   tx: ContentDatabase,
@@ -118,6 +166,14 @@ export const deleteContentViews = async (
       and(
         eq(core_content_views.contentTypeId, definition.id),
         eq(core_content_views.itemId, contentIdKey(itemId)),
+      ),
+    );
+  await tx
+    .delete(core_analytics_content_views)
+    .where(
+      and(
+        eq(core_analytics_content_views.contentTypeId, definition.id),
+        eq(core_analytics_content_views.itemId, contentIdKey(itemId)),
       ),
     );
 };

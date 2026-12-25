@@ -79,7 +79,7 @@ All paths start with `/api/@vitnode/core`. Every presence read sends `Cache-Cont
 
 | Method | Path                         | Who                         | Does                                                                                              |
 | :----- | :--------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------ |
-| `POST` | `/users/presence/heartbeat`  | Signed-in member            | Keeps the current session online. `204`, or `401` when signed out                                 |
+| `POST` | `/users/presence/heartbeat`  | Signed-in member            | Keeps the current session online. `204`, or `401` when signed out. With `?area=admin`, sent from the AdminCP, it isn't counted as a visit in Advanced Analytics |
 | `GET`  | `/users/{id}/presence`       | Anyone                      | One member's `UserPresence`. `404` for an unknown member                                          |
 | `POST` | `/users/presence/batch`      | Anyone                      | Body `{ userIds: number[] }` (1-100). Returns `{ presences: { userId, presence }[] }`             |
 | `PUT`  | `/users/me/privacy`          | Signed-in member            | Body `{ hideOnlineStatus: boolean }`. Emits `user.updated`. `403` while the member's roles decide |

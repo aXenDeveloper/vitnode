@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { core_analytics_member_days } from "@/database/analytics";
 import { core_content_revisions } from "@/database/content";
 import {
   BOARD,
@@ -176,6 +177,30 @@ describe("creating in a board with policies", () => {
       expect(events()).toEqual([]);
     },
   );
+});
+
+describe("the author's active day", () => {
+  it.each([
+    ["a published create", "POST", BOARD.OPEN, 1],
+    ["a create that waits for approval", "POST", BOARD.APPROVE, 0],
+    ["an edit", "PATCH", null, 0],
+  ] as const)("%s", async (_label, method, board, days) => {
+    const { rows, send } = await world();
+
+    const response =
+      board === null
+        ? await send(method, `/topics/${TOPIC.OPEN}`, {
+            body: { expectedVersion: 1, values: { title: "New title" } },
+            user: USER.MEMBER,
+          })
+        : await send(method, "/topics", {
+            body: topicIn(board),
+            user: USER.MEMBER,
+          });
+
+    expect(response.ok).toBe(true);
+    expect(rows(core_analytics_member_days)).toHaveLength(days);
+  });
 });
 
 describe("an author editing a published record in an approve board", () => {

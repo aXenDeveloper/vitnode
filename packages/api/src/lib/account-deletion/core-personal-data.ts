@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { core_users_deletions } from "@/database/account-deletions";
+import { core_analytics_member_days } from "@/database/analytics";
 import { core_audit_logs } from "@/database/audit";
 import { core_files } from "@/database/files";
 import { core_logs } from "@/database/logs";
@@ -26,6 +27,7 @@ import {
   core_moderation_sanctions,
   core_moderation_warnings,
 } from "@/database/warnings";
+import { markMemberActiveDaysDirty } from "@/lib/analytics/active-days";
 import { releaseMemberFollowCounters } from "@/lib/member-follows/follows";
 import { manifest } from "@/manifest";
 
@@ -65,6 +67,7 @@ export const corePersonalData = definePersonalData({
       legal,
       mfa,
       profileFieldRows,
+      activeDays,
     ] = await Promise.all([
       db
         .select({
@@ -225,6 +228,11 @@ export const corePersonalData = definePersonalData({
         )
         .where(eq(core_profile_field_values.userId, userId))
         .orderBy(asc(core_profile_fields.position)),
+      db
+        .select({ day: core_analytics_member_days.day })
+        .from(core_analytics_member_days)
+        .where(eq(core_analytics_member_days.userId, userId))
+        .orderBy(asc(core_analytics_member_days.day)),
     ]);
 
     return {
@@ -284,6 +292,8 @@ export const corePersonalData = definePersonalData({
         followedAt: iso(row.followedAt),
         unfollowedAt: iso(row.unfollowedAt),
       })),
+      // The UTC days Advanced Analytics counted the member as active on.
+      activeDays: activeDays.map(({ day }) => day),
       ...legal,
       // When two-factor sign-in was turned on; the secret and recovery codes
       // are credentials, never exported.
@@ -300,6 +310,8 @@ export const corePersonalData = definePersonalData({
   erase: async ({ tx, userId }) => {
     // The follow rows cascade with the account; the counters they fed do not.
     await releaseMemberFollowCounters(tx, userId);
+    // So do the totals built from the member's active days.
+    await markMemberActiveDaysDirty(tx, userId);
 
     await tx.delete(core_logs).where(eq(core_logs.userId, userId));
 

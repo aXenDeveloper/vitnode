@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { core_analytics_member_days } from "@/database/analytics";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { type CacheClient, CacheModel } from "@/lib/cache";
@@ -65,7 +66,12 @@ const setup = ({
     : new CacheModel(null, {
         get: () => undefined,
       } as unknown as Context);
-  const values: Record<string, unknown> = { cache, db, user: null };
+  const values: Record<string, unknown> = {
+    cache,
+    core: { analytics: { collect: true } },
+    db,
+    user: null,
+  };
   const presence = new UserPresenceModel({
     get: (key: string) => values[key],
   } as unknown as Context);
@@ -81,7 +87,7 @@ const setup = ({
   const lastSeenAt = (userId: number) =>
     rows(core_users).find(row => row.id === userId)?.lastSeenAt;
 
-  return { cache, db, heartbeat, lastSeenAt, presence, read };
+  return { cache, db, heartbeat, lastSeenAt, presence, read, rows };
 };
 
 beforeEach(() => {
@@ -192,6 +198,23 @@ describe("UserPresenceModel lastSeenAt", () => {
     await heartbeat(7, "laptop");
 
     expect(lastSeenAt(7)).toEqual(newer);
+  });
+});
+
+describe("UserPresenceModel analytics", () => {
+  it("counts a site visit, but not the AdminCP, as the member's active day", async () => {
+    const { heartbeat, presence, read, rows } = setup({
+      users: [userRow(7, { hideOnlineStatus: true }), userRow(8)],
+    });
+
+    await presence.heartbeat({ area: "admin", sessionId: "tab", userId: 8 });
+    expect((await read(8))?.status).toBe("online");
+    expect(rows(core_analytics_member_days)).toEqual([]);
+
+    await heartbeat(7, "laptop");
+    expect(rows(core_analytics_member_days)).toEqual([
+      { day: "2026-10-17", userId: 7 },
+    ]);
   });
 });
 
