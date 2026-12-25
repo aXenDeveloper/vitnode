@@ -7,9 +7,12 @@ import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
 
 import { isStaff } from "../../../lib/check-staff-permission";
+import { runWithConcurrency } from "../../../lib/run-with-concurrency";
 import { contentIdKey } from "../../ids";
 import { contentConfirmedFilesOf } from "../../server/file-bindings";
 import { contentDefinitionOf } from "../../server/model";
+
+const STAFF_CHECK_CONCURRENCY = 10;
 
 /** A file, and a record that names it. */
 export interface ContentNamedFile {
@@ -57,27 +60,36 @@ export const findContentFileOrigins = async (
     records.map(({ id, owner }) => [contentIdKey(id as ContentId), owner]),
   );
 
-  const staff = new Map<number, boolean>();
+  const byAuthor = ({ file, itemId }: ContentNamedFile): boolean =>
+    file.userId !== null && owners.get(contentIdKey(itemId)) === file.userId;
+
+  // Cached, and asked once per uploader who isn't the author.
+  const uploaders = new Set(
+    named.flatMap(entry =>
+      entry.file.userId === null || byAuthor(entry) ? [] : [entry.file.userId],
+    ),
+  );
+  const staff = new Set<number>();
+  await runWithConcurrency(
+    [...uploaders],
+    STAFF_CHECK_CONCURRENCY,
+    async userId => {
+      if (
+        (await isStaff(c, { type: "admin", userId })) ||
+        (await isStaff(c, { type: "moderator", userId }))
+      ) {
+        staff.add(userId);
+      }
+    },
+    "stop-on-error",
+  );
+
   const unconfirmed: ContentNamedFile[] = [];
   for (const entry of named) {
     const { userId, visibility } = entry.file;
-    if (userId !== null) {
-      if (owners.get(contentIdKey(entry.itemId)) === userId) {
-        accept(entry);
-        continue;
-      }
-      // Cached, and asked once per uploader who isn't the author.
-      const byStaff =
-        staff.get(userId) ??
-        ((await isStaff(c, { type: "admin", userId })) ||
-          (await isStaff(c, { type: "moderator", userId })));
-      staff.set(userId, byStaff);
-      if (byStaff) {
-        accept(entry);
-        continue;
-      }
-    }
-    if (visibility === "private") unconfirmed.push(entry);
+    if (byAuthor(entry) || (userId !== null && staff.has(userId))) {
+      accept(entry);
+    } else if (visibility === "private") unconfirmed.push(entry);
   }
 
   if (unconfirmed.length > 0) {

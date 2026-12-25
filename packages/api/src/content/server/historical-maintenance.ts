@@ -117,7 +117,7 @@ type Problems = Map<string, ContentHistoricalMaintenanceCode>;
 
 /** How often a record that keeps changing is indexed again. */
 const SEARCH_PASSES = 3;
-const DELETE_CONCURRENCY = 10;
+const DOCUMENT_CONCURRENCY = 10;
 const ORIGIN_CONCURRENCY = 4;
 
 const logFailure = async (
@@ -173,18 +173,23 @@ const writeDocuments = async (
   };
   if (present.length > 0 && (await write(present))) {
     // The engine doesn't say which ones, so ask for each.
-    for (const document of present) {
-      const rejection = await write([document]);
-      if (!rejection) continue;
-      const key = contentIdKey(document.itemId);
-      refused.push(key);
-      await logFailure(c, contentTypeId, `${key} was not indexed`, rejection);
-    }
+    await runWithConcurrency(
+      present,
+      DOCUMENT_CONCURRENCY,
+      async document => {
+        const rejection = await write([document]);
+        if (!rejection) return;
+        const key = contentIdKey(document.itemId);
+        refused.push(key);
+        await logFailure(c, contentTypeId, `${key} was not indexed`, rejection);
+      },
+      "stop-on-error",
+    );
   }
 
   await runWithConcurrency(
     ids.filter(id => !documents.has(contentIdKey(id))),
-    DELETE_CONCURRENCY,
+    DOCUMENT_CONCURRENCY,
     async id => {
       await search.delete(contentTypeId, id);
     },
@@ -396,6 +401,8 @@ const refreshPublicReads = async (
   for (const handler of c.get("core").contentMaintenance ?? []) {
     if (!handler.contentTypeIds.includes(definition.id)) continue;
     try {
+      // In the order the plugins are registered.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await handler.refresh(c, {
         contentTypeId: definition.id,
         itemIds: ids.map(contentIdKey),
@@ -419,6 +426,8 @@ const refreshPublicReads = async (
     { group: ids.filter(id => !isPublic(id)), mode: "hard" as const },
   ]) {
     if (group.length === 0) continue;
+    // Both expire the same lists, so the hard one has to come last.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const failure = await expireContentReads(c, definition, {
       ids: group,
       mode,
@@ -516,12 +525,12 @@ export const runContentHistoricalMaintenance = async (
         start,
         start + CONTENT_HISTORICAL_MAINTENANCE_BATCH,
       );
+      const run = work === "search" ? indexRecords : refreshPublicReads;
       let found: Problems;
       try {
-        found =
-          work === "search"
-            ? await indexRecords(c, entry, batch)
-            : await refreshPublicReads(c, entry, batch);
+        // One batch at a time bounds what an import loads and expires at once.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
+        found = await run(c, entry, batch);
       } catch (error) {
         await logFailure(c, contentTypeId, `${work} failed`, error);
         found = problemsOf(
@@ -613,6 +622,8 @@ export const dispatchContentHistoricalMaintenance = async (
       start,
       start + CONTENT_HISTORICAL_MAINTENANCE_BATCH,
     );
+    // `tx` is one connection, and the tasks keep the order of `items`.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const { id } = await c.get("queue").dispatch(
       contentHistoricalMaintenanceQueueTask,
       { items: batch },

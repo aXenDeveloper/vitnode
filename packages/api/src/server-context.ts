@@ -167,6 +167,8 @@ const createOwnedResources = () => {
         resource = owned.pop()
       ) {
         try {
+          // What was opened last may still use what was opened before it.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await resource.close();
         } catch (error) {
           reportCleanupError(`Closing the ${resource.name}`, error);
@@ -344,6 +346,8 @@ export const withServerContext = async <T>(
       resources.clear();
       for (const { dispose } of opened) {
         try {
+          // In reverse order, like the resources above.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           await dispose?.();
         } catch (error) {
           reportCleanupError("Closing a scoped resource", error);

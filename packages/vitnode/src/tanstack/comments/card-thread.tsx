@@ -1069,6 +1069,55 @@ export const ContentCommentCard = ({
   );
 };
 
+/** The first comment of a conversation, its editor, or what is left of it. */
+const CardHead = ({
+  entry,
+  node,
+  onQuote,
+  onShownChange,
+  replyCount,
+}: {
+  entry: ReturnType<typeof useEntry>;
+  node: CommentTreeNode;
+  onQuote: React.ComponentProps<typeof ThreadHead>["onQuote"];
+  onShownChange: (shown: boolean) => void;
+  replyCount: number;
+}) =>
+  entry.record ? (
+    <HiddenGate entry={entry} onShownChange={onShownChange}>
+      {entry.item.editing ? (
+        <div className="p-4">
+          <EditComposer entry={entry} />
+        </div>
+      ) : (
+        <ThreadHead entry={entry} onQuote={onQuote} replyCount={replyCount} />
+      )}
+    </HiddenGate>
+  ) : (
+    <RemovedHeader node={node} />
+  );
+
+const CardReplies = ({
+  node,
+  replies,
+}: {
+  node: CommentTreeNode;
+  replies: ReturnType<typeof flattenReplies>;
+}) =>
+  replies.length > 0 ? (
+    <ol>
+      {replies.map((reply, index) => (
+        <ReplyRow
+          isFirst={index === 0}
+          isLast={index === replies.length - 1}
+          key={String(reply.node.id)}
+          node={reply.node}
+          replyingTo={reply.parent === node ? null : reply.parent}
+        />
+      ))}
+    </ol>
+  ) : null;
+
 /**
  * The inside of `ContentCommentCard`, memoized: a virtual list moves the card
  * on every frame a row above it grows (a reply form opening), and only the
@@ -1084,7 +1133,6 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
         .toSorted((a, b) => nodeTime(a.node) - nodeTime(b.node)),
     [node],
   );
-  const replyCount = replies.length;
   // An ignored or blocked author's conversation offers no reply field until
   // the reader shows its first comment.
   const headBlocked = useUserBlockLevel(entry.author?.id) !== null;
@@ -1099,42 +1147,20 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
   );
   const conversation = (
     <>
-      {entry.record ? (
-        <HiddenGate entry={entry} onShownChange={setHeadShown}>
-          {entry.item.editing ? (
-            <div className="p-4">
-              <EditComposer entry={entry} />
-            </div>
-          ) : (
-            <ThreadHead
-              entry={entry}
-              onQuote={startQuote}
-              replyCount={replyCount}
-            />
-          )}
-        </HiddenGate>
-      ) : (
-        <RemovedHeader node={node} />
-      )}
+      <CardHead
+        entry={entry}
+        node={node}
+        onQuote={startQuote}
+        onShownChange={setHeadShown}
+        replyCount={replies.length}
+      />
       {replies.length > 0 || (entry.record && canReplyHere) ? (
         <div
           className={
             variant ? undefined : "bg-muted/40 dark:bg-background border-t"
           }
         >
-          {replies.length > 0 ? (
-            <ol>
-              {replies.map((reply, index) => (
-                <ReplyRow
-                  isFirst={index === 0}
-                  isLast={index === replies.length - 1}
-                  key={String(reply.node.id)}
-                  node={reply.node}
-                  replyingTo={reply.parent === node ? null : reply.parent}
-                />
-              ))}
-            </ol>
-          ) : null}
+          <CardReplies node={node} replies={replies} />
           {canReplyHere ? (
             <div className={cn(replies.length > 0 && "border-t")}>
               <ThreadReplyField

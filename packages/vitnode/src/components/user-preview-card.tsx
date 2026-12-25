@@ -19,7 +19,10 @@ import { useSessionQuery } from "@/tanstack/auth/session-query";
 import { MemberFollowButton } from "@/tanstack/follow/member";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
-import { memberStandingQueryOptions } from "@/views/moderation/warnings/warnings-api";
+import {
+  memberStandingQueryOptions,
+  type ModcpMemberStanding,
+} from "@/views/moderation/warnings/warnings-api";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { userCoverStyle } from "@/views/profile/images/cover-style";
 import { ProfileActivityStats } from "@/views/profile/profile-content-stat";
@@ -127,49 +130,16 @@ const PresenceLine = ({
   return <UserPresenceStatus presence={presence} variant="full" />;
 };
 
-const ModeratorWarnings = ({
+const WarningsSummary = ({
   compact,
+  standing: { activePoints, hiddenWarnings, warnings },
   userId,
 }: {
   compact: boolean;
+  standing: ModcpMemberStanding;
   userId: number;
 }) => {
   const t = useTranslations("core.profile.preview.warnings");
-  const tPreview = useTranslations("core.profile.preview");
-  const query = useQuery(memberStandingQueryOptions(userId));
-
-  if (query.isPending) {
-    return <Skeleton className={cn("rounded-lg", compact ? "h-9" : "h-15")} />;
-  }
-
-  if (query.isError) {
-    if (
-      query.error instanceof ModcpRequestError &&
-      query.error.status === 403
-    ) {
-      return null;
-    }
-
-    return (
-      <div
-        className="text-muted-foreground flex items-center justify-between gap-3 text-sm"
-        role="alert"
-      >
-        <span>{t("load_error")}</span>
-        <Button
-          isLoading={query.isFetching}
-          onClick={() => void query.refetch()}
-          size="xs"
-          variant="ghost"
-        >
-          <ArrowClockwiseIcon aria-hidden="true" />
-          {tPreview("retry")}
-        </Button>
-      </div>
-    );
-  }
-
-  const { activePoints, hiddenWarnings, warnings } = query.data;
   const active = warnings.filter(warning => warning.status === "active").length;
   const total = warnings.length + hiddenWarnings;
   const flagged = activePoints > 0;
@@ -220,6 +190,138 @@ const ModeratorWarnings = ({
   );
 };
 
+const ModeratorWarnings = ({
+  compact,
+  userId,
+}: {
+  compact: boolean;
+  userId: number;
+}) => {
+  const t = useTranslations("core.profile.preview.warnings");
+  const tPreview = useTranslations("core.profile.preview");
+  const query = useQuery(memberStandingQueryOptions(userId));
+
+  if (query.isPending) {
+    return <Skeleton className={cn("rounded-lg", compact ? "h-9" : "h-15")} />;
+  }
+
+  if (query.isError) {
+    if (
+      query.error instanceof ModcpRequestError &&
+      query.error.status === 403
+    ) {
+      return null;
+    }
+
+    return (
+      <div
+        className="text-muted-foreground flex items-center justify-between gap-3 text-sm"
+        role="alert"
+      >
+        <span>{t("load_error")}</span>
+        <Button
+          isLoading={query.isFetching}
+          onClick={() => void query.refetch()}
+          size="xs"
+          variant="ghost"
+        >
+          <ArrowClockwiseIcon aria-hidden="true" />
+          {tPreview("retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <WarningsSummary compact={compact} standing={query.data} userId={userId} />
+  );
+};
+
+/** The avatar rises halfway into the cover; Follow sits at the row's end, a little under the cover's edge. */
+const PreviewAvatarRow = ({
+  canFollow,
+  compact,
+  presence,
+  user,
+}: {
+  canFollow: boolean;
+  compact: boolean;
+  presence: undefined | UserPresence;
+  user: UserProfile;
+}) => (
+  <div
+    className={cn(
+      "flex items-start justify-between gap-3",
+      compact ? "-mt-7" : "-mt-9",
+    )}
+  >
+    <PresenceAvatar compact={compact} presence={presence} user={user} />
+    {canFollow ? (
+      <div className={compact ? "pt-9" : "pt-12"}>
+        <MemberFollowButton
+          hideCount
+          size={compact ? "sm" : "default"}
+          userId={user.id}
+        />
+      </div>
+    ) : null}
+  </div>
+);
+
+/** The name, handle, role and presence under the avatar. */
+const PreviewIdentity = ({
+  compact,
+  isPresencePending,
+  presence,
+  user,
+}: {
+  compact: boolean;
+  isPresencePending: boolean;
+  presence: undefined | UserPresence;
+  user: UserProfile;
+}) => (
+  <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="flex min-w-0 items-baseline gap-1.5">
+      <Link
+        className={cn(
+          "text-foreground focus-visible:ring-ring/50 truncate rounded-sm font-semibold tracking-tight underline-offset-4 outline-none hover:underline focus-visible:ring-3",
+          compact ? "text-base" : "text-lg",
+        )}
+        to={userProfileHref(user.nameCode)}
+      >
+        {user.name}
+      </Link>
+      {compact ? (
+        <span className="text-muted-foreground max-w-2/5 truncate text-xs">
+          @{user.nameCode}
+        </span>
+      ) : null}
+    </div>
+    <div
+      className={cn(
+        "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2",
+        compact ? "text-xs [&_[data-status]]:text-xs" : "text-sm",
+      )}
+    >
+      {!compact ? (
+        <>
+          <span className="truncate">@{user.nameCode}</span>
+          <span aria-hidden>·</span>
+        </>
+      ) : null}
+      <RoleFormat role={user.role} />
+      <div
+        className={cn(
+          "flex items-center empty:hidden",
+          !compact && "mt-0.5 w-full",
+        )}
+      >
+        <PresenceLine isPending={isPresencePending} presence={presence} />
+      </div>
+    </div>
+  </div>
+);
+
 const PreviewProfile = ({
   compact,
   fadeIn,
@@ -268,68 +370,19 @@ const PreviewProfile = ({
           compact ? "gap-2 px-3 pb-3" : "gap-3 px-4 pb-4",
         )}
       >
-        {/* The avatar rises halfway into the cover; Follow sits at the row's end, a little under the cover's edge. */}
-        <div
-          className={cn(
-            "flex items-start justify-between gap-3",
-            compact ? "-mt-7" : "-mt-9",
-          )}
-        >
-          <PresenceAvatar compact={compact} presence={presence} user={user} />
-          {canFollow ? (
-            <div className={compact ? "pt-9" : "pt-12"}>
-              <MemberFollowButton
-                hideCount
-                size={compact ? "sm" : "default"}
-                userId={user.id}
-              />
-            </div>
-          ) : null}
-        </div>
+        <PreviewAvatarRow
+          canFollow={canFollow}
+          compact={compact}
+          presence={presence}
+          user={user}
+        />
 
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <Link
-              className={cn(
-                "text-foreground focus-visible:ring-ring/50 truncate rounded-sm font-semibold tracking-tight underline-offset-4 outline-none hover:underline focus-visible:ring-3",
-                compact ? "text-base" : "text-lg",
-              )}
-              to={href}
-            >
-              {user.name}
-            </Link>
-            {compact ? (
-              <span className="text-muted-foreground max-w-2/5 truncate text-xs">
-                @{user.nameCode}
-              </span>
-            ) : null}
-          </div>
-          <div
-            className={cn(
-              "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2",
-              compact ? "text-xs [&_[data-status]]:text-xs" : "text-sm",
-            )}
-          >
-            {!compact ? (
-              <>
-                <span className="truncate">@{user.nameCode}</span>
-                <span aria-hidden>·</span>
-              </>
-            ) : null}
-            <RoleFormat role={user.role} />
-            <div
-              className={cn(
-                "flex items-center empty:hidden",
-                !compact && "mt-0.5 w-full",
-              )}
-            >
-              <PresenceLine
-                isPending={isSessionPending || isPresencePending}
-                presence={presence}
-              />
-            </div>
-          </div>
-        </div>
+        <PreviewIdentity
+          compact={compact}
+          isPresencePending={isSessionPending || isPresencePending}
+          presence={presence}
+          user={user}
+        />
 
         {user.headline ? (
           <p

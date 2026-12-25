@@ -116,21 +116,12 @@ const GiphyLoadError = ({
   );
 };
 
-export const GiphyPicker = ({
+const useGiphySearch = ({
   apiKey,
-  onSelect,
+  query,
   rating,
-}: EditorGiphyConfig & { apiKey: string; onSelect: () => void }) => {
-  const t = useTranslations("core.global.editor.giphy");
+}: EditorGiphyConfig & { apiKey: string; query: string }) => {
   const locale = useLocale();
-  const { editor } = useToolbarEditor();
-  const [term, setTerm] = React.useState("");
-  const [query] = useDebounce(term.trim(), SEARCH_DELAY_MS);
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const gridRef = React.useRef<HTMLDivElement>(null);
-  const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
-  const [sentinel, setSentinel] = React.useState<HTMLDivElement | null>(null);
-
   const search = useInfiniteQuery({
     // GIPHY's terms forbid keeping its responses.
     gcTime: 0,
@@ -155,16 +146,144 @@ export const GiphyPicker = ({
     [search.data],
   );
 
+  return { gifs, search };
+};
+
+const GiphySearchField = ({
+  inputRef,
+  onLeave,
+  onTermChange,
+  term,
+}: {
+  inputRef: React.Ref<HTMLInputElement>;
+  /** Down arrow: move on to the results. */
+  onLeave: () => void;
+  onTermChange: (term: string) => void;
+  term: string;
+}) => {
+  const t = useTranslations("core.global.editor.giphy");
+
+  return (
+    <InputGroup className="pointer-coarse:h-11">
+      <InputGroupAddon>
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
+      </InputGroupAddon>
+      <InputGroupInput
+        aria-label={t("search")}
+        autoComplete="off"
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the picker opens on request, to search
+        autoFocus={!isCoarsePointer()}
+        enterKeyHint="search"
+        maxLength={GIPHY_QUERY_MAX_LENGTH}
+        onChange={event => onTermChange(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === "Enter" && isCoarsePointer()) {
+            // Puts the keyboard away, off the results.
+            event.currentTarget.blur();
+          }
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            onLeave();
+          }
+        }}
+        placeholder={t("search")}
+        ref={inputRef}
+        type="search"
+        value={term}
+      />
+    </InputGroup>
+  );
+};
+
+const GiphyNoResults = ({ query }: { query: string }) => {
+  const t = useTranslations("core.global.editor.giphy.empty");
+
+  return (
+    <Empty className={noticeClassName} role="status">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <GifIcon aria-hidden weight="duotone" />
+        </EmptyMedia>
+        <EmptyTitle>{t("title", { query })}</EmptyTitle>
+        <EmptyDescription>{t("desc")}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+};
+
+const GiphyResults = ({
+  gifs,
+  gridRef,
+  onPick,
+  query,
+  search,
+  sentinelRef,
+}: ReturnType<typeof useGiphySearch> & {
+  gridRef: React.Ref<HTMLDivElement>;
+  onPick: React.ComponentProps<typeof GiphyGrid>["onSelect"];
+  query: string;
+  /** The end of the list, which loads the next page once it is near. */
+  sentinelRef: React.Ref<HTMLDivElement>;
+}) => {
+  const t = useTranslations("core.global.editor.giphy");
+  const { fetchNextPage, hasNextPage, isFetchNextPageError } = search;
+
+  return search.isPending || (search.isPlaceholderData && gifs.length === 0) ? (
+    <GiphyGridSkeleton />
+  ) : gifs.length === 0 ? (
+    <GiphyNoResults query={query} />
+  ) : (
+    <div
+      className={cn(
+        "flex flex-col gap-2 transition-opacity duration-150 motion-reduce:transition-none",
+        search.isPlaceholderData && "opacity-50",
+      )}
+    >
+      <GiphyGrid gifs={gifs} key={gifs[0].id} onSelect={onPick} ref={gridRef} />
+      {isFetchNextPageError ? (
+        <Button
+          className="self-center"
+          onClick={() => void fetchNextPage()}
+          size="sm"
+          variant="ghost"
+        >
+          <ArrowClockwiseIcon aria-hidden />
+          {t("load_error.more")}
+        </Button>
+      ) : (
+        hasNextPage && (
+          <div aria-hidden="true" className="h-px" ref={sentinelRef} />
+        )
+      )}
+    </div>
+  );
+};
+
+export const GiphyPicker = ({
+  apiKey,
+  onSelect,
+  rating,
+}: EditorGiphyConfig & { apiKey: string; onSelect: () => void }) => {
+  const { editor } = useToolbarEditor();
+  const [term, setTerm] = React.useState("");
+  const [query] = useDebounce(term.trim(), SEARCH_DELAY_MS);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
+  const [sentinel, setSentinel] = React.useState<HTMLDivElement | null>(null);
+
+  const { gifs, search } = useGiphySearch({ apiKey, query, rating });
+
   React.useEffect(() => {
     scroller?.scrollTo({ top: 0 });
   }, [query, scroller]);
 
+  const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
+    search;
   const isAtEnd = useIntersectionObserver(sentinel, {
     root: scroller,
     rootMargin: "50%",
   })?.isIntersecting;
-  const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
-    search;
   const canLoadMore = hasNextPage && !isFetching && !isFetchNextPageError;
   React.useEffect(() => {
     if (isAtEnd && canLoadMore) void fetchNextPage();
@@ -184,36 +303,16 @@ export const GiphyPicker = ({
   return (
     <div className="flex min-h-0 flex-col">
       <div className="p-2 pb-1">
-        <InputGroup className="pointer-coarse:h-11">
-          <InputGroupAddon>
-            <MagnifyingGlassIcon aria-hidden weight="duotone" />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label={t("search")}
-            autoComplete="off"
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the picker opens on request, to search
-            autoFocus={!isCoarsePointer()}
-            enterKeyHint="search"
-            maxLength={GIPHY_QUERY_MAX_LENGTH}
-            onChange={event => setTerm(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter" && isCoarsePointer()) {
-                // Puts the keyboard away, off the results.
-                event.currentTarget.blur();
-              }
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                gridRef.current
-                  ?.querySelector<HTMLElement>("button[tabindex='0']")
-                  ?.focus();
-              }
-            }}
-            placeholder={t("search")}
-            ref={inputRef}
-            type="search"
-            value={term}
-          />
-        </InputGroup>
+        <GiphySearchField
+          inputRef={inputRef}
+          onLeave={() => {
+            gridRef.current
+              ?.querySelector<HTMLElement>("button[tabindex='0']")
+              ?.focus();
+          }}
+          onTermChange={setTerm}
+          term={term}
+        />
       </div>
 
       <div
@@ -227,51 +326,18 @@ export const GiphyPicker = ({
             onRetry={() => void retry()}
             reason={error instanceof GiphyError ? error.reason : "network"}
           />
-        ) : search.isPending ||
-          (search.isPlaceholderData && gifs.length === 0) ? (
-          <GiphyGridSkeleton />
-        ) : gifs.length === 0 ? (
-          <Empty className={noticeClassName} role="status">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <GifIcon aria-hidden weight="duotone" />
-              </EmptyMedia>
-              <EmptyTitle>{t("empty.title", { query })}</EmptyTitle>
-              <EmptyDescription>{t("empty.desc")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
         ) : (
-          <div
-            className={cn(
-              "flex flex-col gap-2 transition-opacity duration-150 motion-reduce:transition-none",
-              search.isPlaceholderData && "opacity-50",
-            )}
-          >
-            <GiphyGrid
-              gifs={gifs}
-              key={gifs[0].id}
-              onSelect={gif => {
-                onSelect();
-                insertGiphy(editor, gif);
-              }}
-              ref={gridRef}
-            />
-            {isFetchNextPageError ? (
-              <Button
-                className="self-center"
-                onClick={() => void fetchNextPage()}
-                size="sm"
-                variant="ghost"
-              >
-                <ArrowClockwiseIcon aria-hidden />
-                {t("load_error.more")}
-              </Button>
-            ) : (
-              hasNextPage && (
-                <div aria-hidden="true" className="h-px" ref={setSentinel} />
-              )
-            )}
-          </div>
+          <GiphyResults
+            gifs={gifs}
+            gridRef={gridRef}
+            onPick={gif => {
+              onSelect();
+              insertGiphy(editor, gif);
+            }}
+            query={query}
+            search={search}
+            sentinelRef={setSentinel}
+          />
         )}
       </div>
 

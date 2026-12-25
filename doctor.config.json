@@ -2,5 +2,8 @@
   "$schema": "https://react.doctor/schema/config.json",
   "ignore": {
     "files": ["**/.output/**"]
+  },
+  "rules": {
+    "react-doctor/heading-has-content": "off"
   }
 }

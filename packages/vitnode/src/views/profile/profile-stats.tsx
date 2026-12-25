@@ -9,6 +9,48 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 
+const statToneOf = (value: React.ReactNode, signed: boolean): string => {
+  if (!signed || typeof value !== "number") return "text-foreground";
+  if (value > 0) return FEEDBACK_TONE_TEXT.success;
+  if (value < 0) return FEEDBACK_TONE_TEXT.destructive;
+
+  return "text-muted-foreground";
+};
+
+/** The visible value. `full` is the whole count behind a compact one. */
+const StatValue = ({
+  children,
+  full,
+  options,
+}: {
+  children: React.ReactNode;
+  full: string | undefined;
+  options: Parameters<typeof countFormatter>[2];
+}) => {
+  const locale = useLocale();
+  const compact = full !== undefined;
+
+  return (
+    <span
+      className={cn(
+        "inline-flex min-h-6 items-center",
+        compact && "@max-[6rem]/stat:text-sm",
+      )}
+    >
+      {compact ? <span className="sr-only">{full}</span> : null}
+      {typeof children === "number" ? (
+        <SlidingNumber
+          aria-hidden={compact}
+          formatter={countFormatter(locale, compact, options)}
+          value={children}
+        />
+      ) : (
+        children
+      )}
+    </span>
+  );
+};
+
 /** One cell in the profile stats row. The optional action covers the whole cell. */
 export const ProfileStat = ({
   actionLabel,
@@ -33,18 +75,10 @@ export const ProfileStat = ({
 }) => {
   const locale = useLocale();
   const options = signed ? { signDisplay: "exceptZero" as const } : undefined;
-  const tone =
-    signed && typeof children === "number"
-      ? children > 0
-        ? FEEDBACK_TONE_TEXT.success
-        : children < 0
-          ? FEEDBACK_TONE_TEXT.destructive
-          : "text-muted-foreground"
-      : "text-foreground";
-  const compact = typeof children === "number" && Math.abs(children) >= 1000;
-  const full = compact
-    ? countFormatter(locale, false, options).format(children)
-    : undefined;
+  const full =
+    typeof children === "number" && Math.abs(children) >= 1000
+      ? countFormatter(locale, false, options).format(children)
+      : undefined;
   const cell = (
     <div
       className={cn(
@@ -70,27 +104,13 @@ export const ProfileStat = ({
       <dd
         className={cn(
           "ease-fluid flex flex-col items-center gap-1.5 text-lg leading-6 font-semibold tracking-tight tabular-nums transition-colors duration-150 motion-reduce:transition-none",
-          tone,
+          statToneOf(children, signed),
         )}
       >
         {Icon ? <Icon aria-hidden className="size-6" weight="duotone" /> : null}
-        <span
-          className={cn(
-            "inline-flex min-h-6 items-center",
-            compact && "@max-[6rem]/stat:text-sm",
-          )}
-        >
-          {full ? <span className="sr-only">{full}</span> : null}
-          {typeof children === "number" ? (
-            <SlidingNumber
-              aria-hidden={compact}
-              formatter={countFormatter(locale, compact, options)}
-              value={children}
-            />
-          ) : (
-            children
-          )}
-        </span>
+        <StatValue full={full} options={options}>
+          {children}
+        </StatValue>
       </dd>
     </div>
   );
