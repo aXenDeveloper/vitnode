@@ -48,9 +48,19 @@ export const findProjectRoot = (cwd: string): null | string => {
     : (owningWorkspace(packageRoot) ?? packageRoot);
 };
 
-/** {@link findProjectRoot} (else `cwd`), also as its real path when linked. */
+/**
+ * {@link findProjectRoot} (else `cwd`), also as its real path when linked.
+ * Never throws: it runs while a result is written, so a workspace that cannot
+ * be read must not replace the error being reported.
+ */
 export const projectRoots = (cwd: string): string[] => {
-  const root = findProjectRoot(cwd) ?? resolve(cwd);
+  let root = resolve(cwd);
+  try {
+    root = findProjectRoot(cwd) ?? root;
+  } catch {
+    // The working directory still hides its own paths.
+  }
+
   let real = root;
   try {
     real = realpathSync(root);

@@ -84,6 +84,20 @@ afterEach(() => {
 });
 
 describe("--json", () => {
+  it("still prints a result when the workspace cannot be read", async () => {
+    write("package.json", {
+      dependencies: { "@vitnode/api": "*" },
+      name: "acme",
+    });
+    write("pnpm-workspace.yaml/readme", "a folder where a file belongs");
+
+    const { code, envelope } = await run(["context", "--json"]);
+
+    expect(code).toBe(1);
+    expect(envelope?.ok).toBe(false);
+    expect(envelope?.errors).toHaveLength(1);
+  });
+
   it("prints one object and a newline, whatever else the process prints", async () => {
     plugin('{ pluginId: "@acme/notes", modules: [] }');
     const before = readdirSync(root, { recursive: true });
