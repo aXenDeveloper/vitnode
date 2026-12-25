@@ -4678,6 +4678,7 @@
           "title": "Historia jest niepełna",
           "member_activity": "Aktywność użytkowników jest zbierana od {date}.",
           "content_views": "Wyświetlenia z datą są zbierane od {date}.",
+          "same": "Aktywność użytkowników i wyświetlenia z datą są zbierane od {date}.",
           "both": "Aktywność użytkowników jest zbierana od {activity}, a wyświetlenia z datą od {views}.",
           "gaps": "Przez część dni w tych okresach zbieranie było wyłączone.",
           "off": "Aktywność nie jest jeszcze zbierana, więc brakuje części liczb.",

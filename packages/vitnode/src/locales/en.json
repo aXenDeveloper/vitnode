@@ -10218,6 +10218,7 @@
           "title": "History is incomplete",
           "member_activity": "Member activity is collected from {date}.",
           "content_views": "Dated views are collected from {date}.",
+          "same": "Member activity and dated views are collected from {date}.",
           "both": "Member activity is collected from {activity}, and dated views from {views}.",
           "gaps": "Collection was off for some days of these periods.",
           "off": "Activity isn’t being collected yet, so some numbers are missing.",

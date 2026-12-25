@@ -30,11 +30,13 @@ export const AnalyticsNotices = ({ data }: { data: AnalyticsReport }) => {
     if (incomplete.every(({ since }) => since === null)) {
       return t("notices.coverage.off");
     }
-    if (activity && views && activity !== views) {
-      return t("notices.coverage.both", {
-        activity: format.day(activity),
-        views: format.day(views),
-      });
+    if (activity && views) {
+      return activity === views
+        ? t("notices.coverage.same", { date: format.day(activity) })
+        : t("notices.coverage.both", {
+            activity: format.day(activity),
+            views: format.day(views),
+          });
     }
     if (activity) {
       return t("notices.coverage.member_activity", {
