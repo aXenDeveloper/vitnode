@@ -10,6 +10,7 @@ import {
   pickOption,
 } from "../fixtures/articles.ts";
 import { expect, journey, step } from "../fixtures/journey.ts";
+import { openMenuGroup } from "../fixtures/pages.ts";
 import { type Account, BLOG, CORE } from "../fixtures/site.ts";
 
 const TITLE = "Crew plan";
@@ -183,7 +184,7 @@ journey("FILE-01", async ({ site, visitor }) => {
     // Through the menu: right after loading this page by its address, the click
     // on "Delete" once opened no dialog.
     const menu = editor.getByRole("navigation", { name: "Main navigation" });
-    await menu.getByRole("button", { name: "System" }).click();
+    await openMenuGroup(menu, "System");
     await menu.getByRole("link", { exact: true, name: "Files" }).click();
     const row = editor.getByRole("row").filter({ hasText: NAME });
     await row.getByRole("button", { name: "Delete" }).click();

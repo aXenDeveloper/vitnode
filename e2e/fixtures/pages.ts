@@ -42,6 +42,27 @@ export const signInToAdmin = async (
 export const accountMenu = (page: Page, name: string) =>
   page.getByRole("banner").getByRole("button", { name });
 
+/**
+ * Opens a group of the AdminCP menu and waits until it has slid open. Before
+ * that its links still move: one pressed on "Files" and released on "Plugins"
+ * is a click on neither.
+ */
+export const openMenuGroup = async (
+  menu: Locator,
+  name: string,
+): Promise<void> => {
+  await menu.getByRole("button", { name }).click();
+  await menu.evaluate(async element => {
+    // The slide starts a frame after the click.
+    await new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    await Promise.allSettled(
+      element.getAnimations({ subtree: true }).map(({ finished }) => finished),
+    );
+  });
+};
+
 /** The comments of a topic or article. The heading that names it counts them. */
 export const commentsOf = (page: Page) =>
   page.getByRole("region", { name: /comments?$/i });
