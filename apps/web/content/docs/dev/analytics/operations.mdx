@@ -15,21 +15,25 @@ A day is built once it has been over for an hour, so yesterday's active members 
 
 ## Fix failed or late totals
 
-Reports show the state of the last refresh:
+Reports show how the last refresh and the last nightly check went:
 
-| Message in the AdminCP                     | Status    | Cause                                                       |
-| ------------------------------------------ | --------- | ----------------------------------------------------------- |
-| **Daily totals are still being built**     | `pending` | Days are waiting, for example after an upgrade or a rebuild |
-| **Daily totals are out of date**           | `stale`   | No refresh has finished for 60 minutes                      |
-| **The last update of daily totals failed** | `failed`  | The last run stopped with an error                          |
+| Message in the AdminCP                     | Status    | Cause                                                                             |
+| ------------------------------------------ | --------- | --------------------------------------------------------------------------------- |
+| **Daily totals are still being built**     | `pending` | Days are waiting, for example after an upgrade, a rebuild or an account deletion  |
+| **Daily totals are out of date**           | `stale`   | No refresh has finished for 60 minutes, or none ever ran and two days are waiting |
+| **The last update of daily totals failed** | `failed`  | The last run of one of the two jobs stopped with an error                         |
+
+A day that waits to be built again keeps its previous total until then. Only days that were never built show a dash.
 
 For `stale`, check that the cron adapter runs. For `failed`, read the short reason:
 
 ```sql
-SELECT "refreshedAt", "failedAt", "error" FROM "core_analytics_state";
+SELECT "id", "refreshedAt", "failedAt", "error" FROM "core_analytics_state";
 ```
 
-The reason is a short label, such as `Database error 53300` when PostgreSQL has no free connections. The [technical logs](/docs/dev/debugging/logging) have the details. After you fix the cause, the next run clears the state. Sign-ups, content and moderation numbers stay correct meanwhile, because they are read live.
+Row `1` is `analytics-refresh` and row `2` is `analytics-reconcile`. `refreshedAt` is the last time each succeeded.
+
+The reason is a short label, such as `Database error 53300` when PostgreSQL has no free connections. The [technical logs](/docs/dev/debugging/logging) have the details. After you fix the cause, the next successful run of the same job clears its error: within 10 minutes for `analytics-refresh`, the next night for `analytics-reconcile`. While `analytics-reconcile` fails, data older than `retentionDays` isn't deleted. To clear the message sooner, run the job in **Debug Panel → Cron & queue**. Sign-ups, content and moderation numbers stay correct meanwhile, because they are read live.
 
 ## Rebuild totals
 

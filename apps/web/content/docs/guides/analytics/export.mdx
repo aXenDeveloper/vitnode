@@ -4,6 +4,9 @@ description: Download an Advanced Analytics report as CSV for a spreadsheet or s
 icon: DownloadSimple
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exportMenu from './analytics-export.webp'
+
 Export a whole report as CSV to work with it in a spreadsheet, or save one chart as PNG for a presentation. Both need the [Export analytics reports](/docs/guides/analytics/access#give-access) permission.
 
 ## Export a report as CSV
@@ -11,9 +14,18 @@ Export a whole report as CSV to work with it in a spreadsheet, or save one chart
 1. Open the report and set the dates and filters you want.
 2. Choose **Export → Export report as CSV**.
 
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={exportMenu}
+  alt="Content analytics with the Export menu open on Export report as CSV"
+/>
+
 The file contains the whole report in its current order, including the rows of **Top content** on other pages. Its name says what is inside, for example `vitnode-analytics-content-2026-06-01_2026-06-30.csv`.
 
-If you see **The numbers changed since you opened this report**, press **Refresh report** and export again. The file always matches what is on your screen.
+If you see **The numbers changed since you opened this report**, press **Refresh report** and export again, so the file matches your screen.
+
+A report for **Today so far** keeps changing, so its file can be newer than your screen. The `provisional` row at the top of the file is then `true`.
 
 VitNode notes who exported which report, dates and filters in the [activity logs](/docs/dev/audit-logs), without the numbers.
 
@@ -30,7 +42,7 @@ Each row holds one number. Column names are always English, so formulas keep wor
 | `report`, `section`, `panel`                    | Where the number belongs. `section` is `info`, `summary`, `chart`, `distribution`, `cohort` or `breakdown` |
 | `dimension`, `dimension_key`, `dimension_label` | What the number is about, such as a section or an article                                                  |
 | `source`, `url`, `published_at`                 | The kind of content, and the link and date of an item                                                      |
-| `period_start`, `period_end`, `partial`         | The first and last day it covers, and whether the range cuts the week or month                             |
+| `period_start`, `period_end`, `partial`         | The first and last day it covers, and whether the range cuts the week or month, or the day isn't over      |
 | `scope`                                         | `period` for your dates, `now` for a current state such as open reports                                    |
 | `aggregation`                                   | `sum`, `last` (the last day) or `distinct` (different members)                                             |
 | `metric_id`, `unit`, `value`                    | The number. Shares go from `0` to `1`, and durations are in seconds                                        |
@@ -49,7 +61,7 @@ An empty `value` is never a zero. Its `reason` is one of:
 | `pending`           | Still being counted                       |
 | `not_applicable`    | This row doesn't have that number         |
 
-The first rows, with `info` in `section`, record the time zone, the dates, the filters and any notice the report showed. The `coverage` rows use `reason` differently: `full`, `partial` or `none` says how many of the days were collected.
+The first rows, with `info` in `section`, record the time zone, the dates, the filters and any notice the report showed. `dimension` names each entry. If `refresh_state` is `pending`, some active member totals were waiting to be counted again. The `coverage` rows use `reason` differently: `full`, `partial` or `none` says how many of the days were collected.
 
 To check that a file is complete, compare the `lines` value there with the number of rows after the header. They must match.
 

@@ -34,13 +34,13 @@ Restart the API after a change. When several apps share one database, give them 
 
 ## What is stored
 
-| Table                          | Contains                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| `core_analytics_member_days`   | A row per member and UTC day they were active: `userId` and `day`, nothing else       |
-| `core_analytics_content_views` | The number of views per content type, record and UTC day. Not who viewed it           |
-| `core_analytics_active_days`   | Daily, weekly and monthly active member totals per day, built from the member days    |
-| `core_analytics_coverage`      | Which days each fact was collected for, so a report can tell zero from unknown        |
-| `core_analytics_state`         | One row: when the totals were last refreshed, the last failure and the first day kept |
+| Table                          | Contains                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `core_analytics_member_days`   | A row per member and UTC day they were active: `userId` and `day`, nothing else    |
+| `core_analytics_content_views` | The number of views per content type, record and UTC day. Not who viewed it        |
+| `core_analytics_active_days`   | Daily, weekly and monthly active member totals per day, built from the member days |
+| `core_analytics_coverage`      | Which days each fact was collected for, so a report can tell zero from unknown     |
+| `core_analytics_state`         | A row per cron job: its last success and last failure, and the first day kept      |
 
 ### Member days
 
@@ -65,7 +65,7 @@ An outage doesn't end collection. If the API is down for a day, that day counts 
 
 ## Account deletion and data export
 
-`core_analytics_member_days` references `core_users` with `ON DELETE CASCADE`, so an [erased account](/docs/dev/working-with-users/account-deletion#how-an-account-erasure-runs) takes its days with it. The affected totals are marked and built again by the next refresh. The JSON a member downloads lists the days as `activeDays`.
+`core_analytics_member_days` references `core_users` with `ON DELETE CASCADE`, so an [erased account](/docs/dev/working-with-users/account-deletion#how-an-account-erasure-runs) takes its days with it. The affected totals are marked, and a queued refresh builds them again. Reports show the previous totals until then. The JSON a member downloads lists the days as `activeDays`.
 
 Daily views hold no member, so there is nothing to erase.
 

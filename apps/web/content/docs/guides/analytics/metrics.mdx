@@ -4,6 +4,11 @@ description: How Advanced Analytics counts active members, retention, cohorts, m
 icon: Ruler
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import forum from './analytics-forum.webp'
+import limitedHistory from './analytics-limited-history.webp'
+import retention from './analytics-retention.webp'
+
 Advanced Analytics counts UTC days. This page explains the numbers that are easy to misread. In the AdminCP, **How it's measured** in each report lists every definition.
 
 ## A dash isn't a zero
@@ -14,7 +19,7 @@ Advanced Analytics counts UTC days. This page explains the numbers that are easy
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | **Not collected for these days**              | The days are before collection started, or older than the [days kept](/docs/guides/analytics/access#how-long-history-is-kept) |
 | **Collection was off for some of these days** | Someone turned collection off for a while                                                                                     |
-| **These days aren't over yet**                | For example, nobody who joined yesterday can have come back after 7 days                                                      |
+| **These days aren't over yet**                | For example, a cohort's week that is still running                                                                            |
 | **Nothing to measure in these days**          | For example, no topics, so no median reply time                                                                               |
 | **Still being counted**                       | The background job hasn't reached these days yet                                                                              |
 
@@ -28,6 +33,13 @@ Active members and views are collected from the day after you install or update 
 | A total for the last 30 days   | When all 30 days were collected |
 
 Sign-ups, published items, reactions, forum answers and moderation reports go back as far as your site does, because they are counted from the records themselves.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={limitedHistory}
+  alt="History is incomplete notice on a new install, with a dash and Not collected for these days under Active members and Content views, and zero under Sign-ups and Published items"
+/>
 
 ## Readers and contributors
 
@@ -51,12 +63,21 @@ These numbers count different people, not visits, so daily numbers don't add up 
 
 For example, Ana, Ben and Cara joined on 1 June, and Dan joined on 8 June. Ana and Ben visited on 8 June, their day 7. On 9 June, **Back after 7 days** is 2 of 3, or 66.7%. Dan's day 7 hasn't come yet, so Dan isn't in either number.
 
+While no one has reached the day, you see a dash and **Nobody who joined in these days has reached day 7 yet**.
+
 **Weekly cohorts** group members by the week they joined and follow each group:
 
 - **W0** is a member's first 7 days, starting with the day they joined. **W1** is the next 7 days, and so on.
 - A cell shows the share of the group that was active at least once in that week. It appears once the week is over for everyone in the group.
 - A week with `*` is cut by your date range, so not everyone who joined in it is counted.
-- To see later weeks, pick a longer range.
+- Striped cells are not known yet. To see later weeks, choose **Show last 90 days** or pick a longer range.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={retention}
+  alt="Retention for the last 90 days with Back after 1, 7 and 30 days, and Weekly cohorts from W0 to W8 where later weeks of newer groups are striped as not known yet"
+/>
 
 ## Published items, views and reactions
 
@@ -74,10 +95,17 @@ A topic counts as answered when somebody other than its author replies.
 - **Solved** is the share of topics with a best answer now, among topics in forums where answers can be marked.
 - **Unanswered now** counts every public topic without such a reply. Your dates don't change it.
 
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={forum}
+  alt="Forum analytics with New topics, No reply after 24 hours, Median first reply, Solved and Unanswered now above New topics per day and Time to first reply"
+/>
+
 ## Member reports
 
 - **Median time to resolve** uses the first time each report was resolved, even if it was reopened.
-- **Open reports now** and **Age of open reports** show the current queue. Your dates don't change them.
+- **Open reports now** and **Age of open reports** show the current queue. Your dates don't change them. If some reports have been open for 30 days or more, **Open reports now** says how many.
 
 The Moderation report has totals only. It never shows which member reported, was reported or resolved a report.
 
