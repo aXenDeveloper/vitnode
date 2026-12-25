@@ -136,7 +136,7 @@ export const applyPlan = (
 
     if (current !== change.before) {
       throw new RuntimeError(
-        `${change.path} changed while the generator was running. Nothing was written.`,
+        `${change.path} changed while the command was running. Nothing was written.`,
         { hint: "Run the command again - it re-reads every file." },
       );
     }
@@ -195,7 +195,7 @@ export const applyPlan = (
   } catch (error) {
     rollback();
     throw new RuntimeError(
-      "Writing the generated files failed. The changes already written were rolled back.",
+      "Writing the files failed. The changes already written were rolled back.",
       { cause: error },
     );
   }

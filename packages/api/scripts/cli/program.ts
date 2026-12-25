@@ -1,5 +1,6 @@
 import { Command, Option } from "commander";
 
+import type { SkillsSelectOptions } from "./commands/skills";
 import type { CommandContext, OutputOptions } from "./context";
 import type { PublicCommandName } from "./help";
 import type { Ui } from "./ui/ui";
@@ -225,6 +226,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       run(async () => (await import("./commands/db")).runDbStatusCommand),
     );
 
+  registerSkillsCommands(program, run);
   registerI18nCommands(program, run);
   registerLegacyCommands(program, run);
 
@@ -242,6 +244,49 @@ type Run = <O extends OutputOptions>(
   load: () => Promise<Handler<O>>,
   fromArguments?: (values: unknown[]) => Partial<O>,
 ) => (...actionArgs: unknown[]) => Promise<void>;
+
+const registerSkillsCommands = (program: Command, run: Run) => {
+  const handlers = async () => import("./commands/skills");
+  const skills = program
+    .command("skills")
+    .description(describeCommand("skills <command>"));
+  const named =
+    <O extends SkillsSelectOptions>() =>
+    ([names]: unknown[]) =>
+      ({ names }) as Partial<O>;
+  const select = (command: Command) =>
+    jsonOutputOptions(command)
+      .argument("[names...]", "skill names (default: all)")
+      .option("--target <target>", "agents, claude or both");
+  const writes = (command: Command) =>
+    select(command)
+      .option("--dry-run", "show the changes without writing them")
+      .option("-y, --yes", "write without asking")
+      .option(
+        "--keep-local <names...>",
+        "keep this project's version of these skills or files",
+      );
+
+  jsonOutputOptions(skills.command("list"))
+    .description("List the available and installed skills")
+    .action(run(async () => (await handlers()).runSkillsListCommand));
+
+  writes(skills.command("install"))
+    .description("Add skills that aren't there yet")
+    .action(
+      run(async () => (await handlers()).runSkillsInstallCommand, named()),
+    );
+
+  select(skills.command("check"))
+    .description("Check the installed skills, exit 1 when they need an update")
+    .action(run(async () => (await handlers()).runSkillsCheckCommand, named()));
+
+  writes(skills.command("update"))
+    .description("Update the installed skills and keep your own changes")
+    .action(
+      run(async () => (await handlers()).runSkillsUpdateCommand, named()),
+    );
+};
 
 /**
  * `vitnode i18n <command>`, plus each command under its older `i18n:<command>`

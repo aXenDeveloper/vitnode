@@ -27,6 +27,10 @@ export const PUBLIC_COMMANDS = [
     description: "Show what plugins register: routes, jobs or events",
     name: "inspect <what>",
   },
+  {
+    description: "List, install, check or update skills for coding agents",
+    name: "skills <command>",
+  },
   { description: "Generate a migration", name: "db generate" },
   { description: "Run pending migrations", name: "db migrate" },
   { description: "Push schema changes (development)", name: "db push" },

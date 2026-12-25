@@ -1,0 +1,146 @@
+{
+  "catalogVersion": 1,
+  "skills": [
+    {
+      "name": "vitnode-upgrade",
+      "summary": "upgrade VitNode and its plugins on a branch, ready for review.",
+      "requires": [],
+      "capabilities": [
+        "context",
+        "db.generate",
+        "doctor",
+        "plugin.validate",
+        "skills.update"
+      ]
+    },
+    {
+      "name": "vitnode-debug",
+      "summary": "find out why a plugin, route, page or query fails.",
+      "requires": [],
+      "capabilities": [
+        "context",
+        "db.status",
+        "doctor",
+        "i18n.check",
+        "inspect.events",
+        "inspect.jobs",
+        "inspect.routes"
+      ]
+    },
+    {
+      "name": "vitnode-testing",
+      "summary": "choose, run and report the checks for a change.",
+      "requires": [],
+      "capabilities": [
+        "context",
+        "doctor",
+        "plugin.validate"
+      ]
+    },
+    {
+      "name": "vitnode-create-plugin",
+      "summary": "create a plugin, or add API modules and routes to one.",
+      "requires": [
+        "workspace"
+      ],
+      "capabilities": [
+        "build",
+        "doctor",
+        "generate.module",
+        "generate.resource",
+        "generate.route",
+        "inspect.routes",
+        "plugin.list",
+        "plugin.validate"
+      ]
+    },
+    {
+      "name": "vitnode-content-engine",
+      "summary": "add content types with fields, drafts, versions and public APIs.",
+      "requires": [
+        "workspace"
+      ],
+      "capabilities": [
+        "build",
+        "generate.resource",
+        "inspect.routes",
+        "plugin.validate"
+      ]
+    },
+    {
+      "name": "vitnode-admincp",
+      "summary": "add AdminCP screens with permissions, navigation and translations.",
+      "requires": [
+        "web",
+        "workspace"
+      ],
+      "capabilities": [
+        "build",
+        "doctor",
+        "generate.route",
+        "i18n.check",
+        "plugin.validate"
+      ]
+    },
+    {
+      "name": "vitnode-database",
+      "summary": "change the schema, and write, review and apply migrations.",
+      "requires": [
+        "database"
+      ],
+      "capabilities": [
+        "db.generate",
+        "db.migrate",
+        "db.push",
+        "db.status"
+      ]
+    },
+    {
+      "name": "vitnode-i18n",
+      "summary": "add a language, reword text and fix missing translations.",
+      "requires": [],
+      "capabilities": [
+        "i18n.check",
+        "i18n.create",
+        "i18n.update",
+        "i18n.update-ai"
+      ]
+    },
+    {
+      "name": "vitnode-security",
+      "summary": "review access control, exposed fields and secrets.",
+      "requires": [],
+      "capabilities": [
+        "doctor",
+        "inspect.routes"
+      ]
+    },
+    {
+      "name": "vitnode-performance",
+      "summary": "find slow queries, routes and pages.",
+      "requires": [],
+      "capabilities": [
+        "build"
+      ]
+    },
+    {
+      "name": "vitnode-deploy",
+      "summary": "prepare a release, its migrations and its health checks.",
+      "requires": [],
+      "capabilities": [
+        "db.migrate",
+        "doctor",
+        "start"
+      ]
+    },
+    {
+      "name": "vitnode-management",
+      "summary": "check updates and health, and hand a site over.",
+      "requires": [],
+      "capabilities": [
+        "context",
+        "db.status"
+      ]
+    }
+  ]
+}

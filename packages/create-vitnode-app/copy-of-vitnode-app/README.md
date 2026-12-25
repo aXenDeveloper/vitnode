@@ -16,7 +16,7 @@
 This app uses [VitNode](https://vitnode.com/), a plugin-first app framework for AI coding agents built on TanStack Start, Hono.js and PostgreSQL.
 
 Start with [Blog](https://vitnode.com/docs/dev/plugins/blog) or [Forum](https://vitnode.com/docs/dev/plugins/forum), or [build a plugin](https://vitnode.com/docs/dev/plugins/create) in a Turborepo workspace. Your AI coding agent can read `AGENTS.md` for this project's layout and commands.
-
+{{SKILLS}}
 ## Getting Started
 
 To get started, run the following commands:

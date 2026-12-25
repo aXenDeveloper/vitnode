@@ -1,7 +1,6 @@
 import type { CommandContext, OutputOptions } from "../context";
 import type { GenerateContext } from "../generate/generators";
 import type { PermissionRef } from "../generate/names";
-import type { FileChange } from "../generate/plan";
 import type { GeneratorProject } from "../generate/project";
 import type { HttpMethod, ParamType } from "../generate/templates";
 import type { Ui } from "../ui/ui";
@@ -14,7 +13,6 @@ import {
   parseContentFields,
   planContentResource,
 } from "../generate/content-resource";
-import { unifiedDiff } from "../generate/diff";
 import { formatPlan } from "../generate/format";
 import {
   endpointPath,
@@ -39,6 +37,7 @@ import { applyPlan, GenerationPlan } from "../generate/plan";
 import { resolveGeneratorProject } from "../generate/project";
 import { planApiResource } from "../generate/resource";
 import { parseFields } from "../generate/resource-templates";
+import { printChanges, printDiff } from "../ui/diff";
 import { plural } from "../ui/format";
 
 export interface GenerateCommonOptions extends OutputOptions {
@@ -242,40 +241,6 @@ const resolveParents = async (
   );
 };
 
-const renderDiff = (ui: Ui, change: FileChange) => {
-  for (const line of unifiedDiff(change.path, change.before, change.after)) {
-    if (ui.mode === "plain") ui.line(line);
-    else if (line.startsWith("+++") || line.startsWith("---"))
-      ui.line(ui.colors.bold(line));
-    else if (line.startsWith("@@")) ui.line(ui.colors.command(line));
-    else if (line.startsWith("+")) ui.line(ui.colors.success(line));
-    else if (line.startsWith("-")) ui.line(ui.colors.error(line));
-    else ui.line(line);
-  }
-};
-
-const renderChanges = (
-  ui: Ui,
-  changes: readonly FileChange[],
-  dryRun: boolean,
-) => {
-  for (const change of changes) {
-    const verb =
-      change.kind === "create"
-        ? dryRun
-          ? "would create"
-          : "created"
-        : dryRun
-          ? "would update"
-          : "updated";
-    const text = `${verb.padEnd(12)} ${change.path}`;
-    const detail = change.reasons.join("; ");
-
-    if (dryRun) ui.info(`${text}  ${ui.colors.muted(detail)}`);
-    else ui.success(text, detail);
-  }
-};
-
 const finish = async (
   context: CommandContext,
   ctx: GenerateContext,
@@ -313,13 +278,13 @@ const finish = async (
 
   if (dryRun) {
     for (const change of changes) {
-      renderDiff(ui, change);
+      printDiff(ui, change);
       ui.line();
     }
-    renderChanges(ui, changes, true);
+    printChanges(ui, changes, true);
   } else {
     applyPlan(ctx.plan.root, changes);
-    renderChanges(ui, changes, false);
+    printChanges(ui, changes, false);
   }
 
   ui.line();
