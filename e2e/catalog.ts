@@ -138,6 +138,36 @@ export const JOURNEYS = {
     tier: "pr",
     title: "search follows restricted, public and edited content",
   },
+  "LIVE-01": {
+    areas: ["notifications"],
+    roles: ["member A", "member B"],
+    tier: "pr",
+    title: "a follower is notified live and reading it is remembered",
+  },
+  "LIVE-02": {
+    areas: ["notifications", "background"],
+    roles: ["member A", "member B"],
+    tier: "full",
+    title: "a reconnect and a retried job leave one notification",
+  },
+  "FILE-01": {
+    areas: ["files", "moderation"],
+    roles: ["member A", "member B", "administrator"],
+    tier: "pr",
+    title: "an uploaded file keeps its bytes and follows its parent's access",
+  },
+  "LEGAL-01": {
+    areas: ["legal", "accounts"],
+    roles: ["administrator", "member"],
+    tier: "full",
+    title: "revised terms need one new acceptance and keep the old record",
+  },
+  "PAY-01": {
+    areas: ["payments"],
+    roles: ["member"],
+    tier: "full",
+    title: "a local provider confirms, repeats and cancels a payment",
+  },
   "A11Y-01": {
     areas: ["ui"],
     browsers: ["firefox", "mobile", "webkit"],
