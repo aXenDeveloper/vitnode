@@ -1,9 +1,14 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
-import { Link } from "@tanstack/react-router";
+import { LockIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
-import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardIcon,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { EditStaffFormContent } from "@/views/admin/views/core/staff/edit/edit-staff-form-content";
 import { StaffUserFormatContent } from "@/views/admin/views/core/staff/table/staff-user-format-content";
@@ -41,7 +46,7 @@ export const AdminStaffEditRouteContent = ({
 
   return (
     <RouteMessages namespaces={ADMIN_STAFF_EDIT_NAMESPACES}>
-      <div className="mx-auto w-full max-w-4xl p-4">
+      <div className="flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
         <StaffEditHeader
           backHref={backHref}
           backLabel={backLabel}
@@ -83,8 +88,10 @@ const StaffEditHeader = ({
 
   return (
     <PageTitle
+      className="mb-0"
+      back={{ href: backHref, label: backLabel }}
       desc={
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {t("subject")}
           {subject.role ? (
             <RoleFormat role={subject.role} {...sharedPagePart("title")} />
@@ -97,12 +104,7 @@ const StaffEditHeader = ({
         </div>
       }
       h1={title}
-    >
-      <Link className={buttonVariants({ variant: "outline" })} to={backHref}>
-        <ArrowLeftIcon aria-hidden />
-        {backLabel}
-      </Link>
-    </PageTitle>
+    />
   );
 };
 
@@ -126,11 +128,20 @@ const StaffEditBody = ({
 }) => {
   const t = useTranslations("admin.staff.edit");
 
-  if (subject.protected) {
-    return <p className="text-muted-foreground">{t("protected")}</p>;
-  }
-  if (subject.self) {
-    return <p className="text-muted-foreground">{t("self")}</p>;
+  if (subject.protected || subject.self) {
+    return (
+      <Card className="max-w-2xl">
+        <CardHeader>
+          <CardIcon>
+            <LockIcon weight="duotone" aria-hidden />
+          </CardIcon>
+          <CardTitle render={<h2 />}>{t("mode.label")}</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm leading-relaxed">
+          {t(subject.protected ? "protected" : "self")}
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

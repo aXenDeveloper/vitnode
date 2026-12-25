@@ -9,13 +9,11 @@ import type { AnyContentModel, ContentModel } from "../../server/model";
 import type { AnyContentTypeDefinition } from "../../types";
 
 import { core_files } from "../../../database/files";
-import { isStaff } from "../../../lib/check-staff-permission";
 import { attachStoredFile } from "../../../lib/file-download";
 import { buildRoute } from "../../../lib/route";
 import { json } from "../../../modules/openapi";
 import { contentTypeName } from "../../admin/labels";
 import { parseContentId } from "../../ids";
-import { contentRecordHasConfirmedFile } from "../../server/file-bindings";
 import {
   canEditContentType,
   canViewHiddenContentRecord,
@@ -30,7 +28,8 @@ import {
 import { resolveContentThreadRoot } from "../../server/thread-access";
 import { CONTENT_ACCESS_REQUIRED_CODE } from "../const";
 import { canAccessContentRecord } from "./decide";
-import { contentRecordHasFile } from "./files";
+import { findContentFileOrigins } from "./file-origin";
+import { contentFileAccessAction, contentRecordHasFile } from "./files";
 import {
   CONTENT_ACCESS_PRIVATE_HEADERS,
   zodContentAccessRequired,
@@ -223,38 +222,16 @@ export const contentFileDownloadRoute = <
         .limit(1);
       if (!file || !c.get("core").storage?.adapter) return missing();
 
-      const ownerField = definition.publicWrite.enabled
-        ? definition.publicWrite.ownerField
-        : null;
-      if (ownerField) {
-        const ownerColumn = columns[ownerField];
-        const [record] = ownerColumn
-          ? await c
-              .get("db")
-              .select({ owner: ownerColumn })
-              .from(table)
-              .where(eq(columns.id, itemId))
-              .limit(1)
-          : [];
-        const byAuthor = file.userId !== null && record?.owner === file.userId;
-        const byStaff =
-          !byAuthor &&
-          file.userId !== null &&
-          ((await isStaff(c, { type: "admin", userId: file.userId })) ||
-            (await isStaff(c, { type: "moderator", userId: file.userId })));
-        const confirmed =
-          !byAuthor &&
-          !byStaff &&
-          file.visibility === "private" &&
-          (await contentRecordHasConfirmedFile(c, accessModel, itemId, fileId));
-        if (!byAuthor && !byStaff && !confirmed) return missing();
-      }
+      const comesFrom = await findContentFileOrigins(c, accessModel, [
+        { file: { ...file, id: fileId }, itemId },
+      ]);
+      if (!comesFrom(itemId, fileId)) return missing();
 
-      const isImage = file.mimeType?.startsWith("image/") === true;
+      const action = contentFileAccessAction(file.mimeType);
       if (
-        !isImage &&
+        action !== "read" &&
         !(await canAccessContentRecord(c, {
-          action: "downloadAttachments",
+          action,
           id: itemId,
           model: accessModel,
         }))
@@ -267,7 +244,8 @@ export const contentFileDownloadRoute = <
       }
 
       return (
-        (await attachStoredFile(c, file, { inline: isImage })) ?? missing()
+        (await attachStoredFile(c, file, { inline: action === "read" })) ??
+        missing()
       );
     },
   });

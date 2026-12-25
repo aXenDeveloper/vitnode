@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import type { ContentDatabase } from "./service";
 
 import { core_secrets } from "../../database/secrets";
-import { createSettledMemo } from "../../lib/settled-memo";
+import { createSettledMemo, type SettledMemo } from "../../lib/settled-memo";
 
 /** The `core_secrets` row the preview signing key lives in. */
 export const CONTENT_PREVIEW_SECRET_NAME = "content_preview";
@@ -42,13 +42,22 @@ const readOrCreate = async (db: ContentDatabase): Promise<string> => {
   );
 };
 
-const cached = createSettledMemo<string>();
+// Per database: a process may open two installations, each with its own key.
+let cached = new WeakMap<object, SettledMemo<string>>();
 
 export const ensureContentPreviewSecret = async (
   db: ContentDatabase,
-): Promise<string> => await cached.get(async () => await readOrCreate(db));
+): Promise<string> => {
+  let memo = cached.get(db);
+  if (!memo) {
+    memo = createSettledMemo<string>();
+    cached.set(db, memo);
+  }
+
+  return await memo.get(async () => await readOrCreate(db));
+};
 
 /** Test seam: forgets the memoised secret. */
 export const resetContentPreviewSecret = (): void => {
-  cached.reset();
+  cached = new WeakMap();
 };

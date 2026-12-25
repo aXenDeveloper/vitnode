@@ -44,7 +44,7 @@ import {
   forumsQueryOptions,
   forumStatsQueryOptions,
 } from "./forum-queries";
-import { ForumTree } from "./forum-tree";
+import { ForumDirectory } from "./forum-tree";
 import { ForumShell } from "./forum-ui";
 import { canStartTopic } from "./topic-destinations";
 import {
@@ -156,7 +156,7 @@ const ForumsPage = ({
       <div className="container mx-auto grid max-w-7xl grid-cols-1 items-start gap-3 px-4 py-4 sm:gap-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
         <div className="contents min-w-0 flex-col gap-4 lg:flex">
           <header className="flex flex-wrap items-center justify-between gap-4 max-sm:min-h-11">
-            <h1 className="text-foreground text-xl font-semibold tracking-tight text-balance">
+            <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               {t("title")}
             </h1>
             <div className="flex items-center gap-2">
@@ -229,18 +229,7 @@ const ForumsPage = ({
             className="hidden flex-col gap-4 lg:flex"
             id={FORUM_HOME_ZONE_IDS.sidebarTop}
           />
-          <section
-            aria-labelledby="forum-tree"
-            className="bg-card flex flex-col gap-2 rounded-xl border p-2 shadow-xs"
-          >
-            <h2
-              className="text-foreground px-2 pt-2 text-sm font-semibold"
-              id="forum-tree"
-            >
-              {t("tree")}
-            </h2>
-            <ForumTree labelledBy="forum-tree" nodes={tree} stats={stats} />
-          </section>
+          <ForumDirectory nodes={tree} stats={stats} title={t("tree")} />
           <PageWidgetsZone
             className="hidden flex-col gap-4 lg:flex"
             id={FORUM_HOME_ZONE_IDS.sidebarBottom}

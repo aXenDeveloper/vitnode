@@ -33,6 +33,7 @@ import {
 import { contentIdFromKey, contentIdKey } from "@/content/ids";
 import { contentLocalesMatch } from "@/content/locale";
 import { core_files } from "@/database/files";
+import { core_roles } from "@/database/roles";
 import { core_search_index, core_search_popularity } from "@/database/search";
 import { core_users } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
@@ -241,6 +242,8 @@ export interface SearchHitAuthor {
   id: number;
   name: string;
   nameCode: string;
+  /** Public role styling for timeline bylines. Older adapters may omit it. */
+  role?: { color: null | string; prefix: null | string };
 }
 
 export interface SearchHitImage {
@@ -573,11 +576,24 @@ export class SearchModel {
   private async authorsById(ids: number[]) {
     const rows = await this.c
       .get("db")
-      .select(authorColumns)
+      .select({
+        ...authorColumns,
+        roleColor: core_roles.color,
+        rolePrefix: core_roles.prefix,
+      })
       .from(core_users)
+      .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
       .leftJoin(authorAvatarFile, eq(authorAvatarFile.id, core_users.avatarId))
       .where(inArray(core_users.id, ids));
-    return new Map(rows.map(row => [row.id, toAuthor(this.c, row)]));
+    return new Map(
+      rows.map(({ roleColor, rolePrefix, ...row }) => [
+        row.id,
+        toAuthor(this.c, {
+          ...row,
+          role: { color: roleColor, prefix: rolePrefix },
+        }),
+      ]),
+    );
   }
 
   private async hydrateAuthors(edges: SearchHit[]): Promise<SearchHit[]> {

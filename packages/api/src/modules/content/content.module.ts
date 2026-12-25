@@ -15,6 +15,7 @@ import {
   contentViewCountsRoute,
   contentViewRecordRoute,
 } from "./routes/views.routes";
+import { contentHistoricalMaintenanceQueueTask } from "./tasks/content-historical-maintenance.task";
 import { contentMentionsQueueTask } from "./tasks/content-mentions.task";
 import { contentNotificationsQueueTask } from "./tasks/content-notifications.task";
 import { contentScheduleEffectsQueueTask } from "./tasks/content-schedule-effects.task";
@@ -43,6 +44,7 @@ export const contentModule = buildModule({
     contentSearchDependentsQueueTask,
     contentNotificationsQueueTask,
     contentMentionsQueueTask,
+    contentHistoricalMaintenanceQueueTask,
     contentTranslateQueueTask,
   ],
   webSockets: [contentLiveWebSocket, contentRefreshWebSocket],

@@ -3,7 +3,10 @@ import type {
   UserPersonalInformation,
 } from "@vitnode/api/lib/user-personal-information";
 
-import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowUpRightIcon,
+  IdentificationCardIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { displayNameOf } from "@vitnode/api/lib/user-personal-information";
 import { useFormatter, useTranslations } from "use-intl";
@@ -21,11 +24,7 @@ import { SelfUserImageDialog } from "@/views/profile/images/self-image-dialog";
 import type { UpdatePersonalInformation } from "./personal-update";
 import type { UpdateTimeZone } from "./time-zone-update";
 
-import {
-  SettingsGroup,
-  SettingsRow,
-  settingsSectionId,
-} from "../settings-group";
+import { SettingsGroup, settingsSectionId } from "../settings-group";
 import { SettingsPageHeading } from "../settings-page-heading";
 import { OverviewFact } from "./overview-fact";
 import { ProfileForm } from "./profile-form";
@@ -83,7 +82,7 @@ export const OverviewSettingsContent = ({
   return (
     <>
       <div
-        className="flex min-w-0 scroll-mt-36 flex-col gap-6 outline-none md:scroll-mt-24"
+        className="flex min-w-0 scroll-mt-36 flex-col gap-4 outline-none md:scroll-mt-24"
         id={settingsSectionId("profile")}
         tabIndex={-1}
       >
@@ -94,43 +93,41 @@ export const OverviewSettingsContent = ({
         />
         <ProfileForm
           avatar={
-            <SettingsRow
-              label={
-                <span className="flex min-w-0 flex-col items-start gap-1">
-                  {t("avatar")}
-                  <Link
-                    className="text-muted-foreground hover:text-foreground inline-flex max-w-full items-center gap-1 font-normal underline-offset-4 hover:underline"
-                    to={profileHref}
-                  >
-                    <span
-                      className="min-w-0 wrap-anywhere"
-                      {...sharedItemPart(profileHref, "title")}
-                    >
-                      {displayName}
-                    </span>
-                    <ArrowUpRightIcon
-                      aria-hidden
-                      className="size-3.5 shrink-0 rtl:-scale-x-100"
-                    />
-                  </Link>
-                </span>
-              }
-            >
+            <li className="flex min-w-0 items-center gap-3 py-4">
               <Avatar
-                className="size-10 shrink-0"
+                alt=""
+                className="ring-border size-12 ring-1 sm:size-14"
                 loading="eager"
-                size={40}
+                size={56}
                 user={{ ...user, name: displayName }}
               />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                <Link
+                  className="inline-flex max-w-full items-center gap-1 text-base font-semibold underline-offset-4 hover:underline"
+                  to={profileHref}
+                >
+                  <span
+                    className="min-w-0 wrap-anywhere"
+                    {...sharedItemPart(profileHref, "title")}
+                  >
+                    {displayName}
+                  </span>
+                  <ArrowUpRightIcon
+                    aria-hidden
+                    className="text-muted-foreground size-3.5 shrink-0 rtl:-scale-x-100"
+                  />
+                </Link>
+                <RoleFormat className="max-w-full text-sm" role={user.role} />
+              </div>
               {editor ? (
                 <SelfUserImageDialog
                   editor={editor}
                   hasImage={user.avatarUrl !== null}
                   kind="avatar"
-                  size="icon-sm"
+                  size="icon"
                 />
               ) : null}
-            </SettingsRow>
+            </li>
           }
           canEdit={canEditPersonalInfo}
           fields={personalFields}
@@ -140,7 +137,11 @@ export const OverviewSettingsContent = ({
         />
       </div>
 
-      <SettingsGroup section="account" title={t("accountTitle")}>
+      <SettingsGroup
+        icon={IdentificationCardIcon}
+        section="account"
+        title={t("accountTitle")}
+      >
         <OverviewFact label={t("nickname")} value={user.name} />
         <OverviewFact
           badge={

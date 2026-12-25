@@ -1,7 +1,3 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
-import { Link } from "@tanstack/react-router";
-
-import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
 import { CreateStaffFormContent } from "@/views/admin/views/core/staff/create/create-staff-form-content";
 import { staffEditHref } from "@/views/admin/views/core/staff/staff-model";
@@ -31,17 +27,13 @@ export const AdminStaffCreateRouteContent = ({
 
   return (
     <RouteMessages namespaces={ADMIN_STAFF_CREATE_NAMESPACES}>
-      <div className="mx-auto w-full max-w-4xl p-4">
-        <PageTitle desc={description} h1={title}>
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            to={backHref}
-          >
-            <ArrowLeftIcon aria-hidden />
-            {backLabel}
-          </Link>
-        </PageTitle>
-
+      <div className="flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
+        <PageTitle
+          back={{ href: backHref, label: backLabel }}
+          className="mb-0"
+          desc={description}
+          h1={title}
+        />
         <CreateStaffFormContent
           onCreate={onCreate}
           onCreated={id => {

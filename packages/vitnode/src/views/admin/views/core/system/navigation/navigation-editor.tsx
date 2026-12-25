@@ -30,6 +30,16 @@ import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardIcon,
+  CardTitle,
+} from "@/components/ui/card";
 import { revealWhenRendered } from "@/lib/dnd/reveal";
 import { lineIcon } from "@/lib/line-icon";
 import { navigationIconOf } from "@/lib/navigation-icons";
@@ -346,10 +356,10 @@ const TreeRow = ({
     >
       <div
         className={cn(
-          "flex items-center gap-1 rounded-lg pe-1 transition-colors duration-150 ease-out",
+          "ease-fluid flex items-center gap-1 rounded-md pe-1 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none",
           isSelected
-            ? "bg-accent text-accent-foreground"
-            : "hover:bg-accent/60",
+            ? "bg-accent text-accent-foreground ring-border ring-1 ring-inset"
+            : "hover:bg-accent/60 hover:text-accent-foreground",
         )}
         onBlur={() => {
           tree.onHover(null);
@@ -367,7 +377,7 @@ const TreeRow = ({
         {controls.handle}
         <button
           aria-current={isSelected || undefined}
-          className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md text-start text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md text-start text-sm focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:min-h-11"
           data-row-select=""
           onClick={() => {
             tree.onSelect(rowRef);
@@ -435,27 +445,27 @@ const SectionHead = ({
   const t = useTranslations("admin.system.navigation.tree");
 
   return (
-    <div className="flex items-center gap-2 px-2 pt-2 pb-1">
-      <Icon
-        aria-hidden="true"
-        className="text-muted-foreground size-4"
-        weight="duotone"
-      />
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {hasIssues ? (
-        <>
-          <WarningCircleIcon
-            aria-hidden="true"
-            className="text-destructive size-4"
-            weight="duotone"
-          />
-          <span className="sr-only">{t("has_errors")}</span>
-        </>
-      ) : null}
-      <span className="text-muted-foreground ms-auto text-xs tabular-nums">
-        {count}
-      </span>
-    </div>
+    <CardHeader>
+      <CardIcon>
+        <Icon aria-hidden="true" weight="duotone" />
+      </CardIcon>
+      <CardTitle render={<h2 />}>{title}</CardTitle>
+      <CardAction>
+        {hasIssues ? (
+          <>
+            <WarningCircleIcon
+              aria-hidden="true"
+              className="text-destructive size-4"
+              weight="duotone"
+            />
+            <span className="sr-only">{t("has_errors")}</span>
+          </>
+        ) : null}
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {count}
+        </span>
+      </CardAction>
+    </CardHeader>
   );
 };
 
@@ -620,7 +630,7 @@ const HeaderSection = ({
   };
 
   return (
-    <section className="flex flex-col gap-1">
+    <Card render={<section />} size="sm">
       <SectionHead
         count={t("count", {
           count: draft.header.length,
@@ -630,80 +640,91 @@ const HeaderSection = ({
         icon={MonitorIcon}
         title={tTree("header")}
       />
-      <ListIssues issues={issuesAt(tree.issues, ["header"])} />
-      {draft.header.length === 0 ? (
-        <p className="text-muted-foreground px-2 py-1 text-sm leading-relaxed">
-          {t("empty_desc")}
-        </p>
-      ) : (
-        <SortableHeaderTree
-          after={(row, next) => {
-            // Under a dropdown's last link: add one more.
-            if (row.depth === 0 || next?.depth === 1) return null;
-            const parent = parentOf(draft.header, row.id);
-            if (!parent) return null;
+      <CardContent className="flex flex-col gap-1 p-1">
+        <ListIssues issues={issuesAt(tree.issues, ["header"])} />
+        {draft.header.length === 0 ? (
+          <p className="text-muted-foreground px-2 py-1 text-sm leading-relaxed">
+            {t("empty_desc")}
+          </p>
+        ) : (
+          <SortableHeaderTree
+            after={(row, next) => {
+              // Under a dropdown's last link: add one more.
+              if (row.depth === 0 || next?.depth === 1) return null;
+              const parent = parentOf(draft.header, row.id);
+              if (!parent) return null;
 
-            return (
-              <div className="flex flex-col gap-1 pt-0.5">
-                <ListIssues
-                  issues={issuesAt(tree.issues, [
-                    "header",
-                    draft.header.indexOf(parent),
-                    "items",
-                  ])}
-                />
-                <AddDialog
-                  capacity={childRoom(draft, parent.id)}
-                  includeActions={false}
-                  onAdd={picks => {
-                    addChildren(parent.id, picks);
-                  }}
-                  title={tPicker("title_child", { name: nameOf(parent) })}
-                  trigger={
-                    <Button
-                      className="text-muted-foreground w-fit"
-                      size="sm"
-                      type="button"
-                      variant="ghost"
+              return (
+                <div className="flex flex-col gap-1 pt-0.5">
+                  <ListIssues
+                    issues={issuesAt(tree.issues, [
+                      "header",
+                      draft.header.indexOf(parent),
+                      "items",
+                    ])}
+                  />
+                  <AddDialog
+                    capacity={childRoom(draft, parent.id)}
+                    includeActions={false}
+                    onAdd={picks => {
+                      addChildren(parent.id, picks);
+                    }}
+                    title={tPicker("title_child", { name: nameOf(parent) })}
+                    trigger={
+                      <Button
+                        className="text-muted-foreground w-fit"
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                      />
+                    }
+                    usedKeys={usedItemKeys(parent.items)}
+                  >
+                    <PlusIcon aria-hidden="true" />
+                    {t("add_child", { name: nameOf(parent) })}
+                  </AddDialog>
+                </div>
+              );
+            }}
+            header={draft.header}
+            label={tTree("header")}
+            nameOf={nameOf}
+            onDrop={(activeId, overId, depth) => {
+              const header = dropHeaderRow(
+                draft.header,
+                activeId,
+                overId,
+                depth,
+              );
+              onChange({ ...draft, header });
+              // Its place in the tree may have changed: select it where it is.
+              tree.onSelect(headerRefOf(header, activeId));
+            }}
+          >
+            {(row, handle, isDragging) => (
+              <TreeRow
+                controls={{
+                  handle,
+                  moveButtons: (
+                    <HeaderRowMoves
+                      draft={draft}
+                      onChange={onChange}
+                      row={row}
                     />
-                  }
-                  usedKeys={usedItemKeys(parent.items)}
-                >
-                  <PlusIcon aria-hidden="true" />
-                  {t("add_child", { name: nameOf(parent) })}
-                </AddDialog>
-              </div>
-            );
-          }}
-          header={draft.header}
-          label={tTree("header")}
-          nameOf={nameOf}
-          onDrop={(activeId, overId, depth) => {
-            const header = dropHeaderRow(draft.header, activeId, overId, depth);
-            onChange({ ...draft, header });
-            // Its place in the tree may have changed: select it where it is.
-            tree.onSelect(headerRefOf(header, activeId));
-          }}
-        >
-          {(row, handle, isDragging) => (
-            <TreeRow
-              controls={{
-                handle,
-                moveButtons: (
-                  <HeaderRowMoves draft={draft} onChange={onChange} row={row} />
-                ),
-              }}
-              isDragging={isDragging}
-              isDropdown={"items" in row.link && row.link.items.length > 0}
-              link={row.link}
-              path={pathOf(row)}
-              rowRef={headerRefOf(draft.header, row.id)}
-              tree={tree}
-            />
-          )}
-        </SortableHeaderTree>
-      )}
-      <div className="flex px-1">
+                  ),
+                }}
+                isDragging={isDragging}
+                isDropdown={"items" in row.link && row.link.items.length > 0}
+                link={row.link}
+                path={pathOf(row)}
+                rowRef={headerRefOf(draft.header, row.id)}
+                tree={tree}
+              />
+            )}
+          </SortableHeaderTree>
+        )}
+      </CardContent>
+      <CardFooter className="py-1">
         <AddDialog
           capacity={headerRoom(draft)}
           includeActions={false}
@@ -715,8 +736,8 @@ const HeaderSection = ({
           <PlusIcon aria-hidden="true" />
           {t("add_link")}
         </AddDialog>
-      </div>
-    </section>
+      </CardFooter>
+    </Card>
   );
 };
 
@@ -748,7 +769,7 @@ const MobileSection = ({
   };
 
   return (
-    <section className="flex flex-col gap-1">
+    <Card render={<section />} size="sm">
       <SectionHead
         count={t("count", { count: draft.mobileBottomBar.length, max })}
         hasIssues={
@@ -757,37 +778,39 @@ const MobileSection = ({
         icon={DeviceMobileIcon}
         title={tTree("mobile")}
       />
-      <ListIssues issues={issuesAt(tree.issues, ["mobileBottomBar"])} />
-      {draft.mobileBottomBar.length === 0 ? (
-        <p className="text-muted-foreground px-2 py-1 text-sm leading-relaxed">
-          {t("empty_desc")}
-        </p>
-      ) : (
-        <SortableRows
-          className="gap-0.5"
-          items={draft.mobileBottomBar}
-          label={tTree("mobile")}
-          nameOf={nameOf}
-          onMove={(from, to) => {
-            onChange({
-              ...draft,
-              mobileBottomBar: moveItem(draft.mobileBottomBar, from, to),
-            });
-          }}
-        >
-          {(link, index, controls, isDragging) => (
-            <TreeRow
-              controls={controls}
-              isDragging={isDragging}
-              link={link}
-              path={["mobileBottomBar", index]}
-              rowRef={{ id: link.id, kind: "mobile" }}
-              tree={tree}
-            />
-          )}
-        </SortableRows>
-      )}
-      <div className="flex px-1">
+      <CardContent className="flex flex-col gap-1 p-1">
+        <ListIssues issues={issuesAt(tree.issues, ["mobileBottomBar"])} />
+        {draft.mobileBottomBar.length === 0 ? (
+          <p className="text-muted-foreground px-2 py-1 text-sm leading-relaxed">
+            {t("empty_desc")}
+          </p>
+        ) : (
+          <SortableRows
+            className="gap-0.5"
+            items={draft.mobileBottomBar}
+            label={tTree("mobile")}
+            nameOf={nameOf}
+            onMove={(from, to) => {
+              onChange({
+                ...draft,
+                mobileBottomBar: moveItem(draft.mobileBottomBar, from, to),
+              });
+            }}
+          >
+            {(link, index, controls, isDragging) => (
+              <TreeRow
+                controls={controls}
+                isDragging={isDragging}
+                link={link}
+                path={["mobileBottomBar", index]}
+                rowRef={{ id: link.id, kind: "mobile" }}
+                tree={tree}
+              />
+            )}
+          </SortableRows>
+        )}
+      </CardContent>
+      <CardFooter className="py-1">
         <AddDialog
           capacity={barRoom(draft)}
           copyFromHeader={copyable.map(link => ({
@@ -806,8 +829,8 @@ const MobileSection = ({
           <PlusIcon aria-hidden="true" />
           {t("add_link")}
         </AddDialog>
-      </div>
-    </section>
+      </CardFooter>
+    </Card>
   );
 };
 
@@ -868,7 +891,7 @@ const InspectorActions = ({
   };
 
   return (
-    <div className="flex flex-wrap gap-2 border-t pt-4">
+    <CardFooter>
       {rowRef.kind === "header" ? (
         <AddDialog
           capacity={childRoom(draft, rowRef.id)}
@@ -900,7 +923,7 @@ const InspectorActions = ({
         <DeviceMobileIcon aria-hidden="true" weight="duotone" />
         {t("inspector.add_to_bar")}
       </Button>
-    </div>
+    </CardFooter>
   );
 };
 
@@ -946,86 +969,90 @@ const Inspector = ({
   const kind = kindOf(draft, rowRef, link);
 
   return (
-    <div className="flex flex-col gap-5" data-navigation-inspector="">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="truncate text-base font-semibold">{nameOf(link)}</h2>
-          <p className="text-muted-foreground text-sm">{kind}</p>
-        </div>
-        <RemoveRowButton
-          name={nameOf(link)}
-          onRemove={() => {
-            onRemove(rowRef);
-          }}
-        />
-      </div>
-      {link.item ? <ItemSource item={link.item} /> : null}
-      <NavigationTextField
-        description={
-          option ? t("fields.label_item", { title: option.title }) : undefined
-        }
-        issues={issuesAt(issues, [...path, "label"])}
-        kind={rowRef.kind === "mobile" ? "mobileLabel" : "headerLabel"}
-        label={t("fields.label")}
-        onBlur={() => {
-          touch("label");
-        }}
-        onChange={label => {
-          change({ ...link, label });
-        }}
-        optional={link.item !== null}
-        placeholder={option?.title}
-        revealed={revealed("label")}
-        value={link.label}
-      />
-      {rowRef.kind === "child" ? (
+    <Card>
+      <CardHeader>
+        <CardTitle className="truncate text-base" render={<h2 />}>
+          {nameOf(link)}
+        </CardTitle>
+        <CardDescription>{kind}</CardDescription>
+        <CardAction>
+          <RemoveRowButton
+            name={nameOf(link)}
+            onRemove={() => {
+              onRemove(rowRef);
+            }}
+          />
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {link.item ? <ItemSource item={link.item} /> : null}
         <NavigationTextField
-          description={t("fields.description_desc")}
-          issues={issuesAt(issues, [...path, "description"])}
-          kind="description"
-          label={t("fields.description")}
+          description={
+            option ? t("fields.label_item", { title: option.title }) : undefined
+          }
+          issues={issuesAt(issues, [...path, "label"])}
+          kind={rowRef.kind === "mobile" ? "mobileLabel" : "headerLabel"}
+          label={t("fields.label")}
           onBlur={() => {
-            touch("description");
+            touch("label");
           }}
-          onChange={description => {
-            change({ ...link, description });
+          onChange={label => {
+            change({ ...link, label });
           }}
-          optional
-          placeholder={option?.description}
-          revealed={revealed("description")}
-          value={(link as DraftChild).description}
+          optional={link.item !== null}
+          placeholder={option?.title}
+          revealed={revealed("label")}
+          value={link.label}
         />
-      ) : null}
-      {link.item ? null : (
-        <NavigationHrefField
-          issues={issuesAt(issues, [...path, "href"])}
-          onBlur={() => {
-            touch("href");
+        {rowRef.kind === "child" ? (
+          <NavigationTextField
+            description={t("fields.description_desc")}
+            issues={issuesAt(issues, [...path, "description"])}
+            kind="description"
+            label={t("fields.description")}
+            onBlur={() => {
+              touch("description");
+            }}
+            onChange={description => {
+              change({ ...link, description });
+            }}
+            optional
+            placeholder={option?.description}
+            revealed={revealed("description")}
+            value={(link as DraftChild).description}
+          />
+        ) : null}
+        {link.item ? null : (
+          <NavigationHrefField
+            issues={issuesAt(issues, [...path, "href"])}
+            onBlur={() => {
+              touch("href");
+            }}
+            onChange={href => {
+              change({ ...link, href });
+            }}
+            revealed={revealed("href")}
+            value={link.href}
+          />
+        )}
+        <NavigationIconField
+          description={link.item ? t("fields.icon_item_desc") : undefined}
+          issues={issuesAt(issues, [...path, "icon"])}
+          onChange={icon => {
+            change({ ...link, icon });
           }}
-          onChange={href => {
-            change({ ...link, href });
-          }}
-          revealed={revealed("href")}
-          value={link.href}
+          placeholder={link.item ? t("fields.icon_item") : undefined}
+          value={link.icon}
         />
-      )}
-      <NavigationIconField
-        description={link.item ? t("fields.icon_item_desc") : undefined}
-        issues={issuesAt(issues, [...path, "icon"])}
-        onChange={icon => {
-          change({ ...link, icon });
-        }}
-        placeholder={link.item ? t("fields.icon_item") : undefined}
-        value={link.icon}
-      />
-      {link.item ? null : (
-        <NavigationNewTabField
-          onChange={isOpenInNewTab => {
-            change({ ...link, isOpenInNewTab });
-          }}
-          value={link.isOpenInNewTab}
-        />
-      )}
+        {link.item ? null : (
+          <NavigationNewTabField
+            onChange={isOpenInNewTab => {
+              change({ ...link, isOpenInNewTab });
+            }}
+            value={link.isOpenInNewTab}
+          />
+        )}
+      </CardContent>
       {rowRef.kind === "mobile" ? null : (
         <InspectorActions
           draft={draft}
@@ -1035,7 +1062,7 @@ const Inspector = ({
           rowRef={rowRef}
         />
       )}
-    </div>
+    </Card>
   );
 };
 
@@ -1115,18 +1142,14 @@ export const NavigationEditor = ({
     selected !== null && findDraftRow(draft, selected) !== null;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
-      <nav
-        aria-label={t("tree.label")}
-        className="bg-card text-card-foreground flex min-w-0 flex-col gap-3 rounded-xl border p-2"
-      >
+    <div className="grid items-start gap-4 @3xl/navigation:grid-cols-[22rem_minmax(0,1fr)]">
+      <nav aria-label={t("tree.label")} className="flex min-w-0 flex-col gap-4">
         <HeaderSection draft={draft} onChange={onChange} tree={tree} />
-        <div className="border-t" />
         <MobileSection draft={draft} onChange={onChange} tree={tree} />
       </nav>
 
       <section
-        className="bg-card text-card-foreground scroll-mt-4 rounded-xl border p-4 sm:p-5 xl:sticky xl:top-4"
+        className="min-w-0 scroll-mt-4 @3xl/navigation:sticky @3xl/navigation:top-4"
         data-navigation-inspector
       >
         {selected && isSelectedFound ? (
@@ -1141,19 +1164,21 @@ export const NavigationEditor = ({
             submitted={submitted}
           />
         ) : (
-          <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <CursorClickIcon
-              aria-hidden="true"
-              className="text-muted-foreground size-5"
-              weight="duotone"
-            />
-            <h2 className="text-base font-semibold">
-              {t("inspector.empty_title")}
-            </h2>
-            <p className="text-muted-foreground max-w-xs text-sm leading-relaxed text-pretty">
-              {t("inspector.empty_desc")}
-            </p>
-          </div>
+          <Card variant="secondary">
+            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+              <CursorClickIcon
+                aria-hidden="true"
+                className="text-muted-foreground size-5"
+                weight="duotone"
+              />
+              <h2 className="text-base font-semibold">
+                {t("inspector.empty_title")}
+              </h2>
+              <p className="text-muted-foreground max-w-xs text-sm leading-relaxed text-pretty">
+                {t("inspector.empty_desc")}
+              </p>
+            </CardContent>
+          </Card>
         )}
       </section>
     </div>

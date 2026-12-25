@@ -8,8 +8,9 @@ import type {
  * articles by the team and regulars - guides, a gear test, an origin story,
  * a member interview - written to show off the editor (headings, tables,
  * lists, task lists, quotes, panels, code, photos, an uploaded clip and
- * YouTube embeds), one article in Polish too, one scheduled and one still a
- * draft. Readers comment, reply to each other, react and follow. Posts use the
+ * YouTube embeds), some in Polish too, one scheduled and one still a
+ * draft. Readers comment in English and Polish, reply to each other, react and
+ * follow; some comments carry a saved translation. Posts use the
  * Markdown-like syntax of `lib/rich-text.ts`; `@handle` mentions a member
  * from `people.ts`.
  */
@@ -89,6 +90,7 @@ export const DEMO_ARTICLES: DemoArticle[] = [
     cover: {
       image: "cafeInterior",
       alt: "A quiet café with wooden tables in the morning light",
+      altPl: "Spokojna kawiarnia z drewnianymi stolikami w porannym świetle",
     },
     title: "Welcome to Brew Notes, the community blog",
     text: `The forum is where we talk. This blog is where we **slow down**: longer guides, honest gear tests, stories from farms and roasteries, and interviews with the people who make this place what it is.
@@ -109,6 +111,27 @@ Mostly the regulars. @maya is working on an espresso guide, @tomasz has a trip r
 ---
 
 Grab a cup. We are glad you are here.`,
+    pl: {
+      title: "Witamy w Brew Notes, blogu naszej społeczności",
+      text: `Na forum rozmawiamy. Na blogu **zwalniamy**: znajdziesz tu dłuższe poradniki, uczciwe testy sprzętu, historie z farm i palarni oraz wywiady z ludźmi, dzięki którym to miejsce jest takie, jakie jest.
+
+## Co tu znajdziesz
+
+- **Poradniki**, które zaczynają od zera i kończą się czymś przydatnym
+- **Recenzje sprzętu**: kupujemy, używamy przez miesiąc i mówimy, co naprawdę myślimy
+- **Pochodzenie**: skąd są ziarna i kto je uprawia
+- Historie **społeczności**, na początek o autorach najlepszych zdjęć
+
+## Kto to pisze
+
+Głównie stali bywalcy. @maya pracuje nad poradnikiem o espresso, @tomasz ma relację ze stacji obróbki, a @oliver od tygodni po cichu testuje młynki na kuchennym stole. Chcesz coś napisać? Odezwij się na forum. *Każdy* artykuł przechodzi życzliwą redakcję, więc nie trzeba być pisarzem.
+
+!info Pod każdym artykułem można komentować. Bądź miły, trzymaj się tematu i pamiętaj, że autor to czyta.
+
+---
+
+Zrób sobie kawę. Cieszymy się, że jesteś.`,
+    },
     react: { like: 6, love: 3 },
     followers: ["hana"],
     comments: [
@@ -144,6 +167,12 @@ Grab a cup. We are glad you are here.`,
         re: 4,
         text: "@jonas you just volunteered. Summer article is yours.",
         react: { haha: 5 },
+      },
+      {
+        by: "jonas",
+        re: 5,
+        text: "!gif(winkThumbsUp)",
+        react: { haha: 4, like: 1 },
       },
     ],
   },
@@ -490,23 +519,58 @@ Następnym razem, gdy na torebce zobaczysz „washed”, pomyśl o kanałach, zb
       {
         by: "ines",
         text: "I had no idea someone turns the beans by hand every hour. I will never complain about the price of a bag again.",
+        translation: {
+          locale: "pl",
+          text: `Nie miałam pojęcia, że ktoś co godzinę ręcznie przewraca ziarna. Już nigdy nie będę narzekać na cenę paczki.`,
+        },
         react: { like: 5, love: 1 },
       },
       {
         by: "hana",
         text: '"We taste the water" is such a great line. Did you get to try it?',
+        translation: {
+          locale: "pl",
+          text: `„Smakujemy wodę” to świetne zdanie. Udało ci się jej spróbować?`,
+        },
         react: { like: 3 },
       },
       {
         by: "tomasz",
         re: 1,
         text: "@hana I did. Day one tastes like sweet fruit water, day two is sharp and vinegary. They stop right before that.",
+        translation: {
+          locale: "pl",
+          text: `@hana tak. Pierwszego dnia smakuje jak słodka woda z owocami, drugiego jest ostra i octowa. Kończą tuż przed tym momentem.`,
+        },
         react: { wow: 3, like: 2 },
       },
       {
         by: "dev",
         text: "As a roaster: the drying step is underrated. Badly dried coffee goes flat in a couple of months no matter how well you roast it.",
+        translation: {
+          locale: "pl",
+          text: `Z perspektywy domowej palarni: suszenie jest niedoceniane. Źle wysuszona kawa po paru miesiącach robi się płaska, choćby nie wiem jak dobrze ją upalić.`,
+        },
         react: { like: 4, thanks: 1 },
+      },
+      {
+        by: "staff",
+        text: "Świetna relacja, czyta się jak reportaż. Ile kosztuje taki worek ziaren na miejscu, zanim trafi do palarni?",
+        translation: {
+          locale: "en",
+          text: `Great report, it reads like a magazine story. What does a sack of beans cost there, before it gets to a roastery?`,
+        },
+        react: { like: 2 },
+      },
+      {
+        by: "tomasz",
+        re: 4,
+        text: "Zależy od jakości i sezonu, więc nie chcę zgadywać. Dopytam spółdzielnię i dopiszę to w drugiej części, bo to temat na osobny artykuł.",
+        translation: {
+          locale: "en",
+          text: `It depends on the quality and the season, so I do not want to guess. I will ask the cooperative and cover it in part two, it deserves its own article.`,
+        },
+        react: { like: 3, thanks: 1 },
       },
     ],
   },
@@ -517,6 +581,7 @@ Następnym razem, gdy na torebce zobaczysz „washed”, pomyśl o kanałach, zb
     cover: {
       image: "pourOverKettle",
       alt: "Pouring water from a gooseneck kettle into a pour-over brewer",
+      altPl: "Woda lana z czajnika z wąską wylewką do zaparzacza przelewowego",
     },
     title: "Pour-over 101: the 4:6 method, explained",
     text: `The 4:6 method splits your water into five equal pours. The **first 40%** decides sweetness and acidity, the **last 60%** decides strength. Once it clicks, you can steer a cup on purpose instead of by luck.
@@ -598,6 +663,68 @@ We learned the bloom and the swirl from this video:
 [ ] Make the first pour 50 g and the second 70 g
 [ ] Split the last 60% into two pours instead of three
 [ ] Tell us in the comments which one you liked best`,
+    pl: {
+      title: "Przelew od podstaw: metoda 4:6 krok po kroku",
+      text: `Metoda 4:6 dzieli wodę na pięć równych porcji. **Pierwsze 40%** decyduje o słodyczy i kwasowości, **ostatnie 60%** o mocy. Gdy to załapiesz, smakiem kawy pokierujesz świadomie, a nie na szczęście.
+
+## Przepis
+
+- 20 g kawy, mielonej średnio grubo
+- 300 g wody tuż po zagotowaniu (około 93 °C)
+- Pięć porcji po 60 g, co 45 sekund
+
+## Kiedy i ile lać
+
+| Czas | Porcja | Razem | Na co wpływa |
+|---|---|---|---|
+| 0:00 | 60 g | 60 g | Słodycz i kwasowość |
+| 0:45 | 60 g | 120 g | Słodycz i kwasowość |
+| 1:30 | 60 g | 180 g | Moc |
+| 2:15 | 60 g | 240 g | Moc |
+| 3:00 | 60 g | 300 g | Moc |
+
+!info Ma być słodsza? Zmniejsz pierwszą porcję, a zwiększ drugą. Bardziej kwaskowa? Odwrotnie. Mocniejsza? Podziel ostatnie 60% na więcej mniejszych porcji.
+
+## Krok po kroku
+
+1. Przelej filtr gorącą wodą i wylej ją.
+2. Wsyp kawę, wyrównaj ją potrząśnięciem i wyzeruj wagę.
+3. Wlej 60 g powolnymi kółkami i włącz stoper.
+4. Powtarzaj co 45 sekund, aż dojdziesz do 300 g.
+5. Poczekaj, aż woda spłynie. Celuj w około 3:30.
+
+Oto ściągawka, która wisi u nas na lodówce:
+
+\`\`\`
+0:00  wlej  60 g   ->  60
+0:45  wlej  60 g   -> 120
+1:30  wlej  60 g   -> 180
+2:15  wlej  60 g   -> 240
+3:00  wlej  60 g   -> 300
+3:30  gotowe, zamieszaj, podaj
+\`\`\`
+
+## Gdy coś nie wychodzi
+
+- **Spływa za wolno** (ponad 4:00): zmiel grubiej
+- **Spływa za szybko** (przed 3:00): zmiel drobniej
+- **Smakuje pusto**: pierwsze dwie porcje pewnie poszły za szybko
+
+![Mój poranny zestaw do przelewu](pourOverStation)
+
+## Najpierw obejrzyj
+
+Preinfuzji i mieszania nauczyliśmy się z tego filmu (po angielsku):
+
+!youtube(AI4ynXzkSQo)
+
+## Plan ćwiczeń
+
+[ ] Parz według podstawowego przepisu trzy dni z rzędu
+[ ] Zrób pierwszą porcję 50 g, a drugą 70 g
+[ ] Podziel ostatnie 60% na dwie porcje zamiast trzech
+[ ] Napisz w komentarzu, która wersja smakowała ci najbardziej`,
+    },
     react: { like: 6, thanks: 3, love: 2 },
     followers: ["priya", "ines", "jonas"],
     comments: [
@@ -711,7 +838,11 @@ Thank you, Sofia! Have someone in mind for the next interview? Tell us in the co
     authors: ["jonas"],
     categories: ["guides", "community"],
     daysAgo: 1.5,
-    cover: { image: "icedBlack", alt: "A glass of iced black coffee" },
+    cover: {
+      image: "icedBlack",
+      alt: "A glass of iced black coffee",
+      altPl: "Szklanka czarnej kawy z lodem",
+    },
     title: "Cold brew season is coming: a recipe and a challenge",
     text: `Somebody (@nadia) volunteered me to write about cold brew, so here it is: the recipe I have used for three summers, and a small challenge for the rest of you.
 
@@ -730,17 +861,65 @@ That makes a concentrate. Dilute it 1:1 with water or milk over ice.
 Brew one batch with a coffee you would normally drink hot, and one with something fruity, like a natural Ethiopian. Post both in the forum with a photo. Best pair gets featured in the next article.
 
 ![First glass of the batch, with milk](icedLatte)`,
+    pl: {
+      title: "Nadchodzi sezon na cold brew: przepis i wyzwanie",
+      text: `Ktoś (@nadia) zgłosił mnie do napisania o cold brew, więc proszę: przepis, którego używam od trzech lat, i małe wyzwanie dla was.
+
+## Przepis
+
+- 100 g kawy, mielonej **grubo**, jak bułka tarta
+- 1 litr zimnej, przefiltrowanej wody
+- 16 godzin w lodówce, potem dwukrotne filtrowanie
+
+Tak powstaje koncentrat. Rozcieńcz go 1:1 wodą lub mlekiem i podaj z lodem.
+
+!warning Nie przekraczaj 20 godzin. Kawa nie będzie mocniejsza, tylko zacznie smakować drewnem.
+
+## Wyzwanie
+
+Zrób jedną porcję z kawy, którą zwykle pijesz na gorąco, a drugą z czegoś owocowego, na przykład z naturalnej Etiopii. Wrzuć obie na forum ze zdjęciem. Najlepsza para trafi do następnego artykułu.
+
+![Pierwsza szklanka z tej porcji, z mlekiem](icedLatte)`,
+    },
     react: { like: 4, love: 1 },
     comments: [
       {
         by: "tomasz",
         text: "Joining the challenge with a washed Kenyan. Prediction: lemonade.",
+        translation: {
+          locale: "pl",
+          text: `Wchodzę w to wyzwanie z mytą Kenią. Przewiduję lemoniadę.`,
+        },
         react: { like: 2, haha: 1 },
       },
       {
         by: "nadia",
         text: "Told you you'd write it. Great piece, thank you!",
+        translation: {
+          locale: "pl",
+          text: `Mówiłam, że to napiszesz. Świetny tekst, dziękuję!`,
+        },
         react: { love: 3 },
+      },
+      {
+        by: "tomasz",
+        wait: 18,
+        text: "Pierwsza porcja gotowa: wyszła nie lemoniada, tylko kompot z porzeczek. Polecam każdemu, kto myśli, że cold brew jest nudny.",
+        translation: {
+          locale: "en",
+          text: `First batch done: not lemonade after all, more like redcurrant compote. I recommend it to anyone who thinks cold brew is boring.`,
+        },
+        react: { like: 2, haha: 2 },
+      },
+      {
+        by: "jonas",
+        re: 2,
+        text: "@tomasz I had to look up kompot, and now I want both. Photo in the forum, please!",
+        translation: {
+          locale: "pl",
+          text: `@tomasz musiałem sprawdzić, co to kompot, i teraz chcę jedno i drugie. Poproszę zdjęcie na forum!`,
+        },
+        react: { like: 2 },
       },
     ],
   },

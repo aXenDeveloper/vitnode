@@ -1247,7 +1247,8 @@
         "admins": "Dodaj administratora",
         "already_exists": "Ta rola lub ten użytkownik jest już w zespole",
         "assign_to": "Przypisz do",
-        "back": "Wstecz",
+        "back_admins": "Wróć do administratorów",
+        "back_moderators": "Wróć do moderatorów",
         "button": "Dodaj członka zespołu",
         "desc": "Przyznaj dostęp do zespołu roli lub konkretnemu użytkownikowi.",
         "error": "Nie udało się dodać członka zespołu",
@@ -1276,7 +1277,6 @@
       },
       "desc": "Zarządzaj moderatorami i administratorami.",
       "edit": {
-        "back": "Wstecz",
         "clear_all": "Wyłącz wszystkie",
         "error": "Nie udało się zapisać uprawnień",
         "granted": "przyznano {granted}/{total}",
@@ -3456,6 +3456,28 @@
       },
       "overview": {
         "title": "Przegląd AI",
+        "usage": {
+          "title": "Szczegóły użycia",
+          "daily": "Dziennie · {metric}",
+          "inspect": "Sprawdź dzienne użycie",
+          "source": "Wykresy i dane źródłowe",
+          "monthly": "Obciążenia budżetu · {month}",
+          "known": "Znany koszt",
+          "previous": "Poprzedni okres",
+          "change": "Zmiana",
+          "comparison": "Porównaj wskaźniki"
+        },
+        "groups": {
+          "title": "Grupy działań",
+          "actions": "{count, plural, one {# działanie} few {# działania} other {# działań}}",
+          "runs": "{count, plural, one {# wykonanie} few {# wykonania} other {# wykonań}}",
+          "failed": "{count, plural, one {# nieudane wykonanie} few {# nieudane wykonania} other {# nieudanych wykonań}}",
+          "history": "Niezarejestrowane",
+          "enabled": "Włączone",
+          "off": "Wyłączone",
+          "unpriced": "Wykonania bez ceny",
+          "empty": "Brak zarejestrowanych działań AI i użycia w tym okresie."
+        },
         "desc": "Ile kosztuje AI, na co idą pieniądze i na ile pewne są te liczby.",
         "load_error": {
           "title": "Nie udało się wczytać użycia AI",
@@ -3536,7 +3558,7 @@
           "budget": "Budżet"
         },
         "breakdown": {
-          "title": "Na co idą pieniądze",
+          "title": "Dane źródłowe",
           "split": "Podział według",
           "by_action": "Według akcji",
           "by_model": "Według modelu",
@@ -3544,13 +3566,9 @@
           "model": "Model",
           "other": "Inne ({count})",
           "empty": "W tym zakresie nic nie działało. Wybierz inny zakres dat.",
-          "chart_label": "{measure} - ranking",
-          "chart_description": "{measure} według akcji lub modelu, w kolejności, z porównaniem ({compare}) jako znacznikiem na każdym pasku. Tabela poniżej zawiera te same liczby.",
-          "now": "Ten zakres",
-          "tick": "Znacznik: poprzedni zakres",
+          "tick": "Poprzedni okres",
           "unpriced": "{count, plural, one {# uruchomienie nie ma ceny i nie jest liczone} few {# uruchomienia nie mają ceny i nie są liczone} many {# uruchomień nie ma ceny i nie jest liczonych} other {# uruchomienia nie mają ceny i nie są liczone}} w kosztach.",
-          "add_price": "Dodaj cenę",
-          "change": "Zmiana {compare}"
+          "add_price": "Dodaj cenę"
         },
         "measure": {
           "cost": "Koszt",
@@ -3628,7 +3646,7 @@
       },
       "actions": {
         "title": "Akcje AI",
-        "desc": "Wszystkie funkcje AI zarejestrowane przez wtyczki. Włączaj je, wybieraj model i ustawiaj limity. Modele i ceny ustawia się w vitnode.api.config.ts.",
+        "desc": "Wybierz dostępne akcje, przypisz im modele i ustaw limity użycia dla użytkowników.",
         "disabled": "Wył.",
         "no_compatible": "Brak zgodnego modelu, więc nie może działać",
         "empty": {
@@ -3640,7 +3658,7 @@
           "enabled": "Włączona",
           "enabled_desc": "Wyłączona akcja nie zadziała dla nikogo.",
           "model": "Model",
-          "model_desc": "Widoczne są tylko modele mające wszystkie możliwości wymagane przez akcję.",
+          "model_desc": "Na liście są tylko zgodne modele. Modele i ceny ustawisz w pliku vitnode.api.config.ts.",
           "model_default": "Domyślny strony",
           "fallback": "Model zapasowy",
           "fallback_desc": "Używany, gdy główny model zawiedzie.",
@@ -4913,10 +4931,6 @@
           },
           "retry": "Spróbuj ponownie"
         },
-        "load_error": {
-          "title": "Nie udało się wczytać sekcji „{page}”",
-          "desc": "Sprawdź połączenie i spróbuj ponownie."
-        },
         "nav_groups": {
           "account": "Konto",
           "preferences": "Preferencje",
@@ -5998,6 +6012,28 @@
           "hint": "Wybierz emoji",
           "label": "Emoji",
           "search": "Szukaj emoji…"
+        },
+        "giphy": {
+          "label": "GIF",
+          "title": "Wstaw GIF",
+          "search": "Szukaj w GIPHY",
+          "results": "GIF-y",
+          "empty": {
+            "title": "Brak GIF-ów dla „{query}”",
+            "desc": "Sprawdź pisownię albo spróbuj innego słowa."
+          },
+          "load_error": {
+            "title": "Nie udało się wczytać GIF-ów",
+            "desc": {
+              "network": "Sprawdź połączenie i spróbuj ponownie.",
+              "limit": "Limit wyszukiwań GIPHY jest na razie wyczerpany. Spróbuj ponownie później.",
+              "key": "GIPHY odrzuciło klucz API tej strony. Poproś administratora, aby go sprawdził."
+            },
+            "retry": "Spróbuj ponownie",
+            "more": "Wczytaj więcej GIF-ów"
+          },
+          "pause": "Zatrzymaj GIF: {name}",
+          "play": "Odtwórz GIF: {name}"
         },
         "heading": "Nagłówek {level}",
         "insert": {
@@ -7444,6 +7480,11 @@
     "containers": {
       "list": {
         "label": "Drzewo: {name}",
+        "search": "Szukaj w kolekcji „{name}”…",
+        "clearSearch": "Wyczyść wyszukiwanie",
+        "showing": "Wyświetlono <shown></shown> z <total></total> wraz z elementami nadrzędnymi",
+        "noDescription": "Brak opisu",
+        "children": "{count, plural, one {# element podrzędny} few {# elementy podrzędne} many {# elementów podrzędnych} other {# elementu podrzędnego}}",
         "summary": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
         "depth": "do {max} poziomów zagnieżdżenia",
         "flat": "jeden poziom",
@@ -9078,6 +9119,7 @@
       }
     },
     "auto_translate": {
+      "retry": "Ponów tłumaczenie",
       "translate": "Przetłumacz",
       "translating": "Tłumaczenie…",
       "automatic": "Przetłumaczone automatycznie",
@@ -9087,6 +9129,10 @@
       "show_original": "Pokaż oryginał",
       "show_translation": "Pokaż tłumaczenie",
       "errors": {
+        "failed": {
+          "title": "Nie udało się wczytać tłumaczenia",
+          "desc": "Nadal widzisz oryginał. Spróbuj ponownie za kilka minut."
+        },
         "original": {
           "title": "Już w Twoim języku",
           "desc": "Ten tekst jest już w języku, w którym czytasz."

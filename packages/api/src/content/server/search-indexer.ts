@@ -6,7 +6,7 @@ import type {
 } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, asc, count, eq, gt, or } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, or } from "drizzle-orm";
 
 import type {
   SearchDocument,
@@ -187,6 +187,14 @@ export interface ContentSearchRelationPage {
 }
 
 export interface ContentSearchRelationIndexer extends ContentSearchIndexer {
+  /**
+   * The documents of these records as they are now. An id without one was
+   * deleted or can't be indexed.
+   */
+  loadByIds: (
+    c: Context,
+    ids: readonly ContentId[],
+  ) => Promise<SearchDocument[]>;
   loadByRelation: (
     c: Context,
     args: {
@@ -315,6 +323,21 @@ export const createContentSearchIndexer = <
         ),
         itemsRead: rows.length,
       };
+    },
+
+    loadByIds: async (c, ids) => {
+      if (ids.length === 0) return [];
+
+      const rows = await c
+        .get("db")
+        .select(selection)
+        .from(table)
+        .where(inArray(primaryCursor, [...ids]));
+      const built = await buildDocuments(c, rows, {
+        contexts: await loadContentSearchContexts(c, definition, rows),
+      });
+
+      return built.flatMap(({ document }) => (document ? [document] : []));
     },
 
     loadByRelation: async (c, { after, context, field, limit, value }) => {

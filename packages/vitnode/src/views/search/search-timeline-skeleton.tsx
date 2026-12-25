@@ -25,12 +25,12 @@ export const SearchTimelineSkeleton = ({
           <div className="flex h-12 items-center">
             <Skeleton className="h-4 w-2/3 max-w-48" />
           </div>
-          <div className="bg-card text-card-foreground ring-foreground/10 flex flex-col gap-3 rounded-3xl p-4 ring-1 @2xl:p-5">
+          <div className="bg-card text-card-foreground ring-border flex flex-col gap-3 rounded-xl p-4 ring-1 @2xl:p-5">
             <Skeleton className="h-4 w-4/5" />
             <Skeleton className="h-3 w-full" />
             <Skeleton className="h-3 w-2/3" />
             {kind === "cover" && (
-              <Skeleton className="aspect-video w-full rounded-2xl @2xl:aspect-5/2" />
+              <Skeleton className="aspect-video w-full rounded-lg @2xl:aspect-5/2" />
             )}
           </div>
         </div>

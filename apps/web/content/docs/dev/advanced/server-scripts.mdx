@@ -1,0 +1,128 @@
+---
+title: Server scripts
+description: Use VitNode's database, content services, queue and storage from a standalone Node or Bun script with withServerContext, without an HTTP server.
+icon: Terminal
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { ImgDocs } from "@/components/fumadocs/img";
+import queuePanel from "./queue-debug-panel.webp";
+
+`withServerContext` gives a script the same `c` that routes and queue tasks get, without starting a server. Use it for imports, repairs and one-off maintenance.
+
+## Write a script
+
+Create the file next to the API config, in the app that owns it. This one counts the members:
+
+```ts title="apps/api/src/count-members.ts"
+import { core_users } from "@vitnode/api/database/users";
+import { withServerContext } from "@vitnode/api/server-context";
+
+import { vitNodeApiConfig } from "./vitnode.api.config.js";
+
+const members = await withServerContext(
+  vitNodeApiConfig,
+  async c => await c.get("db").$count(core_users),
+  { closeDatabase: true },
+);
+
+console.log(`${members} members`);
+```
+
+Run it in the API's folder. Local uploads and the `content` modules of plugins are looked up from there:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Run the script">
+
+```bash tab="bun"
+bun src/count-members.ts
+```
+
+```bash tab="pnpm"
+pnpm tsx src/count-members.ts
+```
+
+```bash tab="npm"
+npx tsx src/count-members.ts
+```
+
+</Tabs>
+
+It prints the number of members and ends. `withServerContext` returns what your function returns and throws what it throws.
+
+## What a script can use
+
+| Part of `c` | In a script |
+| --- | --- |
+| `c.get("db")`, `"storage"`, `"queue"`, `"search"`, `"cache"`, `"log"`, … | Work as in a route |
+| Content services, such as `storyContent.service(c)` | Work, for every installed plugin |
+| `c.get("user")`, `c.get("admin")` | `null`. Nobody is signed in |
+| `c.req`, `c.json()`, headers, cookies, sessions | Throw `ServerContextRequestError`. Pass the value in instead |
+
+Running as a script grants nothing by itself. Content services don't check permissions, so the script decides what may be written. Pass `CONTENT_SYSTEM_ACTOR` from `@vitnode/api/content/server` to the writes that take an `actor`.
+
+Ordinary writes still have their ordinary effects, including events and notifications. To bring in older content without them, see [Import archived content](/docs/content-engine/historical-content).
+
+## What it leaves to the app
+
+A script starts no cron job, queue worker or WebSocket server. A [queue task](/docs/dev/advanced/queue) it dispatches is stored, and the running app picks it up at its next cron run. **Debug Panel → Queue** shows how it went:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={queuePanel}
+  alt="Debug Panel Queue table with completed core tasks, their attempts and times"
+/>
+
+- Live updates sent from a script reach nobody.
+- Without [Redis](/docs/dev/advanced/redis), the running app may show old cached values for up to 15 seconds, and a page cache in its memory isn't expired at all.
+
+## What it opens and closes
+
+| Resource | Closed at the end |
+| --- | --- |
+| The Redis client from the config's `redis` | Yes |
+| The config's `dbProvider` | Only with `closeDatabase: true` |
+| A client you pass as `cacheClient` | No, it's yours |
+| Connections of other adapters, such as an SMTP pool | No, they're yours |
+
+An open database pool keeps a Node process running, so close it on the last call. Afterwards that config can't be used again in the process.
+
+Work that a route would finish after its response is awaited first. A failed close is logged and never replaces your own result or error.
+
+## Options
+
+The third argument of `withServerContext`:
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `closeDatabase` | `boolean` | `false` | Closes the config's database at the end |
+| `cacheClient` | `CacheClient` \| `null` | From `redis` | A connected Redis client to use instead. `null` runs without Redis |
+
+If Redis doesn't answer within 5 seconds, the script logs a warning and goes on without it.
+
+## Long scripts
+
+Settings, roles and languages are read once per context. Give each batch its own call and close the database yourself after the last one:
+
+```ts title="apps/api/src/long-script.ts (excerpt)"
+import { closeDatabase } from "@vitnode/api/lib/close-database";
+
+try {
+  for (const batch of batches) {
+    await withServerContext(vitNodeApiConfig, async c => {
+      await processBatch(c, batch); // your own function
+    });
+  }
+} finally {
+  await closeDatabase(vitNodeApiConfig.dbProvider);
+}
+```
+
+Stopping the script with <kbd>Ctrl</kbd>+<kbd>C</kbd> ends it at once, without closing anything. An open transaction is then rolled back by PostgreSQL.
+
+`withServerContext` runs on Node and Bun. On Cloudflare Workers it throws: use [`runWithVitNodeCloudflare`](/docs/dev/websocket/cloudflare) there.
+
+## Related
+
+- [Import archived content](/docs/content-engine/historical-content): a complete script with transactions and batches
+- [Queue](/docs/dev/advanced/queue): tasks that run inside the app

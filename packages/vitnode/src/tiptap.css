@@ -200,6 +200,29 @@
     }
   }
 
+  /* GIPHY GIFs show at their own size; the attributes reserve the box. */
+  .tiptap-giphy {
+    @apply relative my-4 ms-0 me-auto w-fit max-w-full;
+
+    &[data-align="center"] {
+      @apply mx-auto;
+    }
+
+    &[data-align="right"] {
+      @apply mr-0 ml-auto;
+    }
+
+    /* The canvas holds the paused frame, in the image's place. */
+    img,
+    canvas:not([hidden]) {
+      @apply bg-muted block h-auto max-w-full rounded-md;
+    }
+
+    &[data-selected] :is(img, canvas) {
+      @apply ring-ring ring-offset-background ring-2 ring-offset-2;
+    }
+  }
+
   /* Uploaded video: full column width unless resized, aligned like images. */
   .tiptap-video {
     @apply relative my-4 ms-0 me-auto w-full max-w-full;
@@ -222,6 +245,7 @@
     }
   }
 
+  .node-giphy.ProseMirror-selectednode,
   .node-video.ProseMirror-selectednode {
     @apply ring-0;
   }

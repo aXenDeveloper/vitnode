@@ -4,6 +4,7 @@ import type { BlockPluginSource } from "@/blocks/types";
 import type { AnyContentContainerDefinition } from "@/content/containers/types";
 import type { AnyEditablePageDefinition } from "@/content/editor/types";
 import type { RegisteredContentType } from "@/content/registry";
+import type { ContentMaintenanceHandler } from "@/content/server/historical-maintenance";
 import type { AnyContentModel } from "@/content/server/model";
 import type { ContentNotificationsConfig } from "@/content/server/notifications/define";
 import type { AnyContentTypeDefinition } from "@/content/types";
@@ -104,6 +105,7 @@ export interface BuildPluginApiReturn<
   auditActions?: readonly AuditActionDefinition[];
   blocks?: BlockPluginSource;
   contentContainers?: AnyContentContainerDefinition[];
+  contentMaintenance?: ContentMaintenanceHandler[];
   contentModels?: AnyContentModel[];
   /** Content notification rules; their types are already in `notificationTypes`. */
   contentNotifications?: ContentNotificationsConfig[];
@@ -201,6 +203,7 @@ export function buildApiPlugin<
   aiActions,
   auditActions,
   blocks,
+  contentMaintenance,
   contentNotifications,
   editablePages,
   eventDefinitions,
@@ -234,6 +237,12 @@ export function buildApiPlugin<
    * definitions are accepted too - only the schema half is read.
    */
   blocks?: BlockPluginSource;
+  /**
+   * How the plugin refreshes data it derives from content records, such as
+   * cached counts, after an import. Imported records emit no events, so a
+   * plugin that only listens to `created` or `published` misses them.
+   */
+  contentMaintenance?: ContentMaintenanceHandler[];
   /**
    * Notifications for Content Engine operations, each built with
    * `buildContentNotifications()`. Their notification types are registered
@@ -484,6 +493,7 @@ export function buildApiPlugin<
     hono,
     openApiTags: [...new Set(openApiTags)],
     contentContainers: registeredContainers,
+    contentMaintenance,
     contentModels,
     contentNotifications,
     contentTypes: registered.map(entry => entry.definition),

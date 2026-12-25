@@ -1,3 +1,4 @@
+import { GaugeIcon } from "@phosphor-icons/react/ssr";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
 import React from "react";
 import { toast } from "sonner";
@@ -16,6 +17,15 @@ import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number
 import { AutoFormSelect } from "@/components/form/fields/select";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 
 import type { AdminAiActionInput } from "../ai-mutations";
 import type { AdminAiAction, AdminAiModel } from "../ai-query";
@@ -168,7 +178,7 @@ export const AiActionFormContent = ({
           component: props => (
             <AutoFormSelect
               {...props}
-              description={t("model_desc")}
+              tip={t("model_desc")}
               label={t("model")}
               labels={modelLabels}
             />
@@ -179,7 +189,7 @@ export const AiActionFormContent = ({
           component: props => (
             <AutoFormSelect
               {...props}
-              description={t("fallback_desc")}
+              tip={t("fallback_desc")}
               label={t("fallback")}
               labels={modelLabels}
             />
@@ -190,7 +200,8 @@ export const AiActionFormContent = ({
           component: props => (
             <AutoFormTextarea
               {...props}
-              description={t("instructions_desc")}
+              tip={t("instructions_desc")}
+              expandable
               label={t("instructions")}
             />
           ),
@@ -230,32 +241,39 @@ export const AiActionFormContent = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-4 py-5">
-            <div className="flex flex-col gap-5">
-              {rendered.enabled}
-              {rendered.modelId}
-              {rendered.fallbackModelId}
-              {rendered.instructions}
-            </div>
-            <section
-              aria-labelledby={limitsHeadingId}
-              className="flex flex-col gap-5 border-t pt-6"
+          <div className="@container/form flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <Card variant="secondary" className="shrink-0">
+              <CardContent className="flex flex-col gap-4">
+                {rendered.enabled}
+                <div className="grid items-start gap-4 @md/form:grid-cols-2">
+                  {rendered.modelId}
+                  {rendered.fallbackModelId}
+                </div>
+                {rendered.instructions}
+              </CardContent>
+            </Card>
+            <Card
+              variant="secondary"
+              className="shrink-0"
+              render={<section aria-labelledby={limitsHeadingId} />}
             >
-              <div className="flex flex-col gap-1">
-                <h3
-                  className="text-base font-semibold text-balance"
-                  id={limitsHeadingId}
-                >
+              <CardHeader>
+                <CardIcon>
+                  <GaugeIcon aria-hidden weight="duotone" />
+                </CardIcon>
+                <CardTitle render={<h3 id={limitsHeadingId} />}>
                   {t("limits.title")}
-                </h3>
-                <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-                  {t("limits.desc")}
-                </p>
-              </div>
-              {LIMIT_FIELDS.map(id => (
-                <React.Fragment key={id}>{rendered[id]}</React.Fragment>
-              ))}
-            </section>
+                </CardTitle>
+                <CardDescription>{t("limits.desc")}</CardDescription>
+              </CardHeader>
+              <CardPanel>
+                {LIMIT_FIELDS.map(id => (
+                  <div className="px-4 py-3" key={id}>
+                    {rendered[id]}
+                  </div>
+                ))}
+              </CardPanel>
+            </Card>
           </div>
           <AutoFormSheetFooter submitLabel={t("submit")} />
         </>

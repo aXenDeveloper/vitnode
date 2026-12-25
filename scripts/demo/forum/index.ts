@@ -1,5 +1,9 @@
 import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
+import type {
+  DemoSavedTranslation,
+  DemoTranslation,
+} from "../lib/translations";
 import type { DemoContext, DemoMember, DemoSql } from "../types";
 import type { DemoWarning } from "../warnings";
 import type {
@@ -24,6 +28,7 @@ import { answerOf, api, CORE_PLUGIN } from "../lib/client";
 import { approveHeld, isHeld, reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
 import { reactToPost } from "../lib/reactions";
+import { saveDemoTranslations } from "../lib/translations";
 import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
@@ -119,6 +124,11 @@ interface ForumState {
     topics: PostStamp[];
     warnings: { at: string; id: number }[];
   };
+  /** Saved translations of the posts. Missing in runs from before them. */
+  translations?: {
+    comments: DemoSavedTranslation[];
+    topics: DemoSavedTranslation[];
+  };
 }
 
 /** A post as the script tracks it: its text, version and when it was written. */
@@ -154,7 +164,7 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, and posts the word filters mask, hold for approval or refuse",
+    "Forum tree with subforums, conversations over weeks with nested replies, photos, GIFs, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, topics written in Polish and in English with saved translations into the other language, and posts the word filters mask, hold for approval or refuse",
   initialState: () => ({
     forums: [],
     pollGrants: null,
@@ -174,6 +184,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       topics: [],
       warnings: [],
     },
+    translations: { comments: [], topics: [] },
   }),
   cachePrefixes: [
     `vitnode:cache-entry:${FORUM_PLUGIN}:`,
@@ -189,6 +200,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       clamp(new Date(from.getTime() + random() * hours * HOUR));
     const scale = context.days / DATA_DAYS;
     const activity = (timeline.activity ??= []);
+    const translations = (state.translations ??= { comments: [], topics: [] });
     /** A timeline entry the API just wrote, dated when it "happened". */
     const recordActivity = (topicId: number, action: string, at: Date) => {
       activity.push({ action, at: at.toISOString(), topicId });
@@ -264,6 +276,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       filterApproved: 0,
       filterHeld: 0,
       filterRefused: 0,
+      translations: 0,
     };
     /** The editor document for `text`, uploading its photos and clips as `author`. */
     const documentOf = async (post: Post, author: DemoMember, text: string) =>
@@ -347,6 +360,25 @@ export const forumDemo = defineDemoModule<ForumState>({
         held: false,
         text: attempt.text,
       };
+    };
+
+    /** Keeps the post's translation for `backdate`, which stores it. */
+    const translate = async (
+      post: Post,
+      translation: DemoTranslation | undefined,
+    ) => {
+      if (!translation) return;
+      const { locale, text, title } = translation;
+      translations[post.kind === "topic" ? "topics" : "comments"].push({
+        at: post.stamp.edits.at(-1) ?? post.stamp.at,
+        id: post.id,
+        locale,
+        values: {
+          body: await documentOf(post, member(post.authorHandle), text),
+          ...(title && post.kind === "topic" ? { title } : {}),
+        },
+      });
+      counts.translations++;
     };
 
     const react = async (post: Post, wanted: DemoReactions | undefined) => {
@@ -779,6 +811,12 @@ export const forumDemo = defineDemoModule<ForumState>({
         threadEnd,
       );
 
+      await translate(topicPost, topic.translation);
+      for (const [index, reply] of topic.replies.entries()) {
+        const post = replies[index];
+        if (post && !post.held) await translate(post, reply.translation);
+      }
+
       const reportIds: number[] = [];
       let lastReportAt = topicAt;
       for (const report of reason ? (topic.reportedBy ?? []) : []) {
@@ -943,11 +981,22 @@ export const forumDemo = defineDemoModule<ForumState>({
     await context.save();
 
     log(
-      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.moderation)} staff tidy-ups (pins, moves, titles, tags), ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
+      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.translations)} translations, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.moderation)} staff tidy-ups (pins, moves, titles, tags), ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
     );
   },
 
-  backdate: async (sql, { forums, tags, timeline }) => {
+  backdate: async (sql, { forums, tags, timeline, translations }) => {
+    await saveDemoTranslations(
+      sql,
+      { contentTypeId: TOPIC_TYPE, table: "forum_topics" },
+      translations?.topics ?? [],
+    );
+    await saveDemoTranslations(
+      sql,
+      { contentTypeId: COMMENT_TYPE, table: "forum_comments" },
+      translations?.comments ?? [],
+    );
+
     if (timeline.forumsAt && forums.length > 0) {
       await sql(
         `update core_content_containers set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp where id = any($2::int[])`,

@@ -1,0 +1,95 @@
+---
+title: Recover an import
+description: What an interrupted VitNode content import leaves behind, how to continue it without duplicates or late notifications, and when to call it complete.
+icon: ArrowsClockwise
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import queuePanel from "../dev/advanced/queue-debug-panel.webp";
+
+An import written as in [Import archived content](/docs/content-engine/historical-content) can stop at any moment. Run the same script again: it continues where it stopped and repeats only what is safe to repeat.
+
+## What a failure leaves behind
+
+| What happened | What is stored | What to do |
+| --- | --- | --- |
+| An error or a crash before the commit | Nothing of that discussion: no post, name, revision, address, `archive_records` row or task. Files stored before it stay | Fix the cause and run it again |
+| A crash after the commit, before the script printed anything | The whole discussion, its rows and its task | Run it again. It answers `known`, and the task still runs |
+| The run stopped halfway through the archive | Whole discussions only | Run it again |
+| Part of a task failed, such as the search engine being down | The posts. The app repeats the whole task, up to 5 attempts, then marks it failed | Fix the cause and run the script again. `finishImport` sends the stored `items` as a new task |
+| The worker died after doing the work, before saying so | The posts and the finished work | Nothing. The task runs again once its 10-minute lease ends, with the same result |
+| The queue deleted a finished task before you read it | The posts. The task counts as `unresolved`, never as completed | Run the script again. Repeating the work does no harm |
+| The same work was dispatched twice | Two tasks, and both run | Nothing |
+| A crash after a file was stored, before its row in `archive_files` | A private file that no post names | Run it again, which stores a second copy. Then [remove the first](#files-that-were-left-over) |
+
+The database commits or rolls back as one. The storage adapter isn't part of that, which is why files have their own step and their own table.
+
+## Why tasks are never deduplicated
+
+`dispatchContentHistoricalMaintenance` always stores a new task and answers `accepted`. A request that was dropped because an older task is running would prove nothing: that task may have read the database before your posts were in it.
+
+The same goes for a search rebuild. One that answers `deduplicated: true` may already be past your posts, so don't count it as done. Only a task with the status `completed` is.
+
+## What a second run never does
+
+- **Create a post twice.** A post whose `sourceId` is in `archive_records` is skipped. Never empty that table: without it, every post is created again.
+- **Undo a later change.** What people edited, hid, moved or deleted since stays that way.
+- **Bring back a name.** The script doesn't set the author of a known post again. If your own code does, a name that was removed or anonymized answers [`conflict`](/docs/content-engine/historical-content-api#results).
+- **Notify anybody.** Imported posts have no events and no stored notifications, so there is nothing to replay. Members they mention count as already notified, also after an edit or an unhide.
+
+An imported draft is different: publishing it for the first time is new activity and notifies people like any other draft.
+
+## When the import is complete
+
+Call it complete when all of these are true:
+
+1. No import script is running.
+2. Every post of your archive has a row in `archive_records`. Compare the counts.
+3. `finishImport` returns `open: 0`.
+4. Somebody looked at the rows with a `problem`. Those posts say **[Attachment not available]**.
+5. In **Debug Panel → Queue** (`/admin/core/debug/queue`), the newest `rebuild-search-index` task, if there is one, is completed.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={queuePanel}
+  alt="Debug Panel Queue table with completed core tasks, their attempts, times and an empty Last Error column"
+/>
+
+`completed` means that the search table held each post when the task ran, and that every cache the worker can reach was expired. It has limits:
+
+- An external search engine is trusted when it accepts a post. Nothing asks it again.
+- With several web instances and a page cache in memory, only the worker's instance is expired. The others show the posts when their entries run out.
+- A search rebuild that starts later and fails for good can still remove posts from the search, as it can for any content.
+
+## Files that were left over
+
+`storeArchiveFile` writes the source id into the file's metadata. A row in `core_files` with an `archiveFile` in its `metadata`, whose id isn't in `archive_files`, belongs to no post. Delete it with `c.get("storage").deleteFile(id)`, which also removes the stored object.
+
+## Larger archives
+
+- **Keep a transaction to about 100 posts.** It locks the forum and the files until the commit, so moderators who change that forum wait. For a longer topic, import the first replies with it and the others in transactions of their own. Read the topic's `targetId` and turn it into an id with `parseContentIdOf(topicContent.definition, targetId)` from `@vitnode/api/content`.
+- **Answers to replies** take the new id of an earlier reply as `parent`, so import that one first.
+- **Several imports at once** are safe with PostgreSQL's default isolation level. The second one to claim a post waits, then skips it, or takes over if the first rolled back. A deadlock (`40P01`) rolls one of them back: run it again.
+- **Your own memory** is the limit for `threads`. Read the archive in parts instead of loading all of it.
+
+## What isn't covered
+
+| Not supported | Instead |
+| --- | --- |
+| [Localized](/docs/content-engine/localization) content types | `createHistorical` refuses them with `unsupported` |
+| Unpublished records that keep their old publication date, placeholders of deleted replies, old revisions, dates of tags | Import the current state only |
+| A hide or a close without a known time | Decide on a time and report it. A `0` in the source would mean 1970 |
+| Changing an imported post later, for example to correct links between posts | An ordinary edit. It sets `updatedAt` to now and can notify newly mentioned members |
+| Follows, polls and reactions | Your own code. After writing reactions, `recountReputation(c, userIds)` from `@vitnode/api/lib/reactions/reputation` corrects the members' points |
+| Data another plugin derives from `created` or `published` events | That plugin registers [`contentMaintenance`](/docs/content-engine/historical-content-api#plugins-that-derive-data) |
+| Reading the old site, and matching its members, roles and passwords | Your own code |
+
+An imported `updatedAt` marks a topic as edited, but not a reply: a reply's mark counts its revisions.
+
+If [automatic alt text](/docs/dev/ai/automatic-alt) is on, storing an image queues an AI job for it, as any upload does.
+
+## Related
+
+- [Historical content API](/docs/content-engine/historical-content-api): statuses and codes of the remaining work
+- [Queue](/docs/dev/advanced/queue): attempts, leases and how long finished tasks are kept

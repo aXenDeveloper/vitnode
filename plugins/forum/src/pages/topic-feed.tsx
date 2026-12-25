@@ -31,6 +31,7 @@ import {
 } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -613,7 +614,7 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
  * the forum's name over "author · age". On a forum's own page (no `forum`),
  * the author leads instead.
  */
-const CardHeader = ({
+const FeedHeader = ({
   forum,
   topic,
   selectTopic,
@@ -622,19 +623,19 @@ const CardHeader = ({
   selectTopic?: (topic: FeedTopic) => React.ReactNode;
   topic: FeedTopic;
 }) => (
-  <header className="flex items-center gap-3 px-4 pt-4">
+  <header className="flex min-w-0 items-center gap-3 px-3 py-2.5">
     {forum ? (
       <span className="relative shrink-0">
         <HrefLink aria-hidden="true" href={forumHref(forum.slug)} tabIndex={-1}>
           <ForumIcon
-            className="size-11 rounded-xl"
+            className="size-10 rounded-lg"
             color={forum.metadata.color}
             icon={forum.metadata.icon}
             {...sharedItemPart(forumHref(forum.slug), "avatar")}
           />
         </HrefLink>
         <span
-          className="ring-card absolute -end-1.5 -bottom-1.5 rounded-full ring-2"
+          className="ring-card absolute -end-1 -bottom-1 rounded-full ring-2"
           {...sharedItemPart(topicHref(topic.slug), "avatar")}
         >
           <PersonAvatar person={topic.author} size={24} />
@@ -660,8 +661,8 @@ const CardHeader = ({
       ) : null}
       <p
         className={cn(
-          "text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm",
-          selectTopic && "max-sm:flex-col max-sm:items-start max-sm:gap-0",
+          "text-muted-foreground flex min-w-0 gap-x-1.5 text-sm",
+          !forum ? "flex-col items-start" : "flex-wrap items-center",
         )}
       >
         <span
@@ -677,12 +678,7 @@ const CardHeader = ({
         </span>
         {topic.publishedAt ? (
           <>
-            <span
-              aria-hidden="true"
-              className={selectTopic ? "max-sm:hidden" : undefined}
-            >
-              ·
-            </span>
+            {forum ? <span aria-hidden="true">·</span> : null}
             <span className="max-w-full shrink-0 truncate">
               <TimeAgo date={topic.publishedAt} />
             </span>
@@ -691,14 +687,14 @@ const CardHeader = ({
       </p>
     </div>
     {selectTopic?.(topic)}
-    <TopicPoints initial={topic.points} layout="column" topicId={topic.id} />
+    <TopicPoints initial={topic.points} layout="compact" topicId={topic.id} />
   </header>
 );
 
 const ReplyBubble = ({ reply }: { reply: FeedReply }) => (
   <div className="flex gap-3">
     <PersonAvatar person={reply.author} size={32} />
-    <div className="bg-card flex min-w-0 flex-1 flex-col gap-0.5 rounded-2xl rounded-ss-sm border px-3 py-2">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <p className="flex flex-wrap items-center gap-x-2 text-sm">
         <span className="text-foreground font-semibold">
           <PersonName
@@ -741,7 +737,7 @@ const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
 
   return (
     <HrefLink
-      className="bg-card text-muted-foreground hover:border-foreground/20 flex min-h-10 flex-1 basis-48 items-center gap-3 rounded-full border px-3 text-sm transition-colors duration-150 ease-out"
+      className="bg-card dark:bg-input/30 border-input text-muted-foreground hover:text-foreground hover:border-ring ease-fluid flex min-h-9 flex-1 basis-40 items-center gap-2 rounded-md border px-3 text-sm transition-colors duration-150 motion-reduce:transition-none pointer-coarse:min-h-11"
       href={user ? comments : loginHref(comments)}
     >
       {user ? (
@@ -764,7 +760,7 @@ const MoreLink = ({
   href: string;
 }) => (
   <HrefLink
-    className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+    className="text-muted-foreground hover:text-foreground flex min-h-9 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
     href={href}
   >
     {children}
@@ -790,7 +786,7 @@ const CardReplies = ({
     const newest = topic.replies.latest.slice(-state.newReplies);
 
     return (
-      <div className="bg-primary/5 flex flex-col gap-3 rounded-b-xl border-t px-4 py-3">
+      <div className="flex flex-col gap-2.5 px-3 py-2.5">
         <p className="text-primary flex items-center gap-2 text-sm font-semibold">
           <ChatIcon aria-hidden="true" className="size-4" weight="duotone" />
           {t("new_since", { count: state.newReplies })}
@@ -810,7 +806,7 @@ const CardReplies = ({
   const more = topic.commentCount - (first ? 1 : 0);
 
   return (
-    <div className="bg-muted/40 flex flex-col gap-3 rounded-b-xl border-t px-4 py-3">
+    <div className="flex flex-col gap-2.5 px-3 py-2.5">
       {first ? <ReplyBubble reply={first} /> : null}
       <div className="flex flex-wrap items-center gap-3">
         {more > 0 ? (
@@ -866,83 +862,82 @@ const FeedCard = ({
 
   return (
     <li {...props}>
-      <article
-        aria-labelledby={titleId}
-        className="group bg-card has-[[data-topic-select][aria-checked=true]]:ring-primary has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-topic-select][aria-checked=true]]:ring-2"
-        ref={ref}
-        {...handlers}
+      <Card
+        className="group hover:ring-foreground/20 has-[[data-topic-select][aria-checked=true]]:ring-primary has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background cursor-pointer has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-topic-select][aria-checked=true]]:ring-2"
+        render={<article aria-labelledby={titleId} ref={ref} {...handlers} />}
       >
-        <CardHeader forum={forum} selectTopic={selectTopic} topic={topic} />
+        <FeedHeader forum={forum} selectTopic={selectTopic} topic={topic} />
 
-        <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
-          {topic.pinned || topic.solved || topic.poll ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {topic.pinned ? (
-                <CardBadge icon={PushPinIcon} variant="secondary">
-                  {t("pinned")}
-                </CardBadge>
-              ) : null}
-              {topic.solved ? (
-                <CardBadge icon={CheckCircleIcon} variant="success">
-                  {t("solved")}
-                </CardBadge>
-              ) : null}
-              {topic.poll ? (
-                <CardBadge icon={ChartBarHorizontalIcon} variant="outline">
-                  {t("poll")}
-                </CardBadge>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="flex items-start">
-            {topic.closed ? <ClosedMark /> : null}
-            <h3
-              className={cn(
-                "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere",
-                isRead ? "text-muted-foreground" : "text-foreground",
-              )}
-              id={titleId}
-            >
-              {/* Part of the title's first line, so a long title wraps under it. */}
-              {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
-              <HrefLink
-                className="underline-offset-4 group-hover:underline focus-visible:outline-none"
-                data-card-link=""
-                href={href}
-                {...sharedItemPart(href, "title")}
+        <CardContent className="p-0">
+          <div className="flex min-w-0 flex-col gap-2 px-4 py-3">
+            {topic.pinned || topic.solved || topic.poll ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {topic.pinned ? (
+                  <CardBadge icon={PushPinIcon} variant="secondary">
+                    {t("pinned")}
+                  </CardBadge>
+                ) : null}
+                {topic.solved ? (
+                  <CardBadge icon={CheckCircleIcon} variant="success">
+                    {t("solved")}
+                  </CardBadge>
+                ) : null}
+                {topic.poll ? (
+                  <CardBadge icon={ChartBarHorizontalIcon} variant="outline">
+                    {t("poll")}
+                  </CardBadge>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="flex items-start">
+              {topic.closed ? <ClosedMark /> : null}
+              <h3
+                className={cn(
+                  "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere",
+                  isRead ? "text-foreground/85" : "text-foreground",
+                )}
+                id={titleId}
               >
-                {topic.title}
-              </HrefLink>
-            </h3>
+                {/* Part of the title's first line, so a long title wraps under it. */}
+                {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
+                <HrefLink
+                  className="underline-offset-4 group-hover:underline focus-visible:outline-none"
+                  data-card-link=""
+                  href={href}
+                  {...sharedItemPart(href, "title")}
+                >
+                  {topic.title}
+                </HrefLink>
+              </h3>
+            </div>
+
+            {topic.excerpt ? (
+              <p className="text-muted-foreground line-clamp-2 text-base leading-relaxed text-pretty break-words sm:line-clamp-3">
+                {topic.excerpt}
+              </p>
+            ) : null}
+
+            {topic.media.length > 0 ? (
+              <FeedMedia media={topic.media} title={topic.title} />
+            ) : null}
+
+            {/* Links: a click opens the tag's search, not the card. */}
+            <ContentTagLinks tags={topic.tags} />
           </div>
 
-          {topic.excerpt ? (
-            <p className="text-muted-foreground line-clamp-2 leading-relaxed text-pretty break-words sm:line-clamp-3">
-              {topic.excerpt}
-            </p>
-          ) : null}
-
-          {topic.media.length > 0 ? (
-            <FeedMedia media={topic.media} title={topic.title} />
-          ) : null}
-
-          {/* Links: a click opens the tag's search, not the card. */}
-          <ContentTagLinks tags={topic.tags} />
-        </div>
-
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
-          <ReactionBar target={target} />
-          <div className="flex items-center gap-2">
-            <ContentViewCount
-              className="text-muted-foreground text-sm"
-              value={topic.viewCount}
-            />
-            <CommentCount topic={topic} />
-          </div>
-        </footer>
-
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-1.5">
+            <ReactionBar target={target} />
+            <div className="flex items-center gap-2">
+              <ContentViewCount
+                className="text-muted-foreground text-sm"
+                value={topic.viewCount}
+              />
+              <CommentCount topic={topic} />
+            </div>
+          </footer>
+        </CardContent>
         <CardReplies state={state} topic={topic} />
-      </article>
+      </Card>
     </li>
   );
 };
@@ -1278,7 +1273,7 @@ export const TopicFeed = ({
       <FeedEnd
         feed={feed}
         loaded={topics.length}
-        withForum={forums !== undefined}
+        withForum={forumId === undefined}
       />
     </div>
   );

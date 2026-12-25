@@ -1,4 +1,8 @@
-import type { CONTENT_ADVANCED_CODES, CONTENT_PROVENANCE_CODES } from "./const";
+import type {
+  CONTENT_ADVANCED_CODES,
+  CONTENT_HISTORICAL_STATE_CODES,
+  CONTENT_PROVENANCE_CODES,
+} from "./const";
 import type { ContentId } from "./ids";
 import type { ContentScheduleCode } from "./schedules";
 
@@ -445,6 +449,46 @@ export class ContentProvenanceError extends ContentEngineError {
   readonly code: ContentProvenanceCode;
   readonly field: string;
   readonly itemId: ContentId;
+}
+
+export type ContentHistoricalStateCode =
+  (typeof CONTENT_HISTORICAL_STATE_CODES)[keyof typeof CONTENT_HISTORICAL_STATE_CODES];
+
+/**
+ * The dates or the moderation state given to `createHistorical` can't be
+ * stored. Thrown before anything is written, so the caller's transaction stays
+ * usable.
+ *
+ * - `stateInvalid`: not a `Date`, an invalid one, or an unknown key.
+ * - `dateInFuture`: a date after the current time.
+ * - `stateConflict`: dates that contradict each other, such as an edit before
+ *   the record was written.
+ * - `unsupported`: the content type or the service has no such state.
+ * - `userMissing`: `hidden.by` or `closed.by` names nobody.
+ */
+export class ContentHistoricalStateError extends ContentEngineError {
+  constructor(
+    message: string,
+    {
+      code,
+      contentTypeId,
+      field,
+    }: {
+      code: ContentHistoricalStateCode;
+      contentTypeId: string;
+      field: null | string;
+    },
+  ) {
+    super(message, { contentTypeId });
+
+    this.name = "ContentHistoricalStateError";
+    this.code = code;
+    this.field = field;
+  }
+
+  readonly code: ContentHistoricalStateCode;
+  /** The refused key, such as `hidden.at`, or `null` when it isn't about one. */
+  readonly field: null | string;
 }
 
 export type ContentPublicWriteDenial =

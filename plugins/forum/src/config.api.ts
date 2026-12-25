@@ -11,6 +11,7 @@ import {
   forumTopicSolutionSelectedEvent,
   forumTopicUnpinnedEvent,
 } from "@/api/event-definitions";
+import { forumStatsMaintenance } from "@/api/lib/events";
 import {
   commentNotifications,
   topicNotifications,
@@ -36,6 +37,7 @@ export const forumApiPlugin = () =>
   buildApiPlugin({
     manifest,
     auditActions: [...forumAuditActions, ...forumPollAuditActions],
+    contentMaintenance: [forumStatsMaintenance],
     contentNotifications: [commentNotifications, topicNotifications],
     editablePages: [
       forumHomePage,

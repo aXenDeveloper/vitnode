@@ -30,6 +30,7 @@ export const insertContentRecord = async (
     idPrefixedSlug,
     ownSelection,
     store,
+    systemValues,
     table,
     withCreateSlugs,
   }: {
@@ -39,6 +40,8 @@ export const insertContentRecord = async (
     idPrefixedSlug: boolean;
     ownSelection: () => Record<string, PgColumn>;
     store: ContentAdvancedStore | undefined;
+    /** Generated columns to write instead of their defaults. Never from a request. */
+    systemValues?: Record<string, unknown>;
     table: PgTableWithColumns<TableConfig>;
     withCreateSlugs: ContentSlugNormalizer["withCreateSlugs"];
   },
@@ -70,6 +73,7 @@ export const insertContentRecord = async (
     .insert(table)
     .values({
       ...toInsertColumns(fields, withCreateSlugs(parsed, { id: reservedId })),
+      ...systemValues,
       ...(reservedId === null ? {} : { id: reservedId }),
     })
     .returning(ownSelection());

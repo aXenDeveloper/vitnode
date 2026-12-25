@@ -21,6 +21,7 @@ export type {
 export {
   RICH_TEXT_SLOT,
   RICH_TEXT_VOID_TAGS,
+  richTextGiphyOf,
   richTextImageSizes,
   richTextImageVariantsOf,
   richTextMarkElement,
@@ -35,7 +36,9 @@ export type {
   RichTextElement,
   RichTextElementAttrValue,
   RichTextElementChild,
+  RichTextGiphy,
 } from "./elements";
+export { giphyMediaUrlOf, RICH_TEXT_GIPHY_NODE } from "./giphy";
 export { escapeRichTextHtml, richTextToHtml } from "./html";
 export { richTextMediaOf, zodRichTextMedia } from "./media";
 export type { RichTextMedia } from "./media";

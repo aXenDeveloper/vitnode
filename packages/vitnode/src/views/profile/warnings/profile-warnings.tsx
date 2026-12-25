@@ -287,12 +287,12 @@ const StandingCard = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="bg-muted/40 flex flex-col rounded-xl border"
+      className="bg-card text-card-foreground flex flex-col rounded-xl border"
     >
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-3 p-3.5">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3">
           <h2
-            className="text-foreground flex items-center gap-3 text-lg font-semibold text-balance tabular-nums"
+            className="text-foreground contents text-sm leading-5 font-semibold text-balance tabular-nums"
             id={titleId}
           >
             {t.rich("points_animated", {
@@ -300,7 +300,7 @@ const StandingCard = ({
               n: () => (
                 <span
                   className={cn(
-                    "flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2.5",
+                    "row-span-2 flex h-10 min-w-10 items-center justify-center rounded-lg px-2 text-lg",
                     standing.restrictions.length > 0
                       ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
                       : standing.activePoints > 0
@@ -475,23 +475,22 @@ export const ProfileWarningsSkeleton = ({
   label?: string;
   withAction: boolean;
 }) => (
-  <div aria-busy="true" className="bg-muted/40 flex flex-col rounded-xl border">
+  <div
+    aria-busy="true"
+    className="bg-card text-card-foreground flex flex-col rounded-xl border"
+  >
     {label ? (
       <span className="sr-only" role="status">
         {label}
       </span>
     ) : null}
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 shrink-0 rounded-full" />
-          <Skeleton className="h-6 w-36" />
-        </div>
-        <div className="flex h-5.75 items-center">
-          <Skeleton className="h-4 w-48" />
-        </div>
+    <div className="flex flex-col gap-3 p-3.5">
+      <div className="grid h-10.75 grid-cols-[auto_1fr] items-center gap-x-3">
+        <Skeleton className="row-span-2 size-10 rounded-lg" />
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-4 w-32" />
       </div>
-      {withAction ? <Skeleton className="h-9 w-full" /> : null}
+      {withAction ? <Skeleton className="h-10 w-full" /> : null}
     </div>
   </div>
 );

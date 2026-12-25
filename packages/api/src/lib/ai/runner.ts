@@ -41,6 +41,7 @@ import { formatDecimal, sumDecimals } from "./decimal";
 import { AiError } from "./errors";
 import { usdToPoints } from "./ledger";
 import { maxCallCost, pricingFingerprint } from "./pricing";
+import { quotaWaitMsOf } from "./provider-quota";
 import {
   normalizeUsage,
   resolveCost,
@@ -210,7 +211,13 @@ export class AiRunner {
     runId: number,
     attempt: number,
     signal: AbortSignal | undefined,
-  ): Promise<{ outcome: CallOutcome; output?: unknown; text?: string }> {
+  ): Promise<{
+    outcome: CallOutcome;
+    output?: unknown;
+    text?: string;
+    providerBusy?: boolean;
+    quotaWaitMs?: null | number;
+  }> {
     const { definition } = plan.action;
     const startedAt = new Date();
     const callId = await this.beginCall(model, runId, attempt, startedAt);
@@ -269,7 +276,16 @@ export class AiRunner {
       }
       await this.finishCall(callId, model, outcome);
 
-      return { outcome };
+      return {
+        outcome,
+        providerBusy:
+          sdk.APICallError.isInstance(error) &&
+          error.statusCode === 503 &&
+          error.isRetryable &&
+          !error.responseHeaders?.["retry-after"] &&
+          !error.responseHeaders?.["retry-after-ms"],
+        quotaWaitMs: quotaWaitMsOf(error),
+      };
     }
   }
 
@@ -394,6 +410,8 @@ export class AiRunner {
     );
 
     let lastError: AiErrorCode = "AI_PROVIDER_FAILED";
+    let providerBusy = false;
+    let quotaWaitMs: null | number = null;
     let attempt = 0;
 
     for (const candidate of modelAttempts(plan)) {
@@ -442,6 +460,8 @@ export class AiRunner {
         }
 
         lastError = call.outcome.errorCode ?? "AI_PROVIDER_FAILED";
+        providerBusy = call.providerBusy === true;
+        quotaWaitMs = call.quotaWaitMs ?? null;
         if (lastError === "AI_CANCELED") break;
         if (lastError === "AI_INVALID_OUTPUT") break;
       }
@@ -461,7 +481,11 @@ export class AiRunner {
       userId: actor.userId,
     });
 
-    throw runError(lastError, runId);
+    throw new AiError(lastError, failureMessage(lastError), {
+      runId,
+      providerBusy: attempt === 1 && providerBusy,
+      quotaWaitMs,
+    });
   }
 
   private async finishCall(

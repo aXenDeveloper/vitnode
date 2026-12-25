@@ -35,6 +35,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { lineIcon } from "@/lib/line-icon";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import {
@@ -75,11 +76,11 @@ const IssueBadge = ({
 
   return (
     <Badge
-      className="h-6 min-w-6 gap-1 px-2 font-semibold ring-1 ring-current/25 ring-inset"
+      className="h-5 min-w-5 gap-1 px-1.5 font-medium"
       variant={tone === "critical" ? "destructive" : "warning"}
     >
       <Icon aria-hidden="true" weight="duotone" />
-      <span aria-hidden="true">{count}</span>
+      <SlidingNumber aria-hidden value={count} />
       <span className="sr-only">{t("issues", { count })}</span>
     </Badge>
   );
@@ -195,16 +196,16 @@ export const DebugNav = ({
   return (
     <>
       <div className="@2xl/debug:hidden">
-        <Drawer direction="left" onOpenChange={setIsOpen} open={isOpen}>
+        <Drawer onOpenChange={setIsOpen} open={isOpen}>
           <DrawerTrigger asChild>
-            <Button className="w-full justify-start" variant="outline">
+            <Button className="h-11 w-full justify-start" variant="outline">
               <ListIcon aria-hidden />
               <span className="text-muted-foreground">{t("nav.menu")}</span>
               <span className="truncate">{t(`nav.${active}`)}</span>
             </Button>
           </DrawerTrigger>
           <DrawerContent aria-describedby={undefined}>
-            <div className="flex items-center justify-between gap-2 px-4 pt-[max(env(safe-area-inset-top),1rem)]">
+            <div className="flex items-center justify-between gap-2 px-4 py-2">
               <DrawerTitle className="text-base font-semibold">
                 {t("title")}
               </DrawerTitle>
@@ -220,7 +221,7 @@ export const DebugNav = ({
             </div>
             <nav
               aria-label={t("nav.label")}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)]"
             >
               <NavGroups
                 active={active}
@@ -237,7 +238,9 @@ export const DebugNav = ({
 
       <SideNav
         aria-label={t("nav.label")}
-        className="self-start @max-2xl/debug:hidden @2xl/debug:sticky @2xl/debug:top-4"
+        className="bg-card text-card-foreground ring-border/60 max-h-[calc(100dvh-7rem)] self-start overflow-y-auto rounded-xl p-2 ring-1 @max-2xl/debug:hidden @2xl/debug:sticky @2xl/debug:top-4 [&>div:not(:first-of-type)]:mt-3 [&>div:not(:first-of-type)]:border-t [&>div:not(:first-of-type)]:pt-3"
+        glideActive
+        variant="raised"
       >
         <NavGroups active={active} health={health} tabs={tabs} />
       </SideNav>

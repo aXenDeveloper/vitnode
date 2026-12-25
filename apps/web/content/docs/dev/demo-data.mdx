@@ -12,7 +12,7 @@ The script in `scripts/demo` goes through the same HTTP APIs as the site, so eve
 
 - The repository is set up and `bun run dev` is running. See [Contributing](/docs/dev/contribution#set-up-the-repository).
 - An administrator account. The script signs in as `test@test.com` / `Test123!` by default; pass `--admin-email` and `--admin-password` for another one. Complete authenticator setup in the AdminCP first. The script asks for a fresh six-digit code for each session. Wait for the code to change between prompts.
-- `POSTGRES_URL` in `apps/web/.env`, for backdating. Without it the content is still created, but dated now.
+- `POSTGRES_URL` in `apps/web/.env`, for backdating and the [saved translations](#polish-and-english-content). Without it the content is still created, but dated now and without them.
 
 ## Seed the demo community
 
@@ -31,8 +31,8 @@ Every run creates the twelve members and their roles first, then each module's c
 
 | Module  | What it fills                                                              |
 | :------ | :------------------------------------------------------------------------- |
-| `forum` | Forums, topics and replies with formatted text, photos and YouTube videos, plus reactions, follows, edits, reports and warnings |
-| `blog`  | Categories, articles and comments                                          |
+| `forum` | Forums, topics and replies with formatted text, photos, [GIFs](/docs/ui/editor#gifs) and YouTube videos, plus reactions, follows, edits, reports and warnings. Two topics are written in Polish |
+| `blog`  | Categories, articles and comments, some of them in Polish too              |
 | `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)     |
 | `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them |
 
@@ -70,7 +70,7 @@ Every member signs in with `<handle>@demo.example.com` and the password `Demo123
 | `--admin-password <pw>`   | `Test123!`              | Password of that administrator                                        |
 | `--seed <text>`           | `vitnode-demo`          | Seeds the random choices, so the same value reacts the same way       |
 | `--days <n>`              | `42`                    | How far back the content goes, from 1 to 365                          |
-| `--no-backdate`           | off                     | Leave everything dated now and skip the database                      |
+| `--no-backdate`           | off                     | Leave everything dated now and skip the database, saved translations included |
 | `--database-url <url>`    | `POSTGRES_URL`          | Postgres used for backdating and cleanup                              |
 | `--redis-url <url>`       | `REDIS_URL`             | Redis cleared after backdating                                        |
 | `--cleanup <runId\|last>` |                         | Delete everything a run created, then exit                            |
@@ -145,6 +145,31 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
 ```
 
 `prefix` takes `emoji:` plus one emoji, or `icon:` plus a Phosphor icon name in kebab case. The API drops an invalid prefix and creates the role without one.
+
+## Polish and English content
+
+Switch the site to Polish, or back to English, to see the same post in the other language:
+
+| Content | What you see | Needs |
+| :-- | :-- | :-- |
+| Forum and category names | Written in both languages | Polish installed |
+| Four articles, such as **Welcome to Brew Notes** | An editor's translation with its own title and address | Polish installed |
+| Two pinned English topics and two Polish ones, with their replies | **Automatically translated from English** or **Polish** | [Automatic translation](/docs/dev/ai/automatic-translation) on |
+| Comments under two of the translated articles | The same line under each comment | Automatic translation on |
+
+The topic and comment translations are written by hand and saved in Postgres, so showing them costs nothing. The site still hides them until an AI model that can translate is connected. With one connected, it also translates the rest of the demo, which counts against the monthly translation budget.
+
+To translate another post, give the topic, reply or comment a `translation`:
+
+```ts title="scripts/demo/forum/conversations.ts"
+{
+  by: 'oliver',
+  text: 'Fair enough, thanks.',
+  translation: { locale: 'pl', text: 'Jasne, dzięki.' },
+}
+```
+
+`text` is the whole post after its edits. A topic also takes a `title`. For an article, use `pl` in `scripts/demo/blog/articles.ts`.
 
 ## Temporary roles and promotions
 

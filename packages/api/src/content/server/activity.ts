@@ -70,6 +70,7 @@ export const recordContentActivity = async (
     action,
     actorId,
     contentTypeId,
+    createdAt,
     data = {},
     itemId,
     pluginId,
@@ -80,6 +81,8 @@ export const recordContentActivity = async (
     /** Who did it; `null` for the system. */
     actorId: null | number;
     contentTypeId: string;
+    /** When it happened, for something older. Now when left out. */
+    createdAt?: Date;
     data?: Record<string, unknown>;
     itemId: ContentId;
     /** The plugin that defines `action` and renders it. */
@@ -93,6 +96,7 @@ export const recordContentActivity = async (
     action,
     actorId,
     contentTypeId,
+    createdAt,
     data,
     itemId: contentIdKey(itemId),
     pluginId,

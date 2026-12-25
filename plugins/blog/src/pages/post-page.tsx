@@ -330,7 +330,7 @@ const BlogPostArticle = ({
       top={<PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />}
       viewCount={metadata.hidden ? undefined : (viewCount ?? null)}
     >
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-5">
         <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.afterArticle} />
         {metadata.itemId !== null ? (
           <PostComments

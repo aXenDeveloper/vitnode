@@ -15,7 +15,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { FilterGroup, FilterPicker } from "./search-filter-parts";
+import {
+  filterFieldClassName,
+  FilterGroup,
+  FilterPicker,
+} from "./search-filter-parts";
 import { searchTagFacetsQueryOptions } from "./search-filters-query";
 import { SEARCH_TERM_DEBOUNCE_MS } from "./search-params";
 
@@ -145,7 +149,7 @@ export const SearchTagGroup = ({
       onReset={value.length > 0 ? () => onChange([]) : undefined}
     >
       <div className="px-2">
-        <div className="bg-card border-input flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border p-1.5 shadow-xs">
+        <div className={filterFieldClassName}>
           {value.map(slug => (
             <SearchTagChip
               key={slug}

@@ -24,7 +24,7 @@ export const SettingsNavContent = ({
   /** No page is current while the pane lists search results. */
   isSearching?: boolean;
   items?: readonly SettingsNavItem[];
-  onNavigate?: (item: SettingsNavItem) => void;
+  onNavigate?: () => void;
   pathname: string;
 }) => {
   const t = useTranslations("core.auth.settings");
@@ -33,12 +33,15 @@ export const SettingsNavContent = ({
   return (
     <SideNav
       aria-label={t("title")}
-      className="flex flex-col gap-4 md:gap-5 [&>[data-sidebar=active-indicator]]:shadow-none [&>[data-sidebar=active-indicator]]:inset-ring-0 [&>[data-sidebar]]:rounded-md"
+      className="flex flex-col gap-4 md:gap-3 [&>[data-sidebar=active-indicator]]:shadow-none [&>[data-sidebar=active-indicator]]:inset-ring-0 [&>[data-sidebar]]:rounded-md"
       glideActive
       variant="raised"
     >
       {groupSettingsNavItems(items).map(group => (
-        <div className="flex flex-col gap-1" key={group.key}>
+        <div
+          className="flex flex-col gap-1 not-first-of-type:border-t not-first-of-type:pt-3 first-of-type:pt-1"
+          key={group.key}
+        >
           <p
             aria-hidden
             className="text-muted-foreground px-2 text-xs font-medium"
@@ -67,7 +70,6 @@ export const SettingsNavContent = ({
   );
 };
 
-// The visible section can differ from the route that started the scroll.
 const SettingsLink = ({
   item,
   isActive,
@@ -75,7 +77,7 @@ const SettingsLink = ({
 }: {
   isActive: boolean;
   item: SettingsNavItem;
-  onNavigate?: (item: SettingsNavItem) => void;
+  onNavigate?: () => void;
 }) => {
   const tNav = useTranslations("core.auth.settings.nav");
   const Icon = SETTINGS_NAV_ICONS[item.key];
@@ -91,8 +93,7 @@ const SettingsLink = ({
         event.altKey
       )
         return;
-      event.preventDefault();
-      onNavigate(item);
+      onNavigate();
     },
   });
   return (
@@ -100,7 +101,7 @@ const SettingsLink = ({
       {...link}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none md:pointer-fine:min-h-8",
+        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none md:pointer-fine:min-h-9",
         isActive
           ? "bg-foreground/10 text-foreground"
           : "text-foreground/85 hover:text-foreground [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground",

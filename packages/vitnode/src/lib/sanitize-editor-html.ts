@@ -13,6 +13,7 @@ const EDITOR_CLASSES = [
   "tiptap-attachment-meta",
   "tiptap-attachment-name",
   "tiptap-audio",
+  "tiptap-giphy",
   "tiptap-image",
   "tiptap-panel",
 ];
@@ -82,6 +83,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
       "width",
     ],
     input: ["checked", "disabled", "type"],
+    source: ["media", "srcset"],
     td: ["colspan", "colwidth", "rowspan"],
     th: ["colspan", "colwidth", "rowspan"],
   },
@@ -123,8 +125,10 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "li",
     "ol",
     "p",
+    "picture",
     "pre",
     "s",
+    "source",
     "span",
     "strong",
     "table",
@@ -139,6 +143,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
   exclusiveFilter: frame =>
     (frame.tag === "input" && frame.attribs.type !== "checkbox") ||
     (frame.tag === "iframe" && !frame.attribs.src),
+  selfClosing: [...sanitizeHtml.defaults.selfClosing, "source"],
   transformTags: {
     a: (tagName, attribs) => ({
       attribs:

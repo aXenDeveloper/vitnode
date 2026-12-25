@@ -13,9 +13,10 @@
  * Inline: `**bold**`, `*italic*`, `~~strike~~`, `++underline++`,
  * `` `code` ``, `[label](https://…)` links and `@handle` mentions.
  * An image is a line of its own: `![alt text](imageKey)`, and so is a
- * YouTube video: `!youtube(videoId)` and an uploaded clip:
- * `!video[label](videoKey)`.
+ * YouTube video: `!youtube(videoId)`, an uploaded clip:
+ * `!video[label](videoKey)` and a GIF: `!gif(gifKey)`.
  */
+import { demoGif } from "./gifs";
 
 type Node = Record<string, unknown>;
 
@@ -34,6 +35,7 @@ export type VideoResolver = ImageResolver;
 
 const IMAGE_LINE = /^!\[([^\]]*)\]\(([\w-]+)\)$/;
 const VIDEO_LINE = /^!video\[([^\]]*)\]\(([\w-]+)\)$/;
+const GIF_LINE = /^!gif\((\w+)\)$/;
 const YOUTUBE_LINE = /^!youtube\(([\w-]{11})\)$/;
 
 /** Every `![alt](key)` in a post, in order. */
@@ -236,6 +238,13 @@ export const richText = (
         attrs: { src: `https://www.youtube.com/watch?v=${youtube[1] ?? ""}` },
         type: "youtube",
       });
+      continue;
+    }
+    const gif = GIF_LINE.exec(line.trim());
+    if (gif) {
+      flush();
+      const attrs = demoGif(gif[1] ?? "");
+      if (attrs) content.push({ attrs, type: "giphy" });
       continue;
     }
     const clip = VIDEO_LINE.exec(line.trim());

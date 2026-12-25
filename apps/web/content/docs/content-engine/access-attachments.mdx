@@ -14,10 +14,10 @@ Protected attachments keep the files of access-controlled content in private sto
 Every content type with access rules gets a download route, `GET /api/{plugin}/content/{publicApi.path}/{id}/files/{fileId}`. It serves a file only when:
 
 1. the reader may **read** the record, under its scopes' current rules;
-2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it. On a type members write, the record's author or a staff member also has to have uploaded it, or [server code confirmed it](/docs/content-engine/historical-content);
+2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it. On a type members write, the record's author or a staff member also has to have uploaded it, or [server code confirmed it](/docs/content-engine/historical-content-api#confirmed-attachments). A private file that fails this check shows as restricted to every reader;
 3. for anything but an image, the reader may also **download attachments**.
 
-With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **Attachment available** and **You don't have permission to download it.**, with no name, size or link:
+With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers every other file, such as PDFs, archives, audio and video. The type recorded at upload decides, not how the document shows the file. A reader without it sees **Attachment available** and **You don't have permission to download it.**, with no name, size or link:
 
 <ImgDocs
   withoutBackground

@@ -16,6 +16,8 @@ import {
 
 import type { AdminContentContainer } from "./container-request";
 
+import { containerLabel } from "./container-display";
+
 export const CONTAINER_INDENTATION_PX = 24;
 
 export const containerTreeRules = (
@@ -52,6 +54,29 @@ export const containerDescendants = (
   let end = at + 1;
   while (end < records.length && records[end].depth > depth) end++;
   return records.slice(at + 1, end);
+};
+
+/** Walk the ordered tree backwards so a match includes its full path, even inside a collapsed branch. */
+export const searchContainers = (
+  records: readonly AdminContentContainer[],
+  query: string,
+  slugOf: (record: AdminContentContainer) => string,
+): AdminContentContainer[] => {
+  const needle = query.trim().toLowerCase();
+  const included = new Set<number>();
+  for (let i = records.length - 1; i >= 0; i--) {
+    const record = records[i];
+    if (
+      included.has(record.id) ||
+      [containerLabel(record), record.description, slugOf(record)].some(value =>
+        value?.toLowerCase().includes(needle),
+      )
+    ) {
+      included.add(record.id);
+      if (record.parentId !== null) included.add(record.parentId);
+    }
+  }
+  return records.filter(record => included.has(record.id));
 };
 
 export const visibleContainers = (

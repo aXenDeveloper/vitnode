@@ -189,6 +189,15 @@ export const CONTENT_PROVENANCE_CODES = {
   translationMissing: "CONTENT_PROVENANCE_TRANSLATION_MISSING",
 } as const;
 
+/** Machine-readable reasons a historical create was refused. */
+export const CONTENT_HISTORICAL_STATE_CODES = {
+  dateInFuture: "CONTENT_HISTORICAL_STATE_DATE_IN_FUTURE",
+  stateConflict: "CONTENT_HISTORICAL_STATE_CONFLICT",
+  stateInvalid: "CONTENT_HISTORICAL_STATE_INVALID",
+  unsupported: "CONTENT_HISTORICAL_STATE_UNSUPPORTED",
+  userMissing: "CONTENT_HISTORICAL_STATE_USER_MISSING",
+} as const;
+
 /** What separates a container from its leaf in a canonical path: `seo.title`. */
 export const CONTENT_PATH_SEPARATOR = ".";
 
@@ -446,6 +455,10 @@ export const CONTENT_QUEUE_TASK_MENTIONS = "content-mentions";
 
 /** Finishes a dependent reindex too big for the request that started it. */
 export const CONTENT_QUEUE_TASK_SEARCH_DEPENDENTS = "content-search-dependents";
+
+/** Rebuilds what is derived from records written by `createHistorical`. */
+export const CONTENT_QUEUE_TASK_HISTORICAL_MAINTENANCE =
+  "content-historical-maintenance";
 
 /** Machine-readable reasons a schedule was refused. */
 export const CONTENT_SCHEDULE_CODES = {

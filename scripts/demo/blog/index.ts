@@ -1,6 +1,7 @@
 import type { DemoReactions } from "../forum/conversations";
 import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
+import type { DemoSavedTranslation } from "../lib/translations";
 import type { DemoMember } from "../types";
 import type { DemoArticle } from "./articles";
 
@@ -17,6 +18,7 @@ import { ADMIN_EDITOR_UPLOAD } from "../lib/images";
 import { approveHeld, isHeld, reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
 import { reactToPost } from "../lib/reactions";
+import { saveDemoTranslations } from "../lib/translations";
 import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
@@ -66,6 +68,8 @@ interface BlogState {
     reports: { at: string; commentId: number; userId: number }[];
     warnings: { at: string; id: number }[];
   };
+  /** Saved translations of the comments. Missing in runs from before them. */
+  translations?: DemoSavedTranslation[];
 }
 
 interface Created {
@@ -76,7 +80,7 @@ interface Created {
 export const blogDemo = defineDemoModule<BlogState>({
   id: "blog",
   description:
-    "Blog categories and long-form articles with covers, co-authors, rich formatting, photos, a video, a Polish translation, an edit, a scheduled article and a draft, plus threaded comments, reactions, follows and a reported spam comment its author is warned for",
+    "Blog categories and long-form articles with covers, co-authors, rich formatting, photos, a video, Polish translations, an edit, a scheduled article and a draft, plus threaded comments in English and Polish with saved translations, reactions, follows and a reported spam comment its author is warned for",
   initialState: () => ({
     articles: [],
     categories: [],
@@ -89,6 +93,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       reports: [],
       warnings: [],
     },
+    translations: [],
   }),
   cachePrefixes: [
     `vitnode:cache-entry:${BLOG_PLUGIN}:`,
@@ -119,6 +124,7 @@ export const blogDemo = defineDemoModule<BlogState>({
   seed: async (context, state) => {
     const { admin, log, member, now, random } = context;
     const { timeline } = state;
+    const commentTranslations = (state.translations ??= []);
     const latest = new Date(now.getTime() - 2 * MINUTE);
     const clamp = (at: Date) => (at > latest ? latest : at);
     const within = (from: Date, hours: number) =>
@@ -177,6 +183,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       images: 0,
       reactions: 0,
       reports: 0,
+      translations: 0,
       videos: 0,
       warnings: 0,
     };
@@ -555,6 +562,26 @@ export const blogDemo = defineDemoModule<BlogState>({
 
       for (const [index, comment] of article.comments.entries()) {
         const post = comments[index];
+        if (!post || !comment.translation) continue;
+        const { locale, text } = comment.translation;
+        commentTranslations.push({
+          at: post.stamp.edits.at(-1) ?? post.stamp.at,
+          id: post.id,
+          locale,
+          values: {
+            body: await documentOf(
+              post.media,
+              text,
+              { client: member(comment.by).client },
+              COMMENT_TYPE,
+            ),
+          },
+        });
+        counts.translations++;
+      }
+
+      for (const [index, comment] of article.comments.entries()) {
+        const post = comments[index];
         if (!post) continue;
         const reportIds: number[] = [];
         let lastReportAt = post.at;
@@ -625,11 +652,17 @@ export const blogDemo = defineDemoModule<BlogState>({
     await context.save();
 
     log(
-      `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
+      `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.translations)} comment translations, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
   },
 
-  backdate: async (sql, { categories, timeline }) => {
+  backdate: async (sql, { categories, timeline, translations }) => {
+    await saveDemoTranslations(
+      sql,
+      { contentTypeId: COMMENT_TYPE, table: "blog_comments" },
+      translations ?? [],
+    );
+
     if (timeline.categoriesAt && categories.length > 0) {
       const ids = `{${categories.join(",")}}`;
       await sql(
