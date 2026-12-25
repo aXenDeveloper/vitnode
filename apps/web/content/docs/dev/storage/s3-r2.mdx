@@ -215,6 +215,8 @@ S3StorageAdapter({
 })
 ```
 
+Scripts that [look for interrupted uploads](/docs/dev/storage/recover-uploads#find-objects-without-a-record) also need `s3:ListBucket` on `arn:aws:s3:::your-private-bucket`, without `/*`. Nothing else uses it.
+
 ## Gotchas
 
 | Situation                                    | What happens                                                                                                                                                                                                                                    |

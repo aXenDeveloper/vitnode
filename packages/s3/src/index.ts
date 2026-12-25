@@ -7,6 +7,7 @@ import type {
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -84,6 +85,32 @@ export const S3StorageAdapter = ({
               await getClient().send(
                 new DeleteObjectCommand({ Bucket: privateBucket, Key: key }),
               );
+            },
+            // Needs `s3:ListBucket` on the bucket, which nothing else here does.
+            list: async ({ cursor, limit, prefix }) => {
+              const page = await getClient().send(
+                new ListObjectsV2Command({
+                  Bucket: privateBucket,
+                  ContinuationToken: cursor,
+                  MaxKeys: limit,
+                  Prefix: prefix,
+                }),
+              );
+
+              return {
+                cursor: page.NextContinuationToken ?? null,
+                objects: (page.Contents ?? []).flatMap(object =>
+                  object.Key === undefined
+                    ? []
+                    : [
+                        {
+                          key: object.Key,
+                          modifiedAt: object.LastModified,
+                          size: object.Size,
+                        },
+                      ],
+                ),
+              };
             },
             read: async (key: string) => {
               try {

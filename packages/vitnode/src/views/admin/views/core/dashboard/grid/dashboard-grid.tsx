@@ -17,17 +17,14 @@ import { useStableIds } from "@/lib/dnd/use-stable-ids";
 import { useDashboardBoard } from "./board-context";
 import { DropPlaceholder, IncomingPlaceholder } from "./drop-placeholder";
 import { DashboardPanelActions } from "./edit-actions";
+import { widthOf } from "./geometry";
 import { INCOMING_ID } from "./incoming";
+import { LayoutTools } from "./layout-tools";
 import { gridClasses } from "./span-classes";
 import { WidgetCard } from "./widget-card";
 import { WidgetPanel } from "./widget-panel";
 import { WidgetPropertiesPanel } from "./widget-properties";
-
-export const DashboardGrid = ({
-  defaultLayout,
-}: {
-  defaultLayout: boolean;
-}) => {
+export const DashboardGrid = () => {
   const t = useTranslations("admin.dashboard.widgets");
   const {
     addWidget,
@@ -38,15 +35,13 @@ export const DashboardGrid = ({
     incoming,
     isEditing,
     placed,
+    preview,
     select,
     selected,
     setIsEditing,
   } = useDashboardBoard();
 
-  // The built-in widgets all span two tracks. Pair them on a fresh board so
-  // the third track never sits empty. Editing always uses the actual spans.
-  const pairWidgets =
-    defaultLayout && !isEditing && placed.every(widget => widget.span === 2);
+  const editing = isEditing && preview === "edit";
   const placedIds = placed.map(widget => widget.instanceId);
   const sortableIds = useStableIds(
     incoming === null
@@ -76,14 +71,35 @@ export const DashboardGrid = ({
         </Empty>
       ) : (
         <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
-          <div className="@container/board">
+          <div
+            className={cn(
+              "@container/board mx-auto w-full",
+              editing && "max-lg:pb-[calc(48dvh+var(--mobile-nav-offset,0px))]",
+              preview === "phone" && "max-w-96",
+              preview === "tablet" && "max-w-3xl",
+            )}
+          >
+            {editing && (
+              <div
+                className="mb-3 hidden grid-cols-12 gap-1 @2xl/board:grid"
+                aria-hidden
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <span
+                    className={cn(
+                      "h-1 rounded-full transition-colors duration-150",
+                      selected && i < widthOf(selected)
+                        ? "bg-primary"
+                        : "bg-muted",
+                    )}
+                    key={i}
+                  />
+                ))}
+              </div>
+            )}
             <div
-              className={cn(
-                gridClasses,
-                // Reserve room for the summaries and chart while the data loads.
-                pairWidgets &&
-                  "*:@container/widget *:min-h-104 sm:*:min-h-96 @4xl/board:grid-cols-4 @4xl/board:*:odd:last:col-span-full",
-              )}
+              inert={isEditing && !editing}
+              className={gridClasses}
               ref={gridRef}
             >
               {placed.map((widget, index) => (
@@ -91,12 +107,9 @@ export const DashboardGrid = ({
                   {incoming?.index === index ? incomingSlot : null}
                   <WidgetCard
                     isArriving={widget.instanceId === arrivingId}
-                    isEditing={isEditing}
+                    isEditing={editing}
                     isSelected={widget.instanceId === selected?.instanceId}
                     onRemove={id => dispatch({ type: "remove", id })}
-                    onResize={(id, size) =>
-                      dispatch({ type: "resize", id, ...size })
-                    }
                     onSelect={select}
                     widget={widget}
                   />
@@ -107,7 +120,7 @@ export const DashboardGrid = ({
                 ? incomingSlot
                 : null}
 
-              {isEditing && (
+              {editing && (
                 <DropPlaceholder
                   isEmpty={placed.length === 0 && incoming === null}
                 />
@@ -119,7 +132,8 @@ export const DashboardGrid = ({
 
       <WidgetPanel
         actions={<DashboardPanelActions />}
-        isOpen={isEditing}
+        layouts={isEditing ? <LayoutTools /> : null}
+        isOpen={editing}
         onAdd={addWidget}
         properties={
           selected === null ? null : (

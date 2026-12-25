@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import {
   CheckCircleIcon,
   CodeBlockIcon,
+  EyeSlashIcon,
   InfoIcon,
   ListChecksIcon,
   ListIcon,
@@ -20,6 +21,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import { togglePanel } from "./panel";
+import { toggleSpoiler } from "./spoiler/commands";
 
 export const BLOCK_COMMAND_GROUPS = ["text", "lists", "insert"] as const;
 
@@ -40,6 +42,7 @@ export type BlockCommandId =
   | "panel_warning"
   | "paragraph"
   | "quote"
+  | "spoiler"
   | "table"
   | "task_list";
 
@@ -140,6 +143,13 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
     icon: <SmileyIcon aria-hidden weight="duotone" />,
     keywords: ["emoji", "smile", "reaction"],
     run: editor => editor.chain().focus().insertContent(":").run(),
+  },
+  {
+    id: "spoiler",
+    group: "insert",
+    icon: <EyeSlashIcon aria-hidden weight="duotone" />,
+    keywords: ["spoiler", "hide", "hidden", "collapse"],
+    run: toggleSpoiler,
   },
   {
     id: "panel_info",

@@ -56,6 +56,13 @@ export class TranslationScheduler {
     return new Date(this.pausedUntil);
   }
 
+  /** Starts no translation for `waitMs`: the site's own limit per minute is used up. */
+  hold(waitMs: number): Date {
+    this.pausedUntil = Math.max(this.pausedUntil, Date.now() + waitMs);
+
+    return new Date(this.pausedUntil);
+  }
+
   /** The provider answered a call, so its quota isn't used up. */
   answered(): void {
     this.refusals = 0;
@@ -72,7 +79,7 @@ export class TranslationScheduler {
       if (this.pausedUntil > Date.now()) {
         throw new QueueDeferError(
           new Date(this.pausedUntil),
-          "Waiting for the AI provider's quota",
+          "Waiting for the AI requests per minute limit",
         );
       }
       await work();

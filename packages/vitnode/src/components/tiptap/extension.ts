@@ -25,6 +25,7 @@ import { EditorImage } from "./image/image";
 import { createEditorMention } from "./mention/mention";
 import { Panel } from "./panel";
 import { QuickAsk } from "./quick-ask/extension";
+import { EditorSpoiler } from "./spoiler/spoiler";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
 import { TrailingParagraph } from "./trailing-paragraph";
 import { EditorUploads } from "./uploads/extension";
@@ -116,6 +117,7 @@ export const createTipTapExtensions = ({
   TaskList,
   TaskItem.configure({ nested: true }),
   Panel,
+  EditorSpoiler,
   QuickAsk,
   SubmitFormShortcut,
 ];

@@ -10,7 +10,11 @@ import type { Context } from "hono";
 import { and, eq, ne, sql } from "drizzle-orm";
 
 import type { ContentId, ContentIdOf } from "../ids";
-import type { ContentActor, ContentRevisionOperation } from "../revisions";
+import type {
+  ContentActor,
+  ContentRevisionOperation,
+  ContentRevisionSnapshot,
+} from "../revisions";
 import type { ContentSchemas } from "../schemas";
 import type {
   AnyContentTypeDefinition,
@@ -25,6 +29,7 @@ import type {
   ContentRepeatableInputRow,
   ContentRepeatableRow,
   ContentSelect,
+  ContentTagValues,
   ContentUpdateInput,
   ContentValuesOf,
 } from "../types";
@@ -40,6 +45,10 @@ import type {
   ContentHistoricalCreateOptions,
   ResolvedContentHistoricalState,
 } from "./historical-state";
+import type {
+  ContentHistoricalUpdateOptions,
+  ContentHistoricalUpdateResult,
+} from "./historical-update";
 import type { ContentPublicState } from "./page-cache";
 import type { ContentRevisionsModel } from "./revisions-model";
 import type { ContentSchedulesModel } from "./schedules-model";
@@ -103,11 +112,21 @@ import {
   contentSnapshotFileIds,
 } from "./files";
 import { deleteContentFollows } from "./follows";
-import { recordContentHistoricalEffects } from "./historical-effects";
+import {
+  recordContentHistoricalCorrection,
+  recordContentHistoricalEffects,
+} from "./historical-effects";
 import {
   lockContentHistoricalUsers,
   resolveContentHistoricalState,
 } from "./historical-state";
+import {
+  assertContentHistoricalFiles,
+  assertContentHistoricalUpdate,
+  contentHistoricalChanges,
+  findContentHistoricalConflict,
+  refreshContentHistoricalSubmission,
+} from "./historical-update";
 import { insertContentRecord } from "./insert-record";
 import { contentLocaleRouting } from "./locale-routing";
 import {
@@ -221,6 +240,9 @@ export interface ContentEditorialServiceBase<TDefinition> {
    * its attachments in that transaction too, because readers can see it as
    * soon as it commits.
    *
+   * For a content type with `tags`, `values.tags` holds tag ids in display order,
+   * at most as many as `contentTagLimitOf` answers.
+   *
    * @throws {ContentHistoricalStateError} When `state` can't be stored. Thrown
    * before anything is written; branch on `code`.
    * @throws {ZodError} When `values` does not satisfy `schemas.create`.
@@ -243,7 +265,7 @@ export interface ContentEditorialServiceBase<TDefinition> {
    * ```
    */
   createHistorical: (
-    values: ContentCreateInput<TDefinition>,
+    values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>,
     options: ContentHistoricalCreateOptions,
   ) => Promise<ContentHistoricalOutcome<TDefinition>>;
 
@@ -288,6 +310,54 @@ export interface ContentEditorialServiceBase<TDefinition> {
     values: ContentUpdateInput<TDefinition>,
     options: ContentEditorialWriteOptions,
   ) => Promise<ContentEditorialOutcome<TDefinition> | null>;
+  /**
+   * Corrects a record that `createHistorical` wrote, such as a link to a post
+   * that was imported later. For the import that wrote it, and nothing else:
+   * it leaves no "edited" mark, so it works only in `withServerContext`, in
+   * your transaction, and only while the newest revision is the import's own.
+   * Any later edit, hide, move or restore ends that for good, and answers
+   * `conflict`.
+   *
+   * It sets text, rich text and plain values, validated like in `update`. The
+   * author, the container, relations, the address, tags and file fields are
+   * refused. Every date stays, and so do a hide, a close and who wrote it. The
+   * correction is a new version with a revision and an audit entry, dated now
+   * and marked `historical`. Values the record already has write nothing.
+   *
+   * Nobody is told, now or later. New mentions count as already notified, and
+   * those that are gone are forgotten. The next ordinary edit behaves as
+   * always.
+   *
+   * Confirmations of files that are still in the text stay in force. One whose
+   * file is gone ends in the same transaction. Confirm newly named private
+   * files with `bindContentAttachment` afterwards, and throw when that answers
+   * `conflict`, so the text goes away with it.
+   *
+   * Store the returned `revisionId` in your map, and `maintenance` like that of
+   * `createHistorical`, in the same transaction.
+   *
+   * @throws {ContentHistoricalUpdateError} Before anything is written; branch
+   * on `code`.
+   * @throws {ZodError} When `values` does not satisfy `schemas.update`.
+   *
+   * @example
+   * ```ts
+   * const result = await topics.updateHistorical(
+   *   topicId,
+   *   { body: withResolvedLinks },
+   *   { actor: CONTENT_SYSTEM_ACTOR, expectedRevisionId: mapped.revisionId, tx },
+   * );
+   * if (result.status === "conflict") return report(result.reason);
+   * if (result.status === "applied") {
+   *   await saveCorrected(tx, topicId, result);
+   * }
+   * ```
+   */
+  updateHistorical: (
+    id: ContentIdOf<TDefinition>,
+    values: ContentUpdateInput<TDefinition>,
+    options: ContentHistoricalUpdateOptions,
+  ) => Promise<ContentHistoricalUpdateResult>;
 }
 
 export interface ContentEditorialRelationMethods<
@@ -588,6 +658,7 @@ export const createContentEditorialService = <
       auditLabel: knownLabel,
       auditMetadata,
       changedFields,
+      historical = false,
       operation,
       restoredFromRevisionId,
       row,
@@ -598,6 +669,8 @@ export const createContentEditorialService = <
       auditLabel?: null | string;
       auditMetadata?: Record<string, unknown>;
       changedFields: readonly string[];
+      /** Written by an import. See {@link ContentRevisionSnapshot.historical}. */
+      historical?: boolean;
       operation: ContentRevisionOperation;
       restoredFromRevisionId?: number;
       row: Record<string, unknown>;
@@ -617,11 +690,14 @@ export const createContentEditorialService = <
         ? ((row.__collections as Record<string, unknown> | undefined) ?? {})
         : ((await store?.load(itemId, tx)) ?? {});
 
-    const snapshot = contentRevisionSnapshot(definition, {
-      ...row,
-      ...collections,
-      version,
-    });
+    const snapshot: ContentRevisionSnapshot = {
+      ...contentRevisionSnapshot(definition, {
+        ...row,
+        ...collections,
+        version,
+      }),
+      ...(historical ? { historical } : {}),
+    };
 
     const revisionId = await revisions.capture(tx, {
       actor,
@@ -986,12 +1062,20 @@ export const createContentEditorialService = <
     );
   };
 
-  // A collection mutation already read and locked its parent in this transaction.
+  /**
+   * `locked` is the record a caller already read and locked in this
+   * transaction. `correction` is an argument of its own, so nothing in
+   * `update`'s options can ask for it: it runs right before the write, and a
+   * `false` leaves everything as it is.
+   */
   const updateRecord = async (
     id: ContentIdOf<TDefinition>,
     values: ContentUpdateInput<TDefinition>,
     options: ContentEditorialWriteOptions,
     locked?: Record<string, unknown>,
+    correction?: {
+      allow: (patch: Record<string, unknown>) => Promise<boolean>;
+    },
   ): Promise<ContentEditorialOutcome<TDefinition> | null> =>
     await transact(options, async tx => {
       // Parsed before the row is read, so an invalid payload costs no query,
@@ -1023,6 +1107,7 @@ export const createContentEditorialService = <
       // stale `expectedVersion` is deliberately not checked: there is nothing
       // to overwrite.
       if (changedFields.length === 0) return unchanged("update", current);
+      if (correction && !(await correction.allow(patch))) return null;
 
       await assertContentFileReferences(c, definition, patch, tx, {
         existing: async () => ({
@@ -1045,14 +1130,13 @@ export const createContentEditorialService = <
       // The version guard runs first, before a junction or child row is
       // touched: a writer with a stale `expectedVersion` fails here and leaves
       // the collections as it found them.
-      const row = await guardedWrite(
-        tx,
-        id,
-        options.expectedVersion,
-        changedPaths.length > 0
+      const row = await guardedWrite(tx, id, options.expectedVersion, {
+        ...(changedPaths.length > 0
           ? changedPathsToColumns(fields, patch, changedPaths)
-          : {},
-      );
+          : {}),
+        // Its own value, or the column's `$onUpdate` would set today.
+        ...(correction ? { updatedAt: sql`${columns.updatedAt}` } : {}),
+      });
       if (!row) return null;
       await withdrawAttributions(tx, id, { changed: changedPaths, row });
       await revokeFileBindings(tx, id, { changed: changedPaths, row });
@@ -1068,21 +1152,26 @@ export const createContentEditorialService = <
       const version = versionOf(row);
       const revisionId = await capture(tx, {
         actor: options.actor,
+        ...(correction ? { auditMetadata: { historical: true } } : {}),
         changedFields,
+        historical: correction !== undefined,
         operation: "update",
         row,
         version,
       });
 
-      await recordContentUpdateActivity(c, tx, definition, {
-        after: row,
-        before: current,
-        changedFields,
-        itemId: id,
-        ...(tagsBefore === undefined
-          ? {}
-          : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
-      });
+      // The timeline would say that the title changed today.
+      if (!correction) {
+        await recordContentUpdateActivity(c, tx, definition, {
+          after: row,
+          before: current,
+          changedFields,
+          itemId: id,
+          ...(tagsBefore === undefined
+            ? {}
+            : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
+        });
+      }
 
       // After the guarded write, so only the writer that won the version race
       // takes the reservation.
@@ -1199,6 +1288,7 @@ export const createContentEditorialService = <
       const revisionId = await capture(tx, {
         actor: options.actor,
         auditMetadata: historical?.auditMetadata,
+        historical: historical !== undefined,
         // Everything is new, so every path "changed".
         changedFields: allPaths,
         operation: "create",
@@ -1227,6 +1317,84 @@ export const createContentEditorialService = <
         version,
       };
     });
+
+  const correctRecord = async (
+    id: ContentIdOf<TDefinition>,
+    values: ContentUpdateInput<TDefinition>,
+    { actor, expectedRevisionId, tx }: ContentHistoricalUpdateOptions,
+  ): Promise<ContentHistoricalUpdateResult> => {
+    const registered = assertContentHistoricalUpdate(c, tx, definition, values);
+    const parsed = schemas.update.parse(values) as Record<string, unknown>;
+
+    const locked = await readOne(id, tx, { forUpdate: true });
+    // A deleted reply with answers keeps its row, and its text.
+    if (!locked || locked.deletedAt instanceof Date) {
+      return { current: null, reason: "record_gone", status: "conflict" };
+    }
+    const latest = await revisions.latest(id, tx);
+    const current = latest && {
+      revisionId: latest.id,
+      version: latest.version,
+    };
+    const changes = contentHistoricalChanges(definition, {
+      current: locked,
+      values: parsed,
+    });
+    if (changes.length === 0) return { current, status: "unchanged" };
+
+    const reason = await findContentHistoricalConflict(tx, {
+      current,
+      definition,
+      expectedRevisionId,
+      itemId: id,
+      revisions,
+      version: versionOf(locked),
+    });
+
+    const outcome = await updateRecord(
+      id,
+      Object.fromEntries(
+        Object.entries(values).filter(([name]) => changes.includes(name)),
+      ) as ContentUpdateInput<TDefinition>,
+      { actor, expectedVersion: versionOf(locked), tx },
+      locked,
+      {
+        // Asked once something would change, so a repeated call answers
+        // `unchanged` whoever wrote the newest revision.
+        allow: async patch => {
+          if (reason !== null) return false;
+          await assertContentHistoricalFiles(tx, definition, {
+            current: locked,
+            patch,
+          });
+
+          return true;
+        },
+      },
+    );
+    if (!outcome) {
+      return reason === null
+        ? { current: null, reason: "record_gone", status: "conflict" }
+        : { current, reason, status: "conflict" };
+    }
+    if (outcome.revisionId === null) return { current, status: "unchanged" };
+
+    const row = outcome.row as Record<string, unknown>;
+    await refreshContentHistoricalSubmission(c, tx, registered, id, row);
+
+    return {
+      maintenance: await recordContentHistoricalCorrection(c, tx, {
+        changedFields: outcome.changedFields,
+        definition,
+        itemId: id,
+        pluginId: registered.pluginId,
+        row,
+      }),
+      revisionId: outcome.revisionId,
+      status: "applied",
+      version: outcome.version,
+    };
+  };
 
   const editorial: ContentEditorialServiceBase<TDefinition> = {
     create: async (values, options) => await createRecord(values, options),
@@ -1501,6 +1669,9 @@ export const createContentEditorialService = <
 
     update: async (id, values, options) =>
       await updateRecord(id, values, options),
+
+    updateHistorical: async (id, values, options) =>
+      await correctRecord(id, values, options),
   };
 
   const duplication: ContentEditorialDuplicationMethods<TDefinition> = {

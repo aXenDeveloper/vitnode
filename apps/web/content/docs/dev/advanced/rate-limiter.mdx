@@ -52,7 +52,7 @@ All under `/api/@vitnode/core`:
 - `POST /users/reset-password` and `/users/change-password`
 - `POST /users/verify-email` and `/users/verify-email/resend`
 - `POST /users/passkeys/sign-in` and `/users/passkeys/admin-sign-in`
-- `POST /users/sign_in/mfa` and the [two-factor](/docs/dev/working-with-users/two-factor) routes `/users/mfa/totp/setup`, `/totp/enable`, `/totp/disable`, `/totp/change/confirm` and `/recovery-codes`
+- `POST /users/sign_in/mfa`, `/users/sign_in/mfa/rotation` and the [two-factor](/docs/dev/working-with-users/two-factor) routes `/users/mfa/totp/setup`, `/totp/enable`, `/totp/disable`, `/totp/change/confirm` and `/recovery-codes`
 - The [confirm it's you](/docs/dev/working-with-users/confirm-identity) routes `POST /users/mfa/confirm` and `/users/mfa/confirm/passkey`, and the same two under `/admin/mfa`
 - An administrator's own two-factor setup: `POST /admin/mfa/totp/setup` and `/admin/mfa/totp/enable`
 - `POST /users/me/account-deletion`

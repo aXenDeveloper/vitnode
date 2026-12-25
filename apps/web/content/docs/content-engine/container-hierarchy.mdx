@@ -137,6 +137,7 @@ A refused write throws a `ContentContainerError` with `code`, `status` (400, 404
 | `findById(id)`             | `Promise<Record \| null>`   | One container                                                                                                   |
 | `findBySlug(slug)`         | `Promise<Record \| null>`   | One container by its exact slug                                                                                 |
 | `create(input)`            | `Promise<Record>`           | `{ name, slug?, parentId?, position?, metadata? }`. Goes last when `position` is left out                       |
+| `createIn(tx, input, options)` | `Promise<{ record, maintenance }>` | Creates one with its access and publishing rules in your transaction, without an event. See [Import containers](/docs/content-engine/historical-containers) |
 | `update(id, input)`        | `Promise<Record>`           | `{ name?, slug?, metadata? }`. `metadata` is a partial patch, validated against the definition                  |
 | `move(id, input)`          | `Promise<Record>`           | `{ parentId, position }`, as described in [Moves and reorders](#moves-and-reorders)                             |
 | `delete(id, { content? })` | `Promise<void>`             | Deletes a container, moving or deleting its records when `content` says so. See [Safe deletion](#safe-deletion) |
@@ -156,7 +157,7 @@ The service's tree helpers are pure and browser-safe, exported from `@vitnode/co
 
 ## Events
 
-Each successful write emits one event after its transaction commits. A refused write, or an update that changes nothing, emits nothing.
+Each successful write emits one event after its transaction commits, except `createIn`, which emits none. A refused write, or an update that changes nothing, emits nothing.
 
 | Event                       | Payload                                                                     |
 | --------------------------- | --------------------------------------------------------------------------- |

@@ -39,6 +39,7 @@ export const getAiSettingsAdminRoute = buildRoute({
         systemMonthlyBudgetUsd: formatDecimalOrNull(
           settings.systemMonthlyBudgetUsd,
         ),
+        systemRequestsPerMinute: settings.systemRequestsPerMinute,
         timeZone: settings.timeZone,
         userConcurrency: settings.userConcurrency,
         userRequestsPerMinute: settings.userRequestsPerMinute,

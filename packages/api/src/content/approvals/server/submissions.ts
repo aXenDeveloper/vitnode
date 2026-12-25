@@ -113,7 +113,8 @@ export const findLatestContentSubmission = async (
 };
 
 export interface OpenContentSubmissionInput {
-  authorId: number;
+  /** `null` only for an older record whose author has no account. */
+  authorId: null | number;
   baseUpdatedAt?: Date | null;
   baseValues?: null | Record<string, unknown>;
   baseVersion?: null | number;
@@ -156,9 +157,26 @@ export const openContentSubmission = async (
     await recordContentApprovalResolved(c, tx, previous);
   }
 
+  const row = await insertContentSubmission(tx, input);
+  await recordContentApprovalSubmitted(c, tx, row);
+
+  return { replaced: previous?.id ?? null, row };
+};
+
+/**
+ * Stores a pending submission and tells nobody. The caller has made sure that
+ * the record has no other pending one.
+ */
+export const insertContentSubmission = async (
+  tx: ContentDatabase,
+  input: OpenContentSubmissionInput,
+  /** When it was sent in, if that wasn't now. */
+  submittedAt?: Date,
+): Promise<ContentSubmissionRow> => {
   const [row] = await tx
     .insert(core_content_submissions)
     .values({
+      ...(submittedAt ? { createdAt: submittedAt } : {}),
       authorId: input.authorId,
       baseUpdatedAt: input.baseUpdatedAt ?? null,
       baseValues: input.baseValues ?? null,
@@ -174,9 +192,8 @@ export const openContentSubmission = async (
       values: input.values,
     })
     .returning();
-  await recordContentApprovalSubmitted(c, tx, row);
 
-  return { replaced: previous?.id ?? null, row };
+  return row;
 };
 
 /**

@@ -2,6 +2,8 @@ import type { ReactElement } from "react";
 
 import {
   ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  ArrowCounterClockwiseIcon,
   EyeIcon,
   FloppyDiskIcon,
   SignOutIcon,
@@ -16,6 +18,7 @@ import { TooltipWithContent } from "@/components/ui/tooltip";
 import type { EditorStatus } from "./status";
 
 import { useVisualEditor } from "../context";
+import { EditorIconButton } from "../icon-button";
 import { zoneDisplayName } from "../zones/zone-name";
 import { editorStatus } from "./status";
 
@@ -28,6 +31,10 @@ const STATUS_VARIANTS = {
 
 export const EditorSidebarFooter = (): ReactElement => {
   const {
+    canUndo,
+    canRedo,
+    undo,
+    redo,
     dirty,
     discard,
     dispatch,
@@ -52,7 +59,7 @@ export const EditorSidebarFooter = (): ReactElement => {
   const dropped = state.droppedZoneIds;
 
   return (
-    <footer className="border-border bg-muted text-foreground flex max-h-1/2 shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain border-t px-3 pt-2 pb-3">
+    <footer className="border-border bg-card text-card-foreground flex max-h-1/2 shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain border-t px-3 pt-2 pb-3">
       {dropped.length === 0 ? null : (
         <div
           className="border-destructive/30 bg-destructive-soft text-destructive flex flex-col items-start gap-2 rounded-lg border p-3"
@@ -94,27 +101,39 @@ export const EditorSidebarFooter = (): ReactElement => {
           <span className="truncate">{statusLabels[status]}</span>
         </Badge>
 
-        <ConfirmActionAlertDialog
-          description={t("discard_confirm")}
-          icon={<ArrowUUpLeftIcon aria-hidden />}
-          onSubmit={({ onClose }) => {
-            discard();
-            onClose();
-          }}
-          submitVariant="destructive"
-          textSubmit={t("discard")}
-          title={t("discard_title")}
-        >
-          <Button
-            className="-me-2.5"
-            disabled={!dirty || saving}
-            size="sm"
-            variant="ghost"
+        <div className="flex items-center gap-0.5 pointer-coarse:gap-3">
+          <EditorIconButton
+            label={t("undo")}
+            disabled={!canUndo}
+            onClick={undo}
+            aria-keyshortcuts="Control+z Meta+z"
           >
-            <ArrowUUpLeftIcon aria-hidden />
-            {t("discard")}
-          </Button>
-        </ConfirmActionAlertDialog>
+            <ArrowUUpLeftIcon aria-hidden className="rtl:rotate-180" />
+          </EditorIconButton>
+          <EditorIconButton
+            label={t("redo")}
+            disabled={!canRedo}
+            onClick={redo}
+            aria-keyshortcuts="Control+Shift+z Meta+Shift+z Control+y"
+          >
+            <ArrowUUpRightIcon aria-hidden className="rtl:rotate-180" />
+          </EditorIconButton>
+          <ConfirmActionAlertDialog
+            description={t("discard_confirm")}
+            icon={<ArrowCounterClockwiseIcon aria-hidden />}
+            onSubmit={({ onClose }) => {
+              discard();
+              onClose();
+            }}
+            submitVariant="destructive"
+            textSubmit={t("discard")}
+            title={t("discard_title")}
+          >
+            <EditorIconButton label={t("discard")} disabled={!dirty || saving}>
+              <ArrowCounterClockwiseIcon aria-hidden />
+            </EditorIconButton>
+          </ConfirmActionAlertDialog>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">

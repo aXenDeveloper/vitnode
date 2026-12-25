@@ -55,7 +55,7 @@ const zodLastPost = z.object({
   /** The comment's slug, or `null` when the newest post is the topic itself. */
   commentSlug: z.string().nullable(),
   publishedAt: z.string().nullable(),
-  topic: z.object({ slug: z.string(), title: z.string() }),
+  topic: z.object({ id: z.number(), slug: z.string(), title: z.string() }),
 });
 
 const time = (value: null | string | undefined): number =>
@@ -166,6 +166,7 @@ export const forumStatsRoute = buildRoute({
                 forumId: topics.forum,
                 id: comments.id,
                 publishedAt: comments.publishedAt,
+                topicId: topics.id,
                 topicSlug: topics.slug,
                 topicTitle: topics.title,
               })
@@ -261,6 +262,7 @@ export const forumStatsRoute = buildRoute({
           commentSlug: commentRow.slug,
           publishedAt: newestComment.publishedAt,
           topic: {
+            id: newestComment.topicId,
             slug: newestComment.topicSlug,
             title: newestComment.topicTitle,
           },
@@ -271,7 +273,11 @@ export const forumStatsRoute = buildRoute({
           authorAttribution: topicRow.authorAttribution,
           commentSlug: null,
           publishedAt: newestTopic.publishedAt,
-          topic: { slug: newestTopic.slug, title: newestTopic.title },
+          topic: {
+            id: newestTopic.id,
+            slug: newestTopic.slug,
+            title: newestTopic.title,
+          },
         };
       }
 

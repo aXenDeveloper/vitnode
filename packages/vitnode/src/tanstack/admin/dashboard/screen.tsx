@@ -13,7 +13,10 @@ import { fitNamespaceList } from "@/routing";
 import { DashboardBoardProvider } from "@/views/admin/views/core/dashboard/grid/board-provider";
 import { DashboardGrid } from "@/views/admin/views/core/dashboard/grid/dashboard-grid";
 import { DashboardEditActions } from "@/views/admin/views/core/dashboard/grid/edit-actions";
-import { buildDashboardBoard } from "@/views/admin/views/core/dashboard/widgets/build-board";
+import {
+  boardLayout,
+  buildDashboardBoard,
+} from "@/views/admin/views/core/dashboard/widgets/build-board";
 import {
   dashboardWidgetSources,
   resolveDashboardWidgets,
@@ -120,15 +123,12 @@ const AdminDashboardBoard = ({
     [saved, widgets],
   );
 
+  const defaults = React.useMemo(() => boardLayout([], widgets), [widgets]);
   const actions = useDashboardActions(widgets);
-  // A widget can save its settings before the admin ever edits the grid.
-  const defaultLayout = saved.every(
-    item => item.span === undefined && item.rows === undefined && !item.hidden,
-  );
-
   return (
     <DashboardBoardProvider
       actions={actions}
+      defaults={defaults}
       catalog={catalog}
       content={content}
       layout={layout}
@@ -162,7 +162,7 @@ const AdminDashboardBoard = ({
         <DashboardEditActions />
       </PageTitle>
 
-      <DashboardGrid defaultLayout={defaultLayout} />
+      <DashboardGrid />
     </DashboardBoardProvider>
   );
 };

@@ -17,6 +17,7 @@ import {
 } from "@vitnode/api/content/rich-text/elements";
 import { richTextToHtml } from "@vitnode/api/content/rich-text/html";
 import { richTextMentionOf } from "@vitnode/api/content/rich-text/mentions";
+import { RICH_TEXT_SPOILER_NODE } from "@vitnode/api/content/rich-text/spoiler";
 import { cn } from "cn";
 import React from "react";
 
@@ -39,6 +40,7 @@ import {
 } from "./deleted-upload";
 import { GiphyGif } from "./giphy-gif";
 import { RichTextMentionLink } from "./mention";
+import { Spoiler } from "./spoiler";
 
 export interface RichTextNodeRendererProps {
   children?: React.ReactNode;
@@ -220,14 +222,26 @@ const renderNode = (
       )
     : null;
 
+  const isSpoiler = node.type === RICH_TEXT_SPOILER_NODE;
+  // Its own gallery, so swiping through the document's images never lands on
+  // one inside a closed spoiler.
+  const content =
+    isSpoiler && context.zoomImages ? (
+      <LightboxGroup>{children}</LightboxGroup>
+    ) : (
+      children
+    );
+
   const Override = ownEntry(context.nodes, node.type);
   if (Override) {
     return (
       <Override key={key} node={node}>
-        {children}
+        {content}
       </Override>
     );
   }
+
+  if (isSpoiler) return <Spoiler key={key}>{content}</Spoiler>;
 
   if (isDeletedUploadNode(node)) {
     return <DeletedUpload attrs={node.attrs} key={key} type={node.type} />;
@@ -326,8 +340,9 @@ const RichTextGallery = ({
  * fits (`srcset` from upload variants), blur in from their placeholder and
  * open in a full-screen viewer, the document's images as one gallery (turn
  * that off with `zoomImages={false}`). Inside a `LightboxGroup` they join the
- * surrounding gallery. Clicking a GIF pauses or plays it. Universal - works in
- * SSR.
+ * surrounding gallery. A spoiler stays closed until the reader opens it, and its
+ * images are a gallery of their own. Clicking a GIF pauses or plays it.
+ * Universal - works in SSR.
  */
 export const RichTextContent = ({
   className,

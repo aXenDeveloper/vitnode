@@ -278,13 +278,24 @@ How several roles combine:
 
 ## Rate and concurrency limits
 
-| Setting             | Default | Counts                                       |
-| :------------------ | :------ | :------------------------------------------- |
-| Requests per minute | 10      | Runs a member started in the last 60 seconds |
-| User concurrency    | 2       | A member's runs still in flight              |
-| System concurrency  | 2       | System runs still in flight                  |
+| Setting                        | Default | Counts                                           |
+| :----------------------------- | :------ | :----------------------------------------------- |
+| Requests per minute            | 10      | Runs a member started in the last 60 seconds     |
+| Parallel runs per member       | 2       | A member's runs still in flight                  |
+| Parallel background runs       | 2       | System runs still in flight                      |
+| Background requests per minute | 15      | System runs the site started in the last 60 seconds |
 
 VitNode checks them inside the reservation transaction, under the budget locks, so two requests cannot both slip past. A refused run fails with `AI_RATE_LIMITED` or `AI_CONCURRENCY_LIMITED` before any provider call.
+
+<Callout type="warn" title="Background requests start at a free plan's limit">
+  Google Gemini's free plan allows 15 requests a minute for its Flash Lite
+  models, so translations and alt text start at that pace. If you pay for your
+  AI provider, raise **Background requests per minute** in **AI → Overview → AI
+  settings**. Check your plan's limit first, and leave room for members: their
+  runs use the same provider quota but don't count here.
+</Callout>
+
+Translations and alt text over the limit wait in the queue and run about a minute later. Your own `runAsSystem()` calls get `AI_RATE_LIMITED`, so retry them from a [queue task](/docs/dev/advanced/queue).
 
 ## Missing pricing
 

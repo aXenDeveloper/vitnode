@@ -1,7 +1,7 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, asc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 
 import type { EnvVitNode } from "../../../middlewares/global.middleware";
 import type { AnyContentModel } from "../model";
@@ -16,6 +16,7 @@ import type {
 
 import { core_content_follows } from "../../../database/content-follows";
 import { core_user_follows } from "../../../database/user-follows";
+import { followDelivers } from "../../../models/notifications/follow";
 import { contentDefinitionOf, findContentModel } from "../model";
 import { isContentBaseRowPublic } from "../visibility";
 import { readContentNotificationRow } from "./access";
@@ -73,7 +74,7 @@ const readAuthors = async (
 /**
  * Of `userIds`, who hears about the record through a follow of its
  * container: the content type has a `containerPublication` rule and their
- * follow of the container is active, started before the publication and
+ * follow of the container is active, delivers what was published then and
  * notifies in the app or by email.
  */
 const containerNotified = async (
@@ -106,7 +107,7 @@ const containerNotified = async (
         eq(core_content_follows.itemId, String(value)),
         inArray(core_content_follows.userId, userIds),
         isNull(core_content_follows.unfollowedAt),
-        lte(core_content_follows.followedAt, since),
+        followDelivers(core_content_follows, since),
         or(
           eq(core_content_follows.inApp, true),
           ne(core_content_follows.email, "none"),
@@ -136,7 +137,7 @@ const followersOf = async (
         inArray(core_user_follows.followerId, userIds),
         inArray(core_user_follows.followingId, authorIds),
         isNull(core_user_follows.unfollowedAt),
-        lte(core_user_follows.followedAt, since),
+        followDelivers(core_user_follows, since),
       ),
     );
 
@@ -187,7 +188,7 @@ export const processAuthorFollowerPage = async (
       and(
         eq(core_user_follows.followingId, authorId),
         isNull(core_user_follows.unfollowedAt),
-        lte(core_user_follows.followedAt, since),
+        followDelivers(core_user_follows, since),
         gt(core_user_follows.followerId, intent.cursor),
       ),
     )

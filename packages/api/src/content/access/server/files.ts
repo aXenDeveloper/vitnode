@@ -447,26 +447,59 @@ const publishedLanguages = (
   );
 };
 
+/** The columns and tables of fields that public reads leave out. */
+const unexposedOf = (model: AnyContentModel) => {
+  const { fields, publicApi } = contentDefinitionOf(model);
+  const exposed = new Set(publicApi.fields);
+  const columns = new Set<PgColumn>();
+  const tables = new Set<unknown>();
+  const { junctions, repeatables } = model.advancedTables as unknown as Record<
+    "junctions" | "repeatables",
+    Record<string, unknown>
+  >;
+  for (const name of Object.keys(fields)) {
+    if (exposed.has(name)) continue;
+    for (const stored of [model.columns, model.translationColumns]) {
+      const column = (stored as null | Record<string, PgColumn>)?.[name];
+      if (column) columns.add(column);
+    }
+    for (const side of [junctions[name], repeatables[name]]) {
+      if (side) tables.add(side);
+    }
+  }
+
+  return { columns, tables };
+};
+
 /**
  * Whether `fileId` belongs to the record: one of its file fields holds it, or
  * one of its rich-text documents (any language, any repeatable row) names it.
  * A file id a client sends never proves anything on its own.
  *
- * With `published`, a language that isn't published doesn't count.
+ * With `published`, a language that isn't published doesn't count. With
+ * `exposed`, neither does a field outside `publicApi.fields`: a reader never
+ * learns what it holds.
  */
 export const contentRecordHasFile = async (
   c: Context,
   model: AnyContentModel,
   itemId: ContentId,
   fileId: number,
-  { published = false }: { published?: boolean } = {},
+  {
+    exposed = false,
+    published = false,
+  }: { exposed?: boolean; published?: boolean } = {},
 ): Promise<boolean> => {
   const db = c.get("db");
+  const unexposed = exposed ? unexposedOf(model) : null;
+  const counts = (column: PgColumn) => !unexposed?.columns.has(column);
   for (const { table, itemId: owner, files } of fileSources(model, true)) {
-    if (!owner) continue;
+    if (!owner || unexposed?.tables.has(table)) continue;
     const matches = or(
-      ...(files ?? []).map(column => eq(column, fileId)),
-      ...jsonbColumnsOf(table).map(column => referencesFile(column, [fileId])),
+      ...(files ?? []).filter(counts).map(column => eq(column, fileId)),
+      ...jsonbColumnsOf(table)
+        .filter(counts)
+        .map(column => referencesFile(column, [fileId])),
     );
     if (!matches) continue;
     const [row] = await db

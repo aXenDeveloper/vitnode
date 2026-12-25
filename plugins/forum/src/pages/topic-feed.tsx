@@ -50,6 +50,11 @@ import { contentTarget } from "@vitnode/core/content";
 import { useWindowVirtualList } from "@vitnode/core/hooks/use-window-virtual-list";
 import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
+import {
+  AutoTranslateMark,
+  useAutoTranslateContext,
+  useAutoTranslation,
+} from "@vitnode/core/tanstack/auto-translate";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
@@ -65,7 +70,7 @@ import type {
   ForumFeedTopWindow,
 } from "@/feed-sorts";
 
-import { topicRef } from "@/content/refs";
+import { commentRef, topicRef } from "@/content/refs";
 import {
   FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   FORUM_FEED_DEFAULT_SORT,
@@ -91,6 +96,13 @@ import {
 } from "./feed-live";
 import { FeedMedia } from "./feed-media";
 import { useFeedReads } from "./feed-reads";
+import {
+  feedReplyFields,
+  feedTopicFields,
+  feedTranslateItems,
+  REPLY_EXCERPTS,
+  TOPIC_EXCERPTS,
+} from "./feed-translations";
 import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
 import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
@@ -616,10 +628,13 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
  */
 const FeedHeader = ({
   forum,
+  mark,
   topic,
   selectTopic,
 }: {
   forum?: Forum;
+  /** Beside the age, such as the mark of a translated card. */
+  mark?: React.ReactNode;
   selectTopic?: (topic: FeedTopic) => React.ReactNode;
   topic: FeedTopic;
 }) => (
@@ -679,8 +694,9 @@ const FeedHeader = ({
         {topic.publishedAt ? (
           <>
             {forum ? <span aria-hidden="true">·</span> : null}
-            <span className="max-w-full shrink-0 truncate">
+            <span className="flex max-w-full shrink-0 items-center gap-1.5">
               <TimeAgo date={topic.publishedAt} />
+              {mark}
             </span>
           </>
         ) : null}
@@ -691,29 +707,41 @@ const FeedHeader = ({
   </header>
 );
 
-const ReplyBubble = ({ reply }: { reply: FeedReply }) => (
-  <div className="flex gap-3">
-    <PersonAvatar person={reply.author} size={32} />
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <p className="flex flex-wrap items-center gap-x-2 text-sm">
-        <span className="text-foreground font-semibold">
-          <PersonName
-            attribution={reply.authorAttribution}
-            person={reply.author}
-          />
-        </span>
-        {reply.publishedAt ? (
-          <span className="text-muted-foreground">
-            <TimeAgo date={reply.publishedAt} />
+const ReplyBubble = ({ reply }: { reply: FeedReply }) => {
+  const { elementRef, ...translation } = useAutoTranslation({
+    contentTypeId: commentRef.id,
+    excerpts: REPLY_EXCERPTS,
+    fields: feedReplyFields(reply),
+    id: reply.id,
+  });
+
+  return (
+    <div className="flex gap-3" ref={elementRef}>
+      <PersonAvatar person={reply.author} size={32} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span className="text-foreground font-semibold">
+            <PersonName
+              attribution={reply.authorAttribution}
+              person={reply.author}
+            />
           </span>
-        ) : null}
-      </p>
-      <p className="text-foreground line-clamp-2 text-sm leading-relaxed break-words">
-        {reply.excerpt}
-      </p>
+          {reply.publishedAt ? (
+            <span className="text-muted-foreground">
+              <TimeAgo date={reply.publishedAt} />
+            </span>
+          ) : null}
+          <span className="text-muted-foreground flex empty:hidden">
+            <AutoTranslateMark translation={translation} />
+          </span>
+        </p>
+        <p className="text-foreground line-clamp-2 text-sm leading-relaxed break-words">
+          {translation.values.body}
+        </p>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** A link into the topic's comments that looks like a reply box. */
 const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
@@ -856,6 +884,13 @@ const FeedCard = ({
   const handlers = useCardOpen(href);
   const ref = React.useRef<HTMLElement>(null);
   useTopicLive(topic.id, ref, loadedAt);
+  const { elementRef, ...translation } = useAutoTranslation({
+    contentTypeId: topicRef.id,
+    excerpts: TOPIC_EXCERPTS,
+    fields: feedTopicFields(topic),
+    id: topic.id,
+  });
+  const { body: excerpt, title } = translation.values;
   const isRead = state.kind === "read";
   const isUpdated = state.kind === "updated";
   const isUnread = state.kind === "unread" || isUpdated;
@@ -866,10 +901,18 @@ const FeedCard = ({
         className="group hover:ring-foreground/20 has-[[data-topic-select][aria-checked=true]]:ring-primary has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background cursor-pointer has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-topic-select][aria-checked=true]]:ring-2"
         render={<article aria-labelledby={titleId} ref={ref} {...handlers} />}
       >
-        <FeedHeader forum={forum} selectTopic={selectTopic} topic={topic} />
+        <FeedHeader
+          forum={forum}
+          mark={<AutoTranslateMark translation={translation} />}
+          selectTopic={selectTopic}
+          topic={topic}
+        />
 
         <CardContent className="p-0">
-          <div className="flex min-w-0 flex-col gap-2 px-4 py-3">
+          <div
+            className="flex min-w-0 flex-col gap-2 px-4 py-3"
+            ref={elementRef}
+          >
             {topic.pinned || topic.solved || topic.poll ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 {topic.pinned ? (
@@ -906,19 +949,19 @@ const FeedCard = ({
                   href={href}
                   {...sharedItemPart(href, "title")}
                 >
-                  {topic.title}
+                  {title}
                 </HrefLink>
               </h3>
             </div>
 
-            {topic.excerpt ? (
+            {excerpt ? (
               <p className="text-muted-foreground line-clamp-2 text-base leading-relaxed text-pretty break-words sm:line-clamp-3">
-                {topic.excerpt}
+                {excerpt}
               </p>
             ) : null}
 
             {topic.media.length > 0 ? (
-              <FeedMedia media={topic.media} title={topic.title} />
+              <FeedMedia media={topic.media} title={title} />
             ) : null}
 
             {/* Links: a click opens the tag's search, not the card. */}
@@ -1185,6 +1228,13 @@ export const TopicFeed = ({
   const listRef = React.useRef<HTMLDivElement>(null);
   useFeedEntrance(listRef, JSON.stringify(request));
   const loadedAt = feed.dataUpdatedAt;
+  // Cards the loader did not cover - later pages, new topics - ask for their
+  // translations as they load, before the reader scrolls to them.
+  const translate = useAutoTranslateContext();
+  const prime = translate?.auto ? translate.prime : undefined;
+  React.useEffect(() => {
+    void prime?.(feedTranslateItems([...fresh, ...topics]));
+  }, [fresh, prime, topics]);
   // Until a reader reveals new topics the feed itself is the virtual list.
   // A null row separates the revealed cards from the earlier ones.
   const rows = !fresh.length

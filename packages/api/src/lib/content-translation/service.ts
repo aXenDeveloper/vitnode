@@ -17,6 +17,7 @@ import type { AutoTranslateFieldSource, AutoTranslateTarget } from "./targets";
 
 import { AUTO_TRANSLATE_REASONS } from "../../content/auto-translate/schemas";
 import { autoTranslateSource } from "../../content/auto-translate/segments";
+import { richTextExcerpt } from "../../content/rich-text/plain-text";
 import {
   core_content_ai_translation_jobs,
   core_content_ai_translations,
@@ -48,6 +49,14 @@ export const MALFORMED_OUTPUT_REASONS = [
   "invalid_segments",
   "invalid_document",
   "AI_INVALID_OUTPUT",
+];
+
+/** How long a failed field waits before a reader's click can translate it again. */
+const MANUAL_RETRY_COOLDOWN_MS = 5 * 60_000;
+/** Failures a click can retry early. A timed-out call may still be billed, so it waits. */
+const MANUAL_RETRY_REASONS = [
+  ...MALFORMED_OUTPUT_REASONS,
+  "AI_PROVIDER_FAILED",
 ];
 
 type Mode = "automatic" | "lookup" | "manual";
@@ -161,13 +170,14 @@ export const decideAutoTranslateField = ({
       return { ...base, reason: "budget", state: "unavailable" };
     }
     if (job.status === "failed" && job.availableAt > now) {
-      // Existing installations can have a day-long hold on malformed output.
-      // A click can retry after the new cooldown, never bypass provider backoff.
+      // Automatic requests wait out the whole hold, up to a day. A click can
+      // retry after the cooldown; the scheduler still holds it while the
+      // provider's quota is used up.
       if (
         mode !== "manual" ||
         !job.reason ||
-        !MALFORMED_OUTPUT_REASONS.includes(job.reason) ||
-        now.getTime() - job.updatedAt.getTime() < MALFORMED_OUTPUT_BACKOFF_MS
+        !MANUAL_RETRY_REASONS.includes(job.reason) ||
+        now.getTime() - job.updatedAt.getTime() < MANUAL_RETRY_COOLDOWN_MS
       ) {
         return { ...base, reason: "failed", state: "unavailable" };
       }
@@ -288,7 +298,7 @@ type RequestBody = z.infer<typeof zodAutoTranslateRequestBody>;
 interface BatchBody {
   items: {
     contentTypeId: string;
-    fields: { fingerprint?: string; name: string }[];
+    fields: { excerpt?: number; fingerprint?: string; name: string }[];
     id: number | string;
   }[];
   locale: string;
@@ -299,6 +309,8 @@ interface Resolved {
     contentTypeId: string;
     fields: {
       decision: FieldDecision;
+      /** The reader only wants this many characters of the translation. */
+      excerpt?: number;
       pendingId?: number;
       source?: AutoTranslateFieldSource;
     }[];
@@ -374,6 +386,7 @@ const resolveBatch = async (
               settings,
               stored: stored.get(key),
             }),
+            excerpt: requested.excerpt,
             source,
           };
         }),
@@ -390,10 +403,15 @@ const toResponse = (
 ): AutoTranslateResponse => ({
   items: resolved.decisions.map(item => ({
     contentTypeId: item.contentTypeId,
-    fields: item.fields.map(({ decision }) => {
+    fields: item.fields.map(({ decision, excerpt }) => {
       const { queue: _queue, ...result } = decision;
+      const { value } = result;
 
-      return result;
+      return excerpt !== undefined &&
+        typeof value === "object" &&
+        value !== null
+        ? { ...result, value: richTextExcerpt(value, excerpt) }
+        : result;
     }),
     id: item.id,
   })),
@@ -564,10 +582,10 @@ const queueJobs = async (
           mode === "manual"
             ? and(
                 eq(jobs.status, "failed"),
-                inArray(jobs.reason, MALFORMED_OUTPUT_REASONS),
+                inArray(jobs.reason, MANUAL_RETRY_REASONS),
                 lte(
                   jobs.updatedAt,
-                  new Date(now.getTime() - MALFORMED_OUTPUT_BACKOFF_MS),
+                  new Date(now.getTime() - MANUAL_RETRY_COOLDOWN_MS),
                 ),
               )
             : undefined,

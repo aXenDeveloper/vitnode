@@ -258,7 +258,12 @@ export const richText = (
     if (picture) {
       flush();
       const attrs = image(picture[2] ?? "");
-      if (attrs) content.push({ attrs, type: "image" });
+      if (attrs) {
+        content.push({
+          attrs: { ...attrs, alt: picture[1] ?? "" },
+          type: "image",
+        });
+      }
       continue;
     }
     if (line.trim() === "") flush();

@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { core_reactions_entries } from "@/database/reactions";
 
@@ -8,6 +8,7 @@ import type { ReactionCatalogEntry } from "./catalog";
 import type { ReactionTargetPreview } from "./targets";
 
 import { getReactionCatalog } from "./catalog";
+import { entriesAfterCursor, NEWEST_ENTRIES_FIRST } from "./entry-order";
 import { findReactionTarget } from "./targets";
 
 /** One reaction a member gave, as their timeline shows it. */
@@ -27,11 +28,12 @@ export interface ReactionTimelineItem {
 }
 
 /**
- * Up to `first` reactions `userId` gave before entry `before`, newest first,
- * that the visitor can see: the reaction is enabled, the target type is still
- * registered, `access` lets the visitor read the target and `preview`
- * describes it. Reads in rounds until the page is full or nothing is left, so
- * a page never comes back short because some targets are private.
+ * Up to `first` reactions `userId` gave before entry `before`, newest first by
+ * the date they were given, that the visitor can see: the reaction is enabled,
+ * the target type is still registered, `access` lets the visitor read the
+ * target and `preview` describes it. Reads in rounds until the page is full or
+ * nothing is left, so a page never comes back short because some targets are
+ * private.
  */
 export const readReactionTimeline = async (
   c: Context,
@@ -67,10 +69,12 @@ export const readReactionTimeline = async (
       .where(
         and(
           eq(core_reactions_entries.userId, userId),
-          ...(cursor === null ? [] : [lt(core_reactions_entries.id, cursor)]),
+          cursor === null
+            ? undefined
+            : await entriesAfterCursor(c.get("db"), cursor),
         ),
       )
-      .orderBy(desc(core_reactions_entries.id))
+      .orderBy(...NEWEST_ENTRIES_FIRST)
       .limit(batch);
     if (rows.length === 0) return { done: true, items };
 

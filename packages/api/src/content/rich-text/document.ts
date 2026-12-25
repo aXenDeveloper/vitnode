@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { RICH_TEXT_SPOILER_NODE } from "./spoiler";
+
 export type RichTextAttrPrimitive = boolean | null | number | string;
 
 export type RichTextAttrValue = RichTextAttrPrimitive | RichTextAttrPrimitive[];
@@ -211,6 +213,7 @@ const STRUCTURAL_TYPES: ReadonlySet<string> = new Set([
   "orderedList",
   "panel",
   "paragraph",
+  RICH_TEXT_SPOILER_NODE,
   "table",
   "tableCell",
   "tableHeader",

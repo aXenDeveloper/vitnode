@@ -106,7 +106,11 @@ export interface ContentTagInputProps {
   "aria-invalid"?: boolean;
   disabled?: boolean;
   id?: string;
-  /** Most tags the record may carry: the counter and the limit. */
+  /**
+   * Most tags the record may carry: the counter and the limit. Load it with
+   * `contentTagLimitQueryOptions`. A record over it keeps its tags, and takes
+   * another one once it is below.
+   */
   max: number;
   onChange: (tags: ContentTagChoice[]) => void;
   /** The chosen tags, in order. */
@@ -125,7 +129,7 @@ export interface ContentTagInputProps {
  *
  * @example
  * ```tsx
- * <ContentTagInput max={5} onChange={setTags} value={tags} />
+ * <ContentTagInput max={max} onChange={setTags} value={tags} />
  * ```
  */
 export const ContentTagInput = ({
@@ -155,6 +159,10 @@ export const ContentTagInput = ({
   // Tags just removed from the field: their rows are unfolding in the list.
   const [enteringIds, setEnteringIds] = React.useState<readonly number[]>([]);
   const full = value.length >= max;
+  const limitMessage = t(
+    value.length > max ? "limit_exceeded" : "limit_reached",
+    { max },
+  );
   const { data, isFetching, isPending, isPlaceholderData } = useQuery({
     ...contentTagPickerQueryOptions({ search }),
     enabled: !disabled,
@@ -280,7 +288,7 @@ export const ContentTagInput = ({
   const showsRestricted = listed.some(tag => tag.restricted);
   const empty = data?.empty === true;
   const placeholder = full
-    ? t("limit_reached", { max })
+    ? limitMessage
     : canSuggest
       ? t("placeholder_suggest")
       : empty
@@ -413,7 +421,7 @@ export const ContentTagInput = ({
                 <span className="flex items-center gap-2">
                   <TagIcon aria-hidden="true" weight="duotone" />
                   {full
-                    ? t("limit_reached", { max })
+                    ? limitMessage
                     : empty
                       ? t("empty_vocabulary")
                       : t("no_match")}

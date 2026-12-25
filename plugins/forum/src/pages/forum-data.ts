@@ -56,7 +56,7 @@ export interface ForumStats {
     /** `null` when the newest post is the topic itself. */
     commentSlug: null | string;
     publishedAt: null | string;
-    topic: { slug: string; title: string };
+    topic: { id: number; slug: string; title: string };
   };
   latestTopic: null | {
     id: number;

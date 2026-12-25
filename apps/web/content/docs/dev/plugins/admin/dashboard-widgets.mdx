@@ -217,9 +217,9 @@ Let the plugin rebuild (or run its `build:plugins` script), then reload the Admi
 | `id` | `string` | Yes | - | Unique within the plugin; the board uses `{pluginId}:{id}`. Also names the strings under `admin.dashboard.widgets.{id}` |
 | `component` | `ComponentType<AdminDashboardWidgetProps>` | Yes | - | Renders the widget's body. Gets `settings` and `widgetId` (the id of this copy on the board) |
 | `icon` | `ReactNode` | No | - | Shown in the widget panel |
-| `defaultSpan` | `1 \| 2 \| 3` | No | `minSpan` | Width in grid columns when first placed |
-| `defaultRows` | `1 \| 2 \| 3` | No | `1` | Height in grid rows when first placed |
-| `minSpan` | `1 \| 2 \| 3` | No | `1` | The narrowest an administrator can resize it to |
+| `defaultSpan` | `1 \| 2 \| 3` | No | `minSpan` | Initial width in thirds. A fresh board pairs medium widgets when their minimums allow it. |
+| `defaultRows` | `1 \| 2 \| 3` | No | `1` | Initial minimum height, from short to tall |
+| `minSpan` | `1 \| 2 \| 3` | No | `1` | Minimum width of a quarter, two thirds or the full board, respectively |
 | `defaultEnabled` | `boolean` | No | `false` | Placed for administrators who have never seen it |
 | `allowMultiple` | `boolean` | No | `false` | Lets an administrator place more than one copy, each with its own settings |
 | `flush` | `boolean` | No | `false` | Renders the body edge to edge without padding, for lists whose rows draw their own dividers |
@@ -249,9 +249,13 @@ The dashboard handles arranging for every widget; your widget needs no code. **E
 | :-- | :-- |
 | Add a widget | Click it in the panel to append it, or drag it onto the grid, which opens a gap of the widget's size where it will land. Dropping it back on the panel cancels |
 | Move a widget | Drag the card, or <kbd>Tab</kbd> to it and use Space and the arrow keys |
-| Resize a widget | Drag the bracket in the bottom corner: 1 to 3 columns wide, 1 to 3 rows high. From the keyboard, <kbd>Tab</kbd> to the corner and use the arrow keys |
-| Edit a widget | Click the card or press <kbd>Enter</kbd> on it. The panel shows a width switch, the widget's settings form and a bin. **Save settings** saves immediately without saving the rest of the arrangement |
+| Resize a widget | Drag an edge or corner. Double-click the blue divider to equalize a pair when both allow it. Use the arrow keys on the corner handle |
+| Edit a widget | Click the card or press <kbd>Enter</kbd> on it. The panel shows desktop width, minimum height and any widget settings. **Save settings** saves immediately without saving the rest of the arrangement |
 | Remove a widget | The bin on the card's toolbar or in its panel |
 | Finish | **Save** keeps the arrangement; **Cancel** discards it and leaves edit mode |
+
+The grid uses 12 tracks. Widths snap to 3, 4, 6, 8, 9 or 12 tracks. Narrow screens stack cards without changing the saved widths. Preview each device size before saving.
+
+**Layouts** offers four presets. Named presets stay in the current browser for this administrator and omit widget settings. **Restore defaults** resets the draft. Use **Undo** or **Cancel** to recover the previous arrangement before saving.
 
 Moves and drops are announced to screen readers in the admin's language, and _reduce motion_ makes every animation instant. The drop gap uses `defaultSpan` and `defaultRows`, so set them to the size the widget has when added.

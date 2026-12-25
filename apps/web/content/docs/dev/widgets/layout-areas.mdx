@@ -4,18 +4,12 @@ description: An Area is a layout container stored inside a zone that holds widge
 icon: Columns
 ---
 
-An **Area** is a container stored in a zone that lays a few widgets out side by side, in up to four columns. Use it when two widgets belong next to each other; a zone alone only stacks them.
+import { ImgDocs } from "@/components/fumadocs/img";
+import areaControls from "./area-controls.webp";
 
-```text
-zone
-├─ widget           a full-width hero
-├─ area  2 columns
-│  ├─ widget        the explanation
-│  └─ widget        the call to action
-└─ widget           a closing note
-```
+An **Area** groups widgets inside a zone. Choose up to four columns. A narrow sidebar stacks the same widgets in reading order.
 
-{/* Image prompt: A screenshot of the newsroom /newsroom/zones page in edit mode with the two-column area in the after-profile zone selected, showing the Area properties panel: a 1-2-3-4 Columns switch, Alignment and Distribution selects under Layout, and Gap, Space above & below and Space left & right sliders under Spacing. */}
+<ImgDocs src={areaControls} imgClassName="max-w-80" alt="Area settings with a two-to-one split, a 16 px gap and display options" />
 
 | Setting                                             | Belongs to                     | Example                              |
 | :-------------------------------------------------- | :----------------------------- | :----------------------------------- |
@@ -65,7 +59,10 @@ Array order is rendered order, inside an Area and outside it.
 
 | Setting   | Values                     | Default   | Description                                                          |
 | :-------- | :------------------------- | :-------- | :------------------------------------------------------------------- |
-| `columns` | `1` `2` `3` `4`            | `2`       | Columns from the `md` breakpoint up. Below `md`, always one column   |
+| `columns` | `1` `2` `3` `4`            | `2`       | Maximum columns. The area stacks its children below 576 px.   |
+| `split` | `4` `6` `8` | `6` | First column’s share of 12 for two columns. Choose 4 for one third or 8 for two thirds. |
+| `visibility` | `all` `phone` `tablet` `desktop` | `all` | Show this area at the selected screen width. This affects presentation only. |
+| `sectionTitle` | Up to 100 characters | Empty | Give visitors a heading they can use to collapse the section. |
 | `gap`     | whole pixels, `0`-`100`    | `16`      | Space between children, in both directions                           |
 | `marginY` | whole pixels, `0`-`100`    | `0`       | Space above and below the Area                                       |
 | `marginX` | whole pixels, `0`-`100`    | `0`       | Space left and right of the Area                                     |
@@ -98,6 +95,8 @@ This zone accepts `core:text` at its root, an Area, and `core:text` inside the A
 | Add an Area   | Choose **Area** in the **Layout** section of the **Widgets** catalogue. It drops an empty Area into the targeted zone                                                          |
 | Fill it       | Drag a widget onto it, or use **Add widget** on the Area. The sidebar then says **Adding to an area in** the zone and hides the **Layout** section                            |
 | Change layout | Click the Area's own frame, not a child. **Area properties** shows Columns, Alignment and Distribution under **Layout**, and Gap and the two margins under **Spacing**          |
+| Resize columns | Drag the blue divider or focus it and use the arrow keys. Double-click to restore equal widths. |
+| Swap widgets | With two widgets in two columns, choose **Swap widgets** to reverse their order. |
 | Ungroup       | Removes the Area and keeps its children in the zone, where the Area was                                                                                                         |
 | Delete area   | Removes the Area and its children. A non-empty Area asks first and offers **Ungroup, keep widgets**                                                                             |
 

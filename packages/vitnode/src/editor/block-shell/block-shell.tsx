@@ -1,6 +1,13 @@
 import type { ReactElement, ReactNode } from "react";
 
-import { PencilIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
+import {
+  CopyIcon,
+  DotsSixVerticalIcon,
+  PencilIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
@@ -12,7 +19,11 @@ import { useVisualEditorActions, useVisualEditorPreview } from "../context";
 import { useEditorDnd } from "../dnd/context";
 import { useSortableNode } from "../dnd/use-sortable-node";
 import { EditorIconButton } from "../icon-button";
-import { refusesRemoval, zoneCapacity } from "../state/bounds";
+import {
+  refusesDuplicate,
+  refusesRemoval,
+  zoneCapacity,
+} from "../state/bounds";
 import { zoneRegistry } from "../state/capabilities";
 import { isRepairRemoval } from "../state/repair";
 import {
@@ -20,9 +31,9 @@ import {
   NODE_ARRIVAL_CLASS,
   NODE_DESTRUCTIVE_ACTION_CLASS,
   NodeToolbar,
-  NodeToolbarSeparator,
 } from "../zones/node-chrome";
 import { editableBlockIssue } from "./issue";
+import { BlockLockButton } from "./lock-button";
 
 const ISSUE_LABELS = {
   "invalid-data": "block.issue.invalid_data",
@@ -71,6 +82,7 @@ export const EditableBlockShell = ({
   const { activatorProps, dragListeners, dragging, setNodeRef, style } =
     useSortableNode({
       index,
+      locked: instance.locked,
       nodeRef,
       type: instance.type,
     });
@@ -86,23 +98,32 @@ export const EditableBlockShell = ({
     instance,
   });
   const capacity = zoneCapacity(zone);
-  const removeRefused = refusesRemoval(
+  const locked = Boolean(instance.locked);
+  const area =
+    areaId === null ? undefined : zone?.nodes.find(node => node.id === areaId);
+  const duplicateRefused = refusesDuplicate(
     capacity,
     1,
-    zone !== undefined && isRepairRemoval(zone, instance),
+    area && isBlockAreaInstance(area) ? area.children.length : null,
   );
+  const removeRefused =
+    locked ||
+    refusesRemoval(
+      capacity,
+      1,
+      zone !== undefined && isRepairRemoval(zone, instance),
+    );
   const placed =
     dropIndicator?.nodeId === instance.id &&
     dropIndicator.zoneId === zoneId &&
     dropIndicator.areaId === areaId
       ? dropIndicator
       : null;
-  const revealed = selected && !dragging;
 
   return (
     <div
       className={cn(
-        "group/block relative rounded-md transition-[box-shadow,background-color,outline-color] duration-150 ease-out motion-reduce:transition-none",
+        "relative min-w-0 rounded-xl transition-[box-shadow,background-color,outline-color] duration-150 ease-out motion-reduce:transition-none",
         dragging
           ? "bg-primary/5 outline-primary/50 outline-2 -outline-offset-2 outline-dashed"
           : selected
@@ -119,6 +140,87 @@ export const EditableBlockShell = ({
     >
       <div
         className={cn(
+          "flex items-center gap-1 px-1 py-0.5",
+          dragging && "opacity-0",
+        )}
+      >
+        <button
+          {...(locked ? {} : activatorProps)}
+          {...(locked ? {} : dragListeners)}
+          aria-current={selected}
+          className={cn(
+            "text-muted-foreground hover:text-foreground focus-visible:after:ring-ring flex min-w-0 flex-1 items-center gap-1.5 px-1 text-start text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 pointer-coarse:min-h-11",
+            !locked && "cursor-grab active:cursor-grabbing",
+          )}
+          onClick={() => {
+            dispatch({ ref: nodeRef, type: "select" });
+          }}
+          type="button"
+        >
+          {!locked && (
+            <DotsSixVerticalIcon aria-hidden className="size-4 shrink-0" />
+          )}
+          <span aria-hidden className="truncate">
+            {name}
+          </span>
+          <span className="sr-only">{t("block.select", { name })}</span>
+        </button>
+
+        <NodeToolbar
+          className={cn(
+            "relative z-10 min-w-0 flex-wrap justify-end p-0.5",
+            !selected && "bg-transparent shadow-none ring-0",
+          )}
+        >
+          {(selected || locked) && (
+            <BlockLockButton locked={locked} name={name} target={nodeRef} />
+          )}
+          {selected ? (
+            <EditorIconButton
+              disabled={duplicateRefused}
+              label={t("block.duplicate", { name })}
+              tooltip={t("duplicate")}
+              onClick={() => dispatch({ ref: nodeRef, type: "duplicate" })}
+            >
+              <CopyIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
+          ) : (
+            !locked && (
+              <EditorIconButton
+                label={t("block.edit", { name })}
+                onClick={() => {
+                  dispatch({ ref: nodeRef, type: "select" });
+                }}
+                tooltip={t("edit")}
+              >
+                <PencilIcon aria-hidden weight="duotone" />
+              </EditorIconButton>
+            )
+          )}
+
+          <EditorIconButton
+            className={NODE_DESTRUCTIVE_ACTION_CLASS}
+            disabled={removeRefused}
+            label={t("block.remove", { name })}
+            onClick={() => {
+              dispatch({ ref: nodeRef, type: "remove" });
+            }}
+            tooltip={t("remove")}
+          >
+            <TrashIcon aria-hidden weight="duotone" />
+          </EditorIconButton>
+        </NodeToolbar>
+      </div>
+
+      {issue === null ? null : (
+        <p className="text-destructive pointer-events-none flex items-center gap-1 px-2 pb-1 text-xs leading-relaxed">
+          <WarningIcon aria-hidden="true" className="size-3" weight="duotone" />
+          {t(ISSUE_LABELS[issue.kind])}
+        </p>
+      )}
+
+      <div
+        className={cn(
           "transition-opacity duration-150 motion-reduce:transition-none",
           dragging && "opacity-0",
         )}
@@ -126,60 +228,6 @@ export const EditableBlockShell = ({
       >
         {children}
       </div>
-
-      <button
-        {...activatorProps}
-        {...dragListeners}
-        aria-current={selected}
-        className="focus-visible:ring-ring absolute inset-0 cursor-grab rounded-md focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing"
-        onClick={() => {
-          dispatch({ ref: nodeRef, type: "select" });
-        }}
-        type="button"
-      >
-        <span className="sr-only">{t("block.select", { name })}</span>
-      </button>
-
-      <NodeToolbar
-        className={cn(
-          "absolute end-2 top-2 z-30",
-          revealed
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-1 opacity-0 group-focus-within/block:pointer-events-auto group-focus-within/block:translate-y-0 group-focus-within/block:opacity-100 group-hover/block:pointer-events-auto group-hover/block:translate-y-0 group-hover/block:opacity-100",
-        )}
-      >
-        <EditorIconButton
-          label={t("block.edit", { name })}
-          onClick={() => {
-            dispatch({ ref: nodeRef, type: "select" });
-          }}
-          tooltip={t("edit")}
-        >
-          <PencilIcon aria-hidden weight="duotone" />
-        </EditorIconButton>
-
-        <NodeToolbarSeparator />
-
-        <EditorIconButton
-          className={NODE_DESTRUCTIVE_ACTION_CLASS}
-          disabled={removeRefused}
-          label={t("block.remove", { name })}
-          onClick={() => {
-            dispatch({ ref: nodeRef, type: "remove" });
-          }}
-          tooltip={t("remove")}
-        >
-          <TrashIcon aria-hidden weight="duotone" />
-        </EditorIconButton>
-      </NodeToolbar>
-
-      {issue === null ? null : (
-        <p className="border-destructive/40 bg-card text-destructive pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs leading-relaxed shadow-xs">
-          <WarningIcon aria-hidden="true" className="size-3" weight="duotone" />
-          {t(ISSUE_LABELS[issue.kind])}
-        </p>
-      )}
-
       {placed === null ? null : (
         <DropIndicator
           axis={placed.axis}

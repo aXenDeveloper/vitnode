@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { defineContentType } from "@/content/define";
+import { field } from "@/content/fields";
 import { createContentModel } from "@/content/server/model";
 import { buildContentPublicModule } from "@/content/server/public-module";
 import { defineStaffPermissions } from "@/lib/staff-permissions";
@@ -122,6 +124,55 @@ describe("buildApiPlugin content types", () => {
 const indexer = (itemType: string): SearchIndexer => ({
   itemType,
   load: async () => await Promise.resolve({ documents: [], itemsRead: 0 }),
+});
+
+describe("buildApiPlugin tag limits", () => {
+  const tagged = defineContentType({
+    id: "test.tagged",
+    tableName: "test_tagged",
+    publication: true,
+    fields: {
+      title: field.text({ required: true, maxLength: 200 }),
+      slug: field.slug({ source: "title" }),
+    },
+    publicApi: { path: "tagged", fields: ["id", "title", "slug"] },
+    tags: { max: 5 },
+  });
+  const build = (contentTagLimits: Record<string, unknown>) =>
+    buildApiPlugin({
+      contentTagLimits: contentTagLimits as Record<string, number>,
+      manifest: testManifest("@vitnode/example"),
+      modules: [
+        buildModule({
+          contentTypes: [tagged, testArticleContentType],
+          name: "content",
+          pluginId: "@vitnode/example",
+          routes: [],
+        }),
+      ],
+    });
+
+  it.each([1, 20])("accepts %s", max => {
+    expect(build({ [tagged.id]: max }).contentTagLimits).toEqual({
+      [tagged.id]: max,
+    });
+  });
+
+  it.each([0, 21, -1, 2.5, "10", null, Number.NaN])(
+    "stops the app at startup for %s",
+    max => {
+      expect(() => build({ [tagged.id]: max })).toThrow(
+        /@vitnode\/example.*test\.tagged.*from 1 to 20/,
+      );
+    },
+  );
+
+  it.each([testArticleContentType.id, "forum.topic"])(
+    "refuses one for %s, which isn't its own type with tags",
+    id => {
+      expect(() => build({ [id]: 5 })).toThrow(id);
+    },
+  );
 });
 
 describe("buildApiPlugin search indexers", () => {

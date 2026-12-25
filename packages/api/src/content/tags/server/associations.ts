@@ -5,9 +5,12 @@ import type { ContentTagChoice, ContentTagSummary } from "../../types";
 
 import { core_content_tags, core_tags } from "../../../database/tags";
 import { ContentInputError } from "../../errors";
+import { contentTagsWithinLimit } from "../normalize";
 
 /** `code` of a refused tag assignment. */
 export const CONTENT_TAG_ASSIGNMENT_CODES = {
+  /** More tags than the record may carry, one of them new. */
+  limit: "CONTENT_TAG_LIMIT",
   /** Only some roles may add the tag, and the author is in none of them. */
   restricted: "CONTENT_TAG_RESTRICTED",
   /** A tag id that does not exist, or no longer names an active tag. */
@@ -19,31 +22,37 @@ const ASSIGNABLE_STATUSES = ["active", "pending"] as const;
 
 /**
  * A write named tags that cannot be assigned: unknown, archived or merged
- * ids, or tags the author may not add. A 400 that names the `tags` field, so
- * a form can show it beside the picker.
+ * ids, tags the author may not add, or more tags than the limit. A 400 that
+ * names the `tags` field, so a form can show it beside the picker.
  */
 export class ContentTagAssignmentError extends ContentInputError {
   constructor({
     contentTypeId,
     ids,
+    max = null,
     reason = "unavailable",
   }: {
     contentTypeId: string;
     ids: number[];
+    /** The limit, for `reason: "limit"`. */
+    max?: null | number;
     reason?: keyof typeof CONTENT_TAG_ASSIGNMENT_CODES;
   }) {
     const detail =
-      reason === "restricted"
-        ? "You cannot add some of the selected tags."
-        : ids.length === 1
-          ? "The selected tag is no longer available."
-          : "Some of the selected tags are no longer available.";
+      reason === "limit"
+        ? `Add at most ${max} tags.`
+        : reason === "restricted"
+          ? "You cannot add some of the selected tags."
+          : ids.length === 1
+            ? "The selected tag is no longer available."
+            : "Some of the selected tags are no longer available.";
     super(detail, { contentTypeId });
 
     this.name = "ContentTagAssignmentError";
     this.code = CONTENT_TAG_ASSIGNMENT_CODES[reason];
     this.detail = detail;
     this.ids = ids;
+    this.max = max;
   }
 
   readonly code: (typeof CONTENT_TAG_ASSIGNMENT_CODES)[keyof typeof CONTENT_TAG_ASSIGNMENT_CODES];
@@ -51,7 +60,35 @@ export class ContentTagAssignmentError extends ContentInputError {
   readonly detail: string;
   readonly field = "tags";
   readonly ids: number[];
+  /** The limit a `CONTENT_TAG_LIMIT` is about, else `null`. */
+  readonly max: null | number;
 }
+
+/**
+ * Throws {@link ContentTagAssignmentError} when `ids` are more than `max` and
+ * one of them is new to a record that carries `current`; see
+ * {@link contentTagsWithinLimit}.
+ */
+export const assertContentTagLimit = ({
+  contentTypeId,
+  current,
+  ids,
+  max,
+}: {
+  contentTypeId: string;
+  current: readonly number[];
+  ids: readonly number[];
+  max: number;
+}): void => {
+  if (contentTagsWithinLimit({ current, ids, max })) return;
+
+  throw new ContentTagAssignmentError({
+    contentTypeId,
+    ids: ids.filter(id => !current.includes(id)),
+    max,
+    reason: "limit",
+  });
+};
 
 /** The active tags among `ids`, by id. */
 export const loadActiveContentTags = async (
@@ -188,6 +225,9 @@ export const readContentTags = async (
  * Replaces a record's active and pending tags with `ids`, in that order,
  * inside the caller's transaction. Associations with archived tags are kept,
  * so restoring a tag brings it back where it was.
+ *
+ * The low-level write of a script that keeps its own rules: it checks neither
+ * the ids nor the limit. Check the limit with `contentTagLimitOf` first.
  */
 export const writeContentTags = async (
   tx: ContentDatabase,

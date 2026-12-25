@@ -17,7 +17,6 @@ import { completeSsoConnectionInBrowser } from "@/views/auth/settings/sso/sso-co
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
 import { AccountHoldStep } from "@/views/auth/sign-in/account-hold/account-hold-step";
 import { AccountDeletionHoldStep } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-step";
-import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { SSOCallbackContent } from "@/views/auth/sso/callback/sso-callback-content";
 import { SsoPending } from "@/views/auth/sso/callback/sso-status";
 import { useSSOCallback } from "@/views/auth/sso/callback/use-sso-callback";
@@ -33,9 +32,9 @@ import {
   useCompleteSsoAction,
   useConfirmSsoEmailAction,
   useLinkSsoAction,
-  useMfaSignInAction,
 } from "./actions";
 import { parseSsoCallback, providerIdSchema } from "./contract";
+import { MfaSignInStep } from "./mfa-sign-in-step";
 import {
   authMethodsOf,
   ssoProvidersOf,
@@ -270,14 +269,6 @@ const useSsoMfa = ({
   );
   const [isDone, setIsDone] = React.useState(false);
   const router = useRouter();
-  const submit = useMfaSignInAction({
-    onDeletionHold: hold => {
-      setLinkChallenge(null);
-      setIsDone(true);
-      onDeletionHold(hold);
-    },
-    onSignedIn,
-  });
   const challenge =
     linkChallenge ??
     (state.kind === "mfa_required" && !isDone
@@ -285,7 +276,7 @@ const useSsoMfa = ({
       : null);
 
   const step = challenge ? (
-    <MfaCodeStep
+    <MfaSignInStep
       challenge={challenge}
       onCancel={() => {
         void router.navigate({
@@ -293,7 +284,12 @@ const useSsoMfa = ({
           replace: true,
         });
       }}
-      onSubmit={submit}
+      onDeletionHold={hold => {
+        setLinkChallenge(null);
+        setIsDone(true);
+        onDeletionHold(hold);
+      }}
+      onSignedIn={onSignedIn}
     />
   ) : null;
 

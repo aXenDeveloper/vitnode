@@ -200,3 +200,40 @@ export const AutoTranslateNote = (props: {
     </React.Suspense>
   );
 };
+
+const AutoTranslateMarkInner = ({
+  sourceLocale,
+}: {
+  sourceLocale: null | string;
+}) => {
+  const t = useTranslations("core.auto_translate");
+  const language = languageNameOf(sourceLocale, useLocale());
+  const label = language ? t("automatic_from", { language }) : t("automatic");
+
+  return (
+    <span className="inline-flex shrink-0" title={label}>
+      <TranslateIcon aria-hidden="true" className="size-4" weight="duotone" />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+};
+
+/**
+ * A small icon saying a list item shows a machine translation, for places
+ * without room for {@link AutoTranslateNote}. Renders nothing for an original.
+ */
+export const AutoTranslateMark = ({
+  translation,
+}: {
+  translation: Pick<
+    AutoTranslation<Record<string, unknown>>,
+    "isTranslated" | "sourceLocale"
+  >;
+}) =>
+  translation.isTranslated ? (
+    <React.Suspense fallback={null}>
+      <RouteMessages namespaces={AUTO_TRANSLATE_NAMESPACES}>
+        <AutoTranslateMarkInner sourceLocale={translation.sourceLocale} />
+      </RouteMessages>
+    </React.Suspense>
+  ) : null;

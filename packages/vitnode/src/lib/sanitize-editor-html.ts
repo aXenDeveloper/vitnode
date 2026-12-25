@@ -16,6 +16,7 @@ const EDITOR_CLASSES = [
   "tiptap-giphy",
   "tiptap-image",
   "tiptap-panel",
+  "tiptap-spoiler",
 ];
 
 const CSS_LENGTH = /^\d+(?:\.\d+)?(?:px|em|rem|%)$/;
@@ -108,6 +109,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "code",
     "col",
     "colgroup",
+    "details",
     "div",
     "em",
     "figure",
@@ -131,6 +133,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "source",
     "span",
     "strong",
+    "summary",
     "table",
     "tbody",
     "td",

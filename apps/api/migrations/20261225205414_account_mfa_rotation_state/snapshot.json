@@ -1,0 +1,122 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "da874b68-fd7d-4bf2-b880-3b9f4973d3c2",
+  "prevIds": [
+    "10e0dc5d-043a-445d-85fa-18ef44a25ddf"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_mfa_imports"
+      ],
+      "writes": [
+        "s|tbl|public.core_users_mfa_imports",
+        "n|tbl|public.core_users_mfa_imports",
+        "e|tbl|public.core_users_mfa_imports",
+        "n|rel|public.core_users_mfa_imports",
+        "n|type|public.core_users_mfa_imports"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_users",
+        "mfaRotationState"
+      ],
+      "writes": [
+        "s|col|public.core_users.mfaRotationState",
+        "n|col|public.core_users.mfaRotationState",
+        "e|col|public.core_users.mfaRotationState"
+      ],
+      "reads": [
+        "n|tbl|public.core_users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users"
+      ],
+      "writes": [
+        "s|ck|public.core_users.core_users_mfa_rotation_state_check",
+        "n|ck|public.core_users.core_users_mfa_rotation_state_check",
+        "e|ck|public.core_users.core_users_mfa_rotation_state_check",
+        "n|con|public.core_users.core_users_mfa_rotation_state_check"
+      ],
+      "reads": [
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users.mfaRotationState"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users",
+        "name": "mfaRotationState",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users",
+        "name": "core_users_mfa_rotation_state_check",
+        "value": "\"mfaRotationState\" IN ('required', 'completed', 'reset')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"core_users_mfa_imports\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_users_mfa_imports\",\"userId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_users_mfa_imports\",\"importedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_users_mfa_imports\",\"rotatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_users_mfa_imports\",\"resetAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"core_users_mfa_imports\",\"core_users_mfa_imports_userId_core_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"core_users_mfa_imports\",\"core_users_mfa_imports_pkey\"]"
+    }
+  ]
+}

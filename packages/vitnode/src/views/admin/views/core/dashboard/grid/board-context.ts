@@ -5,7 +5,10 @@ import type {
   DashboardWidgetOption,
   DashboardWidgetView,
 } from "../widgets/types";
-import type { DashboardLayoutAction } from "./layout-reducer";
+import type {
+  DashboardLayoutAction,
+  DashboardLayoutState,
+} from "./layout-reducer";
 
 export interface DashboardIncomingWidget {
   index: number;
@@ -14,6 +17,14 @@ export interface DashboardIncomingWidget {
 
 export interface DashboardBoardContextProps {
   actions: DashboardActions;
+  catalog: DashboardWidgetOption[];
+  canUndo: boolean;
+  canRedo: boolean;
+  duplicate: (id: string) => void;
+  restoreDefaults: () => void;
+  items: DashboardLayoutState;
+  preview: "edit" | "desktop" | "tablet" | "phone";
+  setPreview: (value: "edit" | "desktop" | "tablet" | "phone") => void;
   addWidget: (widget: DashboardWidgetOption) => void;
   arrivingId: null | string;
   available: DashboardWidgetOption[];

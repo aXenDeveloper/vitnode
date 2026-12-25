@@ -43,16 +43,20 @@ export const resetUserMfaAdminRoute = buildRoute({
 
     await assertCanEditAdminTarget(c, userId);
 
-    if (!(await findMfa(c, userId))) {
-      return c.json({ error: "not_enabled" as const }, 409);
-    }
-
     const db = c.get("db");
     const [user] = await db
-      .select({ name: core_users.name })
+      .select({
+        mfaRotationState: core_users.mfaRotationState,
+        name: core_users.name,
+      })
       .from(core_users)
       .where(eq(core_users.id, userId))
       .limit(1);
+    // An imported authenticator that went missing keeps the user out, so it can
+    // be reset too.
+    if (user?.mfaRotationState !== "required" && !(await findMfa(c, userId))) {
+      return c.json({ error: "not_enabled" as const }, 409);
+    }
 
     await db.transaction(async tx => {
       await deleteMfa(tx, userId);

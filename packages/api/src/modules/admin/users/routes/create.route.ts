@@ -8,10 +8,9 @@ import { json, jsonBody } from "@/modules/openapi";
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
+  USER_NAME_PATTERN,
 } from "@/modules/users/lib/credential-limits";
 import { zodNewPassword } from "@/modules/users/lib/new-password";
-
-const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
 
 export const zodCreateUserAdminSchema = z.object({
   email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
@@ -22,7 +21,7 @@ export const zodCreateUserAdminSchema = z.object({
     .openapi({ example: "test" })
     .min(3)
     .max(USER_NAME_MAX_LENGTH)
-    .refine(val => nameRegex.test(val), {
+    .refine(val => USER_NAME_PATTERN.test(val), {
       message: "Invalid name",
     }),
   password: zodNewPassword,

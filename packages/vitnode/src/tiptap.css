@@ -153,6 +153,77 @@
     }
   }
 
+  /* Readers get a `details`. In the editor it's a block that is always open. */
+  .tiptap-spoiler {
+    @apply bg-muted/50 my-4 rounded-xl border;
+    interpolate-size: allow-keywords;
+
+    > :is(summary, .tiptap-spoiler-label) {
+      /* Not `inherit`: a summary inherits through the slot, which has no radius. */
+      border-radius: calc(var(--radius-xl) - 1px);
+      @apply flex min-h-11 items-center gap-2 px-4 text-sm font-medium not-italic select-none;
+
+      &::before {
+        @apply bg-muted-foreground size-4 shrink-0 content-[""];
+        mask: var(--spoiler-icon) center / contain no-repeat;
+      }
+    }
+
+    > summary {
+      @apply hover:bg-muted focus-visible:ring-ring/50 cursor-pointer list-none transition-colors duration-150 outline-none focus-visible:ring-3;
+
+      &::-webkit-details-marker {
+        @apply hidden;
+      }
+
+      &::after {
+        @apply bg-muted-foreground ease-fluid ms-auto size-4 shrink-0 transition-transform duration-200 content-[""] motion-reduce:transition-none;
+        mask: var(--spoiler-caret) center / contain no-repeat;
+      }
+    }
+
+    &[open] > summary::after {
+      @apply rotate-180;
+    }
+
+    > :is(div:not(.tiptap-spoiler-label), .tiptap-spoiler-content) {
+      @apply px-4 pt-1 pb-4;
+    }
+
+    > div > :first-child,
+    [data-node-view-content-react] > :first-child {
+      @apply mt-0;
+    }
+
+    > div > :last-child,
+    [data-node-view-content-react] > :last-child {
+      @apply mb-0;
+    }
+
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size 180ms var(--ease-fluid),
+        opacity 180ms var(--ease-fluid),
+        content-visibility 180ms allow-discrete;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity, content-visibility;
+      }
+    }
+
+    &[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      transition-duration: 240ms;
+    }
+
+    --spoiler-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3 8 10 8a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20M9.88 9.88a3 3 0 1 0 4.24 4.24'/%3E%3C/svg%3E");
+    --spoiler-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
   .tiptap-audio {
     @apply my-4 w-full;
   }

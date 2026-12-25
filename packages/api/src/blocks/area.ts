@@ -22,6 +22,9 @@ import {
   AREA_LEGACY_SPACING,
   AREA_SPACING_MAX,
   AREA_SPACING_MIN,
+  AREA_SPLITS,
+  AREA_TITLE_MAX_LENGTH,
+  AREA_VISIBILITIES,
   CONTENT_AREA_KIND,
 } from "./const";
 import {
@@ -30,7 +33,10 @@ import {
   isBlockInstanceId,
 } from "./instance";
 
-export const DEFAULT_AREA_LAYOUT: Required<BlockAreaLayout> = {
+type ResolvedAreaLayout = BlockAreaLayout &
+  Required<Omit<BlockAreaLayout, "sectionTitle" | "split" | "visibility">>;
+
+export const DEFAULT_AREA_LAYOUT: ResolvedAreaLayout = {
   align: AREA_DEFAULT_ALIGN,
   columns: AREA_DEFAULT_COLUMNS,
   gap: AREA_DEFAULT_GAP,
@@ -70,6 +76,21 @@ export const isAreaAlign = (value: unknown): value is BlockAreaAlign =>
 export const isAreaJustify = (value: unknown): value is BlockAreaJustify =>
   AREA_JUSTIFIES.some(justify => justify === value);
 
+/** Accepts supported two-column ratios expressed on the twelve-column grid. */
+export const isAreaSplit = (
+  value: unknown,
+): value is (typeof AREA_SPLITS)[number] =>
+  AREA_SPLITS.some(split => split === value);
+
+/** Recognizes device filters supported by the area renderer. */
+export const isAreaVisibility = (
+  value: unknown,
+): value is (typeof AREA_VISIBILITIES)[number] =>
+  AREA_VISIBILITIES.some(device => device === value);
+
+const isAreaTitle = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= AREA_TITLE_MAX_LENGTH;
+
 export const isAreaLayout = (
   value: unknown,
 ): value is BlockAreaStoredLayout => {
@@ -81,6 +102,9 @@ export const isAreaLayout = (
 
   return (
     isAreaColumns(layout.columns) &&
+    (layout.sectionTitle === undefined || isAreaTitle(layout.sectionTitle)) &&
+    (layout.split === undefined || isAreaSplit(layout.split)) &&
+    (layout.visibility === undefined || isAreaVisibility(layout.visibility)) &&
     (layout.gap === undefined || isStoredAreaSpacing(layout.gap)) &&
     (layout.align === undefined || isAreaAlign(layout.align)) &&
     (layout.justify === undefined || isAreaJustify(layout.justify)) &&
@@ -115,7 +139,14 @@ export const isContentNode = (value: unknown): value is ContentNode =>
 
 export const areaLayoutWithDefaults = (
   layout: BlockAreaStoredLayout,
-): Required<BlockAreaLayout> => ({
+): ResolvedAreaLayout => ({
+  ...(isAreaTitle(layout.sectionTitle)
+    ? { sectionTitle: layout.sectionTitle }
+    : {}),
+  ...(isAreaSplit(layout.split) ? { split: layout.split } : {}),
+  ...(isAreaVisibility(layout.visibility)
+    ? { visibility: layout.visibility }
+    : {}),
   align: isAreaAlign(layout.align) ? layout.align : DEFAULT_AREA_LAYOUT.align,
   columns: isAreaColumns(layout.columns)
     ? layout.columns
@@ -202,12 +233,21 @@ export const areaMarginStyle = (
   return { marginBlock: px(marginY), marginInline: px(marginX) };
 };
 
-export const areaLayoutClassNames = (layout: BlockAreaStoredLayout): string => {
+/** Layout utilities for an area. Scoped renderers can supply container-based tracks. */
+export const areaLayoutClassNames = (
+  layout: BlockAreaStoredLayout,
+  tracks?: string,
+): string => {
   const resolved = areaLayoutWithDefaults(layout);
 
   return [
     AREA_GRID_CLASS,
-    AREA_COLUMN_CLASSES[resolved.columns],
+    tracks ??
+      (resolved.columns === 2 && resolved.split === 4
+        ? "grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+        : resolved.columns === 2 && resolved.split === 8
+          ? "grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+          : AREA_COLUMN_CLASSES[resolved.columns]),
     AREA_ALIGN_CLASSES[resolved.align],
     AREA_JUSTIFY_CLASSES[resolved.justify],
   ].join(" ");

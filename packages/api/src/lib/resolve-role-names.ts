@@ -16,14 +16,15 @@ export interface ResolvedRoleName {
 export const resolveRoleNames = async (
   c: Context,
   roleIds: number[],
+  /** Pass the open transaction to read a role written in it. */
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ): Promise<Map<number, ResolvedRoleName[]>> => {
   const ids = [...new Set(roleIds)];
   if (ids.length === 0) {
     return new Map();
   }
 
-  const words = await c
-    .get("db")
+  const words = await db
     .select({
       itemId: core_languages_words.itemId,
       languageCode: core_languages_words.languageCode,

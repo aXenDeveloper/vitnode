@@ -79,6 +79,7 @@ import {
   type TopicFormSchema,
 } from "./topic-form";
 import { ForumCard } from "./topic-rail";
+import { loadTopicTagsMax } from "./topic-tag-limit";
 
 const zodProposedValues = z
   .object({
@@ -137,6 +138,7 @@ type EditableTopic = Extract<TopicEditData, { state: "ready" }>["record"];
 
 interface TopicEditPageData {
   forums: Forum[];
+  tagsMax: number;
   topic: TopicEditData;
 }
 
@@ -165,15 +167,16 @@ const TopicEditBreadcrumb = () => {
 
 export const route = defineRoute<TopicEditPageData>({
   load: async ({ context, params }) => {
-    const [topic, forums] = await Promise.all([
+    const [topic, tagsMax, forums] = await Promise.all([
       loadEditableTopic(params.id),
+      loadTopicTagsMax(context.queryClient),
       // Only for the forum card and the preview's forum: a failure hides them.
       context.queryClient
         .query(forumsQueryOptions(context.locale))
         .catch((): Forum[] => []),
     ]);
 
-    return { forums, topic };
+    return { forums, tagsMax, topic };
   },
 
   head: ({ t }) => ({
@@ -293,9 +296,11 @@ const EditReadyFrame = () => {
 const TopicEditForm = ({
   forums,
   record,
+  tagsMax,
 }: {
   forums: Forum[];
   record: EditableTopic;
+  tagsMax: number;
 }) => {
   const t = useTranslations("@vitnode/forum.topics");
   const tForm = useTranslations("@vitnode/forum.topics.form");
@@ -311,6 +316,7 @@ const TopicEditForm = ({
     approval: record.approval,
     slug: record.slug,
     status: record.status,
+    tags: record.values.tags,
   });
   // The form's defaults follow every save: AutoForm resets an untouched form
   // to whatever `defaultValues` it renders with.
@@ -359,6 +365,7 @@ const TopicEditForm = ({
       approval: updated.approval,
       slug: updated.slug,
       status: updated.status,
+      tags: updated.values.tags,
     });
     setDefaults(values);
     form.reset(values);
@@ -408,9 +415,15 @@ const TopicEditForm = ({
         fields={[
           { id: "title", component: props => <TitleField {...props} /> },
           { id: "body", component: props => <BodyField {...props} /> },
-          { id: "tags", component: props => <TagsField {...props} /> },
+          {
+            id: "tags",
+            component: props => <TagsField {...props} max={tagsMax} />,
+          },
         ]}
-        formSchema={createTopicFormSchema(tForm, defaults)}
+        formSchema={createTopicFormSchema(tForm, defaults, {
+          current: current.tags.map(tag => tag.id),
+          max: tagsMax,
+        })}
         layout={fields => (
           <div className="flex flex-col gap-6">
             <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -488,7 +501,7 @@ const TopicEditForm = ({
 };
 
 const TopicEditPage = ({
-  loaderData: { forums, topic: loaderData },
+  loaderData: { forums, tagsMax, topic: loaderData },
   params,
 }: PluginRoutePageProps<TopicEditPageData>) => {
   const t = useTranslations("@vitnode/forum.topics");
@@ -547,7 +560,12 @@ const TopicEditPage = ({
   }
 
   return (
-    <TopicEditForm forums={forums} key={params.id} record={loaderData.record} />
+    <TopicEditForm
+      forums={forums}
+      key={params.id}
+      record={loaderData.record}
+      tagsMax={tagsMax}
+    />
   );
 };
 

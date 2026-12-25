@@ -1,0 +1,108 @@
+---
+title: Recover uploads
+description: Find a stored VitNode file again after an interrupted upload, check that it is the right one, and look for private objects without a file record.
+icon: MagnifyingGlass
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import attachment from "../../content-engine/access-attachment-restricted.webp";
+
+A script that stores many files can stop between two steps. `findStoredFile` tells whether one file arrived, and `listUnclaimedPrivateObjects` finds what an upload left behind without a record. Both only read, and both are for trusted server code.
+
+## Mark every upload
+
+Give each file a value that you can compute again, and keep the uploads in a folder nobody else uses:
+
+```ts title="scripts/archive/store.ts (excerpt)"
+await c.get("storage").upload({
+  file,
+  folder: "archive",
+  metadata: { archiveFile: transferToken }, // [!code highlight]
+  userId: null,
+  visibility: "private",
+});
+```
+
+## Find one file
+
+```ts title="scripts/archive/recover.ts (excerpt)"
+import { findStoredFile } from "@vitnode/api/models/storage/stored-files";
+
+const result = await findStoredFile(
+  c,
+  {
+    find: { marker: { key: "archiveFile", value: transferToken } },
+    folder: "archive",
+    userId: null,
+    visibility: "private",
+  },
+  { checkObject: true },
+);
+```
+
+| Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `find` | `{ marker: { key, value } }` \| `{ id }` | yes | The marker of the upload, 8 to 255 characters, or a `core_files` id |
+| `folder` | `string` | yes | The folder it was uploaded to |
+| `userId` | `number \| null` | yes | The uploader on record, or `null` for nobody |
+| `visibility` | `"private" \| "public"` | yes | Where it is stored |
+| `sha256`, `size` | `string`, `number` | | Hash as hex and size of the stored bytes. [Image processing](/docs/dev/storage#image-processing) changes both |
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `checkObject` | `false` | Also read the object and compare it with the record. Slow for large files, so call it outside a transaction |
+| `tx` | | Read in this transaction and lock the record until it ends, so nobody deletes or changes the file before you reference it |
+
+| `status` | Also has | What to do |
+| --- | --- | --- |
+| `found` | `file` | Use `file.id`. `mimeType`, `dimensions`, `size` and `sha256` come from the record |
+| `absent` | | Upload the file again |
+| `mismatch` | `fileId`, `fields` | Don't use it. `fields` names what differs from your query |
+| `ambiguous` | `fileIds`, at most 10 | Several files have the marker. Let somebody decide |
+| `unreadable` | `fileId`, `reason`: `missing` or `changed` | Ask again first. A storage that is down also looks like `missing` |
+
+A search by marker reads the whole file table. Use it to recover, not for every file.
+
+It says nothing about who uses the file. An attachment that readers may not open yet still looks like this:
+
+<ImgDocs
+  withoutBackground
+  src={attachment}
+  alt="A topic with a dashed box, a locked file icon and Attachment available for a member who may not download it"
+/>
+
+## Find objects without a record
+
+An upload stores the object first and the record second. When the process dies in between, `findStoredFile` answers `absent` and the object stays. Uploading again is always safe. To see what was left:
+
+```ts title="scripts/archive/leftovers.ts (excerpt)"
+import { listUnclaimedPrivateObjects } from "@vitnode/api/models/storage/stored-files";
+
+const page = await listUnclaimedPrivateObjects(c, {
+  folder: "archive",
+  markerKey: "archiveFile",
+  month: "2026-12",
+});
+```
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `folder` | `string` | required | The folder of your uploads. Folders below it are left out |
+| `markerKey` | `string` | required | The metadata key that every file in the folder has |
+| `month` | `string` | required | `YYYY-MM` of the uploads, in the server's time zone |
+| `limit` | `number` | `100` | Objects to look at per call, up to 1000 |
+| `cursor` | `string` | | `cursor` of the page before |
+
+| `status` | Also has | Meaning |
+| --- | --- | --- |
+| `listed` | `objects`, `cursor` | The objects of this page without a record, often none. `cursor` is `null` on the last page |
+| `shared_folder` | | A file in the folder has no marker, so an object there may be somebody else's. Nothing is listed |
+| `unsupported` | `reason`: `no_private_store` or `no_listing` | The adapter can't look. This doesn't mean that nothing was left |
+
+Each object has `key`, `size`, `modifiedAt` and `recent`. Skip a `recent` one, which is younger than an hour or of unknown age: its upload may still be running. An object has no name and no owner, so compare its bytes with your source before you remove it.
+
+Nothing is deleted for you. Never log a `key` or show it to anybody.
+
+The Local, S3 and Supabase adapters can list. S3 needs [one more permission](/docs/dev/storage/s3-r2#keep-some-files-private), and your own adapter needs [`private.list`](/docs/dev/storage/custom-adapter#private-store).
+
+Both functions throw `StoredFileQueryError` for a malformed query. Its `code` is `invalid` or `transaction_required`, and `field` names the key.

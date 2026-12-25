@@ -127,9 +127,11 @@ import { richTextToPlainText } from '@vitnode/core/content'
 const words = richTextToPlainText(post.content).split(/\s+/).length
 ```
 
+`richTextToPlainText` includes text inside [spoilers](/docs/ui/editor#spoilers). Pass `{ spoilers: 'omit' }` when readers see the result outside the document, as in a preview. `richTextMediaOf` always skips them.
+
 `richTextMediaOf` returns images with `src`, `alt`, natural size, `variants` and a ThumbHash `placeholder` (pass both to `Img` or `LightboxImage`), and YouTube videos with `videoId` and `thumbnail`. Pass the document as the public API returned it, so private images carry the reader's signed URL. Validate it with `zodRichTextMedia`.
 
-The Content Engine uses the plain text for site search (`search.contentFields`), SEO descriptions (`delivery.seo.descriptionField` or `fallbackDescriptionField`) and revision comparisons.
+The Content Engine uses the plain text for site search (`search.contentFields`), SEO descriptions (`delivery.seo.descriptionField` or `fallbackDescriptionField`) and revision comparisons. Search and SEO leave spoilers out.
 
 ## Use the editor in your own form
 

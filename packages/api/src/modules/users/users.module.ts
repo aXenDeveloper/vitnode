@@ -45,6 +45,7 @@ import { resendVerificationRoute } from "./routes/resend-verification.route";
 import { resetPasswordRoute } from "./routes/reset-password.route";
 import { revokeDeviceRoute } from "./routes/revoke-device.route";
 import { sessionRoute } from "./routes/session.route";
+import { signInMfaRotationRoute } from "./routes/sign-in-mfa-rotation.route";
 import { signInMfaRoute } from "./routes/sign-in-mfa.route";
 import { signInRoute } from "./routes/sign-in.route";
 import { signOutRoute } from "./routes/sign-out.route";
@@ -63,6 +64,7 @@ export const usersModule = buildModule({
     signInRoute,
     cancelDeletionSignInRoute,
     signInMfaRoute,
+    signInMfaRotationRoute,
     signOutRoute,
     signUpRoute,
     resetPasswordRoute,

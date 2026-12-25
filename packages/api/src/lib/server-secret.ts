@@ -12,8 +12,9 @@ const KEY_BYTES = 32;
 
 const generate = (): string => crypto.randomBytes(KEY_BYTES).toString("base64");
 
-const read = async (
-  db: SecretsDatabase,
+/** The stored value called `name`, straight from the database. Creates nothing. */
+export const readServerSecret = async (
+  db: Pick<SecretsDatabase, "select">,
   name: string,
 ): Promise<string | undefined> => {
   const [row] = await db
@@ -30,7 +31,7 @@ const readOrCreate = async (
   name: string,
   create: () => Promise<string> | string,
 ): Promise<string> => {
-  const existing = await read(db, name);
+  const existing = await readServerSecret(db, name);
   if (existing !== undefined) return existing;
 
   const [inserted] = await db
@@ -40,7 +41,7 @@ const readOrCreate = async (
     .returning({ value: core_secrets.value });
   if (inserted) return inserted.value;
 
-  const winner = await read(db, name);
+  const winner = await readServerSecret(db, name);
   if (winner !== undefined) return winner;
 
   throw new Error(`Could not read or create the "${name}" server secret.`);

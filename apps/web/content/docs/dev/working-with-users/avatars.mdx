@@ -48,4 +48,4 @@ One allowing role is enough, and the member gets the largest cap among the roles
 
 Accepted types are JPEG, PNG and WebP. The browser crops an avatar to `512×512` and a cover to `1800×600`, and sends WebP when it can. A refused file answers `400` with an `{ error }` message for the uploader; a role without the allowance answers `403`.
 
-Uploads and removals emit [`user.avatar.updated` or `user.cover.updated`](/docs/dev/events/built-in-events/users-and-roles#useravatarupdated-and-usercoverupdated) with the new `core_files` id, or `null` when the image was removed.
+Uploads and removals emit [`user.avatar.updated` or `user.cover.updated`](/docs/dev/events/built-in-events/users-and-roles#useravatarupdated-and-usercoverupdated) with the new `core_files` id, or `null` when the image was removed. [Import avatars](/docs/dev/working-with-users/import-avatars) adds pictures from another system without an event.

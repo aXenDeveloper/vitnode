@@ -1,10 +1,10 @@
 ---
 title: Historical content API
-description: Signatures, dates, results and codes of the Content Engine functions that import older records, name authors without an account and confirm attachments.
+description: Signatures, dates, results and codes of the Content Engine functions that import older records and containers, name authors without an account and confirm attachments.
 icon: Archive
 ---
 
-Server functions that write records which already existed elsewhere. They keep the original dates, say who wrote a record without an account, and confirm that a private file belongs to a record. [Import archived content](/docs/content-engine/historical-content) shows them in one script.
+Server functions that write records which already existed elsewhere. They keep the original dates, say who wrote a record without an account, and confirm that a private file belongs to a record. [Import archived content](/docs/content-engine/historical-content) shows them in one script, and [Import containers](/docs/content-engine/historical-containers) adds forums and their rules.
 
 Import them from `@vitnode/api/content/server`. No form, public API, editor or restored revision reaches them, and none of them makes anybody the owner of a record.
 
@@ -12,10 +12,14 @@ Import them from `@vitnode/api/content/server`. No form, public API, editor or r
 
 ```ts
 model.editorialService(c, { pluginId }).createHistorical(values, { actor, state, tx? })
+model.editorialService(c, { pluginId }).updateHistorical(id, values, { actor, expectedRevisionId, tx })
 resolveContentAttachmentNode(c, tx, fileId)
 setContentHistoricalAttribution(c, tx, target, attribution, options?)
 bindContentAttachment(c, tx, target, fileId, options?)
 unbindContentAttachment(c, tx, target, fileId)
+submitContentHistoricalDraft(c, tx, { contentTypeId, itemId }, { submittedAt })
+createContentContainerService(c, { definition, pluginId }).createIn(tx, input, { access, actor, policies? })
+setContentAccessRules(c, tx, { family, scopeId }, rules, { actor, expected })
 contentHistoricalAttributionEffects(c, target)
 dispatchContentHistoricalMaintenance(c, items, { tx? })
 contentHistoricalMaintenanceTasks(c, taskIds)
@@ -25,10 +29,14 @@ runContentHistoricalMaintenance(c, items)
 | Function | Returns | Behavior |
 | --- | --- | --- |
 | `createHistorical` | `ContentHistoricalOutcome` | Creates a record with its [original dates](#original-dates-and-state), quietly |
+| `updateHistorical` | `ContentHistoricalUpdateResult` | [Corrects](/docs/content-engine/historical-corrections) an imported record that nobody has touched since |
 | `resolveContentAttachmentNode` | `ContentAttachmentNodeResult` | Builds the [attachment node](#confirmed-attachments) of a private file |
 | `setContentHistoricalAttribution` | `ContentAttributionResult` | Stores, changes or (with `null`) removes the attribution of a record whose user field is empty |
 | `bindContentAttachment` | `ContentAttachmentBindingResult` | Confirms that a file named in the field belongs there |
 | `unbindContentAttachment` | `ContentAttachmentBindingResult` | Withdraws one confirmation. Never answers `conflict` |
+| `submitContentHistoricalDraft` | `ContentHistoricalSubmissionResult` | Puts an imported draft in the [approval queue](#drafts-that-wait-for-approval) with its original date |
+| `createIn` | `ContentContainerCreateInResult` | Creates a container with its [access and publishing rules](#containers-and-access-rules) |
+| `setContentAccessRules` | `ContentAccessRulesResult` | Replaces the access rules of a container or another scope |
 | `contentHistoricalAttributionEffects` | `{ event, revalidation }` | After the commit, for a record that was already public: emits `attribution_changed` and expires caches. `event` is `null` when the record is gone, and a cache that could not be expired is in `event.failures` |
 | `dispatchContentHistoricalMaintenance` | `ContentHistoricalMaintenanceDispatch[]` | Leaves the [remaining work](#remaining-work) to the running app |
 | `contentHistoricalMaintenanceTasks` | `ContentHistoricalMaintenanceTask[]` | Says how that went |
@@ -81,6 +89,7 @@ export const newsroom_letters_file_bindings =
 - `by` is a member's id, or `null` when nobody knows who it was. The key itself is required. Only moderators can undo an action by `null`.
 - A `Date` is one moment, so convert the source's local times first. Strings, invalid dates and dates in the future are refused.
 - `actor` is who runs the import, for the revision and the audit log, which are dated now. Pass `CONTENT_SYSTEM_ACTOR`. The author is a field in `values`.
+- For a content type with `tags`, `values.tags` takes tag ids in display order. More than the [limit](/docs/content-engine/tags#choose-the-limit) allows are refused before writing.
 - The next ordinary edit sets `updatedAt` as usual.
 - It always creates. Keep your own list of what you imported.
 
@@ -111,6 +120,60 @@ A draft stores no mentions. Publishing it for the first time notifies people lik
 | `unsupported` | The content type lacks the option or is localized, no installed plugin registers it, or it has `editorial` and you used the plain service |
 
 After any other error, roll back. `ContentDeliverySlugReserved`, a refused address, is thrown when the row is already written. To go on without that record, call `createHistorical` inside `tx.transaction()`.
+
+## Drafts that wait for approval
+
+`submitContentHistoricalDraft` opens a submission for a draft that `createHistorical` wrote. It is ordered and shown by `submittedAt`, emits no event and notifies nobody. The draft stays a draft, whatever the container's publishing rules say. From then on it is an ordinary [submission](/docs/content-engine/approvals), and a decision publishes the record and tells the author.
+
+While a [sanction](/docs/dev/moderation/restrictions) on the author or one of their roles sends their posts to review, somebody else has to approve it.
+
+| `status` | `reason` | Meaning |
+| --- | --- | --- |
+| `applied` | | It waits in the queue now |
+| `unchanged` | | It was waiting already, with this date |
+| `conflict` | `pending` | Another submission of the record waits |
+| `conflict` | `decided` | A submission of the record was decided or replaced. It is never reopened |
+| `conflict` | `published` | The record is or was public |
+| `conflict` | `record_gone` | Somebody deleted the record |
+
+It throws `ContentHistoricalStateError`: `unsupported` for a content type without `publicWrite` or `publication`, or with `localization`; `stateInvalid`, `dateInFuture`, or `stateConflict` when `submittedAt` is before the record's `createdAt`. Proposed edits of published records can't be imported.
+
+## Containers and access rules
+
+`createIn` takes the same `input` as [`create`](/docs/content-engine/container-hierarchy#use-the-service-on-the-server) and applies the same tree, slug, language and metadata rules.
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `access` | `ContentAccessScopeRules \| null` | `view`, `read`, `create`, `comment` and `downloadAttachments`, each an [audience](/docs/content-engine/access-api#actions-and-audiences) or `"inherit"`. A missing action is refused. `null` only for a collection without `access` |
+| `actor` | `ContentActor` | Who the audit log names. Pass `CONTENT_SYSTEM_ACTOR` |
+| `policies` | `ContentContainerPolicyOverrides` | The container's own [publishing rules](/docs/content-engine/container-policies-api#policy-keys) per content type. What you leave out inherits |
+
+It returns `{ record, maintenance }`.
+
+- Everything is one savepoint in `tx`. After an error nothing of the container is left, and the transaction stays usable.
+- It emits no `content.container.created` and no `content.access.updated`.
+- It records `content.container_created`, and `content.access_updated` when a rule isn't `"inherit"`.
+- It locks the collection until your transaction ends. Import content into the container in a later transaction.
+- It always creates. Pass a `slug`, so a repeated call fails with `slugTaken` instead of adding `-2`.
+
+`setContentAccessRules` works for containers and for scope content types such as `blog.category`. `expected` holds the rules you believe are stored, or `null` for a scope without rules of its own.
+
+| `status` | Also has | Meaning |
+| --- | --- | --- |
+| `applied` | `changedActions`, `maintenance` | The rules were replaced |
+| `unchanged` | | These rules are stored already |
+| `conflict` | `current` | Nothing was written. The stored rules are neither these nor `expected` |
+
+### Access rule error codes
+
+`createIn` throws [`ContentContainerError`](/docs/content-engine/container-hierarchy#moves-and-reorders) for the container itself, with `invalidPolicy` for `policies`. Both functions throw `ContentAccessRulesError` from `@vitnode/api/content` for the rules:
+
+| `code` | When |
+| --- | --- |
+| `invalidAccess` | An action is missing, malformed or unknown, or the collection takes no rules. `action` names it |
+| `unknownRole` | `roleIds` holds the roles that don't exist, or the guest role. Use `includeGuests` for guests |
+| `unsupportedStorage` | `downloadAttachments` is restricted, but the storage adapter has no private store |
+| `notFound` | No such scope, or its family has no access rules |
 
 ## Attributions
 
@@ -186,7 +249,7 @@ Take nothing about the file from the old site: no name, type or address. A publi
 - The field has to be in `publicApi.fields`, and a localized one needs a published translation.
 - It ends when a saved edit takes the file out of the field. Pasting the file back or restoring a revision doesn't renew it.
 - Deleting the file, the record or its parent removes it.
-- `unbindContentAttachment` withdraws one confirmation. Other records keep theirs. Downloads are checked on every request, so there is nothing to run after it.
+- `unbindContentAttachment` withdraws one confirmation. Other records keep theirs. A file of the record's author or of staff needs no confirmation, so it stays open: [take it out of the text](/docs/content-engine/historical-corrections#add-or-remove-a-file). Downloads are checked on every request, so there is nothing to run after it.
 
 Neither function checks who may use the file or that the stored object can be read. Verify that in your import.
 
@@ -229,11 +292,12 @@ A `locale` that isn't an installed language throws `ContentLanguageError`.
 
 ## Remaining work
 
-`maintenance.work` lists what a new record still needs:
+`maintenance.work` lists what a new record, container or rule still needs:
 
 | Work | What it does |
 | --- | --- |
 | `search` | Writes this record's document to the search index. It never clears the index |
+| `access` | Left by `createIn` and `setContentAccessRules` only. Expires the collection's cached tree, and the cached pages, lists, sitemaps and API reads of everything filed in it, once per collection. Until then, cached pages can show what a new rule hides |
 | `publicReads` | Runs [plugins' handlers](#plugins-that-derive-data), then expires cached pages, lists, sitemaps and API reads, also at [`content.revalidateOrigins`](/docs/content-engine/caching#notify-a-separate-front-end). Left out for a draft or a hidden record |
 
 The record is read again each time, so one that was edited, hidden or deleted since is treated as it is now. Repeating the work is safe, and it announces nothing. Don't emit `created` or `published` instead.
@@ -249,7 +313,7 @@ The record is read again each time, so one that was edited, hidden or deleted si
 | `failed` | It gave up after 5 attempts. `error` holds the work, codes and ids. Fix the cause and dispatch the `items` again |
 | `unresolved` | There is no such task, which proves nothing. Dispatch the `items` again |
 
-**In your own process.** `runContentHistoricalMaintenance` works without a queue worker. Call it after the commit. It returns `{ contentTypeId, itemId, work, status, code }` per record and kind of work, and never throws for one that failed. Keep your own list of what is still open, and repeat everything that isn't `completed`. In a server script it completes `publicReads` only when the config has both `redis` and `pageCache`.
+**In your own process.** `runContentHistoricalMaintenance` works without a queue worker. Call it after the commit. It returns `{ contentTypeId, itemId, work, status, code }` per record and kind of work, and never throws for one that failed. Keep your own list of what is still open, and repeat everything that isn't `completed`. In a server script it completes `publicReads` and `access` only when the config has both `redis` and `pageCache`.
 
 ### Maintenance codes
 
@@ -264,7 +328,7 @@ The record is read again each time, so one that was edited, hidden or deleted si
 | `pluginFailed` | `failed` | A plugin's handler threw |
 | `cacheFailed` | `failed` | A cache couldn't be written, or the records couldn't be read |
 | `originFailed` | `failed` | A revalidation origin didn't accept the request, or wasn't asked after another one failed |
-| `targetUnknown` | `failed` | No installed plugin has this content type, the id isn't valid, or the type is localized |
+| `targetUnknown` | `failed` | No installed plugin has this content type or collection, the id isn't valid, or the type is localized |
 
 ## Plugins that derive data
 
@@ -293,7 +357,7 @@ buildApiPlugin({
 | `contentTypeIds` | `string[]` | The content types the data comes from |
 | `refresh` | `(c, { contentTypeId, itemIds }) => Promise<void>` | Recomputes or expires the data from what the database holds now. It can run more than once for a record, and the record may be hidden or gone. Throw when it didn't work |
 
-The forum uses it to expire its cached topic and reply counts.
+The forum uses it to expire its cached topic and reply counts, and its cached polls.
 
 ## Storage
 

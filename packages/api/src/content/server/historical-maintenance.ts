@@ -28,6 +28,8 @@ import {
 } from "../../modules/content/tasks/content-historical-maintenance.task";
 import { isSearchRebuildQueued } from "../../modules/search/tasks/rebuild-index.task";
 import { pageCacheRuntime } from "../../page-cache/store.server";
+import { findContentAccessFamily } from "../access/server/families";
+import { expireContentAccessFamily } from "../access/server/invalidate";
 import { contentIdKey, parseContentId } from "../ids";
 import { contentDefinitionOf, findContentModel } from "./model";
 import { contentPublicStateOf, expireContentReads } from "./page-cache";
@@ -37,8 +39,8 @@ import { createContentSearchIndexer } from "./search-indexer";
 /**
  * Why one operation isn't completed.
  *
- * - `targetUnknown`: no installed plugin registers the content type, the id
- *   isn't one of its ids, or the type is localized.
+ * - `targetUnknown`: no installed plugin registers the content type or the
+ *   collection, the id isn't one of its ids, or the type is localized.
  * - `searchFailed`: the database or the search engine threw.
  * - `documentRejected`: the search engine refused this record's document.
  * - `rebuildActive`: a search rebuild that clears this collection is waiting
@@ -442,6 +444,36 @@ const refreshPublicReads = async (
   return problems;
 };
 
+/**
+ * Expires what a container collection or a scope family decides, once however
+ * many of its scopes changed. `null` when it is done.
+ */
+const refreshAccess = async (
+  c: Context,
+  familyId: string,
+): Promise<ContentHistoricalMaintenanceCode | null> => {
+  const isCollection = c
+    .get("core")
+    .contentContainers.some(({ definition }) => definition.id === familyId);
+  if (!isCollection && !findContentAccessFamily(c, familyId)) {
+    return "targetUnknown";
+  }
+
+  try {
+    await expireContentAccessFamily(
+      c,
+      { id: familyId, kind: isCollection ? "container" : "contentType" },
+      { strict: true },
+    );
+  } catch (error) {
+    await logFailure(c, familyId, "access failed", error);
+
+    return "cacheFailed";
+  }
+
+  return (await sharesAppCaches(c)) ? null : "cacheUnreachable";
+};
+
 const operationKey = (
   contentTypeId: string,
   itemId: string,
@@ -458,13 +490,15 @@ const operationKey = (
  * - `publicReads` runs the plugins' `contentMaintenance`, then expires cached
  *   pages, lists, sitemaps and API reads, here and at
  *   `content.revalidateOrigins`.
+ * - `access` expires what a container collection or an access scope decides,
+ *   here, once per collection.
  *
  * Every record is read again, so one that was edited, hidden or deleted since
  * is treated as it is now. It announces nothing. Repeat whatever isn't
  * `completed`; two calls for the same record at once are safe.
  *
- * In `withServerContext` it completes `publicReads` only when the config has
- * both `redis` and `pageCache`. Otherwise use
+ * In `withServerContext` it completes `publicReads` and `access` only when the
+ * config has both `redis` and `pageCache`. Otherwise use
  * `dispatchContentHistoricalMaintenance`. Server-only.
  *
  * @returns One result per record and kind of work, without duplicates, in the
@@ -499,6 +533,17 @@ export const runContentHistoricalMaintenance = async (
     JSON.stringify([operation.contentTypeId, operation.work]),
   ).values()) {
     const { contentTypeId, work } = group[0];
+    if (work === "access") {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
+      const code = await refreshAccess(c, contentTypeId);
+      if (code !== null) {
+        for (const { itemId } of group) {
+          problems.set(operationKey(contentTypeId, itemId, work), code);
+        }
+      }
+      continue;
+    }
+
     const entry = findContentModel(c.get("core").contentModels, contentTypeId);
     const definition = entry && contentDefinitionOf(entry.model);
     const ids: ContentId[] = [];

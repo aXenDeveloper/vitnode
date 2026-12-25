@@ -67,4 +67,4 @@ To show a plain number your own way, use [Short Number](/docs/ui/short-number) w
 
 ## React to reputation changes
 
-Core emits `reputation.changed` with `{ userId, delta, total, reason }` after every change. `reason` is `"reaction"` when a reaction is added, removed or replaced, and `"recount"` after a recount. Listen to it to award badges or unlock features, as described in [Built-in events](/docs/dev/events/built-in-events/community#reaction-events).
+Core emits `reputation.changed` with `{ userId, delta, total, reason }` after every change. `reason` is `"reaction"` when a reaction is added, removed or replaced, and `"recount"` after a recount. The recount after an [import](/docs/dev/reactions/import-reactions#recount-reputation) emits nothing. Listen to it to award badges or unlock features, as described in [Built-in events](/docs/dev/events/built-in-events/community#reaction-events).

@@ -1,0 +1,160 @@
+---
+title: Import follows
+description: Bring follows of topics, forums and members from another system, with their dates and privacy, without announcing anything that happened before.
+icon: BellRinging
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import menu from "./follows-menu.webp";
+
+`insertImportedContentFollow` and `insertImportedMemberFollow` store a follow with its original date in your transaction. The member hears about what is published from then on, and never about anything older.
+
+<Callout type="warn" title="Migrate and deploy first">
+  Run the migration that adds `deliverFrom` to `core_content_follows` and
+  `core_user_follows`, and deploy this version everywhere. An older app that is
+  still running ignores the column and can announce old activity.
+</Callout>
+
+## Import one follow
+
+Import members, forums and posts first, each committed. Then keep one row per follow in a table of your own, written in the same transaction:
+
+```ts title="plugins/archive/src/database/follows.ts"
+import { camelCase } from "drizzle-orm/pg-core";
+
+export const archive_follows = camelCase.table.withRLS(
+  "archive_follows",
+  t => ({
+    sourceId: t.varchar({ length: 64 }).primaryKey(),
+    outcome: t.varchar({ length: 32 }).notNull(),
+  }),
+);
+```
+
+```ts title="plugins/archive/src/lib/import-follow.ts"
+import type { Context } from "hono";
+
+import {
+  FollowImportError,
+  type ImportedContentFollow,
+  insertImportedContentFollow,
+} from "@vitnode/api/models/follow/import-follow";
+import { eq } from "drizzle-orm";
+
+import { archive_follows } from "@/database/follows";
+
+export const importFollow = async (
+  c: Context,
+  sourceId: string,
+  follow: Omit<ImportedContentFollow, "mapping">,
+) => {
+  try {
+    return await c.get("db").transaction(async tx => {
+      const [known] = await tx
+        .select()
+        .from(archive_follows)
+        .where(eq(archive_follows.sourceId, sourceId))
+        .limit(1);
+      const result = await insertImportedContentFollow(c, tx, {
+        ...follow,
+        mapping: known ? "replay" : "new",
+      });
+      if (!known) {
+        const outcome =
+          result.status === "conflict" ? result.reason : result.status;
+        await tx.insert(archive_follows).values({ sourceId, outcome });
+      }
+
+      return result;
+    });
+  } catch (error) {
+    if (!(error instanceof FollowImportError)) throw error;
+
+    // Report the code. Who follows what can be private.
+    return { reason: error.code, status: "refused" as const };
+  }
+};
+```
+
+```ts title="A silent, anonymous follow of a topic"
+await importFollow(c, "follow:812", {
+  anonymous: true,
+  contentTypeId: "forum.topic",
+  delivery: { email: "none", inApp: false },
+  followedAt: new Date("2016-04-02T09:15:00Z"),
+  itemId: topicId,
+  userId,
+});
+```
+
+The topic then shows **Following** to that member, with the delivery you stored:
+
+<ImgDocs
+  alt="The Following button of a topic with its delivery menu open"
+  src={menu}
+/>
+
+For a forum, pass `contentTypeId: "forum.forums"` and the forum's id. For a member, call `insertImportedMemberFollow` with `followerId` and `followingId` instead of `contentTypeId`, `itemId` and `userId`.
+
+## Values
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `followedAt` | `Date` | When they started following. Shown in the lists. It doesn't decide what is delivered |
+| `anonymous` | `boolean` | Hides the follow from everybody but the member. Pass `true` when the old system doesn't say |
+| `delivery` | `{ inApp, email }` | `email` is `"none"`, `"immediate"`, `"daily"` or `"weekly"`. With `false` and `"none"` the follow is silent |
+| `mapping` | `"new" \| "replay"` | Whether your own table has this follow already. A `replay` never writes |
+
+Every value is required and any other key is refused. Following something isn't consent to emails: use an email mode only when the member chose it for this follow in the old system. A newsletter subscription doesn't count.
+
+Members on [hold](/docs/dev/working-with-users/account-holds) still get the emails of their follows. Import theirs with `email: "none"`.
+
+## Results
+
+| Result | Meaning |
+| --- | --- |
+| `{ status: "imported", unavailable }` | They follow it now. `unavailable` lists `email` or `inApp` when the site can't deliver that way at the moment. The choice stays saved |
+| `{ status: "unchanged" }` | The same follow was there |
+| `{ status: "conflict", reason: "following" }` | They follow it with another date or other settings, for example because they changed them here |
+| `{ status: "conflict", reason: "unfollowed" }` | They stopped following it here |
+| `{ status: "conflict", reason: "missing" }` | A `replay` found no follow |
+
+A conflict changes nothing. Don't work around it: the newer choice is the member's own.
+
+## Errors
+
+A `FollowImportError` is thrown before anything is stored, and `tx` stays usable. After any other error, roll back.
+
+| `code` | When |
+| --- | --- |
+| `target_unsupported` | No plugin lets members [follow](/docs/content-engine/follows) this content type or collection |
+| `target_unknown` | No such record or container |
+| `target_unreadable` | The member can't read it now: a draft, a hidden record, or a forum closed to their roles |
+| `member_unknown`, `member_unavailable` | No such member, or the account waits to be deleted |
+| `email_unconfirmed` | An email mode for a member whose address isn't confirmed |
+| `self_follow`, `followers_off`, `blocked` | A member follow that VitNode doesn't allow, or that a [block](/docs/dev/working-with-users/blocks) contradicts |
+| `follow_limit` | The member's roles allow no more follows of members |
+| `invalid`, `not_allowed` | A wrong value, or a key an import can't set. `field` names it |
+| `transaction_required` | `tx` isn't a transaction |
+
+## What is delivered
+
+Delivery starts at the moment of the call. A reply that was published before stays silent, also when its notification still waits in the queue or a digest is still to come. The first digest holds newer activity only.
+
+A draft that you imported and that is approved later is published at that moment, so followers hear about it.
+
+The import emits no event and sends no "followed you" notification. Nothing is left to do after the commit.
+
+## Follower counts
+
+`insertImportedMemberFollow` counts each new follow once for both members. If the counts were ever changed by hand, repair them a few hundred members at a time:
+
+```ts
+import { recountMemberFollows } from "@vitnode/api/lib/member-follows/follows";
+
+const corrected = await c
+  .get("db")
+  .transaction(async tx => await recountMemberFollows(tx, userIds));
+```
+
+It returns how many members had a wrong count, so a second run returns `0`.

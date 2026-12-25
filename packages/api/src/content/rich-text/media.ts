@@ -9,6 +9,7 @@ import {
   richTextImageVariantsOf,
   sanitizeRichTextSrc,
 } from "./elements";
+import { RICH_TEXT_SPOILER_NODE } from "./spoiler";
 import {
   RICH_TEXT_YOUTUBE_NODE,
   youtubeThumbnailUrl,
@@ -43,7 +44,7 @@ const MEDIA_MAX_DEPTH = 64;
  * The images and YouTube videos of a rich-text document, in reading order,
  * at most `limit` of them. Image `src` is sanitised like the renderer does,
  * so pass a document already patched for the viewer (private files get a
- * signed URL on read). Browser-safe.
+ * signed URL on read). Media inside a spoiler is left out. Browser-safe.
  *
  * @example
  * const media = richTextMediaOf(topic.body, { limit: 4 });
@@ -57,6 +58,7 @@ export const richTextMediaOf = (
     if (found.length >= limit || depth > MEDIA_MAX_DEPTH) return;
     if (typeof node !== "object" || node === null) return;
     const { attrs, content, type } = node as RichTextNode;
+    if (type === RICH_TEXT_SPOILER_NODE) return;
 
     if (type === "image") {
       const src = sanitizeRichTextSrc(attrs?.src);

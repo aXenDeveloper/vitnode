@@ -96,13 +96,19 @@
 /* Classic depth. Components supply the hairline separately from the shadow. */
 @theme {
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
-  --shadow-lg: 0 18px 40px -12px rgb(0 0 0 / 0.18), 0 4px 12px -4px rgb(0 0 0 / 0.06);
+  --shadow-lg:
+    0 18px 40px -12px rgb(0 0 0 / 0.18), 0 4px 12px -4px rgb(0 0 0 / 0.06);
   --shadow-2xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-xs);
   --shadow-md: var(--shadow-lg);
-  --shadow-xl: 0 24px 56px -12px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.08);
-  --shadow-raised: inset 0 1px rgb(255 255 255 / 0.22), inset 0 -1px rgb(0 0 0 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.18), 0 2px 4px rgb(0 0 0 / 0.1);
-  --shadow-segment: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px -2px rgb(0 0 0 / 0.06);
+  --shadow-xl:
+    0 24px 56px -12px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.08);
+  --shadow-raised:
+    inset 0 1px rgb(255 255 255 / 0.22), inset 0 -1px rgb(0 0 0 / 0.14),
+    0 0 0 1px rgb(0 0 0 / 0.18), 0 2px 4px rgb(0 0 0 / 0.1);
+  --shadow-segment:
+    0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.08),
+    0 2px 8px -2px rgb(0 0 0 / 0.06);
 }
 
 @theme inline {
@@ -134,9 +140,21 @@
   --color-warn: var(--warn);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
-  --color-destructive-soft: color-mix(in oklab, var(--destructive) var(--status-tint), transparent);
-  --color-success-soft: color-mix(in oklab, var(--success) var(--status-tint), transparent);
-  --color-warn-soft: color-mix(in oklab, var(--warn) var(--status-tint), transparent);
+  --color-destructive-soft: color-mix(
+    in oklab,
+    var(--destructive) var(--status-tint),
+    transparent
+  );
+  --color-success-soft: color-mix(
+    in oklab,
+    var(--success) var(--status-tint),
+    transparent
+  );
+  --color-warn-soft: color-mix(
+    in oklab,
+    var(--warn) var(--status-tint),
+    transparent
+  );
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -177,5 +195,32 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/* The native disclosure also works without scripting or motion support. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(details::details-content) and
+    (transition-behavior: allow-discrete) {
+    .vn-area-disclosure::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 160ms ease-in-out,
+        opacity 130ms ease-out,
+        content-visibility 160ms allow-discrete;
+    }
+
+    .vn-area-disclosure[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition-duration: 220ms, 180ms, 220ms;
+    }
+
+    .vn-area-disclosure > div {
+      min-height: 0;
+      overflow: clip;
+    }
   }
 }

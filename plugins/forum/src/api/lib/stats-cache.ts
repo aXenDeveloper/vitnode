@@ -37,7 +37,7 @@ const forumCount = z.object({
  */
 export const forumStatsCache = defineCacheEntry({
   name: "stats.forums",
-  version: 3,
+  version: 4,
   key: (generation: string) => [generation],
   schema: z.object({
     commentCounts: z.array(forumCount),
@@ -46,6 +46,7 @@ export const forumStatsCache = defineCacheEntry({
         forumId: z.number().int(),
         id: z.number().int(),
         publishedAt: z.iso.datetime().nullable(),
+        topicId: z.number().int(),
         topicSlug: z.string(),
         topicTitle: z.string(),
       }),

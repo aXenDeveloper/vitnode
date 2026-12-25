@@ -5,8 +5,10 @@ import type { AnyContentTypeDefinition } from "../../types";
 
 import { contentIdKey } from "../../ids";
 import { prepareCollectionWrite } from "../../server/advanced-store";
+import { contentTagsWithinLimit } from "../normalize";
 import {
   assertAssignableContentTags,
+  assertContentTagLimit,
   canonicalContentTagIds,
   readContentTags,
   writeContentTags,
@@ -50,10 +52,13 @@ const innerOnly = (
  * them back. Readers never get the values loaded here - public reads take
  * active tags only. `fields` is unchanged - `tags` is not a declared field,
  * and code that walks the field list must not meet it.
+ *
+ * `max` is the limit in force, by default the definition's own.
  */
 export const withContentTagsStore = (
   inner: ContentAdvancedStore,
   definition: AnyContentTypeDefinition,
+  max: number = definition.tags.max,
 ): ContentAdvancedStore => {
   if (!definition.tags.enabled) return inner;
 
@@ -77,6 +82,7 @@ export const withContentTagsStore = (
     await assertAssignableContentTags(tx, contentTypeId, ids);
 
     const current = await idsOf(tx, itemId);
+    assertContentTagLimit({ contentTypeId, current, ids, max });
 
     return current.length === ids.length &&
       current.every((id, index) => id === ids[index])
@@ -162,6 +168,13 @@ export const withContentTagsStore = (
       const canonical = await canonicalContentTagIds(tx, wanted);
       const missing = wanted.filter(id => (canonical.get(id) ?? null) === null);
       const ids = [...new Set(wanted.flatMap(id => canonical.get(id) ?? []))];
+      // A version with more tags than the limit now allows doesn't fit either.
+      if (missing.length === 0 && ids.length > max) {
+        const current = await idsOf(tx, itemId);
+        if (!contentTagsWithinLimit({ current, ids, max })) {
+          missing.push(...ids.filter(id => !current.includes(id)));
+        }
+      }
 
       return {
         missingRelations: [

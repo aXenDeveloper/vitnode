@@ -72,7 +72,7 @@ interface TotpSecret {
   uri: string;
 }
 
-const describeSecret = async (
+export const describeSecret = async (
   c: Context,
   { email, secret }: { email: string; secret: string },
 ): Promise<TotpSecret> => ({

@@ -23,6 +23,7 @@ setAuthTransport({
   changePasswordFromReset: unreachable,
   completeSso: unreachable,
   finishAdminPasskeySignIn: unreachable,
+  finishMfaRotation: unreachable,
   finishMfaSignIn: unreachable,
   finishPasskeySignIn: unreachable,
   linkSso: unreachable,

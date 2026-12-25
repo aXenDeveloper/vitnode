@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "845e11a2-9260-4f1c-b0cc-fc4ee298df48",
+  "prevIds": [
+    "143ebed7-8231-467d-b779-dfc8d7a1a525"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_follows",
+        "deliverFrom"
+      ],
+      "writes": [
+        "s|col|public.core_content_follows.deliverFrom",
+        "n|col|public.core_content_follows.deliverFrom",
+        "e|col|public.core_content_follows.deliverFrom"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_follows",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_user_follows",
+        "deliverFrom"
+      ],
+      "writes": [
+        "s|col|public.core_user_follows.deliverFrom",
+        "n|col|public.core_user_follows.deliverFrom",
+        "e|col|public.core_user_follows.deliverFrom"
+      ],
+      "reads": [
+        "n|tbl|public.core_user_follows",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_follows",
+        "name": "deliverFrom",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_user_follows",
+        "name": "deliverFrom",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

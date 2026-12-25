@@ -3,7 +3,7 @@ import type {
   AdminDashboardWidgetRows,
   AdminDashboardWidgetSpan,
   DashboardLayoutItem,
-  ResolvedDashboardWidget,
+  DashboardWidgetOption,
 } from "./types";
 
 import { widgetIdOf } from "./instance-id";
@@ -19,7 +19,10 @@ export const normalizeLayout = ({
   widgets,
 }: {
   saved: AdminDashboardWidgetLayoutItem[];
-  widgets: ResolvedDashboardWidget[];
+  widgets: (Pick<
+    DashboardWidgetOption,
+    "id" | "minSpan" | "defaultSpan" | "defaultRows" | "allowMultiple"
+  > & { defaultEnabled?: boolean })[];
 }): DashboardLayoutItem[] => {
   const byId = new Map(widgets.map(widget => [widget.id, widget]));
   const placedInstances = new Set<string>();
@@ -45,6 +48,12 @@ export const normalizeLayout = ({
 
     result.push({
       id: item.id,
+      ...(item.locked ? { locked: true } : {}),
+      ...(item.columns &&
+      [3, 4, 6, 8, 9, 12].includes(item.columns) &&
+      (widget.minSpan === 1 || item.columns >= widget.minSpan * 4)
+        ? { columns: item.columns }
+        : {}),
       span: clamp(
         item.span,
         widget.minSpan,

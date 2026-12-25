@@ -88,7 +88,8 @@ export class AutoTranslateStore {
    * Stores an answer for the fields `asked` named. A field whose result does
    * not carry the fingerprint the page asked with is dropped, except for the
    * states that say so themselves (`stale`, or `unavailable` for a record
-   * that cannot be read).
+   * that cannot be read). An excerpt has no full text to compare, so its
+   * answer always belongs to the excerpt the page asked for.
    */
   ingest(
     response: AutoTranslateResponse,
@@ -97,7 +98,7 @@ export class AutoTranslateStore {
     const expected = new Map(
       asked.map(item => [
         autoTranslateItemKey(item.contentTypeId, item.id),
-        new Map(item.fields.map(field => [field.name, field.fingerprint])),
+        new Map(item.fields.map(field => [field.name, field])),
       ]),
     );
     let changed = false;
@@ -106,9 +107,11 @@ export class AutoTranslateStore {
       const fields = expected.get(key);
       if (!fields) continue;
       for (const result of item.fields) {
-        const fingerprint = fields.get(result.name);
-        if (fingerprint === undefined) continue;
+        const field = fields.get(result.name);
+        if (!field) continue;
+        const { excerpt, fingerprint } = field;
         const matches =
+          excerpt !== undefined ||
           result.fingerprint === fingerprint ||
           result.state === "stale" ||
           (result.state === "unavailable" && result.fingerprint === null);

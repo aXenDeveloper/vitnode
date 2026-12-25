@@ -166,6 +166,32 @@
         },
         "drop_here": "Upuść tutaj widżet",
         "drop_hint": "Albo wybierz widżet w panelu, aby dodać go na końcu.",
+        "layout": {
+          "title": "Układy",
+          "width": "Szerokość na komputerze · {count}/12",
+          "height": "Minimalna wysokość",
+          "balance": "Kliknij dwukrotnie, aby wyrównać szerokość widżetów",
+          "lock": "Zablokuj widżet",
+          "unlock": "Odblokuj widżet",
+          "swap": "Zamień miejscami z widżetem {title}",
+          "duplicate": "Powiel widżet",
+          "desktop": "Komputer",
+          "phone": "Telefon",
+          "tablet": "Tablet",
+          "undo": "Cofnij",
+          "redo": "Ponów",
+          "balanced": "Równe",
+          "alternating": "Naprzemienne",
+          "featured": "Szeroki u góry",
+          "compact": "Kompaktowe",
+          "restore": "Przywróć domyślne",
+          "name": "Nazwa układu",
+          "save": "Zapisz szablon układu",
+          "local": "Szablony są dostępne w tej przeglądarce. Zapisują tylko układ.",
+          "failed": "Nie udało się zapisać szablonów. Włącz pamięć przeglądarki i spróbuj ponownie.",
+          "delete": "Usuń „{name}”",
+          "blocked": "Odblokuj widżety, aby zastosować układ."
+        },
         "drop_incoming": "{title} trafi tutaj",
         "edit": "Edytuj układ",
         "empty_desc": "Dodaj widżety, aby mieć ważne dane zawsze pod ręką.",
@@ -3618,6 +3644,14 @@
           "label": "Równoległe operacje w tle",
           "desc": "Ile zadań AI w tle może działać naraz na całej stronie."
         },
+        "system_requests_per_minute": {
+          "label": "Żądania w tle na minutę",
+          "desc": "Ile żądań AI na minutę mogą wysłać tłumaczenia i inne zadania w tle na całej stronie."
+        },
+        "free_tier": {
+          "title": "Ten limit jest ustawiony pod darmowe plany AI",
+          "desc": "Darmowe plany mają niskie limity, np. 15 żądań na minutę w Google Gemini. Jeśli masz płatny plan u dostawcy AI, zwiększ limit, żeby tłumaczyć szybciej."
+        },
         "retention": {
           "label": "Przechowuj historię przez",
           "desc": "Starsze wpisy operacji są usuwane. Polecenia i wyniki nigdy nie są zapisywane."
@@ -3785,6 +3819,10 @@
           "label": "Miesięczny budżet na tłumaczenia",
           "desc": "Nowe tłumaczenia zatrzymują się do końca miesiąca po osiągnięciu tej kwoty. Zapisane tłumaczenia pozostają dostępne. Wlicza się w budżet strony.",
           "no_limit": "Bez osobnego limitu"
+        },
+        "free_tier": {
+          "title": "Tłumaczenia działają w tempie darmowego planu AI",
+          "desc": "Strona wysyła w tle najwyżej {count, plural, one {# żądanie} few {# żądania} many {# żądań} other {# żądania}} na minutę. Jeśli masz płatny plan u dostawcy AI, zwiększ limit w ustawieniach AI."
         },
         "user_limit": {
           "label": "Nowe tłumaczenia na czytelnika na godzinę",
@@ -4320,6 +4358,40 @@
           "title": "Zmieniono hasło"
         },
         "title": "Zmiana hasła"
+      },
+      "mfa_rotation": {
+        "scan": {
+          "title": "Dodaj nowy kod do aplikacji",
+          "desc": "Kod się zgadza. Twoje konto przeniesiono do nowego systemu, dlatego aplikacja uwierzytelniająca potrzebuje nowego wpisu.",
+          "step_scan": "Zeskanuj ten kod QR w aplikacji uwierzytelniającej lub wpisz klucz ręcznie.",
+          "step_keep": "Nie usuwaj jeszcze starego wpisu. Działa, dopóki nie skończysz.",
+          "step_code": "Wpisz 6-cyfrowy kod z nowego wpisu.",
+          "code": "Kod z nowego wpisu",
+          "code_wrong": "Kod nie działa. Wpisz najnowszy kod z nowego wpisu, a nie ze starego.",
+          "submit": "Potwierdź nowy wpis",
+          "back": "Wróć"
+        },
+        "expired": {
+          "title": "Konfiguracja wygasła",
+          "desc": "Zaloguj się ponownie, aby uzyskać nowy kod QR. Jeśli kod ze starego wpisu nie działa, użyj nowego."
+        },
+        "rate_limited": {
+          "title": "Za dużo prób",
+          "desc": "Odczekaj minutę i spróbuj ponownie."
+        },
+        "codes": {
+          "title": "Zapisz kody odzyskiwania",
+          "desc": "Nowy wpis już działa, więc stary możesz usunąć. Zapisz te jednorazowe kody w bezpiecznym miejscu. Nie zobaczysz ich ponownie.",
+          "leave": "Skopiuj lub pobierz kody odzyskiwania, zanim wyjdziesz."
+        },
+        "success": {
+          "title": "Zaktualizowano aplikację uwierzytelniającą",
+          "desc": "Przy następnym logowaniu użyj nowego wpisu."
+        },
+        "sign_in_again": {
+          "title": "Zaloguj się jeszcze raz",
+          "desc": "Nowy wpis działa, ale nie udało się dokończyć tego logowania. Zaloguj się kodem z nowego wpisu."
+        }
       },
       "mfa_required": {
         "title": "Skonfiguruj logowanie dwuetapowe",
@@ -5172,6 +5244,7 @@
         "mfa": {
           "title": "Logowanie dwuetapowe",
           "desc": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
+          "desc_current_app": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej, której już używasz do tego konta.",
           "code": {
             "label": "Kod z aplikacji",
             "invalid": "Wpisz 6 cyfr z aplikacji."
@@ -5469,6 +5542,15 @@
       "title": "Edycja strony",
       "available_blocks": "Widżety",
       "finish": "Zakończ edycję",
+      "undo": "Cofnij",
+      "redo": "Ponów",
+      "lock": "Zablokuj widżet {name}",
+      "unlock": "Odblokuj widżet {name}",
+      "locked": "Odblokuj widżet, aby go edytować, przenieść lub usunąć.",
+      "preview_size": "Rozmiar podglądu widżetów",
+      "desktop": "Komputer",
+      "tablet": "Tablet",
+      "phone": "Telefon",
       "back_to_editing": "Wróć do edycji",
       "back_to_widgets": "Wróć do widżetów",
       "insert_for": "Dodawanie do: {zone}",
@@ -5606,6 +5688,20 @@
         "select": "Zaznacz ten obszar",
         "properties": "Właściwości obszaru",
         "section_layout": "Układ",
+        "split": "Szerokości kolumn",
+        "split_handle": "Zmień szerokość kolumn",
+        "split_hint": "Przeciągnij lub użyj strzałek. Kliknij dwukrotnie, aby wyrównać szerokości kolumn.",
+        "swap": "Zamień widżety miejscami",
+        "display": "Wyświetlanie",
+        "visibility": "Pokazuj na",
+        "device": {
+          "all": "Wszystkich urządzeniach",
+          "phone": "Tylko telefonach",
+          "tablet": "Tylko tabletach",
+          "desktop": "Tylko komputerach"
+        },
+        "section_title": "Tytuł sekcji",
+        "section_hint": "Podaj tytuł, aby umożliwić zwijanie tego obszaru.",
         "section_spacing": "Odstępy",
         "drop_here": "Upuść tutaj widżety",
         "add_block": "Dodaj widżet",
@@ -5819,6 +5915,10 @@
           "left": "Wyrównaj do lewej",
           "right": "Wyrównaj do prawej"
         },
+        "spoiler": {
+          "label": "Spoiler",
+          "remove": "Usuń spoiler"
+        },
         "youtube": {
           "label": "Film z YouTube",
           "title": "Osadź film z YouTube",
@@ -5975,6 +6075,10 @@
           "panel_warning": {
             "hint": "Zwróć uwagę na coś do sprawdzenia",
             "title": "Panel ostrzeżenia"
+          },
+          "spoiler": {
+            "hint": "Ukryty, dopóki czytelnik go nie otworzy",
+            "title": "Spoiler"
           },
           "paragraph": {
             "hint": "Zwykły akapit",
@@ -6541,7 +6645,8 @@
           "filtered_word": "Usuń: {words}",
           "new_member_link": "Nowi użytkownicy nie mogą jeszcze publikować linków. Usuń link albo spróbuj ponownie, gdy będziesz tu nieco dłużej.",
           "posting_restricted": "Zespół zablokował Ci publikowanie i edytowanie. Tekst nadal tu jest, więc skopiuj go, jeśli chcesz go zachować.",
-          "approval_required": "To musi opublikować za Ciebie ktoś inny. Poproś inną osobę z zespołu."
+          "approval_required": "To musi opublikować za Ciebie ktoś inny. Poproś inną osobę z zespołu.",
+          "too_many_tags": "Za dużo tagów. Zostaw najwyżej {words} i zapisz ponownie."
         },
         "conflict": {
           "title": "Ktoś inny zapisał zmiany w międzyczasie",
@@ -8647,7 +8752,8 @@
           "translation_unpublished": "Wycofano publikację tłumaczenia: {type}",
           "translation_restored": "Przywrócono tłumaczenie: {type}",
           "access_updated": "Zmieniono reguły dostępu",
-          "access_files_protected": "Przeniesiono publiczne pliki do prywatnego magazynu"
+          "access_files_protected": "Przeniesiono publiczne pliki do prywatnego magazynu",
+          "container_created": "Dodano do kolekcji"
         },
         "role": {
           "created": "Utworzono rolę",
@@ -9390,7 +9496,8 @@
       "placeholder": "Szukaj tagów…",
       "no_match": "Żaden tag nie pasuje. Spróbuj innego słowa.",
       "empty_vocabulary": "Nie ma jeszcze tagów. Zespół dodaje je w AdminCP w sekcji Treści → Tagi.",
-      "limit_reached": "Dodano maksymalną liczbę {max} tagów.",
+      "limit_reached": "Dodano maksymalną liczbę tagów ({max}).",
+      "limit_exceeded": "Najwyżej {max, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}}. Usuń część, aby dodać inne.",
       "count_label": "Dodano {count} z {max} tagów",
       "paste_added": "{added, plural, one {Dodano # tag} few {Dodano # tagi} many {Dodano # tagów} other {Dodano # tagu}} z wklejonej listy.",
       "paste_partial": "Dodano {added} z wklejonej listy. Pominięto {skipped, plural, one {# etykietę} few {# etykiety} many {# etykiet} other {# etykiety}}, bo nie ma takiego tagu lub osiągnięto limit.",

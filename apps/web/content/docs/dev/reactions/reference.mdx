@@ -26,6 +26,7 @@ Any other key throws a `ContentEngineError`. Which reactions exist, who may use 
 | `parseId`    | `(value: string) => string \| null`                           | Yes      | Validates a client-sent id; `null` rejects it.                                                            |
 | `access`     | `(c, { ids }) => Promise<Map<string, ReactionTargetAccess>>`  | Yes      | For a batch of ids, as the current visitor: `{ canRead, authorId, locked? }`. Missing ids are unreadable. |
 | `preview`    | `(c, { ids }) => Promise<Map<string, ReactionTargetPreview>>` | No       | `{ title, url, label }` for timelines. Without it, the target's reactions stay out of timelines.          |
+| `historical` | `(c, tx, { ids }) => Promise<Map<string, ReactionHistoricalTarget>>` | No | The stored `{ authorId, state }` of each item, for [imported reactions](/docs/dev/reactions/import-reactions#import-reactions-to-your-own-items). |
 | `reputation` | `boolean`                                                     | No       | Defaults to `true`.                                                                                       |
 
 `deleteReactions(c, { pluginId, type, ids })` removes every reaction of the given items and takes back their reputation. Content Engine types call it when a record is deleted. A daily cron cleans up records removed by a database cascade.

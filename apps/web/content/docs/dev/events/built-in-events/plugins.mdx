@@ -119,4 +119,6 @@ import {
 | `forum.poll.closed`     | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator closed the poll. A deadline passing emits nothing        |
 | `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |
 
+[Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
+
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.

@@ -1,12 +1,6 @@
 import type { Table } from "drizzle-orm";
 
-import {
-  eq,
-  getTableName,
-  inArray,
-  is,
-  Table as DrizzleTable,
-} from "drizzle-orm";
+import { eq, getTableName, inArray } from "drizzle-orm";
 import { camelCase } from "drizzle-orm/pg-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,13 +23,19 @@ import { SearchDocumentsRejectedError } from "@/models/search";
 import { deleteExpiredQueueTasks } from "@/modules/queue/lib/process-queue-tasks";
 import { queueSearchRebuild } from "@/modules/search/lib/rebuild";
 import {
+  configurePageCacheStore,
+  resetPageCacheStore,
+} from "@/page-cache/store.server";
+import {
   createImportInstallation,
   IMPORT_BOARD,
   IMPORT_FILE,
+  IMPORT_PLUGIN_ID,
   importReplies,
   importTopics,
   MEMBER,
   mentioning,
+  watchTransactions,
 } from "@/tests/historical-import";
 
 import type { ContentHistoricalMaintenance } from "./historical-effects";
@@ -86,6 +86,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetPageCacheStore();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -355,42 +356,8 @@ describe("a unit of several records", () => {
   });
 
   it("sends every statement through the caller's transaction", async () => {
-    let depth = 0;
-    const outside: string[] = [];
-    const { site } = open({
-      database: db =>
-        new Proxy(db, {
-          get: (target, property) => {
-            const value: unknown = Reflect.get(target, property);
-            if (typeof value !== "function") return value;
-            if (property === "transaction") {
-              return async (run: unknown) => {
-                // A second one would wait for the pool the first one holds.
-                if (depth > 0) outside.push("transaction");
-                depth++;
-                try {
-                  return await (
-                    value as (run: unknown) => Promise<unknown>
-                  ).call(target, run);
-                } finally {
-                  depth--;
-                }
-              };
-            }
-
-            return (...args: unknown[]): unknown => {
-              if (depth > 0) {
-                const [table] = args;
-                outside.push(
-                  `${String(property)} ${is(table, DrizzleTable) ? getTableName(table) : ""}`,
-                );
-              }
-
-              return Reflect.apply(value, target, args);
-            };
-          },
-        }),
-    });
+    const { database, outside } = watchTransactions();
+    const { site } = open({ database });
 
     await site.script(async world => {
       await importUnit(world, DISCUSSION);
@@ -929,5 +896,93 @@ describe("what is reported for each record", () => {
     await app.work();
     expect(tasksIn(site)).toMatchObject([{ status: "completed" }]);
     expect(bodies.map(({ slugs }) => slugs)).toEqual([["one"], ["two"]]);
+  });
+});
+
+describe("the cached pages of a collection", () => {
+  const boards = "test.import-boards";
+  const left = (
+    contentTypeId: string,
+    itemId: string,
+  ): ContentHistoricalMaintenance => ({
+    contentTypeId,
+    itemId,
+    pluginId: IMPORT_PLUGIN_ID,
+    v: 1,
+    work: ["access"],
+  });
+  const both = [left(boards, "7"), left(boards, "8")];
+
+  /** A page cache whose invalidations can be watched and broken. */
+  const cachePages = () => {
+    const set = vi.fn(
+      async (_key: string, _at: number) => await Promise.resolve(),
+    );
+    configurePageCacheStore({ tags: { set } } as never, { maxLifetime: 60 });
+
+    return {
+      expired: () => set.mock.calls.map(([key]) => key),
+      set,
+    };
+  };
+
+  it("are expired once by the app, however many boards were imported", async () => {
+    const pages = cachePages();
+    const { site } = open();
+    await site.script(
+      async ({ c }) => await dispatchContentHistoricalMaintenance(c, both),
+    );
+    expect(pages.set).not.toHaveBeenCalled();
+
+    await site.startApp().work();
+
+    expect(tasksIn(site)).toMatchObject([{ status: "completed" }]);
+    expect(pages.expired()).toEqual([
+      expect.stringContaining(`${encodeURIComponent(boards)}%3Aaccess`),
+      expect.stringContaining(`${encodeURIComponent(boards)}%3Acontainers`),
+    ]);
+    expect(site.spies.events).toEqual([]);
+  });
+
+  it("stay on the list while the cache can't be written", async () => {
+    const pages = cachePages();
+    pages.set.mockRejectedValue(new Error("cache down"));
+    const { site } = open();
+    await site.script(
+      async ({ c }) => await dispatchContentHistoricalMaintenance(c, both),
+    );
+    const app = site.startApp();
+
+    await app.work();
+    expect(tasksIn(site)).toMatchObject([
+      {
+        lastError: expect.stringContaining(`${boards} access cacheFailed`),
+        status: "pending",
+      },
+    ]);
+
+    pages.set.mockResolvedValue(undefined);
+    tick(60 * MINUTE);
+    await app.work();
+    expect(tasksIn(site)).toMatchObject([{ status: "completed" }]);
+  });
+
+  it("are out of a script's reach, and unknown without the plugin", async () => {
+    const { site } = open();
+
+    await site.script(async ({ c }) => {
+      expect(
+        outcomes(
+          await runContentHistoricalMaintenance(c, [
+            ...both,
+            left("test.removed", "7"),
+          ]),
+        ),
+      ).toEqual([
+        ["access", "unresolved", "cacheUnreachable"],
+        ["access", "unresolved", "cacheUnreachable"],
+        ["access", "failed", "targetUnknown"],
+      ]);
+    });
   });
 });

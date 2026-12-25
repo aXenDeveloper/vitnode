@@ -78,7 +78,7 @@ import {
 | `reputation.changed`       | `{ userId, delta, total, reason }`                                             | A reaction moved an author's reputation (`reaction`), or a recount changed it (`recount`)  |
 | `reaction.catalog_changed` | `{ action, reactionId }`                                                       | An administrator creates, edits, deletes or reorders reactions in the AdminCP              |
 
-`targetAuthorId` is `null` for a self reaction and for targets without reputation. Deleting an item emits `reputation.changed` for its authors but no `reaction.removed`.
+`targetAuthorId` is `null` for a self reaction and for targets without reputation. Deleting an item emits `reputation.changed` for its authors but no `reaction.removed`. [Imported reactions](/docs/dev/reactions/import-reactions) and the recount after them emit nothing.
 
 <ImgDocs
   src={profile}

@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { EMOJI_ICON_MAX_LENGTH } from "@/lib/emoji-icon";
 import { ROLE_MAX_FOLLOWING } from "@/lib/member-follows/limits";
 import { ROLE_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
+import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@/lib/own-content";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 
@@ -56,3 +57,35 @@ export const zodRoleEditOwnContentMinutesSchema = z
 export const zodRoleEditorUploadKindsSchema = z
   .array(z.enum(EDITOR_UPLOAD_KINDS))
   .max(EDITOR_UPLOAD_KINDS.length);
+
+/** What can be set on a new role. A setting left out keeps its column's default. */
+export const zodNewRoleSettingsSchema = z.object({
+  color: z.string().max(50).optional(),
+  prefix: zodRolePrefixSchema.optional(),
+  allowUploadFiles: z.boolean().optional(),
+  totalMaxStorage: zodRoleStorageSchema.optional(),
+  maxStorageForSubmit: zodRoleStorageSchema.optional(),
+  editorUploadKinds: zodRoleEditorUploadKindsSchema.optional(),
+  allowUploadAvatar: z.boolean().optional(),
+  allowEditPersonalInfo: z.boolean().optional(),
+  allowDeleteAccount: z.boolean().optional(),
+  allowBrowseAnonymously: z.boolean().optional(),
+  forceBrowseAnonymously: z.boolean().optional(),
+  allowEditOwnContent: z.boolean().optional(),
+  editOwnContentMinutes: zodRoleEditOwnContentMinutesSchema.optional(),
+  allowDeleteOwnContent: z.boolean().optional(),
+  allowHideOwnContent: z.boolean().optional(),
+  allowCloseOwnContent: z.boolean().optional(),
+  allowMentions: z.boolean().optional(),
+  maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema.optional(),
+  maxFollowing: zodRoleMaxFollowingSchema.optional(),
+  /** Members of this role may suggest tags for staff to approve. */
+  allowSuggestTags: z.boolean().optional(),
+  newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES).optional(),
+  bypassWordFilter: z.boolean().optional(),
+  /** Members of this role must set up two-factor sign-in before they can go on. */
+  requireMfa: z.boolean().optional(),
+  maxAvatarSize: zodRoleImageSizeSchema.optional(),
+  allowUploadCover: z.boolean().optional(),
+  maxCoverSize: zodRoleImageSizeSchema.optional(),
+});

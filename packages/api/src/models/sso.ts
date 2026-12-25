@@ -19,6 +19,7 @@ import {
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { canonicalizeEmail } from "@/lib/email-canonical";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { ssoConnectedNotification } from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
@@ -32,11 +33,7 @@ import {
   randomSsoSecret,
   timingSafeEqualText,
 } from "@/lib/sso-protocol";
-import {
-  emailAliases,
-  matchesEmail,
-  pickAccountForEmail,
-} from "@/lib/user-email-lookup";
+import { findAccountOfMailbox } from "@/lib/user-email-lookup";
 
 import type { SsoFlowStore } from "./sso-flow-store";
 import type { SSOCallbackResponse } from "./sso-identity";
@@ -364,25 +361,26 @@ export class SSOModel {
           name,
         });
       } catch (error) {
-        if (isUniqueViolation(error)) {
-          const owner = await this.findLinkedUser(provider.id, identity.id);
-          if (!owner) {
-            // A name or the address was taken in between: the next attempt
-            // picks another name, and answers 409 for the address.
-            if (attempt < 3) continue;
-            throw error;
-          }
+        const taken =
+          error instanceof HTTPException && error.status === 409
+            ? error.message
+            : null;
+        const raced = isUniqueViolation(error);
+        if (taken === null && !raced) throw error;
+
+        // Sign-ups wait for each other, so a second round trip of the same
+        // visitor finds the address taken by their own new account.
+        const owner = await this.findLinkedUser(provider.id, identity.id);
+        if (owner) {
           await this.assertOwnerMaySignIn(owner.userId, startedAt, {
             isConnected: true,
           });
 
           return owner.userId;
         }
-        const nameTaken =
-          error instanceof HTTPException &&
-          error.status === 409 &&
-          error.message === "Name already exists";
-        if (!nameTaken || attempt >= 3) throw error;
+        // The next attempt picks another name. The address stays taken.
+        const mayRetry = raced || taken === "Name already exists";
+        if (!mayRetry || attempt >= 3) throw error;
       }
     }
   }
@@ -675,7 +673,10 @@ export class SSOModel {
       .limit(1);
     const passwords = new PasswordModel();
 
-    if (!user?.password || !emailAliases(offer.email).includes(user.email)) {
+    if (
+      !user?.password ||
+      canonicalizeEmail(user.email) !== canonicalizeEmail(offer.email)
+    ) {
       await passwords.verifyDummyPassword(password);
 
       throw new HTTPException(403);
@@ -830,17 +831,7 @@ export class SSOModel {
   }): Promise<
     Extract<SSOCallbackOutcome, { kind: "link_required" | "signed_in" }>
   > {
-    const accountsWithEmail = await this.c
-      .get("db")
-      .select({
-        email: core_users.email,
-        id: core_users.id,
-        password: core_users.password,
-      })
-      .from(core_users)
-      .where(matchesEmail(email))
-      .limit(2);
-    const existing = pickAccountForEmail(accountsWithEmail, email);
+    const existing = await findAccountOfMailbox(this.c.get("db"), email);
 
     if (!existing) {
       const userId = await this.signUpLinked({
@@ -857,11 +848,16 @@ export class SSOModel {
       existing.id,
       startedAt,
     );
+    const [credentials] = await this.c
+      .get("db")
+      .select({ password: core_users.password })
+      .from(core_users)
+      .where(eq(core_users.id, existing.id))
+      .limit(1);
 
     return {
       email: existing.email,
-      hasPassword:
-        isPasswordSignInEnabled(this.c) && existing.password !== null,
+      hasPassword: isPasswordSignInEnabled(this.c) && !!credentials?.password,
       kind: "link_required",
       linkToken: await this.mintLinkToken({
         authRevision,

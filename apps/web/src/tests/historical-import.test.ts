@@ -86,6 +86,72 @@ interface AppReport {
   topic: Record<'createdAt' | 'publishedAt' | 'title' | 'updatedAt', string>
 }
 
+/** What `historical-import/members.ts` prints. */
+interface MembersReport {
+  before: Record<string, number>
+  events: string[]
+  failure: string
+  left: Record<string, number>
+  stored: {
+    forumId: number
+    members: Record<'active' | 'held' | 'restricted', number>
+    refused: unknown[]
+  }
+}
+/** What `historical-import/members-app.ts` prints. */
+interface MembersAppReport {
+  alias: [number, string]
+  events: string[]
+  fetched: string[]
+  hashes: string[]
+  held: [number, string]
+  provider: [number, string][]
+  seen: Record<
+    string,
+    { create: number; detail: number; listed: boolean; open: number }
+  >
+  signedIn: number[]
+  submissions: unknown[]
+  tasks: unknown[]
+}
+
+/** What `historical-import/archive.ts` prints. */
+interface ArchiveReport {
+  avatar: string
+  correction: string
+  events: string[]
+  ids: Record<string, number>
+  people: string
+  topic: string[]
+}
+interface ArchiveSeen {
+  answer: number
+  file: number | string
+  followers: string
+  poll: number
+  profile: boolean[]
+  replies: boolean
+  views: string
+}
+/** What `historical-import/archive-app.ts` prints. */
+interface ArchiveAppReport {
+  fetched: string[]
+  finished: {
+    documents: string[]
+    events: string[]
+    failed: unknown[]
+    reputations: number[][]
+    told: unknown[]
+  }
+  ids: Record<string, number>
+  live: { events: string[]; failed: unknown[]; told: [string, number[]][] }
+  seen: Record<'fan' | 'guest' | 'stranger', ArchiveSeen>
+  topic: Record<'createdAt' | 'publishedAt' | 'updatedAt', string> & {
+    version: number
+  }
+  views: number[]
+}
+
 let root: string
 let api: string
 
@@ -386,5 +452,198 @@ describe('an app that imports old discussions', () => {
         '{ open: 0, problems: [] }',
       ])
     })
+  })
+})
+
+describe('an app that imports members and a private forum', () => {
+  let report: MembersReport
+  let app: MembersAppReport
+
+  before(() => {
+    // A database of its own.
+    const cwd = join(root, 'members')
+    mkdirSync(cwd)
+    const runHere = (file: string, args: unknown[] = []) =>
+      lastJson(run(join(api, 'src', file), args.map(String), { cwd }))
+    report = runHere('members.ts') as MembersReport
+    const { forumId, members } = report.stored
+    app = runHere('members-app.ts', [
+      forumId,
+      members.active,
+      members.held,
+      members.restricted,
+    ]) as MembersAppReport
+  })
+
+  it('leaves nothing behind when its last step fails', () => {
+    assert.match(report.failure, /The last step failed/)
+    for (const [table, rows] of Object.entries(report.left)) {
+      assert.equal(rows, report.before[table] ?? 0, table)
+    }
+  })
+
+  it('goes on after a refusal, and tells nobody', () => {
+    assert.deepEqual(report.stored.refused, [
+      ['email_taken', [report.stored.members.active]],
+      'conflict',
+      ['unknownRole', [999]],
+    ])
+    assert.deepEqual(report.events, [])
+  })
+
+  it('lets members sign in with their old password or connection', () => {
+    const { active } = report.stored.members
+
+    assert.deepEqual(app.signedIn, [403, 201, 201])
+    // bcrypt, scrypt after the right password, and still bcrypt on hold.
+    assert.deepEqual(app.hashes, ['$2y$10$', 'scrypt$', '$2y$10$'])
+    assert.deepEqual(app.provider[0], [200, JSON.stringify({ id: active })])
+    assert.deepEqual(app.fetched, [])
+  })
+
+  it('keeps an account on hold out, and one mailbox to one member', () => {
+    const hold = [403, JSON.stringify({ error: 'account_on_hold' })]
+
+    assert.deepEqual([app.held, app.provider[1]], [hold, hold])
+    assert.equal(app.alias[0], 409, app.alias[1])
+  })
+
+  it('shows the forum to its role only, and holds new topics back', () => {
+    const { forumId, members } = report.stored
+    const { archivist, restricted, ...others } = app.seen
+
+    for (const [who, answers] of Object.entries(others)) {
+      assert.deepEqual(
+        [answers.listed, answers.detail],
+        [false, 404],
+        `${who} sees it`,
+      )
+      assert.ok(answers.create >= 400, `${who} writes in it`)
+    }
+    assert.deepEqual([archivist.listed, archivist.detail], [true, 200])
+    assert.deepEqual([restricted.listed, restricted.detail], [true, 200])
+    assert.deepEqual([restricted.create, restricted.open], [403, 403])
+    assert.deepEqual(app.submissions, [[members.active, forumId, 'pending']])
+    assert.ok(app.events.includes('content.approval.submitted'))
+    assert.deepEqual(app.tasks, [['completed', null]])
+  })
+})
+
+describe('an app that imports a whole community', () => {
+  let failed: ArchiveReport & {
+    before: Record<string, number>
+    failure: string
+    left: Record<string, number>
+  }
+  let died: ReturnType<typeof run>
+  let again: ArchiveReport
+  let app: ArchiveAppReport
+
+  before(() => {
+    const cwd = join(root, 'archive')
+    mkdirSync(cwd)
+    const importArchive = (...args: string[]) =>
+      run(join(api, 'src/archive.ts'), args, { cwd })
+    failed = lastJson(importArchive('fail')) as typeof failed
+    died = importArchive('die')
+    again = lastJson(importArchive()) as ArchiveReport
+    app = lastJson(
+      run(join(api, 'src/archive-app.ts'), [JSON.stringify(again.ids)], {
+        cwd,
+      }),
+    ) as ArchiveAppReport
+  })
+
+  it('leaves none of it behind when the last step fails', () => {
+    assert.match(failed.failure, /The last step failed/)
+    for (const [table, rows] of Object.entries(failed.left)) {
+      assert.equal(rows, failed.before[table] ?? 0, table)
+    }
+  })
+
+  it('knows all of it after a crash, and can still correct it', () => {
+    assert.equal(died.status, 9, died.stderr)
+    assert.equal(again.people, 'known')
+    assert.equal(again.avatar, 'already_linked')
+    assert.deepEqual(again.topic, [
+      // Pin, answer, poll and votes.
+      ...Array.from({ length: 4 }, () => 'unchanged'),
+      // Reactions.
+      ...Array.from({ length: 3 }, () => 'known'),
+      // Follows, and views.
+      ...Array.from({ length: 4 }, () => 'unchanged'),
+    ])
+    assert.equal(again.correction, 'applied')
+    assert.deepEqual(again.events, [])
+  })
+
+  it('has the rest done by the app, without telling anybody', () => {
+    const { documents, events, reputations, told, ...finished } = app.finished
+
+    assert.deepEqual([events, told, finished.failed], [[], [], []])
+    // `like` and `love`, once, and nothing for their own.
+    assert.deepEqual(reputations, [
+      [0, 0, 0],
+      [6, 0, 0],
+    ])
+    assert.match(String(documents), /See \/forum\/topic\/2/)
+    assert.deepEqual(app.fetched, [])
+  })
+
+  it('shows it to those who may see it, as it was', () => {
+    const { fan, guest, stranger } = app.seen
+    const views = 48_210
+
+    for (const reader of [guest, stranger]) {
+      assert.deepEqual(
+        [reader.answer, reader.file, reader.replies],
+        [404, 404, false],
+      )
+      assert.doesNotMatch(reader.followers, /Old helper/)
+      assert.doesNotMatch(reader.views, /48210/)
+      // Public, unlike the one that only its owner sees.
+      assert.deepEqual(reader.profile, [true, false])
+    }
+    assert.deepEqual(
+      [fan.answer, fan.file, fan.poll, fan.replies],
+      [200, 'map of 2014', 200, true],
+    )
+    assert.match(fan.followers, /Old helper/)
+    assert.match(fan.views, new RegExp(String(views)))
+    assert.deepEqual(app.views, [views + 1])
+
+    const { createdAt, publishedAt, updatedAt, version } = app.topic
+    assert.deepEqual(
+      [createdAt, publishedAt, updatedAt, version],
+      [
+        '2014-06-01T12:30:00.123Z',
+        '2014-06-01T12:30:00.123Z',
+        '2014-06-03T18:15:00.789Z',
+        2,
+      ],
+    )
+  })
+
+  it('announces what members do next, to those who follow', () => {
+    const { events, failed: open, told } = app.live
+    const [starter, helper, fan] = ['starter', 'helper', 'fan'].map(
+      (name) => app.ids[`member:${name}`],
+    )
+
+    assert.deepEqual(open, [])
+    for (const name of ['comment', 'topic']) {
+      const event = `content.forum.${name}.created`
+      assert.ok(events.includes(event), `${event}: ${String(events)}`)
+    }
+    // As the topic's author or through the three follows, each once.
+    assert.deepEqual(
+      told.map(([type, members]) => `${type} ${String(members)}`).sort(),
+      [
+        `forum.comment_reply ${starter}`,
+        `forum.comment_reply ${helper}`,
+        `forum.forum_topic ${fan}`,
+        `forum.member_topic ${helper}`,
+      ],
+    )
   })
 })

@@ -45,6 +45,38 @@ The session matches the first step: an AdminCP session for an AdminCP sign-in, a
   Otherwise members skip their second factor.
 </Callout>
 
+### Replace an imported authenticator
+
+A member whose [authenticator was imported](/docs/dev/working-with-users/import-authenticators) gets `"methods": ["totp"]` in the first answer, also after a passkey sign-in. The code from their old app then answers `401` instead of `201`, and no session starts:
+
+```json
+{ "error": "mfa_rotation_required", "rotationToken": "b71c...", "secret": "JBSW...", "uri": "otpauth://totp/...", "expiresAt": "2026-12-25T18:40:00.000Z" }
+```
+
+Draw the QR code from `uri` in the browser, and send the first code of the new entry:
+
+```ts title="src/lib/finish-rotation.ts"
+import { fetcher } from "@vitnode/core/tanstack/fetcher"
+
+const response = await fetcher({
+  plugin: "@vitnode/core",
+  method: "post",
+  module: "users",
+  path: "/sign_in/mfa/rotation",
+  args: { body: { rotationToken, code: "492 039" } },
+})
+```
+
+| Answer | What to do |
+| :----- | :--------- |
+| `201 { recoveryCodes, signIn }` | Show the ten recovery codes once, then continue as `signIn.status` says |
+| `400 mfa_invalid` | Wrong code. Ask again |
+| `409 mfa_rotation_expired`, or `403` | Start the sign-in again. Nothing was replaced, unless an earlier answer got lost: then the new entry is the one that works |
+
+`signIn.status` is `signed_in` when the session cookie is set, `deletion_hold` with a `hold` for an account [scheduled for deletion](/docs/dev/working-with-users/account-deletion), and `sign_in_again` when no session could be started. The new app works in all three cases. The token lasts **10 minutes** and **5 wrong codes**, in the browser that started the sign-in. Never store the token, `secret` or `uri`.
+
+`useMfaRotationAction` from `@vitnode/core/tanstack/auth` makes the call. The built-in sign-in, AdminCP and SSO screens use it already.
+
 ## The rules
 
 - **Password and SSO** sign-ins ask for the code; no session exists until it is accepted.
@@ -105,9 +137,10 @@ No route returns the stored secret. Setup's `uri` is the `otpauth://totp/...` li
 | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `core_users_mfa`                | One row per member: the TOTP secret sealed with AES-256-GCM (`sealSecret` from `@vitnode/api/lib/crypto/secret-box`), `enabledAt`, the last accepted step, `pendingTotpSecret` (sealed with its expiry and remaining tries) while the app is being changed, `failedAttempts` and `lockedUntil` |
 | `core_users_mfa_recovery_codes` | SHA-256 digests of the recovery codes and when each was used                                                                                    |
-| `core_mfa_challenges`           | Pending sign-ins: a SHA-256 digest of the token, the member, AdminCP or not, the device binding, wrong attempts and `expiresAt`                   |
+| `core_mfa_challenges`           | Pending sign-ins: a SHA-256 digest of the token, the member, AdminCP or not, the device binding, wrong attempts and `expiresAt`. `rotationSecret` is the sealed new secret while an imported authenticator is being replaced |
+| `core_users`                    | `mfaRotationState`: `required`, `completed` or `reset` for an account whose authenticator was imported, `null` for every other. No route returns it |
 
-The secret is sealed for the purpose `mfa:<userId>`, so a value copied into another member's row doesn't open. A [personal data export](/docs/dev/working-with-users/personal-data) lists only `twoFactor.enabledAt`.
+The secret is sealed for the purpose `mfa:<userId>`, so a value copied into another member's row doesn't open. An imported one uses `mfa:<userId>:imported` until it is replaced. A [personal data export](/docs/dev/working-with-users/personal-data) lists only `twoFactor.enabledAt`.
 
 ## Events and notifications
 
@@ -115,8 +148,8 @@ The secret is sealed for the purpose `mfa:<userId>`, so a value copied into anot
 | :------------------------------------ | :---------------------- | :--------------------------------------------------------- |
 | `user.mfa.enabled`                    | `{ userId }`            | A member turns it on                                       |
 | `user.mfa.disabled`                   | `{ userId, source }`    | The member (`user`) turns it off, or staff reset it (`admin`) |
-| `user.mfa.app_changed`                | `{ userId }`            | Another authenticator app replaced the old one             |
-| `user.mfa.recovery_codes.regenerated` | `{ userId }`            | A member creates new recovery codes                        |
+| `user.mfa.app_changed`                | `{ userId }`            | Another authenticator app replaced the old one, also an imported one |
+| `user.mfa.recovery_codes.regenerated` | `{ userId }`            | A member creates new recovery codes, or gets them for replacing an imported app |
 | `user.mfa.recovery_code.used`         | `{ userId, remaining }` | A recovery code is spent                                   |
 
 The member also gets a mandatory notification, emailed right away when an email adapter is configured, when two-factor sign-in is turned on, off or moved, a recovery code is used, or codes are paused ([Security alerts](/docs/dev/notifications/security-alerts)). To listen to the events, see [built-in events](/docs/dev/events/built-in-events/users-and-roles#user-events).

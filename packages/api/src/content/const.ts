@@ -198,6 +198,16 @@ export const CONTENT_HISTORICAL_STATE_CODES = {
   userMissing: "CONTENT_HISTORICAL_STATE_USER_MISSING",
 } as const;
 
+/** Machine-readable reasons a historical correction was refused. */
+export const CONTENT_HISTORICAL_UPDATE_CODES = {
+  fieldProtected: "CONTENT_HISTORICAL_UPDATE_FIELD_PROTECTED",
+  fileMissing: "CONTENT_HISTORICAL_UPDATE_FILE_MISSING",
+  fileNotConfirmable: "CONTENT_HISTORICAL_UPDATE_FILE_NOT_CONFIRMABLE",
+  requestContext: "CONTENT_HISTORICAL_UPDATE_REQUEST_CONTEXT",
+  transactionRequired: "CONTENT_HISTORICAL_UPDATE_TRANSACTION_REQUIRED",
+  unsupported: "CONTENT_HISTORICAL_UPDATE_UNSUPPORTED",
+} as const;
+
 /** What separates a container from its leaf in a canonical path: `seo.title`. */
 export const CONTENT_PATH_SEPARATOR = ".";
 
@@ -316,8 +326,9 @@ export const CONTENT_PUBLIC_WRITABLE_KINDS = [
  * `edit_window_closed` and `moderators_only` come with a `403` from a
  * container's publishing policy, `not_writable` flags a field outside the
  * allowlist, `unavailable` a relation or container target the writer may not
- * use, `files_too_large` documents with too many bytes of files, and
- * `invalid_json` a body that is not JSON.
+ * use, `files_too_large` documents with too many bytes of files,
+ * `too_many_tags` a tag beyond the limit, and `invalid_json` a body that is not
+ * JSON.
  */
 export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   /** The scope's access rules keep this member from reading, creating or replying there. */
@@ -344,6 +355,8 @@ export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   notWritable: "not_writable",
   /** A sanction keeps this member from posting and from editing what they wrote. */
   postingRestricted: "posting_restricted",
+  /** The record may not take another tag; `message` is the limit, such as `5`. */
+  tooManyTags: "too_many_tags",
   unavailable: "unavailable",
 } as const;
 

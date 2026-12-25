@@ -16,7 +16,8 @@
  * back over `--days` (default 42) straight in Postgres - posts, edits,
  * reactions, follows, notifications, join dates - and clears the Redis caches
  * that held the old dates. The posts' saved translations go in the same way
- * (`lib/translations.ts`). Connection settings come from the environment or
+ * (`lib/translations.ts`), and automatic translation is off until they are
+ * saved, so a run never calls the AI model. Connection settings come from the environment or
  * `apps/web/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
  *
  * What a run creates is recorded in `runs/<runId>.json` for `--cleanup`.
@@ -27,7 +28,12 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-import type { DemoContext, DemoMember, DemoModule } from "./types";
+import type {
+  DemoContext,
+  DemoMember,
+  DemoModule,
+  DemoPublicReader,
+} from "./types";
 
 import { blogDemo } from "./blog";
 import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
@@ -36,6 +42,7 @@ import { legalDemo } from "./legal";
 import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
+import { pauseAutoTranslation } from "./lib/translations";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import {
@@ -512,18 +519,31 @@ const seed = async () => {
     warningReasons,
   };
 
-  for (const module of modules) {
-    console.log(`\n${module.id}`);
-    const moduleState = module.initialState();
-    manifest.modules[module.id] = moduleState;
-    await module.seed(context, moduleState);
-    await saveManifest(manifest);
-  }
+  const resumeAutoTranslation = await pauseAutoTranslation(admin, log);
+  const stop = () => {
+    void resumeAutoTranslation().finally(() => process.exit(130));
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  try {
+    for (const module of modules) {
+      console.log(`\n${module.id}`);
+      const moduleState = module.initialState();
+      manifest.modules[module.id] = moduleState;
+      await module.seed(context, moduleState);
+      await saveManifest(manifest);
+    }
 
-  if (args["no-backdate"]) {
-    log("\nLeft dated now (--no-backdate).");
-  } else {
-    await backdate({ activity, days, manifest, members, modules, now });
+    if (args["no-backdate"]) {
+      log("\nLeft dated now (--no-backdate).");
+    } else {
+      await backdate({ activity, days, manifest, members, modules, now });
+    }
+  } finally {
+    // After `backdate`, which saves the translations.
+    await resumeAutoTranslation();
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
   }
 
   console.log(`
@@ -585,11 +605,20 @@ const backdate = async ({
     ];
   });
 
+  const guest = new Client(base, "guest", apiBase);
+  const readPublic: DemoPublicReader = async path => {
+    const result = await guest.request<Record<string, unknown>>(path);
+
+    return result.ok ? result.data : null;
+  };
+
   try {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
       for (const module of modules) {
         const state = manifest.modules[module.id];
-        if (module.backdate && state) await module.backdate(sql, state);
+        if (module.backdate && state) {
+          await module.backdate(sql, state, readPublic);
+        }
       }
       for (const user of users) {
         await sql(

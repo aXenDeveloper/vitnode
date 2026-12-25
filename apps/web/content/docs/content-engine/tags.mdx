@@ -7,7 +7,7 @@ icon: Hash
 import { ImgDocs } from '@/components/fumadocs/img'
 import tagsSearch from './tags-search.webp'
 
-`tags` lets authors label records of a content type with up to five tags from one shared vocabulary. Staff can recommend tags, keep some for chosen roles, and let roles suggest new ones that wait for approval. Readers follow a tag chip to `/search?tags=…`, add a second tag and a search term, and share the link. Results, suggestions and counts respect the same access rules as ordinary search. This guide turns tags on for Forum topics, which the VitNode repository already does.
+`tags` lets authors label records of a content type with tags from one shared vocabulary, five per record by default. Staff can recommend tags, keep some for chosen roles, and let roles suggest new ones that wait for approval. Readers follow a tag chip to `/search?tags=…`, add a second tag and a search term, and share the link. Results, suggestions and counts respect the same access rules as ordinary search. This guide turns tags on for Forum topics, which the VitNode repository already does.
 
 ## Before you begin
 
@@ -35,7 +35,7 @@ export const topicContentType = defineContentType({
 
 | Option        | Type      | Default | Description                                                                                     |
 | ------------- | --------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `max`         | `number`  | `5`     | Most tags one record carries, from 1 to 20                                                      |
+| `max`         | `number`  | `5`     | Most tags one record carries, from 1 to 20. An app can [choose another limit](#choose-the-limit) |
 | `allowCreate` | `false`   | `false` | Authors cannot create tags directly. Any other value fails at startup; use suggestions instead |
 
 `tags: true` uses both defaults. `tags` needs `publicApi`, and a field named `tags` cannot also be declared. The content type's own table does not change: associations live in core's `core_content_tags`, keyed by content type and the record's id key.
@@ -86,6 +86,45 @@ Each chip is a link to `/search?tags=<slug>`. Inside a clickable feed card it op
 
 </Steps>
 
+## Choose the limit
+
+The Forum plugin allows 5 tags per topic. An app can set another number, from 1 to 20, where it registers the plugin:
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+import { forumApiPlugin } from '@vitnode/forum/config.api'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  plugins: [forumApiPlugin({ topicTagsMax: 10 })],
+})
+```
+
+Any other value stops the app at startup. If a separate process serves the API, runs the queue or imports data with a config of its own, set the same number there.
+
+The server checks this number for every write, and forms ask it for the number. To offer such an option in your own plugin, pass it to `buildApiPlugin`:
+
+```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
+export const newsroomApiPlugin = ({ letterTagsMax = 5 } = {}) =>
+  buildApiPlugin({
+    manifest,
+    contentTagLimits: { 'newsroom.letter': letterTagsMax },
+  })
+```
+
+It covers only the plugin's own content types with `tags`. Without it, the definition's `max` counts.
+
+| Read it with | Where |
+| --- | --- |
+| `contentTagLimitQueryOptions('newsroom.letter')` from `@vitnode/core/components/tags/tags-query` | A route's loader. Pass the number to `ContentTagInput` as `max` |
+| `contentTagLimitOf(c, 'newsroom.letter')` from `@vitnode/api/content/server` | The server. `null` for a type without `tags` |
+
+### Records over the limit
+
+Lowering the limit removes no tags. A record with more tags than the new limit keeps all of them when something else is edited, and its tags can still be removed or reordered. It takes a new tag only once it fits: with a limit of 5, a topic with 8 tags has to lose 4 first.
+
+A form that validates tags itself needs the same rule. `contentTagsWithinLimit({ current, ids, max })` from `@vitnode/api/content/tags/normalize` runs in the browser too, where `current` holds the ids of the saved record.
+
 ## Check the result
 
 Open a topic's edit page, add two tags and save. The topic page shows both chips. Select one: `/search?tags=espresso` lists every topic you can read with that tag. Add **Grinders** from the **Tags** filter and type `grinder`:
@@ -105,12 +144,13 @@ Tags are saved in the record's own transaction, through every write path: the pu
 | ------------------------------------------ | -------------------------------------------------------------------------------------- |
 | `PATCH` without `tags`                     | The record keeps its tags                                                              |
 | `PATCH` with `"tags": []`                  | The record's tags are cleared                                                          |
-| More than `max` tags, or the same id twice | `400 CONTENT_INVALID_INPUT` with an issue on `tags`                                    |
+| A new tag beyond the limit                 | `400` with the `too_many_tags` issue on `tags`, whose `message` is the limit          |
+| The same id twice, or more than 20 tags    | `400 CONTENT_INVALID_INPUT` with an issue on `tags`                                    |
 | An unknown, archived or merged id          | `400` with the `unavailable` issue on `tags`                                           |
 | A new tag only other roles may add         | `400` with the `access_denied` issue on `tags`. Tags the record already has always stay |
 | Another member's suggestion, without **Suggest new tags** | `400` with the `access_denied` issue on `tags`                          |
 | An edit that needs approval                | The proposed tags wait in the submission; the live tags change only when it is approved |
-| Restoring a revision                       | Restores its tags; a merged tag becomes its target, an archived one stops the restore  |
+| Restoring a revision                       | Restores its tags; a merged tag becomes its target. An archived one, or a tag beyond the limit, stops the restore |
 
 Deleting a record removes its tag associations in the same transaction. A tags-only change re-indexes the record, and moving or hiding it re-stamps its search document like any other change.
 

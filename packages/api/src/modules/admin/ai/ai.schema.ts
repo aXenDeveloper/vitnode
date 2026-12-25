@@ -25,6 +25,7 @@ export const zodAiSettings = z.object({
   monthlyBudgetUsd: zodDecimalString.nullable(),
   systemConcurrency: z.number().int().min(1).max(20),
   systemMonthlyBudgetUsd: zodDecimalString.nullable(),
+  systemRequestsPerMinute: z.number().int().min(1).max(10_000),
   userConcurrency: z.number().int().min(1).max(20),
   userRequestsPerMinute: z.number().int().min(1).max(600),
 });

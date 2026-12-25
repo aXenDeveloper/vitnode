@@ -8,6 +8,7 @@ import type { ContentDatabase } from "./service";
 import { CONTENT_ACTIVITY_CORE_PLUGIN_ID } from "../activity";
 import { contentIdKey, requireContentId } from "../ids";
 import { recordContentActivity } from "./activity";
+import { contentMentionFields } from "./mention-target";
 import { recordContentMentionBaseline } from "./mentions";
 import { contentPublicStateOf } from "./page-cache";
 
@@ -19,12 +20,18 @@ import { contentPublicStateOf } from "./page-cache";
  *   statistics its plugin caches. Only for a record that readers can see.
  * - `search`: its document in the search index. Drafts and hidden records have
  *   one too, which only the people who may see them can find.
+ * - `access`: everything cached that a container collection, or a scope with
+ *   access rules, decides: its tree, and the pages, lists, sitemap files and
+ *   API reads of what is filed in it. Until then they can show what a new rule
+ *   hides. Left by `createIn` of a container service and by
+ *   `setContentAccessRules`, never by a record.
  */
-export type ContentHistoricalWork = "publicReads" | "search";
+export type ContentHistoricalWork = "access" | "publicReads" | "search";
 
 /**
- * What is left to do for one record written by `createHistorical`. Plain JSON
- * with ids only, never text, names or addresses.
+ * What is left to do for one record written by `createHistorical`, or for a
+ * container or access scope. Plain JSON with ids only, never text, names or
+ * addresses.
  *
  * Pass it to `dispatchContentHistoricalMaintenance` in the transaction that
  * writes the record, or store it there and pass it to
@@ -34,9 +41,12 @@ export type ContentHistoricalWork = "publicReads" | "search";
  * which would announce it.
  */
 export interface ContentHistoricalMaintenance {
-  /** The id of the content type, such as `forum.topic`. */
+  /**
+   * The id of the content type, such as `forum.topic`, or of the container
+   * collection, such as `forum.forums`.
+   */
   contentTypeId: string;
-  /** The record's id as text, for every id strategy. */
+  /** The record's or container's id as text, for every id strategy. */
   itemId: string;
   /** The plugin that registers the content type. */
   pluginId: string;
@@ -108,6 +118,56 @@ export const recordContentHistoricalEffects = async (
     });
   }
 
+  return historicalMaintenanceOf(definition, { itemId, pluginId, row });
+};
+
+/**
+ * {@link recordContentHistoricalEffects} for a record that `updateHistorical`
+ * corrected. Its dates, and the entry of its close, are stored already.
+ */
+export const recordContentHistoricalCorrection = async (
+  c: Context,
+  tx: ContentDatabase,
+  {
+    changedFields,
+    definition,
+    itemId,
+    pluginId,
+    row,
+  }: {
+    changedFields: readonly string[];
+    definition: AnyContentTypeDefinition;
+    itemId: ContentId;
+    pluginId: string;
+    row: Record<string, unknown>;
+  },
+): Promise<ContentHistoricalMaintenance> => {
+  const mentions = new Set(contentMentionFields(definition));
+  if (
+    row.status === "published" &&
+    changedFields.some(name => mentions.has(name))
+  ) {
+    await recordContentMentionBaseline(c, tx, {
+      definition,
+      itemId,
+      pluginId,
+      replace: true,
+      row,
+    });
+  }
+
+  return historicalMaintenanceOf(definition, { itemId, pluginId, row });
+};
+
+/** What is left for a record as it is now. A hidden one has no public reads. */
+const historicalMaintenanceOf = (
+  definition: AnyContentTypeDefinition,
+  {
+    itemId,
+    pluginId,
+    row,
+  }: { itemId: ContentId; pluginId: string; row: Record<string, unknown> },
+): ContentHistoricalMaintenance => {
   const isPublic = contentPublicStateOf(definition, null, row)?.isPublic;
 
   return {

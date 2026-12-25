@@ -22,6 +22,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
 import {
   ContentAccessRequired,
   contentPageItem,
@@ -43,6 +44,7 @@ import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 import type { ForumTreeStats } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
 
+import { loadFeedTranslations } from "./feed-translations";
 import {
   forumBranchSummary,
   forumColor,
@@ -75,7 +77,7 @@ const loadForum = async (
   // A forum the viewer may see but not read lists nothing - not even how
   // many topics it holds.
   const canRead = container.access.canRead;
-  const [, forumStats] = await Promise.all([
+  const [feed, forumStats] = await Promise.all([
     canRead
       ? queryClient.infiniteQuery(
           feedInfiniteQueryOptions({ ...search, forumId: container.id }),
@@ -90,15 +92,23 @@ const loadForum = async (
   // The cache serves every forum. Only this branch is rendered or hydrated.
   const branch = new Set(children.map(child => child.id));
   branch.add(container.id);
+  const branchStats = forumStats
+    .filter(item => branch.has(item.forumId))
+    .map(forumTreeStats);
   return {
     ancestors: ancestors.map(({ id, name, slug }) => ({ id, name, slug })),
     canRead,
     children,
     container,
-    forumStats: forumStats
-      .filter(item => branch.has(item.forumId))
-      .map(forumTreeStats),
+    forumStats: branchStats,
     search,
+    translations: feed
+      ? await loadFeedTranslations(queryClient, {
+          locale,
+          stats: branchStats,
+          topics: feed.pages.flatMap(page => page.topics),
+        })
+      : null,
   };
 };
 
@@ -315,50 +325,52 @@ const ForumPage = ({
   const parent = ancestors.at(-1);
   const stats = indexBy(forumStats, item => item.forumId);
   return (
-    <PageWidgets page={forumPage}>
-      <div
-        className={cn(
-          "mx-auto flex w-full flex-col gap-3 px-4 pt-3 pb-28",
-          hasSubforums ? "max-w-7xl" : "max-w-4xl",
-        )}
-      >
-        <HrefLink
-          className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
-          data-page-transition="back"
-          href={parent ? forumHref(parent.slug) : FORUM_HREF}
-        >
-          <ArrowLeftIcon
-            aria-hidden
-            className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
-          />
-          {t("back", { name: parent?.name ?? t("title") })}
-        </HrefLink>
-        <ForumHeader
-          canRead={canRead}
-          container={container}
-          stats={stats}
-          subforums={children}
-        />
-        <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
+    <AutoTranslateScope initial={page.translations}>
+      <PageWidgets page={forumPage}>
         <div
           className={cn(
-            "grid min-w-0 grid-cols-1 items-start gap-4",
-            hasSubforums && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
+            "mx-auto flex w-full flex-col gap-3 px-4 pt-3 pb-28",
+            hasSubforums ? "max-w-7xl" : "max-w-4xl",
           )}
         >
-          <ForumSidebar stats={stats} subforums={children} />
-          <div className="flex min-w-0 flex-col gap-3">
-            <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.beforeFeed} />
-            {canRead ? (
-              <ForumTopics page={page} />
-            ) : (
-              <ContentAccessRequired headingLevel="h2" />
+          <HrefLink
+            className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+            data-page-transition="back"
+            href={parent ? forumHref(parent.slug) : FORUM_HREF}
+          >
+            <ArrowLeftIcon
+              aria-hidden
+              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
+            />
+            {t("back", { name: parent?.name ?? t("title") })}
+          </HrefLink>
+          <ForumHeader
+            canRead={canRead}
+            container={container}
+            stats={stats}
+            subforums={children}
+          />
+          <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
+          <div
+            className={cn(
+              "grid min-w-0 grid-cols-1 items-start gap-4",
+              hasSubforums && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
             )}
-            <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.footer} />
+          >
+            <ForumSidebar stats={stats} subforums={children} />
+            <div className="flex min-w-0 flex-col gap-3">
+              <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.beforeFeed} />
+              {canRead ? (
+                <ForumTopics page={page} />
+              ) : (
+                <ContentAccessRequired headingLevel="h2" />
+              )}
+              <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.footer} />
+            </div>
           </div>
         </div>
-      </div>
-    </PageWidgets>
+      </PageWidgets>
+    </AutoTranslateScope>
   );
 };
 

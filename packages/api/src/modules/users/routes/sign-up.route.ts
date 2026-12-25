@@ -26,9 +26,8 @@ import { zodNewPassword } from "@/modules/users/lib/new-password";
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
+  USER_NAME_PATTERN,
 } from "../lib/credential-limits";
-
-const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
 
 export const zodSignUpSchema = z.object({
   email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
@@ -39,7 +38,7 @@ export const zodSignUpSchema = z.object({
     .openapi({ example: "test" })
     .min(3)
     .max(USER_NAME_MAX_LENGTH)
-    .refine(val => nameRegex.test(val), {
+    .refine(val => USER_NAME_PATTERN.test(val), {
       message: "Invalid name",
     }),
   password: zodNewPassword,

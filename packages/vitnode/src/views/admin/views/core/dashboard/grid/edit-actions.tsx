@@ -5,12 +5,13 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 
 import { useDashboardBoard } from "./board-context";
+import { BoardToolbar } from "./layout-tools";
 
 export const DashboardEditActions = () => {
   const t = useTranslations("admin.dashboard.widgets");
   const { isEditing, setIsEditing } = useDashboardBoard();
 
-  if (isEditing) return null;
+  if (isEditing) return <BoardToolbar />;
 
   return (
     <Button onClick={() => setIsEditing(true)} size="sm" variant="outline">

@@ -7,7 +7,7 @@ import { createAuthTransport } from "./create-transport";
  * The server's own transport: the server fetcher, and the cookie relay.
  *
  * `allowSaveCookies: true` on exactly the flows whose answer carries the
- * session cookie - sign-in, its second-factor step and its deletion-hold
+ * session cookie - sign-in, its second-factor steps and its deletion-hold
  * confirmation, every passkey sign-in step, sign-out, the three SSO steps and
  * sign-up. A password reset request, a token-based password change
  * and both email confirmation calls never mint a session, so none of them
@@ -20,6 +20,7 @@ export const changePasswordFromResetOnApi = operations.changePasswordFromReset;
 export const completeSsoOnApi = operations.completeSso;
 export const finishAdminPasskeySignInOnApi =
   operations.finishAdminPasskeySignIn;
+export const finishMfaRotationOnApi = operations.finishMfaRotation;
 export const finishMfaSignInOnApi = operations.finishMfaSignIn;
 export const finishPasskeySignInOnApi = operations.finishPasskeySignIn;
 export const linkSsoOnApi = operations.linkSso;

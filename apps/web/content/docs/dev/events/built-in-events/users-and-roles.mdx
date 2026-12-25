@@ -64,9 +64,9 @@ import { fileEditorUploadedEvent } from '@vitnode/api/events/files'
 | `user.passkey.deleted`                | `{ userId, passkeyId }`                   | A passkey is removed by its owner or by staff                                                                                       |
 | `user.mfa.enabled`                    | `{ userId }`                              | A member turns on [two-factor sign-in](/docs/dev/working-with-users/two-factor) in **Settings → Security**                          |
 | `user.mfa.disabled`                   | `{ userId, source }`                      | Two-factor sign-in is turned off by the member (`user`) or reset by staff (`admin`)                                                 |
-| `user.mfa.recovery_codes.regenerated` | `{ userId }`                              | A member replaces their recovery codes. The old ones stop working                                                                   |
+| `user.mfa.recovery_codes.regenerated` | `{ userId }`                              | A member replaces their recovery codes, or replaces an imported authenticator. The old codes stop working                                                                   |
 | `user.mfa.recovery_code.used`         | `{ userId, remaining }`                   | A recovery code is spent at sign-in, to confirm it's you or to turn two-factor sign-in off                                          |
-| `user.mfa.app_changed`                | `{ userId }`                              | A member moves two-factor sign-in to another authenticator app with **Change app**                                                  |
+| `user.mfa.app_changed`                | `{ userId }`                              | A member moves two-factor sign-in to another authenticator app with **Change app**, or [replaces an imported one](/docs/dev/working-with-users/two-factor#replace-an-imported-authenticator) at sign-in                                                  |
 | `user.avatar.updated`                 | `{ userId, fileId }`                      | An avatar is uploaded or removed, by the member on their profile or by staff in the AdminCP                                         |
 | `user.cover.updated`                  | `{ userId, fileId }`                      | A profile cover is uploaded or removed, by the member on their profile or by staff in the AdminCP                                   |
 | `user.followed`                       | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows): a first follow or a refollow                       |
@@ -75,7 +75,7 @@ import { fileEditorUploadedEvent } from '@vitnode/api/events/files'
 
 ### `user.created`
 
-`UserModel.signUp` emits it. That is the one insert path into `core_users`, so it covers the public sign-up form, AdminCP user creation and the first sign-in through an [SSO provider](/docs/dev/sso).
+`UserModel.signUp` emits it. It covers the public sign-up form, AdminCP user creation and the first sign-in through an [SSO provider](/docs/dev/sso). An [imported account](/docs/dev/working-with-users/import-accounts) emits nothing.
 
 | Field           | Type      | Description                                                                                                                                        |
 | --------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ Use it to sync the identity into a CRM or mailing list, clear a plugin cache key
 
 ### `user.avatar.updated` and `user.cover.updated`
 
-Emitted after the image is stored and attached to the user, or after it is removed. The profile page and the AdminCP emit the same event; the envelope's `actor` tells them apart.
+Emitted after the image is stored and attached to the user, or after it is removed. The profile page and the AdminCP emit the same event; the envelope's `actor` tells them apart. An [imported picture](/docs/dev/working-with-users/import-avatars) emits nothing.
 
 | Field    | Type             | Description                                                                                                                                       |
 | -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -122,7 +122,7 @@ Emitted after the `core_users_sso` row commits, from two places:
 - `SSOModel.link`: a social identity that arrived with an already-registered email is tied to that account once its password checks out.
 - `SsoConnectionModel.callback`: a signed-in member connects a provider from [Connected accounts](/docs/dev/sso/connected-accounts). The provider's email may differ from the account's.
 
-It does not fire on the first sign-in through a provider (that is `user.created`) or on a later sign-in through a linked identity. `email` is always the VitNode account's email. `providerId` is the adapter's id, such as `google` or `facebook`.
+It does not fire on the first sign-in through a provider (that is `user.created`) or on a later sign-in through a linked identity. An [imported connection](/docs/dev/working-with-users/import-connections) emits nothing. `email` is always the VitNode account's email. `providerId` is the adapter's id, such as `google` or `facebook`.
 
 Use it to tell the account owner a sign-in method was added, or audit-log the link with the envelope's `actor`.
 
@@ -235,7 +235,7 @@ import {
 | `profile_field.deleted`       | `{ fieldId, key, answers }`      | An archived field is permanently deleted with `answers` stored answers                                               |
 | `user.profile_fields.updated` | `{ userId, fieldIds, source }`   | A member (`member`) or staff (`staff`) changed a member's answers                                                    |
 
-Payloads name fields and members, never answers: read the answers you need through the [API](/docs/dev/working-with-users/profile-fields#read-and-write-answers), with a viewer allowed to see them. `user.profile_fields.updated` lists only the fields whose answer or audience changed, and does not fire for a save that changed nothing. A built-in field saved in the same request also emits `user.updated`.
+Payloads name fields and members, never answers: read the answers you need through the [API](/docs/dev/working-with-users/profile-fields#read-and-write-answers), with a viewer allowed to see them. `user.profile_fields.updated` lists only the fields whose answer or audience changed, and does not fire for a save that changed nothing. A built-in field saved in the same request also emits `user.updated`. [Imported fields and answers](/docs/dev/working-with-users/import-profile-fields) emit nothing.
 
 Use them to refresh a plugin cache keyed by profile answers, or to notify a CRM that a member's fields changed so it can fetch what it is allowed to read.
 
@@ -257,7 +257,7 @@ import {
 | `role.sanction.applied` | `{ sanctionId, roleId, type, endsAt }` | An administrator [restricts a role](/docs/dev/moderation/restrictions#restrict-a-role). One event for the role, never one per member |
 | `role.sanction.revoked` | `{ sanctionId, roleId, type, revokedById }` | An administrator lifts one restriction of a role |
 
-`role.created` and `role.updated` cover the role's translated names too. Those live in `core_languages_words`, so the payload has no name field. Use them to create plugin permission defaults for a new role, or refresh a cached permission matrix.
+`role.created` and `role.updated` cover the role's translated names too. Those live in `core_languages_words`, so the payload has no name field. Use them to create plugin permission defaults for a new role, or refresh a cached permission matrix. An [imported role](/docs/dev/working-with-users/import-roles) emits nothing.
 
 `role.deleted` fires after the delete commits. Its translated names go with it, and its secondary-role assignments and staff-permission entries are dropped by database cascade. Members in the role as primary are reassigned **before** the delete, so no user references it when the event fires. The row is gone, so clean up by `payload.roleId` instead of reading `core_roles`:
 

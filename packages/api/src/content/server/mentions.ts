@@ -15,6 +15,7 @@ import { describeError } from "../../lib/error-details";
 import {
   deleteMentions,
   recordMentionBaseline,
+  replaceMentionBaseline,
   syncMentions,
 } from "../../lib/mentions/sync";
 import { contentMentionsQueueTask } from "../../modules/content/tasks/content-mentions.task";
@@ -138,8 +139,8 @@ const authorOf = (
 
 /**
  * Stores the mentions of a record that was published long ago, in the
- * transaction that creates it, without telling anyone. For a content type
- * without translations. Server-only.
+ * transaction that creates or corrects it, without telling anyone. For a
+ * content type without translations. Server-only.
  */
 export const recordContentMentionBaseline = async (
   c: Context,
@@ -148,19 +149,22 @@ export const recordContentMentionBaseline = async (
     definition,
     itemId,
     pluginId,
+    replace = false,
     row,
   }: {
     definition: AnyContentTypeDefinition;
     itemId: ContentId;
     /** The plugin that registers the content type, as the sync reads it. */
     pluginId: string;
+    /** The text was corrected: forget the members it no longer mentions. */
+    replace?: boolean;
     row: Row;
   },
 ): Promise<void> => {
   const fields = contentMentionFields(definition);
   if (fields.length === 0) return;
 
-  await recordMentionBaseline({
+  await (replace ? replaceMentionBaseline : recordMentionBaseline)({
     actorId: authorOf(definition, row),
     c,
     documents: fields.map(field => row[field] as RichTextNode | undefined),

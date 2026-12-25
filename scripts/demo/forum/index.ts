@@ -650,6 +650,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         }
         // Nobody but the author and the moderators can open it.
         topicPost.stamp.views = 0;
+        await translate(topicPost, topic.translation);
         await context.save();
         log(`topic: ${topic.title} (waiting for approval)`);
         continue;
@@ -814,7 +815,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       await translate(topicPost, topic.translation);
       for (const [index, reply] of topic.replies.entries()) {
         const post = replies[index];
-        if (post && !post.held) await translate(post, reply.translation);
+        if (post) await translate(post, reply.translation);
       }
 
       const reportIds: number[] = [];
@@ -985,16 +986,22 @@ export const forumDemo = defineDemoModule<ForumState>({
     );
   },
 
-  backdate: async (sql, { forums, tags, timeline, translations }) => {
+  backdate: async (
+    sql,
+    { forums, tags, timeline, translations },
+    readPublic,
+  ) => {
     await saveDemoTranslations(
       sql,
-      { contentTypeId: TOPIC_TYPE, table: "forum_topics" },
+      { contentTypeId: TOPIC_TYPE, path: TOPICS, table: "forum_topics" },
       translations?.topics ?? [],
+      readPublic,
     );
     await saveDemoTranslations(
       sql,
-      { contentTypeId: COMMENT_TYPE, table: "forum_comments" },
+      { contentTypeId: COMMENT_TYPE, path: COMMENTS, table: "forum_comments" },
       translations?.comments ?? [],
+      readPublic,
     );
 
     if (timeline.forumsAt && forums.length > 0) {

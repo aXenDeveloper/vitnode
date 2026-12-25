@@ -1,6 +1,6 @@
 ---
 title: Editor
-description: Rich text editor built on Tiptap with slash commands, emoji, GIFs, panels, task lists, and image, video and file uploads.
+description: Rich text editor built on Tiptap with slash commands, emoji, GIFs, panels, spoilers, task lists, and image, video and file uploads.
 icon: PencilLine
 ---
 
@@ -132,8 +132,8 @@ The toolbar stays one row, even in a narrow form, with the rest in menus:
   alignment, _Clear formatting_.
 - **Text color**, **lists** (bulleted, numbered, task), **link**, **emoji**,
   **GIF** (with a [GIPHY key](#gifs)), **table**, **code block**.
-- **+ Insert**: quote, code block, table, divider, emoji, audio, YouTube video
-  and panels, plus images and files when the editor allows
+- **+ Insert**: quote, code block, table, divider, emoji, audio, YouTube video,
+  [spoiler](#spoilers) and panels, plus images and files when the editor allows
   [uploads](#images-and-files).
 
 ## Code blocks
@@ -246,6 +246,22 @@ Insert one from **+ Insert** or `/panel`. Picking the same kind again removes
 it, and another kind switches the color. Panels are saved as plain HTML
 (`<div class="tiptap-panel" data-panel="info">`), so `EditorContent` renders
 them as is.
+
+## Spoilers
+
+<Preview name="editor-spoiler" />
+
+A spoiler hides text, images and any other block until the reader opens it. Insert one from **+ Insert**, with `/spoiler` or `/hide`, or by typing `[hide]` or `[spoiler]` at the start of a line. Press <kbd>Enter</kbd> on an empty line to leave it. The **×** in its header removes the spoiler and keeps what's inside.
+
+Excerpts, card images, search results and SEO descriptions of `format="json"` content leave out what a spoiler holds.
+
+<Callout title="A spoiler isn’t access control" type="warn">
+  The hidden text is part of the page, so anyone can open it or read it in the
+  source. Use [content access](/docs/content-engine/access) for content only some people
+  may see.
+</Callout>
+
+It’s stored as `<details class="tiptap-spoiler">`, which opens without JavaScript.
 
 ## Task lists
 

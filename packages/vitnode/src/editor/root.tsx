@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
 import { createAreaInstance } from "@vitnode/api/blocks/area";
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -14,6 +14,7 @@ import type {
   EditorInsertRequest,
   EditorInsertTarget,
   EditorPanelMode,
+  EditorPreviewDevice,
   VisualEditorContextValue,
   VisualEditorSaveStatus,
 } from "./context";
@@ -29,6 +30,7 @@ import { VisualEditorProvider } from "./provider";
 import { EditorMessages } from "./runtime/editor-messages";
 import { LeaveConfirmDialog } from "./runtime/leave-confirm-dialog";
 import { UnsavedChangesGuard } from "./runtime/unsaved-guard";
+import { useEditorHistory } from "./runtime/use-editor-history";
 import { EditorSidebar } from "./sidebar/sidebar";
 import { refusesRootNode } from "./state/bounds";
 import { zoneRegistry } from "./state/capabilities";
@@ -36,10 +38,8 @@ import {
   containerAcceptsBlock,
   containerNodes,
   findNode,
-  initialVisualEditorState,
   isVisualEditorDirty,
   unsafeZoneIds,
-  visualEditorReducer,
 } from "./state/reducer";
 import { EditableZone } from "./zones/editable-zone";
 import { revealArrivedNode } from "./zones/reveal-arrival";
@@ -63,15 +63,23 @@ const EditorShell = ({
   setPreview,
 }: EditorRootProps): ReactElement => {
   const t = useTranslations("core.editor");
-  const [state, dispatch] = useReducer(
-    visualEditorReducer,
-    initialVisualEditorState,
+  const [previewDevice, setPreviewDevice] = useState<EditorPreviewDevice>(
+    () => {
+      if (typeof window === "undefined") return "desktop";
+      if (window.matchMedia("(width < 48rem)").matches) return "phone";
+      return window.matchMedia("(width < 64rem)").matches
+        ? "tablet"
+        : "desktop";
+    },
   );
   const [insertTarget, setInsertTarget] = useState<EditorInsertTarget | null>(
     null,
   );
   const [saveStatus, setSaveStatus] = useState<VisualEditorSaveStatus>("idle");
   const [leaving, setLeaving] = useState(false);
+  const { state, dispatch, canRedo, canUndo, undo, redo } = useEditorHistory(
+    !closing && !preview && !leaving && saveStatus !== "saving",
+  );
   const [arrivingNodeId, setArrivingNodeId] = useState<null | string>(null);
 
   const arrive = useCallback((nodeId: string) => {
@@ -122,7 +130,7 @@ const EditorShell = ({
 
   const setPanel = useCallback(() => {
     dispatch({ ref: null, type: "select" });
-  }, []);
+  }, [dispatch]);
 
   const persist = useCallback(async (): Promise<boolean> => {
     if (!adapter) {
@@ -175,7 +183,7 @@ const EditorShell = ({
     });
 
     return true;
-  }, [adapter, state, t, unsafe]);
+  }, [adapter, dispatch, state, t, unsafe]);
 
   const save = useCallback(() => {
     void persist();
@@ -184,7 +192,7 @@ const EditorShell = ({
   const discard = useCallback(() => {
     dispatch({ type: "discard" });
     setSaveStatus("idle");
-  }, []);
+  }, [dispatch]);
 
   const exit = useCallback(() => {
     if (dirty) {
@@ -259,7 +267,7 @@ const EditorShell = ({
       arrive(instance.id);
       setInsertTarget(null);
     },
-    [arrive, insertTarget, state, zoneAccepts],
+    [arrive, dispatch, insertTarget, state, zoneAccepts],
   );
 
   const insertArea = useCallback(
@@ -287,13 +295,19 @@ const EditorShell = ({
       arrive(area.id);
       setInsertTarget(null);
     },
-    [arrive, insertTarget, state.order, state.zones],
+    [arrive, dispatch, insertTarget, state.order, state.zones],
   );
 
   const editor = useMemo<VisualEditorContextValue>(
     () => ({
       arrivingNodeId,
       canInsertBlock,
+      canRedo,
+      canUndo,
+      redo,
+      undo,
+      previewDevice,
+      setPreviewDevice,
       dirty,
       discard,
       dispatch,
@@ -314,9 +328,16 @@ const EditorShell = ({
     [
       arrivingNodeId,
       canInsertBlock,
+      canRedo,
+      canUndo,
+      redo,
+      undo,
+      previewDevice,
+      setPreviewDevice,
       closing,
       dirty,
       discard,
+      dispatch,
       exit,
       insertArea,
       insertBlock,

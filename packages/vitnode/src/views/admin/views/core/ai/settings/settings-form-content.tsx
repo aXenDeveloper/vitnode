@@ -1,3 +1,4 @@
+import { FREE_TIER_REQUESTS_PER_MINUTE } from "@vitnode/api/lib/ai/ledger";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -11,6 +12,7 @@ import { AutoFormSheetFooter } from "@/components/form/auto-form-sheet-footer";
 import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number";
 import { AutoFormNumber } from "@/components/form/fields/number";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatAiUsd } from "@/lib/ai/format-points";
 
 import type { AdminAiSettingsInput } from "../ai-mutations";
@@ -37,6 +39,7 @@ const SECTIONS = [
       "userRequestsPerMinute",
       "userConcurrency",
       "systemConcurrency",
+      "systemRequestsPerMinute",
       "historyRetentionDays",
     ],
     key: "limits",
@@ -97,6 +100,12 @@ export const AiSettingsFormContent = ({
         .min(1)
         .max(20)
         .default(data.systemConcurrency),
+      systemRequestsPerMinute: z
+        .number()
+        .int()
+        .min(1)
+        .max(10_000)
+        .default(data.systemRequestsPerMinute),
       historyRetentionDays: z
         .number()
         .int()
@@ -130,6 +139,7 @@ export const AiSettingsFormContent = ({
         values.systemMonthlyBudgetUsd === null
           ? null
           : toAiDecimal(values.systemMonthlyBudgetUsd, 2),
+      systemRequestsPerMinute: values.systemRequestsPerMinute,
       userConcurrency: values.userConcurrency,
       userRequestsPerMinute: values.userRequestsPerMinute,
     });
@@ -261,6 +271,29 @@ export const AiSettingsFormContent = ({
           ),
           hidden: isAiOff,
           id: "systemConcurrency",
+        },
+        {
+          component: props => (
+            <div className="flex flex-col gap-3">
+              <AutoFormNumber
+                {...props}
+                description={t("system_requests_per_minute.desc")}
+                disabled={!canManage}
+                label={t("system_requests_per_minute.label")}
+                max={10_000}
+                min={1}
+                step={1}
+              />
+              {data.systemRequestsPerMinute <= FREE_TIER_REQUESTS_PER_MINUTE ? (
+                <Alert variant="warning">
+                  <AlertTitle>{t("free_tier.title")}</AlertTitle>
+                  <AlertDescription>{t("free_tier.desc")}</AlertDescription>
+                </Alert>
+              ) : null}
+            </div>
+          ),
+          hidden: isAiOff,
+          id: "systemRequestsPerMinute",
         },
         {
           component: props => (

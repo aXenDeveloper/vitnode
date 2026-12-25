@@ -1,0 +1,184 @@
+---
+title: Import reactions
+description: Store reactions from another system with their original dates, then recount the reputation they give.
+icon: Archive
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from '../../guides/blog-comments.webp'
+
+`insertHistoricalReactions` stores older reactions inside a transaction you already have. It keeps their dates, updates the counts and tells nobody. Use it in an import script, after the members and the content are in.
+
+## Before you begin
+
+- Import the [members](/docs/dev/working-with-users/import-accounts) and the [content](/docs/content-engine/historical-content) first, with their authors. A later change of author doesn't move the points.
+- Create the reactions in **AdminCP → Members → Reactions**, and decide which one each old type becomes. Their current points count for old reactions too.
+- Keep a table of the source reactions you have imported. The example calls it `archive_reactions`.
+
+## Import a batch
+
+One call takes up to 500 reactions to items of one type. Commit them together with your own notes and the recount:
+
+```ts title="plugins/archive/src/lib/import-reactions.ts"
+import type { Context } from 'hono'
+
+import {
+  dispatchHistoricalReputationRecount,
+  type HistoricalReaction,
+  insertHistoricalReactions,
+} from '@vitnode/api/lib/reactions/historical'
+
+import { archive_reactions } from '../database/reactions'
+
+export interface SourceReaction extends HistoricalReaction {
+  sourceId: string
+}
+
+export const importTopicReactions = async (
+  c: Context,
+  batch: SourceReaction[],
+) =>
+  await c.get('db').transaction(async tx => {
+    const { reputationUserIds, results } = await insertHistoricalReactions(
+      c,
+      tx,
+      {
+        reactions: batch.map(({ createdAt, reaction, targetId, userId }) => ({
+          createdAt,
+          reaction,
+          targetId,
+          userId,
+        })),
+        target: { pluginId: '@vitnode/forum', type: 'forum.topic' },
+      },
+    )
+    const done = batch.filter((_, index) =>
+      ['inserted', 'known'].includes(results[index].status),
+    )
+    if (done.length > 0) {
+      await tx
+        .insert(archive_reactions)
+        .values(done.map(({ sourceId }) => ({ sourceId })))
+        .onConflictDoNothing()
+    }
+    await dispatchHistoricalReputationRecount(c, reputationUserIds, { tx })
+
+    return results
+  })
+```
+
+The counts are correct as soon as the transaction commits:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="A reaction bar beneath each blog comment with counts and a picker" />
+
+Follow these rules for each batch:
+
+- **Skip what you imported before.** A repeated call writes nothing, but it can't know that a member has since taken an imported reaction back. It would add it again.
+- **Keep a member's reactions to one item in the same call.** Only then can the latest one win.
+- **Use one call per transaction**, at the default isolation level. Repeat it after a deadlock (`40P01`). Members who react to these items meanwhile, or edit them, wait until you commit.
+
+## Values
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `target` | `{ pluginId, type }` | A content type with [`reactions`](/docs/content-engine/reactions), or a [custom target](#import-reactions-to-your-own-items) |
+| `reactions[].targetId` | `string` | The item's ID as text |
+| `reactions[].userId` | `number` | The member who reacted |
+| `reactions[].reaction` | `string` | The code in the catalog, such as `like` |
+| `reactions[].createdAt` | `Date` | When they reacted. Kept to the millisecond, never in the future |
+
+Any other key is refused, such as an author or points. Both come from what is stored.
+
+## Results
+
+`results[i]` answers `reactions[i]`. One reaction that can't be stored doesn't stop the others.
+
+| `status` | Meaning |
+| --- | --- |
+| `inserted` | Stored now |
+| `known` | Stored before, with the same date |
+| `duplicate` | The batch has the same member, item and reaction twice. The earliest date counts, and `of` is its index |
+| `conflict` | Something else is stored, and it stays. `stored` has its `reaction` and `createdAt` |
+| `refused` | It can't be stored as things are now |
+
+| `status` | `reason` | When |
+| --- | --- | --- |
+| `conflict` | `newer_choice` | The member has since chosen another reaction on this item |
+| `conflict` | `other_date` | They have this reaction already, from another moment |
+| `conflict` | `item_limit` | Their roles allow no further reaction on one item. Within one call the latest wins |
+| `refused` | `target_missing` | No such item |
+| `refused` | `target_deleted` | Only a placeholder of a deleted reply is left |
+| `refused` | `target_unpublished` | A draft, or scheduled for later |
+| `refused` | `member_unknown` | No such member. A guest or a deleted account can't have reactions |
+| `refused` | `reaction_unknown`, `reaction_disabled` | The catalog doesn't have the code, or it is turned off |
+| `refused` | `current_day` | It is dated today, in the member's time zone, and would use up their daily limit. Import it again tomorrow |
+
+Hidden and locked items, and items in private forums, accept imported reactions. Daily limits and the roles that may use a reaction aren't checked.
+
+## Who gets points
+
+| Reaction | Points |
+| --- | --- |
+| To another member's item | The author of the item, as it is stored |
+| To the member's own item | Nobody. The reaction is stored and counted |
+| To an item of a guest, an anonymous author or a deleted account | Nobody |
+| To a target with `reputation: false` | Nobody |
+
+## Recount reputation
+
+The insert doesn't touch reputation. `reputationUserIds` lists the authors to recount, at most one per item. Recount them in one of two ways:
+
+| Function | Use it |
+| --- | --- |
+| `dispatchHistoricalReputationRecount(c, userIds, { tx })` | In the same transaction. The running app recounts after the commit. Returns the IDs of the queue tasks |
+| `recountHistoricalReputation(c, userIds)` | After the commit, in your script. Returns how many totals changed |
+
+Both set reputation to the sum of the points stored for a member. Repeating them adds nothing, and reactions given meanwhile count too.
+
+## Import reactions to your own items
+
+Content types work without setup. A [custom target](/docs/dev/reactions/custom-targets) also needs `historical`, because `access` answers only for the current visitor:
+
+```ts title="plugins/newsroom/src/api/lib/reactions.ts (excerpt)"
+export const correctionReactionTarget = defineReactionTarget({
+  // type, parseId, access and preview as before
+  historical: async (_c, tx, { ids }) => {
+    const rows = await tx
+      .select({
+        id: newsroom_corrections.id,
+        createdById: newsroom_corrections.createdById,
+      })
+      .from(newsroom_corrections)
+      .where(inArray(newsroom_corrections.id, ids.map(Number)))
+      .orderBy(newsroom_corrections.id)
+      .for('share')
+
+    return new Map(
+      rows.map(row => [
+        String(row.id),
+        { authorId: row.createdById, state: 'available' as const },
+      ]),
+    )
+  },
+})
+```
+
+Read through `tx`, so items of the same transaction are found. The lock keeps an item from being deleted before its reactions are in. Return `authorId: null` for an anonymous item, or its author's reputation gives them away. `state` can also be `deleted` or `unpublished`. Leave out items that don't exist.
+
+## Errors
+
+`insertHistoricalReactions` throws a `ReactionImportError` for the whole batch before it writes anything. After any other error, roll back.
+
+| `code` | When |
+| --- | --- |
+| `invalid` | A value has the wrong type or is out of range. `field` says which, such as `reactions.3.createdAt` |
+| `not_allowed` | An import can't set this key |
+| `target_unknown` | No installed plugin registers the target, or the content type has no `reactions` |
+| `target_unsupported` | The custom target has no `historical` |
+| `transaction_required` | `tx` isn't a transaction |
+
+## What stays quiet
+
+No `reaction.*` or `reputation.changed` event, notification or live update is sent. An open page shows the new counts after it loads them again. In lists of who reacted and in profile timelines, imported reactions appear by their original date.
+
+[Promotion rules](/docs/dev/working-with-users/promotions) can count the reactions a member gave, so an import may promote members and notify them. Turn those rules off first if you don't want that.

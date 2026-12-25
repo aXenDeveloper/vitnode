@@ -32,13 +32,20 @@ it.each([false, true])(
     });
     await auth.resendEmailVerification(email);
     await auth.verifyEmail({ token });
+    const code = "123456";
+    await auth.finishMfaSignIn({ challengeToken: token, code });
+    await auth.finishMfaRotation({ code, rotationToken: token });
 
     expect(
       request.mock.calls
         .filter(([input]) => input.allowSaveCookies)
         .map(([input]) => input.path),
-    ).toEqual(server ? ["/sign_in", "/sign_out"] : []);
-    expect(request).toHaveBeenCalledTimes(7);
+    ).toEqual(
+      server
+        ? ["/sign_in", "/sign_out", "/sign_in/mfa", "/sign_in/mfa/rotation"]
+        : [],
+    );
+    expect(request).toHaveBeenCalledTimes(9);
   },
 );
 

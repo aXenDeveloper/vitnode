@@ -514,6 +514,7 @@ describe("no request can write a historical state", () => {
       ["state in the values", { state }],
       ["state beside the values", {}, { state }],
       ["historical beside the values", {}, { historical: state }],
+      ["a correction's evidence", {}, { expectedRevisionId: 1 }],
     ];
   // The author is a field of the AdminCP form, and the signed-in member here.
   const { author, ...memberValues } = topicValues;
