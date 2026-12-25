@@ -1,0 +1,6 @@
+{
+  "title": "Analytics",
+  "description": "How Advanced Analytics counts, what it stores and how a plugin adds its content",
+  "icon": "ChartLineUp",
+  "pages": ["index", "collection", "operations", "plugin-content"]
+}

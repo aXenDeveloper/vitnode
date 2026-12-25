@@ -1,0 +1,45 @@
+---
+title: Analytics access and privacy
+description: Give administrators access to Advanced Analytics, and see what private sections, deleted accounts and old data do to the reports.
+icon: ShieldCheck
+---
+
+Unrestricted administrators see every report. For everyone else, choose what they can open and export.
+
+## Give access
+
+In **AdminCP → Staff → Administrators**, [add or edit a restricted administrator or role](/docs/guides/users/administrators) and open the **Advanced Analytics** permissions:
+
+| Permission                    | Allows                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| **View analytics**            | The Overview, Members and Retention reports. The other permissions need it          |
+| **Export analytics reports**  | [Exporting a report as CSV and saving charts as PNG](/docs/guides/analytics/export) |
+| **View moderation analytics** | The Moderation report                                                               |
+
+Content numbers also need the permission to view that content in the AdminCP, such as **View topics**, **View comments** or **View the article list**. Without any of them, the Content and Forum reports are not in the menu.
+
+## Private sections
+
+An administrator only sees numbers from forums and categories their roles can read on the site. The rest is left out before anything is counted, so it can't be guessed from a total.
+
+Two administrators can therefore see different totals for the same dates. The report then says **Sections you can't view are left out, so totals aren't for the whole site**. Unrestricted administrators see all sections.
+
+## What is stored about members
+
+For each member, VitNode stores the days they were active: the account and the date. It doesn't store pages, times, addresses or devices for analytics. For content, it stores how often each item was viewed on each day, without who viewed it.
+
+Members who [browse anonymously](/docs/guides/account/privacy#hide-your-online-status) are included, because reports only show totals. Members find their own active days in **Settings → Privacy & data → Download JSON**.
+
+## When an account is deleted
+
+[Deleting an account](/docs/guides/users/account-deletion) deletes its active days. The totals for those days are counted again within about 10 minutes, so the member also leaves past sign-ups, active members and retention.
+
+Posts that stay on the site still count as published, but nobody counts as their contributor.
+
+## How long history is kept
+
+Active days and daily views are kept for 760 days, enough to compare 365 days with the 365 before. Older ones are deleted every night. A report that reaches further back shows a dash for active members, retention and views.
+
+Nothing else is affected: sign-ups, published items, reactions, forum answers and reports stay countable for as long as the records exist. The total number of views on a topic or article doesn't shrink either.
+
+Whoever runs the server can [change the number of days or turn collection off](/docs/dev/analytics/collection#configure-collection). Days that were deleted don't come back.

@@ -1,0 +1,65 @@
+---
+title: Read analytics reports
+description: Pick the Advanced Analytics report that answers your question, choose its dates, compare it with the previous period and filter it.
+icon: ChartLineUp
+---
+
+Advanced Analytics shows how your community grows, what it reads and whether questions and reports get answered. Open it from **Advanced Analytics** in the AdminCP sidebar. You need the [View analytics](/docs/guides/analytics/access) permission.
+
+## Choose a report
+
+| Report         | Questions it answers                                                        |
+| -------------- | --------------------------------------------------------------------------- |
+| **Overview**   | Is the community growing? What gets published and read?                     |
+| **Members**    | How many people join, visit and take part?                                  |
+| **Retention**  | Do new members come back after they join?                                   |
+| **Content**    | Which topics and articles get views and reactions? Which sections are busy? |
+| **Forum**      | Do topics get replies, how fast, and how many are solved?                   |
+| **Moderation** | Does the team keep up with member reports?                                  |
+
+On **Overview**, press **Active members**, **Sign-ups**, **Published items** or **Content views** to change the chart. The arrow beside each number opens the report with the details.
+
+You only see reports your permissions allow. **Content** and **Forum** also need a plugin that adds content to them, such as the blog or the forum.
+
+## Choose the dates
+
+Reports open on the last 30 finished days. The date button offers **Last 7 days**, **Last 30 days**, **Last 90 days**, **Last 365 days** and **Today so far**, or pick your own finished days in the calendar, up to 365.
+
+- Days start and end at midnight UTC, and weeks start on Monday.
+- **Today so far** changes until midnight UTC, so it is never compared with another day.
+- The address of the page keeps the dates and filters. Send the link to a colleague to show the same view.
+
+## Compare with the previous period
+
+Turn on **Compare with** to set each number beside the same number of days right before. With 1 to 30 June selected, that is 2 to 31 May.
+
+- Shares change in percentage points: from 40% to 45% is **+5 pp**.
+- **New** means the count went up from zero, so there is no percentage to show.
+- A chart draws the earlier period as a dashed line when its points line up. If the weeks or months don't line up, only the totals are compared, and a note says so.
+
+On a chart with several lines, leave one line on to see its previous period.
+
+## Group and filter
+
+- **Group by** sets how much time each point covers. **Auto** picks days for up to 45 days, weeks for up to 26 weeks and months for longer ranges.
+- **Content type** and **Section** narrow the reports about content. **Clear filters** removes them.
+- On a phone, these settings are under **Filters**. Press **Show report** when you are done.
+
+The dates, the comparison and the grouping stay when you open another report. The content type and section don't.
+
+## Look closer
+
+- **View data** turns a chart into a table with the exact numbers, and **View chart** turns it back.
+- **How it's measured** explains every number in the report you are on. [What each number means](/docs/guides/analytics/metrics) has worked examples.
+- To take a report with you, [export it as CSV or save a chart as PNG](/docs/guides/analytics/export).
+
+## If a message says the totals are out of date
+
+Totals of active members are updated in the background every 10 minutes. The text **Updated** shows when that last finished. Everything else, such as sign-ups and topics, is counted when you open the report.
+
+| Message                                    | What to do                                                                                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Daily totals are still being built**     | Wait. A new or updated install catches up by itself                                                                                       |
+| **Daily totals are out of date**           | Ask whoever runs the server to check that [scheduled tasks](/docs/dev/cron) are running                                                   |
+| **The last update of daily totals failed** | The next run tries again. If the message stays, see [Fix failed or late totals](/docs/dev/analytics/operations#fix-failed-or-late-totals) |
+| **History is incomplete**                  | Nothing. The dates reach back to days before [collection started](/docs/guides/analytics/metrics#a-dash-isnt-a-zero)                      |

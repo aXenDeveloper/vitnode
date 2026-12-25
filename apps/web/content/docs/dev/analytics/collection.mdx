@@ -1,0 +1,75 @@
+---
+title: Collected data and settings
+description: What Advanced Analytics stores about members and views, how to turn collection off or change how long it is kept, and why nothing is backfilled.
+icon: Database
+---
+
+Advanced Analytics collects two facts: the days a member was active and the views of a content record per day. Collection is on by default. All other numbers are [read live](/docs/dev/analytics#live-and-collected-numbers).
+
+## Configure collection
+
+Add an `analytics` block to `buildApiConfig`:
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // other options unchanged
+  // [!code ++:4]
+  analytics: {
+    collect: true,
+    retentionDays: 760,
+  },
+})
+```
+
+| Name            | Type      | Required | Default | Description                                                                                                                       |
+| --------------- | --------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `collect`       | `boolean` | No       | `true`  | Records member days and daily views. With `false`, new days are unknown in reports; days collected earlier stay until they expire |
+| `retentionDays` | `number`  | No       | `760`   | Days the collected facts are kept. A whole number from `60`; anything else falls back to `760`                                    |
+
+Restart the API after a change. When several apps share one database, give them the same values.
+
+760 days cover two ranges of 365 days and the 30 days a monthly total looks back. With a lower value, longer comparisons show a dash. Raising it again doesn't bring deleted days back.
+
+## What is stored
+
+| Table                          | Contains                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `core_analytics_member_days`   | A row per member and UTC day they were active: `userId` and `day`, nothing else       |
+| `core_analytics_content_views` | The number of views per content type, record and UTC day. Not who viewed it           |
+| `core_analytics_active_days`   | Daily, weekly and monthly active member totals per day, built from the member days    |
+| `core_analytics_coverage`      | Which days each fact was collected for, so a report can tell zero from unknown        |
+| `core_analytics_state`         | One row: when the totals were last refreshed, the last failure and the first day kept |
+
+### Member days
+
+A signed-in member is active on a day when one of these happens:
+
+- A visible browser tab with the site sends its [presence heartbeat](/docs/dev/working-with-users/presence). Heartbeats from the AdminCP use `?area=admin` and don't count.
+- They publish something through a [public write](/docs/content-engine/public-write) route.
+
+The day is stored once, however many tabs or requests there are. Guests are never stored. Members who browse anonymously are, because reports only show totals.
+
+### Daily views
+
+A view is added to its day in the same SQL statement that raises the record's [view count](/docs/content-engine/views), so both use the same rule: one view per reader and record within 30 minutes. Content types without `views: true` have no views in reports.
+
+## Nothing is backfilled
+
+The first collected day is the day after the API starts with collection on. The day it starts is incomplete, so it isn't used. Earlier activity and dated views stay unknown forever: `core_users` keeps only the last visit, and the lifetime view count has no dates. VitNode doesn't guess them.
+
+Turning collection off ends with the last full day. Turning it on again starts with the next day, and reports show the days between as **Collection was off for some of these days**.
+
+An outage doesn't end collection. If the API is down for a day, that day counts as collected, with little or no activity.
+
+## Account deletion and data export
+
+`core_analytics_member_days` references `core_users` with `ON DELETE CASCADE`, so an [erased account](/docs/dev/working-with-users/account-deletion#how-an-account-erasure-runs) takes its days with it. The affected totals are marked and built again by the next refresh. The JSON a member downloads lists the days as `activeDays`.
+
+Daily views hold no member, so there is nothing to erase.
+
+## Related
+
+- [Run and repair analytics](/docs/dev/analytics/operations)
+- [Access and privacy for administrators](/docs/guides/analytics/access)

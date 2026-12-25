@@ -1,0 +1,60 @@
+---
+title: How analytics works
+description: Which Advanced Analytics numbers VitNode reads live from its tables, which it collects day by day, why, and how long reports take on a large site.
+icon: ChartLineUp
+---
+
+Advanced Analytics answers most questions from the tables a site already has. It only collects what those tables can't tell: who was active on a day, and how often content was viewed on a day. It needs PostgreSQL and a working [cron adapter](/docs/dev/cron). Redis, an external service and extra tracking scripts aren't needed.
+
+## Live and collected numbers
+
+| Number                                  | Source                                    | History                               |
+| --------------------------------------- | ----------------------------------------- | ------------------------------------- |
+| Sign-ups                                | `core_users`, live                        | Since the site exists                 |
+| Published items, contributors, sections | The plugins' own tables, live             | Since the site exists                 |
+| Reactions                               | `core_reactions_entries`, live            | Since the site exists                 |
+| Replies, solved topics, reply times     | The forum's tables, live                  | Since the site exists                 |
+| Moderation reports                      | The report tables, live                   | Since the site exists                 |
+| Active members, retention               | `core_analytics_member_days`, collected   | From the day after collection started |
+| Views per day                           | `core_analytics_content_views`, collected | From the day after collection started |
+
+Live numbers need no upkeep. Hiding, moving, restoring or deleting a topic, or unmarking its best answer, shows in the next report. No event listener has to correct a stored total, so none can drift. The price is that past numbers follow the site as it is now, and that a report reads more rows on a large site.
+
+Collected numbers can't be read live. `core_users` only knows the last visit, and `core_content_views` only holds a total per record.
+
+## A report request
+
+1. The API checks the `analytics:can_view` permission of the AdminCP session and, for each content type, its own `can_view`.
+2. Each plugin returns the SQL of its public items, limited to the sections the admin's roles may read. Core never counts anything else.
+3. Core reads which days were collected. A total that needs a day without data becomes `null` with a reason, never `0`.
+4. A fixed number of SQL statements builds the report. It doesn't grow with members, items or days.
+
+The routes are under `/api/@vitnode/core/admin/analytics` and answer with `Cache-Control: private, no-store`. Nothing about a report is cached on the server.
+
+## Measured on a large site
+
+These times are from a test database with 50,001 members, 100,000 topics, 500,000 comments, about 1.2 million daily view rows and 3.1 million member days. Comparison was on, and one request ran at a time.
+
+| Report     | 30 days      | 365 days     |
+| ---------- | ------------ | ------------ |
+| Overview   | 0.3 s        | 0.9 to 1.2 s |
+| Members    | 0.3 s        | 1.2 to 1.4 s |
+| Retention  | under 0.1 s  | 0.2 to 0.3 s |
+| Content    | 0.4 to 0.5 s | 1.7 to 2.2 s |
+| Forum      | 0.5 s        | 1.1 to 1.2 s |
+| Moderation | under 0.1 s  | 0.1 s        |
+
+Each value is the median of eight requests, in two runs. Read them with care:
+
+- The machine had 4 CPUs and 15 GB of memory, ran other work at the same time and used PostgreSQL 16 with default settings. It is not an isolated benchmark.
+- The database caches were warm. Reads from a cold disk weren't measured.
+- Single requests were slower: the Content report for 365 days took up to 4 s.
+- Exporting the Content report for 365 days, 142,518 rows and 33 MB, took 6 to 7 s. The API streams the file instead of holding it in memory.
+
+At this size, four reports take a second or more for a year. Most of that time goes into reading every topic and comment of two years, which no index avoids. Only daily totals of published content would, and those would have to be corrected on every hide, move, restore and deletion. VitNode chose correct numbers over that speed.
+
+## Related
+
+- [Collected data and settings](/docs/dev/analytics/collection)
+- [Add your plugin's content](/docs/dev/analytics/plugin-content)
+- [What each number means](/docs/guides/analytics/metrics)
