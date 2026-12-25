@@ -36,9 +36,14 @@ const CLIENT_CHUNK_GROUPS = [
       "prosemirror-(?!tables[\\\\/])[^\\\\/]+|orderedmap|rope-sequence|w3c-keyname",
     ),
   },
+  // `@tiptap/pm/tables` stays out with the package it wraps: inside, the group
+  // and the chunk of `prosemirror-tables` would import each other, and which
+  // one runs first would depend on the rest of the site.
   {
     name: "tiptap",
-    test: packages("@tiptap[\\\\/](?:core|pm|suggestion)"),
+    test: packages(
+      "@tiptap[\\\\/](?:core|pm[\\\\/]dist[\\\\/](?!tables[\\\\/])[^\\\\/]+|suggestion)",
+    ),
   },
   { name: "editor-emoji", test: packages("@tiptap[\\\\/]extension-emoji") },
   { name: "floating-ui", test: packages("@floating-ui") },
