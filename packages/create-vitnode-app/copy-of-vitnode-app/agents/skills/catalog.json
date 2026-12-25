@@ -1,5 +1,5 @@
 {
-  "catalogVersion": 1,
+  "catalogVersion": 2,
   "skills": [
     {
       "name": "vitnode-upgrade",
@@ -10,7 +10,11 @@
         "db.generate",
         "doctor",
         "plugin.validate",
-        "skills.update"
+        "skills.update",
+        "upgrade.apply",
+        "upgrade.check",
+        "upgrade.plan",
+        "upgrade.verify"
       ]
     },
     {

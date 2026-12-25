@@ -59,7 +59,7 @@ export const frontendPlugins: FrontendPluginInventory = [
       },
       license: "MIT",
       version: "2.0.0-canary.18",
-      updates: null,
+      updates: { url: "https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json" },
     },
   },
 ]

@@ -1,0 +1,110 @@
+---
+title: Upgrade commands
+description: Reference for vitnode upgrade. Check for releases, plan an upgrade, apply a reviewed plan and verify the result, with options, exit codes and errors.
+icon: ArrowCircleUp
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from '../updates/admin-update-alerts.webp'
+
+`vitnode upgrade` moves a project to another VitNode release in four commands. To upgrade a project step by step, follow [Upgrade VitNode](/docs/dev/updates/upgrade).
+
+## Commands
+
+| Command                  | Writes files        | Network            | What it does                                                          |
+| ------------------------ | ------------------- | ------------------ | --------------------------------------------------------------------- |
+| `vitnode upgrade check`  | No                  | Feeds, registry    | Says whether an update or security fix is available                   |
+| `vitnode upgrade plan`   | Only the `--out` file | Feeds, registry  | Lists every version, file change, review and step                     |
+| `vitnode upgrade apply`  | Yes                 | Feeds, registry    | Changes the version ranges, installs, updates skills, builds local plugins |
+| `vitnode upgrade verify` | Build output only   | No                 | Checks versions and plugins, then builds, type-checks and tests       |
+
+No command commits, pushes, deploys or changes a database. Run them in your app's folder, such as `apps/web` or `apps/api`. They need no running server, AdminCP session or AI model.
+
+## Options
+
+| Option                | Commands          | Description                                                                 |
+| --------------------- | ----------------- | --------------------------------------------------------------------------- |
+| `--channel <channel>` | `check`, `plan`   | `stable`, `rc` or `canary`. Default: `updates.channel` in the API config, then the installed version's channel |
+| `--target <version>`  | `check`, `plan`   | One exact version, such as `2.1.0`. Ranges and tags are refused             |
+| `--security-only`     | `plan`            | The smallest update without a known advisory. Can't be used with `--target` |
+| `--out <file>`        | `plan`            | Saves the plan. Replaces an earlier plan and no other file                  |
+| `--plan <file>`       | `apply`, `verify` | The saved plan. Required                                                    |
+| `--dry-run`           | `apply`           | Checks the plan and shows the changes. Writes, installs and builds nothing  |
+| `--reviewed <plan-id>` | `apply`          | Confirms that someone did the plan's review. The id must match the plan     |
+| `-y, --yes`           | `apply`           | Applies without asking. It skips neither a review nor a blocker             |
+| `--database`          | `verify`          | Also reads the migration status, and fails while one is pending. Applies nothing |
+| `--json`              | All               | Prints [one JSON object](/docs/dev/cli/context#the-result)                  |
+
+## Statuses
+
+`check` and `plan` give every package, and the project as a whole, one status:
+
+| Status      | Meaning                                                                          | Exit code |
+| ----------- | -------------------------------------------------------------------------------- | --------- |
+| `available` | There is an update, and nothing known stands in its way                          | `0`       |
+| `upToDate`  | Every package was checked and is current                                         | `0`       |
+| `unknown`   | At least one package couldn't be checked, such as a plugin without an update feed | `1`      |
+| `blocked`   | Something has to be solved first. `apply` refuses this plan                      | `1`       |
+
+`apply` and `verify` exit with `0` only when they finished and nothing failed. A wrong option exits with `2`.
+
+## Where versions come from
+
+- **Update feeds.** VitNode core, Blog and Forum use [VitNode's feed](/docs/dev/updates/official-releases). A plugin from another publisher uses the `updates.url` in its build output, read as text. `updates.enabled: false` in the API config turns feeds off here too.
+- **The npm registry.** It confirms that a version is published, and tells which core, Node.js and peer versions it needs. The address comes from `.npmrc`. Tokens in `.npmrc` are never read, so a registry that needs a login can't be checked.
+- **Your files.** Installed versions come from `node_modules`, and your config files are parsed, never run.
+
+The [update list in AdminCP](/docs/dev/updates/alerts) reads the same feeds:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="AdminCP with a list of new releases, security fixes apart from other updates" />
+
+A plugin release counts as compatible when its feed or its dependencies name a core range that includes the target. When neither does, the plan asks you to check. If the newest core doesn't work with one of your plugins, the plan stops at the newest core that does and says so.
+
+VitNode never plans a downgrade or changes the channel on its own.
+
+## What makes a plan stale
+
+A plan holds a digest of every file it was made from: `package.json` files, the lockfile, `.npmrc`, the VitNode configs, project skills and migrations. `apply` makes the plan again and compares the two. If a file, release or target changed, it stops with `upgrade.plan_stale` before writing anything.
+
+Nothing in the plan file is run. A file somebody edited is refused, even if its id was updated to match.
+
+## What verify checks
+
+| Check                           | Skipped when                                       |
+| ------------------------------- | -------------------------------------------------- |
+| Installed versions, one lockfile, plugin registrations | Never                       |
+| Project skills                  | The project has none                               |
+| Build of each local plugin      | There are no local plugins                         |
+| Plugin validation               | No plugin is used                                  |
+| Doctor, with warnings as errors | Never                                              |
+| Build of each app               | The app has no `build` script, such as an API on Bun |
+| Types                           | A folder has no `tsconfig.json`                    |
+| Tests                           | No package has a `test` script. A `test` script in the root runs instead of the ones below it |
+
+A check that should have run and couldn't is `blocked`, and the upgrade isn't verified. New migrations are reported separately, because a person has to review their SQL.
+
+## Errors
+
+| Code                                  | What to do                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `upgrade.review_required`             | Do the review the message names, then pass `--reviewed` with the plan's id              |
+| `upgrade.plan_stale`                  | Create a new plan and review it                                                         |
+| `upgrade.plan_edited`, `upgrade.plan_invalid`, `upgrade.plan_version` | Create a new plan with this CLI                         |
+| `upgrade.pending_changes`             | Commit the listed files on a branch, then create a new plan                             |
+| `upgrade.running`                     | Wait for the other run. If there is none, delete `.vitnode/upgrade/running.json`        |
+| `upgrade.interrupted`                 | See [Recover from a failed upgrade](/docs/dev/updates/upgrade#recover-from-a-failed-upgrade) |
+| `upgrade.plugin_incompatible`         | Wait for a compatible release, replace the plugin, or choose another core version       |
+| `upgrade.peers_conflict`              | Wait for releases that agree on that package, or choose another core version            |
+| `upgrade.no_fix`                      | Read the advisory for a workaround                                                      |
+| `upgrade.overridden`                  | Update the VitNode entries in `overrides` or `resolutions` by hand                      |
+| `upgrade.lockfile_foreign`            | Set `packageManager` to the one you use, or replace the lockfile                       |
+| `upgrade.lockfile_nested`             | Install in the project root, and delete the lockfile below it                          |
+| `upgrade.lockfiles_mixed`             | Keep the lockfile of the package manager you use                                        |
+| `upgrade.package_manager_unsupported` | `apply` works with Bun, pnpm and npm. With Yarn, make the planned changes by hand       |
+| `upgrade.cli_mismatch`                | Run `verify` with the CLI installed in the project                                      |
+
+## Related
+
+- [Upgrade VitNode](/docs/dev/updates/upgrade)
+- [Project skills](/docs/dev/project-skills)
+- [Output and exit codes](/docs/dev/cli/output)

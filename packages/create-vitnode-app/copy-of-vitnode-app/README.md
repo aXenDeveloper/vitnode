@@ -67,3 +67,14 @@ document needs. Add your own request middleware with `requestMiddleware` - it
 runs after all of it.
 
 See [Configuration](https://vitnode.com/docs/dev/configuration).
+
+## Upgrade VitNode
+
+In the app that holds `src/vitnode.api.config.ts`, check for a new release:
+
+```bash
+pnpm vitnode upgrade check
+```
+
+`pnpm vitnode upgrade plan` lists every change first, and nothing is deployed or
+migrated for you. See [Upgrade VitNode](https://vitnode.com/docs/dev/updates/upgrade).

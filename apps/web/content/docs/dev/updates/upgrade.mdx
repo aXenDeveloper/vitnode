@@ -1,0 +1,229 @@
+---
+title: Upgrade VitNode
+description: Upgrade VitNode and its plugins on a branch. Check for releases, review a plan, apply it, verify the project and prepare the migration.
+icon: ArrowCircleUp
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from './admin-update-alerts.webp'
+
+Prepare an upgrade as a pull request: the CLI finds versions that work together, you review the plan, and nothing reaches your database or your server until you deploy. A coding agent with the [project skills](/docs/dev/project-skills) follows the same steps when you ask it to "upgrade VitNode".
+
+## Before you begin
+
+- Commit your work and create a branch, such as `upgrade-vitnode`.
+- Install the project's dependencies, so the CLI can read the installed versions.
+- Open your app's folder: `apps/api` or `apps/web` in a monorepo, else the project root.
+
+If `vitnode upgrade` is an unknown command, start with [Upgrade an older project](#upgrade-an-older-project).
+
+## Upgrade the project
+
+<Steps>
+<Step>
+
+### Check for updates
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Check for updates">
+
+```bash tab="bun"
+bun run vitnode upgrade check
+```
+
+```bash tab="pnpm"
+pnpm vitnode upgrade check
+```
+
+```bash tab="npm"
+npx vitnode upgrade check
+```
+
+</Tabs>
+
+`unknown` isn't `up to date`: it means that a package couldn't be checked, and the output says which one.
+
+AdminCP reads the same feeds, so its update list shows the releases this command finds:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="AdminCP with a list of new releases, security fixes apart from other updates" />
+
+</Step>
+<Step>
+
+### Make a plan
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Make a plan">
+
+```bash tab="bun"
+bun run vitnode upgrade plan --out upgrade-plan.json
+```
+
+```bash tab="pnpm"
+pnpm vitnode upgrade plan --out upgrade-plan.json
+```
+
+```bash tab="npm"
+npx vitnode upgrade plan --out upgrade-plan.json
+```
+
+</Tabs>
+
+The plan stays on your release channel. Add `--security-only` for the smallest update that fixes known security issues, or `--target 2.1.0` for one exact version.
+
+</Step>
+<Step>
+
+### Review it
+
+Read the versions, the file changes and everything marked **To review**. Read the [release notes](https://github.com/aXenDeveloper/vitnode/releases) of every version between yours and the target, and note breaking changes and manual steps. For a plugin whose compatibility is unknown, ask its publisher.
+
+</Step>
+<Step>
+
+### Preview and apply
+
+A dry run shows the exact changes and writes nothing:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Preview the upgrade">
+
+```bash tab="bun"
+bun run vitnode upgrade apply --plan upgrade-plan.json --dry-run
+```
+
+```bash tab="pnpm"
+pnpm vitnode upgrade apply --plan upgrade-plan.json --dry-run
+```
+
+```bash tab="npm"
+npx vitnode upgrade apply --plan upgrade-plan.json --dry-run
+```
+
+</Tabs>
+
+Then apply the plan. Replace `<plan-id>` with the id the plan printed. It says that you did the review:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Apply the upgrade">
+
+```bash tab="bun"
+bun run vitnode upgrade apply --plan upgrade-plan.json --reviewed <plan-id>
+```
+
+```bash tab="pnpm"
+pnpm vitnode upgrade apply --plan upgrade-plan.json --reviewed <plan-id>
+```
+
+```bash tab="npm"
+npx vitnode upgrade apply --plan upgrade-plan.json --reviewed <plan-id>
+```
+
+</Tabs>
+
+The CLI asks once more, then changes the version ranges and installs with your package manager, which may run install scripts of your dependencies. It also updates the project skills you didn't edit, and builds your own plugins.
+
+</Step>
+<Step>
+
+### Prepare the migration
+
+In the app that owns the database, generate a migration. A file appears only when the schema changed:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Prepare the migration">
+
+```bash tab="bun"
+bun run vitnode db generate --name vitnode-upgrade
+```
+
+```bash tab="pnpm"
+pnpm vitnode db generate --name vitnode-upgrade
+```
+
+```bash tab="npm"
+npx vitnode db generate --name vitnode-upgrade
+```
+
+</Tabs>
+
+Read the SQL and commit it. Don't apply it to a shared database from your branch. Your deployment does that with [`vitnode db migrate --yes`](/docs/dev/cli/database).
+
+</Step>
+</Steps>
+
+## Check the result
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Verify the upgrade">
+
+```bash tab="bun"
+bun run vitnode upgrade verify --plan upgrade-plan.json
+```
+
+```bash tab="pnpm"
+pnpm vitnode upgrade verify --plan upgrade-plan.json
+```
+
+```bash tab="npm"
+npx vitnode upgrade verify --plan upgrade-plan.json
+```
+
+</Tabs>
+
+```txt title="vitnode upgrade verify --plain (excerpt)"
+[OK] Installed versions
+[OK] One lockfile bun.lock
+[OK] Doctor (vitnode doctor --strict)
+[INFO] App build apps/api  skipped: It has no build script. An API on Bun runs from its sources.
+[OK] App build apps/web (bun run build)
+[OK] Verified: 12 checks passed, 0 failed, 0 couldn't run, 1 skipped
+```
+
+Commit the `package.json` files, the lockfile, the updated skills and the migration, and open a pull request. The plan file is only a record, so you can delete it.
+
+## Recover from a failed upgrade
+
+- **The install failed, or brought other versions.** The CLI puts the `package.json` files and the lockfile back. `node_modules` may hold a mix of versions, so run the install command the message shows.
+- **A plugin doesn't build, or a check fails.** The new versions stay installed, so you can fix the cause. To go back instead, restore the `package.json` files and the lockfile with Git, then install from the lockfile.
+- **The process was killed.** The next run stops with `upgrade.interrupted`. The files from before are in `.vitnode/upgrade/<plan-id>/before`. Put them back, install, then delete `.vitnode/upgrade/running.json`.
+
+The CLI never resets your branch, stashes changes or rolls back a database. Files you edited during the install are left alone and named in the message.
+
+## Upgrade an older project
+
+A project older than these commands can borrow a newer CLI. Install it in a folder outside the project, which stays unchanged. Replace `<version>` with the exact version you want to upgrade to:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install a separate CLI">
+
+```bash tab="bun"
+VITNODE_TOOLS="$(mktemp -d)"
+cd "$VITNODE_TOOLS"
+echo '{ "private": true }' > package.json
+bun add --exact --ignore-scripts @vitnode/api@<version>
+```
+
+```bash tab="pnpm"
+VITNODE_TOOLS="$(mktemp -d)"
+cd "$VITNODE_TOOLS"
+echo '{ "private": true }' > package.json
+pnpm add --save-exact --ignore-scripts @vitnode/api@<version>
+```
+
+```bash tab="npm"
+VITNODE_TOOLS="$(mktemp -d)"
+cd "$VITNODE_TOOLS"
+echo '{ "private": true }' > package.json
+npm install --save-exact --ignore-scripts @vitnode/api@<version>
+```
+
+</Tabs>
+
+Go back to your app's folder and make the plan with that CLI:
+
+```bash
+node "$VITNODE_TOOLS/node_modules/@vitnode/api/dist/scripts/scripts.js" upgrade plan --target <version> --out upgrade-plan.json
+```
+
+Preview and apply the plan the same way. After that, your project has the new CLI: run `upgrade verify` with it as shown above, and delete the `$VITNODE_TOOLS` folder.
+
+## Related
+
+- [Upgrade command reference](/docs/dev/cli/upgrade)
+- [Database commands](/docs/dev/cli/database)
+- [Project skills](/docs/dev/project-skills)

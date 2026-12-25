@@ -4,6 +4,7 @@
   "icon": "ArrowsClockwise",
   "pages": [
     "index",
+    "upgrade",
     "---Publish updates---",
     "plugin-authors",
     "manifest",

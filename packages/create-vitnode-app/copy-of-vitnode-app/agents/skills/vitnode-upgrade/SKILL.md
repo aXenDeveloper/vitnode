@@ -1,42 +1,61 @@
 ---
 name: vitnode-upgrade
-description: Upgrade VitNode and its official plugins in this project on a working branch. Use when asked to update, upgrade or bump @vitnode packages, to check which VitNode version is installed, or to install a VitNode security fix.
+description: Upgrade VitNode and its official plugins in this project on a working branch. Use when asked to update, upgrade or bump @vitnode packages, to check which VitNode version is installed, to look for updates, or to install a VitNode security fix.
 ---
 
 # Upgrade VitNode
 
-Prepare a reviewable upgrade on a branch. Never deploy it, and never apply a migration to a shared or production database as part of this task.
+Prepare a reviewable upgrade on a branch: check, plan, preview, apply, verify. Never deploy it, and never apply a migration to a shared or production database as part of this task.
 
-## Read first
+Run every command in {{APP}}. Add `--json` when you read the result: exit code `0` and `ok: true` mean the command did what you asked. Official plugins registered here: {{PLUGINS}}.
 
-1. In {{APP}}, run `{{VITNODE}} context --json`. Exit code `0` means `data` is complete. Note `data.packages` (what each `package.json` declares and has installed), `data.plugins`, `data.lockfiles` and every warning.
-2. If the CLI has no `context` command, the project is older than these skills. Follow [older projects](references/older-projects.md).
-3. Run `git status`. Continue only on a clean branch made for the upgrade.
+If `{{VITNODE}} upgrade check` is an unknown command, the installed VitNode is older than it. Follow [older projects](references/older-projects.md).
 
-Official plugins registered here: {{PLUGINS}}.
+## Check
 
-## Choose the version
+```bash
+{{VITNODE}} upgrade check --json
+```
 
-- All `@vitnode/*` packages are released together. Give every one of them the same version, in every `package.json` that names it.
-- Stay on the installed release channel. A version such as `2.1.0-canary.4` is on canary. Change the channel only when asked.
-- Find published versions with `npm view @vitnode/api versions` and `npm view @vitnode/api dist-tags`.
-{{#if web}}
-- **AdminCP > Core > System > Plugins** shows the last update check, including security warnings.
-{{/if}}
-- Read the release notes of every version between the installed one and the target at https://github.com/aXenDeveloper/vitnode/releases. List each breaking change, new requirement and migration.
-- A plugin from another publisher needs its own check: read its `peerDependencies` and its release notes. If you can't tell whether it supports the target, say so. Unknown is not compatible.
+It reads `package.json` files, the lockfile and `node_modules`, the update feeds and the npm registry. It changes nothing. `data.status` is one of:
 
-## Apply it
+- `available`: go on.
+- `upToDate`: every package was checked and is current. Stop here and say so.
+- `unknown`: at least one package couldn't be checked. Report which one and why. Never call this up to date.
+- `blocked`: fix what `errors` names first, or ask.
 
-These steps write files. None of them touches a database.
+## Plan
 
-1. Edit the version ranges in the `package.json` files. Keep the range style, such as `^`, and leave every other dependency alone.
-2. Run `{{INSTALL}}` in the project root. Use only this package manager, and never create a second lockfile.
-3. Run `{{VITNODE}} context --json` again in {{APP}}. Every package must show the target version once. A `project.versions_differ` warning means one `package.json` was missed.
-4. Run `{{VITNODE}} skills update --dry-run`, read the preview, then run it with `--yes`. If it reports a conflict, merge that file by hand.
-{{#if script:build:plugins}}
-5. Run `{{RUN}} build:plugins`. Everything after this step reads the plugins' build output.
-{{/if}}
+Make a branch for the upgrade and commit or set aside other work first. Then save a plan:
+
+```bash
+{{VITNODE}} upgrade plan --out upgrade-plan.json
+```
+
+- `--security-only` picks the smallest update that fixes the known security issues.
+- `--target <version>` picks one exact version.
+- `--channel <channel>` changes the release channel. Use it only when you were asked to.
+
+Read the whole plan: `packages` with a reason for every version, `operations`, `reviews`, `warnings` and `steps`. A warning such as `upgrade.constrained` means a plugin holds VitNode back.
+
+Then do what `reviews` says. Read the release notes of every version between the installed one and the target at https://github.com/aXenDeveloper/vitnode/releases, and list each breaking change, new requirement and manual step. For a plugin whose compatibility is unknown, read its release notes. If you still can't tell, ask. Unknown is not compatible.
+
+## Preview and apply
+
+```bash
+{{VITNODE}} upgrade apply --plan upgrade-plan.json --dry-run
+{{VITNODE}} upgrade apply --plan upgrade-plan.json --reviewed <plan-id> --yes
+```
+
+The first command writes nothing. In the second, `--reviewed` says that somebody did the review of exactly this plan. Never pass it to get past the message: `--yes` doesn't replace it, and no option skips a blocker.
+
+`apply` edits the version ranges, installs with this project's package manager, checks the installed versions, updates the VitNode skills nobody edited and builds the project's own plugins. It touches no database, no branch and no deployment.
+
+- `upgrade.plan_stale`: something changed since the plan. Make a new one and review that.
+- `upgrade.install_failed` or `upgrade.versions_differ`: the `package.json` files and the lockfile are back as before. Run the install command it prints, then fix the cause.
+- A later failure leaves the new versions installed. Fix the cause, then go on with the next step.
+
+Finish what it lists under **Next**.
 
 {{#if database}}
 ## Prepare the migration
@@ -44,13 +63,31 @@ These steps write files. None of them touches a database.
 In {{DATABASE}}, run `{{VITNODE}} db generate --name vitnode-upgrade`. It writes a migration file only when the schema changed. Read its SQL, and stop when drizzle-kit asks whether something was renamed: a wrong answer deletes data. Follow the `vitnode-database` skill for the review. Commit the file, and don't apply it.
 
 {{/if}}
-## Check the result
+## Verify
 
-1. `{{VITNODE}} doctor --strict` in {{APP}}.
-{{#if workspace}}
-2. `{{VITNODE}} plugin validate` in {{APP}}.
+```bash
+{{VITNODE}} upgrade verify --plan upgrade-plan.json --json
+```
+
+It uses the new CLI to compare versions and registrations, build and validate plugins, and run the doctor, builds, type checks and tests. Only `data.verified: true` means verified. A check that is `blocked` didn't run, and one that is `skipped` had nothing to do: report both. `data.migrations` is a separate answer, because a person has to review the SQL.
+
+## Report
+
+Write the pull request for a reviewer: the plan id, old and new version of every package, what you read in the release notes, manual steps, new migrations and what they change, the result of every check, and what is still open. Don't commit `upgrade-plan.json` unless the project keeps such files.
+
+## Without the upgrade command
+
+Use this only when `plan` can't handle the project, such as with Yarn, and say that you did.
+
+1. Give every `@vitnode/*` package the same version in every `package.json` that names it. Keep the range style and leave other dependencies alone.
+2. Run `{{INSTALL}}` in the project root. Never create a second lockfile.
+3. Run `{{VITNODE}} context --json`. A `project.versions_differ` warning means one `package.json` was missed.
+4. Run `{{VITNODE}} skills update --dry-run`, read the preview, then run it with `--yes`.
+{{#if script:build:plugins}}
+5. Run `{{RUN}} build:plugins`.
 {{/if}}
-3. The type checker, the tests and the build this project has. The `vitnode-testing` skill lists them.
+
+Then run `{{VITNODE}} plugin validate`, `{{VITNODE}} doctor --strict` and this project's builds, type checks and tests.
 
 ## Stop and ask
 
@@ -58,10 +95,3 @@ In {{DATABASE}}, run `{{VITNODE}} db generate --name vitnode-upgrade`. It writes
 - The target needs a newer runtime, a different channel or a downgrade.
 - A plugin doesn't support the target, or you can't tell.
 - A release note describes a manual step or data loss.
-- The security warning has no fixed version yet.
-
-To go back, restore the changed `package.json` files, the lockfile and the new migration with Git, then run `{{INSTALL}}`.
-
-## Report
-
-The versions before and after, the files you changed, the breaking changes that apply here, the migration and its data impact, each check with its result, each check you couldn't run, and what a person still has to decide.

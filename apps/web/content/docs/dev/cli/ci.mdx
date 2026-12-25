@@ -54,6 +54,19 @@ Build plugins first: validation and the app build both read their `dist` output.
 
 Run it after `build:plugins`. An exit code of `2` means the command line was wrong and nothing was checked.
 
+## Report available updates
+
+`vitnode upgrade check` changes nothing, so it can run on a schedule. It exits with code `1` when a package couldn't be checked or an upgrade is blocked, and with `0` when an update is available, so read `data.status` to tell those apart:
+
+```yaml title=".github/workflows/vitnode-updates.yml (step)"
+- name: Check for VitNode updates
+  run: |
+    pnpm --silent --filter web exec vitnode upgrade check --json > upgrade.json || true
+    jq -r '"\(.data.status // "failed"): \(.data.core.target // "no version")"' upgrade.json >> "$GITHUB_STEP_SUMMARY"
+```
+
+Install dependencies first. Leave `upgrade apply` to a branch a person reviews: it needs `--reviewed` with the id of the plan somebody read.
+
 ## Migrate during deployment
 
 ```bash
