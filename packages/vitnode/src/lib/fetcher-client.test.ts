@@ -50,6 +50,28 @@ describe("fetcherClient", () => {
     expect(url.searchParams.get("code")).toBe("c");
   });
 
+  it("reports a rate limit to the page, unless the caller shows it itself", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const dispatchEvent = vi.fn<(event: Event) => boolean>();
+    vi.stubGlobal("window", { dispatchEvent });
+    fetchMock.mockImplementation(async () =>
+      Promise.resolve(new Response("{}", { status: 429 })),
+    );
+    const call = {
+      plugin: "@vitnode/core",
+      method: "get",
+      module: "middleware",
+      path: "/",
+    } as const;
+
+    await fetcherClient({ ...call, showsRateLimit: false });
+    expect(dispatchEvent).not.toHaveBeenCalled();
+
+    await fetcherClient(call);
+    expect(dispatchEvent).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
+
   it("lets a caller opt out", async () => {
     await fetcherClient({
       plugin: "@vitnode/core",

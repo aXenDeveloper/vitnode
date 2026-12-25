@@ -227,6 +227,8 @@ export const countNotes = async () => {
 
 Everything that renders on the server, including shared `views/*` modules, uses `fetcher`.
 
+In the browser, that event shows the member a message about too many requests. If your screen explains the limit itself, pass `showsRateLimit: false` to `fetcher` or `fetcherClient` so they see only yours.
+
 ## Content Engine routes
 
 A content type's public routes (`publicApi`) are typed under `module: 'content/<publicApi.path>'`. The blog plugin's `publicApi.path` is `blog`:

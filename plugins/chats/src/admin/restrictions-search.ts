@@ -37,7 +37,11 @@ export const restrictionsSearchFrom = (next: string): RestrictionsSearch =>
 export const restrictionsParams = (
   search: RestrictionsSearch,
 ): RestrictionsParams => {
-  const { cursor, page, ...rest } = search;
+  const { active, cursor, page, ...rest } = search;
 
-  return { ...rest, ...(page ? { page } : cursor ? { cursor } : {}) };
+  return {
+    ...rest,
+    ...((active === "true" || active === "false") && { active }),
+    ...(page ? { page } : cursor ? { cursor } : {}),
+  };
 };

@@ -1,9 +1,6 @@
-import { rawFetcher } from "@vitnode/core/tanstack/fetcher";
-
 import type { ChatsErrorBody, ChatsErrorCode } from "@/contract/errors";
 
 import { CHATS_ERROR_CODES } from "@/contract/errors";
-import { manifest } from "@/manifest.gen";
 
 const KNOWN_CODES: ReadonlySet<string> = new Set(CHATS_ERROR_CODES);
 
@@ -41,57 +38,42 @@ export const isGone = (error: unknown): boolean =>
   error instanceof ChatsRequestError &&
   (error.status === 404 || error.status === 403);
 
-type QueryValue = boolean | null | number | string | undefined;
+/**
+ * What every chats request sends besides its route. The screens name the limit
+ * and the time it ends themselves, so the site-wide message about too many
+ * requests stays out of the way.
+ */
+export const chatsCall = (signal?: AbortSignal) => ({
+  options: { cache: "no-store" as const, signal },
+  showsRateLimit: false,
+});
 
-export interface ChatsRequest {
-  body?: unknown;
-  formData?: FormData;
-  method: "delete" | "get" | "patch" | "post" | "put";
-  module: string;
-  params?: Record<string, number | string>;
-  path: string;
-  query?: Record<string, QueryValue>;
-  signal?: AbortSignal;
-}
+/** The body of a call's successful answers, `undefined` for an empty one. */
+type AnswerOf<R> = R extends { ok: false }
+  ? never
+  : R extends { status: 204 }
+    ? undefined
+    : R extends { json: () => Promise<infer Body> }
+      ? Body
+      : never;
 
-const queryStrings = (
-  query: ChatsRequest["query"],
-): Record<string, string> | undefined =>
-  query &&
-  Object.fromEntries(
-    Object.entries(query)
-      .filter(
-        ([, value]) => value !== undefined && value !== null && value !== "",
-      )
-      .map(([key, value]) => [key, String(value)]),
-  );
-
-const readBody = async (response: Response): Promise<unknown> =>
-  await response.json().catch(() => null);
+const isAbort = (error: unknown): boolean =>
+  error instanceof Error && error.name === "AbortError";
 
 /**
- * One chats request. Built on `rawFetcher` because the typed fetcher answers
- * every 429 with a site-wide toast, on top of the one here that names the limit
- * and the time it ends.
+ * Reads what a chats route answered.
  *
  * @throws {@link ChatsRequestError}, or the `AbortError` of an aborted request.
  */
-export const send = async <Result>({
-  query,
-  signal,
-  ...request
-}: ChatsRequest): Promise<Result> => {
-  const response = await rawFetcher({
-    ...request,
-    options: { cache: "no-store", signal },
-    pluginId: manifest.id,
-    query: queryStrings(query),
-  }).catch((error: unknown) => {
-    if (signal?.aborted) throw error;
+export const answerOf = async <R extends Response>(
+  request: Promise<R>,
+): Promise<AnswerOf<R>> => {
+  const response: Response = await request.catch((error: unknown) => {
+    if (isAbort(error)) throw error;
     throw new ChatsRequestError(0);
   });
-  if (response.status === 204) return undefined as Result;
-  const body = await readBody(response);
+  if (response.status === 204) return undefined as AnswerOf<R>;
+  const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ChatsRequestError(
       response.status,
@@ -99,5 +81,5 @@ export const send = async <Result>({
     );
   }
 
-  return body as Result;
+  return body as AnswerOf<R>;
 };

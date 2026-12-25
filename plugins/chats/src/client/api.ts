@@ -1,36 +1,16 @@
-import type { ContentPublicPerson } from "@vitnode/api/content/public-person";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text";
-import type { z } from "zod";
 
 import { buildApiUrl } from "@vitnode/core/lib/fetcher/raw";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
 
-import type { Summary, zodTranslateResponse } from "@/contract/ai";
-import type {
-  Badge,
-  ContactState,
-  Conversation,
-  ConversationMember,
-  ConversationSummary,
-  InboxFilter,
-  InboxPage,
-  GroupInvite,
-} from "@/contract/conversations";
+import type { ConversationMember, InboxFilter } from "@/contract/conversations";
 import type {
   ChatFile,
-  ChatMessage,
   ChatPeople,
-  ChatReaction,
-  MessageChanges,
-  MessagePage,
-  ScheduledMessage,
   SearchResult,
   SendMessageInput,
 } from "@/contract/messages";
-import type {
-  ChatsPreferences,
-  ChatsSettings,
-  ViewerProfile,
-} from "@/contract/settings";
+import type { ChatsPreferences } from "@/contract/settings";
 import type {
   FileKind,
   MemberRole,
@@ -38,9 +18,10 @@ import type {
   TranslationMode,
 } from "@/contract/values";
 
+import { MESSAGES_PAGE_SIZE } from "@/contract/values";
 import { manifest } from "@/manifest.gen";
 
-import { send } from "./transport";
+import { answerOf, chatsCall } from "./transport";
 
 /**
  * Every chats route the browser calls, one typed function each. All of them
@@ -54,20 +35,27 @@ type Read = AbortSignal | undefined;
 // ---- account ---------------------------------------------------------------
 
 export const getViewerProfile = async (signal?: Read) =>
-  await send<ViewerProfile>({
-    method: "get",
-    module: "account",
-    path: "/profile",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      method: "get",
+      module: "account",
+      path: "/profile",
+      plugin: manifest.id,
+    }),
+  );
 
 export const updatePreferences = async (body: Partial<ChatsPreferences>) =>
-  await send<ViewerProfile>({
-    body,
-    method: "patch",
-    module: "account",
-    path: "/preferences",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body },
+      method: "patch",
+      module: "account",
+      path: "/preferences",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- inbox -----------------------------------------------------------------
 
@@ -75,21 +63,33 @@ export const getInbox = async (
   query: { cursor?: null | string; filter: InboxFilter; search?: string },
   signal?: Read,
 ) =>
-  await send<InboxPage>({
-    method: "get",
-    module: "inbox",
-    path: "/",
-    query,
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: {
+        query: {
+          ...query,
+          cursor: query.cursor ?? undefined,
+          search: query.search === "" ? undefined : query.search,
+        },
+      },
+      method: "get",
+      module: "inbox",
+      path: "/",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getBadge = async (signal?: Read) =>
-  await send<Badge>({
-    method: "get",
-    module: "inbox",
-    path: "/badge",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      method: "get",
+      module: "inbox",
+      path: "/badge",
+      plugin: manifest.id,
+    }),
+  );
 
 export type ContactPurpose = "direct" | "group";
 
@@ -98,22 +98,28 @@ export const searchContacts = async (
   query: { conversationId?: number; purpose: ContactPurpose; search: string },
   signal?: Read,
 ) =>
-  await send<{ people: ContentPublicPerson[] }>({
-    method: "get",
-    module: "inbox",
-    path: "/contacts",
-    query,
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { query },
+      method: "get",
+      module: "inbox",
+      path: "/contacts",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getContactState = async (userId: number, signal?: Read) =>
-  await send<ContactState>({
-    method: "get",
-    module: "inbox",
-    params: { userId },
-    path: "/contacts/{userId}",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { userId } },
+      method: "get",
+      module: "inbox",
+      path: "/contacts/{userId}",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- conversations ---------------------------------------------------------
 
@@ -122,21 +128,28 @@ export const startDirect = async (body: {
   message: SendMessageInput;
   userId: number;
 }) =>
-  await send<{ conversation: Conversation; message: ChatMessage }>({
-    body,
-    method: "post",
-    module: "conversations",
-    path: "/direct",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body },
+      method: "post",
+      module: "conversations",
+      path: "/direct",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getConversation = async (id: number, signal?: Read) =>
-  await send<Conversation>({
-    method: "get",
-    module: "conversations",
-    params: { id },
-    path: "/{id}",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { id } },
+      method: "get",
+      module: "conversations",
+      path: "/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 export interface MembersPage {
   members: ConversationMember[];
@@ -149,14 +162,16 @@ export const getMembers = async (
   cursor?: null | string,
   signal?: Read,
 ) =>
-  await send<MembersPage>({
-    method: "get",
-    module: "conversations",
-    params: { id },
-    path: "/{id}/members",
-    query: { cursor },
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { id }, query: { cursor: cursor ?? undefined } },
+      method: "get",
+      module: "conversations",
+      path: "/{id}/members",
+      plugin: manifest.id,
+    }),
+  );
 
 export interface ConversationStatePatch {
   isArchived?: boolean;
@@ -172,40 +187,80 @@ export const updateConversationState = async (
   id: number,
   body: ConversationStatePatch,
 ) =>
-  await send<ConversationSummary>({
-    body,
-    method: "patch",
-    module: "conversations",
-    params: { id },
-    path: "/{id}/state",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { id } },
+      method: "patch",
+      module: "conversations",
+      path: "/{id}/state",
+      plugin: manifest.id,
+    }),
+  );
 
 /** Use `reportRead` and `reportDelivered` of `client/acks` instead, except for an explicit "Mark as read". */
 export const acknowledge = async (
   id: number,
   body: { deliveredSequence?: number; readSequence?: number },
 ) =>
-  await send<{ lastReadSequence: number; unreadCount: number }>({
-    body,
-    method: "post",
-    module: "conversations",
-    params: { id },
-    path: "/{id}/read",
-  });
-
-const conversationAction =
-  (action: "accept" | "close" | "decline" | "reopen") => async (id: number) =>
-    await send<Conversation>({
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { id } },
       method: "post",
       module: "conversations",
-      params: { id },
-      path: `/{id}/${action}`,
-    });
+      path: "/{id}/read",
+      plugin: manifest.id,
+    }),
+  );
 
-export const acceptRequest = conversationAction("accept");
-export const declineRequest = conversationAction("decline");
-export const closeConversation = conversationAction("close");
-export const reopenConversation = conversationAction("reopen");
+export const acceptRequest = async (id: number) =>
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "post",
+      module: "conversations",
+      path: "/{id}/accept",
+      plugin: manifest.id,
+    }),
+  );
+
+export const declineRequest = async (id: number) =>
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "post",
+      module: "conversations",
+      path: "/{id}/decline",
+      plugin: manifest.id,
+    }),
+  );
+
+export const closeConversation = async (id: number) =>
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "post",
+      module: "conversations",
+      path: "/{id}/close",
+      plugin: manifest.id,
+    }),
+  );
+
+export const reopenConversation = async (id: number) =>
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "post",
+      module: "conversations",
+      path: "/{id}/reopen",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- messages --------------------------------------------------------------
 
@@ -221,28 +276,35 @@ export const getMessages = async (
   cursor: MessagesCursor & { limit?: number } = {},
   signal?: Read,
 ) =>
-  await send<MessagePage>({
-    method: "get",
-    module: "messages",
-    params: { conversationId },
-    path: "/{conversationId}",
-    query: { ...cursor },
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: {
+        params: { conversationId },
+        query: { limit: MESSAGES_PAGE_SIZE, ...cursor },
+      },
+      method: "get",
+      module: "messages",
+      path: "/{conversationId}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getMessageChanges = async (
   conversationId: number,
   query: { from: number; since: number; to: number },
   signal?: Read,
 ) =>
-  await send<MessageChanges>({
-    method: "get",
-    module: "messages",
-    params: { conversationId },
-    path: "/{conversationId}/changes",
-    query,
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { conversationId }, query },
+      method: "get",
+      module: "messages",
+      path: "/{conversationId}/changes",
+      plugin: manifest.id,
+    }),
+  );
 
 export interface MessageSearchPage {
   nextCursor: null | string;
@@ -255,23 +317,31 @@ export const searchMessages = async (
   query: { cursor?: null | string; q: string },
   signal?: Read,
 ) =>
-  await send<MessageSearchPage>({
-    method: "get",
-    module: "messages",
-    params: { conversationId },
-    path: "/{conversationId}/search",
-    query,
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: {
+        params: { conversationId },
+        query: { ...query, cursor: query.cursor ?? undefined },
+      },
+      method: "get",
+      module: "messages",
+      path: "/{conversationId}/search",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getPins = async (conversationId: number, signal?: Read) =>
-  await send<{ messages: ChatMessage[]; people: ChatPeople }>({
-    method: "get",
-    module: "messages",
-    params: { conversationId },
-    path: "/{conversationId}/pins",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { conversationId } },
+      method: "get",
+      module: "messages",
+      path: "/{conversationId}/pins",
+      plugin: manifest.id,
+    }),
+  );
 
 export type SharedKind = "file" | "image" | "link";
 export interface SharedPage {
@@ -292,26 +362,34 @@ export const getShared = async (
   query: { cursor?: null | string; kind: SharedKind },
   signal?: Read,
 ) =>
-  await send<SharedPage>({
-    method: "get",
-    module: "messages",
-    params: { conversationId },
-    path: "/{conversationId}/shared",
-    query,
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: {
+        params: { conversationId },
+        query: { ...query, cursor: query.cursor ?? undefined },
+      },
+      method: "get",
+      module: "messages",
+      path: "/{conversationId}/shared",
+      plugin: manifest.id,
+    }),
+  );
 
 export const sendChatMessage = async (
   conversationId: number,
   body: SendMessageInput,
 ) =>
-  await send<ChatMessage>({
-    body,
-    method: "post",
-    module: "messages",
-    params: { conversationId },
-    path: "/{conversationId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { conversationId } },
+      method: "post",
+      module: "messages",
+      path: "/{conversationId}",
+      plugin: manifest.id,
+    }),
+  );
 
 interface MessageRef {
   conversationId: number;
@@ -322,62 +400,78 @@ export const editMessage = async (
   { conversationId, messageId }: MessageRef,
   body: { body: RichTextDocument; version: number },
 ) =>
-  await send<ChatMessage>({
-    body,
-    method: "patch",
-    module: "messages",
-    params: { conversationId, messageId },
-    path: "/{conversationId}/{messageId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { conversationId, messageId } },
+      method: "patch",
+      module: "messages",
+      path: "/{conversationId}/{messageId}",
+      plugin: manifest.id,
+    }),
+  );
 
 /** `me` hides it for the viewer only; `all` removes it for everyone. */
 export const deleteMessage = async (
   { conversationId, messageId }: MessageRef,
   body: { reason?: string; scope: "all" | "me" },
 ) =>
-  await send<undefined>({
-    body,
-    method: "delete",
-    module: "messages",
-    params: { conversationId, messageId },
-    path: "/{conversationId}/{messageId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { conversationId, messageId } },
+      method: "delete",
+      module: "messages",
+      path: "/{conversationId}/{messageId}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const setReaction = async (
   { conversationId, messageId }: MessageRef,
   { emoji, isOn }: { emoji: string; isOn: boolean },
 ) =>
-  await send<{ reactions: ChatReaction[] }>({
-    body: { emoji },
-    method: isOn ? "put" : "delete",
-    module: "messages",
-    params: { conversationId, messageId },
-    path: "/{conversationId}/{messageId}/reactions",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body: { emoji }, params: { conversationId, messageId } },
+      method: isOn ? "put" : "delete",
+      module: "messages",
+      path: "/{conversationId}/{messageId}/reactions",
+      plugin: manifest.id,
+    }),
+  );
 
 export const setMessagePinned = async (
   { conversationId, messageId }: MessageRef,
   isPinned: boolean,
 ) =>
-  await send<undefined>({
-    method: isPinned ? "put" : "delete",
-    module: "messages",
-    params: { conversationId, messageId },
-    path: "/{conversationId}/{messageId}/pin",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { conversationId, messageId } },
+      method: isPinned ? "put" : "delete",
+      module: "messages",
+      path: "/{conversationId}/{messageId}/pin",
+      plugin: manifest.id,
+    }),
+  );
 
 /** To at most 5 conversations; `refused` lists the ones that did not get it. */
 export const forwardMessage = async (
   { conversationId, messageId }: MessageRef,
   body: { clientId: string; conversationIds: number[] },
 ) =>
-  await send<{ refused: number[]; sent: number[] }>({
-    body,
-    method: "post",
-    module: "messages",
-    params: { conversationId, messageId },
-    path: "/{conversationId}/{messageId}/forward",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { conversationId, messageId } },
+      method: "post",
+      module: "messages",
+      path: "/{conversationId}/{messageId}/forward",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- files -----------------------------------------------------------------
 
@@ -394,12 +488,16 @@ export const chatFileUrl = (id: number, { download = false } = {}): string =>
 export { uploadChatFile } from "./upload";
 
 export const deleteChatFile = async (id: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "files",
-    params: { id },
-    path: "/{id}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "delete",
+      module: "files",
+      path: "/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- groups ----------------------------------------------------------------
 
@@ -410,12 +508,16 @@ export const createGroup = async (body: {
   name: string;
   shareHistory: boolean;
 }) =>
-  await send<Conversation>({
-    body,
-    method: "post",
-    module: "groups",
-    path: "/",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body },
+      method: "post",
+      module: "groups",
+      path: "/",
+      plugin: manifest.id,
+    }),
+  );
 
 export const updateGroup = async (
   id: number,
@@ -426,169 +528,223 @@ export const updateGroup = async (
     version: number;
   },
 ) =>
-  await send<Conversation>({
-    body,
-    method: "patch",
-    module: "groups",
-    params: { id },
-    path: "/{id}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { id } },
+      method: "patch",
+      module: "groups",
+      path: "/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const setGroupAvatar = async (id: number, file: File | null) => {
   const formData = new FormData();
   if (file) formData.set("file", file);
 
-  return await send<unknown>({
-    ...(file ? { formData } : {}),
-    method: file ? "put" : "delete",
-    module: "groups",
-    params: { id },
-    path: "/{id}/avatar",
-  });
+  return await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      ...(file ? { formData } : {}),
+      method: file ? "put" : "delete",
+      module: "groups",
+      path: "/{id}/avatar",
+      plugin: manifest.id,
+    }),
+  );
 };
 
 export const getGroupInvites = async (id: number, signal?: Read) =>
-  await send<{ invites: GroupInvite[]; people: ChatPeople }>({
-    method: "get",
-    module: "groups",
-    params: { id },
-    path: "/{id}/invites",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { id } },
+      method: "get",
+      module: "groups",
+      path: "/{id}/invites",
+      plugin: manifest.id,
+    }),
+  );
 
 export const inviteToGroup = async (id: number, userIds: number[]) =>
-  await send<{ invited: number[]; refused: number[] }>({
-    body: { userIds },
-    method: "post",
-    module: "groups",
-    params: { id },
-    path: "/{id}/invites",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body: { userIds }, params: { id } },
+      method: "post",
+      module: "groups",
+      path: "/{id}/invites",
+      plugin: manifest.id,
+    }),
+  );
 
 export const cancelInvite = async (id: number, inviteId: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "groups",
-    params: { id, inviteId },
-    path: "/{id}/invites/{inviteId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id, inviteId } },
+      method: "delete",
+      module: "groups",
+      path: "/{id}/invites/{inviteId}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const acceptInvite = async (inviteId: number) =>
-  await send<Conversation>({
-    method: "post",
-    module: "groups",
-    params: { inviteId },
-    path: "/invites/{inviteId}/accept",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { inviteId } },
+      method: "post",
+      module: "groups",
+      path: "/invites/{inviteId}/accept",
+      plugin: manifest.id,
+    }),
+  );
 
 export const declineInvite = async (inviteId: number) =>
-  await send<undefined>({
-    method: "post",
-    module: "groups",
-    params: { inviteId },
-    path: "/invites/{inviteId}/decline",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { inviteId } },
+      method: "post",
+      module: "groups",
+      path: "/invites/{inviteId}/decline",
+      plugin: manifest.id,
+    }),
+  );
 
 export const setMemberRole = async (
   id: number,
   userId: number,
   role: Exclude<MemberRole, "owner">,
 ) =>
-  await send<undefined>({
-    body: { role },
-    method: "patch",
-    module: "groups",
-    params: { id, userId },
-    path: "/{id}/members/{userId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body: { role }, params: { id, userId } },
+      method: "patch",
+      module: "groups",
+      path: "/{id}/members/{userId}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const removeMember = async (id: number, userId: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "groups",
-    params: { id, userId },
-    path: "/{id}/members/{userId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id, userId } },
+      method: "delete",
+      module: "groups",
+      path: "/{id}/members/{userId}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const leaveGroup = async (id: number) =>
-  await send<undefined>({
-    method: "post",
-    module: "groups",
-    params: { id },
-    path: "/{id}/leave",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "post",
+      module: "groups",
+      path: "/{id}/leave",
+      plugin: manifest.id,
+    }),
+  );
 
 export const transferGroup = async (id: number, userId: number) =>
-  await send<Conversation>({
-    body: { userId },
-    method: "post",
-    module: "groups",
-    params: { id },
-    path: "/{id}/transfer",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body: { userId }, params: { id } },
+      method: "post",
+      module: "groups",
+      path: "/{id}/transfer",
+      plugin: manifest.id,
+    }),
+  );
 
 export const deleteGroup = async (id: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "groups",
-    params: { id },
-    path: "/{id}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "delete",
+      module: "groups",
+      path: "/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- global chat -----------------------------------------------------------
 
 export const getGlobalChat = async (signal?: Read) =>
-  await send<{ conversation: Conversation | null }>({
-    method: "get",
-    module: "global",
-    path: "/",
-    signal,
-  });
-
-export interface GlobalParticipants {
-  onlineIds: number[];
-  people: ChatPeople;
-  total: number;
-}
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      method: "get",
+      module: "global",
+      path: "/",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getGlobalParticipants = async (signal?: Read) =>
-  await send<GlobalParticipants>({
-    method: "get",
-    module: "global",
-    path: "/participants",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      method: "get",
+      module: "global",
+      path: "/participants",
+      plugin: manifest.id,
+    }),
+  );
 
 export const silenceMember = async (body: {
   minutes: number;
   reason: string;
   userId: number;
 }) =>
-  await send<unknown>({
-    body,
-    method: "post",
-    module: "global",
-    path: "/silences",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body },
+      method: "post",
+      module: "global",
+      path: "/silences",
+      plugin: manifest.id,
+    }),
+  );
 
 export const unsilenceMember = async (userId: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "global",
-    params: { userId },
-    path: "/silences/{userId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { userId } },
+      method: "delete",
+      module: "global",
+      path: "/silences/{userId}",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- scheduled -------------------------------------------------------------
 
 export const getScheduled = async (conversationId?: number, signal?: Read) =>
-  await send<{ scheduled: ScheduledMessage[] }>({
-    method: "get",
-    module: "scheduled",
-    path: "/",
-    query: { conversationId },
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { query: { conversationId } },
+      method: "get",
+      module: "scheduled",
+      path: "/",
+      plugin: manifest.id,
+    }),
+  );
 
 export const scheduleMessage = async (
   conversationId: number,
@@ -600,13 +756,16 @@ export const scheduleMessage = async (
     timeZone: string;
   },
 ) =>
-  await send<ScheduledMessage>({
-    body,
-    method: "post",
-    module: "scheduled",
-    params: { conversationId },
-    path: "/{conversationId}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { conversationId } },
+      method: "post",
+      module: "scheduled",
+      path: "/{conversationId}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const updateScheduled = async (
   id: number,
@@ -617,21 +776,28 @@ export const updateScheduled = async (
     version: number;
   },
 ) =>
-  await send<ScheduledMessage>({
-    body,
-    method: "patch",
-    module: "scheduled",
-    params: { id },
-    path: "/{id}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { body, params: { id } },
+      method: "patch",
+      module: "scheduled",
+      path: "/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 export const cancelScheduled = async (id: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "scheduled",
-    params: { id },
-    path: "/{id}",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { id } },
+      method: "delete",
+      module: "scheduled",
+      path: "/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 // ---- translation and summaries --------------------------------------------
 
@@ -640,70 +806,60 @@ export const translateMessages = async (
   body: { force?: boolean; messageIds: number[]; targetLocale: string },
   signal?: Read,
 ) =>
-  await send<z.infer<typeof zodTranslateResponse>>({
-    body,
-    method: "post",
-    module: "ai",
-    params: { conversationId },
-    path: "/{conversationId}/translate",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { body: { force: false, ...body }, params: { conversationId } },
+      method: "post",
+      module: "ai",
+      path: "/{conversationId}/translate",
+      plugin: manifest.id,
+    }),
+  );
 
 export const summarizeUnread = async (
   conversationId: number,
   body: { afterSequence: number; locale: string },
   signal?: Read,
 ) =>
-  await send<Summary>({
-    body,
-    method: "post",
-    module: "ai",
-    params: { conversationId },
-    path: "/{conversationId}/summary",
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { body, params: { conversationId } },
+      method: "post",
+      module: "ai",
+      path: "/{conversationId}/summary",
+      plugin: manifest.id,
+    }),
+  );
 
 export const getSummary = async (
   conversationId: number,
   query: { afterSequence: number; locale: string },
   signal?: Read,
 ) =>
-  await send<{ summary: null | Summary }>({
-    method: "get",
-    module: "ai",
-    params: { conversationId },
-    path: "/{conversationId}/summary",
-    query,
-    signal,
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: { params: { conversationId }, query },
+      method: "get",
+      module: "ai",
+      path: "/{conversationId}/summary",
+      plugin: manifest.id,
+    }),
+  );
 
 export const deleteSummary = async (conversationId: number, id: number) =>
-  await send<undefined>({
-    method: "delete",
-    module: "ai",
-    params: { conversationId, id },
-    path: "/{conversationId}/summary/{id}",
-  });
-
-// ---- AdminCP ---------------------------------------------------------------
-
-export type AdminChatsSettings = ChatsSettings & { revision: number };
-
-export const getAdminSettings = async (signal?: Read) =>
-  await send<AdminChatsSettings>({
-    method: "get",
-    module: "admin",
-    path: "/settings",
-    signal,
-  });
-
-export const updateAdminSettings = async (body: AdminChatsSettings) =>
-  await send<AdminChatsSettings>({
-    body,
-    method: "put",
-    module: "admin",
-    path: "/settings",
-  });
+  await answerOf(
+    fetcher({
+      ...chatsCall(),
+      args: { params: { conversationId, id } },
+      method: "delete",
+      module: "ai",
+      path: "/{conversationId}/summary/{id}",
+      plugin: manifest.id,
+    }),
+  );
 
 /** Kinds of files the site lets members send, for an `accept` attribute. */
 export type { FileKind };

@@ -1,8 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 import { RECORD_STALE_TIME } from "@vitnode/core/lib/query-freshness";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
 
 import { chatsKeys } from "@/client/queries";
-import { send } from "@/client/transport";
+import { answerOf, chatsCall } from "@/client/transport";
+import { manifest } from "@/manifest.gen";
 
 export interface AudienceRole {
   color: null | string;
@@ -15,12 +17,15 @@ export const audienceRolesQueryOptions = (viewerId: number) =>
   queryOptions({
     queryFn: async ({ signal }) =>
       (
-        await send<{ roles: AudienceRole[] }>({
-          method: "get",
-          module: "account",
-          path: "/roles",
-          signal,
-        })
+        await answerOf(
+          fetcher({
+            ...chatsCall(signal),
+            method: "get",
+            module: "account",
+            path: "/roles",
+            plugin: manifest.id,
+          }),
+        )
       ).roles,
     queryKey: [...chatsKeys.viewer(viewerId), "roles"] as const,
     staleTime: RECORD_STALE_TIME,

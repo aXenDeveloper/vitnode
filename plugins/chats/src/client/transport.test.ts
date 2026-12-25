@@ -1,10 +1,26 @@
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { refusal, stubApi } from "@/tests/browser";
+import { manifest } from "@/manifest.gen";
+import { body, refusal, stubApi } from "@/tests/browser";
 
-import { ChatsRequestError, isGone, send } from "./transport";
+import { getInbox } from "./api";
+import { answerOf, ChatsRequestError, isGone, chatsCall } from "./transport";
 
-const request = { method: "post", module: "messages", path: "/10" } as const;
+const send = async (signal?: AbortSignal) =>
+  await answerOf(
+    fetcher({
+      ...chatsCall(signal),
+      args: {
+        body: { body: body("secret text"), clientId: "client-1" },
+        params: { conversationId: 10 },
+      },
+      method: "post",
+      module: "messages",
+      path: "/{conversationId}",
+      plugin: manifest.id,
+    }),
+  );
 const ROUTE = "POST messages/10";
 const failureOf = async (attempt: Promise<unknown>) =>
   await attempt.then(
@@ -30,7 +46,7 @@ it("keeps the code, limit and time of a refusal", async () => {
     [ROUTE]: () => refusal(429, { code: "daily_limit", limit: 5, retryAt }),
   });
 
-  expect(await failureOf(send(request))).toMatchObject({
+  expect(await failureOf(send())).toMatchObject({
     code: "daily_limit",
     limit: 5,
     retryAt: new Date(retryAt),
@@ -44,7 +60,7 @@ it.each([
 ])("names no reason for %s", async (_what, response) => {
   stubApi({ [ROUTE]: () => response });
 
-  expect(await failureOf(send(request))).toMatchObject({
+  expect(await failureOf(send())).toMatchObject({
     code: null,
     status: response.status,
   });
@@ -59,9 +75,7 @@ it("puts nothing the member wrote or the server answered into the error", async 
       ),
   });
 
-  const error = await failureOf(
-    send({ ...request, body: { text: "secret text" } }),
-  );
+  const error = await failureOf(send());
 
   expect(`${String(error)} ${JSON.stringify(error)}`).not.toContain("secret");
 });
@@ -80,7 +94,7 @@ it.each([
 ])("reads %s as a server that was not reached", async (_what, answer) => {
   stubApi({ [ROUTE]: answer });
 
-  const error = await failureOf(send(request));
+  const error = await failureOf(send());
 
   expect(error).toMatchObject({ code: null, status: 0 });
   expect(String(error)).not.toContain("secret");
@@ -92,19 +106,26 @@ it("passes on that a request was aborted", async () => {
   const aborter = new AbortController();
   aborter.abort();
 
-  const error = await failureOf(send({ ...request, signal: aborter.signal }));
+  const error = await failureOf(send(aborter.signal));
 
   expect(error).not.toBeInstanceOf(ChatsRequestError);
   expect(error).toMatchObject({ name: "AbortError" });
 });
 
 it("leaves empty filters out of the address", async () => {
-  const calls = stubApi({ [ROUTE]: {} });
+  const calls = stubApi({ "GET inbox": {} });
 
-  await send({
-    ...request,
-    query: { cursor: null, isOpen: false, page: 0, search: "", to: undefined },
-  });
+  await getInbox({ cursor: null, filter: "all", search: "" });
 
-  expect(calls[0].query).toEqual({ isOpen: "false", page: "0" });
+  expect(calls[0].query).toEqual({ filter: "all" });
+});
+
+it("leaves telling the member about a limit to the screen that ran into it", async () => {
+  const dispatchEvent = vi.fn<() => void>();
+  vi.stubGlobal("window", { dispatchEvent });
+  stubApi({ [ROUTE]: () => refusal(429, { code: "rate_limited" }) });
+
+  await failureOf(send());
+
+  expect(dispatchEvent).not.toHaveBeenCalled();
 });
