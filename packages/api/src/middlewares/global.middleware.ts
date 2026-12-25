@@ -67,6 +67,8 @@ import { StorageModel } from "@/models/storage";
 import { realtime, runWithRealtimeKeepAlive } from "@/ws/registry";
 
 import type { AiActionRegistry } from "../lib/ai/registry";
+import type { AnalyticsSettings } from "../lib/analytics/settings";
+import type { AnalyticsRegistry } from "../lib/analytics/sources";
 import type { RegisteredAuditAction } from "../lib/audit/registry";
 import type { BuildCronReturn } from "../lib/cron";
 import type { RegisteredEditablePage } from "../lib/editable-pages";
@@ -97,6 +99,8 @@ import type { SSOAdapter } from "../models/sso";
 
 import { assertAiModelPricing } from "../lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "../lib/ai/registry";
+import { resolveAnalyticsSettings } from "../lib/analytics/settings";
+import { validateAnalyticsRegistry } from "../lib/analytics/sources";
 import { collectAuditActions } from "../lib/audit/registry";
 import { resolveAuditRetentionDays } from "../lib/audit/settings";
 import { resolveClientIp } from "../lib/client-ip";
@@ -219,6 +223,8 @@ export interface EnvVariablesVitNode {
     aiActions: AiActionRegistry;
     /** Every declared audit action - core's, the Content Engine's and each plugin's. */
     auditActions: RegisteredAuditAction[];
+    /** Advanced Analytics: collection settings and every plugin's sources. */
+    analytics: AnalyticsRegistry & AnalyticsSettings;
     /** Days an Activity Logs entry is kept (`activityLogs.retentionDays`); `0` keeps everything. */
     auditRetentionDays: number;
     authorization: {
@@ -379,6 +385,7 @@ type CoreVariables = EnvVariablesVitNode["core"];
 export const globalMiddleware = ({
   activityLogs,
   ai,
+  analytics,
   authorization,
   content,
   metadata,
@@ -404,6 +411,7 @@ export const globalMiddleware = ({
     VitNodeApiConfig,
     | "activityLogs"
     | "ai"
+    | "analytics"
     | "authorization"
     | "captcha"
     | "content"
@@ -671,12 +679,21 @@ export const globalMiddleware = ({
     definitionsOf(plugin => plugin.reactions?.targets),
   );
 
+  const analyticsMetadata = {
+    ...resolveAnalyticsSettings(analytics),
+    ...validateAnalyticsRegistry(
+      definitionsOf(plugin => plugin.analytics?.sources),
+      new Set(contentTypesMetadata.map(entry => entry.definition.id)),
+    ),
+  };
+
   // Everything in `core` but the two values below is fixed once the plugins are
   // in, so it is built once here - adapters, nested config objects and all.
   const staticCore: Omit<CoreVariables, "contentPreviewSecret" | "cronSecret"> =
     {
       ai,
       aiActions: aiActionsMetadata,
+      analytics: analyticsMetadata,
       auditActions: auditActionsMetadata,
       auditRetentionDays,
       roleSettings: plugins.flatMap(plugin =>

@@ -1,0 +1,820 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "207b695d-2d8d-408c-95ce-70c3df0e8d71",
+  "prevIds": [
+    "df8aa272-744b-433a-833b-f31d36733e3b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_analytics_active_days"
+      ],
+      "writes": [
+        "s|tbl|public.core_analytics_active_days",
+        "n|tbl|public.core_analytics_active_days",
+        "e|tbl|public.core_analytics_active_days",
+        "n|rel|public.core_analytics_active_days",
+        "n|type|public.core_analytics_active_days",
+        "n|rel|public.core_analytics_active_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_analytics_content_views"
+      ],
+      "writes": [
+        "s|tbl|public.core_analytics_content_views",
+        "n|tbl|public.core_analytics_content_views",
+        "e|tbl|public.core_analytics_content_views",
+        "n|rel|public.core_analytics_content_views",
+        "n|type|public.core_analytics_content_views",
+        "n|rel|public.core_analytics_content_views_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_analytics_coverage"
+      ],
+      "writes": [
+        "s|tbl|public.core_analytics_coverage",
+        "n|tbl|public.core_analytics_coverage",
+        "e|tbl|public.core_analytics_coverage",
+        "n|rel|public.core_analytics_coverage",
+        "n|type|public.core_analytics_coverage",
+        "n|rel|public.core_analytics_coverage_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_analytics_member_days"
+      ],
+      "writes": [
+        "s|tbl|public.core_analytics_member_days",
+        "n|tbl|public.core_analytics_member_days",
+        "e|tbl|public.core_analytics_member_days",
+        "n|rel|public.core_analytics_member_days",
+        "n|type|public.core_analytics_member_days",
+        "n|rel|public.core_analytics_member_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_analytics_state"
+      ],
+      "writes": [
+        "s|tbl|public.core_analytics_state",
+        "n|tbl|public.core_analytics_state",
+        "e|tbl|public.core_analytics_state",
+        "n|rel|public.core_analytics_state",
+        "n|type|public.core_analytics_state",
+        "n|rel|public.core_analytics_state_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_analytics_content_views",
+        "core_analytics_content_views_day_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_analytics_content_views_day_idx",
+        "n|idx|public.core_analytics_content_views_day_idx",
+        "e|idx|public.core_analytics_content_views_day_idx",
+        "n|rel|public.core_analytics_content_views_day_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_analytics_content_views",
+        "n|sch|public",
+        "n|col|public.core_analytics_content_views.day",
+        "n|col|public.core_analytics_content_views.contentTypeId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_analytics_coverage",
+        "core_analytics_coverage_series_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_analytics_coverage_series_idx",
+        "n|idx|public.core_analytics_coverage_series_idx",
+        "e|idx|public.core_analytics_coverage_series_idx",
+        "n|rel|public.core_analytics_coverage_series_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_analytics_coverage",
+        "n|sch|public",
+        "n|col|public.core_analytics_coverage.series",
+        "n|col|public.core_analytics_coverage.startsOn"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_analytics_member_days",
+        "core_analytics_member_days_day_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_analytics_member_days_day_idx",
+        "n|idx|public.core_analytics_member_days_day_idx",
+        "e|idx|public.core_analytics_member_days_day_idx",
+        "n|rel|public.core_analytics_member_days_day_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_analytics_member_days",
+        "n|sch|public",
+        "n|col|public.core_analytics_member_days.day",
+        "n|col|public.core_analytics_member_days.userId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_moderation_report_events",
+        "core_moderation_report_events_type_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_moderation_report_events_type_idx",
+        "n|idx|public.core_moderation_report_events_type_idx",
+        "e|idx|public.core_moderation_report_events_type_idx",
+        "n|rel|public.core_moderation_report_events_type_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_moderation_report_events",
+        "n|sch|public",
+        "n|col|public.core_moderation_report_events.type",
+        "n|col|public.core_moderation_report_events.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_analytics_member_days"
+      ],
+      "writes": [
+        "s|fk|public.core_analytics_member_days.core_analytics_member_days_userId_core_users_id_fkey",
+        "n|fk|public.core_analytics_member_days.core_analytics_member_days_userId_core_users_id_fkey",
+        "e|fk|public.core_analytics_member_days.core_analytics_member_days_userId_core_users_id_fkey",
+        "n|con|public.core_analytics_member_days.core_analytics_member_days_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_analytics_member_days",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_analytics_member_days.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_analytics_active_days",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_analytics_content_views",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_analytics_coverage",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_analytics_member_days",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_analytics_state",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "active1",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "active7",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "active30",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "computedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "dirtyAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_content_views",
+        "name": "contentTypeId",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_content_views",
+        "name": "itemId",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_content_views",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_content_views",
+        "name": "count",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "series",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "owner",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'collector'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "startsOn",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "endsOn",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_member_days",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_member_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_state",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_state",
+        "name": "refreshedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_state",
+        "name": "failedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_state",
+        "name": "error",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_state",
+        "name": "keptFrom",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_content_views",
+        "name": "core_analytics_content_views_day_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "day",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contentTypeId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "core_analytics_coverage_series_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "series",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "startsOn",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_member_days",
+        "name": "core_analytics_member_days_day_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "day",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_moderation_report_events",
+        "name": "core_moderation_report_events_type_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_member_days",
+        "name": "core_analytics_member_days_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_content_views",
+        "name": "core_analytics_content_views_pkey",
+        "columns": [
+          "contentTypeId",
+          "itemId",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_member_days",
+        "name": "core_analytics_member_days_pkey",
+        "columns": [
+          "userId",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_active_days",
+        "name": "core_analytics_active_days_pkey",
+        "columns": [
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_coverage",
+        "name": "core_analytics_coverage_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_analytics_state",
+        "name": "core_analytics_state_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

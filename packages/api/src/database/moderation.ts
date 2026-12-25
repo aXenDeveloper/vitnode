@@ -119,5 +119,9 @@ export const core_moderation_report_events = camelCase.table.withRLS(
     data: t.jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: t.timestamp().notNull().defaultNow(),
   }),
-  t => [index("core_moderation_report_events_report_idx").on(t.reportId, t.id)],
+  t => [
+    index("core_moderation_report_events_report_idx").on(t.reportId, t.id),
+    // Analytics counts one kind of event over a date range.
+    index("core_moderation_report_events_type_idx").on(t.type, t.createdAt),
+  ],
 );
