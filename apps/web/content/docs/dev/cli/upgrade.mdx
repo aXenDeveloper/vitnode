@@ -4,6 +4,9 @@ description: Reference for vitnode upgrade. Check for releases, plan an upgrade,
 icon: ArrowCircleUp
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from '../updates/admin-update-alerts.webp'
+
 `vitnode upgrade` moves a project to another VitNode release in four commands. To upgrade a project step by step, follow [Upgrade VitNode](/docs/dev/updates/upgrade).
 
 ## Commands
@@ -50,6 +53,10 @@ No command commits, pushes, deploys or changes a database. Run them in your app'
 - **Update feeds.** VitNode core, Blog and Forum use [VitNode's feed](/docs/dev/updates/official-releases). A plugin from another publisher uses the `updates.url` in its build output, read as text. `updates.enabled: false` in the API config turns feeds off here too.
 - **The npm registry.** It confirms that a version is published, and tells which core, Node.js and peer versions it needs. The address comes from `.npmrc`. Tokens in `.npmrc` are never read, so a registry that needs a login can't be checked.
 - **Your files.** Installed versions come from `node_modules`, and your config files are parsed, never run.
+
+The [update list in AdminCP](/docs/dev/updates/alerts) reads the same feeds:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="AdminCP with a list of new releases, security fixes apart from other updates" />
 
 A plugin release counts as compatible when its feed or its dependencies name a core range that includes the target. When neither does, the plan asks you to check. If the newest core doesn't work with one of your plugins, the plan stops at the newest core that does and says so.
 

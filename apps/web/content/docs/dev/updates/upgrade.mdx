@@ -5,6 +5,8 @@ icon: ArrowCircleUp
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from './admin-update-alerts.webp'
 
 Prepare an upgrade as a pull request: the CLI finds versions that work together, you review the plan, and nothing reaches your database or your server until you deploy. A coding agent with the [project skills](/docs/dev/project-skills) follows the same steps when you ask it to "upgrade VitNode".
 
@@ -40,6 +42,10 @@ npx vitnode upgrade check
 </Tabs>
 
 `unknown` isn't `up to date`: it means that a package couldn't be checked, and the output says which one.
+
+AdminCP reads the same feeds, so its update list shows the releases this command finds:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="AdminCP with a list of new releases, security fixes apart from other updates" />
 
 </Step>
 <Step>

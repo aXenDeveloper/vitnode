@@ -4,7 +4,14 @@ description: How the VitNode release workflow publishes the official update mani
 icon: FlowArrow
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import installed from './admin-plugin-updates.webp'
+
 VitNode core and the official plugins read the feed at `https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json`. A GitHub Actions job writes it after every successful npm publish; nobody edits it by hand.
+
+Sites compare it with the versions they run, in **AdminCP → Core → System → Plugins**:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={installed} alt="Plugins in AdminCP with the running version of VitNode and of each plugin" />
 
 ## How a release updates the feed
 
