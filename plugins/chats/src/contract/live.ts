@@ -35,6 +35,8 @@ export type ChatsServerMessage =
       /** Set for a new message the recipient may be alerted about. */
       incoming?: IncomingMessageSignal;
       mutation: number;
+      /** What the reader may see of older messages changed too: read the loaded pages again. */
+      reload?: true;
       /** Messages of the conversation changed: read `GET …/changes?since=`. */
       type: "messages";
     })

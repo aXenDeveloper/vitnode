@@ -49,7 +49,8 @@ export const endPendingRequest = async (
 
 /**
  * Makes the open windows of `userIds` read what `first` and `second` share
- * again: a composer closes at once and messages of a blocked member go. The
+ * again: a composer closes at once, messages of a blocked member go, and those
+ * of someone no longer blocked or ignored come back. The
  * events are the same for both and say neither who acted nor that it was a
  * block.
  */
@@ -91,6 +92,7 @@ export const refreshShared = async (
       conversationId: id,
       eventId: newEventId(),
       mutation,
+      reload: true,
       type: "messages",
     });
   }

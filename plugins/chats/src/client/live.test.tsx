@@ -369,3 +369,18 @@ it("checks a summary on screen again when messages change, and only then", async
   expect(observer.getCurrentResult().data).toEqual({ summary: null });
   stop();
 });
+
+it("reads the loaded pages again when what the member may see changed", async () => {
+  const { queryClient } = await mount();
+  // Someone unblocked: an old message comes back without having changed.
+  server = messagePage([message(1), message(2)], { mutation: 1 });
+  socket.push({
+    conversationId: CHAT,
+    mutation: 1,
+    reload: true,
+    type: "messages",
+  });
+  await wait(0);
+
+  expect(shown(queryClient)).toEqual([1, 2]);
+});

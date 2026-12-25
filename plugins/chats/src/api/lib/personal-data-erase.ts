@@ -20,6 +20,7 @@ import { chats_files, chats_messages } from "@/database/messages";
 import type { Db } from "./viewer";
 
 import { cancelAiRuns, dropMemberAi } from "./ai/invalidate";
+import { queueAnnouncement } from "./announce-changes";
 import { eraseMessages } from "./erase-messages";
 import { queueFileDrop } from "./files-cleanup";
 import { closeGroup } from "./group-members";
@@ -102,12 +103,15 @@ const eraseOwnMessages = async (
   c: Context,
   tx: Db,
   userId: number,
-): Promise<void> => {
+): Promise<number[]> => {
   const rows = await tx
-    .selectDistinct({ id: chats_messages.conversationId })
+    .selectDistinct({ conversationId: chats_messages.conversationId })
     .from(chats_messages)
     .where(eq(chats_messages.senderId, userId));
-  for (const conversationId of rows.map(row => row.id).sort((a, b) => a - b)) {
+  const conversationIds = rows
+    .map(row => row.conversationId)
+    .sort((a, b) => a - b);
+  for (const conversationId of conversationIds) {
     let after = 0;
     for (;;) {
       const batch = await tx
@@ -134,6 +138,8 @@ const eraseOwnMessages = async (
       after = last;
     }
   }
+
+  return conversationIds;
 };
 
 /** Takes their id out of what a group's timeline says happened. */
@@ -181,8 +187,16 @@ export const eraseMember = async (
     .for("update");
   await passOnGroups(c, tx, userId);
   const conversationIds = await dropMemberAi(tx, userId);
-  await eraseOwnMessages(c, tx, userId);
+  const written = await eraseOwnMessages(c, tx, userId);
   await forgetInTimelines(tx, userId);
+  const joined = await tx
+    .select({ conversationId: chats_members.conversationId })
+    .from(chats_members)
+    .where(eq(chats_members.userId, userId));
+  await queueAnnouncement(c, tx, [
+    ...written,
+    ...joined.map(row => row.conversationId),
+  ]);
 
   const files = await tx
     .delete(chats_files)

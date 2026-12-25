@@ -103,6 +103,22 @@ describe("deliverChange", () => {
     expect(sent.map(item => item.userId)).toEqual([1, 3]);
   });
 
+  it.each([
+    ["a deletion in the direct history both keep", false, [1, 2]],
+    ["nothing new", true, [1]],
+  ])("tells a blocked peer of %s", async (_, isNew, heard) => {
+    const world = createWorld({
+      blocks: [{ level: "block", other: 1, owner: 2 }],
+    });
+    await deliverChange(world.c, {
+      actorId: 1,
+      conversationId: 5,
+      isNew,
+    });
+
+    expect(world.sent.map(item => item.userId)).toEqual(heard);
+  });
+
   it("reaches the open global chats, and beyond them only whoever asked for alerts", async () => {
     const { rooms, sent } = await deliver({
       kind: "global",

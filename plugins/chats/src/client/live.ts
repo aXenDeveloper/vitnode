@@ -49,7 +49,7 @@ interface LiveCache {
   account: () => void;
   conversation: (id: number) => void;
   destroy: () => void;
-  messages: (id: number, mutation: number) => void;
+  messages: (id: number, mutation: number, isReload: boolean) => void;
   reconcile: () => void;
   /** The member read something in another tab or on another device. */
   readElsewhere: () => void;
@@ -235,12 +235,16 @@ const createLiveCache = (
       lists.cancel();
       unsubscribe();
     },
-    messages: (id, mutation) => {
+    messages: (id, mutation, isReload) => {
       mutations.set(id, Math.max(mutation, mutations.get(id) ?? 0));
       inbox.schedule();
       staleLists.add(id);
       lists.schedule();
       sync(id);
+      if (!isReload) return;
+      const queryKey = chatsKeys.threads(viewerId, id);
+      queryClient.removeQueries({ queryKey, type: "inactive" });
+      quietly(invalidate(queryKey));
     },
     // Reads again whatever may have changed unheard: the server replays nothing.
     reconcile: () => {
@@ -291,8 +295,8 @@ export const useChatsLive = ({
         cache.settings();
         break;
       case "messages": {
-        const { conversationId, eventId, incoming, mutation } = message;
-        cache.messages(conversationId, mutation);
+        const { conversationId, eventId, incoming, mutation, reload } = message;
+        cache.messages(conversationId, mutation, reload === true);
         if (!incoming || incoming.actorId === viewerId) break;
         clearTyping(conversationId, incoming.actorId);
         onIncoming({ ...incoming, conversationId, eventId });

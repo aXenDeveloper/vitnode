@@ -1,5 +1,6 @@
 import { buildCron } from "@vitnode/api/lib/cron";
 
+import { announceChangesTask } from "@/api/lib/announce-changes";
 import { dropFilesTask } from "@/api/lib/files-cleanup";
 import { purgeConversationTask } from "@/api/lib/purge";
 import { cleanUpChats } from "@/api/lib/retention";
@@ -27,6 +28,7 @@ export const chatsCronJobs = [
 
 /** For the top-level `chats` module's `queueTasks`. */
 export const chatsQueueTasks = [
+  announceChangesTask,
   dropFilesTask,
   purgeConversationTask,
   sendScheduledTask,

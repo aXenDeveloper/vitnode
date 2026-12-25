@@ -16,24 +16,27 @@ import { loadRelations } from "./relations";
 export { type AlertRecipient, loadAlertRecipients } from "./alerts";
 
 export interface DeliverChange {
-  /** Who caused it, when that is not the message's sender: members with a block between them hear nothing. */
+  /** Who caused it, when that is not the message's sender: members with a block between them hear nothing new. */
   actorId?: number;
   conversationId: number;
   /** A message that was just written; only those alert anyone. */
   isNew: boolean;
+  /** Members read their loaded pages again, not only the messages that changed. */
+  isReload?: boolean;
   row?: MessageRow;
 }
 
 /**
  * Tells browsers that messages of a conversation changed, after the commit.
  * Ids and the change counter only. Direct and group members get it on their own
- * connections, except those with a block between them and the actor; the global
+ * connections, except those with a block between them and the actor, who hear
+ * only of changes to the direct history they still share; the global
  * chat reaches the open panels plus the few members it may alert. Never throws:
  * the change is already saved, and browsers catch up over HTTP.
  */
 export const deliverChange = async (
   c: Context,
-  { actorId, conversationId, isNew, row }: DeliverChange,
+  { actorId, conversationId, isNew, isReload = false, row }: DeliverChange,
 ): Promise<void> => {
   try {
     const db = c.get("db");
@@ -91,11 +94,14 @@ export const deliverChange = async (
       loadMemberIds(db, conversationId),
       actor === null ? null : loadRelations(db, actor),
     ]);
-    publishTo(
-      c,
-      memberIds.filter(id => !relations?.blocked.has(id)),
-      messageFor,
+    const isShared = kind === "direct" && !isNew;
+    const recipients = memberIds.filter(
+      id => isShared || !relations?.blocked.has(id),
     );
+    publishTo(c, recipients, userId => ({
+      ...messageFor(userId),
+      ...(isReload && { reload: true }),
+    }));
   } catch (error) {
     await c
       .get("log")
