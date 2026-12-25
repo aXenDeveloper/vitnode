@@ -5,7 +5,6 @@ import { createTranslator } from "use-intl";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
-import { core_users } from "@/database/users";
 import {
   assertCanAuthenticate,
   bindAuthProof,
@@ -17,7 +16,7 @@ import {
   normalizeEmailAddress,
 } from "@/lib/email-canonical";
 import { hashSsoSecret, randomSsoSecret } from "@/lib/sso-protocol";
-import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
+import { findAccountOfMailbox } from "@/lib/user-email-lookup";
 
 import type { SSOCallbackOutcome } from "./sso";
 import type { SsoPendingRecord } from "./sso-flow-store";
@@ -68,17 +67,12 @@ export class SsoEmailCompletionModel {
     pending: SsoPendingRecord;
   }): Promise<boolean> {
     const db = this.c.get("db");
-    const [linked, candidates] = await Promise.all([
+    const [linked, account] = await Promise.all([
       this.sso.findLinkedUser(pending.providerId, pending.providerAccountId),
-      db
-        .select({ email: core_users.email, id: core_users.id })
-        .from(core_users)
-        .where(matchesEmail(address))
-        .limit(2),
+      findAccountOfMailbox(db, address),
     ]);
     // The linked member signs in whatever address was typed.
-    const ownerId =
-      linked?.userId ?? pickAccountForEmail(candidates, address)?.id ?? 0;
+    const ownerId = linked?.userId ?? account?.id ?? 0;
 
     return await isAccountHeld(db, ownerId, pending.createdAt);
   }

@@ -59,10 +59,20 @@ const publicRevision = sql`(
   and ${core_content_revisions.snapshot} #>> '{visibility,hiddenAt}' is null
 )`;
 
+/**
+ * An edit readers could see. A correction by an import (`updateHistorical`)
+ * repairs what it brought in, so it is no edit of the text.
+ */
+const publicEdit = and(
+  eq(core_content_revisions.operation, "update"),
+  publicRevision,
+  sql`${core_content_revisions.snapshot} #>> '{historical}' is null`,
+);
+
 /** What the history lists: the creation, and every edit readers could see. */
 const listedRevision = or(
   eq(core_content_revisions.operation, "create"),
-  and(eq(core_content_revisions.operation, "update"), publicRevision),
+  publicEdit,
 );
 
 export const loadContentEditCounts = async (
@@ -78,13 +88,7 @@ export const loadContentEditCounts = async (
     .get("db")
     .select({ itemId: core_content_revisions.itemId, total: count() })
     .from(core_content_revisions)
-    .where(
-      and(
-        revisionScope(definition, ids),
-        eq(core_content_revisions.operation, "update"),
-        publicRevision,
-      ),
-    )
+    .where(and(revisionScope(definition, ids), publicEdit))
     .groupBy(core_content_revisions.itemId);
 
   return new Map(rows.map(row => [row.itemId, row.total]));

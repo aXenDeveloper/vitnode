@@ -18,7 +18,7 @@ export const contentHistoricalMaintenanceQueueTask = buildQueueTask({
           itemId: z.string().min(1),
           pluginId: z.string().min(1),
           v: z.literal(1),
-          work: z.array(z.enum(["publicReads", "search"])),
+          work: z.array(z.enum(["access", "publicReads", "search"])),
         }),
       )
       .min(1)

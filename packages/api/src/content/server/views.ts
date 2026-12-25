@@ -29,7 +29,10 @@ export const recordContentView = async (
     record.contentTypeId,
     contentIdKey(record.itemId),
   ]);
-  return await batch(key, async amount => await addViews(db, record, amount));
+  return await batch(
+    key,
+    async amount => await addContentViews(db, record, amount),
+  );
 };
 
 /**
@@ -41,10 +44,15 @@ export const incrementContentViews = async (
   db: ContentDatabase,
   { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
 ): Promise<number> => {
-  return await addViews(db, { contentTypeId, itemId }, 1);
+  return await addContentViews(db, { contentTypeId, itemId }, 1);
 };
 
-const addViews = async (
+/**
+ * @internal Adds `amount` views in one atomic upsert and answers the new count.
+ * Server code outside the engine uses {@link incrementContentViews} for a view,
+ * and `insertHistoricalViews` for the total of another system.
+ */
+export const addContentViews = async (
   db: ContentDatabase,
   { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
   amount: number,

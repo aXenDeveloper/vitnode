@@ -3,6 +3,7 @@
   "icon": "Chats",
   "pages": [
     "index",
-    "api"
+    "api",
+    "history"
   ]
 }

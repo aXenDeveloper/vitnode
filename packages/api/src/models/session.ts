@@ -10,7 +10,7 @@ import { core_users } from "@/database/users";
 import {
   bindAuthProof,
   holdInForceSince,
-  lockEligibleAccount,
+  lockAccountForSession,
 } from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
@@ -90,7 +90,8 @@ export class SessionModel {
    * actions behind "confirm it's you" need no new code for a while.
    *
    * @throws {AccountHeldError} 403 while the account is on hold, or when the
-   * sign-in began before a hold. No cookie is set.
+   * sign-in began before a hold; 403 while an imported authenticator still has
+   * to be replaced. No cookie is set.
    */
   async createSessionByUserId(
     userId: number,
@@ -101,7 +102,7 @@ export class SessionModel {
     const hashedToken = await hashSessionToken(token);
 
     await this.c.get("db").transaction(async tx => {
-      await lockEligibleAccount(this.c, tx, userId);
+      await lockAccountForSession(this.c, tx, userId);
       await tx.insert(core_sessions).values({
         token: hashedToken,
         userId,

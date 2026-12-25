@@ -5,7 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import { core_user_account_holds } from "@/database/account-holds";
-import { core_users } from "@/database/users";
+import { core_users, type MfaRotationState } from "@/database/users";
 
 type Db = Omit<Context["var"]["db"], "$client">;
 
@@ -156,6 +156,38 @@ const fitsProof = async (
   return !(await isAccountHeld(db, userId, since));
 };
 
+/** What the account's own row says about signing in. */
+export interface AccountAuthState {
+  /** Set for an account whose authenticator was imported. */
+  mfaRotationState: MfaRotationState | null;
+  revision: number;
+}
+
+const authStateColumns = {
+  mfaRotationState: core_users.mfaRotationState,
+  revision: core_users.authRevision,
+};
+
+/** {@link assertCanAuthenticate}, with the rest of what the row says. */
+export const readEligibleAccount = async (
+  c: Context,
+  userId: number,
+): Promise<AccountAuthState> => {
+  const db = c.get("db");
+  const [user] = await db
+    .select(authStateColumns)
+    .from(core_users)
+    .where(eq(core_users.id, userId))
+    .limit(1);
+  const state = user ?? { mfaRotationState: null, revision: 0 };
+  if (!(await fitsProof(c, db, userId, state.revision))) {
+    throw new AccountHeldError();
+  }
+  if (user) bindAuthProof(c, userId, { revision: state.revision });
+
+  return state;
+};
+
 /**
  * The early check, before a flow does anything visible: refuses a held account
  * and a proof older than a hold, and binds the current revision when the flow
@@ -168,19 +200,7 @@ const fitsProof = async (
 export const assertCanAuthenticate = async (
   c: Context,
   userId: number,
-): Promise<number> => {
-  const db = c.get("db");
-  const [user] = await db
-    .select({ revision: core_users.authRevision })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .limit(1);
-  const revision = user?.revision ?? 0;
-  if (!(await fitsProof(c, db, userId, revision))) throw new AccountHeldError();
-  if (user) bindAuthProof(c, userId, { revision });
-
-  return revision;
-};
+): Promise<number> => (await readEligibleAccount(c, userId)).revision;
 
 /**
  * {@link assertCanAuthenticate} for a visitor who already proved the account is
@@ -207,6 +227,25 @@ export const assertProvenMemberCanAuthenticate = async (
   }
 };
 
+/** {@link lockEligibleAccount}, with the rest of what the locked row says. */
+export const lockEligibleAccountState = async (
+  c: Context,
+  tx: Db,
+  userId: number,
+): Promise<AccountAuthState> => {
+  const [user] = await tx
+    .select(authStateColumns)
+    .from(core_users)
+    .where(eq(core_users.id, userId))
+    .for("update");
+  if (!user) throw new AccountHeldError();
+  if (!(await fitsProof(c, tx, userId, user.revision))) {
+    throw new AccountHeldError();
+  }
+
+  return user;
+};
+
 /**
  * Locks the account's row and refuses it when it is held or this request's
  * proof no longer fits. Call it first in the transaction that writes a session
@@ -220,16 +259,21 @@ export const lockEligibleAccount = async (
   c: Context,
   tx: Db,
   userId: number,
-): Promise<number> => {
-  const [user] = await tx
-    .select({ revision: core_users.authRevision })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .for("update");
-  if (!user) throw new AccountHeldError();
-  if (!(await fitsProof(c, tx, userId, user.revision))) {
-    throw new AccountHeldError();
-  }
+): Promise<number> => (await lockEligibleAccountState(c, tx, userId)).revision;
 
-  return user.revision;
+/**
+ * {@link lockEligibleAccount} for the transaction that writes a session, of
+ * either kind and whatever signed the member in: also refuses an account whose
+ * imported authenticator isn't replaced yet, even when the authenticator itself
+ * is missing.
+ *
+ * @throws {HTTPException} 403
+ */
+export const lockAccountForSession = async (
+  c: Context,
+  tx: Db,
+  userId: number,
+): Promise<void> => {
+  const { mfaRotationState } = await lockEligibleAccountState(c, tx, userId);
+  if (mfaRotationState === "required") throw new HTTPException(403);
 };

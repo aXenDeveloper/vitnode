@@ -3,9 +3,12 @@ import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
+import { useAutoTranslation } from "@vitnode/core/tanstack/auto-translate";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { useFormatter, useTranslations } from "use-intl";
+
+import { topicRef } from "@/content/refs";
 
 import type { ForumTreeNode } from "./forum-cover";
 import type { ForumTreeStats } from "./forum-data";
@@ -35,6 +38,12 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
     ? commentPermalink(post.commentSlug)
     : topicHref(post.topic.slug);
   const open = useCardOpen(href);
+  const { title } = useAutoTranslation({
+    contentTypeId: topicRef.id,
+    fields: { title: post.topic.title },
+    id: post.topic.id,
+    readOnly: true,
+  }).values;
 
   return (
     <div
@@ -58,10 +67,10 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
         <HrefLink
           className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
           href={href}
-          title={post.topic.title}
+          title={title}
           {...sharedItemPart(topicHref(post.topic.slug), "title")}
         >
-          {post.topic.title}
+          {title}
         </HrefLink>
         <span className="text-muted-foreground flex min-w-0 items-center gap-1">
           {t.rich("card.by", {

@@ -11,7 +11,6 @@ import {
 } from "@/views/auth/last-sign-in-method";
 import { AccountHoldStep } from "@/views/auth/sign-in/account-hold/account-hold-step";
 import { AccountDeletionHoldStep } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-step";
-import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { PasskeySignInButton } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
 import { SignInContent } from "@/views/auth/sign-in/sign-in-content";
 import { SSOButtonsContent } from "@/views/auth/sso/buttons/sso-buttons-content";
@@ -22,10 +21,10 @@ import {
   requestPasswordResetAction,
   startSsoAction,
   useCancelDeletionSignInAction,
-  useMfaSignInAction,
   usePasskeySignInAction,
   useSignInAction,
 } from "./actions";
+import { MfaSignInStep } from "./mfa-sign-in-step";
 import {
   authMethodsOf,
   hasSignInMethod,
@@ -72,40 +71,20 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
-  const mfaSignIn = useMfaSignInAction({
-    onDeletionHold: held => {
-      setMfa(null);
-      setHold(held);
-    },
-    onSignedIn: async () => {
-      await router.navigate(
-        internalDestination(
-          await termsAwareDestination(
-            queryClient,
-            postAuthDestination(returnTo),
-          ),
-        ),
-      );
-    },
-  });
+  const onSignedIn = async () => {
+    await router.navigate(
+      internalDestination(
+        await termsAwareDestination(queryClient, postAuthDestination(returnTo)),
+      ),
+    );
+  };
   const passkeySignIn = usePasskeySignInAction({
     destination: () => postAuthDestination(returnTo),
     onAccountHold: accountHold.onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
-  const cancelDeletionSignIn = useCancelDeletionSignInAction({
-    onSignedIn: async () => {
-      await router.navigate(
-        internalDestination(
-          await termsAwareDestination(
-            queryClient,
-            postAuthDestination(returnTo),
-          ),
-        ),
-      );
-    },
-  });
+  const cancelDeletionSignIn = useCancelDeletionSignInAction({ onSignedIn });
 
   return (
     <RouteMessages namespaces={LOGIN_NAMESPACES}>
@@ -125,12 +104,16 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
           isUnavailable={!hasSignInMethod(methods)}
           mfa={
             mfa ? (
-              <MfaCodeStep
+              <MfaSignInStep
                 challenge={mfa}
                 onCancel={() => {
                   setMfa(null);
                 }}
-                onSubmit={mfaSignIn}
+                onDeletionHold={held => {
+                  setMfa(null);
+                  setHold(held);
+                }}
+                onSignedIn={onSignedIn}
               />
             ) : undefined
           }

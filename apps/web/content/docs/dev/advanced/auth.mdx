@@ -181,7 +181,7 @@ A reset link works once and expires in 30 minutes. Resetting the password ends m
 
 ### Imported bcrypt hashes
 
-Members you import from another app can keep their passwords if that app used bcrypt. Copy the unchanged hash into `core_users.password`. The first correct password sign-in replaces it with a scrypt hash.
+Members you import from another app can keep their passwords if that app used bcrypt. [Import the account](/docs/dev/working-with-users/import-accounts) with the unchanged hash. The first correct password sign-in replaces it with a scrypt hash.
 
 | Requirement | Accepted                                       |
 | :---------- | :--------------------------------------------- |

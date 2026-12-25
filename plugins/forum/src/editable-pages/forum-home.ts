@@ -8,9 +8,11 @@ const ZONE_MAX_WIDGETS = 10;
 export const FORUM_HOME_ZONE_IDS = {
   /** Under the title, above the sort tabs: announcements, rules, a hero. */
   header: "header",
-  /** Above the forum list, on wide screens. */
+  /** Full-width row below the feed and directory. */
+  footer: "footer",
+  /** Above the forum list, or on the Forums tab on phones. */
   sidebarTop: "sidebar-top",
-  /** Below the forum list, on wide screens. */
+  /** Below the forum list, or on the Forums tab on phones. */
   sidebarBottom: "sidebar-bottom",
 } as const;
 
@@ -27,6 +29,7 @@ export const forumHomePage = defineEditablePage({
   permission: staffPermissions.moderator.widgets.canEdit,
 
   zones: {
+    [FORUM_HOME_ZONE_IDS.footer]: { max: ZONE_MAX_WIDGETS },
     [FORUM_HOME_ZONE_IDS.header]: { max: ZONE_MAX_WIDGETS },
     [FORUM_HOME_ZONE_IDS.sidebarTop]: { max: ZONE_MAX_WIDGETS },
     [FORUM_HOME_ZONE_IDS.sidebarBottom]: { max: ZONE_MAX_WIDGETS },

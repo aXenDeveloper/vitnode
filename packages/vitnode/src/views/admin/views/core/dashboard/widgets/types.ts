@@ -17,6 +17,8 @@ export type {
  * and this admin may see it, and it carries a size even if the column did not.
  */
 export interface DashboardLayoutItem extends AdminDashboardWidgetLayoutItem {
+  /** Pending duplication, resolved by the server when saving the board. */
+  copyFrom?: string;
   rows: AdminDashboardWidgetRows;
   span: AdminDashboardWidgetSpan;
 }
@@ -67,13 +69,16 @@ export interface DashboardWidgetOption {
 }
 
 export interface DashboardWidgetCatalogEntry extends DashboardWidgetOption {
-  content: React.ReactNode;
+  component: AdminDashboardWidget["component"];
 
   hasSettings?: boolean;
 }
 
 /** One card on the board: a catalog entry sized by the admin's layout. */
 export interface DashboardWidgetView extends DashboardWidgetCatalogEntry {
+  columns?: AdminDashboardWidgetLayoutItem["columns"];
+  locked?: boolean;
+  content: React.ReactNode;
   contentKey: string;
 
   instanceId: string;

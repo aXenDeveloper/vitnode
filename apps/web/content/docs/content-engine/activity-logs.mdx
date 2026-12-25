@@ -52,6 +52,7 @@ The Content Engine records the operation the person asked for, even when it writ
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Save a forum's or category's [access rules](/docs/content-engine/access) | `content.access_updated` under the owning plugin, labelled with the forum or category name. Changes hold the old and new rule of each moved action: `inherit`, `everyone`, `members` or `roles: VIP, Staff` with the role names of that moment. A rule that also lets guests in reads `guests + roles: VIP`, or `guests` alone, and `roles: -` means nobody gets in |
 | **Make N files private** in the **Edit access** dialog                    | `content.access_files_protected`, with how many files moved, how many other content still uses and how many are left                                                                                 |
+| Create a forum or another container with [`createIn`](/docs/content-engine/historical-containers), usually from an import | `content.container_created` with the name and slug, and its publishing rules in the metadata. A `content.access_updated` entry holds its access rules |
 
 A save that changes nothing, or that fails, records nothing.
 

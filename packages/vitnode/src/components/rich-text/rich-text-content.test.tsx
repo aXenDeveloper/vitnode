@@ -335,7 +335,7 @@ describe("RichTextContent", () => {
     const container = renderDoc(
       doc({
         content: [p(text("Hidden", [{ type: "sparkle" }]))],
-        type: "spoiler",
+        type: "timeline",
       }),
     );
 

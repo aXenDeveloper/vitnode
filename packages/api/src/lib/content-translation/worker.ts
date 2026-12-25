@@ -364,13 +364,18 @@ const translateJob = async (
       await new Promise(resolve => setTimeout(resolve, delay));
       return await translateJob(c, job, slotRetry + 1);
     }
-    if (code === "AI_RATE_LIMITED" || code === "AI_CONCURRENCY_LIMITED") {
+    if (code === "AI_RATE_LIMITED") {
       return {
         kind: "defer",
         status: "pending",
-        until: new Date(
-          Date.now() + (code === "AI_RATE_LIMITED" ? MINUTE : 1000),
-        ),
+        until: scheduler.hold(MINUTE),
+      };
+    }
+    if (code === "AI_CONCURRENCY_LIMITED") {
+      return {
+        kind: "defer",
+        status: "pending",
+        until: new Date(Date.now() + 1000),
       };
     }
     if (CONFIG_CODES.has(code)) {

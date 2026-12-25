@@ -64,7 +64,7 @@ Call it complete when all of these are true:
 
 ## Files that were left over
 
-`storeArchiveFile` writes the source id into the file's metadata. A row in `core_files` with an `archiveFile` in its `metadata`, whose id isn't in `archive_files`, belongs to no post. Delete it with `c.get("storage").deleteFile(id)`, which also removes the stored object.
+`storeArchiveFile` writes the source id into the file's metadata. A row in `core_files` with an `archiveFile` in its `metadata`, whose id isn't in `archive_files`, belongs to no post. Delete it with `c.get("storage").deleteFile(id)`, which also removes the stored object. If the process died even before that row was written, [look for the object](/docs/dev/storage/recover-uploads#find-objects-without-a-record).
 
 ## Larger archives
 
@@ -80,8 +80,13 @@ Call it complete when all of these are true:
 | [Localized](/docs/content-engine/localization) content types | `createHistorical` refuses them with `unsupported` |
 | Unpublished records that keep their old publication date, placeholders of deleted replies, old revisions, dates of tags | Import the current state only |
 | A hide or a close without a known time | Decide on a time and report it. A `0` in the source would mean 1970 |
-| Changing an imported post later, for example to correct links between posts | An ordinary edit. It sets `updatedAt` to now and can notify newly mentioned members |
-| Follows, polls and reactions | Your own code. After writing reactions, `recountReputation(c, userIds)` from `@vitnode/api/lib/reactions/reputation` corrects the members' points |
+| Correcting an imported post somebody has edited, hidden or moved since | An ordinary edit. It sets `updatedAt` to now and can notify newly mentioned members. Before that, [correct it quietly](/docs/content-engine/historical-corrections) |
+| Proposed edits that wait for approval | Only new posts can wait: see [Drafts that wait for approval](/docs/content-engine/historical-content-api#drafts-that-wait-for-approval) |
+| Follows | [Import follows](/docs/content-engine/historical-follows) after the posts |
+| A forum's pins, answers, polls and votes | [Import them](/docs/dev/plugins/forum/history) with the forum's own functions |
+| View counts | [Add the old totals](/docs/content-engine/historical-views) after the posts |
+| More tags than a record may carry | `createHistorical` refuses it before writing. [Raise the limit](/docs/content-engine/tags#choose-the-limit) in the app the import runs with, and leave it there |
+| Reactions | [`insertHistoricalReactions`](/docs/dev/reactions/import-reactions), once the content and its authors are in |
 | Data another plugin derives from `created` or `published` events | That plugin registers [`contentMaintenance`](/docs/content-engine/historical-content-api#plugins-that-derive-data) |
 | Reading the old site, and matching its members, roles and passwords | Your own code |
 

@@ -656,11 +656,12 @@ export const blogDemo = defineDemoModule<BlogState>({
     );
   },
 
-  backdate: async (sql, { categories, timeline, translations }) => {
+  backdate: async (sql, { categories, timeline, translations }, readPublic) => {
     await saveDemoTranslations(
       sql,
-      { contentTypeId: COMMENT_TYPE, table: "blog_comments" },
+      { contentTypeId: COMMENT_TYPE, path: COMMENTS, table: "blog_comments" },
       translations ?? [],
+      readPublic,
     );
 
     if (timeline.categoriesAt && categories.length > 0) {

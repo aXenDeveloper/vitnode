@@ -1,0 +1,233 @@
+---
+title: Import pins, answers and polls
+description: Bring the pins, accepted answers, polls and votes of an older forum into VitNode from a script, with their original dates and without telling anybody.
+icon: ClockCounterClockwise
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import answer from '../../../guides/forum/forum-solution.webp'
+
+These functions add what an older forum already knew about a topic: that it was pinned, which reply answered it, and how people voted. Members get no notification, and no event is sent.
+
+They are for trusted server code, so they check no permission. Import the [topics and replies](/docs/content-engine/historical-content) first, or in the same transaction.
+
+| Function | Import from | Writes |
+| --- | --- | --- |
+| `insertHistoricalPin` | `@vitnode/forum/api/history/pins` | A pin |
+| `insertHistoricalSolution` | `@vitnode/forum/api/history/solutions` | The accepted answer |
+| `insertHistoricalPoll` | `@vitnode/forum/api/history/polls` | A poll with its choices |
+| `insertHistoricalBallots` | `@vitnode/forum/api/history/ballots` | Up to 500 votes of one poll |
+| `ForumHistoryError` | `@vitnode/forum/api/history/errors` | The error all of them throw |
+
+They don't depend on each other. Import pins even if you leave polls out.
+
+## Example
+
+Add this to the `archive` plugin of [Import archived content](/docs/content-engine/historical-content). It takes the ids that your import stored:
+
+```ts title="plugins/archive/src/lib/import-topic-extras.ts"
+import type {
+  ContentDatabase,
+  ContentHistoricalMaintenance,
+} from '@vitnode/api/content/server'
+import type { HistoricalPoll } from '@vitnode/forum/api/history/polls'
+import type { Context } from 'hono'
+
+import { dispatchContentHistoricalMaintenance } from '@vitnode/api/content/server'
+import { insertHistoricalBallots } from '@vitnode/forum/api/history/ballots'
+import { insertHistoricalPin } from '@vitnode/forum/api/history/pins'
+import { insertHistoricalPoll } from '@vitnode/forum/api/history/polls'
+import { insertHistoricalSolution } from '@vitnode/forum/api/history/solutions'
+
+import { archive_tasks } from '@/database/imports'
+
+export interface ArchiveTopicExtras {
+  answer: null | { acceptedAt: Date; commentId: number }
+  pinnedAt: Date | null
+  poll: null | Omit<HistoricalPoll, 'topicId'>
+  topicId: number
+  /** `choice` is the position in `poll.options`. */
+  votes: { choice: number; userId: number; votedAt: Date }[]
+}
+
+/** Returns what was left alone, because somebody changed it here. */
+export const importTopicExtras = async (
+  c: Context,
+  tx: ContentDatabase,
+  { answer, pinnedAt, poll, topicId, votes }: ArchiveTopicExtras,
+): Promise<string[]> => {
+  const left: string[] = []
+  const pending: ContentHistoricalMaintenance[] = []
+
+  if (pinnedAt) {
+    const pin = await insertHistoricalPin(c, tx, {
+      at: pinnedAt,
+      by: null, // the old forum didn't say who
+      topicId,
+    })
+    if (pin.status === 'applied') pending.push(pin.maintenance)
+    if (pin.status === 'conflict') left.push(`pin: ${pin.reason}`)
+  }
+
+  if (answer) {
+    const solution = await insertHistoricalSolution(c, tx, {
+      at: answer.acceptedAt,
+      by: null,
+      commentId: answer.commentId,
+      topicId,
+    })
+    if (solution.status === 'applied') pending.push(solution.maintenance)
+    if (solution.status === 'conflict') left.push(`answer: ${solution.reason}`)
+  }
+
+  if (poll) {
+    const stored = await insertHistoricalPoll(c, tx, { ...poll, topicId })
+    if (stored.status === 'applied') pending.push(stored.maintenance)
+    if (stored.status === 'conflict') left.push(`poll: ${stored.reason}`)
+    else if (votes.length > 0) {
+      const ballots = await insertHistoricalBallots(c, tx, {
+        ballots: votes.map(({ choice, userId, votedAt }) => ({
+          optionIds: [stored.optionIds[choice]],
+          userId,
+          votedAt,
+        })),
+        pollId: stored.pollId,
+        pollVersion: stored.version,
+      })
+      if (ballots.status === 'applied') pending.push(ballots.maintenance)
+      if (ballots.status === 'conflict') left.push(`votes: ${ballots.reason}`)
+    }
+  }
+
+  // The running app refreshes its caches after the commit.
+  const tasks = await dispatchContentHistoricalMaintenance(c, pending, { tx })
+  if (tasks.length > 0) {
+    await tx
+      .insert(archive_tasks)
+      .values(tasks.map(({ items, taskId }) => ({ items, taskId })))
+  }
+
+  return left
+}
+```
+
+Call it with a transaction, from the same [server script](/docs/dev/advanced/server-scripts):
+
+```ts title="apps/api/src/import-archive.ts (excerpt)"
+const left = await withServerContext(
+  vitNodeApiConfig,
+  async c =>
+    await c.get('db').transaction(
+      async tx =>
+        await importTopicExtras(c, tx, {
+          answer: { acceptedAt: new Date('2014-10-04T10:00:00Z'), commentId: 812 },
+          pinnedAt: new Date('2014-10-02T18:00:00Z'),
+          poll: {
+            allowVoteChange: false,
+            closed: null,
+            closesAt: new Date('2014-11-01T00:00:00Z'),
+            createdAt: new Date('2014-10-02T17:20:00Z'),
+            maxChoices: 1,
+            mode: 'single',
+            options: [{ label: 'Tunnel' }, { label: 'Dome' }],
+            question: 'Which shape do you use?',
+            results: 'after_vote',
+          },
+          topicId: 340,
+          votes: [
+            { choice: 1, userId: 27, votedAt: new Date('2014-10-05T08:00:00Z') },
+          ],
+        }),
+    ),
+)
+```
+
+Open the topic. The answer has its badge, the closed poll shows its totals, and the timeline between the replies has the pin and the answer with their old dates:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={answer}
+  alt="A reply in a topic with an Answer badge and a green outline"
+/>
+
+## Results
+
+Every function returns a `status`:
+
+| `status` | Meaning |
+| --- | --- |
+| `applied` | Written. Dispatch `maintenance` in the same transaction |
+| `unchanged` | It was there already, so a repeated call is safe |
+| `conflict` | Nothing was written, because somebody changed it here. `reason` says what |
+
+| Function | `reason` |
+| --- | --- |
+| `insertHistoricalPin` | `pinned` (another pin), `unpinned`, `topic_gone` |
+| `insertHistoricalSolution` | `selected` (with the stored `commentId`), `cleared`, `topic_gone` |
+| `insertHistoricalPoll` | `different_poll` (another poll, or this one was edited; with its `pollId`), `topic_gone` |
+| `insertHistoricalBallots` | `poll_changed` (another `pollVersion`), `poll_held`, `poll_gone` |
+
+A removed poll leaves no trace, so a repeated call adds it again. Look in your own records first.
+
+`insertHistoricalPoll` also returns `pollId`, `version` and `optionIds`, in the order of `options`, for `applied` and `unchanged`. `insertHistoricalBallots` returns `keptUserIds`: members who have another vote in the poll, which stays.
+
+## Dates and people
+
+- `at`, `createdAt` and `votedAt` are required and can't be in the future. When the old forum doesn't know the time, decide on one and report it.
+- `by` is a member's id, or `null` when nobody knows who it was. Don't put an administrator there instead. The timeline then names a **Deleted user**, as it does for a member who has gone.
+- A pin or a poll can't be older than its topic. An answer can't be accepted before the reply was published.
+- A vote has to be made after the poll was started and before it closed. It doesn't matter that the poll is closed today.
+
+## Pins
+
+A topic is pinned in its own forum, and the newest pin is on top. The topic can be hidden or a draft.
+
+## Answers
+
+- The forum has to have [**Best answers**](/docs/guides/forum/solutions) on, and the topic has to be published.
+- The reply has to belong to the topic. The reply and every reply above it have to be public.
+- Pass only a reply that somebody accepted. A vote for a helpful reply is something else.
+- **Activity Logs** gets one entry by the system for each answer.
+
+## Polls
+
+- One question, 2 to 10 choices, and the lengths of the [poll editor](/docs/guides/forum/polls#add-a-poll-to-a-new-topic). Nothing is shortened.
+- Every setting is required. `closed` is `{ at, by }` when a person closed the poll. A poll without it, and without a past `closesAt`, takes votes from now on.
+- The forum may have **Polls** off, which only stops new ones. `results: 'always'` works as `after_vote` until the forum turns on **Show results before voting**.
+- Add the votes in the same transaction. Until the first vote, the author can still edit the poll.
+- A draft has to be [in the approval queue](/docs/content-engine/historical-containers#drafts-that-wait-for-approval) first, so that the moderator sees the poll.
+
+## Errors
+
+A `ForumHistoryError` is thrown before anything is written, so your transaction stays usable. It has a `code`, the `field` it is about, such as `ballots.3.votedAt`, and `userIds` for unknown members. Any other error has to roll the transaction back.
+
+| `code` | Meaning |
+| --- | --- |
+| `invalid`, `not_allowed` | A value out of its range, or a key that can't be set |
+| `date_in_future`, `date_conflict` | A date that can't be right |
+| `member_unknown` | `userIds` are no members |
+| `topic_unpublished` | A draft can't have an answer, or a poll outside the approval queue |
+| `solutions_disabled` | The forum has **Best answers** off |
+| `answer_unknown`, `answer_elsewhere`, `answer_ineligible` | No such reply, one of another topic, or one that isn't public |
+| `ballot_size`, `ballot_duplicate`, `ballot_unknown_option` | Too many or no choices, one named twice, or one of another poll |
+| `ballot_repeated` | The same member twice in one call |
+| `transaction_required`, `plugin_missing` | You passed the database, or the config has no forum |
+
+One bad vote refuses the whole call. Fix it or leave it out, then call again in the same transaction.
+
+## What isn't covered
+
+| Not supported | Instead |
+| --- | --- |
+| Pins for the whole site, or with an end date | Report them |
+| Several questions in one poll | Report the poll. Don't join the questions |
+| Votes by guests or deleted accounts | Leave them out and report how many. The totals are lower than before |
+| Polls that showed who voted | VitNode never shows it. Decide whether to import the poll without the names |
+| Earlier versions of a changed vote | The last one |
+
+## Related
+
+- [Import archived content](/docs/content-engine/historical-content): the topics and replies
+- [Recover an import](/docs/content-engine/historical-content-recovery): when an import is complete
+- [Forum events](/docs/dev/events/built-in-events/plugins#forum-events): what later changes send

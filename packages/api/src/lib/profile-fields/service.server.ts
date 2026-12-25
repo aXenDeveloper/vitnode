@@ -229,3 +229,55 @@ export const commitProfileFieldPlan = async (
       },
     });
 };
+
+/**
+ * Stores the answers of a checked plan that the member doesn't have yet, inside
+ * the caller's transaction, and returns their field ids. An answer they have,
+ * also one saved a moment ago, stays as it is. For trusted server code such as
+ * an import: it checks no permission and emits nothing. Server-only.
+ *
+ * Check the answers with `planProfileFieldWrite` first, as `staff` and with
+ * `stored: new Map()`. A planned answer gets the audience of its field, so
+ * narrow `audience` for a member who showed theirs to fewer people. Answers the
+ * plan deletes are ignored. An answer the member cleared looks like one that
+ * was never there, so ask your own mapping first.
+ *
+ * After the commit, call {@link invalidateProfileFieldPages}: with the member's
+ * id, or once without it after many.
+ *
+ * @example
+ * ```ts
+ * const planned = planProfileFieldWrite({
+ *   canRead: () => true,
+ *   canWrite: definition => mappedFieldIds.has(definition.id),
+ *   definitions: await readProfileFieldDefinitions(tx),
+ *   isRequired: () => false,
+ *   stored: new Map(),
+ *   write: { values: { [fieldId]: "https://example.com" } },
+ *   writer: "staff",
+ * });
+ * if (!planned.ok) return report(planned.errors);
+ *
+ * const stored = await insertMissingProfileAnswers(tx, userId, {
+ *   ...planned.plan,
+ *   upserts: planned.plan.upserts.map(answer => ({
+ *     ...answer,
+ *     audience: narrowerProfileFieldAudience(answer.audience, "owner"),
+ *   })),
+ * });
+ * ```
+ */
+export const insertMissingProfileAnswers = async (
+  tx: ProfileFieldsDb,
+  userId: number,
+  { upserts }: Pick<ProfileFieldWritePlan, "upserts">,
+): Promise<number[]> => {
+  if (upserts.length === 0) return [];
+  const rows = await tx
+    .insert(core_profile_field_values)
+    .values(upserts.map(answer => ({ ...answer, userId })))
+    .onConflictDoNothing()
+    .returning({ fieldId: core_profile_field_values.fieldId });
+
+  return rows.map(({ fieldId }) => fieldId);
+};

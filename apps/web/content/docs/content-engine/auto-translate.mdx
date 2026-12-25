@@ -131,6 +131,42 @@ You queue nothing yourself. A create, publish, unhide, or edit of a translated f
 
 A record without a translation yet shows its original with a **Translate** button, while the job runs in the background. The page checks pending translations in batches and shows each one as soon as it’s ready. **Translate** gives a post priority. If the wait lasts a minute, the reader can choose **Retry translation**.
 
+## Lists with excerpts
+
+A list card usually has a title and an excerpt, not the whole body. Name the shortened fields in `excerpts`, with the length you cut them to, and pass the excerpt as the value. The server answers with an excerpt of the translation, so the page never loads full posts.
+
+```tsx title="plugins/forum/src/pages/topic-feed.tsx (excerpt)"
+import {
+  AutoTranslateMark,
+  useAutoTranslation,
+} from "@vitnode/core/tanstack/auto-translate";
+
+// Outside the component, so it stays the same object on every render.
+const EXCERPTS = { body: 280 };
+
+const TopicCard = ({ topic }: { topic: FeedTopic }) => {
+  const { elementRef, ...translation } = useAutoTranslation({
+    contentTypeId: topicRef.id,
+    excerpts: EXCERPTS,
+    fields: { title: topic.title, body: topic.excerpt },
+    id: topic.id,
+  });
+
+  return (
+    <article ref={elementRef}>
+      <h3>{translation.values.title}</h3>
+      <AutoTranslateMark translation={translation} />
+      <p>{translation.values.body}</p>
+    </article>
+  );
+};
+```
+
+- Cut the excerpt on the server with `richTextExcerpt(body, 280)` from `@vitnode/api/content/rich-text`, so the original and its translation are cut alike.
+- In the loader, pass the same lengths: `autoTranslateItem(topicRef.id, topic.id, fields, { excerpts: EXCERPTS })`.
+- `AutoTranslateMark` is a small icon that says the card is translated. Readers find **Show original** on the post's own page.
+- Set `readOnly: true` for a second mention of the same record, such as a "latest topic" link in a sidebar. It shows a translation the page already has and never asks for one.
+
 ## Comment threads
 
 Pass `autoTranslate` to `useContentComments()` inside an `AutoTranslateScope`. Each page of comments, including **Load more** and live updates, fetches its saved translations in one request before rendering, so saved translations appear on the first render:

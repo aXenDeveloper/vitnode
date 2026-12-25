@@ -654,7 +654,9 @@ const readSeoText = (
     if (name === null) continue;
 
     const raw = readContentPath(row, name);
-    const value = isRichTextDocument(raw) ? richTextToPlainText(raw) : raw;
+    const value = isRichTextDocument(raw)
+      ? richTextToPlainText(raw, { spoilers: "omit" })
+      : raw;
     if (typeof value !== "string") continue;
 
     const trimmed = value.trim();
@@ -667,7 +669,7 @@ const readSeoText = (
 /**
  * Reads the SEO title and description from a public row using
  * `delivery.seo`: the primary field, then its fallback field. Rich text is
- * flattened to plain text; empty values count as missing.
+ * flattened to plain text without spoilers; empty values count as missing.
  */
 export const contentDeliverySeo = (
   definition: AnyContentTypeDefinition,

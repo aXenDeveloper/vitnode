@@ -46,7 +46,7 @@ import { zoneDisplayName } from "./zone-name";
 
 const ZONE_CLASSES = {
   blocked: "outline-input opacity-50",
-  idle: "outline-input hover:outline-muted-foreground/50",
+  idle: "outline-transparent hover:outline-input",
   inserting: "bg-primary/3 outline-primary/70",
   over: "bg-primary/5 outline-primary",
   rejected: "bg-destructive/5 outline-destructive/70",
@@ -103,7 +103,8 @@ export const EditableZone = ({
   mount: ContentZoneMount;
 }): null | ReactElement => {
   const t = useTranslations("core.editor");
-  const { arrivingNodeId, insertTarget, preview, state } = useVisualEditor();
+  const { arrivingNodeId, insertTarget, preview, previewDevice, state } =
+    useVisualEditor();
   const { dispatch, setInsertTarget, setPanel } = useVisualEditorActions();
   const { active, over, rejection, setNodeRef } = useZoneDroppable({
     zoneId: mount.id,
@@ -147,13 +148,28 @@ export const EditableZone = ({
   const invalid = zone?.invalid ?? incoming.invalid;
 
   if (preview) {
-    return createElement(ContentRenderer, {
-      allowed: mount.allowedBlocks,
-      blocks: nodes,
-      fallback: mount.fallback,
-      registry: mount.registry,
-      validate: mount.validate,
-    });
+    if (nodes.length === 0) return null;
+    return (
+      <div
+        className={cn(
+          "group/editor-preview @container/preview mx-auto w-full min-w-0",
+          previewDevice === "phone" && "max-w-98",
+          previewDevice === "tablet" && "max-w-192",
+          previewDevice === "desktop"
+            ? "contents"
+            : "flex flex-col gap-[inherit]",
+        )}
+        data-editor-preview={previewDevice}
+      >
+        {createElement(ContentRenderer, {
+          allowed: mount.allowedBlocks,
+          blocks: nodes,
+          fallback: mount.fallback,
+          registry: mount.registry,
+          validate: mount.validate,
+        })}
+      </div>
+    );
   }
 
   const registry =
@@ -183,7 +199,7 @@ export const EditableZone = ({
         setPanel();
       }}
       size="sm"
-      variant="outline"
+      variant={highlighted ? "default" : "outline"}
     >
       <PlusIcon aria-hidden />
       {t("zone.add_block")}
@@ -214,27 +230,25 @@ export const EditableZone = ({
   return (
     <div
       className={cn(
-        "relative rounded-xl outline-1 outline-offset-4 transition-[outline-color,background-color,opacity] duration-150 ease-out outline-dashed motion-reduce:transition-none",
+        "bg-card text-card-foreground ring-border/50 relative flex min-w-0 flex-col gap-1 rounded-xl p-1 ring-1 outline-1 transition-[outline-color,background-color,opacity] duration-150 ease-out motion-reduce:transition-none",
         nodes.length === 0 ? "outline-none" : ZONE_CLASSES[tone],
       )}
       data-editor-zone={tone}
       ref={setNodeRef}
     >
-      <span
-        className={cn(
-          "bg-card ease-fluid pointer-events-none absolute start-3 -top-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-md border px-2 py-0.5 text-xs leading-relaxed font-medium shadow-xs transition-colors duration-150 motion-reduce:transition-none",
-          highlighted
-            ? "border-primary/50 text-primary"
-            : "border-border text-muted-foreground",
-        )}
-      >
-        <span className="sr-only">{t("zone.label")} </span>
-        <span className="truncate">{zoneDisplayName(mount.id)}</span>
-        {inserting ? (
-          <span className="sr-only"> {t("zone.targeted")}</span>
-        ) : null}
-      </span>
-
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 px-2 py-1.5">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <SquaresFourIcon
+            aria-hidden
+            className="text-primary size-4 shrink-0"
+            weight="duotone"
+          />
+          <span className="sr-only">{t("zone.label")} </span>
+          <span className="truncate">{zoneDisplayName(mount.id)}</span>
+          {inserting && <span className="sr-only"> {t("zone.targeted")}</span>}
+        </span>
+        {tone === "rejected" && nodes.length > 0 ? notAllowed : addAction}
+      </div>
       {invalid.length === 0 ? null : (
         <InvalidZoneEntries entries={invalid} zoneId={mount.id} />
       )}
@@ -242,114 +256,88 @@ export const EditableZone = ({
       {nodes.length === 0 ? (
         <div
           className={cn(
-            "ease-fluid flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors duration-150 motion-reduce:transition-none md:min-h-40",
+            "ease-fluid flex min-h-16 items-center justify-center rounded-lg border border-dashed px-3 py-3 text-center transition-colors duration-150 motion-reduce:transition-none",
             DROP_TARGET_CLASSES[tone],
+            tone === "idle" && "bg-background/60 text-muted-foreground",
           )}
         >
           {tone === "rejected" ? (
             notAllowed
           ) : (
-            <>
-              <span
-                className={cn(
-                  "ease-fluid flex size-9 items-center justify-center rounded-md transition-colors duration-150 motion-reduce:transition-none",
-                  highlighted
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                <SquaresFourIcon
-                  aria-hidden
-                  className="size-5"
-                  weight="duotone"
-                />
-              </span>
-              <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-                {t("zone.drop_here")}
-              </p>
-              {addAction}
-            </>
+            <p className="text-sm leading-relaxed text-pretty">
+              {t("zone.drop_here")}
+            </p>
           )}
         </div>
       ) : (
-        <>
-          <ContainerSortable
-            container={{ areaId: null, zoneId: mount.id }}
-            nodes={nodes}
-          >
-            {nodes.map((node, index) => (
-              <Fragment key={node.id}>
-                <EditorDropSlot
-                  areaId={null}
-                  edge="before"
-                  nodeId={node.id}
-                  zoneId={mount.id}
-                />
-                {isBlockAreaInstance(node) ? (
-                  <EditableAreaFrame
-                    area={node}
-                    index={index}
-                    zoneId={mount.id}
+        <ContainerSortable
+          container={{ areaId: null, zoneId: mount.id }}
+          nodes={nodes}
+        >
+          {nodes.map((node, index) => (
+            <Fragment key={node.id}>
+              <EditorDropSlot
+                areaId={null}
+                edge="before"
+                nodeId={node.id}
+                zoneId={mount.id}
+              />
+              {isBlockAreaInstance(node) ? (
+                <EditableAreaFrame area={node} index={index} zoneId={mount.id}>
+                  <ContainerSortable
+                    columns={node.layout.columns}
+                    container={{ areaId: node.id, zoneId: mount.id }}
+                    nodes={node.children}
                   >
-                    <ContainerSortable
-                      columns={node.layout.columns}
-                      container={{ areaId: node.id, zoneId: mount.id }}
-                      nodes={node.children}
-                    >
-                      {node.children.map((child, childIndex) => (
-                        <Fragment key={child.id}>
-                          <EditorDropSlot
-                            areaId={node.id}
-                            edge="before"
-                            nodeId={child.id}
-                            zoneId={mount.id}
-                          />
-                          <EditableBlock
-                            areaId={node.id}
-                            arriving={arrivingNodeId === child.id}
-                            index={childIndex}
-                            instance={child}
-                            registry={registry}
-                            selected={isSelected(node.id, child.id)}
-                            zone={zone}
-                            zoneId={mount.id}
-                          />
-                          <EditorDropSlot
-                            areaId={node.id}
-                            edge="after"
-                            nodeId={child.id}
-                            zoneId={mount.id}
-                          />
-                        </Fragment>
-                      ))}
-                    </ContainerSortable>
-                  </EditableAreaFrame>
-                ) : (
-                  <EditableBlock
-                    areaId={null}
-                    arriving={arrivingNodeId === node.id}
-                    index={index}
-                    instance={node}
-                    registry={registry}
-                    selected={isSelected(null, node.id)}
-                    zone={zone}
-                    zoneId={mount.id}
-                  />
-                )}
-                <EditorDropSlot
+                    {node.children.map((child, childIndex) => (
+                      <Fragment key={child.id}>
+                        <EditorDropSlot
+                          areaId={node.id}
+                          edge="before"
+                          nodeId={child.id}
+                          zoneId={mount.id}
+                        />
+                        <EditableBlock
+                          areaId={node.id}
+                          arriving={arrivingNodeId === child.id}
+                          index={childIndex}
+                          instance={child}
+                          registry={registry}
+                          selected={isSelected(node.id, child.id)}
+                          zone={zone}
+                          zoneId={mount.id}
+                        />
+                        <EditorDropSlot
+                          areaId={node.id}
+                          edge="after"
+                          nodeId={child.id}
+                          zoneId={mount.id}
+                        />
+                      </Fragment>
+                    ))}
+                  </ContainerSortable>
+                </EditableAreaFrame>
+              ) : (
+                <EditableBlock
                   areaId={null}
-                  edge="after"
-                  nodeId={node.id}
+                  arriving={arrivingNodeId === node.id}
+                  index={index}
+                  instance={node}
+                  registry={registry}
+                  selected={isSelected(null, node.id)}
+                  zone={zone}
                   zoneId={mount.id}
                 />
-              </Fragment>
-            ))}
-          </ContainerSortable>
-
-          <div className="flex justify-center py-4">
-            {tone === "rejected" ? notAllowed : addAction}
-          </div>
-        </>
+              )}
+              <EditorDropSlot
+                areaId={null}
+                edge="after"
+                nodeId={node.id}
+                zoneId={mount.id}
+              />
+            </Fragment>
+          ))}
+        </ContainerSortable>
       )}
     </div>
   );

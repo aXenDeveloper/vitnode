@@ -30,6 +30,19 @@ const usesSubaddressing = (domain: string): boolean =>
 export const normalizeEmailAddress = (email: string): string =>
   email.trim().toLowerCase();
 
+/**
+ * The domains where a mailbox answers to more than one spelling of `email`,
+ * its own included. Empty when the provider treats every spelling as another
+ * mailbox, or isn't known to do otherwise.
+ */
+export const emailAliasDomains = (email: string): readonly string[] => {
+  const normalized = normalizeEmailAddress(email);
+  const domain = normalized.slice(normalized.lastIndexOf("@") + 1);
+  if (GOOGLE_MAIL_DOMAINS.has(domain)) return [...GOOGLE_MAIL_DOMAINS];
+
+  return usesSubaddressing(domain) ? [domain] : [];
+};
+
 export const canonicalizeEmail = (email: string): string => {
   const normalized = normalizeEmailAddress(email);
   const separator = normalized.lastIndexOf("@");

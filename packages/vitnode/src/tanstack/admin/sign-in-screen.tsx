@@ -5,10 +5,9 @@ import type { MfaChallenge } from "@/views/auth/sign-in/mfa/schema";
 
 import { SignInAdminContent } from "@/views/admin/sign-in/sign-in-admin-content";
 import { SignInFormContent } from "@/views/auth/sign-in/form/sign-in-form-content";
-import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { PasskeySignInButton } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
 
-import { useMfaSignInAction } from "../auth/actions";
+import { MfaSignInStep } from "../auth/mfa-sign-in-step";
 import { useMiddlewareConfigQuery } from "../auth/middleware-config";
 import { internalDestination } from "../auth/navigation";
 import { RouteMessages } from "../i18n/route-messages";
@@ -33,12 +32,6 @@ export const AdminSignInRouteContent = ({
     destination,
     onMfaRequired: setMfa,
   });
-  const mfaSignIn = useMfaSignInAction({
-    admin: true,
-    onSignedIn: async () => {
-      await router.navigate(internalDestination(destination()));
-    },
-  });
 
   return (
     <RouteMessages namespaces={ADMIN_SIGN_IN_NAMESPACES}>
@@ -47,12 +40,15 @@ export const AdminSignInRouteContent = ({
           form={<SignInFormContent onSignIn={signIn} />}
           mfa={
             mfa ? (
-              <MfaCodeStep
+              <MfaSignInStep
+                admin
                 challenge={mfa}
                 onCancel={() => {
                   setMfa(null);
                 }}
-                onSubmit={mfaSignIn}
+                onSignedIn={async () => {
+                  await router.navigate(internalDestination(destination()));
+                }}
               />
             ) : undefined
           }

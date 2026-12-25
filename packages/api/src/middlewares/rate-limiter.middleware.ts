@@ -78,6 +78,7 @@ const AUTH_RATE_LIMITED_PATHS = [
   "/@vitnode/core/users/sign_in",
   "/@vitnode/core/users/sign_in/cancel-deletion",
   "/@vitnode/core/users/sign_in/mfa",
+  "/@vitnode/core/users/sign_in/mfa/rotation",
   "/@vitnode/core/users/mfa/totp/setup",
   "/@vitnode/core/users/mfa/totp/enable",
   "/@vitnode/core/users/mfa/totp/disable",

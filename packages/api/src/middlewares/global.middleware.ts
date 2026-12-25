@@ -195,6 +195,8 @@ export interface EnvVariablesVitNode {
 
     /** Web origins the background cache bridge posts to. */
     contentRevalidateOrigins?: string[];
+    /** Tag limits the plugins set, by content type id. Read with `contentTagLimitOf`. */
+    contentTagLimits?: ReadonlyMap<string, number>;
     contentTypes: RegisteredContentType[];
     cron: (BuildCronReturn & { module: string; pluginId: string })[];
     cronSecret?: string;

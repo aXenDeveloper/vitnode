@@ -75,7 +75,7 @@ These codes come from limits admins set. Core checks them before calling a provi
 | :------------- | :--------------------------------------------------------- | :----------------------- |
 | Monthly points | Role form → **AI** section           | `AI_USER_LIMIT_REACHED`  |
 | Daily count    | Role form, the action's settings or `defaults.dailyLimit`  | `AI_DAILY_LIMIT_REACHED` |
-| Rate and concurrency | **AI settings** sheet (10 runs a minute and 2 at once per user by default) | `AI_RATE_LIMITED`, `AI_CONCURRENCY_LIMITED` |
+| Rate and concurrency | **AI settings** sheet (by default 10 runs a minute and 2 at once per user, 15 a minute and 2 at once for background jobs) | `AI_RATE_LIMITED`, `AI_CONCURRENCY_LIMITED` |
 | Site budget    | **AI settings** sheet → **Monthly site budget**            | `AI_BUDGET_EXHAUSTED`    |
 
 [AI in the AdminCP](/docs/dev/ai/admin#ai-access) shows where each lives, and [Costs and budgets](/docs/dev/ai/costs-and-limits) how points and budgets are counted.

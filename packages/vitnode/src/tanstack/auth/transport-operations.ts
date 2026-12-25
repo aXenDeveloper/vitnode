@@ -27,7 +27,12 @@ import type {
   VerifyEmailInput,
   VerifyEmailResult,
 } from "./contract";
-import type { MfaSignInInput, MfaSignInResult } from "./mfa-contract";
+import type {
+  MfaRotationInput,
+  MfaRotationResult,
+  MfaSignInInput,
+  MfaSignInResult,
+} from "./mfa-contract";
 
 import { callUsersApi, readJson, readText } from "./api-helpers";
 import {
@@ -45,7 +50,11 @@ import {
   ssoStartResultFromStatus,
   verifyEmailResultFromStatus,
 } from "./contract";
-import { MFA_LOCKED_STATUS, mfaSignInResultFromStatus } from "./mfa-contract";
+import {
+  MFA_LOCKED_STATUS,
+  mfaRotationResultFromStatus,
+  mfaSignInResultFromStatus,
+} from "./mfa-contract";
 import { createSessionOperations } from "./session-operations";
 
 /** The only thing a status-mapped operation reads off its answer. */
@@ -81,6 +90,7 @@ export interface AuthApiRequester<TSession> {
   finishAdminPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AuthApiJson<unknown>>;
+  finishMfaRotation: (input: MfaRotationInput) => Promise<AuthApiJson<unknown>>;
   finishMfaSignIn: (input: MfaSignInInput) => Promise<AuthApiJson<unknown>>;
   finishPasskeySignIn: (
     input: PasskeySignInInput,
@@ -113,6 +123,8 @@ export interface AuthActions {
   finishAdminPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AdminPasskeySignInResult>;
+  /** Finishes a sign-in that answered `rotation_required` with the new app's code. */
+  finishMfaRotation: (input: MfaRotationInput) => Promise<MfaRotationResult>;
   /** Finishes a sign-in that answered `mfa_required` with a code. */
   finishMfaSignIn: (input: MfaSignInInput) => Promise<MfaSignInResult>;
   finishPasskeySignIn: (
@@ -208,6 +220,19 @@ export const createAuthOperations = <TSession>(
     return adminPasskeySignInResultFromStatus(response.status);
   },
 
+  finishMfaRotation: async data => {
+    const response = await callUsersApi(async () =>
+      request.finishMfaRotation(data),
+    );
+
+    if (!response) return { ok: false, reason: "server_error" };
+
+    return mfaRotationResultFromStatus(
+      response.status,
+      response.status === 201 ? await readJson(response) : undefined,
+    );
+  },
+
   finishMfaSignIn: async data => {
     const response = await callUsersApi(async () =>
       request.finishMfaSignIn(data),
@@ -216,6 +241,7 @@ export const createAuthOperations = <TSession>(
     if (!response) return { ok: false, reason: "server_error" };
     if (
       response.status === 201 ||
+      response.status === 401 ||
       response.status === 403 ||
       response.status === MFA_LOCKED_STATUS
     ) {

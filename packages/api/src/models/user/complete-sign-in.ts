@@ -10,8 +10,12 @@ import {
   assertNoAccountDeletion,
   holdSignInForAccountDeletion,
 } from "@/lib/account-deletion/sign-in-hold";
-import { assertCanAuthenticate } from "@/lib/account-holds/auth-state";
+import {
+  assertCanAuthenticate,
+  readEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { isStaff } from "@/lib/check-staff-permission";
+import { assertCanRotateMfa } from "@/lib/mfa/rotation-eligibility";
 import { trackSignInDevice } from "@/lib/security-alerts";
 import { createMfaChallenge, hasTotp } from "@/models/mfa";
 
@@ -115,7 +119,9 @@ export const finishSignIn = async (
  * must hold for every sign-in cannot be bypassed through another route.
  *
  * Order: account holds, which refuse the sign-in like a wrong password would
- * (see `bindAuthProof` for flows that began before a hold), then the second
+ * (see `bindAuthProof` for flows that began before a hold), then an imported
+ * authenticator that must be replaced, which every method has to go through
+ * (also a passkey that counts as two factors), then the second
  * factor for password and SSO sign-ins (and passkeys, when the site does not
  * count them as two factors) of an enrolled member (answers `mfa_required`, no
  * session), then the account deletion hold, then the session. Route-specific
@@ -123,14 +129,24 @@ export const finishSignIn = async (
  * and run before this.
  *
  * @throws {HTTPException} 403 for an account on hold; for an AdminCP sign-in of
- * an account without admin access or scheduled for deletion.
+ * an account without admin access or scheduled for deletion; for an account
+ * whose imported authenticator is missing before it was replaced.
  */
 export const completeSignIn = async (
   c: Context<EnvVitNode>,
   args: { admin: boolean; method: SignInMethod; userId: number },
 ): Promise<CompleteSignInResult> => {
   const { admin, method, userId } = args;
-  await assertCanAuthenticate(c, userId);
+  const { mfaRotationState } = await readEligibleAccount(c, userId);
+
+  if (mfaRotationState === "required") {
+    await assertCanRotateMfa(c, args);
+
+    return {
+      kind: "mfa_required",
+      ...(await createMfaChallenge(c, { ...args, imported: true })),
+    };
+  }
 
   if (asksForSecondFactor(c, method) && (await hasTotp(c, userId))) {
     if (admin && !(await isStaff(c, { live: true, type: "admin", userId }))) {

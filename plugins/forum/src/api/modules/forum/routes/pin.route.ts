@@ -27,6 +27,7 @@ import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
 
 import { json } from "../lib/json-response";
+import { writeTopicPin } from "../lib/pins";
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
@@ -154,19 +155,17 @@ export const updateTopicPinRoute = buildRoute({
     if (access.pinned !== pinned) {
       await c.get("db").transaction(async tx => {
         if (pinned) {
-          await tx
-            .insert(forum_topic_pins)
-            .values({ pinnedById: user.id, topicId: id })
-            .onConflictDoNothing();
-        } else {
-          await tx
-            .delete(forum_topic_pins)
-            .where(eq(forum_topic_pins.topicId, id));
+          await writeTopicPin(c, tx, { actorId: user.id, topicId: id });
+
+          return;
         }
+        await tx
+          .delete(forum_topic_pins)
+          .where(eq(forum_topic_pins.topicId, id));
         // The timeline under the topic's replies; its cache goes with the
         // topics' public list below.
         await recordContentActivity(c, {
-          action: pinned ? "pinned" : "unpinned",
+          action: "unpinned",
           actorId: user.id,
           contentTypeId: topicContent.definition.id,
           itemId: id,

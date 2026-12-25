@@ -1,9 +1,10 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import type {
+  ReactionHistoricalTarget,
   ReactionTargetAccess,
   ReactionTargetDefinition,
   ReactionTargetPreview,
@@ -11,6 +12,7 @@ import type {
 import type { ContentId } from "../ids";
 import type { AnyContentModel } from "./model";
 import type { ContentSearchContext } from "./search-document";
+import type { ContentDatabase } from "./service";
 
 import { core_search_index } from "../../database/search";
 import { contentI18nKeys } from "../admin/labels";
@@ -20,6 +22,7 @@ import { contentDefinitionOf } from "./model";
 import { contentUrlOf, reportTitleOf } from "./report-target";
 import { toAuthorIds } from "./search-document";
 import { contextIdOf, loadContentSearchContexts } from "./search-related";
+import { isContentBaseRowPublic } from "./visibility";
 
 const PREVIEW_TITLE_LENGTH = 200;
 
@@ -54,16 +57,21 @@ export const readablePublicContentIds = async (
   return new Set(found.flatMap(id => (id === null ? [] : [contentIdKey(id)])));
 };
 
+const authorColumnOf = (model: AnyContentModel): PgColumn | undefined => {
+  const definition = contentDefinitionOf(model);
+  const field =
+    definition.search.authorField ?? definition.publicWrite.ownerField;
+
+  return field ? (model.columns as Record<string, PgColumn>)[field] : undefined;
+};
+
 const readAuthors = async (
   c: Context,
   model: AnyContentModel,
   ids: ContentId[],
 ): Promise<Map<string, null | number>> => {
-  const definition = contentDefinitionOf(model);
-  const field =
-    definition.search.authorField ?? definition.publicWrite.ownerField;
   const columns = model.columns as Record<string, PgColumn>;
-  const column = field ? columns[field] : undefined;
+  const column = authorColumnOf(model);
   if (!column || ids.length === 0) return new Map();
 
   const table: PgTable = model.table;
@@ -77,6 +85,59 @@ const readAuthors = async (
     rows.map(row => [
       contentIdKey(row.id as ContentId),
       toAuthorIds(row.value).at(0) ?? null,
+    ]),
+  );
+};
+
+/**
+ * Author and state from the records' own rows, whoever may read them, so a
+ * private forum answers too. The rows stay as they are until `tx` ends: one
+ * deleted meanwhile would leave its reactions behind.
+ */
+const readHistoricalTargets = async (
+  tx: ContentDatabase,
+  model: AnyContentModel,
+  ids: ContentId[],
+): Promise<Map<string, ReactionHistoricalTarget>> => {
+  if (ids.length === 0) return new Map();
+  const definition = contentDefinitionOf(model);
+  const columns = model.columns as Record<string, PgColumn>;
+  const author = authorColumnOf(model);
+  const table: PgTable = model.table;
+  const rows = await tx
+    .select({
+      id: columns.id,
+      ...(author ? { author } : {}),
+      ...(definition.publication.enabled
+        ? { publishedAt: columns.publishedAt, status: columns.status }
+        : {}),
+      ...(definition.thread.enabled ? { deletedAt: columns.deletedAt } : {}),
+    })
+    .from(table)
+    .where(inArray(columns.id, ids))
+    .orderBy(asc(columns.id))
+    .for("share");
+
+  const stateOf = (
+    row: (typeof rows)[number],
+  ): ReactionHistoricalTarget["state"] => {
+    if ("deletedAt" in row && row.deletedAt !== null) return "deleted";
+    // Hidden records count: hiding one keeps its reactions and their points.
+    if (definition.publication.enabled && !isContentBaseRowPublic(row)) {
+      return "unpublished";
+    }
+
+    return "available";
+  };
+
+  return new Map(
+    rows.map(row => [
+      contentIdKey(row.id as ContentId),
+      {
+        authorId:
+          "author" in row ? (toAuthorIds(row.author).at(0) ?? null) : null,
+        state: stateOf(row),
+      },
     ]),
   );
 };
@@ -257,6 +318,12 @@ export const contentReactionTarget = (
 
       return result;
     },
+    historical: async (_c, tx, { ids }) =>
+      await readHistoricalTargets(
+        tx,
+        model,
+        contentIdsOf(definition.idStrategy, ids),
+      ),
     parseId: value => {
       const id = parseContentId(definition.idStrategy, value);
 

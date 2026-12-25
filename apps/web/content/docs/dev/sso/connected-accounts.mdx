@@ -31,7 +31,7 @@ Only the avatar, first name and last name are ever imported. Email, username, di
 
 Both are unique constraints on `core_users_sso`, so racing requests can't get past them. Connecting never creates a session or changes the profile. The recent sign-in rule means a stolen session cookie alone can't add a sign-in method the thief controls. Import and sync aren't affected, since they only read from an account already connected.
 
-The public sign-in and its "Connect _Provider_ to your account" password step are separate; see [how accounts link](/docs/dev/sso#how-accounts-link).
+To bring connections from another system, see [Import connections](/docs/dev/working-with-users/import-connections). The public sign-in and its "Connect _Provider_ to your account" password step are separate; see [how accounts link](/docs/dev/sso#how-accounts-link).
 
 ## Disconnect a provider
 

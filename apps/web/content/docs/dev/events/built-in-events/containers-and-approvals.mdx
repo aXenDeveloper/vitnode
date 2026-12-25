@@ -29,7 +29,7 @@ import {
 | `content.container.moved`   | `{ definitionId, pluginId, containerId, parentId, fromParentId, position }` | It moved to another parent, another position, or both                        |
 | `content.container.deleted` | `{ definitionId, pluginId, containerId, parentId }`                         | A container is deleted, after its content was moved or deleted               |
 
-`createContentContainerService` emits them, so the AdminCP routes and your own code using the service emit the same events. Siblings renumbered by a move or a delete get no events.
+`createContentContainerService` emits them, so the AdminCP routes and your own code using the service emit the same events. Only its [`createIn`](/docs/content-engine/historical-containers) emits none. Siblings renumbered by a move or a delete get no events.
 
 | Field           | Type             | Description                                                                                                                                                       |
 | --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@ import { contentAccessUpdatedEvent } from '@vitnode/api/events/content-access'
 | ------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content.access.updated` | `{ family, scopeId, pluginId, changedActions, userId }` | An administrator saved [access rules](/docs/content-engine/access) that changed at least one action of a container, a blog category or another scope |
 
-The AdminCP access routes emit it after the rules are saved and every cache they decide is expired. Saving the same rules again emits nothing. Turning guest access of a roles rule on or off is a change, even when its roles stay the same.
+`setContentAccessRules` doesn't emit it. The AdminCP access routes emit it after the rules are saved and every cache they decide is expired. Saving the same rules again emits nothing. Turning guest access of a roles rule on or off is a change, even when its roles stay the same.
 
 | Field            | Type             | Description                                                                                                              |
 | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -109,7 +109,7 @@ import {
 
 | Event                        | Payload                                                                                                   | Fires when                                                                             |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `content.approval.submitted` | `{ submissionId, replacedSubmissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId }` | A member's create or edit starts waiting, including a resubmission or a newer proposal |
+| `content.approval.submitted` | `{ submissionId, replacedSubmissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId }` | A member's create or edit starts waiting, including a resubmission or a newer proposal. Not for an imported draft |
 | `content.approval.approved`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId }`           | A moderator approves a submission                                                      |
 | `content.approval.rejected`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId, reason }`   | A moderator rejects a submission                                                       |
 

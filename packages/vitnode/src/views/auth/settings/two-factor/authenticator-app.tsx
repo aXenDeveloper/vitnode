@@ -59,14 +59,20 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
 export const FirstCodeForm = ({
   autoFocus,
   disabled,
+  label,
   onSubmit,
   submitLabel,
+  wrongCode,
 }: {
   autoFocus?: boolean;
   disabled?: boolean;
+  /** Names the app when the member has two at hand. */
+  label?: string;
   /** `"mfa_invalid"` marks the code as wrong; handle anything else inside. */
   onSubmit: (code: string) => Promise<"mfa_invalid" | undefined>;
   submitLabel: React.ReactNode;
+  /** What the field says after `"mfa_invalid"`. */
+  wrongCode?: string;
 }) => {
   const t = useTranslations("core.auth.settings.two_factor.setup.scan");
 
@@ -80,7 +86,7 @@ export const FirstCodeForm = ({
             <AuthenticatorCodeInput
               {...props}
               autoFocus={autoFocus}
-              label={t("code")}
+              label={label ?? t("code")}
             />
           ),
         },
@@ -99,7 +105,7 @@ export const FirstCodeForm = ({
       mode="onSubmit"
       onSubmit={async ({ code }, form) => {
         if ((await onSubmit(code)) === "mfa_invalid") {
-          setFormFieldError(form, "code", t("code_wrong"));
+          setFormFieldError(form, "code", wrongCode ?? t("code_wrong"));
         }
       }}
     />

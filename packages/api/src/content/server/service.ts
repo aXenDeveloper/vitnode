@@ -33,6 +33,7 @@ import type {
   ContentRepeatableInputRow,
   ContentRepeatableRow,
   ContentSelect,
+  ContentTagValues,
   ContentUpdateInput,
   ContentValuesOf,
 } from "../types";
@@ -365,12 +366,15 @@ export interface ContentServiceBase<TDefinition> {
    * A content type with `editorial` needs the method of the same name on
    * `model.editorialService`, which records the revision.
    *
+   * For a content type with `tags`, `values.tags` holds tag ids in display order,
+   * at most as many as `contentTagLimitOf` answers.
+   *
    * @throws {ContentHistoricalStateError} When `state` can't be stored. Thrown
    * before anything is written; branch on `code`.
    * @throws {ZodError} When `values` does not satisfy `schemas.create`.
    */
   createHistorical: (
-    values: ContentCreateInput<TDefinition>,
+    values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>,
     options: ContentHistoricalCreateOptions,
   ) => Promise<ContentHistoricalOutcome<TDefinition>>;
   /** Deletes a record and returns the deleted row, or `null` when it did not exist. */

@@ -18,6 +18,9 @@ import {
  * One record as a translation request names it: its content type, id, and
  * the fingerprint of every field value the page renders. Browser-safe.
  *
+ * A list that shows an excerpt of a rich-text field passes its text as the
+ * value and its length in `excerpts`, and gets a translated excerpt back.
+ *
  * On a localized content type pass the record's public `locale` as
  * `recordLocale`: the language it was served in, which the server folds into
  * the fingerprint.
@@ -32,10 +35,18 @@ export const autoTranslateItem = (
   contentTypeId: string,
   id: number | string,
   fields: Record<string, unknown>,
-  { recordLocale = null }: { recordLocale?: null | string } = {},
+  {
+    excerpts = {},
+    recordLocale = null,
+  }: {
+    /** Fields given as excerpts, with their length; see `useAutoTranslation`. */
+    excerpts?: Record<string, number>;
+    recordLocale?: null | string;
+  } = {},
 ): AutoTranslateItemRequest => ({
   contentTypeId,
   fields: Object.entries(fields).map(([name, value]) => ({
+    ...(name in excerpts ? { excerpt: excerpts[name] } : {}),
     fingerprint: autoTranslateFingerprint({
       field: name,
       sourceLocale: recordLocale,

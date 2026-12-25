@@ -2,6 +2,9 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import { defineContentType } from "@/content/define";
+import { field } from "@/content/fields";
+import { createContentModel } from "@/content/server/model";
 import { core_files } from "@/database/files";
 import {
   ACCESS_PLUGIN_ID,
@@ -19,6 +22,7 @@ import {
   createArchive,
   documentWith,
 } from "@/tests/content-provenance";
+import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import {
   bindContentAttachment,
@@ -253,4 +257,102 @@ describe("a file nobody in the thread uploaded", () => {
     await setTopic({ board: BOARD.VIP });
     expect(await status(USER.MEMBER, ARCHIVE_FILE.PDF)).toBe(404);
   });
+});
+
+describe("a file in a field that public reads leave out", () => {
+  const { OWN } = ARCHIVE_FILE;
+  const [IN_BODY, IN_NOTES, IN_FILE_FIELD, IN_FILES] = [1, 2, 3, 4];
+
+  const setUp = async (visibility: boolean) => {
+    const memoContentType = defineContentType({
+      id: "test.memo",
+      tableName: "test_memos",
+      publication: true,
+      visibility: visibility as true,
+      fields: {
+        title: field.text({ required: true }),
+        slug: field.slug({ source: "title" }),
+        body: field.richText({ nullable: true }),
+        notes: field.richText({ nullable: true }),
+        scan: field.file({ maxBytes: 1000, nullable: true }),
+        scans: field.file({ maxBytes: 1000, max: 5, multiple: true }),
+        author: field.user(),
+      },
+      publicApi: { path: "memos", fields: ["id", "title", "slug", "body"] },
+      publicWrite: {
+        ownership: { field: "author" },
+        create: { fields: ["title", "body"], status: "published" },
+        update: { fields: ["title", "body"] },
+      },
+    });
+    const memos = createContentModel(memoContentType);
+    const archive = await createArchive();
+    const memo = (id: number, values: object) => ({
+      author: USER.MEMBER,
+      id,
+      publishedAt: new Date("2026-01-01T00:00:00.000Z"),
+      slug: `memo-${id}`,
+      status: "published" as const,
+      title: `Memo ${id}`,
+      ...values,
+    });
+    await archive.db
+      .insert(memos.table)
+      .values([
+        memo(IN_BODY, { body: documentWith(OWN) }),
+        memo(IN_NOTES, { notes: documentWith(OWN) }),
+        memo(IN_FILE_FIELD, { scan: OWN }),
+        memo(IN_FILES, {}),
+      ]);
+    await archive.db
+      .insert(memos.advancedTables.junctions.scans)
+      .values({ itemId: IN_FILES, position: 0, relatedItemId: OWN });
+    await grantStaffPermissions(archive.cache, {
+      permissions: [
+        {
+          module: memos.definition.permissionModule,
+          permission: "can_edit",
+          plugin: ACCESS_PLUGIN_ID,
+        },
+      ],
+      userId: USER.ROOT,
+    });
+
+    let user: null | number = null;
+    const app = new OpenAPIHono();
+    app.use("*", async (c, next) => {
+      for (const [key, value] of Object.entries(archive.contextValues(user))) {
+        c.set(key as never, value as never);
+      }
+      await next();
+    });
+    const { handler, route } = contentFileDownloadRoute(memos, {
+      pluginId: ACCESS_PLUGIN_ID,
+    });
+    app.openapi(route as never, handler as never);
+
+    return async (as: null | number) => {
+      user = as;
+
+      return await Promise.all(
+        [IN_BODY, IN_NOTES, IN_FILE_FIELD, IN_FILES].map(
+          async id => (await app.request(`/${id}/files/${OWN}`)).status,
+        ),
+      );
+    };
+  };
+
+  it.each([true, false])(
+    "opens for the author and editors only, with visibility %s",
+    async visibility => {
+      const statuses = await setUp(visibility);
+
+      for (const reader of [null, USER.VIP]) {
+        expect(await statuses(reader)).toEqual([200, 404, 404, 404]);
+      }
+      for (const writer of [USER.MEMBER, USER.ROOT]) {
+        expect(await statuses(writer)).toEqual([200, 200, 200, 200]);
+      }
+    },
+  );
 });

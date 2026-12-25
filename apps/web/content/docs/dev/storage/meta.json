@@ -8,6 +8,8 @@
     "---Adapters---",
     "s3-r2",
     "supabase",
-    "custom-adapter"
+    "custom-adapter",
+    "---Maintenance---",
+    "recover-uploads"
   ]
 }

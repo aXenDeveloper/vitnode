@@ -135,6 +135,7 @@ export const SignUpsChart = ({
 }) => {
   const t = useTranslations("admin.dashboard.widgets.new-members");
   const format = useFormatter();
+  const gradient = React.useId();
   const currentValues = React.useMemo(
     () => current.map(entry => entry.count),
     [current],
@@ -177,6 +178,18 @@ export const SignUpsChart = ({
         preserveAspectRatio="none"
         viewBox="0 0 100 100"
       >
+        {[0, 25, 50, 75, 100].map(y => (
+          <line
+            key={y}
+            x1={0}
+            x2={100}
+            y1={y}
+            y2={y}
+            className="stroke-border"
+            strokeDasharray="3 4"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
         <path
           className="text-muted-foreground"
           d={initial.previous}
@@ -198,7 +211,17 @@ export const SignUpsChart = ({
           preserveAspectRatio="none"
           viewBox="0 0 100 100"
         >
-          <path className="fill-primary/10" d={initial.area} ref={areaRef} />
+          <defs>
+            <linearGradient id={gradient} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop stopColor="var(--primary)" stopOpacity={0.28} />
+              <stop
+                offset="100%"
+                stopColor="var(--primary)"
+                stopOpacity={0.02}
+              />
+            </linearGradient>
+          </defs>
+          <path fill={`url(#${gradient})`} d={initial.area} ref={areaRef} />
           <path
             className="text-primary"
             d={initial.line}

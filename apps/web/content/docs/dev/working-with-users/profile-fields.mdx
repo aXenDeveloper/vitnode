@@ -107,7 +107,7 @@ With `showRealName` off, every profile shows the nickname. Disabled fields stay 
 
 ## Custom profile fields
 
-Administrators add custom fields at **AdminCP → Core → Members → Profile fields** ([guide](/docs/guides/users/profile-fields)). Each field is a row in `core_profile_fields` and each answer a JSONB row in `core_profile_field_values`, so adding a field needs no migration or restart. Custom answers never enter the session, user summaries, the search index, mentions, structured data or event payloads.
+Administrators add custom fields at **AdminCP → Core → Members → Profile fields** ([guide](/docs/guides/users/profile-fields)). Each field is a row in `core_profile_fields` and each answer a JSONB row in `core_profile_field_values`, so adding a field needs no migration or restart. A script can [import fields and answers](/docs/dev/working-with-users/import-profile-fields). Custom answers never enter the session, user summaries, the search index, mentions, structured data or event payloads.
 
 A field has an immutable key in the `custom.` namespace (`custom.website`), a label and help text per language, a type, a status, an audience, who edits it, role eligibility and per-type limits. Every change except reordering bumps its `version`.
 

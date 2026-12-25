@@ -13,6 +13,7 @@ import type {
 
 import { SteamSSOApiPlugin } from "@/adapters/sso/steam";
 import { core_user_account_holds } from "@/database/account-holds";
+import { core_roles } from "@/database/roles";
 import { core_secrets } from "@/database/secrets";
 import { core_users, core_users_sso } from "@/database/users";
 import { insertAccountHold } from "@/lib/account-holds/holds";
@@ -137,6 +138,7 @@ const harness = ({
     string,
     { email: string; emailVerified: boolean; userId: number }
   >(),
+  storesAccounts = false,
   user = PROVIDER_USER,
 }: {
   accounts?: Account[];
@@ -147,6 +149,8 @@ const harness = ({
     string,
     { email: string; emailVerified: boolean; userId: number }
   >;
+  /** Finds and creates accounts in `database` instead of `linked` and a stub. */
+  storesAccounts?: boolean;
   user?: SSOProviderUser;
 } = {}) => {
   const requests: SSOAuthorizationRequest[] = [];
@@ -189,6 +193,10 @@ const harness = ({
 
       return id;
     });
+  if (storesAccounts) {
+    vi.mocked(SSOModel.prototype.findLinkedUser).mockRestore();
+    createAccount.mockRestore();
+  }
   const createSession = vi
     .spyOn(SessionModel.prototype, "createSessionByUserId")
     .mockResolvedValue({ token: "session-token" });
@@ -940,6 +948,228 @@ describe("signing in to an account on hold through a provider", () => {
     });
 
     expect(response.status).toBe(403);
+    expect(h.createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("an address stored under another spelling of the mailbox", () => {
+  const TYPED = "alicesmith@gmail.com";
+  const STORED = "alice.smith@gmail.com";
+  const PASSWORD = "Test123!";
+  const MEMBER_ROLE = 2;
+
+  const setup = async (emails: string[], address = TYPED, viaLink = false) => {
+    const password = await new PasswordModel().encryptPassword(PASSWORD);
+    const { db, rows } = createMemoryDb([
+      [core_roles, [{ default: true, id: MEMBER_ROLE, root: false }]],
+      [
+        core_users,
+        emails.map((email, index) => ({
+          authRevision: 0,
+          email,
+          emailVerified: true,
+          id: 7 + index,
+          name: `Member ${index}`,
+          nameCode: `member-${index}`,
+          password,
+          roleId: MEMBER_ROLE,
+        })),
+      ],
+      [core_users_sso, []],
+      [core_secrets, []],
+    ]);
+    const h = harness({
+      database: db,
+      storesAccounts: true,
+      user: { ...PROVIDER_USER, email: viaLink ? null : address },
+    });
+
+    return {
+      ...h,
+      /** Up to the answer that knows the address, whoever vouches for it. */
+      arrive: async () => {
+        const response = await h.signIn();
+        if (!viaLink) return response;
+        expect(response.status).toBe(202);
+        const sent = await h.postJson("/pending/google/email", {
+          email: address,
+        });
+        expect(sent.status).toBe(201);
+
+        return await h.postJson("/pending/google/confirm", {
+          token: h.lastToken(),
+        });
+      },
+      connections: () =>
+        rows(core_users_sso).map(({ providerAccountId, userId }) => [
+          userId,
+          providerAccountId,
+        ]),
+      db,
+      hold: async (userId: number) => {
+        await db.transaction(async tx =>
+          insertAccountHold(tx as Context["var"]["db"], {
+            actor: { type: "system" },
+            reason: "security",
+            userId,
+          }),
+        );
+      },
+      link: async (offer: Response, password: string) =>
+        await h.postJson("/google/link", {
+          password,
+          token: ((await offer.json()) as { linkToken: string }).linkToken,
+        }),
+      members: () => rows(core_users).map(({ email }) => email),
+    };
+  };
+
+  describe.each([
+    ["the provider's email", false],
+    ["an emailed link", true],
+  ])("confirmed through %s", (_, viaLink) => {
+    it("connects the account only with its password", async () => {
+      const h = await setup([STORED], TYPED, viaLink);
+      const offer = await h.arrive();
+      expect(offer.status).toBe(409);
+      expect(await offer.clone().json()).toMatchObject({ email: STORED });
+      expect(h.connections()).toEqual([]);
+
+      const wrong = await h.link(offer.clone(), "Wrong123!");
+      expect([wrong.status, h.connections()]).toEqual([403, []]);
+      expect(h.createSession).not.toHaveBeenCalled();
+
+      const right = await h.link(offer, PASSWORD);
+      expect([right.status, h.connections()]).toEqual([
+        201,
+        [[7, "google-alice"]],
+      ]);
+      expect(h.createSession).toHaveBeenCalledExactlyOnceWith(7);
+      expect(h.members()).toEqual([STORED]);
+    });
+
+    it("offers nothing when it could be one of several accounts", async () => {
+      const h = await setup([STORED, "a.licesmith@gmail.com"], TYPED, viaLink);
+
+      const response = await h.arrive();
+
+      expect(response.status).toBe(409);
+      expect(await response.text()).not.toContain("linkToken");
+      expect([h.connections(), h.members().length]).toEqual([[], 2]);
+      expect(h.createSession).not.toHaveBeenCalled();
+    });
+
+    it("signs up somebody else where a dot makes another mailbox", async () => {
+      const h = await setup(["j.an@outlook.com"], "jan@outlook.com", viaLink);
+
+      expect((await h.arrive()).status).toBe(200);
+      expect(h.members()).toEqual(["j.an@outlook.com", "jan@outlook.com"]);
+      expect(h.connections()).toEqual([[8, "google-alice"]]);
+    });
+  });
+
+  it("says nothing about an account on hold", async () => {
+    const h = await setup([STORED]);
+    await h.hold(7);
+
+    const response = await h.arrive();
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe("");
+    expect([h.connections(), h.members()]).toEqual([[], [STORED]]);
+  });
+
+  it("answers a request for a link as always, and sends none to an account on hold", async () => {
+    const h = await setup([STORED], TYPED, true);
+    await h.hold(7);
+    await h.signIn();
+
+    const response = await h.postJson("/pending/google/email", {
+      email: TYPED,
+    });
+
+    expect([response.status, await response.text()]).toEqual([201, ""]);
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("refuses a link opened after the account was put on hold", async () => {
+    const h = await setup([STORED], TYPED, true);
+    await h.signIn();
+    await h.postJson("/pending/google/email", { email: TYPED });
+    await h.hold(7);
+
+    const response = await h.postJson("/pending/google/confirm", {
+      token: h.lastToken(),
+    });
+
+    expect([response.status, await response.text()]).toEqual([403, ""]);
+    expect([h.connections(), h.members()]).toEqual([[], [STORED]]);
+  });
+
+  it("drops an offer once the account has another mailbox", async () => {
+    const h = await setup([STORED]);
+    const offer = await h.arrive();
+    await h.db.update(core_users).set({ email: "alice@example.test" });
+
+    expect((await h.link(offer, PASSWORD)).status).toBe(403);
+    expect(h.connections()).toEqual([]);
+  });
+});
+
+describe("two first sign-ins of one visitor at once", () => {
+  const setup = () => {
+    const { db, rows } = createMemoryDb([
+      [core_roles, [{ default: true, id: 2, root: false }]],
+      [
+        core_users,
+        [{ email: "first@example.test", id: 1, name: "First", nameCode: "1" }],
+      ],
+      [core_users_sso, []],
+      [core_secrets, []],
+    ]);
+    const h = harness({ database: db, storesAccounts: true });
+    const { createAccount } = SSOModel.prototype;
+    const signUp = vi.spyOn(SSOModel.prototype, "createAccount");
+
+    return { ...h, createAccount, db, rows, signUp };
+  };
+
+  it("end in one account, which both are signed in to", async () => {
+    const h = setup();
+    const states = [await h.start(), await h.start()];
+
+    const responses = await Promise.all(
+      states.map(async state => await h.callback(state)),
+    );
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    // Neither saw the other's account before it tried.
+    expect(h.signUp).toHaveBeenCalledTimes(2);
+    const [, member, ...others] = h.rows(core_users);
+    expect(others).toEqual([]);
+    expect(h.createSession.mock.calls).toEqual([[member.id], [member.id]]);
+    expect(h.rows(core_users_sso)).toHaveLength(1);
+  });
+
+  it("stop at an address that somebody else took meanwhile", async () => {
+    const h = setup();
+    h.signUp.mockImplementationOnce(async function (this: SSOModel, account) {
+      await h.db.insert(core_users).values({
+        avatarColor: "000000",
+        email: "alice@example.test",
+        name: "Somebody",
+        nameCode: "somebody",
+        roleId: 2,
+      });
+
+      return await h.createAccount.call(this, account);
+    });
+
+    const response = await h.signIn();
+
+    expect(response.status).toBe(409);
+    expect(await response.text()).not.toContain("linkToken");
+    expect(h.rows(core_users_sso)).toEqual([]);
     expect(h.createSession).not.toHaveBeenCalled();
   });
 });

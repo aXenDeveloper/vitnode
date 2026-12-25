@@ -56,6 +56,13 @@ In the AdminCP, go to **AI → Overview** and click **Automatic translation**.
 
 **No separate limit** leaves only the [site and background jobs budgets](/docs/dev/ai/costs-and-limits#budgets) in charge. Pick the model, and add instructions such as a glossary, on **AI → Actions → Translate content**.
 
+<Callout type="warn" title="Paid AI plan? Raise the limit">
+  Translations start at most 15 requests a minute, shared with other background
+  AI jobs, to fit Google Gemini's free plan. The rest wait in the queue. If you
+  pay for your provider, raise **Background requests per minute** in **AI →
+  Overview → AI settings**.
+</Callout>
+
 </Step>
 
 <Step>
@@ -87,6 +94,8 @@ The screenshot uses a test model that prefixes `[PL]`. Links, mentions and `code
 ## What readers see
 
 VitNode translates a post into every allowed language when it is published or edited, so readers usually get the translation on the first render. Comment threads load each page with its translations, so saved translations appear on the first render.
+
+Forum lists show translated titles, excerpts and reply previews, with a small translation icon beside the date. Open the topic to use **Show original**.
 
 While a translation runs, the original stays visible. **Translate** gives that post priority. The page checks pending posts in batches and shows each translation when it’s ready. A WebSocket message prompts an earlier check for the member who requested it. After a minute, **Retry translation** replaces the loading state.
 
@@ -135,6 +144,8 @@ No AI decides what to translate. A small built-in detector checks the language o
 | The monthly budget is used up                         | New translations wait for the next month. Saved translations stay readable      |
 
 VitNode tries a translation up to 3 times and checks the budget before each attempt. If the provider rejects the first call with a retryable 503 and gives no retry deadline, VitNode tries again after 1 second. Timeouts use longer waits because the provider may have billed the call.
+
+After the third failure, automatic requests wait 24 hours. If the provider refused or failed the calls, readers can choose **Retry translation** after 5 minutes. After a timeout, they wait the full 24 hours.
 
 When the provider refuses a call because its rate limit or quota is used up (HTTP 429), all translations pause for as long as it asks, or a minute if it doesn't say. The refused call doesn't count as one of the 3 tries. If the provider keeps refusing, the pause grows to at most an hour. Each server process keeps its own pause.
 

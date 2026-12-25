@@ -153,13 +153,15 @@ Switch the site to Polish, or back to English, to see the same post in the other
 | Content | What you see | Needs |
 | :-- | :-- | :-- |
 | Forum and category names | Written in both languages | Polish installed |
-| Four articles, such as **Welcome to Brew Notes** | An editor's translation with its own title and address | Polish installed |
-| Two pinned English topics and two Polish ones, with their replies | **Automatically translated from English** or **Polish** | [Automatic translation](/docs/dev/ai/automatic-translation) on |
-| Comments under two of the translated articles | The same line under each comment | Automatic translation on |
+| Every article, such as **Welcome to Brew Notes** | An editor's translation with its own title and address | Polish installed |
+| Every topic and reply; two topics are written in Polish | **Automatically translated from English** or **Polish** | [Automatic translation](/docs/dev/ai/automatic-translation) on |
+| Every comment under the articles | The same line under each comment | Automatic translation on |
 
-The topic and comment translations are written by hand and saved in Postgres, so showing them costs nothing. The site still hides them until an AI model that can translate is connected. With one connected, it also translates the rest of the demo, which counts against the monthly translation budget.
+The topic and comment translations are written by hand and saved in Postgres, so showing them costs nothing. The site still hides them until an AI model that can translate is connected.
 
-To translate another post, give the topic, reply or comment a `translation`:
+The script turns automatic translation off while it runs and back on once the translations are saved, so seeding never calls the AI model. If a run is killed before it ends, turn it on again in **AI → Overview → Automatic translation**. With `--no-backdate`, or without `POSTGRES_URL`, no translations are saved and the model translates the demo as readers open it.
+
+When you add a post, give the topic, reply or comment a `translation`:
 
 ```ts title="scripts/demo/forum/conversations.ts"
 {

@@ -21,7 +21,10 @@ const inner = {
   fields: [],
 } as unknown as ContentAdvancedStore;
 
-const setup = (statuses: Record<number, "active" | "archived" | "merged">) => {
+const setup = (
+  statuses: Record<number, "active" | "archived" | "merged">,
+  { max, stored = [] }: { max?: number; stored?: number[] } = {},
+) => {
   const memory = createMemoryDb([
     [
       core_tags,
@@ -34,10 +37,18 @@ const setup = (statuses: Record<number, "active" | "archived" | "merged">) => {
         status,
       })),
     ],
-    [core_content_tags, []],
+    [
+      core_content_tags,
+      stored.map((tagId, position) => ({
+        contentTypeId: definition.id,
+        itemId: "7",
+        position,
+        tagId,
+      })),
+    ],
   ]);
   const db = memory.db as unknown as ContentDatabase;
-  const store = withContentTagsStore(inner, definition);
+  const store = withContentTagsStore(inner, definition, max);
   const write = async (patch: Record<string, unknown>) => {
     const prepared = await prepareCollectionWrite(store, db, 7, patch);
     await prepared.apply();
@@ -119,6 +130,56 @@ describe("withContentTagsStore", () => {
     expect(await store.prepareRestore(db, 7, { tags: [2, 1, 3] })).toEqual({
       missingRelations: [{ field: "tags", ids: [3] }],
       patch: { tags: [1] },
+    });
+  });
+
+  describe("with a limit", () => {
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, index) => from + index);
+    const active = Object.fromEntries(
+      range(1, 12).map(id => [id, "active" as const]),
+    );
+    const limited = (stored: number[]) => setup(active, { max: 3, stored });
+
+    // Five were allowed when the record was written, and three are now.
+    it.each([
+      ["keeps every tag of a record over it", range(1, 5), range(1, 5), true],
+      ["lets it reorder them", range(1, 5), [5, 1, 2, 3, 4], true],
+      ["lets it drop some, still over it", range(1, 5), range(1, 4), true],
+      ["refuses a swap over it", range(1, 5), [1, 2, 3, 4, 6], false],
+      ["refuses a new one on the way down", range(1, 5), [1, 2, 3, 6], false],
+      ["takes a new one within it", range(1, 5), [1, 2, 6], true],
+      ["fills a record up to it", [1, 2], [1, 2, 3], true],
+      ["and no further", [1, 2, 3], range(1, 4), false],
+    ])("%s", async (_label, stored, tags, allowed) => {
+      const { tagsOf, write } = limited(stored);
+
+      const saved = write({ tags });
+
+      if (allowed) {
+        await saved;
+      } else {
+        await expect(saved).rejects.toMatchObject({
+          code: "CONTENT_TAG_LIMIT",
+          ids: tags.filter(id => !stored.includes(id)),
+          max: 3,
+        });
+      }
+      expect(await tagsOf()).toEqual(allowed ? tags : stored);
+    });
+
+    it("doesn't restore a version that no longer fits", async () => {
+      const { db, store } = limited([1, 2, 3, 4]);
+
+      // Fewer of the same tags, then tags the record has lost since.
+      for (const [tags, missing] of [
+        [[2, 1, 3, 4], []],
+        [range(1, 5), [{ field: "tags", ids: [5] }]],
+      ]) {
+        await expect(
+          store.prepareRestore(db, 7, { tags }),
+        ).resolves.toMatchObject({ missingRelations: missing });
+      }
     });
   });
 });

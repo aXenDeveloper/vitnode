@@ -710,6 +710,7 @@ export class AiRunner {
       sourceFingerprint: request.sourceFingerprint ?? null,
       systemConcurrency: plan.settings.systemConcurrency,
       systemMonthlyUsd: plan.settings.systemMonthlyBudgetUsd,
+      systemRequestsPerMinute: plan.settings.systemRequestsPerMinute,
       timeZone: plan.settings.timeZone,
       usd,
       userConcurrency: plan.settings.userConcurrency,

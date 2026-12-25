@@ -93,6 +93,7 @@ export const CONTENT_AUDIT_ACTIONS = [
   "content.translation_restored",
   "content.access_updated",
   "content.access_files_protected",
+  "content.container_created",
 ] as const;
 
 /** Everything core records under `@vitnode/core`. */

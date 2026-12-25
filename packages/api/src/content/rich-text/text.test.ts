@@ -180,7 +180,7 @@ describe("richTextToHtml", () => {
 
   it("renders the children of a node it does not know", () => {
     expect(
-      richTextToHtml(doc({ content: [p(text("kept"))], type: "spoiler" })),
+      richTextToHtml(doc({ content: [p(text("kept"))], type: "timeline" })),
     ).toBe("<p>kept</p>");
   });
 });

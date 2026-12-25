@@ -1,0 +1,115 @@
+---
+title: Import connections
+description: Connect a Steam, Google or other provider account from another system to a member, so they keep signing in with it.
+icon: Link
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import login from '../sso/steam/login.webp'
+
+`linkImportedIdentity` connects a provider account to a member inside a transaction you already have. Use it in an import script, so members keep signing in the way they did in the old system.
+
+<Callout type="warn" title="You vouch for the connection">
+  Whoever controls the provider account can sign in as the member. Import only connections the old system verified itself. An ID from a profile field, a matching email or a matching name proves nothing.
+</Callout>
+
+## Before you begin
+
+- [Register the provider's adapter](/docs/dev/sso#add-the-adapter-to-ssoadapters). A provider the config doesn't have is refused.
+- Compare IDs on a test site. Sign in there with a provider account you control, and check that `providerAccountId` in `core_users_sso` equals what the old system stored for it. Some systems keep another form of the ID.
+- List provider accounts that two source members claim, and decide those by hand.
+
+## Import a member with a connection
+
+Create the [account](/docs/dev/working-with-users/import-accounts) and connect it in one transaction. A conflict then leaves no account behind that nobody can sign in to:
+
+```ts title="plugins/archive/src/lib/import-steam-member.ts"
+import type { Context } from 'hono'
+
+import {
+  IdentityImportError,
+  linkImportedIdentity,
+} from '@vitnode/api/models/sso/import-identity'
+import {
+  type ImportedAccount,
+  insertImportedAccount,
+} from '@vitnode/api/models/user/import-account'
+
+export const importSteamMember = async (
+  c: Context,
+  { account, steamId }: { account: ImportedAccount; steamId: string },
+) => {
+  try {
+    const created = await c.get('db').transaction(async tx => {
+      const result = await insertImportedAccount(c, tx, account)
+      await linkImportedIdentity(c, tx, {
+        providerAccountId: steamId,
+        providerId: 'steam',
+        userId: result.userId,
+      })
+
+      return result
+    })
+    created.afterCommit()
+
+    return { status: 'imported' as const, userId: created.userId }
+  } catch (error) {
+    if (!(error instanceof IdentityImportError)) throw error
+
+    // The account was rolled back too. Report the code, never the Steam ID.
+    return { reason: error.code, status: 'refused' as const }
+  }
+}
+```
+
+The member then uses the provider's button on the sign-in page, without a password or an email:
+
+<ImgDocs alt="The sign-in card with a Steam button above the passkey button and the email form" src={login} />
+
+It also works for a member who exists already. Pass their `userId`, and take it from your own record of the import, never from a matching address.
+
+## Values
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `providerId` | `string` | The adapter's `id`, such as `steam` or `google` |
+| `providerAccountId` | `string` | The provider's own ID of the account, up to 255 characters |
+| `userId` | `number` | The member. They may come from the same transaction |
+
+The ID has to be exactly what the adapter returns at a sign-in. The **Account ID** row in each [provider's guide](/docs/dev/sso#providers) says what that is:
+
+- **Steam:** the SteamID64.
+- **Microsoft and Slack:** two IDs joined with a colon.
+- **Apple and TikTok:** an ID that differs per developer team or app. It only matches when VitNode signs in with the same one as the old system.
+
+Keep the ID as text all the way from the source. A number that long loses its last digits, and then belongs to somebody else.
+
+Any other key is refused. That includes access tokens, which VitNode never stores, and the provider's email and username, which the next sign-in fills in.
+
+The call returns `{ status }`: `linked`, or `already_linked` when the member had this provider account before. So you can run it again. There is nothing to do after the commit.
+
+## Errors
+
+`linkImportedIdentity` throws an `IdentityImportError` before it writes anything. After any other error, roll back. No error quotes the provider account's ID.
+
+| `code` | When |
+| --- | --- |
+| `identity_taken` | Another member has this provider account. `userIds` says who |
+| `provider_in_use` | The member has another account of this provider |
+| `provider_unknown` | No adapter in `ssoAdapters` has this `providerId` |
+| `member_unknown` | No such member |
+| `invalid` | A value has the wrong type, is too long or has spaces around it |
+| `not_allowed` | An import can't set this key |
+| `transaction_required` | `tx` isn't a transaction |
+
+A connection is never moved to another member or replaced. Don't resolve `identity_taken` by merging the two members automatically.
+
+## Holds and restrictions
+
+A member on [hold](/docs/dev/working-with-users/account-holds) is connected and stays on hold, so the provider's button doesn't let them in. Restrictions stay as they are.
+
+When you can't confirm a connection yet, leave it out and place a hold with the reason `identity_review`. For a member who existed before this transaction, place the hold before you connect them. Otherwise the call can deadlock with staff placing a hold on the same member.
+
+## What stays quiet
+
+No event, email, notification or [Activity Logs](/docs/dev/audit-logs) entry is created, and the provider isn't asked. The avatar, name and email confirmation don't change. A plugin that listens to [`user.sso.linked`](/docs/dev/events/built-in-events/users-and-roles#userssolinked) hears nothing, and the member gets no security alert.

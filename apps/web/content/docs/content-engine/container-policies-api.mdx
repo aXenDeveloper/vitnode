@@ -179,4 +179,4 @@ From `@vitnode/api/content/server`:
 | `resolveContentPublicationPolicy({ actor, c, container, definition, operation: "create", pluginId })` | `{ approval, policy, status }` | How a member's new record is published. Throws `moderators_only` when creating is not allowed |
 | `canModerateContent(c, { container, definition, permission, pluginId })` | `Promise<boolean>`                | Checks a moderator permission against the container's scope               |
 
-The [container service](/docs/content-engine/container-hierarchy#use-the-service-on-the-server) has `policies(id)` and `updatePolicies(id, overrides)`, the same calls the routes make.
+The [container service](/docs/content-engine/container-hierarchy#use-the-service-on-the-server) has `policies(id)` and `updatePolicies(id, overrides)`, the same calls the routes make. [`createIn`](/docs/content-engine/historical-content-api#containers-and-access-rules) creates a container with its overrides in your own transaction.

@@ -39,6 +39,7 @@ const ISSUE_MESSAGES = {
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink]: "new_member_link",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.notWritable]: "not_writable",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted]: "posting_restricted",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.tooManyTags]: "too_many_tags",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable]: "unavailable",
 } as const;
 

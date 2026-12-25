@@ -7,6 +7,9 @@ export const AUTO_TRANSLATE_MAX_ITEMS = 30;
 /** Most fields one record may name. */
 export const AUTO_TRANSLATE_MAX_FIELDS = 4;
 
+/** Longest excerpt a field may ask for. */
+export const AUTO_TRANSLATE_MAX_EXCERPT = 1000;
+
 /** Name of the cookie that keeps a guest's choice. `0` is off, `1` is on. */
 export const AUTO_TRANSLATE_COOKIE = "vitnode-auto-translate";
 
@@ -21,6 +24,16 @@ export const zodAutoTranslateItem = z.object({
   fields: z
     .array(
       z.object({
+        /**
+         * Answers a rich-text field with one line of its translation, at most
+         * this many characters, for a list that shows only an excerpt.
+         */
+        excerpt: z
+          .number()
+          .int()
+          .min(1)
+          .max(AUTO_TRANSLATE_MAX_EXCERPT)
+          .optional(),
         /**
          * The fingerprint of the value the page renders. A different
          * authoritative fingerprint answers `stale` instead of a translation.

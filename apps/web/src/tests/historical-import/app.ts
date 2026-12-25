@@ -1,7 +1,5 @@
 // The host's app: the same config behind HTTP, without a listener. Reads what
 // the import stored as different people, runs its queue and edits the topic.
-import { OpenAPIHono } from '@hono/zod-openapi'
-import { VitNodeAPI } from '@vitnode/api/config'
 import {
   CONTENT_SYSTEM_ACTOR,
   dispatchContentHistoricalMaintenance,
@@ -10,11 +8,11 @@ import { core_mentions } from '@vitnode/api/database/mentions'
 import { core_notification_events } from '@vitnode/api/database/notifications'
 import { core_queue } from '@vitnode/api/database/queue'
 import { core_search_index } from '@vitnode/api/database/search'
-import { SessionModel } from '@vitnode/api/models/session'
 import { withServerContext } from '@vitnode/api/server-context'
 import { commentContent } from '@vitnode/forum/database/comments'
 import { topicContent } from '@vitnode/forum/database/topics'
 
+import { fetched, request, signIn } from './client.ts'
 import {
   events,
   FORUM,
@@ -24,43 +22,6 @@ import {
 } from './vitnode.api.config.ts'
 
 const [topicId, replyId, fileId] = process.argv.slice(2).map(Number)
-
-// Nothing here may reach the network.
-const fetched: string[] = []
-const refuse = async (input: Request | string | URL): Promise<Response> => {
-  fetched.push(input instanceof Request ? input.url : input.toString())
-
-  return await Promise.reject(new Error('No network in this test.'))
-}
-globalThis.fetch = Object.assign(refuse, { preconnect: () => undefined })
-
-const app = new OpenAPIHono().basePath('/api')
-VitNodeAPI({ app, vitNodeApiConfig })
-// Signing in, without a password: a real session behind a real cookie.
-app.get('/test/sign-in/:id', async (c) => {
-  await new SessionModel(c as never).createSessionByUserId(
-    Number(c.req.param('id')),
-  )
-
-  return c.body(null, 204)
-})
-
-const ORIGIN = 'http://localhost:3000'
-const request = async (path: string, cookie = '', init: RequestInit = {}) =>
-  await app.request(`${ORIGIN}/api${path}`, {
-    ...init,
-    headers: {
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-      cookie,
-      origin: ORIGIN,
-      ...init.headers,
-    },
-  })
-const signIn = async (id: number) =>
-  (await request(`/test/sign-in/${id}`)).headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(';')[0])
-    .join('; ')
 
 const forum = '/@vitnode/forum'
 const comments = `${forum}/content/comments`

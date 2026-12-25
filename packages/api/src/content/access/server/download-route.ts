@@ -77,8 +77,9 @@ const isParentReadable = async (
  * with `downloadAttachments` as well. The file has to belong to the record
  * (a file field, or a rich-text document of it), whatever id the URL names, and
  * come from its author, from staff, or from a confirmation of this very place
- * (`bindContentAttachment`). Files of an unpublished language are only for the
- * record's author and editors. A reply is only as readable as its thread.
+ * (`bindContentAttachment`). Files of an unpublished language, or of a field
+ * outside `publicApi.fields`, are only for the record's author and editors. A
+ * reply is only as readable as its thread.
  * Private files leave storage only through here. Plugins do not call this
  * directly; `buildContentPublicModule` mounts it.
  */
@@ -92,19 +93,24 @@ export const contentFileDownloadRoute = <
   const { definition } = model;
   const name = contentTypeName(definition.id);
   const accessModel = model as unknown as AnyContentModel;
-  /** Whose drafts, pending and removed records these are: their previews show the files. */
-  const isAuthorOrEditor = async (
+  const writesRecord = async (
     c: Context,
     itemId: ContentId,
   ): Promise<boolean> => {
     const user = c.get("user");
-    if (!user || !definition.visibility.enabled) return false;
+    if (!user) return false;
     if ((await contentAuthorIds(c, model, itemId)).includes(user.id)) {
       return true;
     }
 
     return await canEditContentType(c, { definition, pluginId });
   };
+  /** Whose drafts, pending and removed records these are: their previews show the files. */
+  const isAuthorOrEditor = async (
+    c: Context,
+    itemId: ContentId,
+  ): Promise<boolean> =>
+    definition.visibility.enabled && (await writesRecord(c, itemId));
 
   return buildRoute({
     pluginId,
@@ -197,15 +203,19 @@ export const contentFileDownloadRoute = <
       if (!readable) return missing();
       if (!(await isParentReadable(c, accessModel, itemId))) return missing();
 
-      // A language that isn't published keeps its files to the record's author
-      // and editors, even while the record itself is public.
+      // A field that public reads leave out, and a language that isn't
+      // published, keep their files to the record's author and editors, even
+      // while the record itself is public.
       const belongs =
         (visible !== undefined &&
           (await contentRecordHasFile(c, accessModel, itemId, fileId, {
+            exposed: true,
             published: true,
           }))) ||
-        ((visible === undefined || (await isAuthorOrEditor(c, itemId))) &&
-          (await contentRecordHasFile(c, accessModel, itemId, fileId)));
+        ((visible === undefined || (await writesRecord(c, itemId))) &&
+          (await contentRecordHasFile(c, accessModel, itemId, fileId, {
+            published: visible !== undefined && !definition.visibility.enabled,
+          })));
       if (!belongs) return missing();
 
       const [file] = await c

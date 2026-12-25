@@ -302,6 +302,7 @@ Issue codes:
 | `closed`                                                | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed`      | On `403`: a reply under a [closed](/docs/content-engine/close) thread root                |
 | `filtered_word`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filteredWord` | On `422`: a word filter refused the field. `message` lists the words to remove          |
 | `files_too_large`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge` | The member's files in the record are larger together than their roles' **Maximum per post**; `message` is the limit, such as `5 MB` |
+| `too_many_tags`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.tooManyTags` | A new tag beyond the record's [limit](/docs/content-engine/tags#choose-the-limit); `message` is the limit, such as `5` |
 | `new_member_link`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink` | On `422`: members below the trust threshold may not post links yet                     |
 | `too_small`, `too_big`, `invalid_type`, `invalid_value` | Zod                                            | A value breaks the field's rules, such as `minLength` or an enum                        |
 | `custom`                                                | Zod                                            | A custom rule, such as an empty required rich text document or an update with no fields |

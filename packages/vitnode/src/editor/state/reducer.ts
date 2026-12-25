@@ -95,6 +95,7 @@ const sameBlock = (left: AnyBlockInstance, right: AnyBlockInstance): boolean =>
   left === right ||
   (left.id === right.id &&
     left.type === right.type &&
+    Boolean(left.locked) === Boolean(right.locked) &&
     left.variant === right.variant &&
     sameValue(left.data, right.data));
 
@@ -485,11 +486,19 @@ const zoneNodeIds = (zone: EditorZoneState): Set<string> => {
   return ids;
 };
 
-const duplicateBlock = (instance: AnyBlockInstance): AnyBlockInstance => ({
-  ...instance,
-  data: cloneValue(instance.data) as BlockUnknownData,
-  id: createBlockInstanceId(),
-});
+const duplicateBlock = (instance: AnyBlockInstance): AnyBlockInstance => {
+  const { locked: _locked, ...copy } = instance;
+  return {
+    ...copy,
+    data: cloneValue(instance.data) as BlockUnknownData,
+    id: createBlockInstanceId(),
+  };
+};
+
+const isLocked = (node: ContentNode): boolean =>
+  isBlockAreaInstance(node)
+    ? node.children.some(child => child.locked)
+    : Boolean(node.locked);
 
 const duplicateNode = (node: ContentNode): ContentNode =>
   isBlockAreaInstance(node)
@@ -751,6 +760,7 @@ const moveNode = (
   if (index === -1) return state;
 
   const node = from[index];
+  if (isLocked(node)) return state;
   const kind = nodeKindOf(node);
   if (kind === "area" && action.to.areaId !== null) return state;
 
@@ -767,6 +777,15 @@ const moveNode = (
   }
 
   if (sameContainerRef(action.from, action.to)) {
+    if (
+      from
+        .slice(
+          Math.min(index, action.toIndex),
+          Math.max(index, action.toIndex) + 1,
+        )
+        .some(isLocked)
+    )
+      return state;
     const reordered = updateContainer(source, action.from, nodes =>
       insertAt(
         nodes.filter((_, at) => at !== index),
@@ -891,10 +910,28 @@ export const visualEditorReducer = (
     case "move":
       return moveNode(state, action);
 
+    case "toggle-lock": {
+      const zone = state.zones[action.ref.zoneId];
+      const found = findBlock(state, action.ref);
+      if (!zone || !found) return state;
+
+      const { locked, ...unlocked } = found.instance;
+      const next = updateContainer(zone, containerOf(action.ref), nodes =>
+        nodes.map((node, at) =>
+          at === found.index
+            ? locked
+              ? unlocked
+              : { ...unlocked, locked: true }
+            : node,
+        ),
+      );
+      return next ? withZones(state, { [zone.id]: next }) : state;
+    }
+
     case "remove": {
       const zone = state.zones[action.ref.zoneId];
       const found = findNode(state, action.ref);
-      if (!zone || !found) return state;
+      if (!zone || !found || isLocked(found.node)) return state;
 
       const shrink = (nodes: readonly ContentNode[]): readonly ContentNode[] =>
         nodes.filter((_, at) => at !== found.index);
@@ -980,7 +1017,12 @@ export const visualEditorReducer = (
     case "set-variant": {
       const zone = state.zones[action.ref.zoneId];
       const found = findBlock(state, action.ref);
-      if (!zone || !found || found.instance.variant === action.variant) {
+      if (
+        !zone ||
+        !found ||
+        found.instance.locked ||
+        found.instance.variant === action.variant
+      ) {
         return state;
       }
 
@@ -1003,7 +1045,7 @@ export const visualEditorReducer = (
     case "unwrap-area": {
       const zone = state.zones[action.ref.zoneId];
       const found = findArea(state, action.ref);
-      if (!zone || !found) return state;
+      if (!zone || !found || isLocked(found.area)) return state;
 
       const nodes = [
         ...zone.nodes.slice(0, found.index),
@@ -1024,7 +1066,7 @@ export const visualEditorReducer = (
     case "update": {
       const zone = state.zones[action.ref.zoneId];
       const found = findBlock(state, action.ref);
-      if (!zone || !found) return state;
+      if (!zone || !found || found.instance.locked) return state;
 
       const data: BlockUnknownData = { ...found.instance.data, ...action.data };
       for (const name of action.remove ?? []) delete data[name];

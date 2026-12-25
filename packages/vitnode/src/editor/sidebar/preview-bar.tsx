@@ -1,10 +1,17 @@
 import type { ReactElement } from "react";
 
-import { PencilIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
+import {
+  DesktopIcon,
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  PencilIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { useVisualEditor } from "../context";
 
@@ -13,7 +20,8 @@ export const EditorPreviewBar = ({
 }: {
   closing: boolean;
 }): ReactElement => {
-  const { exit, setPreview } = useVisualEditor();
+  const { exit, setPreview, previewDevice, setPreviewDevice } =
+    useVisualEditor();
   const t = useTranslations("core.editor");
 
   return (
@@ -30,6 +38,37 @@ export const EditorPreviewBar = ({
         aria-label={t("title")}
         className="bg-muted text-foreground ring-border pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 shadow-lg ring-1"
       >
+        <ToggleGroup
+          aria-label={t("preview_size")}
+          value={[previewDevice]}
+          onValueChange={([device]) => {
+            if (
+              device === "desktop" ||
+              device === "tablet" ||
+              device === "phone"
+            )
+              setPreviewDevice(device);
+          }}
+        >
+          {(
+            [
+              ["desktop", DesktopIcon],
+              ["tablet", DeviceTabletIcon],
+              ["phone", DeviceMobileIcon],
+            ] as const
+          ).map(([device, Icon]) => (
+            <ToggleGroupItem
+              key={device}
+              size="sm"
+              value={device}
+              title={t(device)}
+              aria-label={t(device)}
+              className="pointer-coarse:min-w-11"
+            >
+              <Icon aria-hidden weight="duotone" />
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <Button
           onClick={() => {
             setPreview(false);

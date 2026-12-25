@@ -1,5 +1,7 @@
 import type { Context } from "hono";
 
+import type { ContentDatabase } from "@/content/server/service";
+
 import { MODERATION_IDENTIFIER_PATTERN } from "@/lib/moderation/const";
 
 /** Thrown at startup when a reaction target is misconfigured. */
@@ -18,6 +20,22 @@ export interface ReactionTargetAccess {
   canRead: boolean;
   /** `true` keeps the counts visible but stops new reactions (a locked topic). */
   locked?: boolean;
+}
+
+/** What is stored about one item, for {@link ReactionTargetDefinition.historical}. */
+export interface ReactionHistoricalTarget {
+  /**
+   * Who wrote it, from the item's own row: they collect the reputation. `null`
+   * for a guest, a deleted account and an anonymous item. Never the hidden
+   * author of an anonymous one, whose reputation would give them away.
+   */
+  authorId: null | number;
+  /**
+   * - `available`: readers can see it, or could until a moderator hid it.
+   * - `deleted`: only a placeholder is left, or it waits to be removed.
+   * - `unpublished`: a draft, or scheduled for later.
+   */
+  state: "available" | "deleted" | "unpublished";
 }
 
 /** How a reaction's target looks in a user's timeline. */
@@ -49,6 +67,21 @@ export interface ReactionTargetDefinition {
     c: Context,
     args: { ids: string[] },
   ) => Promise<Map<string, ReactionTargetAccess>>;
+  /**
+   * The stored author and state of a batch of ids, for
+   * `insertHistoricalReactions`. Unlike `access` it doesn't depend on a
+   * visitor. An id missing from the map doesn't exist.
+   *
+   * Read through `tx`, which may hold items that aren't committed yet, and lock
+   * the rows (`.for("share")`), so an item can't be deleted before its
+   * reactions are in. Without it, reactions to this target can't be imported.
+   * Content types have it already. Server-only.
+   */
+  historical?: (
+    c: Context,
+    tx: ContentDatabase,
+    args: { ids: string[] },
+  ) => Promise<Map<string, ReactionHistoricalTarget>>;
   /** Validates and normalizes a client-sent id before anything reads it; `null` rejects it. */
   parseId: (value: string) => null | string;
   /**

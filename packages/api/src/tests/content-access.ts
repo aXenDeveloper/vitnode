@@ -429,9 +429,24 @@ export const createAccessWorld = async ({
     "/topics",
     buildContentPublicRoutes(accessTopics, { pluginId: ACCESS_PLUGIN_ID }),
   );
-  // Topics expose no file, so the public module would not mount this.
+  // Topics expose no file, so the public module would not mount this for them.
+  // This is the route of the same type with its attachment in the public API.
+  const { definition } = accessTopics;
+  const { fields } = definition.publicApi;
   mount("/topic-files", [
-    contentFileDownloadRoute(accessTopics, { pluginId: ACCESS_PLUGIN_ID }),
+    contentFileDownloadRoute(
+      {
+        ...accessTopics,
+        definition: {
+          ...definition,
+          publicApi: {
+            ...definition.publicApi,
+            fields: [...fields, "attachment"],
+          },
+        },
+      } as typeof accessTopics,
+      { pluginId: ACCESS_PLUGIN_ID },
+    ),
   ]);
   mount(
     "/replies",

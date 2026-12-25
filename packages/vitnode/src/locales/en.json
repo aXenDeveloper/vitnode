@@ -501,6 +501,10 @@
           "delete": "Delete table"
         },
         "toolbar": "Formatting",
+        "spoiler": {
+          "label": "Spoiler",
+          "remove": "Remove spoiler"
+        },
         "task_list": "Task list",
         "link": {
           "label": "Link",
@@ -567,6 +571,10 @@
           "emoji": {
             "title": "Emoji",
             "hint": "Search by shortcode"
+          },
+          "spoiler": {
+            "title": "Spoiler",
+            "hint": "Hidden until readers open it"
           },
           "panel_info": {
             "title": "Info panel",
@@ -1086,7 +1094,8 @@
           "filtered_word": "Remove: {words}",
           "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
           "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
-          "approval_required": "Someone else has to publish this for you. Ask another member of staff."
+          "approval_required": "Someone else has to publish this for you. Ask another member of staff.",
+          "too_many_tags": "Too many tags. Use up to {words}, then save again."
         },
         "conflict": {
           "title": "Someone else saved in the meantime",
@@ -1597,6 +1606,7 @@
         "mfa": {
           "title": "Two-factor sign-in",
           "desc": "Enter the 6-digit code from your authenticator app.",
+          "desc_current_app": "Enter the 6-digit code from the authenticator app you already use for this account.",
           "code": {
             "label": "Authentication code",
             "invalid": "Enter the 6 digits from your app."
@@ -1629,6 +1639,40 @@
             "title": "Recovery code used",
             "desc": "{count, plural, =0 {You have no recovery codes left. Create new ones in your security settings.} one {You have # recovery code left.} other {You have # recovery codes left.}}"
           }
+        }
+      },
+      "mfa_rotation": {
+        "scan": {
+          "title": "Add a new code to your app",
+          "desc": "Your code worked. Your account moved to a new system, so your authenticator app needs a new entry.",
+          "step_scan": "Scan this QR code with your authenticator app, or enter the key by hand.",
+          "step_keep": "Keep the old entry for now. It works until you finish.",
+          "step_code": "Enter the 6-digit code from the new entry.",
+          "code": "Code from the new entry",
+          "code_wrong": "That code didn’t work. Use the newest code from the new entry, not the old one.",
+          "submit": "Confirm new entry",
+          "back": "Back"
+        },
+        "expired": {
+          "title": "Setup expired",
+          "desc": "Sign in again to get a new QR code. If a code from the old entry doesn’t work, use the new one."
+        },
+        "rate_limited": {
+          "title": "Too many attempts",
+          "desc": "Wait a minute, then try again."
+        },
+        "codes": {
+          "title": "Save your recovery codes",
+          "desc": "The new entry works now, so you can delete the old one. Save these single-use codes somewhere safe. You won’t see them again.",
+          "leave": "Copy or download your recovery codes before you leave."
+        },
+        "success": {
+          "title": "Authenticator app updated",
+          "desc": "Use the new entry the next time you sign in."
+        },
+        "sign_in_again": {
+          "title": "Sign in once more",
+          "desc": "Your new entry works, but this sign-in couldn’t be finished. Sign in with a code from the new entry."
         }
       },
       "mfa_required": {
@@ -3332,6 +3376,15 @@
       "title": "Editing page",
       "available_blocks": "Widgets",
       "finish": "Finish editing",
+      "undo": "Undo",
+      "redo": "Redo",
+      "lock": "Lock the {name} widget",
+      "unlock": "Unlock the {name} widget",
+      "locked": "Unlock this widget to edit, move or remove it.",
+      "preview_size": "Widget preview size",
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "phone": "Phone",
       "back_to_editing": "Back to editing",
       "back_to_widgets": "Back to widgets",
       "insert_for": "Adding to {zone}",
@@ -3471,6 +3524,20 @@
         "select": "Select this area",
         "properties": "Area properties",
         "section_layout": "Layout",
+        "split": "Column widths",
+        "split_handle": "Resize columns",
+        "split_hint": "Drag or use the arrow keys to resize. Double-click to make both columns equal.",
+        "swap": "Swap widgets",
+        "display": "Display",
+        "visibility": "Show on",
+        "device": {
+          "all": "All devices",
+          "phone": "Phones only",
+          "tablet": "Tablets only",
+          "desktop": "Desktops only"
+        },
+        "section_title": "Section title",
+        "section_hint": "Add a title to let visitors collapse this area.",
         "section_spacing": "Spacing",
         "drop_here": "Drop widgets here",
         "add_block": "Add widget",
@@ -4483,7 +4550,8 @@
           "translation_unpublished": "Unpublished a translation of {type}",
           "translation_restored": "Restored a translation of {type}",
           "access_updated": "Changed access rules",
-          "access_files_protected": "Moved public files to private storage"
+          "access_files_protected": "Moved public files to private storage",
+          "container_created": "Added to a collection"
         },
         "role": {
           "created": "Created role",
@@ -5159,7 +5227,8 @@
       "placeholder": "Search tags…",
       "no_match": "No tag matches. Try another word.",
       "empty_vocabulary": "No tags yet. Staff add them in the AdminCP under Content → Tags.",
-      "limit_reached": "You’ve added the maximum of {max} tags.",
+      "limit_reached": "You’ve added the maximum of {max, plural, one {# tag} other {# tags}}.",
+      "limit_exceeded": "Up to {max, plural, one {# tag} other {# tags}}. Remove some to add others.",
       "count_label": "{count} of {max} tags added",
       "paste_added": "{added, plural, one {Added # tag} other {Added # tags}} from the pasted list.",
       "paste_partial": "Added {added} from the pasted list. Skipped {skipped, plural, one {# label} other {# labels}} because there’s no such tag or the limit was reached.",
@@ -5305,6 +5374,32 @@
           "error": "Not saved. Keep typing to try again."
         },
         "drop_hint": "Or select one in the panel to add it at the end.",
+        "layout": {
+          "title": "Layouts",
+          "width": "Desktop width · {count}/12",
+          "height": "Minimum height",
+          "balance": "Double-click to make both widgets equal",
+          "lock": "Lock widget",
+          "unlock": "Unlock widget",
+          "swap": "Swap with {title}",
+          "duplicate": "Duplicate widget",
+          "desktop": "Desktop",
+          "phone": "Phone",
+          "tablet": "Tablet",
+          "undo": "Undo",
+          "redo": "Redo",
+          "balanced": "Balanced",
+          "alternating": "Alternating",
+          "featured": "Wide first",
+          "compact": "Compact",
+          "restore": "Restore defaults",
+          "name": "Layout name",
+          "save": "Save layout preset",
+          "local": "Presets stay in this browser. They save the layout only.",
+          "failed": "Couldn’t save the presets. Enable browser storage and try again.",
+          "delete": "Delete “{name}”",
+          "blocked": "Unlock widgets to apply a layout."
+        },
         "drop_incoming": "{title} goes here",
         "status_unsaved": "Unsaved changes",
         "status_clean": "No changes yet",
@@ -8806,6 +8901,14 @@
           "label": "Parallel background runs",
           "desc": "How many background AI jobs may run at once across the site."
         },
+        "system_requests_per_minute": {
+          "label": "Background requests per minute",
+          "desc": "How many AI requests translations and other background jobs may start in a minute across the site."
+        },
+        "free_tier": {
+          "title": "This limit is set for free AI plans",
+          "desc": "Free plans have low limits, such as 15 requests a minute on Google Gemini. If you pay for your AI provider, raise it to translate faster."
+        },
         "retention": {
           "label": "Keep history for",
           "desc": "Older run records are deleted. Prompts and outputs are never stored."
@@ -8973,6 +9076,10 @@
           "label": "Monthly translation budget",
           "desc": "New translations stop for the month at this amount. Saved translations stay readable. It counts inside the site budget.",
           "no_limit": "No separate limit"
+        },
+        "free_tier": {
+          "title": "Translations run at a free AI plan’s pace",
+          "desc": "The site starts at most {count, plural, one {# background request} other {# background requests}} a minute. If you pay for your AI provider, raise the limit in AI settings."
         },
         "user_limit": {
           "label": "New translations per reader per hour",

@@ -5,7 +5,7 @@ import type {
 } from "./types";
 
 import { ContentEngineError } from "./errors";
-import { CONTENT_TAG_LIMITS } from "./tags/normalize";
+import { CONTENT_TAG_LIMITS, isContentTagLimit } from "./tags/normalize";
 
 const TAG_OPTION_KEYS = new Set(["allowCreate", "max"]);
 
@@ -59,11 +59,7 @@ export const resolveTags = <TEnabled extends boolean>(
   }
 
   const max = options.max ?? CONTENT_TAG_LIMITS.defaultMaxPerItem;
-  if (
-    !Number.isInteger(max) ||
-    max < 1 ||
-    max > CONTENT_TAG_LIMITS.maxPerItemCap
-  ) {
+  if (!isContentTagLimit(max)) {
     throw new ContentEngineError(
       `tags.max is a whole number from 1 to ${CONTENT_TAG_LIMITS.maxPerItemCap}.`,
       { contentTypeId: id },

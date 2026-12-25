@@ -5,6 +5,7 @@
   "pages": [
     "index",
     "custom-targets",
+    "import-reactions",
     "reputation",
     "reference"
   ]

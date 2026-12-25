@@ -20,8 +20,10 @@ import { forumSolutionNotification } from "@/api/lib/solution-notification";
 import { adminModule } from "@/api/modules/admin/admin.module";
 import { forumModule } from "@/api/modules/forum/forum.module";
 import { forumPollAuditActions } from "@/api/polls/audit";
+import { forumPollMaintenance } from "@/api/polls/effects";
 import { forumPollPersonalData } from "@/api/polls/personal-data";
 import { forumContainers } from "@/content/forums";
+import { topicRef } from "@/content/refs";
 import { commentContent } from "@/database/comments";
 import { topicContent } from "@/database/topics";
 import { forumHomePage } from "@/editable-pages/forum-home";
@@ -33,12 +35,44 @@ import { manifest } from "@/manifest.gen";
 import { roleSettings } from "@/role-settings";
 import { staffPermissions } from "@/staff-permissions";
 
-export const forumApiPlugin = () =>
+/** Options of {@link forumApiPlugin}. */
+export interface ForumApiPluginOptions {
+  /**
+   * How many tags one topic may carry, a whole number from 1 to 20. Defaults to
+   * `5`. The write routes, the topic forms and trusted server code follow it.
+   *
+   * After lowering it, a topic with more tags keeps them, whatever else is
+   * edited. It takes a new tag only once it is within the limit.
+   */
+  topicTagsMax?: number;
+}
+
+/**
+ * The forum's API half, registered in the app's `src/vitnode.api.config.ts`. Its
+ * frontend half is `forumPlugin` from `@vitnode/forum/config`.
+ *
+ * @throws At startup when `topicTagsMax` isn't a whole number from 1 to 20.
+ *
+ * @example
+ * ```ts
+ * // src/vitnode.api.config.ts
+ * import { forumApiPlugin } from "@vitnode/forum/config.api";
+ * import { buildApiConfig } from "@vitnode/api/vitnode.config";
+ *
+ * export const vitNodeApiConfig = buildApiConfig({
+ *   // ...
+ *   plugins: [forumApiPlugin({ topicTagsMax: 10 })],
+ * });
+ * ```
+ */
+export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
   buildApiPlugin({
     manifest,
     auditActions: [...forumAuditActions, ...forumPollAuditActions],
-    contentMaintenance: [forumStatsMaintenance],
+    contentMaintenance: [forumStatsMaintenance, forumPollMaintenance],
     contentNotifications: [commentNotifications, topicNotifications],
+    contentTagLimits:
+      topicTagsMax === undefined ? undefined : { [topicRef.id]: topicTagsMax },
     editablePages: [
       forumHomePage,
       forumPage,

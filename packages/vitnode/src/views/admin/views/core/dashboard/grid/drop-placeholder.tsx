@@ -9,13 +9,14 @@ import type {
   DashboardWidgetOption,
 } from "../widgets/types";
 
+import { widthOf } from "./geometry";
 import { INCOMING_ID } from "./incoming";
 import { rowsClasses, spanClasses } from "./span-classes";
 
 export const DROP_END_ID = "vitnode-dashboard-drop-end";
 
 const DROP_AREA_CLASS =
-  "flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-[background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none";
+  "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-[background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none";
 
 export const DropPlaceholder = ({ isEmpty }: { isEmpty: boolean }) => {
   const t = useTranslations("admin.dashboard.widgets");
@@ -27,22 +28,23 @@ export const DropPlaceholder = ({ isEmpty }: { isEmpty: boolean }) => {
     <div
       className={cn(
         DROP_AREA_CLASS,
-        isEmpty
-          ? "min-h-56 @2xl/board:col-span-2 @4xl/board:col-span-3"
-          : "min-h-32",
+        "col-span-full",
+        isEmpty ? "min-h-56" : "min-h-32",
         isOver
           ? "border-primary bg-primary/15 text-primary"
           : dragging
             ? "border-primary/60 bg-primary/10 text-primary"
-            : "border-primary/40 bg-primary/5 text-primary",
+            : "border-input bg-card text-card-foreground",
       )}
       ref={setNodeRef}
     >
       <span
         aria-hidden="true"
         className={cn(
-          "flex size-10 items-center justify-center rounded-full transition-colors duration-150",
-          isOver ? "bg-primary text-primary-foreground" : "bg-primary/10",
+          "flex size-10 items-center justify-center rounded-md transition-colors duration-150 motion-reduce:transition-none",
+          isOver
+            ? "bg-primary text-primary-foreground"
+            : "bg-primary/10 text-primary",
         )}
       >
         <PlusIcon aria-hidden className="size-5" />
@@ -82,7 +84,7 @@ export const IncomingPlaceholder = ({
       className={cn(
         DROP_AREA_CLASS,
         "border-primary bg-primary/10 text-primary animate-in fade-in zoom-in-98 duration-150 motion-reduce:animate-none",
-        spanClasses[span],
+        spanClasses[widthOf({ span })],
         rowsClasses[widget.defaultRows],
       )}
       ref={setNodeRef}

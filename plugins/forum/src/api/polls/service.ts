@@ -240,10 +240,14 @@ export const insertPoll = async (
   tx: Db,
   topicId: number,
   poll: ForumPollInput,
+  /** What an older poll brings along. */
+  history: Partial<
+    Pick<PollRow, "closedAt" | "closedById" | "createdAt" | "updatedAt">
+  > = {},
 ): Promise<number> => {
   const [created] = await tx
     .insert(forum_polls)
-    .values({ ...pollSettingsValues(poll), topicId })
+    .values({ ...pollSettingsValues(poll), ...history, topicId })
     .returning({ id: forum_polls.id });
   if (!created) throw new Error("The poll was not inserted.");
   await insertPollOptions(

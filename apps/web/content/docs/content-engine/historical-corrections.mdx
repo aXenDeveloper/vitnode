@@ -1,0 +1,140 @@
+---
+title: Correct imported content
+description: Fix links and files in imported VitNode content after the import, keep its original dates and never overwrite what somebody edited since.
+icon: Wrench
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import history from "./editorial-history.webp";
+
+`updateHistorical` corrects a record that [`createHistorical`](/docs/content-engine/historical-content-api#original-dates-and-state) wrote, such as a link to a topic that was imported later. The record keeps its dates and gets no "edited" mark, and nobody is notified.
+
+## Before you begin
+
+You need an [import](/docs/content-engine/historical-content) that runs in a [server script](/docs/dev/advanced/server-scripts), and a content type with `editorial`. The forum's topics and replies have it.
+
+Store the `revisionId` that `createHistorical` returns next to the record's id, in the same transaction. It proves that the record is yours, and says which text you planned against.
+
+## Correct a record
+
+```ts title="scripts/archive/correct.ts"
+import type { ContentDatabase } from "@vitnode/api/content/server";
+import type { ServerContext } from "@vitnode/api/server-context";
+
+import {
+  CONTENT_SYSTEM_ACTOR,
+  dispatchContentHistoricalMaintenance,
+} from "@vitnode/api/content/server";
+import { topicContent } from "@vitnode/forum/database/topics";
+
+type Topics = NonNullable<
+  ReturnType<NonNullable<typeof topicContent.editorialService>>
+>;
+
+export const correctTopic = async (
+  c: ServerContext,
+  {
+    body,
+    revisionId,
+    saveRevision,
+    topicId,
+  }: {
+    body: NonNullable<Parameters<Topics["updateHistorical"]>[1]["body"]>;
+    /** From your own list of imported records. */
+    revisionId: number;
+    /** Updates that list. */
+    saveRevision: (
+      tx: ContentDatabase,
+      revisionId: number,
+      taskId: null | number,
+    ) => Promise<void>;
+    topicId: number;
+  },
+) =>
+  await c.get("db").transaction(async tx => {
+    const topics = topicContent.editorialService?.(c, {
+      pluginId: "@vitnode/forum",
+    });
+    if (!topics) throw new Error("Topics have no editorial service.");
+
+    const result = await topics.updateHistorical(
+      topicId,
+      { body },
+      { actor: CONTENT_SYSTEM_ACTOR, expectedRevisionId: revisionId, tx },
+    );
+    if (result.status !== "applied") return result;
+
+    const [task] = await dispatchContentHistoricalMaintenance(
+      c,
+      [result.maintenance],
+      { tx },
+    );
+    await saveRevision(tx, result.revisionId, task?.taskId ?? null);
+
+    return result;
+  });
+```
+
+The app then updates the search and the cached pages, as [after an import](/docs/content-engine/historical-content-api#remaining-work).
+
+| `status` | `reason` | Meaning |
+| --- | --- | --- |
+| `applied` | | Corrected. Also has `revisionId`, `version` and `maintenance` |
+| `unchanged` | | The record already holds these values. Nothing was written, so repeating a run is safe |
+| `conflict` | `revision_changed` | `revisionId` isn't the newest revision: somebody edited, hid, moved or restored the record. Their version stays |
+| `conflict` | `not_imported` | An import didn't write that revision |
+| `conflict` | `edit_pending` | A member's edit of the record waits for approval. A new version would make it impossible to approve |
+| `conflict` | `record_gone` | The record doesn't exist or was deleted |
+
+Report a conflict and leave the record alone. Once somebody has touched a record, the import can't correct it again. `current` holds the newest `revisionId` and `version`.
+
+## What stays and what changes
+
+| Stays | Changes |
+| --- | --- |
+| `createdAt`, `updatedAt`, `publishedAt`, a hide, a close | The corrected fields and `version` |
+| The author and a [guest's name](/docs/content-engine/historical-content-api#attributions) | A new revision and an audit entry with `historical: true`, dated now, by `actor` |
+| Confirmations of files that are still in the text | Confirmations of files that are gone end |
+| A topic's timeline and the public edit history | Mentions. New ones count as already notified |
+
+Staff see the correction in **Version history**, like any other version:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={history}
+  alt="Version history dialog of an article with its saved versions, the changed fields of the newest one and a Restore button"
+/>
+
+The next ordinary edit sets `updatedAt`, notifies the members it adds and behaves like any other.
+
+## Add or remove a file
+
+To add a private file, build its node with `resolveContentAttachmentNode`, correct the text, and then call [`bindContentAttachment`](/docs/content-engine/historical-content-api#confirmed-attachments) in the same transaction. Throw when that answers `conflict`, so that the text rolls back too.
+
+To take a file away from readers, remove it from the text. That ends every way to open it from this record:
+
+| Action | Somebody else's file | The author's own file, or a staff upload |
+| --- | --- | --- |
+| `unbindContentAttachment` | Closed | Still open: it never needed the confirmation |
+| Remove it from the text | Closed | Closed |
+| Put it back later | Stays closed until somebody decides, with `expectedRevision` | Open again |
+
+Another record that names the file keeps its own access. An older revision keeps the file from being deleted, but doesn't open it.
+
+## Errors
+
+`ContentHistoricalUpdateError` from `@vitnode/api/content` has a `code` from `CONTENT_HISTORICAL_UPDATE_CODES` and the `field` it is about. It is thrown before anything is written, so the transaction stays usable.
+
+| Key | When |
+| --- | --- |
+| `requestContext` | The context belongs to an HTTP request, a queue task or a cron job. Only `withServerContext` works |
+| `transactionRequired` | `tx` is `c.get("db")`, not a transaction |
+| `fieldProtected` | The field isn't text, rich text or a plain value. The author, container, relations, slug, tags, dates and file fields can't be corrected |
+| `fileMissing` | The text newly names a file that doesn't exist |
+| `fileNotConfirmable` | The text newly names somebody else's private file, in a field without `attachmentBindings` |
+| `unsupported` | The content type is localized, or no installed plugin registers it |
+
+A value the field refuses throws a `ZodError`, as in an ordinary update. After any other error, roll back.
+
+Records that were imported before `updateHistorical` existed answer `not_imported`.

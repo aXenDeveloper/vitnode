@@ -486,6 +486,11 @@ export const createServerServices = ({
       contentModels: contentModelsMetadata,
       contentNotifications: contentNotificationsMetadata,
       contentRevalidateOrigins: content?.revalidateOrigins,
+      contentTagLimits: new Map(
+        plugins.flatMap(plugin =>
+          Object.entries(plugin.contentTagLimits ?? {}),
+        ),
+      ),
       contentTypes: contentTypesMetadata,
     };
   let core: CoreVariables | undefined;

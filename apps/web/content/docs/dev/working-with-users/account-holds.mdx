@@ -92,7 +92,7 @@ export const lockAccount = async (c: Context, userId: number) => {
 | `not_active`            | The hold was released or ended already                       |
 | `user_not_found`        | No such account                                              |
 
-`insertAccountHold(tx, input)` does the database part inside a transaction you already have, for an offline import. It writes no Activity Logs entry and emits no event.
+`insertAccountHold(tx, input)` does the database part inside a transaction you already have, for an offline import such as [Import accounts](/docs/dev/working-with-users/import-accounts). It writes no Activity Logs entry and emits no event.
 
 A route that signs a member in must go through [`completeSignIn`](/docs/dev/working-with-users/two-factor), which checks for holds.
 

@@ -50,7 +50,13 @@ export {
   richTextMentionsOf,
 } from "./mentions";
 export type { RichTextMention } from "./mentions";
-export { richTextPreview, richTextToPlainText } from "./plain-text";
+export {
+  richTextExcerpt,
+  richTextPreview,
+  richTextToPlainText,
+} from "./plain-text";
+export type { RichTextPlainTextOptions } from "./plain-text";
+export { RICH_TEXT_SPOILER_NODE } from "./spoiler";
 export {
   RICH_TEXT_YOUTUBE_NODE,
   youtubeEmbedUrl,

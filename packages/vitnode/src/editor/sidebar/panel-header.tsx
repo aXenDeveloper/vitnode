@@ -21,14 +21,14 @@ export const EditorPanelHeader = ({
   leading?: ReactNode;
   title: ReactNode;
 }): ReactElement => (
-  <header className="bg-background text-foreground top-0 z-10 flex flex-col gap-2 px-4 pt-3 pb-2 md:sticky md:pt-4 md:pb-3">
-    <div className="flex min-h-9 items-center gap-2">
+  <header className="bg-background text-foreground top-0 z-10 flex flex-col gap-2 px-3 pt-3 pb-2 md:sticky md:pt-4 md:pb-3">
+    <div className="flex min-h-9 items-center gap-2.5">
       {leading}
 
       {icon === undefined ? null : (
         <span
           aria-hidden="true"
-          className="bg-card text-card-foreground ring-border flex size-9 shrink-0 items-center justify-center rounded-md shadow-xs ring-1 [&_svg]:size-5"
+          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md [&_svg]:size-5"
         >
           {icon}
         </span>

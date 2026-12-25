@@ -141,16 +141,18 @@ describe("mergeLayoutForSave", () => {
     ]);
   });
 
-  it("remembers a removed copy without touching its siblings", () => {
+  it("forgets a removed copy without touching its siblings", () => {
     const merged = merge({
       incoming: [item("send")],
-      previous: [item("send"), item("send#2", { settings: { to: "2" } })],
+      managed: ["send", "send#2", "send#3", "send#4"],
+      previous: [
+        item("send"),
+        item("send#2", { settings: { to: "2" } }),
+        item("send#3", { hidden: true }),
+      ],
     });
 
-    expect(merged).toEqual([
-      { id: "send", span: 1, rows: 1 },
-      { id: "send#2", span: 1, rows: 1, settings: { to: "2" }, hidden: true },
-    ]);
+    expect(merged).toEqual([{ id: "send", span: 1, rows: 1 }]);
   });
 
   // The client never saw these, so it cannot have been asked to remove them.

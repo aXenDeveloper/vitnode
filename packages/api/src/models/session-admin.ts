@@ -10,7 +10,7 @@ import { core_users } from "@/database/users";
 import {
   bindAuthProof,
   holdInForceSince,
-  lockEligibleAccount,
+  lockAccountForSession,
 } from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
@@ -103,7 +103,8 @@ export class SessionAdminModel {
    * actions behind "confirm it's you" need no new code for a while.
    *
    * @throws {HTTPException} 403 without admin access, while the account is on
-   * hold, or when the sign-in began before a hold. No cookie is set.
+   * hold, when the sign-in began before a hold, or while an imported
+   * authenticator still has to be replaced. No cookie is set.
    */
   async createSessionByUserId(
     userId: number,
@@ -118,7 +119,7 @@ export class SessionAdminModel {
     const device = await new DeviceModel(this.c).getOrCreateDeviceId();
 
     await this.c.get("db").transaction(async tx => {
-      await lockEligibleAccount(this.c, tx, userId);
+      await lockAccountForSession(this.c, tx, userId);
       await tx.insert(core_admin_sessions).values({
         token: hashedToken,
         userId,

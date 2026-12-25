@@ -1,0 +1,161 @@
+---
+title: Import roles
+description: Create ordinary VitNode roles from another system in your own transaction, with translated names and posting and upload limits.
+icon: UsersThree
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import rolesList from './roles-list.webp'
+
+`insertImportedRole` creates a role inside a transaction you already have, so the role and your record of where it came from are stored together or not at all. Use it in an import script. It checks no permission, so never call it with values from a request.
+
+## Import a role
+
+Keep a table that says which role each source group became. This one belongs to a plugin called `archive`:
+
+```ts title="plugins/archive/src/database/roles.ts"
+import { core_roles } from '@vitnode/api/database/roles'
+import { camelCase } from 'drizzle-orm/pg-core'
+
+export const archive_roles = camelCase.table.withRLS('archive_roles', t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(), // "group:12"
+  roleId: t.integer().references(() => core_roles.id, { onDelete: 'set null' }),
+}))
+```
+
+Claim the group, create the role and store its id in one transaction:
+
+```ts title="plugins/archive/src/lib/import-role.ts"
+import type { Context } from 'hono'
+
+import {
+  type ImportedRole,
+  insertImportedRole,
+} from '@vitnode/api/models/role/import-role'
+import { eq } from 'drizzle-orm'
+
+import { archive_roles } from '@/database/roles'
+
+/** The new role's id, or `null` when an earlier run handled this group. */
+export const importRole = async (
+  c: Context,
+  sourceId: string,
+  role: ImportedRole,
+): Promise<null | number> => {
+  const created = await c.get('db').transaction(async tx => {
+    // Another import that holds this group is waited for here.
+    const [claimed] = await tx
+      .insert(archive_roles)
+      .values({ sourceId })
+      .onConflictDoNothing()
+      .returning()
+    if (!claimed) return null
+
+    const result = await insertImportedRole(c, tx, role)
+    await tx
+      .update(archive_roles)
+      .set({ roleId: result.roleId })
+      .where(eq(archive_roles.sourceId, sourceId))
+
+    return result
+  })
+  created?.afterCommit()
+
+  return created?.roleId ?? null
+}
+```
+
+Call it from a [server script](/docs/dev/advanced/server-scripts). This role can't upload files, has 15 minutes to edit a post and gives at most 20 reactions a day:
+
+```ts title="apps/api/src/import-roles.ts (excerpt)"
+await importRole(c, 'group:12', {
+  name: [
+    { languageCode: 'en', value: 'Readers' },
+    { languageCode: 'pl', value: 'Czytelnicy' },
+  ],
+  settings: {
+    allowUploadFiles: false,
+    editOwnContentMinutes: 15,
+    reactionsPerDay: 20,
+  },
+})
+```
+
+The role is then in **AdminCP → Core → Members → Roles**, without members:
+
+<ImgDocs withoutBackground src={rolesList} alt="AdminCP Roles list with a member count for each role" />
+
+To restrict the role as well, call [`applySystemRoleSanction`](/docs/dev/moderation/restrictions#apply-restrictions-from-an-import) with the same `tx` and the new `roleId`.
+
+## Signature
+
+```ts
+insertImportedRole(c, tx, { name, settings }) // Promise<{ roleId, afterCommit }>
+```
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `c` | `Context` | The context of a server script, queue task or cron job |
+| `tx` | transaction | The transaction that also writes your mapping. `c.get("db")` is refused. Keep the default isolation level, `READ COMMITTED` |
+| `name` | `{ languageCode, value }[]` | Plain text of 1 to 255 characters, once per language. The app must have each language and not turn it off in its config |
+| `settings` | `ImportedRoleSettings` | See [settings](#settings) |
+| `roleId` | `number` | The new `core_roles.id`. A source id is never used |
+| `afterCommit` | `() => void` | Call it after your commit, or later reads on the same `c` may miss the role. No shared cache holds roles, so the running app needs nothing |
+
+## Settings
+
+| Settings | Type |
+| --- | --- |
+| `color` | A hex (`#aa0000`), `rgb()`, `hsl()` or `oklch()` color, or `null` |
+| `prefix` | [`emoji:…` or `icon:…`](/docs/ui/emoji-icon-picker), or `null` |
+| `allowUploadFiles`, `allowUploadAvatar`, `allowUploadCover` | `boolean` |
+| `editorUploadKinds` | Any of `image`, `video` and `attachment` |
+| `totalMaxStorage`, `maxStorageForSubmit` | kB, or `null` for unlimited |
+| `maxAvatarSize`, `maxCoverSize` | kB |
+| `allowEditOwnContent`, `allowDeleteOwnContent`, `allowHideOwnContent`, `allowCloseOwnContent` | `boolean` |
+| `editOwnContentMinutes` | Minutes, or `null` for unlimited |
+| `allowReact`, `allowReactOwnContent` | `boolean` |
+| `maxReactionsPerItem`, `reactionsPerDay` | A number, or `null` for unlimited |
+| `allowMentions`, `allowSuggestTags`, `allowEditPersonalInfo`, `allowDeleteAccount`, `allowBrowseAnonymously`, `forceBrowseAnonymously` | `boolean` |
+| `maxMentionsPerItem`, `maxFollowing` | A number, or `null` for unlimited |
+| `newMemberLinks` | `allow`, `moderate` or `reject` |
+
+A setting you leave out gets the default of a new role. Four limits are unlimited by default, so you have to give them, or set their permission to `false`:
+
+| Limit | Permission |
+| --- | --- |
+| `totalMaxStorage`, `maxStorageForSubmit` | `allowUploadFiles` |
+| `editOwnContentMinutes` | `allowEditOwnContent` |
+| `reactionsPerDay` | `allowReact` |
+
+A source often writes "not allowed" or "no limit" as `0` or `-1`. Translate those first. `0` is refused, except as storage, where it refuses every upload.
+
+### Left to an administrator
+
+These are never imported. Naming one is an error, also with the value `false`:
+
+- `root`, `default`, `guest` and `protected`. New accounts keep getting the same role as before.
+- `bypassWordFilter` and `requireMfa`. Set them in AdminCP.
+- Admin and moderator permissions. Give them in [AdminCP](/docs/dev/working-with-users/staff-permissions), after you checked who holds the role.
+- [Settings of plugins](/docs/dev/working-with-users/role-settings). They start at the plugin's default.
+
+## Errors
+
+`insertImportedRole` throws a `RoleImportError` before it writes anything, so your transaction stays usable. After any other error, roll back.
+
+| `code` | When |
+| --- | --- |
+| `invalid` | A value has the wrong type or is out of range, or a language is named twice |
+| `not_allowed` | An import can't set this key |
+| `limit_required` | An unlimited default would apply without you saying so |
+| `language_unknown`, `language_disabled` | The app doesn't have the language, or its config turns it off |
+| `name_taken` | Another role has this name in the same language. Case and extra spaces don't count |
+| `transaction_required` | `tx` isn't a transaction |
+
+`field` names the refused key, such as `settings.color`. With `name_taken`, `roleIds` lists the roles that have the name. Don't map the source group to one of them automatically: a role called "Moderators" may carry staff permissions. Ask an administrator, or import the role under another name.
+
+Two imports wait for each other until the first transaction ends, so the second one sees the first one's names. AdminCP doesn't wait, and lets administrators use a name twice.
+
+## What stays quiet
+
+No event is emitted, so a plugin that listens to [`role.created`](/docs/dev/events/built-in-events/users-and-roles#role-events) doesn't hear about the role. [Activity Logs](/docs/dev/audit-logs) gets a `role.created` entry by the system, dated now and marked as imported.

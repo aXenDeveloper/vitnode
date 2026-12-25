@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 
 import type { RichTextNode } from "@/content/rich-text/document";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
@@ -125,6 +125,52 @@ export const recordMentionBaseline = async ({
     .onConflictDoNothing();
 };
 
+/** Serializes writes of one target's mentions until the transaction ends. */
+const lockMentions = async (
+  tx: MentionsDatabase,
+  {
+    id,
+    pluginId,
+    targetType,
+  }: Pick<SyncMentionsArgs, "id" | "pluginId"> & { targetType: string },
+): Promise<void> => {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`mentions:${pluginId}:${targetType}:${String(id)}`}))`,
+  );
+};
+
+/**
+ * {@link recordMentionBaseline} for a text an import corrects: the members it
+ * no longer mentions are forgotten as well, so the next ordinary edit has
+ * nothing left to announce. A mention somebody was notified of stays for that
+ * edit to retract. Server-only.
+ */
+export const replaceMentionBaseline = async (
+  args: Parameters<typeof recordMentionBaseline>[0],
+): Promise<void> => {
+  const { actorId, c, documents, id, pluginId, targetType, tx } = args;
+  await lockMentions(tx, { id, pluginId, targetType });
+  const members = await mentionedMembers(c, {
+    actorId,
+    database: tx,
+    documents,
+  });
+  await tx
+    .delete(core_mentions)
+    .where(
+      and(
+        eq(core_mentions.pluginId, pluginId),
+        eq(core_mentions.targetType, targetType),
+        eq(core_mentions.targetId, String(id)),
+        isNull(core_mentions.eventId),
+        members.length > 0
+          ? notInArray(core_mentions.userId, members)
+          : undefined,
+      ),
+    );
+  await recordMentionBaseline(args);
+};
+
 /**
  * Makes the stored mentions of a target mirror its current text: members
  * mentioned for the first time are stored and - when the author's role may
@@ -191,9 +237,7 @@ export const syncMentions = async ({
 
   const outcome = await c.get("db").transaction(async tx => {
     // Two saves of one target must not both see a member as new.
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`mentions:${pluginId}:${targetType}:${targetId}`}))`,
-    );
+    await lockMentions(tx, { id, pluginId, targetType });
 
     const stored = await tx
       .select({

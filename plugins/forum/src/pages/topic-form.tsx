@@ -1,5 +1,6 @@
 import type { ContentTagChoice } from "@vitnode/api/content";
 
+import { contentTagsWithinLimit } from "@vitnode/api/content/tags/normalize";
 import { zodContentTagChoice } from "@vitnode/api/content/tags/schema";
 import {
   emptyRichTextDocument,
@@ -8,8 +9,6 @@ import {
   zodRichTextDocument,
 } from "@vitnode/core/content";
 import { z } from "zod";
-
-import { TOPIC_TAGS_MAX } from "@/content/tags";
 
 export const TOPIC_FORM_FIELDS = ["title", "body", "forum", "tags"] as const;
 
@@ -21,10 +20,18 @@ export interface TopicFormValues {
 
 type TopicFormKey = "body.required" | "tags.max" | "title.max" | "title.min";
 
+/** The server's rule for tags; see `contentTagsWithinLimit`. */
+export interface TopicTagLimit {
+  /** The tags the saved topic carries: they stay, also above `max`. */
+  current?: readonly number[];
+  max: number;
+}
+
 /** The topic fields, starting from `defaults` (the saved topic when editing). */
 export const createTopicFormSchema = (
-  t: (key: TopicFormKey) => string,
+  t: (key: TopicFormKey, values?: { max: number }) => string,
   defaults: TopicFormValues,
+  { current = [], max }: TopicTagLimit,
 ) =>
   z.object({
     title: z
@@ -38,7 +45,15 @@ export const createTopicFormSchema = (
       .default(defaults.body),
     tags: z
       .array(zodContentTagChoice)
-      .max(TOPIC_TAGS_MAX, t("tags.max"))
+      .refine(
+        tags =>
+          contentTagsWithinLimit({
+            current,
+            ids: tags.map(tag => tag.id),
+            max,
+          }),
+        t("tags.max", { max }),
+      )
       .default(defaults.tags),
   });
 
@@ -51,17 +66,18 @@ export type TopicFormSchema = ReturnType<typeof createTopicFormSchema>;
  * to choose one.
  */
 export const createTopicCreateFormSchema = (
-  t: (key: "forum.required" | TopicFormKey) => string,
+  t: (key: "forum.required" | TopicFormKey, values?: { max: number }) => string,
   ids: string[],
   selected: string | undefined,
+  tagsMax: number,
 ) => {
   const forum = z.enum(ids, { error: t("forum.required") });
 
-  return createTopicFormSchema(t, {
-    body: emptyRichTextDocument(),
-    tags: [],
-    title: "",
-  }).extend({
+  return createTopicFormSchema(
+    t,
+    { body: emptyRichTextDocument(), tags: [], title: "" },
+    { max: tagsMax },
+  ).extend({
     forum:
       selected !== undefined && ids.includes(selected)
         ? forum.default(selected)

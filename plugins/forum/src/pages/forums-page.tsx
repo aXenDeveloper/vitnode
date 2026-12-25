@@ -19,6 +19,7 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
+import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
@@ -37,6 +38,7 @@ import {
 
 import type { ForumSearch } from "./forum-links";
 
+import { loadFeedTranslations } from "./feed-translations";
 import { forumTreeStats, indexBy } from "./forum-data";
 import { feedHref, topicNewHref } from "./forum-links";
 import {
@@ -59,7 +61,7 @@ const loadForums = async (
   locale: string,
   search: ForumSearch,
 ) => {
-  const [forums, stats] = await Promise.all([
+  const [forums, stats, feed] = await Promise.all([
     queryClient.query(forumsQueryOptions(locale)),
     queryClient.query(forumStatsQueryOptions()),
     queryClient.infiniteQuery(feedInfiniteQueryOptions(search)),
@@ -67,7 +69,18 @@ const loadForums = async (
     loadPageWidgets(queryClient, forumHomePage),
   ]);
 
-  return { forums, search, stats: stats.map(forumTreeStats) };
+  const treeStats = stats.map(forumTreeStats);
+
+  return {
+    forums,
+    search,
+    stats: treeStats,
+    translations: await loadFeedTranslations(queryClient, {
+      locale,
+      stats: treeStats,
+      topics: feed.pages.flatMap(page => page.topics),
+    }),
+  };
 };
 
 type ForumsPageData = Awaited<ReturnType<typeof loadForums>>;
@@ -149,94 +162,99 @@ const ForumsPage = ({
 
   // The title and the one "new topic" button head the feed column, so the
   // button ends where the feed does and the sidebar starts level with them.
-  // Moderators arrange widgets in three zones: under the title, and above
-  // and below the forum list.
+  // The footer spans both the feed and directory.
   return (
-    <PageWidgets page={forumHomePage}>
-      <div className="container mx-auto grid max-w-7xl grid-cols-1 items-start gap-3 px-4 py-4 sm:gap-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
-        <div className="contents min-w-0 flex-col gap-4 lg:flex">
-          <header className="flex flex-wrap items-center justify-between gap-4 max-sm:min-h-11">
-            <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-              {t("title")}
-            </h1>
-            <div className="flex items-center gap-2">
-              <MarkAllReadButton reads={feed.reads} />
-              {canCreate ? (
-                <HrefLink className={buttonVariants()} href={topicNewHref()}>
-                  <NotePencilIcon aria-hidden="true" weight="duotone" />
-                  {t("new_topic")}
-                </HrefLink>
-              ) : null}
-            </div>
-          </header>
+    <AutoTranslateScope initial={loaderData.translations}>
+      <PageWidgets page={forumHomePage}>
+        <div className="container mx-auto grid max-w-7xl grid-cols-1 items-start gap-3 px-4 py-4 sm:gap-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+          <div className="contents min-w-0 flex-col gap-4 lg:flex">
+            <header className="flex flex-wrap items-center justify-between gap-4 max-sm:min-h-11">
+              <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                {t("title")}
+              </h1>
+              <div className="flex items-center gap-2">
+                <MarkAllReadButton reads={feed.reads} />
+                {canCreate ? (
+                  <HrefLink className={buttonVariants()} href={topicNewHref()}>
+                    <NotePencilIcon aria-hidden="true" weight="duotone" />
+                    {t("new_topic")}
+                  </HrefLink>
+                ) : null}
+              </div>
+            </header>
 
-          <PageWidgetsZone id={FORUM_HOME_ZONE_IDS.header} />
+            <PageWidgetsZone id={FORUM_HOME_ZONE_IDS.header} />
 
-          <Tabs
-            className="bg-background text-foreground sticky top-14 z-10 -my-1 py-1 sm:top-16 lg:hidden"
-            onValueChange={changeMode}
-            value={browse ? "forums" : "topics"}
-          >
-            <TabsList
-              aria-label={t("title")}
-              className="w-full *:touch-manipulation *:select-none"
+            <Tabs
+              className="bg-background text-foreground sticky top-14 z-10 -my-1 py-1 sm:top-16 lg:hidden"
+              onValueChange={changeMode}
+              value={browse ? "forums" : "topics"}
             >
-              <TabsTrigger value="topics">
-                <ChatsIcon aria-hidden="true" weight="duotone" />
-                {t("topics")}
-              </TabsTrigger>
-              <TabsTrigger value="forums">
-                <TreeStructureIcon aria-hidden="true" weight="duotone" />
-                {t("tree")}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <section
-            aria-labelledby="forum-feed"
+              <TabsList
+                aria-label={t("title")}
+                className="w-full *:touch-manipulation *:select-none"
+              >
+                <TabsTrigger value="topics">
+                  <ChatsIcon aria-hidden="true" weight="duotone" />
+                  {t("topics")}
+                </TabsTrigger>
+                <TabsTrigger value="forums">
+                  <TreeStructureIcon aria-hidden="true" weight="duotone" />
+                  {t("tree")}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <section
+              aria-labelledby="forum-feed"
+              className={cn(
+                "@container/filters min-w-0 flex-col gap-1.5 max-sm:-mt-1.5 sm:gap-4",
+                browse ? "hidden lg:flex" : "flex",
+              )}
+            >
+              <h2 className="sr-only" id="forum-feed">
+                {t("feed.title")}
+              </h2>
+              <FeedSortNav
+                hrefFor={feedHref}
+                search={search}
+                solutions={feed.solutions}
+              />
+              {/* A hidden virtual list must not adjust the directory's scroll position. */}
+              <React.Activity mode={narrow && browse ? "hidden" : "visible"}>
+                <TopicFeed
+                  canCreate={canCreate}
+                  forums={forumsById}
+                  hrefFor={feedHref}
+                  request={search}
+                  state={feed}
+                />
+              </React.Activity>
+            </section>
+          </div>
+
+          <aside
             className={cn(
-              "@container/filters min-w-0 flex-col gap-1.5 max-sm:-mt-1.5 sm:gap-4",
-              browse ? "hidden lg:flex" : "flex",
+              "min-w-0 flex-col gap-4",
+              browse ? "flex" : "hidden lg:flex",
             )}
           >
-            <h2 className="sr-only" id="forum-feed">
-              {t("feed.title")}
-            </h2>
-            <FeedSortNav
-              hrefFor={feedHref}
-              search={search}
-              solutions={feed.solutions}
+            <PageWidgetsZone
+              className="flex flex-col gap-4"
+              id={FORUM_HOME_ZONE_IDS.sidebarTop}
             />
-            {/* A hidden virtual list must not adjust the directory's scroll position. */}
-            <React.Activity mode={narrow && browse ? "hidden" : "visible"}>
-              <TopicFeed
-                canCreate={canCreate}
-                forums={forumsById}
-                hrefFor={feedHref}
-                request={search}
-                state={feed}
-              />
-            </React.Activity>
-          </section>
+            <ForumDirectory nodes={tree} stats={stats} title={t("tree")} />
+            <PageWidgetsZone
+              className="flex flex-col gap-4"
+              id={FORUM_HOME_ZONE_IDS.sidebarBottom}
+            />
+          </aside>
+          <PageWidgetsZone
+            className="col-span-full flex min-w-0 flex-col gap-4"
+            id={FORUM_HOME_ZONE_IDS.footer}
+          />
         </div>
-
-        <aside
-          className={cn(
-            "min-w-0 flex-col gap-4",
-            browse ? "flex" : "hidden lg:flex",
-          )}
-        >
-          <PageWidgetsZone
-            className="hidden flex-col gap-4 lg:flex"
-            id={FORUM_HOME_ZONE_IDS.sidebarTop}
-          />
-          <ForumDirectory nodes={tree} stats={stats} title={t("tree")} />
-          <PageWidgetsZone
-            className="hidden flex-col gap-4 lg:flex"
-            id={FORUM_HOME_ZONE_IDS.sidebarBottom}
-          />
-        </aside>
-      </div>
-    </PageWidgets>
+      </PageWidgets>
+    </AutoTranslateScope>
   );
 };
 

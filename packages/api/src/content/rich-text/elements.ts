@@ -20,6 +20,7 @@ import {
 import { giphyMediaUrlOf } from "./giphy";
 import { richTextMentionHref, richTextMentionOf } from "./mentions";
 import { richTextToPlainText } from "./plain-text";
+import { RICH_TEXT_SPOILER_NODE } from "./spoiler";
 import { youtubeEmbedUrl, youtubeStartOf, youtubeVideoIdOf } from "./youtube";
 
 export const RICH_TEXT_SLOT = 0;
@@ -620,6 +621,15 @@ export const richTextNodeElement = (
         { children: [RICH_TEXT_SLOT], tag: "p" },
         alignStyle(node.attrs),
       );
+    case RICH_TEXT_SPOILER_NODE:
+      return {
+        attrs: { class: "tiptap-spoiler" },
+        children: [
+          { children: ["Spoiler"], tag: "summary" },
+          { children: [RICH_TEXT_SLOT], tag: "div" },
+        ],
+        tag: "details",
+      };
     case "table":
       return tableElement(node);
     case "tableCell":

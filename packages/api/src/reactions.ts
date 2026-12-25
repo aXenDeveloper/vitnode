@@ -7,6 +7,7 @@ export {
 } from "./lib/reactions/service";
 export {
   defineReactionTarget,
+  type ReactionHistoricalTarget,
   type ReactionsPluginConfig,
   type ReactionTargetAccess,
   type ReactionTargetDefinition,

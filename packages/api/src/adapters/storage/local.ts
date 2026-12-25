@@ -1,5 +1,12 @@
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 
@@ -10,6 +17,9 @@ import type {
 } from "@/models/storage";
 
 import { CONFIG } from "@/lib/config";
+
+const isMissing = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === "ENOENT";
 
 /**
  * Stores uploads on the API server's disk, under `public/uploads` in the
@@ -73,6 +83,39 @@ export const LocalStorageAdapter = ({
     private: {
       delete: async (key: string): Promise<void> => {
         await rm(resolvePrivatePath(key), { force: true });
+      },
+      list: async ({ cursor = "", limit, prefix }) => {
+        const names = (
+          await readdir(resolvePrivatePath(prefix), {
+            withFileTypes: true,
+          }).catch((error: unknown) => {
+            if (isMissing(error)) return [];
+            throw error;
+          })
+        )
+          .flatMap(entry => (entry.isFile() ? [entry.name] : []))
+          .filter(name => name > cursor)
+          .sort((a, b) => (a < b ? -1 : 1));
+        const page = names.slice(0, limit);
+        const objects = await Promise.all(
+          page.map(async name => {
+            const key = `${prefix}${name}`;
+            try {
+              const { mtime, size } = await stat(resolvePrivatePath(key));
+
+              return [{ key, modifiedAt: mtime, size }];
+            } catch (error) {
+              // Deleted since the folder was read.
+              if (isMissing(error)) return [];
+              throw error;
+            }
+          }),
+        );
+
+        return {
+          cursor: names.length > limit ? (page.at(-1) ?? null) : null,
+          objects: objects.flat(),
+        };
       },
       read: async (key: string) => {
         const filePath = resolvePrivatePath(key);

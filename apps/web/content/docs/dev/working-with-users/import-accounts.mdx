@@ -1,0 +1,176 @@
+---
+title: Import accounts
+description: Create VitNode accounts from another system in your own transaction, with their join date, roles and stored password, without emails or events.
+icon: UserPlus
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import profile from './profile-header.webp'
+
+`insertImportedAccount` creates an account inside a transaction you already have. The account, its roles and your record of where it came from are stored together or not at all. Use it in an import script. It checks no permission, so never call it with values from a request.
+
+## Before you begin
+
+- Sign up as the site's administrator. An import never creates the first account.
+- [Import the roles](/docs/dev/working-with-users/import-roles) the members hold.
+
+## Import an account
+
+Keep a table that says which account each source member became. This one belongs to a plugin called `archive`:
+
+```ts title="plugins/archive/src/database/members.ts"
+import { core_users } from '@vitnode/api/database/users'
+import { camelCase } from 'drizzle-orm/pg-core'
+
+export const archive_members = camelCase.table.withRLS('archive_members', t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(), // "member:42"
+  userId: t.integer().references(() => core_users.id, { onDelete: 'set null' }),
+}))
+```
+
+Claim the member, create the account and store its id in one transaction. With `needsReview`, the account also goes on [hold](/docs/dev/working-with-users/account-holds):
+
+```ts title="plugins/archive/src/lib/import-member.ts"
+import type { Context } from 'hono'
+
+import { insertAccountHold } from '@vitnode/api/lib/account-holds/holds'
+import {
+  type ImportedAccount,
+  insertImportedAccount,
+} from '@vitnode/api/models/user/import-account'
+import { eq } from 'drizzle-orm'
+
+import { archive_members } from '@/database/members'
+
+/** The new account's id, or `null` when an earlier run handled this member. */
+export const importMember = async (
+  c: Context,
+  sourceId: string,
+  { account, needsReview }: { account: ImportedAccount; needsReview: boolean },
+): Promise<null | number> => {
+  const created = await c.get('db').transaction(async tx => {
+    // Another import that holds this member is waited for here.
+    const [claimed] = await tx
+      .insert(archive_members)
+      .values({ sourceId })
+      .onConflictDoNothing()
+      .returning()
+    if (!claimed) return null
+
+    const result = await insertImportedAccount(c, tx, account)
+    if (needsReview) {
+      await insertAccountHold(tx, {
+        actor: { type: 'system' },
+        reason: 'identity_review',
+        userId: result.userId,
+      })
+    }
+    await tx
+      .update(archive_members)
+      .set({ userId: result.userId })
+      .where(eq(archive_members.sourceId, sourceId))
+
+    return result
+  })
+  created?.afterCommit()
+
+  return created?.userId ?? null
+}
+```
+
+Call it from a [server script](/docs/dev/advanced/server-scripts):
+
+```ts title="apps/api/src/import-members.ts (excerpt)"
+await importMember(c, 'member:42', {
+  account: {
+    createdAt: new Date('2011-03-05T18:20:00Z'),
+    email: 'tomasz@example.com',
+    emailVerified: true,
+    hashedPassword: null, // they set one with "Forgot password?"
+    name: 'Tomasz Nowak',
+    roleId: 2,
+    secondaryRoleIds: [7, 9],
+  },
+  needsReview: false,
+})
+```
+
+The profile then shows the original join date and every role:
+
+<ImgDocs withoutBackground src={profile} alt="Public profile with the month the member joined, the primary role and the other roles" />
+
+Sign-ups and other imports wait from this call until your transaction ends. Import one account per transaction, or a few, and do slow work such as file downloads outside it.
+
+## Account fields
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `createdAt` | `Date` | When they joined. Kept to the millisecond, never in the future |
+| `email` | `string` | Stored the way a sign-up stores it, so `Tomasz.Nowak@googlemail.com` becomes `tomasznowak@gmail.com` |
+| `emailVerified` | `boolean` | Whether they proved that the address is theirs. There is no default |
+| `hashedPassword` | `string \| null` | A [supported hash](/docs/dev/advanced/auth#imported-bcrypt-hashes), or `null` |
+| `name` | `string` | 3 to 255 letters, digits, single spaces and `. _ @ -`, as in the sign-up form |
+| `roleId` | `number` | The primary role |
+| `secondaryRoleIds` | `number[]` | Optional. Every other role, for good |
+| `language` | `string` | Optional. A language the app has and doesn't turn off |
+| `timeZone` | `string \| null` | Optional. An IANA time zone, such as `Europe/Warsaw` |
+| `birthday` | `string \| null` | Optional. `YYYY-MM-DD` |
+| `newsletter` | `boolean` | Optional, `false` by default. Pass `true` only when they agreed to it and you can show that |
+| `totp` | `{ secretBase32, lastUsedStep }` | Optional. The member's [authenticator app](/docs/dev/working-with-users/import-authenticators), which they replace at their next sign-in |
+
+Any other key is refused, so nothing gets lost silently. That includes a birthday without a year, the IP address, last visit, real name and [avatar](/docs/dev/working-with-users/import-avatars). Record what you leave out in your own report.
+
+A source often writes an unknown date as `0`, which becomes January 1, 1970. Check for it first.
+
+The call returns `{ userId, afterCommit }`. Call `afterCommit()` after your commit, or later reads on the same `c` may miss the roles. No shared cache knows a new account.
+
+## Passwords
+
+VitNode keeps a supported hash as it is and replaces it with scrypt at the first correct sign-in. For any other hash, and for a member who had to reset their password in the old app, pass `null`. They use **Forgot password?**, which needs an [email adapter](/docs/dev/email), or a [connection you import](/docs/dev/working-with-users/import-connections).
+
+## Connections, holds, restrictions and roles
+
+These run in the same `tx`, with the new `userId`:
+
+| To | Call | After the commit |
+| --- | --- | --- |
+| Connect a Steam, Google or other account | [`linkImportedIdentity`](/docs/dev/working-with-users/import-connections) | Nothing |
+| Stop every sign-in | [`insertAccountHold`](/docs/dev/working-with-users/account-holds#use-holds-from-a-plugin) | Nothing: the account has no sessions yet |
+| Restrict or suspend | [`applySystemAccountSanction`](/docs/dev/moderation/restrictions#apply-restrictions-from-an-import) | `forgetSuspension` |
+
+- **Unverified address:** it stops a sign-in only when the site has an email adapter. Without one, place a hold.
+- **Staff roles:** an import can't give a root, guest or staff role. Import the member with an ordinary role, then let an administrator give the other one in AdminCP.
+- **Roles with an end date:** [`RoleGrantsModel`](/docs/dev/working-with-users/temporary-roles) opens its own transaction and notifies the member, so it isn't part of an import.
+
+## Errors
+
+`insertImportedAccount` throws an `AccountImportError` before it writes anything, so your transaction stays usable. After any other error, roll back. No error quotes the password.
+
+| `code` | When |
+| --- | --- |
+| `invalid` | A value has the wrong type or is out of range |
+| `not_allowed` | An import can't set this key |
+| `password_unsupported` | Sign-in can't check this hash |
+| `email_taken` | An account has the address or another spelling of it, such as `t.nowak+shop@gmail.com` for `tnowak@gmail.com` |
+| `name_taken` | An account has the name, or one that differs only in accents or punctuation |
+| `role_unknown`, `role_repeated` | A role doesn't exist, or is named twice |
+| `role_not_allowed` | A root, guest or staff role |
+| `language_unknown`, `language_disabled` | The app doesn't have the language, or its config turns it off |
+| `no_administrator` | Nobody holds a root role yet |
+| `totp_unavailable` | The database [can't hold authenticators yet](/docs/dev/working-with-users/import-authenticators#check-the-database-first) |
+| `transaction_required` | `tx` isn't a transaction |
+
+`field` names the refused key and `roleIds` the roles. With `email_taken` and `name_taken`, `userIds` lists the accounts in the way. Don't connect the source member to one of them automatically: the same address or name doesn't prove it's the same person.
+
+## What stays quiet
+
+No event, email, notification, session or device is created. A plugin that listens to [`user.created`](/docs/dev/events/built-in-events/users-and-roles#usercreated) doesn't hear about the account, and [Activity Logs](/docs/dev/audit-logs) has no entry, as for a sign-up.
+
+Two things still happen later:
+
+- If [Terms](/docs/dev/legal) are in effect, members accept them when they come back.
+- [Promotion rules](/docs/dev/working-with-users/promotions) count the original join date, and tell the member about a new role. Turn such rules off before the import if you don't want that.
+
+## Upgrade
+
+Generate and apply a migration. It adds the index `core_users_email_mailbox_idx`, which finds other spellings of an address without reading every account. Without it imports and sign-ups still work, but get slower as the site grows. Creating it blocks changes to accounts for a moment.

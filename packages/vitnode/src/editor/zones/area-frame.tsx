@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode, Ref } from "react";
 
 import {
   ColumnsIcon,
@@ -9,24 +9,24 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import {
-  areaLayoutClassNames,
   areaLayoutStyle,
   areaLayoutWithDefaults,
   areaMarginStyle,
 } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 
-import type { BlockAreaInstance } from "../../blocks/types";
+import type { BlockAreaInstance, BlockAreaLayout } from "../../blocks/types";
 import type { EditorDropIndicator } from "../dnd/context";
 import type { EditorDropRejection } from "../dnd/resolve-drop";
 import type { EditorNodeRef } from "../state/types";
 import type { ZoneDropTone } from "./drop-state";
 
+import { areaGridClasses } from "../../blocks/area-renderer";
 import { useVisualEditor } from "../context";
 import { useEditorDnd } from "../dnd/context";
 import { useAreaDroppable } from "../dnd/use-container-droppable";
@@ -39,6 +39,7 @@ import {
   zoneCapacity,
 } from "../state/bounds";
 import { sameNodeRef } from "../state/reducer";
+import { AreaDivider } from "./area-divider";
 import { zoneDropState, zoneDropTone } from "./drop-state";
 import {
   DROP_TARGET_CLASSES,
@@ -162,7 +163,6 @@ const AreaToolbar = ({
   onSelect,
   onUnwrap,
   removeRefused,
-  revealed,
   ungroupRefused,
 }: {
   childCount: number;
@@ -170,47 +170,34 @@ const AreaToolbar = ({
   onSelect: () => void;
   onUnwrap: () => void;
   removeRefused: boolean;
-  revealed: boolean;
   ungroupRefused: boolean;
 }): ReactElement => {
   const t = useTranslations("core.editor");
 
   return (
-    <div
-      className="contents"
-      onKeyDown={event => event.stopPropagation()}
-      onPointerDown={event => event.stopPropagation()}
-    >
-      <NodeToolbar
-        className={
-          revealed
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-1 opacity-0 group-focus-within/area:pointer-events-auto group-focus-within/area:translate-y-0 group-focus-within/area:opacity-100 group-hover/area:pointer-events-auto group-hover/area:translate-y-0 group-hover/area:opacity-100"
-        }
+    <NodeToolbar className="bg-transparent p-0 shadow-none ring-0">
+      <EditorIconButton label={t("area.settings")} onClick={onSelect}>
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
+      </EditorIconButton>
+
+      <EditorIconButton
+        disabled={ungroupRefused}
+        label={t("area.ungroup")}
+        onClick={onUnwrap}
       >
-        <EditorIconButton label={t("area.settings")} onClick={onSelect}>
-          <SlidersHorizontalIcon aria-hidden weight="duotone" />
-        </EditorIconButton>
+        <ExcludeIcon aria-hidden weight="duotone" />
+      </EditorIconButton>
 
-        <EditorIconButton
-          disabled={ungroupRefused}
-          label={t("area.ungroup")}
-          onClick={onUnwrap}
-        >
-          <ExcludeIcon aria-hidden weight="duotone" />
-        </EditorIconButton>
+      <NodeToolbarSeparator />
 
-        <NodeToolbarSeparator />
-
-        <AreaDeleteAction
-          childCount={childCount}
-          onRemove={onRemove}
-          onUnwrap={onUnwrap}
-          removeRefused={removeRefused}
-          ungroupRefused={ungroupRefused}
-        />
-      </NodeToolbar>
-    </div>
+      <AreaDeleteAction
+        childCount={childCount}
+        onRemove={onRemove}
+        onUnwrap={onUnwrap}
+        removeRefused={removeRefused}
+        ungroupRefused={ungroupRefused}
+      />
+    </NodeToolbar>
   );
 };
 
@@ -263,6 +250,111 @@ const AreaOpenSlot = ({
   );
 };
 
+const AreaSelectButton = ({
+  columns,
+  locked,
+  onSelect,
+  selected,
+  sortable,
+}: {
+  columns: BlockAreaLayout["columns"];
+  locked: boolean;
+  onSelect: () => void;
+  selected: boolean;
+  /** Attributes and listeners that pick the area up. */
+  sortable: ComponentProps<"button">;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <button
+      {...sortable}
+      aria-current={selected}
+      className={cn(
+        "focus-visible:ring-ring flex min-w-0 flex-1 cursor-grab items-center gap-1.5 rounded-md px-1.5 py-0.5 text-start text-sm leading-relaxed font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing pointer-coarse:min-h-11",
+        locked && "cursor-pointer active:cursor-pointer",
+        selected
+          ? "text-primary"
+          : "text-muted-foreground hover:text-foreground",
+      )}
+      onClick={onSelect}
+      type="button"
+    >
+      <ColumnsIcon
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+        weight="duotone"
+      />
+      <span className="sr-only">{t("area.select")} </span>
+      <span className="truncate">{t("area.summary", { columns })}</span>
+    </button>
+  );
+};
+
+/** What the public page shows around the grid: who sees it, and its title. */
+const AreaCaption = ({ layout }: { layout: BlockAreaLayout }): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <>
+      {layout.visibility && layout.visibility !== "all" && (
+        <span className="text-muted-foreground text-sm">
+          {t(`area.device.${layout.visibility}`)}
+        </span>
+      )}
+      {layout.sectionTitle?.trim() && (
+        <div className="text-sm font-semibold wrap-anywhere">
+          {layout.sectionTitle}
+        </div>
+      )}
+    </>
+  );
+};
+
+type AreaLayout = ReturnType<typeof areaLayoutWithDefaults>;
+
+/** The area's columns, with the divider that shares the width of two. */
+const AreaGrid = ({
+  children,
+  layout,
+  onSplit,
+  ref,
+  resizable,
+}: {
+  children: ReactNode;
+  layout: AreaLayout;
+  onSplit: (split: NonNullable<AreaLayout["split"]>) => void;
+  ref: Ref<HTMLDivElement>;
+  resizable: boolean;
+}): ReactElement => {
+  const id = useId();
+  const [draft, setDraft] = useState<AreaLayout["split"] | null>(null);
+  const saved = layout.split ?? 6;
+  const split = draft ?? saved;
+
+  return (
+    <div
+      className={cn("relative", areaGridClasses({ ...layout, split }))}
+      id={id}
+      ref={ref}
+      style={areaLayoutStyle(layout)}
+    >
+      {children}
+      {layout.columns === 2 && resizable && (
+        <AreaDivider
+          controls={id}
+          gap={layout.gap}
+          onCommit={value => {
+            if (value !== saved) onSplit(value);
+          }}
+          onPreview={setDraft}
+          split={split}
+        />
+      )}
+    </div>
+  );
+};
+
 export const EditableAreaFrame = ({
   area,
   children,
@@ -279,6 +371,7 @@ export const EditableAreaFrame = ({
     state,
   } = useVisualEditor();
   const { dropIndicator } = useEditorDnd();
+  const locked = area.children.some(child => child.locked);
   const nodeRef: EditorNodeRef = {
     areaId: null,
     kind: "area",
@@ -288,6 +381,7 @@ export const EditableAreaFrame = ({
   const { activatorProps, dragListeners, dragging, setNodeRef, style } =
     useSortableNode({
       childTypes: area.children.map(child => child.type),
+      locked,
       index,
       nodeRef,
       type: undefined,
@@ -340,7 +434,7 @@ export const EditableAreaFrame = ({
   return (
     <div
       className={cn(
-        "group/area bg-muted text-foreground relative my-2 flex min-w-0 cursor-grab flex-col gap-1 rounded-xl border p-1 transition-[border-color,background-color,box-shadow,opacity] duration-150 ease-out active:cursor-grabbing motion-reduce:transition-none",
+        "bg-muted text-foreground relative flex min-w-0 flex-col gap-1 rounded-xl border p-1 transition-[border-color,background-color,box-shadow,opacity] duration-150 ease-out motion-reduce:transition-none",
         dragging
           ? "border-primary/50 bg-primary/5 border-dashed"
           : cn(
@@ -354,7 +448,6 @@ export const EditableAreaFrame = ({
       data-selected={selected ? "" : undefined}
       ref={setNodeRef}
       style={{ ...style, ...areaMarginStyle(layout) }}
-      {...dragListeners}
     >
       <div
         className={cn(
@@ -362,35 +455,25 @@ export const EditableAreaFrame = ({
           dragging && "opacity-0",
         )}
       >
-        <button
-          {...activatorProps}
-          aria-current={selected}
-          className={cn(
-            "focus-visible:ring-ring flex cursor-grab items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs leading-relaxed font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing",
-            selected
-              ? "text-primary"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-          onClick={select}
-          type="button"
-        >
-          <ColumnsIcon
-            aria-hidden="true"
-            className="size-3.5 shrink-0"
-            weight="duotone"
-          />
-          <span className="sr-only">{t("area.select")} </span>
-          {t("area.summary", { columns: layout.columns })}
-        </button>
+        <AreaSelectButton
+          columns={layout.columns}
+          locked={locked}
+          onSelect={select}
+          selected={selected}
+          sortable={{ ...activatorProps, ...dragListeners }}
+        />
 
         <AreaToolbar
           childCount={area.children.length}
           onRemove={remove}
           onSelect={select}
           onUnwrap={unwrap}
-          removeRefused={refusesRemoval(capacity, area.children.length)}
-          revealed={selected && !dragging}
-          ungroupRefused={refusesUnwrap(capacity, area.children.length)}
+          removeRefused={
+            locked || refusesRemoval(capacity, area.children.length)
+          }
+          ungroupRefused={
+            locked || refusesUnwrap(capacity, area.children.length)
+          }
         />
       </div>
 
@@ -398,21 +481,28 @@ export const EditableAreaFrame = ({
 
       <div
         className={cn(
-          "bg-card text-card-foreground ring-border flex min-w-0 flex-col gap-3 rounded-lg p-2 shadow-xs ring-1 transition-opacity duration-150",
+          "bg-card text-card-foreground ring-border @container/vn-area flex min-w-0 flex-col gap-3 rounded-lg p-2 shadow-xs ring-1 transition-opacity duration-150",
           dragging && "opacity-0",
         )}
       >
-        <div
-          className={cn(areaLayoutClassNames(layout))}
+        <AreaCaption layout={layout} />
+        <AreaGrid
+          layout={layout}
+          onSplit={split => {
+            dispatch({
+              ref: nodeRef,
+              type: "update-area-layout",
+              layout: { ...layout, split },
+            });
+          }}
           ref={setDropRef}
-          style={areaLayoutStyle(layout)}
+          resizable={!active && !dragging}
         >
           {children}
-
           {Array.from({ length: openSlots }, (_, slot) => (
             <AreaOpenSlot full={full} key={slot} tone={tone} />
           ))}
-        </div>
+        </AreaGrid>
 
         {full ? null : (
           <Button

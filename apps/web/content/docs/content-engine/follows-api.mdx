@@ -209,7 +209,7 @@ The follow is written in the comment's transaction, so a rolled-back write leave
 
 ## Delivery
 
-Followers are notified on the rule's first publication of a comment. A follow counts when it is active and started before that moment. The worker reads followers 1000 at a time by user id, publishes one event per page, and stores the next page in the same transaction.
+Followers are notified on the rule's first publication of a comment. A follow counts when it is active and started before that moment. An [imported follow](/docs/content-engine/historical-follows) also has to be imported before it (`deliverFrom`), whatever its `followedAt` says. The worker reads followers 1000 at a time by user id, publishes one event per page, and stores the next page in the same transaction.
 
 | Recipient reason            | In-app                   | Email                                                          |
 | --------------------------- | ------------------------ | -------------------------------------------------------------- |

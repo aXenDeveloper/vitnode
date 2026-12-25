@@ -1,7 +1,7 @@
 import type { Table } from "drizzle-orm";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
+import { eq, getTableName, is, Table as DrizzleTable } from "drizzle-orm";
 import { vi } from "vitest";
 
 import type { RichTextNode } from "@/content/rich-text/document";
@@ -46,7 +46,7 @@ import { buildApiConfig } from "@/vitnode.config";
  */
 export const IMPORT_PLUGIN_ID = "@vitnode/example";
 
-const importBoards = defineContentContainer({
+export const importBoards = defineContentContainer({
   id: "test.import-boards",
   follow: true,
   publicApi: { path: "import-boards" },
@@ -170,6 +170,46 @@ interface ImportInstallationOptions {
   searchIndexers?: SearchIndexer[];
 }
 
+/**
+ * For `createImportInstallation({ database })`: `outside` lists every statement
+ * sent past an open transaction. A second connection would wait for the pool
+ * the first one holds, and wouldn't see what it wrote.
+ */
+export const watchTransactions = () => {
+  let depth = 0;
+  const outside: string[] = [];
+
+  return {
+    database: (db: object): object =>
+      new Proxy(db, {
+        get: (target, property) => {
+          const value: unknown = Reflect.get(target, property);
+          if (typeof value !== "function") return value;
+
+          return (...args: unknown[]): unknown => {
+            if (depth > 0) {
+              const [table] = args;
+              outside.push(
+                `${String(property)} ${is(table, DrizzleTable) ? getTableName(table) : ""}`,
+              );
+            }
+            if (property !== "transaction") {
+              return Reflect.apply(value, target, args);
+            }
+
+            depth++;
+            return (
+              Reflect.apply(value, target, args) as Promise<unknown>
+            ).finally(() => {
+              depth--;
+            });
+          };
+        },
+      }),
+    outside,
+  };
+};
+
 const importPlugin = ({
   maintenance: contentMaintenance = [],
   searchIndexers = [],
@@ -204,7 +244,11 @@ const importPlugin = ({
             id: "test.topic_reply",
             messages,
             preset: "threadReply",
-            recipients: { authorField: "author", rootAuthorField: "author" },
+            recipients: {
+              authorField: "author",
+              rootAuthorField: "author",
+              rootFollowers: true,
+            },
             target: ({ content }) => `/replies/${content.slug}`,
           },
         },
@@ -273,8 +317,12 @@ const seed = (): [Table, readonly object[]][] => [
   [
     core_users,
     Object.values(MEMBER).map(id => ({
+      allowFollowers: true,
       avatarColor: "000000",
       email: `${id}@example.com`,
+      emailVerified: true,
+      followersCount: 0,
+      followingCount: 0,
       id,
       name: `User ${id}`,
       nameCode: `user-${id}`,

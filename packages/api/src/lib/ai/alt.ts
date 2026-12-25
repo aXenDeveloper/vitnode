@@ -495,8 +495,13 @@ export const processAltForFile = async (
       return await deferForBudget(db, fileId, settings);
     }
     if (error instanceof QueueDeferError) throw error;
-    if (isAiError(error) && error.code === "AI_CONCURRENCY_LIMITED") {
-      // Every system slot is busy: wait for one instead of failing the file.
+    if (
+      isAiError(error) &&
+      (error.code === "AI_CONCURRENCY_LIMITED" ||
+        error.code === "AI_RATE_LIMITED")
+    ) {
+      // Every system slot is busy, or this minute's background runs are used
+      // up: wait instead of failing the file.
       throw new QueueDeferError(
         new Date(Date.now() + 60_000),
         "Waiting for a free AI slot",

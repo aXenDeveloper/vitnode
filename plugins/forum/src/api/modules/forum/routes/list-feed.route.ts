@@ -5,6 +5,7 @@ import {
   zodContentTagSummary,
 } from "@vitnode/api/content";
 import {
+  richTextExcerpt,
   richTextMediaOf,
   zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
@@ -15,6 +16,7 @@ import { buildRoute } from "@/api/builders";
 import { loadPollTopicIds } from "@/api/polls/service";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
+import { TOPIC_EXCERPT_LENGTH } from "@/feed-excerpts";
 import {
   FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   FORUM_FEED_DEFAULT_SORT,
@@ -28,7 +30,7 @@ import {
 
 import { feedSolutionCondition, loadFeedRanking } from "../lib/feed";
 import { feedRankingLimit } from "../lib/feed-limit";
-import { excerptOf, loadReplies, zodTopicReplies } from "../lib/feed-replies";
+import { loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import {
   feedForumIds,
   forumReadError,
@@ -261,7 +263,7 @@ export const forumFeedRoute = buildRoute({
               authorAttribution: row.authorAttribution,
               closed: row.closedAt !== null,
               commentCount: item.commentCount,
-              excerpt: excerptOf(row.body),
+              excerpt: richTextExcerpt(row.body, TOPIC_EXCERPT_LENGTH),
               forum: row.forum,
               id: row.id,
               lastActivityAt: item.lastActivityAt,

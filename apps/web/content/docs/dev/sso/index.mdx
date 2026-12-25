@@ -192,7 +192,7 @@ The callback answers `409` with a signed **link offer**: the account's email, wh
 
 An account created by another provider has no password. With an email adapter, the form offers **Set a password** (the ordinary reset flow) and asks the visitor to try the provider again; without one, it points back to the login page.
 
-Every successful link emits [`user.sso.linked`](/docs/dev/events/built-in-events/users-and-roles#userssolinked). The provider's address is matched in canonical form, so `jan.kowalski@gmail.com` finds the member registered as `jankowalski@gmail.com`. See [One mailbox, one account](/docs/dev/advanced/auth#one-mailbox-one-account).
+Every successful link emits [`user.sso.linked`](/docs/dev/events/built-in-events/users-and-roles#userssolinked). The provider's address is matched in canonical form, so `jan.kowalski@gmail.com` finds the member registered as `jankowalski@gmail.com`. An older account stored under another spelling is offered too, when it's the only one. See [One mailbox, one account](/docs/dev/advanced/auth#one-mailbox-one-account).
 
 ## The sign-in round trip
 

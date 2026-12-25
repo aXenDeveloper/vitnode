@@ -61,13 +61,7 @@ A SteamID64 is larger than the integers JavaScript counts exactly. Never turn it
 
 ## Bring connections from another system
 
-A member whose Steam connection you import signs in without a password or an email. One row in `core_users_sso` makes the connection:
-
-| Column              | Value                  |
-| ------------------- | ---------------------- |
-| `userId`            | The member             |
-| `providerId`        | `steam`                |
-| `providerAccountId` | The SteamID64, as text |
+A member whose Steam connection you import signs in without a password or an email. [Import connections](/docs/dev/working-with-users/import-connections) shows how, with `steam` as the `providerId` and the SteamID64, as text, as the `providerAccountId`.
 
 Before you import:
 

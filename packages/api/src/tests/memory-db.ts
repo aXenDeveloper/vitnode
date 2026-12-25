@@ -21,7 +21,13 @@ const scopeOf = (...entries: [Table, MemoryRow | null][]): Scope =>
 
 type Node =
   | { args: "*" | Node[]; kind: "call"; name: string }
-  | { branches: [Node, Node][]; fallback: Node; item: Node; kind: "case" }
+  | {
+      branches: [Node, Node][];
+      fallback: Node;
+      /** Missing for `case when <condition>`. */
+      item?: Node;
+      kind: "case";
+    }
   | { column: Column; kind: "column" }
   | { condition: Node; kind: "exists"; table: Table }
   | { kind: "excluded"; name: string }
@@ -94,7 +100,7 @@ const originalNameOf = (table: Table): string => {
 };
 
 const WORD_PATTERN =
-  /\s*(>=|<=|<>|!=|::|\|\||[(),*=<>+-]|'(?:[^']|'')*'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
+  /\s*(->>|#>>|>=|<=|<>|!=|::|\|\||[(),*=<>+-]|'(?:[^']|'')*'|excluded\.(?:"[^"]+"|\w+)|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_][\w]*)/y;
 
 const tokenizeText = (text: string): Token[] => {
   const tokens: Token[] = [];
@@ -110,6 +116,12 @@ const tokenizeText = (text: string): Token[] => {
         kind: "value",
         value: word.slice(1, -1).replace(/''/g, "'"),
       });
+    } else if (word.startsWith("excluded.")) {
+      // The row an upsert could not insert.
+      tokens.push({
+        kind: "excluded",
+        name: word.slice(9).replaceAll('"', ""),
+      });
     } else if (word.startsWith('"')) {
       unsupported(`the raw identifier ${word}`);
     } else if (/^\d/.test(word)) {
@@ -122,18 +134,10 @@ const tokenizeText = (text: string): Token[] => {
   return tokens;
 };
 
-/** `excluded."<column>"`: the row an upsert could not insert. */
-const EXCLUDED_PATTERN = /^\s*excluded\."([^"]+)"\s*$/;
-
 const tokenize = (chunk: unknown): Token[] => {
   if (is(chunk, SQL)) return chunk.queryChunks.flatMap(tokenize);
   if (is(chunk, SQL.Aliased)) return tokenize(chunk.sql);
-  if (is(chunk, StringChunk)) {
-    const excluded = EXCLUDED_PATTERN.exec(chunk.value);
-    if (excluded) return [{ kind: "excluded", name: excluded[1] }];
-
-    return tokenizeText(chunk.value);
-  }
+  if (is(chunk, StringChunk)) return tokenizeText(chunk.value);
   if (is(chunk, Column)) return [{ column: chunk, kind: "column" }];
   if (is(chunk, Param)) return [{ kind: "value", value: chunk.value }];
   if (Array.isArray(chunk)) {
@@ -243,11 +247,11 @@ const parseTokens = (tokens: Token[], source: string) => {
       return inner;
     }
     if (token.value === "case") {
-      const item = parsePrimary();
+      const item = isWord("when") ? undefined : parsePrimary();
       const branches: [Node, Node][] = [];
       while (isWord("when")) {
         position++;
-        const value = parsePrimary();
+        const value = item ? parsePrimary() : parseOr();
         expect("then");
         branches.push([value, parsePrimary()]);
       }
@@ -290,8 +294,8 @@ const parseTokens = (tokens: Token[], source: string) => {
 
   const parseConcat = (): Node => {
     let node = parseCast();
-    while (isWord("||") || isWord("+") || isWord("-")) {
-      const operator = isWord("+") ? "+" : isWord("-") ? "-" : "||";
+    while (["||", "+", "-", "->>", "#>>"].some(word => isWord(word))) {
+      const operator = (peek() as { value: string }).value;
       position++;
       node = {
         kind: "compare",
@@ -505,6 +509,25 @@ const compare = (left: unknown, operator: string, right: unknown) => {
 
     return unsupported(`"||" between ${typeof left} and ${typeof right}`);
   }
+  if (operator === "->>") {
+    if (!isPlainObject(left) || typeof right !== "string") {
+      return unsupported(`"->>" on ${typeof left}`);
+    }
+    const value = left[right];
+
+    return isMissing(value) ? null : textOf(value);
+  }
+  // Only paths of plain keys: `'{publication,status}'`.
+  if (operator === "#>>") {
+    const path = /^\{([\w,]+)\}$/.exec(textOf(right))?.[1].split(",");
+    if (!path) return unsupported(`the path ${JSON.stringify(right)}`);
+    const value = path.reduce<unknown>(
+      (item, key) => (isPlainObject(item) ? item[key] : null),
+      left,
+    );
+
+    return isMissing(value) ? null : textOf(value);
+  }
   if (operator === "+" || operator === "-") {
     if (typeof left === "number" && typeof right === "number") {
       return operator === "+" ? left + right : left - right;
@@ -555,9 +578,9 @@ const evaluate = (
     case "call":
       return call(node, scope, group);
     case "case": {
-      const item = of(node.item);
-      const match = node.branches.find(
-        ([value]) => compare(item, "=", of(value)) === true,
+      const { item } = node;
+      const match = node.branches.find(([value]) =>
+        item ? compare(of(item), "=", of(value)) === true : of(value) === true,
       );
       return of(match?.[1] ?? node.fallback);
     }
@@ -663,6 +686,9 @@ const evaluate = (
   }
 };
 
+/** One counter for every sequence: a test only needs it to grow. */
+let sequenceValue = 0;
+
 const call = (
   node: Extract<Node, { kind: "call" }>,
   scope: Scope,
@@ -705,8 +731,27 @@ const call = (
   if (node.name === "timezone" && args.length === 2) {
     return args[1] instanceof Date ? args[1] : unsupported("timezone()");
   }
+  if (node.name === "nextval" && args.length === 1) {
+    sequenceValue += 1;
+
+    return sequenceValue;
+  }
   if (node.name === "lower") {
     return isMissing(args[0]) ? null : textOf(args[0]).toLowerCase();
+  }
+  if (node.name === "replace" && args.length === 3) {
+    const [text, from, to] = args;
+
+    return isMissing(text)
+      ? null
+      : textOf(text).replaceAll(textOf(from), textOf(to));
+  }
+  if (node.name === "split_part" && args.length === 3) {
+    const [text, separator, position] = args;
+
+    return isMissing(text)
+      ? null
+      : (textOf(text).split(textOf(separator))[Number(position) - 1] ?? "");
   }
   if (node.name === "coalesce") {
     return args.find(value => !isMissing(value)) ?? null;
@@ -1478,9 +1523,19 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     return { insert, remove, select, update };
   };
 
-  const advisoryLockKey = (query: SQL): string | undefined => {
+  /** The locks one statement takes, in the order every transaction takes them. */
+  const lockKeys = (query: SQL): string[] | undefined => {
     const tokens = tokenize(query);
-    const [first, second] = tokens;
+    const [first, second, third] = tokens;
+    if (
+      first?.kind === "word" &&
+      first.value === "lock" &&
+      second?.kind === "word" &&
+      second.value === "table" &&
+      third?.kind === "word"
+    ) {
+      return [`table ${third.value}`];
+    }
     const named =
       first?.kind === "word" &&
       first.value === "select" &&
@@ -1488,12 +1543,18 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
       second.value === "pg_advisory_xact_lock";
     if (!named) return undefined;
 
-    return JSON.stringify(
-      tokens.flatMap(token => (token.kind === "value" ? [token.value] : [])),
-    );
+    return [
+      ...new Set(
+        tokens.flatMap(token =>
+          token.kind === "value" ? [JSON.stringify(token.value)] : [],
+        ),
+      ),
+    ].sort();
   };
 
   interface Frame {
+    /** Locks this transaction has: taking one again never waits. */
+    held: Set<string>;
     releases: (() => void)[];
     undo: Undo[];
   }
@@ -1504,12 +1565,17 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
   ): Promise<T> => {
     const undo: Undo[] = [];
     const releases = parent?.releases ?? [];
+    const held = parent?.held ?? new Set<string>();
     const tx = {
       ...facade(undo),
       execute: async (query: SQL) => {
-        const key = advisoryLockKey(query);
-        if (key === undefined) return unsupported(`execute "${render(query)}"`);
-        releases.push(await acquireLock(key));
+        const keys = lockKeys(query);
+        if (!keys) return unsupported(`execute "${render(query)}"`);
+        for (const key of keys) {
+          if (held.has(key)) continue;
+          held.add(key);
+          releases.push(await acquireLock(key));
+        }
 
         return [];
       },
@@ -1517,7 +1583,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
         throw new Rollback();
       },
       transaction: async <R>(nested: (inner: unknown) => Promise<R>) =>
-        await transaction(nested, { releases, undo }),
+        await transaction(nested, { held, releases, undo }),
     };
 
     try {
@@ -1548,7 +1614,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
   const db = {
     ...facade(undefined),
     execute: async (query: SQL) => {
-      if (advisoryLockKey(query) === undefined) {
+      if (!lockKeys(query)) {
         return unsupported(`execute "${render(query)}"`);
       }
 

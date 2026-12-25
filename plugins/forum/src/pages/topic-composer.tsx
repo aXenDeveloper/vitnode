@@ -33,8 +33,6 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { TOPIC_TAGS_MAX } from "@/content/tags";
-
 import type { Forum } from "./forum-data";
 
 import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
@@ -162,12 +160,15 @@ export const TitleField = ({
 };
 
 /**
- * The topic's tags: picked from the vocabulary staff curate, up to
- * {@link TOPIC_TAGS_MAX}, with removable chips, keyboard and paste support.
+ * The topic's tags: picked from the vocabulary staff curate, up to the site's
+ * limit `max`, with removable chips, keyboard and paste support.
  * Members whose roles may suggest tags can add a new one there; it waits for
  * staff approval.
  */
-export const TagsField = ({ field }: ItemAutoFormComponentProps) => {
+export const TagsField = ({
+  field,
+  max,
+}: ItemAutoFormComponentProps & { max: number }) => {
   const t = useTranslations("core.tags");
   const { error, formDescriptionId, formItemId, formMessageId } =
     useFormField();
@@ -177,7 +178,7 @@ export const TagsField = ({ field }: ItemAutoFormComponentProps) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <AutoFormLabel isOptional tip={t("tip", { max: TOPIC_TAGS_MAX })}>
+      <AutoFormLabel isOptional tip={t("tip", { max })}>
         {t("label")}
       </AutoFormLabel>
       <ContentTagInput
@@ -186,7 +187,7 @@ export const TagsField = ({ field }: ItemAutoFormComponentProps) => {
         }
         aria-invalid={!!error}
         id={formItemId}
-        max={TOPIC_TAGS_MAX}
+        max={max}
         onChange={tags => {
           field.onChange(tags);
         }}
