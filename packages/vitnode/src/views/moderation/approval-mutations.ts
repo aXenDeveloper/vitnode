@@ -51,12 +51,19 @@ const settle = async (
 
 const options = { credentials: "include" } as const;
 
-export const approveSubmission = async ({ id }: { id: number }) =>
+/** `revision` is that of the submission on screen: what was read is approved. */
+export const approveSubmission = async ({
+  id,
+  revision,
+}: {
+  id: number;
+  revision: string;
+}) =>
   await settle(
     async () =>
       await fetcherClient({
         plugin: manifest.id,
-        args: { params: { id } },
+        args: { body: { revision }, params: { id } },
         method: "post",
         module: "moderation",
         options,

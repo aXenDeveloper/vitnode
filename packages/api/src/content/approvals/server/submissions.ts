@@ -37,6 +37,25 @@ export const toContentApprovalState = (
   values: row.status === "pending" && row.kind === "edit" ? row.values : null,
 });
 
+/**
+ * What a moderator reviews of a new record, as one opaque token: the submission
+ * and the draft it describes. It changes with every edit of either, from the
+ * site or the AdminCP. Times count in milliseconds, as the driver reads them.
+ */
+export const contentSubmissionRevision = (
+  definition: AnyContentTypeDefinition | null,
+  submission: Pick<ContentSubmissionRow, "updatedAt">,
+  record: null | Record<string, unknown>,
+): string => {
+  const { updatedAt } = submission;
+  const state = definition?.editorial.enabled
+    ? record?.version
+    : record?.updatedAt;
+  const draft = state instanceof Date ? state.getTime() : state;
+
+  return `${updatedAt.getTime()}-${typeof draft === "number" ? draft : ""}`;
+};
+
 export const findSubmissionModel = (
   c: Context,
   submission: Pick<ContentSubmissionRow, "contentTypeId" | "pluginId">,
@@ -182,7 +201,7 @@ export const refreshContentSubmissionValues = async (
   await tx
     .update(core_content_submissions)
     .set({
-      values: sql`${core_content_submissions.values} || ${JSON.stringify(values)}::jsonb`,
+      values: sql`${core_content_submissions.values} || ${sql.param(values)}::jsonb`,
       ...filter,
       ...(requirement ? { requirement } : {}),
     })
@@ -195,10 +214,11 @@ export const refreshContentSubmissionValues = async (
 };
 
 /**
- * Sets plain-text review values on a record's pending submission, beside its
- * fields - what a plugin's create contribution showed the moderator, after
- * the author changed it. `null` removes a key. Does nothing without a pending
- * submission. Keys must not name fields of the content type. Server-only.
+ * Sets plain-text review values on a new record's pending submission, beside
+ * its fields - what a plugin's create contribution showed the moderator, after
+ * the author changed it. `null` removes a key. Does nothing while no new record
+ * waits: the values of a proposed edit are written to the record as they are.
+ * Keys must not name fields of the content type. Server-only.
  */
 export const setContentSubmissionReview = async (
   tx: ContentDatabase,
@@ -223,10 +243,11 @@ export const setContentSubmissionReview = async (
   }
   await tx
     .update(core_content_submissions)
-    .set({ values: sql`${next} || ${JSON.stringify(set)}::jsonb` })
+    .set({ values: sql`${next} || ${sql.param(set)}::jsonb` })
     .where(
       and(
         itemCondition(definition, itemId),
+        eq(core_content_submissions.kind, "create"),
         eq(core_content_submissions.status, "pending"),
       ),
     );

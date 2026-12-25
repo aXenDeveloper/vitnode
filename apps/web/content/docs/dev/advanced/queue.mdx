@@ -224,7 +224,7 @@ The task then waits for the next processor run. `priority` (higher first, defaul
 
 ## Retries and backoff
 
-A thrown error fails the attempt, and the task returns to `pending` until `maxAttempts` is reached. The first retry waits about 10 seconds, each later one twice as long, up to one hour. After the last attempt the task is **failed**, with the error in `lastError`. A failed task stays failed: fix the cause and dispatch again.
+A thrown error fails the attempt, and the task returns to `pending` until `maxAttempts` is reached. The first retry waits about 10 seconds, each later one twice as long, up to one hour. After the last attempt the task is **failed**, with the error in `lastError`: the message and its causes, without query parameters, email addresses and tokens. A failed task stays failed: fix the cause and dispatch again.
 
 `maxAttempts` comes from the dispatch, then the task definition, then `3`. To wait without using an attempt, for example on a rate limit, throw `QueueDeferError` from `@vitnode/api/lib/queue`:
 

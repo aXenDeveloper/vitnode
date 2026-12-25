@@ -16,6 +16,7 @@ import type {
   ContentTranslationRow,
 } from "../types";
 import type { ContentAuditAction } from "./audit";
+import type { ContentHeldFilesOptions } from "./files";
 import type { ContentLanguage } from "./language-resolver";
 import type { ContentDatabase } from "./service";
 import type { ContentProvenanceTables } from "./types";
@@ -45,6 +46,7 @@ import {
   recordContentAudit,
 } from "./audit";
 import { createContentFileBindingRevocation } from "./file-bindings";
+import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
 import {
   contentDatabase,
   findContentLanguage,
@@ -63,12 +65,14 @@ export const CONTENT_TRANSLATION_INITIAL_VERSION: unique symbol = Symbol(
   "vitnode.content.translation.initialVersion",
 );
 
-export interface ContentTranslationCreateOptions extends ContentTranslationOptions {
+export interface ContentTranslationCreateOptions
+  extends ContentHeldFilesOptions, ContentTranslationOptions {
   /** @internal Set only by the translation editorial service. */
   [CONTENT_TRANSLATION_INITIAL_VERSION]?: number;
 }
 
-export interface ContentTranslationWriteOptions extends ContentTranslationOptions {
+export interface ContentTranslationWriteOptions
+  extends ContentHeldFilesOptions, ContentTranslationOptions {
   expectedVersion: number;
 }
 
@@ -508,6 +512,11 @@ export const createContentTranslationModel = <
         );
       }
 
+      await assertContentFileReferences(c, definition, parsed, database, {
+        existing: options?.[CONTENT_HELD_FILES],
+        itemId,
+      });
+
       const [row] = await database
         .insert(translationTable)
         .values({
@@ -790,6 +799,13 @@ export const createContentTranslationModel = <
           version: versionOf(current),
         };
       }
+
+      await assertContentFileReferences(c, definition, parsed, database, {
+        existing:
+          options[CONTENT_HELD_FILES] ??
+          (async () => await Promise.resolve(current)),
+        itemId,
+      });
 
       const [row] = await database
         .update(translationTable)

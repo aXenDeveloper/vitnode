@@ -1,3 +1,5 @@
+import { z } from "@hono/zod-openapi";
+
 import { buildRoute } from "@/builders";
 import { decideContentSubmission } from "@/content/approvals/server/decide";
 
@@ -9,9 +11,25 @@ export const approveApprovalRoute = buildRoute({
     method: "post",
     path: "/approvals/{id}/approve",
     description:
-      "Approve a submission: publish the new record, or apply the proposed edit",
-    request: { params: idParams },
-    responses: decisionResponses,
+      "Approve a submission: publish the new record, or apply the proposed edit. A new record that changed since `revision` was read answers 409 `stale`",
+    request: {
+      params: idParams,
+      body: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: z.object({
+              /** `revision` of the submission as the moderator read it. */
+              revision: z.string().min(1).max(100),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      ...decisionResponses,
+      400: { description: "`revision` is missing" },
+    },
   },
   handler: async c => {
     const { moderator, row } = await reviewableSubmission(
@@ -24,6 +42,7 @@ export const approveApprovalRoute = buildRoute({
         decision: "approve",
         id: row.id,
         reviewerId: moderator.user.id,
+        revision: c.req.valid("json").revision,
       });
 
       return c.json({ id: decided.id, status: decided.status }, 200);

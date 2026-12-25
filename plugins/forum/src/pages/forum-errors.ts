@@ -13,6 +13,7 @@ const ISSUE_MESSAGE_KEYS = {
   access_denied: "issues.access_denied",
   approval_required: "issues.approval_required",
   edit_window_closed: "issues.edit_window_closed",
+  files_too_large: "issues.files_too_large",
   filtered_word: "issues.filtered_word",
   moderators_only: "issues.moderators_only",
   new_member_link: "issues.new_member_link",
@@ -81,7 +82,7 @@ export const useForumRejection = (formFields: readonly string[]) => {
     // not about the forum.
     if (code === "access_denied" && field !== null) return t("invalid");
     if (isKnownIssueCode(code) && code !== "unavailable") {
-      // A filtered word's `message` is the words to remove.
+      // `message` is what the text names: the words to remove, or the limit.
       return t(ISSUE_MESSAGE_KEYS[code], { words: message });
     }
     if (isPlacementField(field)) return t(FIELD_ISSUE_MESSAGE_KEYS[field]);

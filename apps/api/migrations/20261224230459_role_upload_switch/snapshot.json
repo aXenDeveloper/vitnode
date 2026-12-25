@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df8aa272-744b-433a-833b-f31d36733e3b",
+  "prevIds": [
+    "1716b227-47c7-4c56-a1d1-a1204d1bcf2a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_roles",
+        "allowUploadFiles"
+      ],
+      "writes": [
+        "s|colprop|public.core_roles.allowUploadFiles.default"
+      ],
+      "reads": [
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_roles.allowUploadFiles"
+      ],
+      "sqlHash": "7574be82f5b2150c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"core_roles\",\"allowUploadFiles\"]",
+      "set": {
+        "default": "true"
+      }
+    }
+  ]
+}

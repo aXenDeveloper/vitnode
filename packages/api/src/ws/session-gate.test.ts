@@ -173,7 +173,10 @@ describe("a signed-in socket whose session is being checked", () => {
     [
       "the messages are too big",
       1008,
-      client => client.say("x".repeat(WS_PENDING_MAX_SIZE)),
+      client => {
+        client.say("x".repeat(WS_PENDING_MAX_SIZE / 2));
+        client.say("x".repeat(WS_PENDING_MAX_SIZE / 2));
+      },
     ],
   ])("never gets in once %s", async (_, code, refuse) => {
     const app = createSocketApp();

@@ -37,6 +37,7 @@ type Outcome =
   | { affectedUserIds: number[] };
 
 export const deleteRoleAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission: coreStaffPermissions.admin.roles.canDelete,
   route: {
     method: "delete",

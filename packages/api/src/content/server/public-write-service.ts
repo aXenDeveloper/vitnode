@@ -29,6 +29,8 @@ import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
 import { core_files } from "../../database/files";
+import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
+import { formatBytes } from "../../lib/format-bytes";
 import {
   contentAuthorStanding,
   lockContentAuthorStanding,
@@ -625,6 +627,64 @@ export const createContentPublicWriteService = <
     }
   };
 
+  /**
+   * Refuses a write that adds files when the member's files in the record's
+   * documents are larger together than their roles let one post hold. A write
+   * that adds none always passes, so a lower limit never locks an older post.
+   */
+  const assertSubmissionSize = async (
+    tx: ContentDatabase,
+    values: Record<string, unknown>,
+    { itemId, userId }: { itemId?: ContentId; userId: number },
+  ): Promise<void> => {
+    const fileFieldsOf = (record: object): Map<number, string> =>
+      new Map(
+        Object.entries(record)
+          .filter(([field]) => definition.fields[field]?.kind === "richText")
+          .flatMap(([field, value]) =>
+            [...richTextFileIdsOf(value)].map(id => [id, field] as const),
+          ),
+      );
+    const named = fileFieldsOf(values);
+    if (named.size === 0) return;
+
+    const { kinds, maxSubmissionBytes } = await resolveEditorUploadPolicy(c);
+    // Without uploads there is nothing new to weigh: files stored before stay
+    // the member's to use.
+    if (maxSubmissionBytes === null || kinds.size === 0) return;
+
+    const [stored = {}] =
+      itemId === undefined
+        ? []
+        : await tx.select().from(table).where(eq(columns.id, itemId)).limit(1);
+    const held = fileFieldsOf(stored);
+    const added = [...named].find(([id]) => !held.has(id));
+    if (!added) return;
+
+    const ids = [...fileFieldsOf({ ...stored, ...values }).keys()];
+    let total = 0;
+    for (let start = 0; start < ids.length; start += 1000) {
+      const owned = await tx
+        .select({ size: core_files.size })
+        .from(core_files)
+        .where(
+          and(
+            inArray(core_files.id, ids.slice(start, start + 1000)),
+            eq(core_files.userId, userId),
+          ),
+        );
+      total += owned.reduce((sum, { size }) => sum + size, 0);
+    }
+    if (total <= maxSubmissionBytes) return;
+
+    throw new ContentPublicWriteInputError({
+      code: CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge,
+      contentTypeId,
+      field: added[1],
+      message: formatBytes(maxSubmissionBytes),
+    });
+  };
+
   const asInputError = async <T>(run: () => Promise<T>): Promise<T> => {
     try {
       return await run();
@@ -929,6 +989,7 @@ export const createContentPublicWriteService = <
         await assertPublicRelationTargets(tx, parsed);
         await assertTagChoices(tx, parsed, null);
         await assertRichTextFileOrigins(tx, parsed, { userId: actor.userId });
+        await assertSubmissionSize(tx, parsed, { userId: actor.userId });
         await assertWriteAccess(
           "create",
           await contentAccessScopesForValues(c, accessModel, parsed),
@@ -1225,6 +1286,10 @@ export const createContentPublicWriteService = <
         await assertPublicRelationTargets(tx, values);
         await assertTagChoices(tx, values, id);
         await assertRichTextFileOrigins(tx, values, {
+          itemId: id,
+          userId: actor.userId,
+        });
+        await assertSubmissionSize(tx, values, {
           itemId: id,
           userId: actor.userId,
         });

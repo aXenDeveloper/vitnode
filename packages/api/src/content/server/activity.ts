@@ -1,15 +1,21 @@
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
 
+import type { ContentAccessScopeRef } from "../access/server/source";
 import type { ContentActivityEntry, ContentActivityPlace } from "../activity";
 import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
+import type { AnyContentModel } from "./model";
 import type { ContentDatabase } from "./service";
 
 import { core_content_activity } from "../../database/content-activity";
 import { core_content_containers } from "../../database/content-containers";
+import { describeError } from "../../lib/error-details";
 import { loadPublicPeople } from "../../lib/public-people";
+import { flagsForAccessGroups } from "../access/server/decide";
+import { findContentAccessFamily } from "../access/server/families";
 import {
   CONTENT_ACTIVITY_CORE_PLUGIN_ID,
   CONTENT_ACTIVITY_MAX_ENTRIES,
@@ -19,6 +25,8 @@ import { contentIdKey } from "../ids";
 import { loadActiveContentTags } from "../tags/server/associations";
 import { contentTagIdsOf } from "../tags/server/store";
 import { resolveContentActor } from "./actor";
+import { contentDefinitionOf, findContentModel } from "./model";
+import { isContentBaseRowPublic } from "./visibility";
 
 /**
  * Whether some content type keeps a comment thread under records of
@@ -93,8 +101,9 @@ export const recordContentActivity = async (
 
 /**
  * Records what an update of a thread's root moved that readers see: a new
- * title (`admin.titleField`) and added or removed active tags. Inside the
- * update's transaction. Server-only.
+ * title (`admin.titleField`) and added or removed active tags. A no-op while
+ * the root is a draft, scheduled or hidden: readers never saw what it was
+ * called then. Inside the update's transaction. Server-only.
  */
 export const recordContentUpdateActivity = async (
   c: Context,
@@ -118,6 +127,7 @@ export const recordContentUpdateActivity = async (
   },
 ): Promise<void> => {
   if (!isContentThreadRoot(c, definition.id)) return;
+  if (!isContentBaseRowPublic(before)) return;
   const actorId = resolveContentActor(c).userId;
   const base = {
     actorId,
@@ -230,7 +240,7 @@ export const recordContentEventActivity = async (
     await c
       .get("log")
       ?.error(
-        `Recording the ${action} activity of ${definition.id} ${String(id)} failed: ${error instanceof Error ? error.message : String(error)}`,
+        `Recording the ${action} activity of ${definition.id} ${String(id)} failed: ${describeError(error)}`,
       );
   }
 };
@@ -251,11 +261,51 @@ export const deleteContentActivity = async (
     );
 };
 
+type ContainerRow = Pick<
+  typeof core_content_containers.$inferSelect,
+  "definitionId" | "id" | "name" | "slug" | "translations"
+>;
+
+/**
+ * Leaves out names and tags a record had before readers could see it, which
+ * older versions of the Content Engine recorded too.
+ */
+const withoutUnpublishedEdits = async (
+  c: Context,
+  model: AnyContentModel,
+  itemId: ContentId,
+  rows: (typeof core_content_activity.$inferSelect)[],
+): Promise<(typeof core_content_activity.$inferSelect)[]> => {
+  const isEdit = ({ action, pluginId }: (typeof rows)[number]) =>
+    pluginId === CONTENT_ACTIVITY_CORE_PLUGIN_ID &&
+    (action === "renamed" || action === "tags_changed");
+  if (!rows.some(isEdit)) return rows;
+
+  const columns = model.columns as Record<string, PgColumn>;
+  const table: PgTable = model.table;
+  const [root] = await c
+    .get("db")
+    .select({ publishedAt: columns.publishedAt })
+    .from(table)
+    .where(eq(columns.id, itemId))
+    .limit(1);
+  const publishedAt = root?.publishedAt;
+
+  return rows.filter(
+    row =>
+      !isEdit(row) ||
+      (publishedAt instanceof Date && row.createdAt >= publishedAt),
+  );
+};
+
 /**
  * The activity of one record, oldest first: the newest
  * {@link CONTENT_ACTIVITY_MAX_ENTRIES} entries, each actor as a public person
  * and the containers of `moved` entries named in `locale` when they still
- * exist. Check that the reader may read the record first. Server-only.
+ * exist. A container the current reader may not see is not named: it is left
+ * out of `from`, and `to` has no label or slug. So is a deleted one of a
+ * collection with access rules, whose own rules went with it. Check that the
+ * reader may read the record first. Server-only.
  */
 export const readContentActivity = async (
   c: Context,
@@ -266,7 +316,12 @@ export const readContentActivity = async (
   }: { contentTypeId: string; itemId: ContentId; locale?: string },
 ): Promise<ContentActivityEntry[]> => {
   const db = c.get("db");
-  const rows = (
+  const model = findContentModel(
+    c.get("core")?.contentModels ?? [],
+    contentTypeId,
+  )?.model;
+  const definition = model ? contentDefinitionOf(model) : undefined;
+  const stored = (
     await db
       .select()
       .from(core_content_activity)
@@ -282,7 +337,10 @@ export const readContentActivity = async (
       )
       .limit(CONTENT_ACTIVITY_MAX_ENTRIES)
   ).toReversed();
-  if (rows.length === 0) return [];
+  if (stored.length === 0) return [];
+  const rows = model
+    ? await withoutUnpublishedEdits(c, model, itemId, stored)
+    : stored;
 
   const containerIds = new Set<number>();
   for (const row of rows) {
@@ -299,9 +357,10 @@ export const readContentActivity = async (
       rows.map(row => row.actorId),
     ),
     containerIds.size === 0
-      ? Promise.resolve([])
+      ? Promise.resolve<ContainerRow[]>([])
       : db
           .select({
+            definitionId: core_content_containers.definitionId,
             id: core_content_containers.id,
             name: core_content_containers.name,
             slug: core_content_containers.slug,
@@ -311,10 +370,30 @@ export const readContentActivity = async (
           .where(inArray(core_content_containers.id, [...containerIds])),
   ]);
   const byContainer = new Map(containers.map(row => [row.id, row] as const));
-  const place = (stored: ContentActivityPlace): ContentActivityPlace => {
+  const flags = await flagsForAccessGroups(
+    c,
+    new Map(
+      containers.map(
+        ({ definitionId, id }): [number, ContentAccessScopeRef[]] => [
+          id,
+          findContentAccessFamily(c, definitionId)
+            ? [{ family: definitionId, scopeId: String(id) }]
+            : [],
+        ],
+      ),
+    ),
+  );
+  const restricted = Object.values(definition?.fields ?? {}).some(
+    field => field.kind === "container" && field.definition.access.enabled,
+  );
+  /** The place as this reader may know it; `null` when they may not. */
+  const placeOf = (
+    stored: ContentActivityPlace,
+  ): ContentActivityPlace | null => {
     const now =
       typeof stored.id === "number" ? byContainer.get(stored.id) : undefined;
-    if (!now) return { ...stored, slug: null };
+    if (!now) return restricted ? null : { ...stored, slug: null };
+    if (!flags.get(now.id)?.canView) return null;
     const translated = locale ? now.translations[locale] : undefined;
 
     return {
@@ -335,7 +414,14 @@ export const readContentActivity = async (
       actor: row.actorId === null ? null : (people.get(row.actorId) ?? null),
       createdAt: row.createdAt.toISOString(),
       data: moved?.success
-        ? { from: moved.data.from.map(place), to: place(moved.data.to) }
+        ? {
+            from: moved.data.from.flatMap(place => placeOf(place) ?? []),
+            to: placeOf(moved.data.to) ?? {
+              id: moved.data.to.id,
+              label: null,
+              slug: null,
+            },
+          }
         : row.data,
       id: row.id,
       pluginId: row.pluginId,

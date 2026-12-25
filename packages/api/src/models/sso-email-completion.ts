@@ -12,7 +12,10 @@ import {
   isAccountHeld,
 } from "@/lib/account-holds/auth-state";
 import { CONFIG } from "@/lib/config";
-import { normalizeEmailAddress } from "@/lib/email-canonical";
+import {
+  canonicalizeEmail,
+  normalizeEmailAddress,
+} from "@/lib/email-canonical";
 import { hashSsoSecret, randomSsoSecret } from "@/lib/sso-protocol";
 import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
 
@@ -21,11 +24,17 @@ import type { SsoPendingRecord } from "./sso-flow-store";
 
 import { SSOModel } from "./sso";
 import { SsoConnectionModel } from "./sso-connection";
+import { takeAttempt } from "./user/password-attempts";
 
 /** How long a confirmation link works. The pending sign-in lives as long. */
 export const SSO_EMAIL_LINK_TTL_MS = 30 * 60_000;
 export const SSO_EMAIL_LINK_MAX_SENDS = 5;
 export const SSO_EMAIL_LINK_COOLDOWN_MS = 30_000;
+/**
+ * The pause between links to one mailbox, across every pending sign-in, once
+ * {@link SSO_EMAIL_LINK_MAX_SENDS} went there within a day.
+ */
+const SSO_EMAIL_LINK_MAILBOX_PAUSE_MS = 30 * 60_000;
 
 export type SsoEmailCompletionError =
   | "invalid_link"
@@ -72,6 +81,26 @@ export class SsoEmailCompletionModel {
       linked?.userId ?? pickAccountForEmail(candidates, address)?.id ?? 0;
 
     return await isAccountHeld(db, ownerId, pending.createdAt);
+  }
+
+  /**
+   * Counts a link to `address` across every pending sign-in, because each new
+   * provider round trip starts with a fresh one. Aliases of a mailbox share the
+   * count. `false` when it had enough of them for now.
+   */
+  private async mayMail(address: string, now: Date): Promise<boolean> {
+    return await takeAttempt(
+      this.c.get("db"),
+      `sso-email:${canonicalizeEmail(address)}`,
+      {
+        now: now.getTime(),
+        pauseMs: count =>
+          count < SSO_EMAIL_LINK_MAX_SENDS
+            ? SSO_EMAIL_LINK_COOLDOWN_MS
+            : SSO_EMAIL_LINK_MAILBOX_PAUSE_MS,
+        windowMs: 24 * 60 * 60_000,
+      },
+    );
   }
 
   private pendingTokenHash(): string {
@@ -163,7 +192,9 @@ export class SsoEmailCompletionModel {
    * cooldown stay the same.
    *
    * @throws `HTTPException(400)` without a live pending identity for
-   * `providerId`, `429` past five emails or within 30 seconds of the last one.
+   * `providerId`, `429` past five emails or within 30 seconds of the last one,
+   * counted for this browser's sign-in and for the mailbox. A refusal keeps the
+   * last link valid.
    */
   async sendLink({
     email,
@@ -183,6 +214,11 @@ export class SsoEmailCompletionModel {
     }
 
     const address = normalizeEmailAddress(email);
+    // Before the new link replaces the last one, and the same for every address.
+    if (!(await this.mayMail(address, now))) {
+      throw failure(429, "too_many_emails");
+    }
+
     const token = randomSsoSecret();
     const expiresAt = new Date(now.getTime() + SSO_EMAIL_LINK_TTL_MS);
     const stored = await this.sso.flowStore.setPendingConfirmation({

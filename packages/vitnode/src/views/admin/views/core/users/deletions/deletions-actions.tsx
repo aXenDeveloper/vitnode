@@ -50,6 +50,12 @@ export const AccountDeletionActions = ({
         icon={<EraseIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           const result = await onErase(deletionId);
+          if (
+            isAdminMutationError(result) &&
+            isAdminConfirmationCancelled(result.error)
+          ) {
+            return;
+          }
           onClose();
           if (isAdminMutationError(result)) {
             if (isAdminConfirmationCancelled(result.error)) return;

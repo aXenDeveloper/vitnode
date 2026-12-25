@@ -20,7 +20,10 @@ import { cn } from "cn";
 import React from "react";
 
 import { CodeBlock } from "@/components/ui/code-block";
-import { PLAIN_TEXT_LANGUAGE } from "@/components/ui/code-block-utils";
+import {
+  isCodeTooLongToStyle,
+  PLAIN_TEXT_LANGUAGE,
+} from "@/components/ui/code-block-utils";
 import {
   LightboxGroup,
   LightboxImage,
@@ -74,10 +77,29 @@ export interface RichTextContentProps {
 interface RenderContext {
   marks?: Readonly<Record<string, RichTextMarkRenderer>>;
   nodes?: Readonly<Record<string, RichTextNodeRenderer>>;
+  /** The document holds too much code to color and number it. */
+  plainCode: boolean;
   zoomImages: boolean;
 }
 
 const MAX_DEPTH = 256;
+
+const codeOf = (node: RichTextNode): string =>
+  (node.content ?? []).map(child => child.text ?? "").join("");
+
+/** The code of every block in the document. */
+const codesOf = (document: RichTextNode): string[] => {
+  const codes: string[] = [];
+  const pending = [document];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    if (node.type === "codeBlock") codes.push(codeOf(node));
+    else if (Array.isArray(node.content)) {
+      for (const child of node.content) pending.push(child);
+    }
+  }
+
+  return codes;
+};
 
 const REACT_PROP_NAMES: Readonly<Record<string, string>> = {
   allowfullscreen: "allowFullScreen",
@@ -222,7 +244,7 @@ const renderNode = (
 
     return (
       <CodeBlock
-        code={(node.content ?? []).map(child => child.text ?? "").join("")}
+        code={codeOf(node)}
         filename={
           sanitizeRichTextCodeFilename(node.attrs?.filename) ?? undefined
         }
@@ -230,6 +252,7 @@ const renderNode = (
         language={
           language === PLAIN_TEXT_LANGUAGE ? undefined : (language ?? undefined)
         }
+        plain={context.plainCode}
         showLineNumbers={node.attrs?.lineNumbers !== false}
       />
     );
@@ -304,7 +327,17 @@ export const RichTextContent = ({
 
   const rendered = (
     <div className={cn("tiptap", className)}>
-      {renderNode(content, 0, { marks, nodes, zoomImages }, 0)}
+      {renderNode(
+        content,
+        0,
+        {
+          marks,
+          nodes,
+          plainCode: isCodeTooLongToStyle(codesOf(content)),
+          zoomImages,
+        },
+        0,
+      )}
     </div>
   );
 

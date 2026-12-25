@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -22,7 +24,11 @@ import {
   jsonbColumnsOf,
   referencesFile,
 } from "../../server/file-documents";
-import { findContentModel } from "../../server/model";
+import { contentDefinitionOf, findContentModel } from "../../server/model";
+import {
+  contentTranslationPublicationColumns,
+  publishedCondition,
+} from "../../server/publication";
 import { CONTENT_ACCESS_OPEN_FLAGS } from "../policy";
 import { contentRecordAccessFlags } from "./decide";
 import { contentAccessSourceOf } from "./source";
@@ -84,6 +90,15 @@ export const richTextUploadFileIdsOf = (value: unknown): Set<number> => {
   return into;
 };
 
+const asList = (value: unknown): unknown[] =>
+  Array.isArray(value) ? value : [value];
+
+/**
+ * Every file id the documents inside `value` name, on any node and at any
+ * depth. Finds what `referencesFile` finds in the stored JSON, and so what the
+ * download route serves: SQL also looks inside an array, so `fileId: [7]` names
+ * file 7. A write checks these ids before it stores the document.
+ */
 export const richTextFileIdsOf = (value: unknown): Set<number> => {
   const into = new Set<number>();
   const walk = (node: unknown): void => {
@@ -93,9 +108,12 @@ export const richTextFileIdsOf = (value: unknown): Set<number> => {
       return;
     }
     if (!isRecord(node)) return;
-    if (isRecord(node.attrs)) {
-      const id = positiveId(node.attrs.fileId);
-      if (id !== null) into.add(id);
+    for (const attrs of asList(node.attrs)) {
+      if (!isRecord(attrs)) continue;
+      for (const fileId of asList(attrs.fileId)) {
+        const id = positiveId(fileId);
+        if (id !== null) into.add(id);
+      }
     }
     for (const child of Object.values(node)) walk(child);
   };
@@ -336,16 +354,37 @@ export const protectContentPublicRowFiles = async (
   });
 };
 
+/** The languages of the record that are published, for its translation table. */
+const publishedLanguages = (
+  model: AnyContentModel,
+  table: PgTable,
+): SQL | undefined => {
+  const definition = contentDefinitionOf(model);
+  if (table !== model.translationTable || !definition.publication.enabled) {
+    return undefined;
+  }
+
+  return publishedCondition(
+    contentTranslationPublicationColumns(
+      definition,
+      model.translationColumns as Record<string, PgColumn>,
+    ),
+  );
+};
+
 /**
  * Whether `fileId` belongs to the record: one of its file fields holds it, or
  * one of its rich-text documents (any language, any repeatable row) names it.
  * A file id a client sends never proves anything on its own.
+ *
+ * With `published`, a language that isn't published doesn't count.
  */
 export const contentRecordHasFile = async (
   c: Context,
   model: AnyContentModel,
   itemId: ContentId,
   fileId: number,
+  { published = false }: { published?: boolean } = {},
 ): Promise<boolean> => {
   const db = c.get("db");
   for (const { table, itemId: owner, files } of fileSources(model, true)) {
@@ -358,7 +397,13 @@ export const contentRecordHasFile = async (
     const [row] = await db
       .select({ one: sql`1` })
       .from(table)
-      .where(and(eq(owner, itemId), matches))
+      .where(
+        and(
+          eq(owner, itemId),
+          matches,
+          published ? publishedLanguages(model, table) : undefined,
+        ),
+      )
       .limit(1);
     if (row) return true;
   }

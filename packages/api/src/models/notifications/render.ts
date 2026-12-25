@@ -15,6 +15,7 @@ import {
 } from "@/database/notifications";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
+import { describeError } from "@/lib/error-details";
 import { parseStoredNotificationData } from "@/lib/notifications/registry";
 import {
   plainNotificationText,
@@ -263,7 +264,7 @@ export const presentNotification = (
     void c
       .get("log")
       .error(
-        `[Notifications] "${args.registered.definition.id}" failed to render: ${error instanceof Error ? error.message : String(error)}`,
+        `[Notifications] "${args.registered.definition.id}" failed to render: ${describeError(error)}`,
       );
 
     return null;

@@ -45,6 +45,7 @@ const topicColumns = topicContent.columns as Record<string, PgColumn>;
 export const POLL_TOPIC_COLUMNS = {
   author: topicContent.table.author,
   closedAt: topicColumns.closedAt,
+  createdAt: topicContent.table.createdAt,
   forum: topicContent.table.forum,
   hiddenAt: topicContent.table.hiddenAt,
   id: topicContent.table.id,
@@ -57,6 +58,8 @@ export interface PollTopic {
   [column: string]: unknown;
   author: null | number;
   closedAt: Date | null;
+  /** Starts the author's edit window. */
+  createdAt: Date;
   forum: number;
   hiddenAt: Date | null;
   id: number;
@@ -348,19 +351,19 @@ export const resolvePollAccess = async (
 };
 
 /**
- * Whether the viewer may see the poll at all. Readers see it on a public
- * topic they may read, unless it is suppressed or held; the author and the
- * topic's moderators also see it on a draft, hidden or held topic, as they
- * see the topic itself. A suppressed poll shows only to poll moderators.
+ * Whether the viewer may see the poll at all. Nobody does without read access
+ * to the topic's forum, its author and moderators included. Readers see it on
+ * a public topic, unless it is suppressed or held; the author and the topic's
+ * moderators also see it on a draft, hidden or held topic, as they see the
+ * topic itself. A suppressed poll shows only to poll moderators.
  */
 export const canSeePoll = (
   access: PollAccess,
   poll: Pick<PollRow, "heldAt" | "suppressedAt">,
 ): boolean => {
+  if (!access.canRead) return false;
   if (poll.suppressedAt !== null) return access.canModerate;
-  if (access.topic.isPublic && access.canRead && poll.heldAt === null) {
-    return true;
-  }
+  if (access.topic.isPublic && poll.heldAt === null) return true;
 
   return access.isAuthor || access.isTopicModerator || access.canModerate;
 };

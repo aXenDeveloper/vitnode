@@ -8,6 +8,7 @@ import { core_cron } from "@/database/cron";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { describeError } from "@/lib/error-details";
 import { json } from "@/modules/openapi";
 
 export const runCronRoute = buildRoute({
@@ -120,12 +121,16 @@ export const runCronRoute = buildRoute({
           201,
         );
       } catch (error) {
-        await c.get("log").error(`Error executing cron job: ${error}`);
+        await c
+          .get("log")
+          .error(`Error executing cron job: ${describeError(error)}`);
 
         return c.json({ error: "Failed to execute cron job" }, 500);
       }
     } catch (error) {
-      await c.get("log").error(`Error running cron job: ${error}`);
+      await c
+        .get("log")
+        .error(`Error running cron job: ${describeError(error)}`);
 
       return c.json({ error: "Internal server error" }, 500);
     }

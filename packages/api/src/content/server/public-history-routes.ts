@@ -1,7 +1,18 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { and, count, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { ContentId } from "../ids";
@@ -37,6 +48,23 @@ const revisionScope = (
     isNull(core_content_revisions.languageId),
   );
 
+/**
+ * The revisions readers could see when they were written: published, not
+ * scheduled for later and not hidden. What a record held as a draft, while it
+ * waited for approval or while it was hidden never leaves through its history.
+ */
+const publicRevision = sql`(
+  ${core_content_revisions.snapshot} #>> '{publication,status}' = 'published'
+  and (${core_content_revisions.snapshot} #>> '{publication,publishedAt}')::timestamp <= ${core_content_revisions.createdAt}
+  and ${core_content_revisions.snapshot} #>> '{visibility,hiddenAt}' is null
+)`;
+
+/** What the history lists: the creation, and every edit readers could see. */
+const listedRevision = or(
+  eq(core_content_revisions.operation, "create"),
+  and(eq(core_content_revisions.operation, "update"), publicRevision),
+);
+
 export const loadContentEditCounts = async (
   c: Context,
   definition: AnyContentTypeDefinition,
@@ -54,6 +82,7 @@ export const loadContentEditCounts = async (
       and(
         revisionScope(definition, ids),
         eq(core_content_revisions.operation, "update"),
+        publicRevision,
       ),
     )
     .groupBy(core_content_revisions.itemId);
@@ -175,12 +204,7 @@ export const contentPublicHistoryRoutes = <
           operation: core_content_revisions.operation,
         })
         .from(core_content_revisions)
-        .where(
-          and(
-            revisionScope(definition, [id]),
-            inArray(core_content_revisions.operation, [...HISTORY_OPERATIONS]),
-          ),
-        )
+        .where(and(revisionScope(definition, [id]), listedRevision))
         .orderBy(desc(core_content_revisions.version))
         .limit(HISTORY_LIMIT);
 
@@ -251,7 +275,6 @@ export const contentPublicHistoryRoutes = <
           actorUserId: core_content_revisions.actorUserId,
           createdAt: core_content_revisions.createdAt,
           operation: core_content_revisions.operation,
-          snapshot: core_content_revisions.snapshot,
           version: core_content_revisions.version,
         })
         .from(core_content_revisions)
@@ -259,35 +282,47 @@ export const contentPublicHistoryRoutes = <
           and(
             revisionScope(definition, [id]),
             eq(core_content_revisions.id, revisionId),
-            inArray(core_content_revisions.operation, [...HISTORY_OPERATIONS]),
+            listedRevision,
           ),
         )
         .limit(1);
       if (!revision) throw notFound();
 
-      const [previous] =
-        revision.operation === "create"
-          ? []
-          : await c
-              .get("db")
-              .select({ snapshot: core_content_revisions.snapshot })
-              .from(core_content_revisions)
-              .where(
-                and(
-                  revisionScope(definition, [id]),
-                  lt(core_content_revisions.version, revision.version),
-                ),
-              )
-              .orderBy(desc(core_content_revisions.version))
-              .limit(1);
+      // An entry shows only what readers saw. The creation shows the first
+      // public text, which may be newer than the one it was created with; an
+      // edit starts from the newest public text below it, whichever operation
+      // made that public.
+      const created = revision.operation === "create";
+      const shown = await c
+        .get("db")
+        .select({
+          snapshot: core_content_revisions.snapshot,
+        })
+        .from(core_content_revisions)
+        .where(
+          and(
+            revisionScope(definition, [id]),
+            publicRevision,
+            created
+              ? undefined
+              : lte(core_content_revisions.version, revision.version),
+          ),
+        )
+        .orderBy(
+          created
+            ? asc(core_content_revisions.version)
+            : desc(core_content_revisions.version),
+        )
+        .limit(created ? 1 : 2);
 
-      const afterFields = snapshotFieldsOf(revision.snapshot);
-      const beforeFields = previous ? snapshotFieldsOf(previous.snapshot) : {};
+      const [current, previous] = shown;
+      const afterFields = snapshotFieldsOf(current?.snapshot);
+      const beforeFields = snapshotFieldsOf(previous?.snapshot);
       const changes = textFields.flatMap(field => {
         const after = plainTextOf(afterFields[field]);
-        const before = previous ? plainTextOf(beforeFields[field]) : null;
+        const before = plainTextOf(beforeFields[field]);
         if (after === null && before === null) return [];
-        if (revision.operation === "update" && after === before) return [];
+        if (!created && after === before) return [];
 
         return [{ after, before, field }];
       });

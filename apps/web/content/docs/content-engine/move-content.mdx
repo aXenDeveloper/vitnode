@@ -84,7 +84,7 @@ const res = await fetcher({
 });
 ```
 
-A moderator needs `can_move` in both the current and the target forum, or the route answers `403`. `canMove` covers the current forum.
+A moderator needs `can_move` in both the current and the target forum, or the route answers `403`. `canMove` covers the current forum. If someone else moved the topic meanwhile, the route answers `409` and nothing changes.
 
 </Step>
 

@@ -2,7 +2,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { AnyContentTypeDefinition } from "../types";
@@ -14,7 +14,9 @@ import { json } from "../../modules/openapi";
 import { contentTypeName } from "../admin/labels";
 import {
   canCloseContentRecord,
+  contentChangedMeanwhile,
   isContentClosed,
+  isContentHeldByAuthor,
 } from "./content-actions-access";
 import { emitContentEvent } from "./emit";
 import { contentPublicStateOf } from "./page-cache";
@@ -27,9 +29,10 @@ import { isContentBaseRowPublic } from "./visibility";
  * record to new comments and replies in its thread, or open it again.
  * Moderators with `can_close` may do it to any record; authors to their own
  * when a role allows it, and they may reopen only what they closed
- * themselves. Emits `content.{id}.closed` / `.reopened`, which also expires
- * the record's cached pages. Mounted for content types with `close`.
- * Server-only.
+ * themselves. Emits `content.{id}.closed` / `.reopened`, which also expires the
+ * record's cached pages. A moderator who closes a record its author closed
+ * takes the close over, without another event. Mounted for content types with
+ * `close`. Server-only.
  */
 export const contentCloseRoutes = <
   TDefinition extends AnyContentTypeDefinition,
@@ -79,12 +82,36 @@ export const contentCloseRoutes = <
 
     const closing = action === "close";
     const headers = { "Cache-Control": "private, no-store" };
-    if (isContentClosed(row) === closing) {
-      return c.json({ changed: false, closed: closing, id }, 200, headers);
-    }
-
     const table: PgTable = model.table;
     const columns = model.columns as Record<string, PgColumn>;
+    /** Answers for a record that is already as asked. */
+    const settled = async (current: Record<string, unknown>) => {
+      const held =
+        closing &&
+        isContentHeldByAuthor(definition, current, "closedBy", user.id);
+      const taken = held
+        ? await c
+            .get("db")
+            .update(table)
+            .set({
+              closedBy: user.id,
+              updatedAt: sql`${columns.updatedAt}`,
+            })
+            .where(
+              and(
+                eq(columns.id, id as never),
+                isNotNull(columns.closedAt),
+                eq(columns.closedBy, current.closedBy as never),
+              ),
+            )
+            .returning({ id: columns.id })
+        : [];
+      if (held && taken.length === 0) throw contentChangedMeanwhile(definition);
+
+      return c.json({ changed: held, closed: closing, id }, 200, headers);
+    };
+    if (isContentClosed(row) === closing) return await settled(row);
+
     const [updated] = (await c
       .get("db")
       .update(table)
@@ -114,11 +141,9 @@ export const contentCloseRoutes = <
       const current = await readContentRowForAction(c, anyModel, id);
       // Someone else got there first: the record is already as asked.
       if (current && isContentClosed(current) === closing) {
-        return c.json({ changed: false, closed: closing, id }, 200, headers);
+        return await settled(current);
       }
-      throw new HTTPException(409, {
-        message: `This ${name} changed meanwhile. Reload and try again.`,
-      });
+      throw contentChangedMeanwhile(definition);
     }
 
     const options = {

@@ -52,7 +52,7 @@ const res = await fetcher({
 })
 ```
 
-A moderator without access gets `403`. `GET` on the same path returns whether the topic is pinned and whether the viewer may pin it. Each change emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events/plugins#forum-events).
+A moderator without **Edit topics** there gets `403`. Anyone who may not read the forum gets `404`, moderators included. `GET` on the same path returns whether the topic is pinned and whether the viewer may pin it. Each change emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events/plugins#forum-events).
 
 ## Solutions
 
@@ -226,8 +226,10 @@ const res = await fetcher({
 | `DELETE /topics/{id}/poll`        | Author or topic moderator                                      | Removes the poll before the first ballot                                                                                                                                |
 | `POST /topics/{id}/poll/close`    | Poll moderator, or author allowed to close own content         | Closes the poll for good                                                                                                                                                |
 | `PUT /topics/{id}/poll/suppress`  | Poll moderator                                                 | Hides the poll from readers, or shows it again                                                                                                                          |
-| `POST /topics/{id}/poll/proposal` | Moderator with **Approve or reject topics waiting for review** | Applies or discards an author's change that waits for review                                                                                                            |
+| `POST /topics/{id}/poll/proposal` | Moderator with **Approve or reject topics waiting for review** | Applies or discards an author's change that waits for review, with the `proposedAt` of the change you read                                                                                                            |
 | `GET /polls/grants`               | Anyone                                                         | Whether the viewer's roles may start polls and vote                                                                                                                     |
+
+Every poll route answers `404` in a forum the viewer may not read, for authors and moderators too. To decide on a waiting change, send `{ apply, proposedAt }` with `viewer.proposal.proposedAt` from `GET /topics/{id}/poll/viewer`. If the author replaced it since, the answer is `409 version_conflict`: read it again before you decide.
 
 A refused poll request answers `{ code, field }`. `voteBlock` and `code` use the same values:
 
@@ -254,7 +256,7 @@ Read state is private to each member and never cached for others:
 | `POST /api/@vitnode/forum/forum/reads`     | Marks the topics in `{ "ids": [1, 2] }` read, up to now   |
 | `POST /api/@vitnode/forum/forum/reads/all` | Mark all read                                             |
 
-All three answer `401` to guests. A topic missing from the `GET` answer is unread; one whose comment count exceeds its `readCount` has new replies.
+All three answer `401` to guests. A topic missing from the `GET` answer is unread, or one the member may not read; one whose comment count exceeds its `readCount` has new replies.
 
 ## Live updates and caching
 

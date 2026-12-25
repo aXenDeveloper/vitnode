@@ -7,6 +7,7 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel, ContentModel } from "./model";
 import type { ContentDatabase } from "./service";
 
+import { contentAuthorStanding } from "../../lib/moderation/sanctions/load";
 import { CONTENT_PERMISSIONS } from "../const";
 import {
   canModerateContent,
@@ -21,6 +22,7 @@ import { emitContentEvent } from "./emit";
 import { canEditContentType } from "./hidden-access";
 import { withHttpErrors } from "./http-errors";
 import { contentPublicStateOf } from "./page-cache";
+import { contentPublicWriteOwnerOf } from "./public-write-authorization";
 import { syncContentRecordSearch } from "./search-sync";
 
 /** Where a record is filed: a container id, or a related record's id. */
@@ -246,7 +248,8 @@ export const moveContentRecord = async (
 /**
  * Whether the visitor may move this record to `to` from the site: staff with
  * the AdminCP `can_move`, or a moderator with `can_move` in both the container
- * the record is in and the one it would move to. Server-only.
+ * the record is in and the one it would move to. Nobody moves their own record
+ * while a sanction keeps them from posting. Server-only.
  */
 export const canMoveContentRecord = async (
   c: Context,
@@ -264,7 +267,14 @@ export const canMoveContentRecord = async (
   },
 ): Promise<boolean> => {
   const { definition } = model;
-  if (!c.get("user") || !definition.move.enabled) return false;
+  const user = c.get("user");
+  if (!user || !definition.move.enabled) return false;
+  if (
+    contentPublicWriteOwnerOf(definition, row) === user.id &&
+    (await contentAuthorStanding(c, user.id)) !== "allowed"
+  ) {
+    return false;
+  }
   if (
     await canEditContentType(c, {
       definition,

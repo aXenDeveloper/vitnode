@@ -654,6 +654,7 @@ export const initialDataForDatabase = async (given?: VitNodeApiConfig) => {
           guest: true,
           allowReact: false,
           allowMentions: false,
+          allowUploadFiles: false,
         },
         {
           protected: true,
@@ -662,13 +663,11 @@ export const initialDataForDatabase = async (given?: VitNodeApiConfig) => {
         {
           protected: true,
           color: "hsl(122, 80%, 45%)",
-          allowUploadFiles: true,
         },
         {
           protected: true,
           root: true,
           color: "hsl(0, 100%, 50%)",
-          allowUploadFiles: true,
         },
       ])
       .returning({ id: core_roles.id });

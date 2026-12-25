@@ -33,7 +33,7 @@ A request spends points from every budget that applies to it, in this order, and
 | Read           | `GET` and `HEAD`, plus the read-only `POST`s listed below                                  | 300 / 60 s  | `rateLimiter.read`         |
 | Write          | `POST`, `PUT`, `PATCH`, `DELETE` and any other method                                      | 60 / 60 s   | `rateLimiter.write`        |
 | Sign-in        | `POST` to the [sign-in routes](#sign-in-routes), on top of write                           | 10 / 60 s   | `rateLimiter.auth`         |
-| Content writes | `POST` and `PATCH` under a plugin's `/content/`, outside `/admin/`, on top of write         | 20 / 60 s   | `rateLimiter.contentWrite` |
+| Content writes | `POST` and `PATCH` under a plugin's `/content/`, outside `/admin/`, and routes with `rateLimit: "contentWrite"`, on top of write | 20 / 60 s   | `rateLimiter.contentWrite` |
 
 A sign-in spends the safety cap, write and sign-in budgets. A `GET` spends the safety cap and the read budget.
 
@@ -121,7 +121,7 @@ The API never trusts a plain `X-Forwarded-For` header. The web server signs the 
 - Set the same `CRON_SECRET` in both apps.
 - Set `VITNODE_TRUSTED_PROXY_HOPS` in each app to the number of proxies in front of it. It skips that many hops from the right of `X-Forwarded-For` and ignores everything further left.
 - The API reads `VITNODE_TRUSTED_PROXY_HOPS` too, for browser calls through your proxy. In a split deployment, count the proxies in front of the **API**, or keep `0` if only the web server reaches it.
-- The API trusts a forwarded address only with a matching signature less than 5 minutes old.
+- The API trusts a forwarded address only with a matching signature less than 5 minutes old. Proxies between the web server and the API may append their own address to the header, up to the number in the API's `VITNODE_TRUSTED_PROXY_HOPS`.
 - While `CRON_SECRET` is unset or a published placeholder, nothing is trusted and every request is keyed on the connection address.
 
 | Setup                                                     | `VITNODE_TRUSTED_PROXY_HOPS` |
@@ -131,7 +131,7 @@ The API never trusts a plain `X-Forwarded-For` header. The web server signs the 
 | A CDN in front of your reverse proxy                      | `2`                          |
 
 <Callout type="warn" title="Count your proxies exactly">
-  A number higher than the proxies you run lets visitors choose their own address. With `0` behind a proxy, every server-rendered request shares the proxy's bucket: safe, but tight. Anyone holding `CRON_SECRET` can trigger cron jobs and pick any IP the limiter believes, so use a long random value and rotate it in both apps together.
+  A number higher than the proxies you run lets visitors choose their own address. So does a port that visitors can reach around the proxy: listen on `127.0.0.1`, or let only the proxy through your firewall. With `0` behind a proxy, every server-rendered request shares the proxy's bucket: safe, but tight. Anyone holding `CRON_SECRET` can trigger cron jobs and pick any IP the limiter believes, so use a long random value and rotate it in both apps together.
 </Callout>
 
 No request header can skip or refill a budget. `X-Prefetch: true` and similar headers are ignored, because any client can send them.

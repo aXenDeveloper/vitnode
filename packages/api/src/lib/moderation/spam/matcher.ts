@@ -102,19 +102,22 @@ export const wordFilterPatternIssue = (
   return null;
 };
 
-const escapeRegExp = (value: string): string =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** One compiled filter. */
 export interface CompiledWordFilter {
-  regex: RegExp;
+  /** The pattern ends with `*`: a match runs to the end of the word. */
+  openEnd: boolean;
+  /** The pattern starts with `*`: a match begins at the start of the word. */
+  openStart: boolean;
+  /** The literal text between the wildcards, never empty. */
+  parts: string[];
   rule: WordFilterRule;
 }
 
 /**
  * Compiles the enabled filters once; pass the result to every match. Patterns
- * are literal text with `*` wildcards - never a regular expression - so an
- * admin cannot write one that hangs every save. Pure.
+ * are literal text with `*` wildcards - never a regular expression - and
+ * {@link findWordFilterHits} reads a text a fixed number of times per filter,
+ * so no pattern or text can hang a save. Pure.
  */
 export const compileWordFilters = (
   rules: readonly WordFilterRule[],
@@ -124,22 +127,140 @@ export const compileWordFilters = (
       rule => rule.enabled && wordFilterPatternIssue(rule.pattern) === null,
     )
     .map(rule => {
-      const body = normalizeFilterPattern(rule.pattern)
-        .split("*")
-        .map(part =>
-          part
-            .split(" ")
-            .map(word => escapeRegExp(word))
-            .join("\\s+"),
-        )
-        .join("[\\p{L}\\p{N}]*");
-      const source =
-        rule.match === "word"
-          ? `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`
-          : body;
+      const pattern = normalizeFilterPattern(rule.pattern);
 
-      return { regex: new RegExp(source, "gu"), rule };
+      return {
+        openEnd: pattern.endsWith("*"),
+        openStart: pattern.startsWith("*"),
+        parts: pattern.split("*").filter(part => part !== ""),
+        rule,
+      };
     });
+
+const WORD_RUN = /[\p{L}\p{N}]+/gu;
+
+/**
+ * For each index of a text, where the run of letters and digits around it
+ * starts and ends; the index itself when no run reaches it from that side.
+ */
+interface WordRuns {
+  ends: Int32Array;
+  starts: Int32Array;
+}
+
+const wordRunsOf = (text: string): WordRuns => {
+  const ends = Int32Array.from({ length: text.length + 1 }, (_, i) => i);
+  const starts = ends.slice();
+  for (const run of text.matchAll(WORD_RUN)) {
+    const end = run.index + run[0].length;
+    ends.fill(end, run.index, end);
+    starts.fill(run.index, run.index, end + 1);
+  }
+
+  return { ends, starts };
+};
+
+/** Every index `part` occurs at, overlapping ones included, in order. */
+const occurrencesOf = (text: string, part: string): number[] => {
+  const found: number[] = [];
+  for (
+    let index = text.indexOf(part);
+    index !== -1;
+    index = text.indexOf(part, index + 1)
+  ) {
+    found.push(index);
+  }
+
+  return found;
+};
+
+/**
+ * The `[start, end)` of every match of one filter in a normalized text, left
+ * to right without overlaps. A wildcard takes as much of the word as still
+ * lets the rest match. Each part is found once and the lists are joined from
+ * the last part back, so the time grows with the text, not with its square.
+ */
+const matchWordFilter = (
+  text: string,
+  { openEnd, openStart, parts, rule }: CompiledWordFilter,
+  runs: () => WordRuns,
+): [number, number][] => {
+  const matches: [number, number][] = [];
+  const wholeWord = rule.match === "word";
+
+  if (parts.length === 1 && !wholeWord && !openStart && !openEnd) {
+    const [part] = parts;
+    for (
+      let index = text.indexOf(part);
+      index !== -1;
+      index = text.indexOf(part, index + part.length)
+    ) {
+      matches.push([index, index + part.length]);
+    }
+
+    return matches;
+  }
+
+  if (parts.some(part => !text.includes(part))) return matches;
+  const { ends, starts } = runs();
+
+  // Where the parts from here on can start, and where each such match ends.
+  let candidates: number[] = [];
+  let candidateEnds: number[] = [];
+  for (let index = parts.length - 1; index >= 0; index--) {
+    const part = parts[index];
+    const isLast = index === parts.length - 1;
+    const nextCandidates: number[] = [];
+    const nextEnds: number[] = [];
+    let next = -1;
+    for (const start of occurrencesOf(text, part)) {
+      const partEnd = start + part.length;
+      const reach = ends[partEnd];
+      if (isLast) {
+        if (wholeWord && !openEnd && reach !== partEnd) continue;
+        nextCandidates.push(start);
+        nextEnds.push(openEnd ? reach : partEnd);
+        continue;
+      }
+      // The last place in this word the rest can start from.
+      while (next + 1 < candidates.length && candidates[next + 1] <= reach) {
+        next++;
+      }
+      if (next === -1 || candidates[next] < partEnd) continue;
+      nextCandidates.push(start);
+      nextEnds.push(candidateEnds[next]);
+    }
+    if (nextCandidates.length === 0) return matches;
+    candidates = nextCandidates;
+    candidateEnds = nextEnds;
+  }
+
+  let cursor = 0;
+  for (let index = 0; index < candidates.length; index++) {
+    const candidate = candidates[index];
+    if (candidate < cursor) continue;
+    const wordStart = starts[candidate];
+    if (!openStart) {
+      if (wholeWord && wordStart !== candidate) continue;
+      cursor = candidateEnds[index];
+      matches.push([candidate, cursor]);
+      continue;
+    }
+    if (wholeWord && wordStart < cursor) continue;
+    const start = Math.max(wordStart, cursor);
+    // The leading wildcard is greedy too: take the last candidate in the word.
+    while (
+      index + 1 < candidates.length &&
+      candidates[index + 1] <= ends[candidate]
+    ) {
+      index++;
+    }
+    cursor = candidateEnds[index];
+    matches.push([start, cursor]);
+  }
+
+  return matches;
+};
 
 /** One match of one filter in a text. */
 export interface WordFilterHit {
@@ -162,11 +283,14 @@ export const findWordFilterHits = (
   if (filters.length === 0 || text === "") return [];
   const normalized = normalizeWithMap(text);
   const hits: WordFilterHit[] = [];
+  let cachedRuns: undefined | WordRuns;
+  const runs = () => (cachedRuns ??= wordRunsOf(normalized.text));
 
-  for (const { regex, rule } of filters) {
-    for (const match of normalized.text.matchAll(regex)) {
-      const first = normalized.map[match.index];
-      const last = normalized.map[match.index + match[0].length - 1];
+  for (const filter of filters) {
+    const { rule } = filter;
+    for (const [start, end] of matchWordFilter(normalized.text, filter, runs)) {
+      const first = normalized.map[start];
+      const last = normalized.map[end - 1];
       if (!first || !last) continue;
       hits.push({
         action: rule.action,
@@ -277,7 +401,7 @@ export const filterRichText = <T>(
     if (spans.size === 0) return { ...node, content: children };
 
     const found = findWordFilterHits(joined, filters);
-    hits.push(...found);
+    for (const hit of found) hits.push(hit);
     const replacing = found.filter(hit => hit.action === "replace");
     if (replacing.length === 0) return { ...node, content: children };
 
@@ -289,6 +413,9 @@ export const filterRichText = <T>(
       return true;
     });
 
+    // Children and hits are both in order, so passed hits are never read again.
+    let passed = 0;
+
     return {
       ...node,
       content: children
@@ -299,8 +426,12 @@ export const filterRichText = <T>(
           }
           let text = "";
           let position = span.start;
-          for (const hit of applied) {
-            if (hit.end <= span.start || hit.start >= span.end) continue;
+          while (passed < applied.length && applied[passed].end <= span.start) {
+            passed++;
+          }
+          for (let index = passed; index < applied.length; index++) {
+            const hit = applied[index];
+            if (hit.start >= span.end) break;
             const from = Math.max(hit.start, span.start);
             text += joined.slice(position, from);
             // The replacement goes into the node the match starts in.

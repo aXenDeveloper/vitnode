@@ -8,6 +8,8 @@ import type {
   EventsApiPlugin,
 } from "@/models/events";
 
+import { describeError } from "@/lib/error-details";
+
 // Indexed once per listener list - which is built at boot - so an emit is a map
 // lookup.
 const listenerIndexes = new WeakMap<
@@ -58,7 +60,7 @@ export const LocalEventsAdapter = (): EventsApiPlugin => ({
         );
         delivered++;
       } catch (err) {
-        const error = err instanceof Error ? err.message : String(err);
+        const error = describeError(err);
         failures.push({
           pluginId: listener.pluginId,
           module: listener.module,

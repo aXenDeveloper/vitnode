@@ -425,6 +425,14 @@ export const buildContentPublicRoutes = <
         raw,
       ) as ContentPublicFilterInput<TDefinition>;
 
+      // Only what was asked for can refuse the request. A descendant the viewer
+      // may not see or read is left out of the page, like in every other list.
+      const refusal = await filterScopeRefusal(c, filters);
+      if (refusal === "notFound") {
+        throw new HTTPException(404, { message: "Container not found." });
+      }
+      if (refusal === "accessRequired") return contentAccessRequiredResponse(c);
+
       if (containerFilter) {
         const requested = (filters as Record<string, unknown>)[
           containerFilter.name
@@ -445,12 +453,6 @@ export const buildContentPublicRoutes = <
           }
         }
       }
-
-      const refusal = await filterScopeRefusal(c, filters);
-      if (refusal === "notFound") {
-        throw new HTTPException(404, { message: "Container not found." });
-      }
-      if (refusal === "accessRequired") return contentAccessRequiredResponse(c);
 
       // An unknown explicit locale is a 404, not an empty list, which would
       // claim that the language has no articles.

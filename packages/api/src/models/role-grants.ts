@@ -24,6 +24,7 @@ import {
   roleGrantExtendedEvent,
 } from "@/events/roles";
 import { writeAuditLog } from "@/lib/audit/write";
+import { describeError } from "@/lib/error-details";
 import { disconnectSuspendedMembers } from "@/lib/moderation/sanctions/connections";
 import {
   roleExpiredNotification,
@@ -620,7 +621,7 @@ export class RoleGrantsModel {
         await this.c
           .get("log")
           .error(
-            `[role-grants] Ending grant ${id} failed: ${error instanceof Error ? error.message : String(error)}`,
+            `[role-grants] Ending grant ${id} failed: ${describeError(error)}`,
           );
       }
     }

@@ -7,6 +7,7 @@ import type { Context } from "hono";
 
 import type { AnyContentTypeDefinition, ContentFieldMap } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
+import type { ContentFileReferenceOptions } from "./files";
 import type { ContentDatabase } from "./service";
 import type { ContentSlugNormalizer } from "./slugs";
 
@@ -42,9 +43,11 @@ export const insertContentRecord = async (
     withCreateSlugs: ContentSlugNormalizer["withCreateSlugs"];
   },
   parsed: Record<string, unknown>,
+  /** The values this create copies, whose files it may keep. */
+  existing?: ContentFileReferenceOptions["existing"],
 ) => {
   const contentTypeId = definition.id;
-  await assertContentFileReferences(c, definition, parsed, tx);
+  await assertContentFileReferences(c, definition, parsed, tx, { existing });
   await resolveContentContainerAssignment(tx, definition, parsed);
   await assertContentThreadPlacement(
     tx,

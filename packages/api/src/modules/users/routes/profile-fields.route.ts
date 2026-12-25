@@ -28,6 +28,7 @@ import {
   readProfileFieldLayout,
   readStoredProfileFieldValues,
 } from "@/lib/profile-fields/service.server";
+import { isBlockedByMember } from "@/lib/user-blocks/server";
 import { getUserRoleIds } from "@/lib/user-roles";
 import { json } from "@/modules/openapi";
 import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
@@ -164,7 +165,7 @@ export const viewerProfileFieldsRoute = buildRoute({
   route: {
     method: "get",
     description:
-      "A member's custom profile answers the signed-in viewer may see beyond the public ones: members-only answers, and the member's own owner-only answers when viewing their own profile. Private, never cached.",
+      "A member's custom profile answers the signed-in viewer may see beyond the public ones: members-only answers, and the member's own owner-only answers when viewing their own profile. Empty for a viewer the member blocked. Private, never cached.",
     path: "/profile-fields/{userId}/viewer",
     request: { params: userParams },
     responses: {
@@ -180,13 +181,19 @@ export const viewerProfileFieldsRoute = buildRoute({
     const member = await findProfileMember(c, userId, viewer.id);
     if (!member) return c.json({ error: "User not found" }, 404);
 
+    c.header("Cache-Control", "private, no-store");
+    if (
+      await isBlockedByMember(c, { memberId: member.id, viewerId: viewer.id })
+    ) {
+      return c.json({ fields: [] }, 200);
+    }
+
     const db = c.get("db");
     const [definitions, stored, roleIds] = await Promise.all([
       readProfileFieldDefinitions(db),
       readStoredProfileFieldValues(db, member.id),
       getUserRoleIds(c, member),
     ]);
-    c.header("Cache-Control", "private, no-store");
 
     return c.json(
       {

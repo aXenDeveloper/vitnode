@@ -2,7 +2,6 @@ import type { MiddlewareHandler } from "hono";
 
 import { MFA_ERROR_CODES } from "../lib/mfa/errors";
 import { needsMfaEnrollment } from "../lib/mfa/policy.server";
-import { isAdminApiPath } from "../lib/route-metadata";
 import { assertIdentityConfirmed } from "../models/identity-confirmation";
 
 /**
@@ -18,7 +17,7 @@ export const identityConfirmationGuard: MiddlewareHandler = async (c, next) => {
 /**
  * Answers `403 { code: "MFA_ENROLLMENT_REQUIRED" }` while the signed-in
  * member's role requires two-factor sign-in and they have not set it up.
- * Guests and AdminCP paths pass through: AdminCP sessions are checked once for
+ * Guests and AdminCP requests pass through: AdminCP sessions are checked once for
  * every admin route. `buildRoute` adds it wherever the Terms policy applies.
  */
 export const mfaEnrollmentGuard: MiddlewareHandler = async (c, next) => {
@@ -26,7 +25,7 @@ export const mfaEnrollmentGuard: MiddlewareHandler = async (c, next) => {
     | null
     | undefined
     | { id: number; roleId: number };
-  if (!user || isAdminApiPath(c.req.path)) return await next();
+  if (!user || c.get("admin")) return await next();
   if (!(await needsMfaEnrollment(c, { admin: false, user }))) {
     return await next();
   }

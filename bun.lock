@@ -15,7 +15,7 @@
     },
     "apps/api": {
       "name": "api",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@ai-sdk/google": "^4.0.139",
         "@hono/bun": "^1.0.2",
@@ -51,7 +51,7 @@
     },
     "apps/web": {
       "name": "web",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@fontsource-variable/geist": "^5.3.1",
         "@fontsource-variable/geist-mono": "^5.3.1",
@@ -111,7 +111,7 @@
     },
     "packages/api": {
       "name": "@vitnode/api",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "bin": {
         "vitnode": "./cli.mjs",
       },
@@ -191,7 +191,7 @@
     },
     "packages/config": {
       "name": "@vitnode/config",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "devDependencies": {
         "oxfmt": "^0.83.0",
         "oxlint": "^1.98.0",
@@ -207,7 +207,7 @@
     },
     "packages/create-vitnode-app": {
       "name": "create-vitnode-app",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "bin": {
         "create-vitnode-app": "dist/src/index.js",
       },
@@ -229,7 +229,7 @@
     },
     "packages/elasticsearch": {
       "name": "@vitnode/elasticsearch",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@elastic/elasticsearch": "^9.6.1",
       },
@@ -244,7 +244,7 @@
     },
     "packages/node-cron": {
       "name": "@vitnode/node-cron",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "node-cron": "^4.6.0",
       },
@@ -259,7 +259,7 @@
     },
     "packages/nodemailer": {
       "name": "@vitnode/nodemailer",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "nodemailer": "^10.6.7",
       },
@@ -275,7 +275,7 @@
     },
     "packages/resend": {
       "name": "@vitnode/resend",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "resend": "^6.45.0",
       },
@@ -290,7 +290,7 @@
     },
     "packages/s3": {
       "name": "@vitnode/s3",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@aws-sdk/client-s3": "^3.1191.0",
       },
@@ -305,7 +305,7 @@
     },
     "packages/stripe": {
       "name": "@vitnode/stripe",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "stripe": "^23.3.0",
       },
@@ -320,7 +320,7 @@
     },
     "packages/supabase-storage": {
       "name": "@vitnode/supabase-storage",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@supabase/storage-js": "^2.120.1",
       },
@@ -335,7 +335,7 @@
     },
     "packages/vitnode": {
       "name": "@vitnode/core",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@dnd-kit/core": "^6.3.1",
@@ -458,7 +458,7 @@
     },
     "plugins/blog": {
       "name": "@vitnode/blog",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
         "@phosphor-icons/react": "^2.1.10",
@@ -493,7 +493,7 @@
     },
     "plugins/chats": {
       "name": "@vitnode/chats",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
         "@phosphor-icons/react": "^2.1.10",
@@ -537,7 +537,7 @@
     },
     "plugins/forum": {
       "name": "@vitnode/forum",
-      "version": "2.0.0-canary.17",
+      "version": "2.0.0-canary.18",
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@dnd-kit/modifiers": "^9.0.0",

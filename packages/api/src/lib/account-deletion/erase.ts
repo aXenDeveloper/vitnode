@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { createTranslator } from "use-intl";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
@@ -11,8 +11,11 @@ import { core_users } from "@/database/users";
 import { userDeletedEvent } from "@/events/users";
 import { isPgReferenceViolation, pgConstraintName } from "@/lib/api/pg-error";
 import { writeAuditLog } from "@/lib/audit/write";
+import { describeError } from "@/lib/error-details";
 import { revokeSessions } from "@/models/session-revoke";
 import { isOrphanedDevice } from "@/modules/cron/cron/clean.cron";
+
+import { OPEN_ACCOUNT_DELETION_STATUSES } from "./requests";
 
 /** Failed erasures are retried by the hourly job this many times, then left for an admin. */
 export const ACCOUNT_DELETION_MAX_ATTEMPTS = 5;
@@ -34,9 +37,10 @@ export type EraseAccountResult =
       status: "completed" | "not_found";
     };
 
-const describeError = (error: unknown): string => {
-  const message = error instanceof Error ? error.message : String(error);
-  if (!isPgReferenceViolation(error)) return message;
+const REQUEST_CLOSED = "The deletion request was cancelled or already handled.";
+
+const describeEraseError = (error: unknown): string => {
+  if (!isPgReferenceViolation(error)) return describeError(error);
 
   const constraint = pgConstraintName(error);
 
@@ -65,7 +69,7 @@ const sendAccountDeletedEmail = async (
     await c
       .get("log")
       .warn(
-        `Account deletion: the confirmation email could not be queued. ${describeError(error)}`,
+        `Account deletion: the confirmation email could not be queued. ${describeEraseError(error)}`,
       );
   }
 };
@@ -77,7 +81,9 @@ const sendAccountDeletedEmail = async (
  *
  * Idempotent: an account that no longer exists is `not_found`. A failure
  * leaves the account in place, records the error on the open request and
- * returns `failed` - the hourly job retries it.
+ * returns `failed` - the hourly job retries it. A request that is no longer open
+ * is `failed` too, and nothing is touched. From the first step on the request
+ * cannot be cancelled any more, until the erasure fails.
  *
  * Server-only.
  */
@@ -106,6 +112,26 @@ export const eraseAccount = async (
     return { filesDeleted: 0, filesKept: 0, status: "not_found" };
   }
 
+  const openRequest = and(
+    eq(core_users_deletions.id, deletionId),
+    inArray(core_users_deletions.status, OPEN_ACCOUNT_DELETION_STATUSES),
+  );
+  // Claims the request before anything is lost: a cancellation either came
+  // first and stops this, or finds `completedAt` set and is refused.
+  const [claimed] = await db
+    .update(core_users_deletions)
+    .set({ completedAt: new Date() })
+    .where(openRequest)
+    .returning({ id: core_users_deletions.id });
+  if (!claimed) {
+    return {
+      error: REQUEST_CLOSED,
+      filesDeleted: 0,
+      filesKept: 0,
+      status: "failed",
+    };
+  }
+
   let files = { deleted: 0, kept: 0 };
   try {
     await revokeSessions(c, { userId });
@@ -116,7 +142,7 @@ export const eraseAccount = async (
         await entry.erase?.({ c, tx, userId });
       }
 
-      await tx
+      const [completed] = await tx
         .update(core_users_deletions)
         .set({
           completedAt: new Date(),
@@ -125,7 +151,9 @@ export const eraseAccount = async (
           lastError: null,
           status: "completed",
         })
-        .where(eq(core_users_deletions.id, deletionId));
+        .where(openRequest)
+        .returning({ id: core_users_deletions.id });
+      if (!completed) throw new Error(REQUEST_CLOSED);
 
       await tx.delete(core_users).where(eq(core_users.id, userId));
 
@@ -140,16 +168,17 @@ export const eraseAccount = async (
       );
     });
   } catch (error) {
-    const reason = describeError(error);
+    const reason = describeEraseError(error);
     const [row] = await db
       .update(core_users_deletions)
       .set({
         attempts: sql`${core_users_deletions.attempts} + 1`,
+        completedAt: null,
         filesDeleted: sql`${core_users_deletions.filesDeleted} + ${files.deleted}`,
         filesKept: sql`${core_users_deletions.filesKept} + ${files.kept}`,
         lastError: reason.slice(0, 2000),
       })
-      .where(eq(core_users_deletions.id, deletionId))
+      .where(openRequest)
       .returning({ attempts: core_users_deletions.attempts });
 
     if (row && row.attempts >= ACCOUNT_DELETION_MAX_ATTEMPTS) {
@@ -178,7 +207,7 @@ export const eraseAccount = async (
       await c
         .get("log")
         .warn(
-          `Account deletion #${deletionId}: orphaned devices were not removed. ${describeError(error)}`,
+          `Account deletion #${deletionId}: orphaned devices were not removed. ${describeEraseError(error)}`,
         );
     });
   await c.get("events").emit(userDeletedEvent, { email: user.email, userId });

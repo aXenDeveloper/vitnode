@@ -188,6 +188,9 @@ export const TwoFactorSetupScreen = ({
                   onEnabled={codes => {
                     setStep({ codes, kind: "codes" });
                   }}
+                  onExpired={() => {
+                    setStep({ kind: "verify" });
+                  }}
                   secret={step.secret}
                   standalone
                   uri={step.uri}

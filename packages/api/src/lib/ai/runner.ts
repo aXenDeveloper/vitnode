@@ -8,6 +8,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 
 import { aiRunCompletedEvent, aiRunFailedEvent } from "@/events/ai";
+import { describeError } from "@/lib/error-details";
 
 import type { AIModelDefinition } from "../../models/ai";
 import type { EventDefinition } from "../event-definition";
@@ -268,9 +269,7 @@ export class AiRunner {
           model,
           definition.privateInput
             ? privateFailure(sdk, error)
-            : error instanceof Error
-              ? error.message
-              : String(error),
+            : describeError(error),
         );
       }
       await this.finishCall(callId, model, outcome);

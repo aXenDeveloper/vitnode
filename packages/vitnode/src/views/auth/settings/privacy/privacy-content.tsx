@@ -326,7 +326,8 @@ const DeleteAccountGroup = ({
                       });
                     } else if (
                       result.error !== "cancelled" &&
-                      result.error !== "invalid_password"
+                      result.error !== "invalid_password" &&
+                      result.error !== "too_many_attempts"
                     ) {
                       toast.error(tErrors("title"), {
                         description: tErrors("internal_server_error"),

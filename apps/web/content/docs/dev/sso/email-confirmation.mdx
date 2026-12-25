@@ -80,6 +80,7 @@ So an HttpOnly cookie ties the pending sign-in to the browser that started it. O
 
 - The pending sign-in lives in `core_sso_pending`. The browser holds only a random token, and the database stores only hashes of it and of the link's token. Provider tokens are never stored.
 - A link works once, for 30 minutes. A new link replaces the old one; the visitor can ask every 30 seconds, up to five times.
+- One mailbox gets a link every 30 seconds at most, whoever asks. After five within a day, it gets one every 30 minutes. Aliases such as `name+tag@gmail.com` count as the same mailbox. Over the limit the API answers `429` with `too_many_emails`, whether or not the address has an account, and the last link keeps working.
 - VitNode never makes up an address from a username, never treats OAuth success as proof of the email, and never links accounts by an untrusted email.
 
 ## Requirements

@@ -15,6 +15,7 @@ import { PasswordModel } from "../password";
 import {
   clearPasswordAttempts,
   reservePasswordAttempt,
+  signInAttemptKey,
 } from "./password-attempts";
 
 /**
@@ -33,7 +34,6 @@ export const signInWithPassword = async ({
   password: string;
 }) => {
   const db = c.get("db");
-  await reservePasswordAttempt(db, email);
   const candidates = await db
     .select({
       authRevision: core_users.authRevision,
@@ -46,6 +46,11 @@ export const signInWithPassword = async ({
     .where(matchesEmail(email))
     .limit(2);
   const user = pickAccountForEmail(candidates, email);
+
+  // The same two steps for an address without an account, so neither the pause
+  // nor the time it takes tells which addresses are registered.
+  const attemptKey = await signInAttemptKey(c, { email, userId: user?.id });
+  await reservePasswordAttempt(db, attemptKey);
 
   // The password is checked against the account as it is now: a hold placed
   // and released while the key is derived makes this sign-in stale.
@@ -71,7 +76,7 @@ export const signInWithPassword = async ({
   if (!validPassword) throw new HTTPException(403);
   if (held) {
     // The password is right, so coming back to look is not guessing.
-    await clearPasswordAttempts(db, email);
+    await clearPasswordAttempts(db, attemptKey);
     throw new AccountOnHoldError();
   }
 
@@ -95,7 +100,7 @@ export const signInWithPassword = async ({
     if (!updated) throw new HTTPException(403);
     passwordHash = upgraded;
   }
-  await clearPasswordAttempts(db, email);
+  await clearPasswordAttempts(db, attemptKey);
   return {
     id: user.id,
     email: user.email,

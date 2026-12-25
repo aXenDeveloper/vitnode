@@ -11,9 +11,10 @@ Grant or extend a temporary role from an AdminCP plugin. For the dashboard workf
 
 ## Grant a role from code
 
-Pass the member and role IDs from your AdminCP form. The route checks the administrator's access to both, and needs `roles.can_manage_temporary_roles`.
+Pass the member and role IDs from your AdminCP form. The route checks the administrator's access to both, and needs `roles.can_manage_temporary_roles`. Administrators with two-factor sign-in [confirm it's them](/docs/dev/working-with-users/confirm-identity) first.
 
 ```ts title="src/admin/grant-role.ts"
+import { isIdentityConfirmationCancelled } from '@vitnode/core/lib/fetcher/identity-confirmation'
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
 
 export const grantWeek = async (userId: number, roleId: number) => {
@@ -24,12 +25,13 @@ export const grantWeek = async (userId: number, roleId: number) => {
     path: '/',
     args: { body: { userId, roleId, slot: 'secondary', days: 7 } },
   })
+  if (isIdentityConfirmationCancelled(response)) return null
   if (response.status !== 201) throw new Error(`Grant failed (${response.status})`)
   return response.json()
 }
 ```
 
-The response contains `grantId`, `expiresAt` and `extended`. A second call adds another week. The end date shows in **Temporary roles**:
+The response contains `grantId`, `expiresAt` and `extended`. `null` means the administrator closed the confirmation. A second call adds another week. The end date shows in **Temporary roles**:
 
 <ImgDocs withoutBackground src={grants} alt="Temporary roles table with the end date of each grant" />
 

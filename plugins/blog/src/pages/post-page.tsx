@@ -158,7 +158,8 @@ const BlogPostPage = ({ loaderData }: PluginRoutePageProps<BlogPostPageData>) =>
   ) : (
     <AutoTranslateScope initial={loaderData.translations}>
       <PageWidgets page={blogArticlePage}>
-        <BlogPostArticle loaderData={loaderData} />
+        {/* A fresh view for each article: an unsent comment stays with its own. */}
+        <BlogPostArticle key={loaderData.item.id} loaderData={loaderData} />
       </PageWidgets>
     </AutoTranslateScope>
   );

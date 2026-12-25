@@ -183,6 +183,11 @@ export const TwoFactorDisableDialogContent = ({
 
             return;
           }
+          if (result.error === "too_many_attempts") {
+            setFormFieldError(form, "password", tSetup("password_locked"));
+
+            return;
+          }
           if (result.error === "mfa_invalid") {
             setFormFieldError(form, "code", t("code_wrong"));
 

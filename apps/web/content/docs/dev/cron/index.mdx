@@ -111,9 +111,9 @@ Pick one. Two tickers do no harm, since each due run is claimed once, but they d
 
 <Callout type="warn" title="Set CRON_SECRET in production">
   Without `CRON_SECRET`, VitNode uses a built-in default that works in
-  development. Outside development the default and common placeholders
-  (`changeme`, `secret`) are refused with `403`, and no job runs, the
-  [queue](/docs/dev/advanced/queue) included.
+  development. Outside development the default, common placeholders
+  (`changeme`, `secret`) and values copied from these docs are refused with
+  `403`, and no job runs, the [queue](/docs/dev/advanced/queue) included.
 </Callout>
 
 ## Manage cron jobs in the Debug Panel

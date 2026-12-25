@@ -186,6 +186,10 @@ All under `/api/@vitnode/core/moderation`, with the user session. A guest gets `
 | `POST /reports/{id}/actions/{action}`      | `can_manage_reports` and the action's permission                   | `{ expectedVersion }`                                                                                                                  |
 | `GET /reports/{id}/assignees`              | `can_manage_reports`                                               |                                                                                                                                        |
 
+A report about something the moderator wrote also answers `404` and is missing from `GET /reports`, the related reports and the assignees, so an author never learns who reported them. A root role and a moderator's report about their own content are exempt.
+
+The `unhide` action answers `403` with `posting_restricted` or `approval_required` when the moderator wrote the content and a [restriction](/docs/dev/moderation/restrictions) applies to them.
+
 ## Report reason routes
 
 The AdminCP routes behind [Report reasons](/docs/dev/moderation/manage-report-reasons), under `/api/@vitnode/core/admin/report-reasons`, with the AdminCP session. Each needs the matching `report_reasons` admin permission.

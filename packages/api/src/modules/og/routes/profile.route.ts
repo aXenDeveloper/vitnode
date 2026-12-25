@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { findOpenAccountDeletion } from "@/lib/account-deletion/requests";
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_TYPE,
@@ -36,8 +37,11 @@ export const profileOgImageRoute = buildRoute({
       },
       404: json(
         z.object({ error: z.string() }),
-        "No such member, or social cards are off",
+        "No such member, their account is being deleted, or social cards are off",
       ),
+      429: {
+        description: "Too many cards drawn for this address; retry later",
+      },
       503: { description: "The renderer failed; retry later" },
     },
   },
@@ -50,7 +54,10 @@ export const profileOgImageRoute = buildRoute({
       c,
       nameCode: c.req.valid("param").nameCode,
     });
-    if (!user) return c.json({ error: "User not found" }, 404);
+    // Hidden from everyone, like the profile: the card is public and cached.
+    if (!user || (await findOpenAccountDeletion(c, user.id))) {
+      return c.json({ error: "User not found" }, 404);
+    }
 
     const props = profileCardProps(c, user);
 

@@ -75,7 +75,7 @@ For each key, the first layer that sets it wins:
 | Delete any record         | `can_delete` for the container, a root role                                               |
 | Delete own record         | The owner, when one of their roles has **Allow deleting own content**                     |
 | Hide or unhide any record | `can_hide`, a root role                                                                   |
-| Hide own record           | The owner, when one of their roles has **Allow hiding own content**; they may unhide only what they hid themselves |
+| Hide own record           | The owner, when one of their roles has **Allow hiding own content**; they may unhide only what they hid themselves, and nothing while a [restriction](/docs/dev/moderation/restrictions) keeps them from posting |
 
 See [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
 

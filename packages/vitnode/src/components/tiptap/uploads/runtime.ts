@@ -5,7 +5,11 @@ import type {
 
 import React from "react";
 
-export type EditorUploadRejection = "too_large" | "type" | "upload";
+export type EditorUploadRejection =
+  | "storage_full"
+  | "too_large"
+  | "type"
+  | "upload";
 
 export interface EditorUploadRuntime {
   /** What this editor accepts for this session: never empty. */
@@ -13,7 +17,12 @@ export interface EditorUploadRuntime {
   onReject: (
     rejection: EditorUploadRejection,
     file: File,
-    detail?: string,
+    options?: {
+      /** Shown after the message, such as the server's own reason. */
+      detail?: string;
+      /** With `too_large`: the limit that refused it, when not the kind's own. */
+      maxBytes?: number;
+    },
   ) => void;
   remote: boolean;
   upload: (file: File) => Promise<EditorUploadResult>;

@@ -99,6 +99,9 @@ export const DeleteAccountForm = ({
         if (!result.ok && result.error === "invalid_password") {
           setFormFieldError(form, "password", t("password_invalid"));
         }
+        if (!result.ok && result.error === "too_many_attempts") {
+          setFormFieldError(form, "password", t("password_locked"));
+        }
       }}
     />
   );

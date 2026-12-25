@@ -18,6 +18,7 @@ import {
   mfaEnrollmentGuard,
 } from "../middlewares/mfa.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
+import { contentWriteRateLimitGuard } from "../middlewares/rate-limiter.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
 import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
 import { assertStaffPermission } from "./check-staff-permission";
@@ -202,6 +203,13 @@ export interface BuildRouteOptions<
    * plugin that declares it.
    */
   moderatorStaffPermission?: ModeratorStaffPermissionRef;
+  /**
+   * `"contentWrite"` also counts the request against `rateLimiter.contentWrite`.
+   * Set it on a route that writes public content outside `/content/`, such as
+   * one that creates a record together with something else. Routes under
+   * `/content/` count by themselves.
+   */
+  rateLimit?: "contentWrite";
   route: R;
   /**
    * Whether a signed-in member must have accepted the required Terms of
@@ -270,6 +278,7 @@ export const buildRoute = <
   confirmIdentity = false,
   mfaEnrollment,
   moderatorStaffPermission,
+  rateLimit,
   termsAcceptance,
 }: BuildRouteOptions<P, R> & {
   pluginId: Plugin;
@@ -277,6 +286,8 @@ export const buildRoute = <
   const tags = [pluginTag(pluginId), ...(route.tags ?? [])];
 
   const middleware: MiddlewareHandler[] = [pluginMiddleware(pluginId)];
+
+  if (rateLimit === "contentWrite") middleware.push(contentWriteRateLimitGuard);
 
   if (!allowWhenOffline && !adminStaffPermission) {
     middleware.push(siteOfflineGuard);

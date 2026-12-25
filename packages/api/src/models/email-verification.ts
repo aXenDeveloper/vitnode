@@ -60,11 +60,17 @@ export class EmailVerificationModel {
         sql`select pg_advisory_xact_lock(hashtext(${`verify-email:${user.id}`}))`,
       );
 
-      await tx
-        .select({ id: core_users.id })
+      // Read again under the lock: an administrator may have changed or
+      // confirmed the address since the caller looked.
+      const [owner] = await tx
+        .select({
+          email: core_users.email,
+          emailVerified: core_users.emailVerified,
+        })
         .from(core_users)
         .where(eq(core_users.id, user.id))
         .for("update");
+      if (owner?.email !== user.email || owner.emailVerified) return false;
       if (await isAccountHeld(tx, user.id)) return false;
 
       if (respectCooldown) {

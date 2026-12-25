@@ -43,6 +43,26 @@ export const CODE_TOKEN_CLASSES: Readonly<Record<CodeTokenKind, string>> = {
 const VALUE =
   /^(?:true|false|null|undefined|nil|NULL|NaN|True|False|None|\d\w*(?:\.\d\w*)?)$/;
 
+const MAX_STYLED_LINES = 3000;
+const MAX_STYLED_LENGTH = 100_000;
+
+/**
+ * Whether `codes` together are too long to split into lines and colors. Each
+ * line and color is an element, so a long paste would freeze the page.
+ */
+export const isCodeTooLongToStyle = (codes: readonly string[]): boolean => {
+  let length = 0;
+  let lines = 0;
+  for (const code of codes) {
+    length += code.length;
+    if (length > MAX_STYLED_LENGTH) return true;
+    lines += code.split(/\r\n?|\n/).length;
+    if (lines > MAX_STYLED_LINES) return true;
+  }
+
+  return false;
+};
+
 export interface CodeToken {
   end: number;
   kind: CodeTokenKind;

@@ -119,7 +119,7 @@ A moderator approves or rejects from the ModCP or through the [approval routes](
 
 | Decision | Effect |
 | --- | --- |
-| Approve a create | Publishes the draft and emits the content type's `published` event once. A record a moderator hid stays hidden |
+| Approve a create | Publishes the draft the moderator read and emits the content type's `published` event once. A record a moderator hid stays hidden |
 | Approve an edit | Applies the proposal as an ordinary update against the version it was made from: one `updated` event and, on an [editorial](/docs/content-engine/editorial) type, one revision |
 | Reject | Changes nothing on the record and stores the optional reason for the author |
 
@@ -128,7 +128,7 @@ A decision locks the submission, so two moderators clicking at once get one succ
 | Code        | Status | What happened                                                                                     |
 | ----------- | ------ | ------------------------------------------------------------------------------------------------- |
 | `decided`   | `409`  | The submission is no longer pending. Someone else decided first, or the author replaced it         |
-| `stale`     | `409`  | The record changed after the proposal was made, or the proposal no longer validates. Reject it, and the author can resubmit |
+| `stale`     | `409`  | For an edit, the record changed after the proposal was made, or the proposal no longer validates. Reject it, and the author can resubmit. For a new record, it changed after the moderator opened it. Read it again, then decide |
 | `gone`      | `409`  | The record was deleted. The submission is marked `cancelled`                                       |
 | `forbidden` | `403`  | The record now lives in a container where this moderator has no `can_approve`                      |
 | `notFound`  | `404`  | No such submission, or one outside the moderator's scope                                          |

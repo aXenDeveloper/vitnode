@@ -16,7 +16,11 @@ import { json } from "../../../modules/openapi";
 import { contentTypeName } from "../../admin/labels";
 import { parseContentId } from "../../ids";
 import { contentRecordHasConfirmedFile } from "../../server/file-bindings";
-import { canViewHiddenContentRecord } from "../../server/hidden-access";
+import {
+  canEditContentType,
+  canViewHiddenContentRecord,
+  contentAuthorIds,
+} from "../../server/hidden-access";
 import { contentDefinitionOf } from "../../server/model";
 import { createContentParentVisibility } from "../../server/parent-visibility";
 import {
@@ -72,9 +76,10 @@ const isParentReadable = async (
  * `GET /{publicApi.path}/{id}/files/{fileId}`: one file of one record, for a
  * reader the record's access rules let in - images with `read`, anything else
  * with `downloadAttachments` as well. The file has to belong to the record
- * (a file field, or a rich-text document of it), whatever id the URL names,
- * and come from its author, from staff, or from a confirmation of this very
- * place (`bindContentAttachment`). A reply is only as readable as its thread.
+ * (a file field, or a rich-text document of it), whatever id the URL names, and
+ * come from its author, from staff, or from a confirmation of this very place
+ * (`bindContentAttachment`). Files of an unpublished language are only for the
+ * record's author and editors. A reply is only as readable as its thread.
  * Private files leave storage only through here. Plugins do not call this
  * directly; `buildContentPublicModule` mounts it.
  */
@@ -88,6 +93,19 @@ export const contentFileDownloadRoute = <
   const { definition } = model;
   const name = contentTypeName(definition.id);
   const accessModel = model as unknown as AnyContentModel;
+  /** Whose drafts, pending and removed records these are: their previews show the files. */
+  const isAuthorOrEditor = async (
+    c: Context,
+    itemId: ContentId,
+  ): Promise<boolean> => {
+    const user = c.get("user");
+    if (!user || !definition.visibility.enabled) return false;
+    if ((await contentAuthorIds(c, model, itemId)).includes(user.id)) {
+      return true;
+    }
+
+    return await canEditContentType(c, { definition, pluginId });
+  };
 
   return buildRoute({
     pluginId,
@@ -133,7 +151,7 @@ export const contentFileDownloadRoute = <
 
       // Published and readable now, in any language, so a record without a
       // default translation still resolves. A hidden one only for those who may
-      // see it.
+      // see it, any other record only for its author and editors.
       const columns = model.columns as Record<string, PgColumn>;
       const table: PgTable = model.table;
       const published = publicationColumns(definition, columns);
@@ -150,12 +168,28 @@ export const contentFileDownloadRoute = <
           ),
         )
         .limit(1);
+      const [hidden] =
+        visible === undefined
+          ? await c
+              .get("db")
+              .select({ id: columns.id })
+              .from(table)
+              .where(
+                and(
+                  eq(columns.id, itemId),
+                  contentPublicReadCondition(published, { hidden: true }),
+                ),
+              )
+              .limit(1)
+          : [];
       const readable =
         visible !== undefined ||
-        ((await canViewHiddenContentRecord(c, {
-          contentTypeId: definition.id,
-          itemId,
-        })) &&
+        ((await (hidden === undefined
+          ? isAuthorOrEditor(c, itemId)
+          : canViewHiddenContentRecord(c, {
+              contentTypeId: definition.id,
+              itemId,
+            }))) &&
           (await canAccessContentRecord(c, {
             action: "read",
             id: itemId,
@@ -164,9 +198,16 @@ export const contentFileDownloadRoute = <
       if (!readable) return missing();
       if (!(await isParentReadable(c, accessModel, itemId))) return missing();
 
-      if (!(await contentRecordHasFile(c, accessModel, itemId, fileId))) {
-        return missing();
-      }
+      // A language that isn't published keeps its files to the record's author
+      // and editors, even while the record itself is public.
+      const belongs =
+        (visible !== undefined &&
+          (await contentRecordHasFile(c, accessModel, itemId, fileId, {
+            published: true,
+          }))) ||
+        ((visible === undefined || (await isAuthorOrEditor(c, itemId))) &&
+          (await contentRecordHasFile(c, accessModel, itemId, fileId)));
+      if (!belongs) return missing();
 
       const [file] = await c
         .get("db")

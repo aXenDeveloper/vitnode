@@ -129,7 +129,12 @@ const TopicPage = (props: PluginRoutePageProps<TopicPageData, TopicSearch>) =>
   props.loaderData.accessRequired ? (
     <TopicAccessRequired />
   ) : (
-    <TopicView {...props} loaderData={props.loaderData} />
+    // A fresh view for each topic: an unsent comment or vote stays with its own.
+    <TopicView
+      {...props}
+      key={props.loaderData.topic.id}
+      loaderData={props.loaderData}
+    />
   );
 
 type TopicViewProps = Omit<

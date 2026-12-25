@@ -34,6 +34,7 @@ import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Sheet } from "@/components/ui/sheet";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { lineIcon } from "@/lib/line-icon";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
 import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
@@ -211,6 +212,8 @@ export const useRoleGrantActions = ({
           if (!ending) return;
           const result = await onEnd(ending.grant.id, ending.keep);
           if ("error" in result) {
+            if (isAdminConfirmationCancelled(result.error)) return;
+
             toast.error(ending.keep ? t("keep.error") : t("end.error"), {
               description: t("end.error_desc"),
             });

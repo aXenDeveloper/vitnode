@@ -31,7 +31,7 @@ const zodReadItems = z.object({
 /**
  * The signed-in member's read state for a page of topics: for each topic
  * they have read, how many of its public comments they had read. Topics left
- * out are unread. Private: never shared or cached.
+ * out are unread, or not theirs to read. Private: never shared or cached.
  */
 export const topicReadsRoute = buildRoute({
   // Passive read markers: a member with a pending Terms acceptance still browses.
@@ -52,8 +52,14 @@ export const topicReadsRoute = buildRoute({
     const user = c.get("user");
     if (!user) throw new HTTPException(401);
     const ids = parseTopicIds(c.req.valid("query").ids);
+    const service = topicContent.publicService?.(c);
+    if (!service?.findReadableIds) {
+      throw new HTTPException(500, { message: "Topics have no public API." });
+    }
 
-    const counts = await loadReadCounts(c, user.id, ids);
+    // "Mark all read" counts every topic, so ask only about readable ones.
+    const readable = await service.findReadableIds([...new Set(ids)]);
+    const counts = await loadReadCounts(c, user.id, readable);
 
     return c.json(
       {

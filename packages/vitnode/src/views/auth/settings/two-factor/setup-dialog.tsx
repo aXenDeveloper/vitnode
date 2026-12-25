@@ -80,6 +80,9 @@ export const TwoFactorSetupDialogContent = ({
               setStep({ codes, kind: "codes" });
               void onEnabled();
             }}
+            onExpired={() => {
+              setStep({ kind: "verify" });
+            }}
             secret={step.secret}
             uri={step.uri}
           />

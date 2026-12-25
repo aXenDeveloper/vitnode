@@ -46,6 +46,7 @@ const assertCanEditGrantOwner = async (
 };
 
 export const extendRoleGrantAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission:
     coreStaffPermissions.admin.roles.canManageTemporaryRoles,
   route: {
@@ -83,6 +84,7 @@ export const extendRoleGrantAdminRoute = buildRoute({
 });
 
 export const endRoleGrantAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission:
     coreStaffPermissions.admin.roles.canManageTemporaryRoles,
   route: {

@@ -16,6 +16,7 @@ import { grantErrorResponse } from "../lib/grant-error";
 import { zodGrantDays } from "../role-grants.schema";
 
 export const createRoleGrantAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission:
     coreStaffPermissions.admin.roles.canManageTemporaryRoles,
   route: {
