@@ -1,12 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { PackageJSON } from "../helpers/packages-json.js";
 
 import {
   apiScripts,
+  createPackageJSON,
   i18nCliCommand,
   rootScripts,
   singleAppScripts,
   webScripts,
 } from "./create-package-json.js";
+
+// Reads the CLI's own package.json relative to `dist`, so not from `src`.
+vi.mock("../helpers/get-vitnode-package-version.js", () => ({
+  getVitnodePackageVersion: vi.fn().mockResolvedValue("^9.9.9-canary.1"),
+}));
 
 describe("generated scripts", () => {
   it("map each i18n script to its vitnode i18n subcommand", () => {
@@ -80,4 +91,60 @@ describe("generated scripts", () => {
     expect(scripts).not.toHaveProperty("lint");
     expect(scripts).not.toHaveProperty("format");
   });
+});
+
+describe("generated dependencies", () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "create-vitnode-app-"));
+    await mkdir(join(root, "apps", "api"), { recursive: true });
+    await mkdir(join(root, "apps", "web"), { recursive: true });
+  });
+
+  afterEach(async () => {
+    await rm(root, { force: true, recursive: true });
+  });
+
+  // An empty version installs npm's `latest`, which can be another release
+  // than the one the rest of the app uses.
+  it.each([
+    { files: ["."], mode: "singleApp", monorepo: false },
+    { files: [".", "apps/web"], mode: "singleApp", monorepo: true },
+    { files: [".", "apps/api", "apps/web"], mode: "apiMonorepo" },
+    { files: ["."], mode: "onlyApi", monorepo: false },
+    { files: [".", "apps/api"], mode: "onlyApi", monorepo: true },
+  ] as const)(
+    "list each package once, with a version, for $mode (monorepo: $monorepo)",
+    async ({ files, mode, monorepo }) => {
+      await createPackageJSON({
+        appName: "app",
+        deploy: "bun",
+        mode,
+        monorepo,
+        oxlint: true,
+        packageManager: "bun",
+        plugins: [],
+        root,
+      });
+
+      for (const file of files) {
+        const { dependencies = {}, devDependencies = {} }: PackageJSON =
+          JSON.parse(await readFile(join(root, file, "package.json"), "utf-8"));
+        const entries = [
+          ...Object.entries(dependencies),
+          ...Object.entries(devDependencies),
+        ];
+        const names = entries.map(([name]) => name);
+
+        expect(entries.filter(([, version]) => !version)).toEqual([]);
+        expect(names).toEqual([...new Set(names)]);
+        for (const [name, version] of entries) {
+          if (name.startsWith("@vitnode/")) {
+            expect(version).toBe("^9.9.9-canary.1");
+          }
+        }
+      }
+    },
+  );
 });

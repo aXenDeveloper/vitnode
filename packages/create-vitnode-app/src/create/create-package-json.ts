@@ -312,14 +312,8 @@ const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
   }),
 });
 
-/**
- * The web workspace of a split deployment imports no API code of its own -
- * core does, as its dependency - but it runs the `vitnode` CLI, which ships in
- * `@vitnode/api`. A binary is only linked for a direct dependency.
- */
 const webDevDeps = (oxlint: boolean) => ({
   ...tanstackWebDevDeps,
-  "@vitnode/api": "",
   "class-variance-authority": versionsPackageJson.cva,
   ...withIf(oxlint, oxcDevDeps),
 });
@@ -446,6 +440,10 @@ export const createPackageJSON = async ({
       scripts: webScripts(oxlint, runtime),
       dependencies: {
         ...tanstackWebDeps,
+        // The web workspace of a split deployment imports no API code of its
+        // own - core does, as its dependency - but it runs the `vitnode` CLI,
+        // which ships in `@vitnode/api`. A binary is only linked for a direct
+        // dependency.
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
         ...pluginDeps,
