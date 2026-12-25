@@ -1,0 +1,96 @@
+---
+title: Start a chat from a plugin
+description: Add a message button with a content card to your plugin, make its pages shareable in chats, and place the global chat widget.
+icon: PuzzlePiece
+---
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+Use `StartConversation` to let a member write to another one from your own page, such as a shop's product page. It shows the page as a card with the first message.
+
+## Add the button
+
+```tsx title="src/pages/product-page.tsx"
+import { StartConversation } from '@vitnode/chats/start-conversation'
+
+export const AskSeller = ({ product }: { product: Product }) => (
+  <StartConversation
+    content={{
+      id: `${product.id}`,
+      pluginId: '@acme/shop',
+      type: 'product',
+    }}
+    recipientId={product.sellerId}
+    variant="outline"
+  />
+)
+```
+
+It opens a composer, or the conversation the two already have. Nothing is created before the member sends the message. The button renders nothing for guests, for the member themselves and when the two can't message each other.
+
+<TypeTable
+  type={{
+    recipientId: {
+      description: 'The member to write to',
+      required: true,
+      type: 'number',
+    },
+    content: {
+      description: 'The page the message is about, shown to both as a card',
+      type: '{ pluginId: string; type: string; id: string }',
+    },
+    recipientName: {
+      description: "Added to the button's accessible name, to tell several apart",
+      type: 'string',
+    },
+    children: {
+      description: 'Replaces the icon and text',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+It also takes the other `Button` props. For your own control, call `useStartConversation()` from the same file, which returns `({ recipientId, content }) => void`.
+
+<Callout type="warn">
+  This import makes your plugin depend on `@vitnode/chats`. To keep chats
+  optional, add the button in the app that installs both, not in your plugin.
+</Callout>
+
+## Show your pages as cards
+
+A card is built for each reader when they load the message. Someone who can't open the page sees that it is unavailable, without its title, image or excerpt.
+
+Content Engine types, such as forum topics and blog articles, work without setup. For other pages, register a resolver in the app, next to `chatsApiPlugin()`:
+
+```ts title="src/vitnode.api.config.ts"
+import { registerChatsContext } from '@vitnode/chats/api/lib/content-context'
+
+registerChatsContext({
+  pluginId: '@acme/shop',
+  type: 'product',
+  resolve: async (c, { ids, reader }) => await readProductCards(c, ids, reader),
+})
+```
+
+`resolve` gets every id one read needs, and returns a `Map` from id to `{ title, url, excerpt?, imageUrl? }`. Leave out the pages `reader` may not open.
+
+## Send a page to a chat
+
+With chats installed, the share menu of a page has **Send in chat**. Pass `content` to `SharePopover` to send a card with the link:
+
+```tsx
+<SharePopover
+  content={{ id: `${product.id}`, pluginId: '@acme/shop', type: 'product' }}
+  title={product.name}
+  url={url}
+/>
+```
+
+## Place the global chat widget
+
+The **Global chat** widget opens the chat panel from any page built with the [page builder](/docs/ui/site). The site has one global chat, so every copy of the widget opens the same panel.
+
+## React to chat events
+
+The plugin emits [chat events](/docs/dev/events/built-in-events/plugins#chat-events) when messages are written and conversations start. They carry ids only.

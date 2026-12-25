@@ -59,6 +59,21 @@ Every member signs in with `<handle>@demo.example.com` and the password `Demo123
   own and can reset.
 </Callout>
 
+## Chats
+
+`bun run demo:chats` fills a local install that uses [`@vitnode/chats`](/docs/dev/plugins/chats) with six members and their conversations. It needs `POSTGRES_URL` and turns on the global chat.
+
+| Member                   | Set up as                                                                    |
+| :----------------------- | :--------------------------------------------------------------------------- |
+| `ava@demo.example.com`   | Owns two groups; one has 184 messages in four languages that Ava has not read |
+| `ben@demo.example.com`   | Has a direct conversation with Ava, with code and files                      |
+| `chen@demo.example.com`  | Gets message requests from members Chen does not follow                      |
+| `dana@demo.example.com`  | Reads the site in Polish                                                     |
+| `elif@demo.example.com`  | Has private messages off and blocked Chen                                    |
+| `rowan@demo.example.com` | Moderates the global chat                                                    |
+
+The password is `Demo123!`. Running it again replaces those conversations, and `bun run demo:chats --cleanup` deletes the members with everything they wrote in chats.
+
 ## Options
 
 | Option                    | Default                 | Description                                                           |

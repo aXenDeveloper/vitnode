@@ -1,0 +1,48 @@
+---
+title: Chat privacy and moderation
+description: Who can read VitNode chat messages and files, what blocking changes, what reports share with staff, and how long messages are kept.
+icon: ShieldCheck
+---
+
+Private conversations can be read by the members in them. They are stored in the site's database and are not end-to-end encrypted, so whoever manages the database or the file storage can open them.
+
+## Who can read a message
+
+| Reader                         | Direct message or group                                       | Global chat                 |
+| :----------------------------- | :------------------------------------------------------------ | :-------------------------- |
+| A current member of it         | From when they joined, or everything if the group shares history | Every message kept          |
+| Someone who left or was removed | Nothing                                                       |                             |
+| Someone who joined again       | The time they were away stays hidden                          |                             |
+| Staff                          | Nothing, except a reported message                            | The same as other members   |
+| Guests, search engines         | Nothing                                                       | Nothing                     |
+
+The same check runs for history, search, quotes, pins, attachments, live events and AI results. A conversation the reader has no access to answers `404`, like one that does not exist.
+
+Attachments are stored as [confidential files](/docs/dev/storage). They have no public URL, **AdminCP → Files** does not list them, and the chats API checks access on every download.
+
+## Blocking, ignoring and turning messages off
+
+- **Block:** neither side can write to the other in a direct conversation, and both keep the history they had. In groups and the global chat, neither sees the other's messages, quotes and reactions. Everyone else's view stays the same.
+- **Ignore:** hides the ignored member's messages and alerts from the one who ignores. The ignored member is not told.
+- **Private messages off:** stops direct messages, requests and scheduled direct messages in both directions. Groups and the global chat keep working.
+
+When a member can't be reached, the sender always reads the same sentence: "You can’t send messages to this member." It does not say whether the reason is a block, a privacy choice or a closed account.
+
+## Message requests
+
+A member outside the recipient's **Who can message you** choice can send one text message as a request. Until it is accepted there are no files, typing indicators or read receipts. The sender is not told when a request is declined.
+
+## Read receipts and typing
+
+In direct conversations and groups, members see receipts only when both of them share receipts. The global chat has none. Typing is sent to connected members only and is never stored.
+
+## Reports
+
+A member can report a message they can read. Staff then see that one message as it was when it was reported, not the conversation around it. Moderators handle reports of global messages; reports of private messages follow the site's general [report permissions](/docs/dev/moderation).
+
+## How long messages are kept
+
+- Deleting a message for everyone removes its text, files, reactions and AI results. An empty "message deleted" row stays, so replies still make sense.
+- With **Keep private messages for** or **Keep global messages for** set, an hourly job deletes older messages with their files.
+- [Deleting an account](/docs/dev/working-with-users) empties the member's messages in every conversation. Their name can remain as plain text where someone else mentioned them.
+- A member's data export holds what they wrote, up to their newest 50,000 messages. When there are more, `messagesTruncated` is `true`.

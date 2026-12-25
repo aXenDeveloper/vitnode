@@ -1,0 +1,43 @@
+---
+title: Live chat updates
+description: How @vitnode/chats delivers messages over the shared WebSocket, recovers after a lost connection, and handles several tabs.
+icon: Broadcast
+---
+
+Chats use the [shared VitNode WebSocket](/docs/dev/websocket) to say that something changed. The browser then reads the change over HTTP, where access is checked again. Message text never travels over the socket.
+
+## Events
+
+Every event has a random `eventId`, the same for all of a member's tabs, so one browser handles it once.
+
+| Event                              | Meaning                                                                                 |
+| :--------------------------------- | :-------------------------------------------------------------------------------------- |
+| `messages`                         | Messages changed. `mutation` is the conversation's newest change number                 |
+| `conversation`                     | Its members, name, status or the viewer's own state changed                             |
+| `receipt`                          | A member received or read up to a message. Never sent for the global chat               |
+| `typing`                           | A member started or stopped typing. It expires by itself                                |
+| `revoked`                          | The viewer lost access: the browser drops what it loaded                                |
+| `account`, `settings`              | The viewer's requests, invitations or limits changed, or the site's chat settings did   |
+| `global.joined`, `global.refused`  | The answer to opening the global chat                                                   |
+
+Private events go to one member at a time, and never include who else gets them. The global chat uses a room that only holds members who have it open.
+
+## After a lost connection
+
+Each conversation counts its changes. A browser that was offline asks for everything after the last number it knows:
+
+```http
+GET /api/@vitnode/chats/messages/{conversationId}/changes?since=118
+```
+
+The answer has the new, edited and deleted messages. When too much changed, it is `reset: true` and the browser loads the newest page again.
+
+While the socket is closed, a visible tab asks for news every 20 seconds. Sending keeps working, because messages are sent over HTTP. Each one carries a `clientId`, so a retry after a lost answer does not send it twice.
+
+## Several tabs
+
+Tabs of one browser share a connection and agree on which one shows a notification. Each tab keeps its own open windows, by conversation id only. Unsent text lives in the tab's memory, never in the browser's storage, and is gone after signing out. A message is marked as read only when it was visible in a focused tab.
+
+## Several processes and Workers
+
+With more than one API process, set up [Redis](/docs/dev/websocket) so events reach members connected elsewhere. Without it, they see a change at their next request.

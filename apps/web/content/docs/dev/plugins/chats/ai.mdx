@@ -1,0 +1,68 @@
+---
+title: Translate and summarize chats with AI
+description: Turn on message translation and unread summaries in @vitnode/chats, and see what is sent to the AI provider, when, and at whose cost.
+icon: Sparkle
+---
+
+Members can translate messages into their own language and summarize what they missed. Both are off until an administrator, the member's role and, in private conversations, every participant allow them.
+
+## Turn it on
+
+<Steps>
+<Step>
+
+### Add a model
+
+Configure at least one model with the `text` and `structured-output` capabilities in the API config. See [AI](/docs/dev/ai).
+
+</Step>
+<Step>
+
+### Allow it on the site
+
+In **AdminCP → Chats → AI**, turn on **AI in private chats and groups**, **AI in the global chat**, or both.
+
+</Step>
+<Step>
+
+### Give roles access and points
+
+Roles have neither permission by default. In **AdminCP → AI**, allow **Translate chat messages** and **Summarize unread messages** for a role, and give it AI points or unlimited use. A role with 0 points is refused with `ai_limit`.
+
+</Step>
+<Step>
+
+### Have participants opt in
+
+Each member allows AI in their chat settings, separately for private chats and the global chat. In a private conversation nothing is sent until every current participant has allowed it.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open a conversation with at least ten unread messages as a member who opted in. **Summarize new messages** appears above them, and a message in another language offers **Show translation**.
+
+## What is sent to the provider
+
+- Only messages the member can read at that moment. The server picks them, and the browser cannot send a transcript of its own.
+- No names, links, file names or code. In summaries, participants become labels such as `P1`, and links, mentions and inline code become placeholders that are put back afterwards.
+- In summaries, spoiler text is replaced with `[spoiler]`.
+- Nothing from members who already left a private conversation, because they can no longer refuse.
+
+Message text and results are kept out of logs, and a provider's error is logged without its message. The [AI usage history](/docs/dev/ai) records a run's cost, not the conversation it came from.
+
+When a participant withdraws, a message is edited or deleted, or someone loses access, running requests are cancelled and stored results for it are dropped.
+
+## Cost and limits
+
+| Limit                          | Value                                                              |
+| :----------------------------- | :----------------------------------------------------------------- |
+| Messages per translation       | Up to 20 per request, in at most 4 provider runs                   |
+| Messages per summary           | Up to 500, in at most 5 reading runs and 1 that combines them      |
+| Unread messages for a summary  | 10, set in **AdminCP → Chats → AI**                                |
+| Stored translations            | 14 days, shared by readers of the same language                    |
+| Stored summaries               | 24 hours, only for the member who asked                            |
+| Runs per member                | 10 a minute across all AI features, unless **AdminCP → AI** changes it |
+
+Closed conversations never start a run. Automatic translation only covers messages on the screen.
