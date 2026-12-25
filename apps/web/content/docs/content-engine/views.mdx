@@ -50,7 +50,7 @@ export const topicContentType = defineContentType({
 })
 ```
 
-`views` needs `publicApi`, because a view only counts when the reader may read the record. The counts live in core's `core_content_views` table, one row per record, so the content type's table does not change.
+`views` needs `publicApi`, because a view only counts when the reader may read the record. The counts live in core's `core_content_views` table, one row per record, so the content type's table does not change. Unless `analytics.collect` is `false` in the API config, each counted view is also added to its UTC day in `core_analytics_content_views`, which Advanced Analytics reads. Neither table says who viewed the record.
 
 </Step>
 

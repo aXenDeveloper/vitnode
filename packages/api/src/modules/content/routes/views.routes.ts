@@ -119,7 +119,9 @@ export const contentViewRecordRoute = buildRoute({
       );
     }
 
-    const viewCount = await recordContentView(c.get("db"), record);
+    const viewCount = await recordContentView(c.get("db"), record, {
+      collect: c.get("core").analytics.collect,
+    });
     // The same view ranks the record in search, so a page sends one beacon.
     if (definition.search.enabled) {
       const search = c.get("search");

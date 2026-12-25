@@ -32,19 +32,20 @@ describe("vitnode", () => {
         vitnode <command> [options]
 
       Commands
-        dev                Start the development environment
-        build              Build for production
-        start              Start the production server
-        generate <kind>    Generate plugin API modules, routes, services and resources
-        plugin list        List plugins
-        plugin validate    Validate plugins
-        doctor             Check plugins for configuration problems
-        inspect <what>     Show what plugins register: routes, jobs or events
-        db generate        Generate a migration
-        db migrate         Run pending migrations
-        db push            Push schema changes (development)
-        db status          Show migration status
-        i18n <command>     Manage languages and translations
+        dev                  Start the development environment
+        build                Build for production
+        start                Start the production server
+        generate <kind>      Generate plugin API modules, routes, services and resources
+        plugin list          List plugins
+        plugin validate      Validate plugins
+        doctor               Check plugins for configuration problems
+        inspect <what>       Show what plugins register: routes, jobs or events
+        db generate          Generate a migration
+        db migrate           Run pending migrations
+        db push              Push schema changes (development)
+        db status            Show migration status
+        analytics rebuild    Rebuild active member totals
+        i18n <command>       Manage languages and translations
 
       Examples
         vitnode dev

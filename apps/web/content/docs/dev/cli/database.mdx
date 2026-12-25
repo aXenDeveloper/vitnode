@@ -150,6 +150,17 @@ Data loss
   `--force` if you mean to push to that database.
 </Callout>
 
+## Rebuild analytics totals
+
+Advanced Analytics keeps daily, weekly and monthly active member totals in `core_analytics_active_days`, built from the member days in `core_analytics_member_days`. The `analytics-refresh` cron job builds new and changed days every 10 minutes, and `analytics-reconcile` checks all of them once a day. After you change member days by hand, such as in a restore or an import, rebuild the totals yourself:
+
+```bash
+vitnode analytics rebuild                                    # every day
+vitnode analytics rebuild --from 2026-10-01 --to 2026-10-31  # changed days only
+```
+
+`--from` and `--to` are the UTC days whose member days you changed. The command also rebuilds the 29 days after them, because a monthly total looks back 30 days. It replaces totals rather than adding to them, so you can stop it and run it again. It never adds activity: days without collected data stay unknown.
+
 ## Options
 
 | Command       | Option               | Effect                                        |

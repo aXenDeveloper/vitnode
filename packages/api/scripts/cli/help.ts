@@ -30,6 +30,7 @@ export const PUBLIC_COMMANDS = [
   { description: "Run pending migrations", name: "db migrate" },
   { description: "Push schema changes (development)", name: "db push" },
   { description: "Show migration status", name: "db status" },
+  { description: "Rebuild active member totals", name: "analytics rebuild" },
   { description: "Manage languages and translations", name: "i18n <command>" },
 ] as const;
 
