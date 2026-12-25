@@ -17,8 +17,11 @@ const addStaff = async (
 ): Promise<void> => {
   const main = page.getByRole("main");
   await page.goto(`/admin/core/staff/${list}/create`);
-  await main.getByRole("button", { name: `${kind} Give staff access` }).click();
-  await main.getByRole("button", { name: /^Select a/ }).click();
+  await main.getByRole("tab", { name: kind }).click();
+  // Both pickers are on the page while one tab makes way for the other.
+  await main
+    .getByRole("button", { name: `Select a ${kind.toLowerCase()}` })
+    .click();
   await page.getByRole("option", { name }).click();
   await main.getByRole("button", { name: "Add staff member" }).click();
   await expect(

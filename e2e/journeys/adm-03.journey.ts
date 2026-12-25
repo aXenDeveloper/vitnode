@@ -56,7 +56,7 @@ const openForumByLink = async (page: Page): Promise<void> => {
     .getByRole("link", { exact: true, name: "Forum" })
     .click();
   await expect(
-    page.getByRole("main").getByRole("region", { name: "Forums" }),
+    page.getByRole("main").getByRole("navigation", { name: "Forums" }),
   ).toBeVisible();
 };
 
@@ -156,9 +156,9 @@ journey("ADM-03", async ({ site, visitor }) => {
     await saveLayout(editor);
     await openForumByLink(editor);
     await expect(warning(editor)).toBeHidden();
-    await expect(main.getByRole("region", { name: "Forums" })).toContainText(
-      "Harbour talk",
-    );
+    await expect(
+      main.getByRole("navigation", { name: "Forums" }),
+    ).toContainText("Harbour talk");
     await openForumByLink(guest);
     await expect(warning(guest)).toBeHidden();
     await expect(guest.getByRole("main")).not.toContainText("mooring lines");
