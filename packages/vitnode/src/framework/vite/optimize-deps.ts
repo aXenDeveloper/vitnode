@@ -5,6 +5,12 @@ import { dirname, join } from "node:path";
 
 const PACKAGE_NAME = "@vitnode/core";
 
+/**
+ * Every package the components import in the browser. Vite doesn't discover the
+ * imports of a package inside `node_modules`: one that is missing here is served
+ * file by file, and the first CommonJS file under it stops the page from
+ * hydrating in an app installed from npm.
+ */
 export const VITNODE_CLIENT_DEPENDENCIES = [
   "@base-ui/react",
   "@base-ui/react/accordion",
@@ -13,7 +19,9 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "@base-ui/react/button",
   "@base-ui/react/checkbox",
   "@base-ui/react/collapsible",
+  "@base-ui/react/combobox",
   "@base-ui/react/context-menu",
+  "@base-ui/react/csp-provider",
   "@base-ui/react/dialog",
   "@base-ui/react/direction-provider",
   "@base-ui/react/drawer",
@@ -51,6 +59,7 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "@tanstack/charts/mark/decorative",
   "@tanstack/charts/motion",
   "@tanstack/charts/react/tooltip",
+  "@tanstack/charts/scales/band",
   "@tanstack/charts/scales/linear",
   "@tanstack/charts/scales/point",
   "@tanstack/charts/tooltip",
@@ -59,32 +68,45 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "@tanstack/react-query",
   "@tanstack/react-virtual",
   "@tiptap/extension-audio",
+  "@tiptap/extension-code-block",
+  "@tiptap/extension-collaboration",
+  "@tiptap/extension-collaboration-caret",
   "@tiptap/extension-drag-handle-react",
   "@tiptap/extension-emoji",
   "@tiptap/extension-list",
+  "@tiptap/extension-mention",
   "@tiptap/extension-table",
   "@tiptap/extension-text-align",
   "@tiptap/extension-text-style",
   "@tiptap/extension-typography",
   "@tiptap/extension-youtube",
   "@tiptap/extensions",
+  "@tiptap/pm/model",
+  "@tiptap/pm/state",
+  "@tiptap/pm/view",
   "@tiptap/react",
   "@tiptap/starter-kit",
   "class-variance-authority",
-  "cn",
   "cmdk",
+  "cn",
   "d3-shape",
   "embla-carousel-react",
   "input-otp",
   "is-emoji-supported",
+  "motion",
   "motion/react",
   "motion/react-m",
   "react-day-picker",
   "react-resizable-panels",
   "sanitize-html",
+  "semver/functions/parse.js",
+  "semver/functions/prerelease.js",
   "sonner",
+  "uqr",
   "use-debounce",
   "use-intl",
+  "y-protocols/awareness",
+  "yjs",
   "zod",
 ] as const;
 
