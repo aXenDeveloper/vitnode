@@ -75,6 +75,67 @@ const fallbackLanguageConditions = (
     return condition ? [condition] : [];
   });
 
+/**
+ * The languages a query can reach, by the text config their vectors are built
+ * with. A row has the config of its own language, not the reader's: one without
+ * a language is not stemmed, and a fallback is stemmed in the fallback's.
+ */
+const languagesByTextConfig = (
+  params: SearchQueryParams,
+): [config: string, languageCodes: string[]][] => {
+  const languages = new Set([
+    params.languageCode ?? "",
+    "",
+    ...(params.languageFallbacks ?? []).map(({ languageCode }) => languageCode),
+  ]);
+  const groups = new Map<string, string[]>();
+  for (const language of languages) {
+    const config = resolveSearchTextConfig(language);
+    groups.set(config, [...(groups.get(config) ?? []), language]);
+  }
+
+  return [...groups];
+};
+
+const textQuery = (config: string, term: string): SQL =>
+  sql`websearch_to_tsquery(${config}::regconfig, ${term})`;
+
+/** One indexable `@@` per config, so Postgres can still use the GIN index. */
+const matchesTerm = (
+  params: SearchQueryParams,
+  term: string,
+): SQL | undefined => {
+  const groups = languagesByTextConfig(params);
+  const matches = (config: string) =>
+    sql`"core_search_index"."search_vector" @@ ${textQuery(config, term)}`;
+  if (groups.length === 1) return matches(groups[0][0]);
+
+  return or(
+    ...groups.map(([config, languages]) =>
+      and(inArray(core_search_index.languageCode, languages), matches(config)),
+    ),
+  );
+};
+
+/** How well a row matches the term, in the config of the row's language. */
+export const searchTermRank = (
+  params: SearchQueryParams,
+  term: string,
+): SQL<number> => {
+  const rank = (config: string) =>
+    sql<number>`ts_rank("core_search_index"."search_vector", ${textQuery(config, term)})`;
+  const [[config], ...others] = languagesByTextConfig(params);
+  if (others.length === 0) return rank(config);
+
+  return sql<number>`CASE ${sql.join(
+    others.map(
+      ([other, languages]) =>
+        sql`WHEN ${inArray(core_search_index.languageCode, languages)} THEN ${rank(other)}`,
+    ),
+    sql` `,
+  )} ELSE ${rank(config)} END`;
+};
+
 export const searchIndexFilters = (
   c: Context,
   params: SearchQueryParams,
@@ -83,12 +144,8 @@ export const searchIndexFilters = (
 
   const term = params.term?.trim();
   if (term) {
-    // Match the config the row's vector was built with (scoped by locale, else
-    // `simple`) so `websearch_to_tsquery` stems the term the same way.
-    const config = resolveSearchTextConfig(params.languageCode);
-    conditions.push(
-      sql`"core_search_index"."search_vector" @@ websearch_to_tsquery(${config}::regconfig, ${term})`,
-    );
+    const matches = matchesTerm(params, term);
+    if (matches) conditions.push(matches);
   }
   if (params.languageCode) {
     // Language-agnostic rows (empty `languageCode`) match every locale.
