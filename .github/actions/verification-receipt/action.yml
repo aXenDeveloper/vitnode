@@ -1,0 +1,41 @@
+name: Verification receipt
+description: Uploads the scrubbed report of one job and removes what it left
+
+inputs:
+  part:
+    description: "Name in the plan: shard-1, install-bun-core, upgrade, ..."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Add the report to the job summary
+      shell: bash
+      run: cat ".verification/$PART/summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      env:
+        PART: ${{ inputs.part }}
+
+    # Named files only. Logs, databases, traces and the project hold cookies
+    # and links, so they stay on the runner.
+    - name: Upload the receipt
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: receipt-${{ github.run_attempt }}-${{ inputs.part }}
+        path: |
+          .verification/${{ inputs.part }}/result.json
+          .verification/${{ inputs.part }}/summary.md
+          .verification/${{ inputs.part }}/baseline.json
+          .verification/${{ inputs.part }}/journeys/journeys.json
+          .verification/${{ inputs.part }}/journeys/screenshots/*.png
+        include-hidden-files: true
+        if-no-files-found: warn
+        retention-days: 7
+
+    # A run removes its own services. A cancelled job can be killed before that
+    # is done, so this repeats it without Node.js or Bun.
+    - name: Remove leftover services
+      shell: bash
+      run: |
+        docker ps --all --quiet --filter "label=vitnode.verification.run" \
+          | xargs --no-run-if-empty docker rm --force --volumes || true
+        rm -rf "${TMPDIR:-/tmp}"/vitnode-verify-*

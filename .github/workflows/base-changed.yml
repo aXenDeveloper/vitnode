@@ -1,0 +1,19 @@
+name: Base branch changed
+
+# `edited` also fires for a new title or description. Only another base branch
+# changes what a pull request is compared with, so only that runs the checks
+# again, as "New base / Build" and so on.
+on:
+  pull_request:
+    types:
+      - edited
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  checks:
+    name: New base
+    if: ${{ github.event.changes.base != null }}
+    uses: ./.github/workflows/build-lint-test.yml

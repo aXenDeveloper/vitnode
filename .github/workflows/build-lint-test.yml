@@ -1,18 +1,40 @@
 name: Build, Lint & Test
 
+# Not on `edited`: a new title or description changes nothing here, and skipping
+# the jobs would replace a failed check with a green one. A new base branch does
+# matter; base-changed.yml runs these jobs again for it.
 on:
   pull_request:
     types:
       - opened
-      - edited
       - synchronize
       - reopened
+  workflow_call:
+
+permissions:
+  # To read when this run was created and when its jobs started.
+  actions: read
+  contents: read
+
+# A new push makes the running checks pointless. Weekly, manual and release runs
+# have groups of their own.
+concurrency:
+  group: pull-request-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # Seconds after the run was created. Jobs stop at the first, the verdict
+  # fails after the second.
+  JOBS_BUDGET: 510
+  RESULT_BUDGET: 600
 
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      candidate_digest: ${{ steps.candidate.outputs.digest }}
 
     steps:
       - name: Checkout
@@ -28,6 +50,23 @@ jobs:
 
       - name: Build Plugins
         run: bun run build:plugins
+
+      # Before the site is built: these are the files a release would pack.
+      - name: Pack the candidate
+        id: candidate
+        run: |
+          bun run verify:pack --skip-build --run-id packed
+          echo "digest=$(sha256sum .verification/packed/candidate/candidate.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the candidate
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: candidate
+          path: .verification/packed/candidate
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
 
       - name: Run build
         run: bun run build
@@ -94,3 +133,214 @@ jobs:
 
       - name: Run tests
         run: bunx turbo run test --only --continue
+
+  # Next to the build, so the plan is ready when the packages are.
+  plan:
+    name: Plan verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      created_at: ${{ steps.clock.outputs.created_at }}
+      deadline: ${{ steps.clock.outputs.deadline }}
+      installs: ${{ steps.plan.outputs.installs }}
+      journeys: ${{ steps.plan.outputs.journeys }}
+      shard_count: ${{ steps.plan.outputs.shard_count }}
+      shards: ${{ steps.plan.outputs.shards }}
+      upgrade: ${{ steps.plan.outputs.upgrade }}
+
+    steps:
+      # Every commit, for the merge base; file contents only when needed.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      # From when GitHub created this attempt, so time in the queue counts.
+      - name: Read the clock
+        id: clock
+        run: |
+          created_at=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          echo "created_at=$created_at" >> "$GITHUB_OUTPUT"
+          echo "deadline=$(( ($(date --date "$created_at" +%s) + JOBS_BUDGET) * 1000 ))" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Check the selector and the verdict
+        run: bun run verify:self
+
+      - name: Select what this change has to pass
+        id: plan
+        run: bun run verify:plan --base "$BASE" --head "$HEAD" --output .verification/plan/plan.json
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+      - name: Upload the plan
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: plan
+          path: .verification/plan/plan.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  journeys:
+    name: Journeys ${{ matrix.shard }}/${{ needs.plan.outputs.shard_count }}
+    needs: [build, plan]
+    if: ${{ needs.plan.outputs.journeys == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+        with:
+          browsers: chromium
+
+      - name: Download the plan
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: plan
+          path: .verification/plan
+
+      - name: Run this part of the plan
+        run: exec bun run e2e:selected --plan .verification/plan/plan.json --shard "$SHARD" --candidate .verification/candidate --deadline-at "$DEADLINE" --run-id "$PART"
+        env:
+          DEADLINE: ${{ needs.plan.outputs.deadline }}
+          PART: shard-${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.shard_count }}
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: shard-${{ matrix.shard }}
+
+  install:
+    name: Clean install (${{ matrix.profile }})
+    needs: [build, plan]
+    if: ${{ needs.plan.outputs.installs != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.installs) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+
+      - name: Install and start a new project
+        run: exec bun run verify:install --profile "$PROFILE" --candidate .verification/candidate --deadline-at "$DEADLINE" --run-id "install-$PROFILE"
+        env:
+          DEADLINE: ${{ needs.plan.outputs.deadline }}
+          PROFILE: ${{ matrix.profile }}
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: install-${{ matrix.profile }}
+
+  upgrade:
+    name: Upgrade
+    needs: [build, plan]
+    if: ${{ needs.plan.outputs.upgrade == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up verification
+        uses: ./.github/actions/verification
+
+      - name: Upgrade a project from the last release
+        run: exec bun run verify:upgrade --candidate .verification/candidate --deadline-at "$DEADLINE" --run-id upgrade
+        env:
+          DEADLINE: ${{ needs.plan.outputs.deadline }}
+
+      - name: Keep the receipt
+        if: always()
+        uses: ./.github/actions/verification-receipt
+        with:
+          part: upgrade
+
+  # One name on every pull request, also when nothing had to run. It informs
+  # until its times are proven; docs/verification/ci.md says how to require it.
+  verdict:
+    name: Verification
+    needs: [build, lint, test, plan, journeys, install, upgrade]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Download the plan
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: plan
+          path: .verification/plan
+
+      - name: Download the receipts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: receipt-*
+          path: .verification/receipts
+
+      - name: Read when the first job got a runner
+        id: clock
+        run: |
+          first=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[].started_at // empty' | sort | head -n 1)
+          echo "first_runner_at=$first" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Compare the receipts with the plan
+        run: bun run verify:verdict --plan .verification/plan/plan.json --receipts .verification/receipts --candidate-digest "$DIGEST" --created-at "$CREATED_AT" --first-runner-at "$FIRST_RUNNER_AT" --budget "$RESULT_BUDGET" --output .verification/verdict/verdict.json
+        env:
+          CREATED_AT: ${{ needs.plan.outputs.created_at }}
+          DIGEST: ${{ needs.build.outputs.candidate_digest }}
+          FIRST_RUNNER_AT: ${{ steps.clock.outputs.first_runner_at }}
+          NEEDS: ${{ toJSON(needs) }}
+
+      - name: Upload the verdict
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: verdict-${{ github.run_attempt }}
+          path: .verification/verdict/verdict.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90
