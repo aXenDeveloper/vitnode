@@ -189,6 +189,9 @@ export const contentHistoricalChanges = (
       !(
         definition.fields[name].kind === "richText" &&
         isDeepStrictEqual(
+          // As Postgres stores it, without `undefined` keys, which
+          // `structuredClone` would keep.
+          // react-doctor-disable-next-line react-doctor/no-json-parse-stringify-clone
           JSON.parse(JSON.stringify(values[name])),
           current[name],
         )
@@ -283,7 +286,9 @@ export const assertContentHistoricalFiles = async (
   const byId = new Map(rows.map(row => [row.id, row]));
   const { ownerField } = definition.publicWrite;
   const owner = ownerField === null ? null : current[ownerField];
-  const confirmable = definition.provenance.fileBindings?.fields ?? [];
+  const confirmable = new Set<string>(
+    definition.provenance.fileBindings?.fields,
+  );
 
   for (const { field, id } of added) {
     const file = byId.get(id);
@@ -297,7 +302,7 @@ export const assertContentHistoricalFiles = async (
     }
     if (
       file.visibility === "private" &&
-      !confirmable.includes(field) &&
+      !confirmable.has(field) &&
       (file.userId === null || file.userId !== owner)
     ) {
       throw refusal(

@@ -1336,11 +1336,10 @@ export const createContentEditorialService = <
       revisionId: latest.id,
       version: latest.version,
     };
-    const changes = contentHistoricalChanges(definition, {
-      current: locked,
-      values: parsed,
-    });
-    if (changes.length === 0) return { current, status: "unchanged" };
+    const changes = new Set(
+      contentHistoricalChanges(definition, { current: locked, values: parsed }),
+    );
+    if (changes.size === 0) return { current, status: "unchanged" };
 
     const reason = await findContentHistoricalConflict(tx, {
       current,
@@ -1354,7 +1353,7 @@ export const createContentEditorialService = <
     const outcome = await updateRecord(
       id,
       Object.fromEntries(
-        Object.entries(values).filter(([name]) => changes.includes(name)),
+        Object.entries(values).filter(([name]) => changes.has(name)),
       ) as ContentUpdateInput<TDefinition>,
       { actor, expectedVersion: versionOf(locked), tx },
       locked,

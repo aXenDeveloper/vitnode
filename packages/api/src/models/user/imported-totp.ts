@@ -58,7 +58,7 @@ export interface ImportedTotp {
 
 export const zodImportedTotp = z.strictObject({
   lastUsedStep: z
-    .number("must be a 30-second step")
+    .number({ error: "must be a 30-second step" })
     .refine(
       step =>
         Number.isSafeInteger(step) &&
@@ -69,7 +69,7 @@ export const zodImportedTotp = z.strictObject({
       "must be a 30-second step after 2009 and not in the future",
     ),
   secretBase32: z
-    .string("must be 16 uppercase Base32 characters")
+    .string({ error: "must be 16 uppercase Base32 characters" })
     .regex(/^[A-Z2-7]{16}$/, "must be 16 uppercase Base32 characters"),
 });
 

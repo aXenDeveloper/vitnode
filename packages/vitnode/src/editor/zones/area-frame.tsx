@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode, Ref } from "react";
 
 import {
   ColumnsIcon,
@@ -250,6 +250,111 @@ const AreaOpenSlot = ({
   );
 };
 
+const AreaSelectButton = ({
+  columns,
+  locked,
+  onSelect,
+  selected,
+  sortable,
+}: {
+  columns: BlockAreaLayout["columns"];
+  locked: boolean;
+  onSelect: () => void;
+  selected: boolean;
+  /** Attributes and listeners that pick the area up. */
+  sortable: ComponentProps<"button">;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <button
+      {...sortable}
+      aria-current={selected}
+      className={cn(
+        "focus-visible:ring-ring flex min-w-0 flex-1 cursor-grab items-center gap-1.5 rounded-md px-1.5 py-0.5 text-start text-sm leading-relaxed font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing pointer-coarse:min-h-11",
+        locked && "cursor-pointer active:cursor-pointer",
+        selected
+          ? "text-primary"
+          : "text-muted-foreground hover:text-foreground",
+      )}
+      onClick={onSelect}
+      type="button"
+    >
+      <ColumnsIcon
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+        weight="duotone"
+      />
+      <span className="sr-only">{t("area.select")} </span>
+      <span className="truncate">{t("area.summary", { columns })}</span>
+    </button>
+  );
+};
+
+/** What the public page shows around the grid: who sees it, and its title. */
+const AreaCaption = ({ layout }: { layout: BlockAreaLayout }): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <>
+      {layout.visibility && layout.visibility !== "all" && (
+        <span className="text-muted-foreground text-sm">
+          {t(`area.device.${layout.visibility}`)}
+        </span>
+      )}
+      {layout.sectionTitle?.trim() && (
+        <div className="text-sm font-semibold wrap-anywhere">
+          {layout.sectionTitle}
+        </div>
+      )}
+    </>
+  );
+};
+
+type AreaLayout = ReturnType<typeof areaLayoutWithDefaults>;
+
+/** The area's columns, with the divider that shares the width of two. */
+const AreaGrid = ({
+  children,
+  layout,
+  onSplit,
+  ref,
+  resizable,
+}: {
+  children: ReactNode;
+  layout: AreaLayout;
+  onSplit: (split: NonNullable<AreaLayout["split"]>) => void;
+  ref: Ref<HTMLDivElement>;
+  resizable: boolean;
+}): ReactElement => {
+  const id = useId();
+  const [draft, setDraft] = useState<AreaLayout["split"] | null>(null);
+  const saved = layout.split ?? 6;
+  const split = draft ?? saved;
+
+  return (
+    <div
+      className={cn("relative", areaGridClasses({ ...layout, split }))}
+      id={id}
+      ref={ref}
+      style={areaLayoutStyle(layout)}
+    >
+      {children}
+      {layout.columns === 2 && resizable && (
+        <AreaDivider
+          controls={id}
+          gap={layout.gap}
+          onCommit={value => {
+            if (value !== saved) onSplit(value);
+          }}
+          onPreview={setDraft}
+          split={split}
+        />
+      )}
+    </div>
+  );
+};
+
 export const EditableAreaFrame = ({
   area,
   children,
@@ -266,10 +371,6 @@ export const EditableAreaFrame = ({
     state,
   } = useVisualEditor();
   const { dropIndicator } = useEditorDnd();
-  const gridId = useId();
-  const [draftSplit, setDraftSplit] = useState<null | NonNullable<
-    BlockAreaLayout["split"]
-  >>(null);
   const locked = area.children.some(child => child.locked);
   const nodeRef: EditorNodeRef = {
     areaId: null,
@@ -299,7 +400,6 @@ export const EditableAreaFrame = ({
   const full =
     capacity !== null && !fitsZoneMax(capacity.max, capacity.blocks + 1);
   const layout = areaLayoutWithDefaults(area.layout);
-  const split = draftSplit ?? layout.split ?? 6;
   const selected = sameNodeRef(state.selected, nodeRef);
   const inserting =
     insertTarget?.zoneId === zoneId && insertTarget.areaId === area.id;
@@ -355,30 +455,13 @@ export const EditableAreaFrame = ({
           dragging && "opacity-0",
         )}
       >
-        <button
-          {...activatorProps}
-          {...dragListeners}
-          aria-current={selected}
-          className={cn(
-            "focus-visible:ring-ring flex min-w-0 flex-1 cursor-grab items-center gap-1.5 rounded-md px-1.5 py-0.5 text-start text-sm leading-relaxed font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing pointer-coarse:min-h-11",
-            locked && "cursor-pointer active:cursor-pointer",
-            selected
-              ? "text-primary"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-          onClick={select}
-          type="button"
-        >
-          <ColumnsIcon
-            aria-hidden="true"
-            className="size-3.5 shrink-0"
-            weight="duotone"
-          />
-          <span className="sr-only">{t("area.select")} </span>
-          <span className="truncate">
-            {t("area.summary", { columns: layout.columns })}
-          </span>
-        </button>
+        <AreaSelectButton
+          columns={layout.columns}
+          locked={locked}
+          onSelect={select}
+          selected={selected}
+          sortable={{ ...activatorProps, ...dragListeners }}
+        />
 
         <AreaToolbar
           childCount={area.children.length}
@@ -402,44 +485,24 @@ export const EditableAreaFrame = ({
           dragging && "opacity-0",
         )}
       >
-        {layout.visibility && layout.visibility !== "all" && (
-          <span className="text-muted-foreground text-sm">
-            {t(`area.device.${layout.visibility}`)}
-          </span>
-        )}
-        {layout.sectionTitle?.trim() && (
-          <div className="text-sm font-semibold wrap-anywhere">
-            {layout.sectionTitle}
-          </div>
-        )}
-        <div
-          className={cn("relative", areaGridClasses({ ...layout, split }))}
-          id={gridId}
+        <AreaCaption layout={layout} />
+        <AreaGrid
+          layout={layout}
+          onSplit={split => {
+            dispatch({
+              ref: nodeRef,
+              type: "update-area-layout",
+              layout: { ...layout, split },
+            });
+          }}
           ref={setDropRef}
-          style={areaLayoutStyle(layout)}
+          resizable={!active && !dragging}
         >
           {children}
-          {layout.columns === 2 && !active && !dragging && (
-            <AreaDivider
-              controls={gridId}
-              gap={layout.gap}
-              split={split}
-              onCommit={value => {
-                if (value !== (layout.split ?? 6))
-                  dispatch({
-                    ref: nodeRef,
-                    type: "update-area-layout",
-                    layout: { ...layout, split: value },
-                  });
-              }}
-              onPreview={setDraftSplit}
-            />
-          )}
-
           {Array.from({ length: openSlots }, (_, slot) => (
             <AreaOpenSlot full={full} key={slot} tone={tone} />
           ))}
-        </div>
+        </AreaGrid>
 
         {full ? null : (
           <Button

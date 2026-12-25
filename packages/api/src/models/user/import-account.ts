@@ -265,6 +265,8 @@ const assertRoles = async (
     roles.flatMap(role => (role.root || role.guest ? [role.id] : [])),
   );
   for (const table of [core_admin_permissions, core_moderators_permissions]) {
+    // One connection: a transaction runs its queries in order anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
     const entries = await tx
       .select({ roleId: table.roleId })
       .from(table)

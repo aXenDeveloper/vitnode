@@ -172,7 +172,8 @@ export const withContentTagsStore = (
       if (missing.length === 0 && ids.length > max) {
         const current = await idsOf(tx, itemId);
         if (!contentTagsWithinLimit({ current, ids, max })) {
-          missing.push(...ids.filter(id => !current.includes(id)));
+          const kept = new Set(current);
+          missing.push(...ids.filter(id => !kept.has(id)));
         }
       }
 

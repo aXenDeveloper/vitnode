@@ -68,6 +68,15 @@ const encoder = new TextEncoder();
 export const isSettingsTooLarge = (settings: unknown): boolean =>
   encoder.encode(JSON.stringify(settings ?? {})).length > MAX_SETTINGS_BYTES;
 
+/** A further copy of a repeatable widget: `notes#2`, not `notes`. */
+const isCopy = (id: string): boolean => id.includes("#");
+
+/**
+ * The stored layout after a save. A removed widget stays as a hidden entry, so
+ * one that is on by default doesn't return. A removed copy is forgotten: no
+ * default brings it back, and its entry would count towards
+ * {@link MAX_STORED_WIDGETS} forever.
+ */
 export const mergeLayoutForSave = ({
   incoming,
   managed,
@@ -106,11 +115,12 @@ export const mergeLayoutForSave = ({
   for (const widget of previous) {
     if (seen.has(widget.id)) continue;
 
-    next.push(managedIds.has(widget.id) ? { ...widget, hidden: true } : widget);
+    if (!managedIds.has(widget.id)) next.push(widget);
+    else if (!isCopy(widget.id)) next.push({ ...widget, hidden: true });
   }
 
   for (const id of managed) {
-    if (seen.has(id) || previousById.has(id)) continue;
+    if (seen.has(id) || previousById.has(id) || isCopy(id)) continue;
     seen.add(id);
 
     next.push({ id, hidden: true });

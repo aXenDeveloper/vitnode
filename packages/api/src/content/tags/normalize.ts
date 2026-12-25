@@ -45,7 +45,12 @@ export const contentTagsWithinLimit = ({
   current: readonly number[];
   ids: readonly number[];
   max: number;
-}): boolean => ids.length <= max || ids.every(id => current.includes(id));
+}): boolean => {
+  if (ids.length <= max) return true;
+  const kept = new Set(current);
+
+  return ids.every(id => kept.has(id));
+};
 
 /**
  * Lifecycle of a vocabulary entry. `pending` is a member's suggestion: it

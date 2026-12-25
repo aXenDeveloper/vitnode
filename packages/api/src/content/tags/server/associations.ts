@@ -81,10 +81,11 @@ export const assertContentTagLimit = ({
   max: number;
 }): void => {
   if (contentTagsWithinLimit({ current, ids, max })) return;
+  const kept = new Set(current);
 
   throw new ContentTagAssignmentError({
     contentTypeId,
-    ids: ids.filter(id => !current.includes(id)),
+    ids: ids.filter(id => !kept.has(id)),
     max,
     reason: "limit",
   });

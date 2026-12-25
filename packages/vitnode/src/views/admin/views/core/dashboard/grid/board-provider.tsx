@@ -86,6 +86,42 @@ const boardCollision: CollisionDetection = args => {
     : [];
 };
 
+/** What follows the pointer: a card of the board, or a row of the panel. */
+const DraggedWidget = ({
+  option,
+  view,
+}: {
+  option: DashboardWidgetOption | undefined;
+  view: DashboardWidgetView | undefined;
+}) => {
+  if (view) {
+    return (
+      <DragLift>
+        <Card
+          className={cn("ring-primary/40 size-full", DRAG_OVERLAY_LIFT_CLASS)}
+        >
+          <WidgetFrameContent isEditing widget={view} />
+        </Card>
+      </DragLift>
+    );
+  }
+  if (!option) return null;
+
+  return (
+    <DragLift>
+      <div
+        className={cn(
+          WIDGET_OPTION_CLASS,
+          "ring-border size-full rounded-lg ring-1",
+          DRAG_OVERLAY_LIFT_CLASS,
+        )}
+      >
+        <WidgetOptionCardBody widget={option} />
+      </div>
+    </DragLift>
+  );
+};
+
 interface DashboardBoardProviderProps {
   actions: DashboardActions;
   catalog: DashboardWidgetCatalogEntry[];
@@ -493,30 +529,7 @@ export const DashboardBoardProvider = ({
             reduceMotion || addedFromPanel ? null : LIFTED_DROP_ANIMATION
           }
         >
-          {activeView ? (
-            <DragLift>
-              <Card
-                className={cn(
-                  "ring-primary/40 size-full",
-                  DRAG_OVERLAY_LIFT_CLASS,
-                )}
-              >
-                <WidgetFrameContent isEditing widget={activeView} />
-              </Card>
-            </DragLift>
-          ) : activePanelWidget ? (
-            <DragLift>
-              <div
-                className={cn(
-                  WIDGET_OPTION_CLASS,
-                  "ring-border size-full rounded-lg ring-1",
-                  DRAG_OVERLAY_LIFT_CLASS,
-                )}
-              >
-                <WidgetOptionCardBody widget={activePanelWidget} />
-              </div>
-            </DragLift>
-          ) : null}
+          <DraggedWidget option={activePanelWidget} view={activeView} />
         </DragOverlay>
       </DndContext>
     </DashboardBoardContext.Provider>

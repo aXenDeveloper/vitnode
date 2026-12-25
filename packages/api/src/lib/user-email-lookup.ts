@@ -81,8 +81,9 @@ export const findAccountOfMailbox = async (
   email: string,
 ): Promise<null | { email: string; id: number }> => {
   const accounts = await findAccountsOfMailbox(db, email);
+  const byAddress = new Map(accounts.map(row => [row.email, row]));
   for (const address of emailAliases(email)) {
-    const account = accounts.find(row => row.email === address);
+    const account = byAddress.get(address);
     if (account) return account;
   }
 

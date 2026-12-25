@@ -31,6 +31,7 @@ import { EditorMessages } from "./runtime/editor-messages";
 import { LeaveConfirmDialog } from "./runtime/leave-confirm-dialog";
 import { UnsavedChangesGuard } from "./runtime/unsaved-guard";
 import { useEditorHistory } from "./runtime/use-editor-history";
+import { useScreenDevice } from "./runtime/use-screen-device";
 import { EditorSidebar } from "./sidebar/sidebar";
 import { refusesRootNode } from "./state/bounds";
 import { zoneRegistry } from "./state/capabilities";
@@ -63,15 +64,11 @@ const EditorShell = ({
   setPreview,
 }: EditorRootProps): ReactElement => {
   const t = useTranslations("core.editor");
-  const [previewDevice, setPreviewDevice] = useState<EditorPreviewDevice>(
-    () => {
-      if (typeof window === "undefined") return "desktop";
-      if (window.matchMedia("(width < 48rem)").matches) return "phone";
-      return window.matchMedia("(width < 64rem)").matches
-        ? "tablet"
-        : "desktop";
-    },
+  const screenDevice = useScreenDevice();
+  const [chosenDevice, setPreviewDevice] = useState<EditorPreviewDevice | null>(
+    null,
   );
+  const previewDevice = chosenDevice ?? screenDevice;
   const [insertTarget, setInsertTarget] = useState<EditorInsertTarget | null>(
     null,
   );

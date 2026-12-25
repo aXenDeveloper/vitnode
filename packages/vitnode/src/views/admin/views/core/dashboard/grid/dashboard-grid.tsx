@@ -24,12 +24,46 @@ import { gridClasses } from "./span-classes";
 import { WidgetCard } from "./widget-card";
 import { WidgetPanel } from "./widget-panel";
 import { WidgetPropertiesPanel } from "./widget-properties";
-export const DashboardGrid = () => {
+
+const EmptyBoard = ({ onEdit }: { onEdit: () => void }) => {
   const t = useTranslations("admin.dashboard.widgets");
+
+  return (
+    <Empty className="border-2">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <SquaresFourIcon aria-hidden weight="duotone" />
+        </EmptyMedia>
+        <EmptyTitle>{t("empty_title")}</EmptyTitle>
+        <EmptyDescription>{t("empty_desc")}</EmptyDescription>
+      </EmptyHeader>
+      <Button onClick={onEdit} size="sm">
+        <PencilIcon aria-hidden weight="duotone" />
+        {t("edit")}
+      </Button>
+    </Empty>
+  );
+};
+
+/** The board's 12 tracks, with the selected widget's share marked. */
+const ColumnRuler = ({ filled }: { filled: number }) => (
+  <div aria-hidden className="mb-3 hidden grid-cols-12 gap-1 @2xl/board:grid">
+    {Array.from({ length: 12 }, (_, i) => (
+      <span
+        className={cn(
+          "h-1 rounded-full transition-colors duration-150",
+          i < filled ? "bg-primary" : "bg-muted",
+        )}
+        key={i}
+      />
+    ))}
+  </div>
+);
+
+/** The cards themselves. While `editing` they can be picked up and dropped. */
+const Board = ({ editing }: { editing: boolean }) => {
   const {
-    addWidget,
     arrivingId,
-    available,
     dispatch,
     gridRef,
     incoming,
@@ -38,10 +72,7 @@ export const DashboardGrid = () => {
     preview,
     select,
     selected,
-    setIsEditing,
   } = useDashboardBoard();
-
-  const editing = isEditing && preview === "edit";
   const placedIds = placed.map(widget => widget.instanceId);
   const sortableIds = useStableIds(
     incoming === null
@@ -54,80 +85,69 @@ export const DashboardGrid = () => {
     );
 
   return (
+    <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
+      <div
+        className={cn(
+          "@container/board mx-auto w-full",
+          editing && "max-lg:pb-[calc(48dvh+var(--mobile-nav-offset,0px))]",
+          preview === "phone" && "max-w-96",
+          preview === "tablet" && "max-w-3xl",
+        )}
+      >
+        {editing && <ColumnRuler filled={selected ? widthOf(selected) : 0} />}
+        <div
+          inert={isEditing && !editing}
+          className={gridClasses}
+          ref={gridRef}
+        >
+          {placed.map((widget, index) => (
+            <React.Fragment key={widget.instanceId}>
+              {incoming?.index === index ? incomingSlot : null}
+              <WidgetCard
+                isArriving={widget.instanceId === arrivingId}
+                isEditing={editing}
+                isSelected={widget.instanceId === selected?.instanceId}
+                onRemove={id => dispatch({ type: "remove", id })}
+                onSelect={select}
+                widget={widget}
+              />
+            </React.Fragment>
+          ))}
+
+          {incoming !== null && incoming.index >= placed.length
+            ? incomingSlot
+            : null}
+
+          {editing && (
+            <DropPlaceholder
+              isEmpty={placed.length === 0 && incoming === null}
+            />
+          )}
+        </div>
+      </div>
+    </SortableContext>
+  );
+};
+
+export const DashboardGrid = () => {
+  const {
+    addWidget,
+    available,
+    isEditing,
+    placed,
+    preview,
+    selected,
+    setIsEditing,
+  } = useDashboardBoard();
+
+  const editing = isEditing && preview === "edit";
+
+  return (
     <>
       {placed.length === 0 && !isEditing ? (
-        <Empty className="border-2">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <SquaresFourIcon aria-hidden weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("empty_title")}</EmptyTitle>
-            <EmptyDescription>{t("empty_desc")}</EmptyDescription>
-          </EmptyHeader>
-          <Button onClick={() => setIsEditing(true)} size="sm">
-            <PencilIcon aria-hidden weight="duotone" />
-            {t("edit")}
-          </Button>
-        </Empty>
+        <EmptyBoard onEdit={() => setIsEditing(true)} />
       ) : (
-        <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
-          <div
-            className={cn(
-              "@container/board mx-auto w-full",
-              editing && "max-lg:pb-[calc(48dvh+var(--mobile-nav-offset,0px))]",
-              preview === "phone" && "max-w-96",
-              preview === "tablet" && "max-w-3xl",
-            )}
-          >
-            {editing && (
-              <div
-                className="mb-3 hidden grid-cols-12 gap-1 @2xl/board:grid"
-                aria-hidden
-              >
-                {Array.from({ length: 12 }, (_, i) => (
-                  <span
-                    className={cn(
-                      "h-1 rounded-full transition-colors duration-150",
-                      selected && i < widthOf(selected)
-                        ? "bg-primary"
-                        : "bg-muted",
-                    )}
-                    key={i}
-                  />
-                ))}
-              </div>
-            )}
-            <div
-              inert={isEditing && !editing}
-              className={gridClasses}
-              ref={gridRef}
-            >
-              {placed.map((widget, index) => (
-                <React.Fragment key={widget.instanceId}>
-                  {incoming?.index === index ? incomingSlot : null}
-                  <WidgetCard
-                    isArriving={widget.instanceId === arrivingId}
-                    isEditing={editing}
-                    isSelected={widget.instanceId === selected?.instanceId}
-                    onRemove={id => dispatch({ type: "remove", id })}
-                    onSelect={select}
-                    widget={widget}
-                  />
-                </React.Fragment>
-              ))}
-
-              {incoming !== null && incoming.index >= placed.length
-                ? incomingSlot
-                : null}
-
-              {editing && (
-                <DropPlaceholder
-                  isEmpty={placed.length === 0 && incoming === null}
-                />
-              )}
-            </div>
-          </div>
-        </SortableContext>
+        <Board editing={editing} />
       )}
 
       <WidgetPanel

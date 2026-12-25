@@ -49,23 +49,8 @@ const SECTIONS = [
 
 const isAiOff = (values: { enabled?: boolean }) => values.enabled === false;
 
-export interface AiSettingsFormProps {
-  canManage: boolean;
-  data: AdminAiSettings;
-  onSave: (values: AdminAiSettingsInput) => Promise<AdminMutationResult<true>>;
-}
-
-export const AiSettingsFormContent = ({
-  canManage,
-  data,
-  onSave,
-}: AiSettingsFormProps) => {
-  const t = useTranslations("admin.ai.settings");
-  const tError = useTranslations("core.global.errors");
-  const locale = useLocale();
-  const headingId = React.useId();
-
-  const formSchema = z
+const createFormSchema = (data: AdminAiSettings, needsBudget: string) =>
+  z
     .object({
       enabled: z.boolean().default(data.enabled),
       monthlyBudgetUsd: z
@@ -116,33 +101,93 @@ export const AiSettingsFormContent = ({
       altBatchSize: z.number().int().min(1).max(100).default(data.altBatchSize),
     })
     .refine(values => !values.altEnabled || values.monthlyBudgetUsd !== null, {
-      message: t("alt.needs_budget"),
+      message: needsBudget,
       path: ["altEnabled"],
     });
 
-  const onSubmit: AutoFormOnSubmit<typeof formSchema> = async (
-    values,
-    formApi,
-  ) => {
-    const result = await onSave({
-      altBatchSize: values.altBatchSize,
-      altEnabled: values.altEnabled,
-      defaultMonthlyPoints: toAiDecimal(values.defaultMonthlyPoints),
-      enabled: values.enabled,
-      historyRetentionDays: values.historyRetentionDays,
-      monthlyBudgetUsd:
-        values.monthlyBudgetUsd === null
-          ? null
-          : toAiDecimal(values.monthlyBudgetUsd, 2),
-      systemConcurrency: values.systemConcurrency,
-      systemMonthlyBudgetUsd:
-        values.systemMonthlyBudgetUsd === null
-          ? null
-          : toAiDecimal(values.systemMonthlyBudgetUsd, 2),
-      systemRequestsPerMinute: values.systemRequestsPerMinute,
-      userConcurrency: values.userConcurrency,
-      userRequestsPerMinute: values.userRequestsPerMinute,
-    });
+type FormSchema = ReturnType<typeof createFormSchema>;
+
+const toInput = (values: z.output<FormSchema>): AdminAiSettingsInput => ({
+  altBatchSize: values.altBatchSize,
+  altEnabled: values.altEnabled,
+  defaultMonthlyPoints: toAiDecimal(values.defaultMonthlyPoints),
+  enabled: values.enabled,
+  historyRetentionDays: values.historyRetentionDays,
+  monthlyBudgetUsd:
+    values.monthlyBudgetUsd === null
+      ? null
+      : toAiDecimal(values.monthlyBudgetUsd, 2),
+  systemConcurrency: values.systemConcurrency,
+  systemMonthlyBudgetUsd:
+    values.systemMonthlyBudgetUsd === null
+      ? null
+      : toAiDecimal(values.systemMonthlyBudgetUsd, 2),
+  systemRequestsPerMinute: values.systemRequestsPerMinute,
+  userConcurrency: values.userConcurrency,
+  userRequestsPerMinute: values.userRequestsPerMinute,
+});
+
+const SettingsSections = ({
+  rendered,
+  timeZone,
+}: {
+  rendered: Partial<Record<keyof z.output<FormSchema>, React.ReactNode>>;
+  timeZone: string;
+}) => {
+  const t = useTranslations("admin.ai.settings");
+  const headingId = React.useId();
+
+  return (
+    <>
+      {SECTIONS.filter(section =>
+        section.fields.some(id => id in rendered),
+      ).map(section => (
+        <section
+          aria-labelledby={`${headingId}-${section.key}`}
+          className="flex flex-col gap-5 border-t pt-6"
+          key={section.key}
+        >
+          <div className="flex flex-col gap-1">
+            <h3
+              className="text-base font-semibold text-balance"
+              id={`${headingId}-${section.key}`}
+            >
+              {t(`sections.${section.key}`)}
+            </h3>
+            {section.key === "budget" ? (
+              <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+                {t("time_zone", { timeZone })}
+              </p>
+            ) : null}
+          </div>
+          {section.fields.map(id => (
+            <React.Fragment key={id}>{rendered[id]}</React.Fragment>
+          ))}
+        </section>
+      ))}
+    </>
+  );
+};
+
+export interface AiSettingsFormProps {
+  canManage: boolean;
+  data: AdminAiSettings;
+  onSave: (values: AdminAiSettingsInput) => Promise<AdminMutationResult<true>>;
+}
+
+export const AiSettingsFormContent = ({
+  canManage,
+  data,
+  onSave,
+}: AiSettingsFormProps) => {
+  const t = useTranslations("admin.ai.settings");
+  const tError = useTranslations("core.global.errors");
+  const locale = useLocale();
+
+  const formSchema = createFormSchema(data, t("alt.needs_budget"));
+
+  const onSubmit: AutoFormOnSubmit<FormSchema> = async (values, formApi) => {
+    const result = await onSave(toInput(values));
 
     if ("error" in result) {
       toast.error(t("save_error.title"), {
@@ -345,32 +390,7 @@ export const AiSettingsFormContent = ({
         <>
           <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-4 py-5">
             {rendered.enabled}
-            {SECTIONS.filter(section =>
-              section.fields.some(id => id in rendered),
-            ).map(section => (
-              <section
-                aria-labelledby={`${headingId}-${section.key}`}
-                className="flex flex-col gap-5 border-t pt-6"
-                key={section.key}
-              >
-                <div className="flex flex-col gap-1">
-                  <h3
-                    className="text-base font-semibold text-balance"
-                    id={`${headingId}-${section.key}`}
-                  >
-                    {t(`sections.${section.key}`)}
-                  </h3>
-                  {section.key === "budget" ? (
-                    <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-                      {t("time_zone", { timeZone: data.timeZone })}
-                    </p>
-                  ) : null}
-                </div>
-                {section.fields.map(id => (
-                  <React.Fragment key={id}>{rendered[id]}</React.Fragment>
-                ))}
-              </section>
-            ))}
+            <SettingsSections rendered={rendered} timeZone={data.timeZone} />
           </div>
           <AutoFormSheetFooter
             disabled={!canManage}

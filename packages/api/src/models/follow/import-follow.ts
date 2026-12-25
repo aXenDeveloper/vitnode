@@ -652,6 +652,8 @@ export const insertImportedMemberFollow = async (
     });
     await requireFollowable(scoped, follow);
     const maxFollowing = await maxFollowingOf(scoped, follower);
+    // One connection: a transaction runs its queries in order anyway.
+    // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
     const unavailable = await unavailableChannels(
       scoped,
       MEMBER_FOLLOW_CONTEXT_TYPE,

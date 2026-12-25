@@ -171,6 +171,36 @@ const BlockPropertiesForm = ({
   );
 };
 
+const BlockIssueNotice = ({
+  issue,
+  known,
+}: {
+  issue: string;
+  /** Whether the block's type is still registered. */
+  known: boolean;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <div
+      className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
+      role="status"
+    >
+      <WarningIcon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0"
+        weight="duotone"
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-sm leading-relaxed text-pretty">
+          {known ? t("invalid_block") : t("block.issue.unknown_type")}
+        </p>
+        <p className="text-sm leading-relaxed opacity-80">{issue}</p>
+      </div>
+    </div>
+  );
+};
+
 const BlockPropertiesPanelContent = ({
   instance,
   target,
@@ -278,44 +308,23 @@ const BlockPropertiesPanelContent = ({
               ) : (
                 <>
                   {issue === null ? null : (
-                    <div
-                      className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
-                      role="status"
-                    >
-                      <WarningIcon
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0"
-                        weight="duotone"
-                      />
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <p className="text-sm leading-relaxed text-pretty">
-                          {entry
-                            ? t("invalid_block")
-                            : t("block.issue.unknown_type")}
-                        </p>
-                        <p className="text-sm leading-relaxed opacity-80">
-                          {issue}
-                        </p>
-                      </div>
-                    </div>
+                    <BlockIssueNotice issue={issue} known={!!entry} />
                   )}
-
                   {entry ? (
-                    <BlockVariantControl
-                      definition={entry.definition}
-                      target={target}
-                      variant={instance.variant}
-                    />
-                  ) : null}
-
-                  {entry ? (
-                    <BlockPropertiesForm
-                      entry={entry}
-                      instance={instance}
-                      key={`${target.zoneId}/${target.nodeId}/${baseline}`}
-                      onSent={onSent}
-                      target={target}
-                    />
+                    <>
+                      <BlockVariantControl
+                        definition={entry.definition}
+                        target={target}
+                        variant={instance.variant}
+                      />
+                      <BlockPropertiesForm
+                        entry={entry}
+                        instance={instance}
+                        key={`${target.zoneId}/${target.nodeId}/${baseline}`}
+                        onSent={onSent}
+                        target={target}
+                      />
+                    </>
                   ) : null}
                 </>
               )}

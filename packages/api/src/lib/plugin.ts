@@ -569,8 +569,9 @@ function assertContentTagLimits(
   limits: Readonly<Record<string, number>> | undefined,
   contentTypes: readonly AnyContentTypeDefinition[],
 ): void {
+  const byId = new Map(contentTypes.map(entry => [entry.id, entry]));
   for (const [id, max] of Object.entries(limits ?? {})) {
-    const definition = contentTypes.find(entry => entry.id === id);
+    const definition = byId.get(id);
     if (!definition?.tags.enabled) {
       throw new Error(
         `Plugin "${pluginId}" sets a tag limit for "${id}", which is not one of its content types with \`tags\`.`,
