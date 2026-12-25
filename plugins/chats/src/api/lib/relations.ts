@@ -2,7 +2,10 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 
 import { core_user_blocks } from "@vitnode/api/database/user-blocks";
 import { core_user_follows } from "@vitnode/api/database/user-follows";
-import { core_users, core_users_secondary_roles } from "@vitnode/api/database/users";
+import {
+  core_users,
+  core_users_secondary_roles,
+} from "@vitnode/api/database/users";
 import { and, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 
 import type { ChatsPreferences } from "@/contract/settings";
@@ -51,10 +54,7 @@ export const loadRelations = async (
 };
 
 /** `true` when `authorId` and `viewerId` have no block between them, for a `where`. Deleted authors pass. */
-export const notBlockedPair = (
-  authorId: PgColumn,
-  viewerId: number,
-): SQL =>
+export const notBlockedPair = (authorId: PgColumn, viewerId: number): SQL =>
   sql`not exists (select 1 from ${core_user_blocks} where ${core_user_blocks.level} = 'block' and ((${core_user_blocks.userId} = ${viewerId} and ${core_user_blocks.blockedUserId} = ${authorId}) or (${core_user_blocks.userId} = ${authorId} and ${core_user_blocks.blockedUserId} = ${viewerId})))`;
 
 /**

@@ -1,8 +1,6 @@
 import { definePersonalData } from "@vitnode/api/lib/personal-data";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import type { Db } from "./viewer";
-
 import {
   chats_conversations,
   chats_invites,
@@ -16,6 +14,8 @@ import {
   chats_scheduled,
 } from "@/database/messages";
 import { chats_preferences } from "@/database/settings";
+
+import type { Db } from "./viewer";
 
 import { eraseMember } from "./personal-data-erase";
 
@@ -35,7 +35,10 @@ const exportMessages = async (db: Db, userId: number) =>
     })
     .from(chats_messages)
     .where(
-      and(eq(chats_messages.senderId, userId), isNull(chats_messages.deletedAt)),
+      and(
+        eq(chats_messages.senderId, userId),
+        isNull(chats_messages.deletedAt),
+      ),
     )
     .orderBy(desc(chats_messages.id))
     .limit(MAX_ROWS + 1);

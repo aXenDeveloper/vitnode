@@ -1,13 +1,19 @@
 import type { Context } from "hono";
 
+import {
+  effectiveEditorUploadPolicy,
+  type EditorUploadPolicy,
+} from "@vitnode/api/lib/editor-upload-policy";
 import { getRoleSetting } from "@vitnode/api/lib/get-role-setting";
 import { detectImageMimeType } from "@vitnode/api/lib/image-signature";
+import { storeWithinLimit } from "@vitnode/api/lib/member-storage";
 import {
   editorAttachmentKindOf,
   isEditorAttachment,
   isEditorImageMimeType,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import { loadUserRoles } from "@vitnode/api/lib/user-roles";
+import { and, count, eq, inArray, isNull, sum } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { ChatFile } from "@/contract/messages";
@@ -56,6 +62,23 @@ export const areFilesOn = (
   (kind !== "global" || settings.globalFilesEnabled) &&
   c.get("storage").supportsPrivateFiles();
 
+/**
+ * The storage limits of the member's roles, which cover chat files like any
+ * other upload. `null` when their roles may not upload at all.
+ */
+const uploadLimitsOf = async (
+  c: Context,
+  viewer: Actor,
+): Promise<EditorUploadPolicy | null> => {
+  const roles = await loadUserRoles(c, viewer);
+  if (!roles.some(role => role.allowUploadFiles)) return null;
+  if (!(await getRoleSetting(c, roleSettings.files.upload, viewer))) {
+    return null;
+  }
+
+  return effectiveEditorUploadPolicy(roles);
+};
+
 /** {@link areFilesOn} plus the member's role. Use it for capabilities and limits. */
 export const canAttachFiles = async (
   c: Context,
@@ -63,13 +86,24 @@ export const canAttachFiles = async (
   kind: ConversationKind,
   viewer: Actor,
 ): Promise<boolean> =>
-  areFilesOn(c, settings, kind) &&
-  (await getRoleSetting(c, roleSettings.files.upload, viewer));
+  areFilesOn(c, settings, kind) && (await uploadLimitsOf(c, viewer)) !== null;
+
+/** Refuses files that together take more than the member's roles let one message hold. */
+const assertMessageSize = (
+  { maxSubmissionBytes }: EditorUploadPolicy,
+  bytes: number,
+): void => {
+  if (maxSubmissionBytes !== null && bytes > maxSubmissionBytes) {
+    refuse("files_too_large", {
+      limit: Math.round((maxSubmissionBytes / MB) * 100) / 100,
+    });
+  }
+};
 
 /**
- * Throws unless the member may attach `fileCount` files here now. Every send
- * with files calls it - the upload was allowed earlier, but the switch, the
- * role or the limit may have changed since.
+ * Throws unless the member may attach these uploaded files here now. Every
+ * send with files calls it - the uploads were allowed earlier, but the switch,
+ * the role or a limit may have changed since. Returns the limits of their roles.
  */
 export const assertCanAttach = async (
   c: Context,
@@ -78,15 +112,24 @@ export const assertCanAttach = async (
     settings,
     viewer,
   }: Pick<Access, "conversation" | "settings" | "viewer">,
-  fileCount = 1,
-): Promise<void> => {
+  fileIds: readonly number[] = [],
+): Promise<EditorUploadPolicy> => {
   if (!areFilesOn(c, settings, conversation.kind)) refuse("feature_off");
-  if (!(await getRoleSetting(c, roleSettings.files.upload, viewer))) {
-    refuse("not_allowed");
-  }
-  if (fileCount > settings.maxFilesPerMessage) {
+  const limits = await uploadLimitsOf(c, viewer);
+  if (!limits) return refuse("not_allowed");
+  if (fileIds.length > settings.maxFilesPerMessage) {
     refuse("too_many_files", { limit: settings.maxFilesPerMessage });
   }
+  if (fileIds.length > 0 && limits.maxSubmissionBytes !== null) {
+    const [files] = await c
+      .get("db")
+      .select({ bytes: sum(chats_files.size).mapWith(Number) })
+      .from(chats_files)
+      .where(inArray(chats_files.id, [...fileIds]));
+    assertMessageSize(limits, files?.bytes ?? 0);
+  }
+
+  return limits;
 };
 
 const startsWith = (bytes: Uint8Array, signature: readonly number[]) =>
@@ -175,12 +218,13 @@ export const storeChatFile = async (
   access: Access,
   upload: File,
 ): Promise<ChatFileRow> => {
-  await assertCanAttach(c, access);
+  const limits = await assertCanAttach(c, access);
   const { conversation, settings, viewer } = access;
   const maxSize = await getRoleSetting(c, roleSettings.files.max_size, viewer);
   if (maxSize !== null && upload.size > maxSize * MB) {
     refuse("file_too_large", { limit: maxSize });
   }
+  assertMessageSize(limits, upload.size);
   if (upload.size === 0) refuse("file_type");
 
   const file = new File([upload], cleanFileName(upload.name), {
@@ -205,7 +249,13 @@ export const storeChatFile = async (
     refuse("too_many_files", { limit: MAX_UNSENT_FILES });
   }
 
-  const stored = await storePrivately(c, file, viewer.id);
+  const stored = await storeWithinLimit(c, {
+    limit: limits.maxTotalBytes,
+    size: file.size,
+    store: async () => await storePrivately(c, file, viewer.id),
+    userId: viewer.id,
+  });
+  if (!stored) return refuse("storage_full");
   const [row] = await db
     .insert(chats_files)
     .values({

@@ -7,6 +7,7 @@ import type { Context } from "hono";
 
 import { core_user_account_holds } from "@vitnode/api/database/account-holds";
 import { core_role_settings } from "@vitnode/api/database/role-settings";
+import { core_roles } from "@vitnode/api/database/roles";
 import { core_user_blocks } from "@vitnode/api/database/user-blocks";
 import { core_users } from "@vitnode/api/database/users";
 import { core_moderation_sanctions } from "@vitnode/api/database/warnings";
@@ -49,6 +50,13 @@ export interface WorldOptions {
   kind?: ConversationKind;
   /** The viewer's own row in the conversation. */
   member?: Partial<typeof chats_members.$inferSelect>;
+  /** Upload limits of the viewer's role, in kilobytes. Uploads without limits by default. */
+  uploads?: Partial<
+    Pick<
+      typeof core_roles.$inferSelect,
+      "allowUploadFiles" | "maxStorageForSubmit" | "totalMaxStorage"
+    >
+  >;
   /** Active members. Leave the viewer out to make them an outsider. */
   members?: number[];
   preferences?: Record<number, Partial<ChatsPreferences>>;
@@ -74,6 +82,7 @@ export const createWorld = ({
   sanctions = {},
   settings = {},
   tables = [],
+  uploads = {},
   users = [...new Set([VIEWER.id, ...members])],
 }: WorldOptions = {}) => {
   const conversationRow = {
@@ -163,6 +172,23 @@ export const createWorld = ({
         ...roleRows(VIEWER.roleId, roles.viewer),
         ...roleRows(PEER_ROLE, roles.peer),
       ],
+    ],
+    [
+      core_roles,
+      // A lookup of the administrators' role selects only the id.
+      fields =>
+        fields
+          ? []
+          : [
+              {
+                allowUploadFiles: true,
+                editorUploadKinds: [],
+                id: VIEWER.roleId,
+                maxStorageForSubmit: null,
+                totalMaxStorage: null,
+                ...uploads,
+              },
+            ],
     ],
     ...tables,
   ]);

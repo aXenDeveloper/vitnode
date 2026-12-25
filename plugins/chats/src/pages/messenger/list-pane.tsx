@@ -258,7 +258,6 @@ export const ListPane = ({
         />
       </div>
       <div
-        // The router marks the open conversation's link as the current page.
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         onScroll={event => {
           const element = event.currentTarget;

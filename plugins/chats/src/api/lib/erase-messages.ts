@@ -2,7 +2,12 @@ import type { Context } from "hono";
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import { chats_mentions, chats_messages, chats_pins, chats_reactions } from "@/database/messages";
+import {
+  chats_mentions,
+  chats_messages,
+  chats_pins,
+  chats_reactions,
+} from "@/database/messages";
 
 import type { Db } from "./viewer";
 

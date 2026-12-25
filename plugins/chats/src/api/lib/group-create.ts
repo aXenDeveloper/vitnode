@@ -2,10 +2,7 @@ import type { Context } from "hono";
 
 import { and, eq, isNull } from "drizzle-orm";
 
-import {
-  chats_conversations,
-  chats_members,
-} from "@/database/conversations";
+import { chats_conversations, chats_members } from "@/database/conversations";
 import { chats_messages } from "@/database/messages";
 
 import type { InviteOutcome } from "./group-invites";

@@ -30,7 +30,10 @@ export const uploadFileRoute = buildRoute({
     },
     responses: {
       ...REFUSALS,
-      201: json(zodChatFile, "Stored; only the uploader can open it until it is sent"),
+      201: json(
+        zodChatFile,
+        "Stored; only the uploader can open it until it is sent",
+      ),
       413: json(zodChatsError, "Too large for the member's role"),
       415: json(zodChatsError, "Not a type the site accepts"),
     },

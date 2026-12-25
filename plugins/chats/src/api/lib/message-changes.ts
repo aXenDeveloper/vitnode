@@ -6,6 +6,7 @@ import { and, count, eq, gt } from "drizzle-orm";
 
 import type { ChatReaction } from "@/contract/messages";
 
+import { chatsMessageDeletedEvent } from "@/api/event-definitions";
 import { MAX_PINS_PER_CONVERSATION } from "@/contract/values";
 import {
   chats_files,
@@ -26,7 +27,6 @@ import { isBodyEmpty } from "./body";
 import { deliverChange } from "./deliver";
 import { eraseMessages } from "./erase-messages";
 import { refuse } from "./errors";
-import { chatsMessageDeletedEvent } from "@/api/event-definitions";
 import { findVisibleMessage } from "./history";
 import { MESSAGE_COLUMNS, type MessageRow } from "./message-row";
 import { canModerateGlobal } from "./moderators";
@@ -279,7 +279,11 @@ export const setReaction = async (
     };
   });
   if (hasChanged) {
-    await deliverChange(c, { actorId: viewer.id, conversationId, isNew: false });
+    await deliverChange(c, {
+      actorId: viewer.id,
+      conversationId,
+      isNew: false,
+    });
   }
 
   return reactions;
@@ -347,6 +351,10 @@ export const setPinned = async (
     return true;
   });
   if (hasChanged) {
-    await deliverChange(c, { actorId: viewer.id, conversationId, isNew: false });
+    await deliverChange(c, {
+      actorId: viewer.id,
+      conversationId,
+      isNew: false,
+    });
   }
 };

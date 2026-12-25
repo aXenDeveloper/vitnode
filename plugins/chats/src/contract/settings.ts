@@ -17,22 +17,45 @@ export const zodChatsSettings = z.object({
   scheduledEnabled: z.boolean().default(true),
   filesEnabled: z.boolean().default(true),
   fileKinds: z.array(z.enum(FILE_KINDS)).default(["image", "document"]),
-  maxFilesPerMessage: z.number().int().min(1).max(MAX_FILES_PER_MESSAGE).default(5),
+  maxFilesPerMessage: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_FILES_PER_MESSAGE)
+    .default(5),
   /** Days direct and group messages are kept; `null` keeps them. */
-  privateRetentionDays: z.number().int().min(1).max(3650).nullable().default(null),
+  privateRetentionDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(3650)
+    .nullable()
+    .default(null),
   globalEnabled: z.boolean().default(false),
   globalReadOnly: z.boolean().default(false),
   globalSlowModeSeconds: z.number().int().min(0).max(3600).default(0),
   globalFilesEnabled: z.boolean().default(false),
   globalRetentionDays: z.number().int().min(1).max(3650).nullable().default(90),
   /** What a new member's "Who can message me" starts as. */
-  defaultAudience: z.enum(["members", "following", "mutual", "nobody"]).default("members"),
+  defaultAudience: z
+    .enum(["members", "following", "mutual", "nobody"])
+    .default("members"),
   /** Direct and group chats may be sent to the AI provider, with everyone's consent. */
   privateAiEnabled: z.boolean().default(false),
   globalAiEnabled: z.boolean().default(false),
   summaryMinUnread: z.number().int().min(1).max(200).default(10),
-  summaryMaxMessages: z.number().int().min(10).max(SUMMARY_MAX_MESSAGES).default(SUMMARY_MAX_MESSAGES),
-  translateMaxMessages: z.number().int().min(1).max(TRANSLATE_MAX_MESSAGES).default(TRANSLATE_MAX_MESSAGES),
+  summaryMaxMessages: z
+    .number()
+    .int()
+    .min(10)
+    .max(SUMMARY_MAX_MESSAGES)
+    .default(SUMMARY_MAX_MESSAGES),
+  translateMaxMessages: z
+    .number()
+    .int()
+    .min(1)
+    .max(TRANSLATE_MAX_MESSAGES)
+    .default(TRANSLATE_MAX_MESSAGES),
 });
 export type ChatsSettings = z.infer<typeof zodChatsSettings>;
 

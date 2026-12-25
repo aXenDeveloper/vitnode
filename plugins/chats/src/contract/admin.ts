@@ -38,4 +38,3 @@ export const zodAdminSettings = zodChatsSettings.extend({
   isPrivateStorageReady: z.boolean(),
 });
 export type AdminSettings = z.infer<typeof zodAdminSettings>;
-

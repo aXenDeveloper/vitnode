@@ -239,10 +239,11 @@ export const loadMembersPage = async (
 /** Who may pin: both sides of a direct chat, a group's owner and admins, moderators in the global chat. */
 export const canPinHere = async (
   c: Context,
-  { conversation, member, viewer }: Pick<
-    Access,
-    "conversation" | "member" | "viewer"
-  >,
+  {
+    conversation,
+    member,
+    viewer,
+  }: Pick<Access, "conversation" | "member" | "viewer">,
 ): Promise<boolean> => {
   if (conversation.kind === "direct") return true;
   if (conversation.kind === "group") return member.role !== "member";

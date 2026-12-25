@@ -4,11 +4,7 @@ import { buildRoute } from "@/api/builders";
 import { loadAccess } from "@/api/lib/access";
 import { json, PRIVATE, REFUSALS } from "@/api/lib/errors";
 import { loadChanges, loadHistory } from "@/api/lib/history";
-import {
-  loadPins,
-  loadShared,
-  searchMessages,
-} from "@/api/lib/message-search";
+import { loadPins, loadShared, searchMessages } from "@/api/lib/message-search";
 import { loadPeople } from "@/api/lib/people";
 import { toMessages } from "@/api/lib/serialize";
 import { requireViewer } from "@/api/lib/viewer";

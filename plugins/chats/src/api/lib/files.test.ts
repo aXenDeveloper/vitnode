@@ -1,3 +1,4 @@
+import { core_files } from "@vitnode/api/database/files";
 import { describe, expect, it } from "vitest";
 
 import { chats_files } from "@/database/messages";
@@ -9,6 +10,7 @@ import {
 } from "@/tests/world";
 
 import {
+  assertCanAttach,
   type ChatFileRow,
   claimFiles,
   detectFileKind,
@@ -118,6 +120,27 @@ describe("storeChatFile", () => {
       { code: "file_too_large", limit: 1, status: 413 },
     ],
     [
+      "none of their roles may upload files",
+      picture(),
+      { uploads: { allowUploadFiles: false } },
+      { code: "not_allowed" },
+    ],
+    [
+      "it is over what their role lets one message hold",
+      picture("a.png", new Uint8Array(1024 * 512 + 1)),
+      { uploads: { maxStorageForSubmit: 512 } },
+      { code: "files_too_large", limit: 0.5, status: 413 },
+    ],
+    [
+      "their storage has no room for it",
+      picture("a.png"),
+      {
+        tables: [[core_files, [{ total: 10 * 1024 }]]],
+        uploads: { totalMaxStorage: 10 },
+      },
+      { code: "storage_full", status: 403 },
+    ],
+    [
       "it is empty",
       picture("a.png", new Uint8Array()),
       {},
@@ -167,6 +190,28 @@ describe("storeChatFile", () => {
       )?.code,
     ).toBe("feature_off");
     expect(world.upload).not.toHaveBeenCalled();
+  });
+});
+
+describe("assertCanAttach", () => {
+  const sizeOf = async (bytes: number) => {
+    const world = createWorld({
+      tables: [[chats_files, [{ bytes }]]],
+      uploads: { maxStorageForSubmit: 1024 },
+    });
+    const access = await world.access();
+
+    return await refusalOf(
+      async () => await assertCanAttach(world.c, access, [1, 2]),
+    );
+  };
+
+  it("adds up the files of a message against their role's limit", async () => {
+    expect(await sizeOf(1024 * 1024)).toBeNull();
+    expect(await sizeOf(1024 * 1024 + 1)).toMatchObject({
+      code: "files_too_large",
+      limit: 1,
+    });
   });
 });
 

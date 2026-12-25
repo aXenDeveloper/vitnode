@@ -55,10 +55,7 @@ export const isQuiet = (
     clock = wallClockAt(now, "UTC");
   }
 
-  return isInQuietHours(
-    clock.hour * 60 + clock.minute,
-    preferences.quietHours,
-  );
+  return isInQuietHours(clock.hour * 60 + clock.minute, preferences.quietHours);
 };
 
 /**
@@ -108,7 +105,10 @@ export const loadAlertRecipients = async (
         eq(chats_members.conversationId, row.conversationId),
         eq(chats_members.state, "active"),
         ne(chats_members.userId, senderId),
-        or(isNull(chats_members.mutedUntil), lte(chats_members.mutedUntil, now)),
+        or(
+          isNull(chats_members.mutedUntil),
+          lte(chats_members.mutedUntil, now),
+        ),
         sql`(${mode} = 'all' or (${mode} = 'mentions' and ${isMention}))`,
         // Blocked in either direction, or the recipient ignores the sender.
         sql`not exists (select 1 from ${core_user_blocks} where (${core_user_blocks.userId} = ${chats_members.userId} and ${core_user_blocks.blockedUserId} = ${senderId}) or (${core_user_blocks.level} = 'block' and ${core_user_blocks.userId} = ${senderId} and ${core_user_blocks.blockedUserId} = ${chats_members.userId}))`,

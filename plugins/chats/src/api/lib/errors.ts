@@ -23,6 +23,7 @@ const STATUS: Partial<Record<ChatsErrorCode, ContentfulStatusCode>> = {
   file_too_large: 413,
   file_type: 415,
   file_unavailable: 422,
+  files_too_large: 413,
   group_full: 409,
   invalid_content: 422,
   not_found: 404,
@@ -57,7 +58,7 @@ export const refuse = (
 
 export const zodChatsError = z.object({
   code: z.enum(CHATS_ERROR_CODES),
-  limit: z.number().int().optional(),
+  limit: z.number().optional(),
   retryAt: z.string().optional(),
 });
 
@@ -70,7 +71,10 @@ export const json = <Schema extends z.ZodType>(
 /** The refusals every chats route can answer with. */
 export const REFUSALS = {
   401: json(zodChatsError, "Not signed in"),
-  403: json(zodChatsError, "Not allowed; `code` says why without naming anyone"),
+  403: json(
+    zodChatsError,
+    "Not allowed; `code` says why without naming anyone",
+  ),
   404: json(zodChatsError, "Nothing here the caller may see"),
   409: json(zodChatsError, "Changed meanwhile, or already done"),
   422: json(zodChatsError, "The content was refused"),

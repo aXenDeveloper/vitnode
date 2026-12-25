@@ -78,9 +78,7 @@ const loadRoleIds = async (db: Db, userId: number): Promise<Set<number>> => {
     .where(eq(core_users.id, userId));
 
   return new Set(
-    rows
-      .flatMap(row => [row.primary, row.secondary])
-      .filter(id => id !== null),
+    rows.flatMap(row => [row.primary, row.secondary]).filter(id => id !== null),
   );
 };
 
@@ -113,8 +111,7 @@ export const loadContactDecisions = async (
       const isInAudience = {
         following: follows.followsViewer.has(id),
         members: true,
-        mutual:
-          follows.followsViewer.has(id) && follows.viewerFollows.has(id),
+        mutual: follows.followsViewer.has(id) && follows.viewerFollows.has(id),
         nobody: false,
         roles: peer.audienceRoleIds.some(role => roleIds.has(role)),
       }[peer.audience];

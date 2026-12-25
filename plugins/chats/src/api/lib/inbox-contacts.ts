@@ -138,7 +138,10 @@ export const searchContacts = async (
 ): Promise<ContentPublicPerson[]> => {
   const db = c.get("db");
   if (conversationId !== undefined) {
-    const { conversation } = await loadAccess(c, db, { conversationId, viewer });
+    const { conversation } = await loadAccess(c, db, {
+      conversationId,
+      viewer,
+    });
     if (conversation.kind !== "group") refuse("not_found");
   }
   const ids = await findCandidates(db, viewer, search, conversationId ?? null);

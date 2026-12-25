@@ -14,7 +14,8 @@ export const showConversationRoute = buildRoute({
   route: {
     method: "get",
     path: "/{id}",
-    description: "One conversation the caller is in, with what they may do there",
+    description:
+      "One conversation the caller is in, with what they may do there",
     request: { params: zodIdParam },
     responses: { ...REFUSALS, 200: json(zodConversation, "The conversation") },
   },

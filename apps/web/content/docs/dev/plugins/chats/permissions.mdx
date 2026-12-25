@@ -31,6 +31,7 @@ Edit a role in **AdminCP → Members → Roles** and open **Chats**. A member wi
 - `new_per_day` counts direct conversations, requests and groups started in the last 24 hours, not since midnight. The refusal names the time the next one frees up.
 - `max_active` counts open conversations the member started, plus groups they own. The other member's limit is never used up.
 - `max_members` comes from the group owner's roles and includes the owner. Lowering it removes nobody, but no one can join until there is room.
+- Chat files also follow the upload limits of the member's [roles](/docs/guides/users/create-role): **Allow file upload**, **Maximum per post** (here, per message) and **Maximum total storage**. The kinds of files are a site setting below.
 - The API also allows every member 60 writes a minute across all of VitNode, so a higher `per_minute` has no effect.
 
 ## Site settings

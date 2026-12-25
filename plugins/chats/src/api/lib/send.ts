@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import type { SendMessageInput } from "@/contract/messages";
 import type { ConversationKind } from "@/contract/values";
 
+import { chatsMessageCreatedEvent } from "@/api/event-definitions";
 import { chats_conversations } from "@/database/conversations";
 
 import type { MessageRow } from "./message-row";
@@ -14,7 +15,6 @@ import type { Actor, Db } from "./viewer";
 import { assertCanWrite, directPeerId, loadAccess } from "./access";
 import { deliverChange } from "./deliver";
 import { refuse } from "./errors";
-import { chatsMessageCreatedEvent } from "@/api/event-definitions";
 import { holdBlocksBetween } from "./relations";
 import { contextOn } from "./request-context";
 import {
@@ -44,14 +44,12 @@ export const announceMessage = async (
   const { conversationId, id: messageId, senderId } = row;
   await deliverChange(c, { conversationId, isNew: true, row });
   if (senderId === null) return;
-  await c
-    .get("events")
-    .emit(chatsMessageCreatedEvent, {
-      conversationId,
-      kind,
-      messageId,
-      senderId,
-    });
+  await c.get("events").emit(chatsMessageCreatedEvent, {
+    conversationId,
+    kind,
+    messageId,
+    senderId,
+  });
 };
 
 /**

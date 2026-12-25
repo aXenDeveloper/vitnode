@@ -8,6 +8,7 @@ import { HTTPException } from "hono/http-exception";
 
 import type { ConversationKind } from "@/contract/values";
 
+import { chatsMessageDeletedEvent } from "@/api/event-definitions";
 import { chats_conversations } from "@/database/conversations";
 import { chats_files, chats_messages } from "@/database/messages";
 import { manifest } from "@/manifest.gen";
@@ -18,12 +19,9 @@ import { loadAccess, visibleMessages } from "./access";
 import { cancelAiRuns } from "./ai/invalidate";
 import { deliverChange } from "./deliver";
 import { eraseMessages } from "./erase-messages";
-import { chatsMessageDeletedEvent } from "@/api/event-definitions";
 
 const parseId = (value: string): null | string =>
-  /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647
-    ? value
-    : null;
+  /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647 ? value : null;
 
 /** A member's message that still says something, in one of `kinds`. */
 const findMessage = async (
@@ -83,7 +81,9 @@ const canReporterRead = async (
   const [visible] = await db
     .select({ id: chats_messages.id })
     .from(chats_messages)
-    .where(and(eq(chats_messages.id, message.id), visibleMessages(db, viewer.id)))
+    .where(
+      and(eq(chats_messages.id, message.id), visibleMessages(db, viewer.id)),
+    )
     .limit(1);
 
   return visible !== undefined;

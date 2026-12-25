@@ -120,14 +120,18 @@ export const GlobalChat = ({
 }) => {
   const t = useTranslations("@vitnode/chats.global");
   const viewerId = useViewerId() ?? 0;
-  const profile = useViewerProfile().data;
+  const profileQuery = useViewerProfile();
+  const profile = profileQuery.data;
   const query = useQuery(globalChatQueryOptions(viewerId));
   const [target, jump] = useJump();
   const isOff = profile
     ? !profile.settings.globalEnabled
     : query.data?.conversation === null;
   const canRead = profile?.limits.canReadGlobal ?? true;
-  const conversation = isOff || !canRead ? null : query.data?.conversation;
+  // Only the profile knows whether the chat is on, so nothing starts before it.
+  const isKnown = profile !== undefined || profileQuery.isError;
+  const conversation =
+    isOff || !canRead || !isKnown ? null : query.data?.conversation;
   useGlobalRoom(Boolean(conversation));
 
   return (
@@ -184,7 +188,7 @@ export const GlobalChat = ({
             }}
             title={t("load_error.title")}
           />
-        ) : query.data ? (
+        ) : query.data && isKnown ? (
           <Unavailable reason="off" />
         ) : (
           <ThreadSkeleton />

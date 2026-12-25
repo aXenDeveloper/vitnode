@@ -125,7 +125,9 @@ const assertMayContact = async (
 ): Promise<void> => {
   const { directEnabled } = await loadChatsSettings(tx);
   if (!directEnabled) refuse("feature_off");
-  const standing = (await loadStandings(scoped, tx, [viewer.id])).get(viewer.id);
+  const standing = (await loadStandings(scoped, tx, [viewer.id])).get(
+    viewer.id,
+  );
   if (standing !== "allowed" && standing !== "approval") refuse("restricted");
 };
 
@@ -142,12 +144,9 @@ const decide = async (
   ]);
   const decision =
     (
-      await loadContactDecisions(
-        scoped,
-        tx,
-        { relations, settings, viewer },
-        [peerId],
-      )
+      await loadContactDecisions(scoped, tx, { relations, settings, viewer }, [
+        peerId,
+      ])
     ).get(peerId) ?? "unavailable";
 
   return decision === "direct" || decision === "request"
@@ -238,14 +237,12 @@ const createPair = async (
     .onConflictDoNothing()
     .returning({ id: chats_conversations.id });
   if (!created) return null;
-  await tx
-    .insert(chats_members)
-    .values(
-      [viewer.id, peerId].map(userId => ({
-        conversationId: created.id,
-        userId,
-      })),
-    );
+  await tx.insert(chats_members).values(
+    [viewer.id, peerId].map(userId => ({
+      conversationId: created.id,
+      userId,
+    })),
+  );
   await recordStart(tx, viewer.id, created.id);
 
   return { change: isRequest ? "requested" : "started", id: created.id };

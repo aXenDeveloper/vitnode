@@ -63,7 +63,12 @@ export const listScheduledRoute = buildRoute({
       .limit(100);
 
     return c.json(
-      { scheduled: await toScheduled(db, rows.map(row => row.scheduled)) },
+      {
+        scheduled: await toScheduled(
+          db,
+          rows.map(row => row.scheduled),
+        ),
+      },
       200,
       PRIVATE,
     );

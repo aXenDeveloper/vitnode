@@ -5,10 +5,7 @@ import { and, asc, count, eq, gt, isNull, sql } from "drizzle-orm";
 
 import type { ViewerProfile } from "@/contract/settings";
 
-import {
-  chats_conversations,
-  chats_starts,
-} from "@/database/conversations";
+import { chats_conversations, chats_starts } from "@/database/conversations";
 import { roleSettings } from "@/role-settings";
 
 import type { Actor, Db } from "./viewer";

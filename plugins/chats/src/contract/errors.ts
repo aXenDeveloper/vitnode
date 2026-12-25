@@ -36,6 +36,8 @@ export const CHATS_ERROR_CODES = [
   "file_too_large",
   "file_type",
   "file_unavailable",
+  "files_too_large",
+  "storage_full",
   "too_many_files",
   "too_many_pins",
   "too_many_scheduled",

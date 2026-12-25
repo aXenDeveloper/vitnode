@@ -3,7 +3,11 @@ import type { Context } from "hono";
 import { getRoleSetting } from "@vitnode/api/lib/get-role-setting";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
-import type { ChatMessage, ChatPeople, ChatReaction } from "@/contract/messages";
+import type {
+  ChatMessage,
+  ChatPeople,
+  ChatReaction,
+} from "@/contract/messages";
 
 import {
   chats_files,
@@ -157,7 +161,9 @@ export const toMessages = async (
       resolveContentCards(
         c,
         viewer,
-        seen.flatMap(row => (row.context && !row.deletedAt ? [row.context] : [])),
+        seen.flatMap(row =>
+          row.context && !row.deletedAt ? [row.context] : [],
+        ),
       ),
       getRoleSetting(c, roleSettings.messages.edit_minutes, viewer),
     ]);

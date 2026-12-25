@@ -9,6 +9,8 @@ const newTabId = (): string =>
 
 let tab: null | string = null;
 let members = 0;
+/** The connection this tab already joined on. */
+let joinedOn: ReturnType<typeof useLiveConnection> = null;
 
 /**
  * Follows the global chat's events while the component is mounted. The panel
@@ -24,12 +26,17 @@ export const useGlobalRoom = (isEnabled = true): void => {
 
     return () => {
       members -= 1;
-      if (members === 0 && tab) sendLive({ tab, type: "global.leave" });
+      if (members > 0) return;
+      joinedOn = null;
+      if (tab) sendLive({ tab, type: "global.leave" });
     };
   }, [isEnabled]);
 
   React.useEffect(() => {
-    if (!isEnabled || connectionId === null) return;
+    if (!isEnabled || connectionId === null || joinedOn === connectionId) {
+      return;
+    }
+    joinedOn = connectionId;
     tab ??= newTabId();
     sendLive({ tab, type: "global.join" });
   }, [connectionId, isEnabled]);

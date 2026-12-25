@@ -1,6 +1,17 @@
 import type { RichTextNode } from "@vitnode/api/content/rich-text";
 
-import { and, desc, eq, inArray, isNull, lt, notInArray, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 
 import type { ChatFile, SearchResult } from "@/contract/messages";
 
@@ -20,10 +31,7 @@ const SNIPPET_MAX = 160;
 const MAX_WORDS = 10;
 
 /** What the viewer can find here: in their sight and still saying something. */
-const findable = (
-  db: Db,
-  { conversation, relations, viewer }: Access,
-): SQL => {
+const findable = (db: Db, { conversation, relations, viewer }: Access): SQL => {
   const ignored = conversation.kind === "direct" ? [] : [...relations.ignored];
 
   return allOf(

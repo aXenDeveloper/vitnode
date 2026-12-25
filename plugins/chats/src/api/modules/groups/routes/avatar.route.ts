@@ -6,7 +6,13 @@ import { and, eq, exists, gt, isNull, or } from "drizzle-orm";
 import type { Actor } from "@/api/lib/viewer";
 
 import { buildRoute } from "@/api/builders";
-import { json, PRIVATE, REFUSALS, refuse, zodChatsError } from "@/api/lib/errors";
+import {
+  json,
+  PRIVATE,
+  REFUSALS,
+  refuse,
+  zodChatsError,
+} from "@/api/lib/errors";
 import { storeGroupAvatar } from "@/api/lib/files";
 import { dropUnusedFiles, queueFileDrop } from "@/api/lib/files-cleanup";
 import {
@@ -213,8 +219,7 @@ export const readAvatarRoute = buildRoute({
     if (!file) return refuse("not_found");
 
     return (
-      (await attachStoredFile(c, file, { inline: true })) ??
-      refuse("not_found")
+      (await attachStoredFile(c, file, { inline: true })) ?? refuse("not_found")
     );
   },
 });

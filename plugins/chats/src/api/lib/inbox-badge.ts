@@ -15,12 +15,7 @@ import { roleSettings } from "@/role-settings";
 import type { Actor, Db } from "./viewer";
 
 import { UNREAD_MAX, unreadCounts } from "./inbox-activity";
-import {
-  isAudible,
-  isIncomingRequest,
-  isInInbox,
-  isMine,
-} from "./inbox-query";
+import { isAudible, isIncomingRequest, isInInbox, isMine } from "./inbox-query";
 import { loadRelations } from "./relations";
 import { loadChatsSettings } from "./settings";
 
@@ -136,9 +131,7 @@ export const loadBadge = async (c: Context, viewer: Actor): Promise<Badge> => {
   const [own, requests, global] = await Promise.all([
     loadPrivateUnread(db, viewer.id),
     countRequests(db, viewer),
-    isEnabled
-      ? loadGlobalUnread(db, viewer.id)
-      : { mentions: 0, unread: 0 },
+    isEnabled ? loadGlobalUnread(db, viewer.id) : { mentions: 0, unread: 0 },
   ]);
 
   return {

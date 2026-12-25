@@ -972,6 +972,8 @@
       "file_too_large": "This file is too large. The limit is {limit} MB.",
       "file_type": "This type of file isn’t allowed.",
       "file_unavailable": "One of the files is no longer available. Remove it and try again.",
+      "files_too_large": "The files in one message can take up to {limit, number} MB together.",
+      "storage_full": "You have no storage left for this file. Delete files you no longer need, then try again.",
       "too_many_files": "You’ve reached the limit of {limit, plural, one {# file} other {# files}}.",
       "too_many_pins": "This chat has reached its limit of {limit, plural, one {# pinned message} other {# pinned messages}}. Unpin one first.",
       "too_many_scheduled": "You’ve reached your limit of {limit, plural, one {# scheduled message} other {# scheduled messages}}.",

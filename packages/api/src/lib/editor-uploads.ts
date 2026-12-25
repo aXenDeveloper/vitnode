@@ -1,7 +1,6 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { AnyContentModel } from "@/content/server/model";
@@ -11,10 +10,10 @@ import {
   contentPrivateAdminFileUrl,
   contentUploadVisibility,
 } from "@/content/access/server/files";
-import { core_files } from "@/database/files";
 import { fileEditorUploadedEvent } from "@/events/files";
 import { CONFIG } from "@/lib/config";
 import { resolveEditorUploadPolicy } from "@/lib/editor-upload-policy";
+import { storeWithinLimit } from "@/lib/member-storage";
 import {
   EDITOR_ATTACHMENT_MIME_TYPES,
   EDITOR_IMAGE_MIME_TYPES,
@@ -166,44 +165,6 @@ const storageFull = (): EditorUploadOutcome => ({
   status: 403,
 });
 
-const storedBytesOf = async (
-  db: Pick<Context<EnvVitNode>["var"]["db"], "select">,
-  userId: number,
-): Promise<number> => {
-  const [row] = await db
-    .select({
-      total: sql<number>`coalesce(sum(${core_files.size}), 0)`.mapWith(Number),
-    })
-    .from(core_files)
-    .where(eq(core_files.userId, userId));
-
-  return row?.total ?? 0;
-};
-
-/**
- * Whether the file just stored still fits. Uploads run side by side - an
- * editor sends every pasted file at once - and each may have fitted alone, so
- * they are settled one at a time per member. A file that doesn't fit stops
- * counting at once, for the caller to delete. The lock is not held while the
- * storage works: that would keep a database connection for as long.
- */
-const keepsWithinLimit = async (
-  c: Context<EnvVitNode>,
-  { fileId, limit, userId }: { fileId: number; limit: number; userId: number },
-): Promise<boolean> =>
-  await c.get("db").transaction(async tx => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`member-storage:${userId}`}))`,
-    );
-    if ((await storedBytesOf(tx, userId)) <= limit) return true;
-    await tx
-      .update(core_files)
-      .set({ size: 0 })
-      .where(eq(core_files.id, fileId));
-
-    return false;
-  });
-
 /**
  * Stores one file dropped, pasted or inserted into an editor in `core_files`
  * and emits `file.editor.uploaded`. `kinds` says what the uploader may store:
@@ -280,35 +241,26 @@ export const storeEditorUpload = async (
     };
   }
 
-  const limit = policy?.maxTotalBytes ?? null;
-  if (
-    limit !== null &&
-    (await storedBytesOf(c.get("db"), userId)) + file.size > limit
-  ) {
-    return storageFull();
-  }
-
   try {
-    const stored = await c.get("storage").upload({
-      allowedMimeTypes: ALLOWED_MIME_TYPES[kind],
-      file,
-      folder: EDITOR_UPLOAD_FOLDER,
-      maxBytes: editorUploadMaxBytes(kind),
-      metadata: {
-        source: "editor",
-        ...(model ? { contentTypeId: model.definition.id } : {}),
-      },
+    const stored = await storeWithinLimit(c, {
+      limit: policy?.maxTotalBytes ?? null,
+      size: file.size,
+      store: async () =>
+        await c.get("storage").upload({
+          allowedMimeTypes: ALLOWED_MIME_TYPES[kind],
+          file,
+          folder: EDITOR_UPLOAD_FOLDER,
+          maxBytes: editorUploadMaxBytes(kind),
+          metadata: {
+            source: "editor",
+            ...(model ? { contentTypeId: model.definition.id } : {}),
+          },
+          userId,
+          visibility,
+        }),
       userId,
-      visibility,
     });
-    if (
-      limit !== null &&
-      !(await keepsWithinLimit(c, { fileId: stored.id, limit, userId }))
-    ) {
-      await c.get("storage").deleteFile(stored.id, { ownerId: userId });
-
-      return storageFull();
-    }
+    if (!stored) return storageFull();
     await c
       .get("events")
       .emit(fileEditorUploadedEvent, { fileId: stored.id, kind, userId });

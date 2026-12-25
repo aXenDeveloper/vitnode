@@ -269,7 +269,9 @@ export const storeMentions = async (
   senderId: number,
   mentionIds: readonly number[],
 ): Promise<void> => {
-  await tx.delete(chats_mentions).where(eq(chats_mentions.messageId, messageId));
+  await tx
+    .delete(chats_mentions)
+    .where(eq(chats_mentions.messageId, messageId));
   const others = mentionIds.filter(id => id !== senderId);
   if (others.length === 0) return;
   await tx
@@ -360,7 +362,7 @@ export const writeMessage = async (
   }
   if (draft.fileIds.length > 0) {
     if (conversation.status === "request") refuse("request_text_only");
-    await assertCanAttach(scoped, access, draft.fileIds.length);
+    await assertCanAttach(scoped, access, draft.fileIds);
   }
   const replyToId =
     draft.replyToId === null

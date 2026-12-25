@@ -29,7 +29,10 @@ export const forwardMessage = async (
   c: Context,
   viewer: Actor,
   { conversationId, messageId }: MessageRef,
-  { clientId, conversationIds }: { clientId: string; conversationIds: number[] },
+  {
+    clientId,
+    conversationIds,
+  }: { clientId: string; conversationIds: number[] },
 ): Promise<{ refused: number[]; sent: number[] }> => {
   const db = c.get("db");
   const access = await loadAccess(c, db, { conversationId, viewer });
@@ -37,10 +40,7 @@ export const forwardMessage = async (
   if (source.deletedAt || source.system || !source.body) {
     return refuse("not_found");
   }
-  if (
-    source.senderId !== viewer.id &&
-    access.conversation.kind !== "global"
-  ) {
+  if (source.senderId !== viewer.id && access.conversation.kind !== "global") {
     refuse("forward_private");
   }
   if (isBodyEmpty(source.body)) refuse("invalid_content");

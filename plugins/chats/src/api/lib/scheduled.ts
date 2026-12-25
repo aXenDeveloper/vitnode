@@ -132,7 +132,7 @@ export const scheduleMessage = async (
     await assertCanWrite(scoped, tx, access);
     await assertCanSchedule(scoped, access);
     if (fileIds.length > 0) {
-      await assertCanAttach(scoped, access, fileIds.length);
+      await assertCanAttach(scoped, access, fileIds);
     }
     const body = await cleanFor(scoped, {
       body: input.body,
@@ -207,7 +207,10 @@ export const editScheduled = async (
       .select()
       .from(chats_scheduled)
       .where(
-        and(eq(chats_scheduled.id, id), eq(chats_scheduled.senderId, viewer.id)),
+        and(
+          eq(chats_scheduled.id, id),
+          eq(chats_scheduled.senderId, viewer.id),
+        ),
       )
       .for("update");
     if (!row) return refuse("not_found");

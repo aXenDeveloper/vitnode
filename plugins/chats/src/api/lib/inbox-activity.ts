@@ -1,3 +1,5 @@
+import type { RichTextDocument } from "@vitnode/api/content/rich-text";
+
 import { core_user_blocks } from "@vitnode/api/database/user-blocks";
 import {
   and,
@@ -11,8 +13,6 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-
-import type { RichTextDocument } from "@vitnode/api/content/rich-text";
 
 import type { SystemEvent } from "@/contract/messages";
 

@@ -182,6 +182,9 @@ export const loadInboxRows = async (
 /** Not muted: neither for a while nor by the conversation's own setting. */
 export const isAudible = (): SQL =>
   allOf(
-    or(isNull(chats_members.mutedUntil), lte(chats_members.mutedUntil, new Date())),
+    or(
+      isNull(chats_members.mutedUntil),
+      lte(chats_members.mutedUntil, new Date()),
+    ),
     sql`${chats_members.notificationMode} is distinct from 'none'`,
   );

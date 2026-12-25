@@ -21,7 +21,12 @@ import type { Actor, Db } from "./viewer";
 import { loadStandings } from "./access";
 import { dropDerivedAi } from "./ai/invalidate";
 import { refuse } from "./errors";
-import { assertMayAct, assertSeat, findActiveMember, touchGroup } from "./groups";
+import {
+  assertMayAct,
+  assertSeat,
+  findActiveMember,
+  touchGroup,
+} from "./groups";
 import { holdBlocksBetween, loadRelations } from "./relations";
 import { contextOn } from "./request-context";
 import { loadChatsSettings, loadPreferences } from "./settings";
@@ -137,7 +142,10 @@ export const inviteMembers = async (
     }
     allowed.push(id);
   }
-  const fresh = allowed.slice(0, Math.max(0, MAX_PENDING_INVITES - open.length));
+  const fresh = allowed.slice(
+    0,
+    Math.max(0, MAX_PENDING_INVITES - open.length),
+  );
 
   const lapsed = invites
     .filter(row => row.status === "pending" && row.expiresAt <= now)
@@ -307,7 +315,10 @@ export const cancelInvitesBetween = async (
 };
 
 /** Withdraws every open invitation to a member who turned invitations off. */
-export const cancelInvitesTo = async (db: Db, userId: number): Promise<void> => {
+export const cancelInvitesTo = async (
+  db: Db,
+  userId: number,
+): Promise<void> => {
   await db
     .update(chats_invites)
     .set({ respondedAt: new Date(), status: "cancelled" })

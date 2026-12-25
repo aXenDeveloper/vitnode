@@ -111,7 +111,8 @@ const resolveRecords = async (
   if (parsed.length === 0) return pages;
 
   const { seo } = definition.delivery;
-  const titleField = definition.search.titleField || definition.admin.titleField;
+  const titleField =
+    definition.search.titleField || definition.admin.titleField;
   const { slugField } = definition.publicApi;
   const imageField = seo.openGraph?.imageField ?? null;
   const rows = (await service.findManyByIds(parsed, {

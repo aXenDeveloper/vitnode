@@ -3,10 +3,7 @@ import { userBlockedEvent } from "@vitnode/api/events/user-blocks";
 import { userHoldPlacedEvent } from "@vitnode/api/events/users";
 import { buildEventListener } from "@vitnode/api/lib/events";
 
-import {
-  cancelInvitesBetween,
-  cancelInvitesTo,
-} from "@/api/lib/group-invites";
+import { cancelInvitesBetween, cancelInvitesTo } from "@/api/lib/group-invites";
 import {
   cancelScheduledDirect,
   cancelScheduledOf,
@@ -38,7 +35,8 @@ export const chatsPendingListeners = [
   buildEventListener({
     event: userHoldPlacedEvent,
     name: "chats-cancel-of-held",
-    description: "Cancels what an account on hold scheduled, and its invitations",
+    description:
+      "Cancels what an account on hold scheduled, and its invitations",
     handler: async (c, { userId }) => {
       await cancelScheduledOf(c, userId);
       await cancelInvitesTo(c.get("db"), userId);

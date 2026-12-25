@@ -84,7 +84,8 @@ export const chatsLiveListeners: BuildEventListenerReturn[] = [
   buildEventListener({
     event: userUnblockedEvent,
     name: "chats-live-unblocked",
-    description: "Refreshes what two members share after a block or ignore ends",
+    description:
+      "Refreshes what two members share after a block or ignore ends",
     handler: async (c, { blockedUserId, level, userId }) => {
       const pair = [userId, blockedUserId] as const;
       await refreshShared(c, pair, level === "block" ? pair : [userId]);

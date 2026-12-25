@@ -363,5 +363,8 @@ export const previewOf = (
     .trim();
   if (line.length <= max) return line;
 
-  return `${line.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, "").trimEnd()}…`;
+  return `${line
+    .slice(0, max - 1)
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trimEnd()}…`;
 };
