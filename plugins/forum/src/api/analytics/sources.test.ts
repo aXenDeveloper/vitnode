@@ -140,6 +140,18 @@ describe("forum analytics sources", () => {
     expect(read?.sections.map(({ id }) => id)).toEqual(["11", "12", "13"]);
   });
 
+  it("count a reply under a removed one, but not as a solution", async () => {
+    const read = await topics.read(context().c, ROOT);
+    if (!read?.questions) throw new Error("Topics can be answered.");
+    const [firstReply, solved] = new PgDialect()
+      .sqlToQuery(read.questions)
+      .sql.split('as "firstReplyAt"');
+
+    // Only a query that joins the comments above a reply can rule it out.
+    expect(firstReply).not.toContain("left join");
+    expect(solved).toContain("left join");
+  });
+
   it("name forums in the request's language, else the default one", async () => {
     const read = await topics.read(context("pl").c, ROOT);
 

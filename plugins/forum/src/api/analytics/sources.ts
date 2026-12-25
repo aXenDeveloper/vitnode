@@ -17,15 +17,15 @@ import {
   createContentContainerService,
   findContentAccessFamily,
 } from "@vitnode/api/content/server";
-import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, sql } from "drizzle-orm";
 
 import {
   publicComment,
   publicTopic,
 } from "@/api/modules/forum/lib/public-condition";
 import {
+  eligibleAnswersQuery,
   solutionForumIds,
-  visibleRepliesQuery,
 } from "@/api/modules/forum/lib/solution-eligibility";
 import { forumContainers } from "@/content/forums";
 import { commentContent } from "@/database/comments";
@@ -110,17 +110,24 @@ const topicsSource = defineAnalyticsSource({
     ]);
     const sectionIds = sql`array[${topics.forum}::text]`;
 
+    // A public reply counts even under a removed one: the thread still shows it.
     // The index on (topic, publishedAt, id) ends the search at the first match.
-    const firstReplyAt = visibleRepliesQuery(db, reply =>
-      and(
-        eq(reply.topic, topics.id),
-        // An erased author and an erased replier may be one person.
-        sql`${reply.author} is distinct from ${topics.author}`,
-      ),
-    ).limit(1);
+    const firstReplyAt = db
+      .select({ publishedAt: comments.publishedAt })
+      .from(comments)
+      .where(
+        and(
+          eq(comments.topic, topics.id),
+          publicComment(),
+          // An erased author and an erased replier may be one person.
+          sql`${comments.author} is distinct from ${topics.author}`,
+        ),
+      )
+      .orderBy(asc(comments.publishedAt), asc(comments.id))
+      .limit(1);
     const answerable = inArray(topics.forum, [...answerForums]);
     const solved = exists(
-      visibleRepliesQuery(db, reply =>
+      eligibleAnswersQuery(db, reply =>
         and(
           eq(reply.topic, topics.id),
           eq(
