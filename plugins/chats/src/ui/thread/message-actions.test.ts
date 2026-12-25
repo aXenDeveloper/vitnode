@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { ChatMessage } from "@/contract/messages";
 
-import { conversation, message, START, VIEWER } from "@/tests/browser";
+import { body, conversation, message, START, VIEWER } from "@/tests/browser";
 
 import { actionsFor } from "./message-actions";
 import { copyableText } from "./message-text";
@@ -31,6 +31,8 @@ it("offers to edit only the member's own message while its time lasts", () => {
   const own = message(1, { editableUntil: later, senderId: VIEWER });
   expect(offered(own)).toContain("edit");
   expect(offered({ ...own, senderId: 2 })).not.toContain("edit");
+  // Files or a page alone can still get a caption.
+  expect(offered({ ...own, body: body("") })).toContain("edit");
 
   vi.setSystemTime(later);
   expect(offered(own)).not.toContain("edit");

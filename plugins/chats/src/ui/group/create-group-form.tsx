@@ -34,6 +34,7 @@ import {
 } from "@/client/queries";
 import { useViewerId } from "@/client/viewer";
 
+import { newClientId } from "../thread/client-id";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "./limits";
 import { MemberPicker } from "./member-picker";
 
@@ -83,7 +84,7 @@ const Form = ({
   const blocked = useBlockedReason(profile);
   const [people, setPeople] = React.useState<ContentPublicPerson[]>([]);
   // One id for as long as the form lives: a retry after a lost answer finds the same group.
-  const [clientId] = React.useState(() => crypto.randomUUID());
+  const [clientId] = React.useState(newClientId);
 
   if (blocked) {
     return (

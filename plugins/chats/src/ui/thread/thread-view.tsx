@@ -30,7 +30,6 @@ import { Composer, type ComposerHandle } from "../composer/composer";
 import { useFileDrop } from "../composer/use-attach";
 import { MessageRow } from "../message/message-row";
 import { OutgoingRow } from "../message/outgoing-row";
-import { hasBodyText } from "../message/rich-text";
 import { SystemEventRow } from "../message/system-event";
 import { actionsFor, canEditNow } from "./message-actions";
 import { MessageList, type MessageListHandle } from "./message-list";
@@ -496,9 +495,7 @@ export const ThreadView = ({
                   const last = messages.findLast(
                     message => message.senderId === viewerId,
                   );
-                  if (!last || !canEditNow(last) || !hasBodyText(last.body)) {
-                    return false;
-                  }
+                  if (!last || !canEditNow(last)) return false;
                   compose.setEditing(last);
 
                   return true;

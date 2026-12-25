@@ -29,9 +29,7 @@ export const actionsFor = (
   const isOwn = message.senderId === viewerId;
   if (capabilities.canWrite) actions.add("reply");
   if (copyableText(message.body) !== "") actions.add("copy");
-  if (isOwn && canEditNow(message) && hasBodyText(message.body)) {
-    actions.add("edit");
-  }
+  if (isOwn && canEditNow(message)) actions.add("edit");
   if (capabilities.canPin) actions.add(message.isPinned ? "unpin" : "pin");
   actions.add("forward");
   if (

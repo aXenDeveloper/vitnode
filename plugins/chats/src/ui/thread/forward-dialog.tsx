@@ -53,8 +53,16 @@ const ForwardDialog = ({
     () => new Set(),
   );
   const [isPending, setIsPending] = React.useState(false);
-  // The same for every try of this dialog, so a repeated request sends nothing twice.
-  const [clientId] = React.useState(newClientId);
+  // The same until it is sent, so trying again sends nothing twice.
+  const [clientId, setClientId] = React.useState(newClientId);
+  const [isSent, setIsSent] = React.useState(false);
+  // It stays mounted: opening it once more starts over.
+  if (isOpen && isSent) {
+    setIsSent(false);
+    setSelected(new Set());
+    setText("");
+    setSearch("");
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -87,6 +95,8 @@ const ForwardDialog = ({
           description: t("forward.done_desc", { count: sent.length }),
         });
       }
+      setClientId(newClientId());
+      setIsSent(true);
       onOpenChange(false);
     } catch (error) {
       toast.error(t("failed.forward"), { description: errorText(error) });

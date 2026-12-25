@@ -67,7 +67,7 @@ export const ThreadDialogs = ({
       {dialog.type === "forward" ? (
         <ForwardDialog
           isOpen={isOpen}
-          key={dialog.message.id}
+          key={`${dialog.message.id}:${dialog.message.version}`}
           message={dialog.message}
           onOpenChange={onOpenChange}
           viewerId={viewerId}
