@@ -99,8 +99,7 @@ export const AnalyticsDelta = ({
   if (change.kind === "unknown") {
     return (
       <span className={cn("text-muted-foreground text-xs", className)}>
-        <span aria-hidden="true">—</span>
-        <span className="sr-only">{t("unknown")}</span>
+        {t("unknown")}
       </span>
     );
   }
