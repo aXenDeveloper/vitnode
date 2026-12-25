@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 
 import type { ThreadRow } from "./thread-rows";
 
+import { FocusedRowContext } from "./focused-row";
 import { useStableCallback } from "./use-stable-callback";
 
 /** Close enough to the end to keep following new messages. */
@@ -101,6 +102,9 @@ export const MessageList = ({
   const t = useTranslations("@vitnode/chats.thread");
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [focusedKey, setFocusedKey] = React.useState<null | string>(null);
+  // The message a member stopped at, whose buttons are Tab stops. Passing
+  // through a link or reaction inside another one does not count.
+  const [openKey, setOpenKey] = React.useState<null | string>(null);
   const [highlightedKey, setHighlightedKey] = React.useState<null | string>(
     null,
   );
@@ -175,7 +179,12 @@ export const MessageList = ({
   });
 
   const syncView = useStableCallback(() => {
-    const next = virtualizer.isAtEnd(NEAR_END_PX) && !after.hasMore;
+    const element = scrollRef.current;
+    if (!element) return;
+    // Read from the page: the virtualizer may hear of the same scroll later.
+    const left =
+      element.scrollHeight - element.scrollTop - element.clientHeight;
+    const next = left <= NEAR_END_PX && !after.hasMore;
     if (next !== isAtEnd) {
       setIsAtEnd(next);
       onEndChange(next);
@@ -205,13 +214,16 @@ export const MessageList = ({
   });
   React.useEffect(() => {
     if (!scrollRef.current) return;
-    const observer = new ResizeObserver(keepEnd);
+    const observer = new ResizeObserver(() => {
+      keepEnd();
+      syncView();
+    });
     observer.observe(scrollRef.current);
 
     return () => {
       observer.disconnect();
     };
-  }, [keepEnd]);
+  }, [keepEnd, syncView]);
 
   // The first paint is already in place: at the end, or at the jump target.
   const isPlacedRef = React.useRef(false);
@@ -277,9 +289,45 @@ export const MessageList = ({
     if (wantsAfter) loadAfter();
   }, [loadAfter, wantsAfter]);
 
+  // Rows get their real height after they are mounted, which can end the list
+  // here without any scrolling.
+  const totalSize = virtualizer.getTotalSize();
   React.useEffect(() => {
     syncView();
-  }, [firstIndex, lastIndex, rows, syncView]);
+  }, [firstIndex, lastIndex, rows, syncView, totalSize]);
+
+  /** One Tab stop for the history: arrows walk its messages, Tab reaches the buttons of the one in focus. */
+  const walk = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const isOnRow = target.dataset.row !== undefined;
+    if (
+      (event.key !== "ArrowUp" && event.key !== "ArrowDown") ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      (!isOnRow && target !== scrollRef.current)
+    ) {
+      return;
+    }
+    const step = event.key === "ArrowUp" ? -1 : 1;
+    // From the list itself, start with the newest message on screen.
+    let index = isOnRow
+      ? focusedIndex + step
+      : (onScreen().findLast(item => sequenceOf(rows[item.index]) !== null)
+          ?.index ?? -1);
+    while (rows[index] && sequenceOf(rows[index]) === null) index += step;
+    const row = rows[index];
+    if (!row) return;
+    event.preventDefault();
+    virtualizer.scrollToIndex(index, { align: "auto" });
+    setFocusedKey(row.key);
+    requestAnimationFrame(() => {
+      scrollRef.current
+        ?.querySelector<HTMLElement>(`[data-row="${CSS.escape(row.key)}"]`)
+        ?.focus({ preventScroll: true });
+    });
+  };
 
   const showsPill = !isAtEnd || after.hasMore;
 
@@ -296,11 +344,15 @@ export const MessageList = ({
           setFocusedKey(null);
         }}
         onFocusCapture={event => {
-          const row = (event.target as HTMLElement).closest<HTMLElement>(
-            "[data-row]",
+          const target = event.target as HTMLElement;
+          const key =
+            target.closest<HTMLElement>("[data-row]")?.dataset.row ?? null;
+          setFocusedKey(key);
+          setOpenKey(open =>
+            target.dataset.row !== undefined || key === open ? key : null,
           );
-          setFocusedKey(row?.dataset.row ?? null);
         }}
+        onKeyDown={walk}
         onScroll={syncView}
         ref={scrollRef}
         role="log"
@@ -310,7 +362,7 @@ export const MessageList = ({
         <TooltipGroup>
           <div
             className="relative mt-auto w-full shrink-0"
-            style={{ height: virtualizer.getTotalSize() }}
+            style={{ height: totalSize }}
           >
             {items.map(item => {
               const row = rows[item.index];
@@ -328,7 +380,9 @@ export const MessageList = ({
                   style={{ top: item.start }}
                   tabIndex={-1}
                 >
-                  {renderRow(row)}
+                  <FocusedRowContext value={openKey === row.key}>
+                    {renderRow(row)}
+                  </FocusedRowContext>
                 </div>
               );
             })}

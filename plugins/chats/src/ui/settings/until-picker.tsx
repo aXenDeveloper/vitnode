@@ -70,11 +70,11 @@ export const UntilPicker = ({
         <label className="text-sm font-medium" htmlFor={id}>
           {t("custom")}
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <Input
             aria-describedby={isPast ? `${id}-error` : undefined}
             aria-invalid={isPast}
-            className="min-w-0 flex-1"
+            className="w-full min-w-0"
             disabled={disabled}
             id={id}
             min={toLocalInput(now)}

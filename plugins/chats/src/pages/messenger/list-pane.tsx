@@ -1,17 +1,11 @@
 import {
   ArchiveIcon,
   ArrowLeftIcon,
-  ChatSlashIcon,
   GearIcon,
   NotePencilIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@vitnode/core/components/ui/alert";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   ToggleGroup,
@@ -19,12 +13,14 @@ import {
 } from "@vitnode/core/components/ui/toggle-group";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
+import { UnreadCountBadge } from "@vitnode/core/views/notifications/unread-count-badge";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { setCreateGroupOpen } from "@/client/compose-store";
 import { badgeQueryOptions, useViewerProfile } from "@/client/queries";
+import { DirectOffNotice } from "@/ui/inbox/direct-off-notice";
 import { InboxList } from "@/ui/inbox/inbox-list";
 import { SearchInput } from "@/ui/inbox/search-input";
 import { useDelayed } from "@/ui/use-delayed";
@@ -138,7 +134,11 @@ const Filters = ({ list, viewerId }: { list: ListKind; viewerId: number }) => {
   const t = useTranslations("@vitnode/chats.inbox");
   const navigate = useHrefNavigate();
   const { filter } = useMessengerView();
-  const requests = useQuery(badgeQueryOptions(viewerId)).data?.requests ?? 0;
+  const badge = useQuery(badgeQueryOptions(viewerId)).data;
+  const count: Partial<Record<Filter, number>> = {
+    requests: badge?.requests,
+    unread: badge?.unread,
+  };
 
   const onValueChange = ([value]: string[]) => {
     if (!isFilter(value)) return;
@@ -161,13 +161,17 @@ const Filters = ({ list, viewerId }: { list: ListKind; viewerId: number }) => {
       {FILTERS.map(value => (
         <ToggleGroupItem className="flex-auto px-2" key={value} value={value}>
           {t(`filter.${value}`)}
-          {value === "requests" && requests > 0 ? (
-            <span className="bg-foreground/10 text-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs tabular-nums">
-              <span aria-hidden="true">{requests}</span>
-              <span className="sr-only">
-                {t("requests_count", { count: requests })}
-              </span>
-            </span>
+          {value in count ? (
+            <>
+              <UnreadCountBadge
+                className="bg-foreground/10 text-foreground h-5 min-w-5 rounded-full px-1.5 text-xs tabular-nums"
+                count={count[value] ?? 0}
+              />
+              {/* The badge is only a picture to a screen reader. */}
+              {count[value] ? (
+                <span className="sr-only">{count[value]}</span>
+              ) : null}
+            </>
           ) : null}
         </ToggleGroupItem>
       ))}
@@ -267,13 +271,7 @@ export const ListPane = ({
         }}
         ref={scroller}
       >
-        {isDirectOff && list === "inbox" ? (
-          <Alert className="m-1.5 w-auto" variant="info">
-            <ChatSlashIcon aria-hidden="true" weight="duotone" />
-            <AlertTitle>{t("direct_off.title")}</AlertTitle>
-            <AlertDescription>{t("direct_off.desc")}</AlertDescription>
-          </Alert>
-        ) : null}
+        {isDirectOff && list === "inbox" ? <DirectOffNotice /> : null}
         <InboxList
           activeId={activeId}
           emptyAction={
@@ -285,6 +283,7 @@ export const ListPane = ({
             ) : undefined
           }
           filter={list === "inbox" ? inboxFilter : list}
+          isGroupsOnly={isDirectOff}
           isGrouped
           onOpen={onOpen}
           search={applied}

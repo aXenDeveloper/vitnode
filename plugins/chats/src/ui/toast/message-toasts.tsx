@@ -4,19 +4,24 @@ import {
 } from "@vitnode/core/components/ui/sonner";
 import { toast } from "sonner";
 
+import { onRevoked } from "@/client/live-store";
 import { onViewerChange } from "@/client/viewer";
+
+import { ConversationAvatar } from "../inbox/conversation-avatar";
 
 const MAX_TOASTS = 3;
 const DURATION_MS = 7000;
 
-type Avatar = React.ComponentProps<typeof ToastMessage>["avatar"];
 type Position = NonNullable<
   NonNullable<Parameters<typeof toast.custom>[1]>["position"]
 >;
 
 /** Everything a toast shows, already translated: it renders outside the page's providers. */
 export interface MessageToast {
-  avatar: Avatar;
+  avatar: Pick<
+    React.ComponentProps<typeof ConversationAvatar>,
+    "conversation" | "people"
+  >;
   conversationId: number;
   description: string;
   /** Its label, the action, and nothing else: no toast marks anything read by itself. */
@@ -79,7 +84,7 @@ export const showMessageToast = (item: MessageToast, count: number): void => {
                 ]
               : []),
           ]}
-          avatar={item.avatar}
+          avatar={<ConversationAvatar {...item.avatar} size={40} />}
           description={
             <span className="line-clamp-2 wrap-anywhere">
               {item.description}
@@ -108,4 +113,9 @@ onViewerChange(() => {
   for (const conversationId of [...shown.keys()]) {
     dismissMessageToast(conversationId);
   }
+});
+
+// So do they for someone who was just removed from one.
+onRevoked(revoked => {
+  for (const conversationId of revoked) dismissMessageToast(conversationId);
 });

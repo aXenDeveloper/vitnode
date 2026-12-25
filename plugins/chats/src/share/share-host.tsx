@@ -40,7 +40,8 @@ const addToDraft = (target: ThreadTarget, page: SharedPage): void => {
     body: {
       content: [
         ...(draft?.body?.content ?? []),
-        ...(textToBody(page.url)?.content ?? []),
+        // The space keeps what they write next out of the address.
+        ...(textToBody(`${page.url} `)?.content ?? []),
       ],
       type: "doc",
     },

@@ -115,6 +115,14 @@ export const writeBlock = (facts: WriteFacts): null | WriteBlock => {
   }
   if (facts.pair) {
     const block = directBlock(facts.pair);
+    // A request that waits anyway keeps saying so: a change would date a block.
+    if (
+      block === "unavailable" &&
+      facts.status === "request" &&
+      facts.viewerStarted
+    ) {
+      return "request_pending";
+    }
     if (block) return block;
   }
   if (facts.status === "request") {

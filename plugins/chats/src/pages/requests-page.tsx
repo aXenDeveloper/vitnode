@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { defineAuthenticatedRoute } from "@vitnode/core/tanstack/plugin-routes";
 
-import { inboxQueryOptions } from "@/client/queries";
+import { badgeQueryOptions, inboxQueryOptions } from "@/client/queries";
+import { useViewerId } from "@/client/viewer";
 
 import { ChooseChat } from "./messenger/choose-chat";
 
@@ -27,6 +29,11 @@ export const route = defineAuthenticatedRoute<undefined>({
   breadcrumb: false,
 });
 
-const RequestsPage = () => <ChooseChat kind="none_requests" />;
+const RequestsPage = () => {
+  const viewerId = useViewerId() ?? 0;
+  const requests = useQuery(badgeQueryOptions(viewerId)).data?.requests ?? 0;
+
+  return <ChooseChat kind={requests > 0 ? "none_requests" : "none"} />;
+};
 
 export default RequestsPage;

@@ -61,9 +61,11 @@ export const mergeChanges = (
     messages: page.messages.flatMap(message => {
       if (removed.has(message.id)) return [];
       const next = changed.get(message.id);
-      if (next) placed.add(next.id);
+      if (!next) return [message];
+      placed.add(next.id);
 
-      return [next ?? message];
+      // Answers may overtake each other: an older one never wins.
+      return [next.version < message.version ? message : next];
     }),
     mutation: Math.max(page.mutation, changes.mutation),
   }));

@@ -1,6 +1,6 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { userPresenceQueryOptions } from "@vitnode/core/views/presence/presence-query";
 import { useTranslations } from "use-intl";
 
@@ -13,7 +13,7 @@ import type { ChatPeople } from "@/contract/messages";
 
 import { isGone } from "@/client/api";
 import { useIsRevoked } from "@/client/live-store";
-import { conversationQueryOptions } from "@/client/queries";
+import { cachedSummary, conversationQueryOptions } from "@/client/queries";
 
 import {
   displayName,
@@ -22,7 +22,7 @@ import {
 
 /** What the dock shows of a conversation around its thread. */
 export interface WindowInfo {
-  avatar: Pick<ConversationSummary, "avatarUrl" | "kind" | "peerId">;
+  avatar: Pick<ConversationSummary, "avatarUrl" | "kind" | "name" | "peerId">;
   /** `undefined` while it loads, and for a member without one yet. */
   conversation: Conversation | undefined;
   /** The viewer has no access to it any more. */
@@ -48,25 +48,36 @@ export const useWindowInfo = (
     enabled: conversationId !== null && !isRevoked,
   });
   const conversation = conversationId === null || isRevoked ? undefined : data;
-  const peerId = conversation ? conversation.peerId : (person?.id ?? null);
+  const queryClient = useQueryClient();
+  // The list it was opened from already knows who it is with.
+  const listed =
+    conversation || conversationId === null
+      ? undefined
+      : cachedSummary(queryClient, viewerId, conversationId);
+  const known = conversation ?? listed?.conversation;
+  const people =
+    conversation?.people ??
+    listed?.people ??
+    (person ? { [person.id]: person } : {});
+  const peerId = known ? known.peerId : (person?.id ?? null);
   const presence = useQuery({
     ...userPresenceQueryOptions({ userId: peerId ?? 0, viewerId }),
     enabled: peerId !== null,
   }).data;
 
   return {
-    avatar: conversation ?? { avatarUrl: null, kind: "direct", peerId },
+    avatar: known ?? { avatarUrl: null, kind: "direct", name: null, peerId },
     conversation,
     isGone: conversationId !== null && (isRevoked || isGone(error)),
     isMuted: conversation?.viewer.notificationMode === "none",
     isPending: conversationId !== null && isPending && !isRevoked,
-    name: conversation
-      ? nameOf(conversation, conversation.people)
+    name: known
+      ? nameOf(known, people)
       : person
         ? displayName(person)
-        : t("new_message"),
-    people: conversation?.people ?? (person ? { [person.id]: person } : {}),
+        : t(conversationId === null ? "new_message" : "loading"),
+    people,
     presence,
-    unread: conversation?.unreadCount ?? 0,
+    unread: known?.unreadCount ?? 0,
   };
 };

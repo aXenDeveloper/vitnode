@@ -9,7 +9,6 @@ import { AutoFormSelect } from "@vitnode/core/components/form/fields/select";
 import { AutoFormSwitch } from "@vitnode/core/components/form/fields/switch";
 import {
   Alert,
-  AlertAction,
   AlertDescription,
   AlertTitle,
 } from "@vitnode/core/components/ui/alert";
@@ -123,17 +122,32 @@ const SettingsForm = ({
     id,
     tab,
   });
-  const days = (id: "globalRetentionDays" | "privateRetentionDays") => ({
+  const days = (
+    id: "globalRetentionDays" | "privateRetentionDays",
+    notes: string[] = [],
+  ) => ({
     component: (props: ItemAutoFormComponentProps) => (
-      <AutoFormNullableNumber
-        {...props}
-        {...text(id)}
-        max={3650}
-        min={1}
-        resumeValue={90}
-        toggleLabel={t("keep")}
-        unitLabel={t("days")}
-      />
+      <>
+        <AutoFormNullableNumber
+          {...props}
+          {...text(id)}
+          max={3650}
+          min={1}
+          resumeValue={90}
+          toggleLabel={t("keep")}
+          unitLabel={t("days")}
+        />
+        {notes.length > 0 ? (
+          <div
+            className="text-muted-foreground flex max-w-prose flex-col gap-2 pt-4 text-sm leading-relaxed text-pretty"
+            data-slot="auto-form-nested-fields"
+          >
+            {notes.map(note => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
+        ) : null}
+      </>
     ),
     id,
     tab: "retention" as const,
@@ -180,8 +194,34 @@ const SettingsForm = ({
           unitLabel: t("files_unit"),
         }),
         days("privateRetentionDays"),
-        days("globalRetentionDays"),
-        toggle("privateAiEnabled", "ai"),
+        days("globalRetentionDays", [t("retention_note"), t("access_note")]),
+        {
+          ...toggle("privateAiEnabled", "ai"),
+          component: props => (
+            <>
+              <AutoFormSwitch {...props} {...text("privateAiEnabled")} />
+              <div className="pt-4" data-slot="auto-form-nested-fields">
+                <Alert>
+                  <AlertTitle>{t("ai_usage.title")}</AlertTitle>
+                  <AlertDescription>
+                    <p>{t("ai_usage.desc")}</p>
+                    <HrefLink
+                      className={buttonVariants({
+                        className: "mt-3 flex! w-fit no-underline!",
+                        size: "sm",
+                        variant: "outline",
+                      })}
+                      href="/admin/core/ai"
+                    >
+                      {t("ai_usage.open")}
+                      <ArrowRightIcon aria-hidden="true" />
+                    </HrefLink>
+                  </AlertDescription>
+                </Alert>
+              </div>
+            </>
+          ),
+        },
         toggle("globalAiEnabled", "ai"),
         number("summaryMinUnread", "ai", {
           max: 200,
@@ -254,23 +294,6 @@ export const ChatsSettingsScreen = () => {
         </Alert>
       )}
       <SettingsForm canEdit={canEdit} saved={data} />
-      <Alert>
-        <AlertTitle>{t("ai_usage.title")}</AlertTitle>
-        <AlertDescription>{t("ai_usage.desc")}</AlertDescription>
-        <AlertAction>
-          <HrefLink
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-            href="/admin/core/ai"
-          >
-            {t("ai_usage.open")}
-            <ArrowRightIcon aria-hidden="true" />
-          </HrefLink>
-        </AlertAction>
-      </Alert>
-      <div className="text-muted-foreground flex max-w-prose flex-col gap-1 text-sm leading-relaxed text-pretty">
-        <p>{t("retention_note")}</p>
-        <p>{t("access_note")}</p>
-      </div>
     </div>
   );
 };

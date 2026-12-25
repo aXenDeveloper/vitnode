@@ -397,7 +397,6 @@
         "requests": "Prośby",
         "archived": "Archiwum"
       },
-      "requests_count": "{count, plural, one {# prośba czeka} few {# prośby czekają} many {# próśb czeka} other {# prośby czeka}}",
       "search": "Szukaj rozmów",
       "search_placeholder": "Szukaj rozmów",
       "clear_search": "Wyczyść wyszukiwanie",
@@ -441,7 +440,7 @@
       },
       "sections": {
         "pinned": "Przypięte",
-        "unread": "Nieprzeczytane",
+        "unread": "Nowe",
         "earlier": "Wcześniejsze",
         "requests": "Prośby o kontakt",
         "invites": "Zaproszenia do grup"
@@ -488,7 +487,9 @@
       },
       "request": {
         "accept": "Przyjmij prośbę",
+        "accept_short": "Przyjmij",
         "decline": "Odrzuć prośbę",
+        "decline_short": "Odrzuć",
         "accepted": "Przyjęto prośbę",
         "accepted_desc": "Możecie teraz do siebie pisać: Ty i {name}.",
         "declined": "Odrzucono prośbę",
@@ -498,7 +499,9 @@
       "invite": {
         "from": "Zaprasza {name} · {count, plural, one {# użytkownik} few {# użytkowników} many {# użytkowników} other {# użytkownika}}",
         "accept": "Dołącz do grupy",
+        "accept_short": "Dołącz",
         "decline": "Odrzuć zaproszenie",
+        "decline_short": "Odrzuć",
         "accepted": "Jesteś w grupie",
         "accepted_desc": "Należysz teraz do grupy „{name}”.",
         "declined": "Odrzucono zaproszenie",
@@ -524,7 +527,7 @@
     "dock": {
       "label": "Otwarte rozmowy",
       "window": "Rozmowa: {name}",
-      "loading": "Wczytywanie rozmowy…",
+      "loading": "Wczytywanie rozmowy",
       "new_message": "Nowa wiadomość",
       "members": "{count, plural, one {# użytkownik} few {# użytkowników} many {# użytkowników} other {# użytkownika}}",
       "minimize": "Zminimalizuj rozmowę",
@@ -1087,7 +1090,7 @@
       "thread": "Rozmowa",
       "none": {
         "title": "Wybierz rozmowę",
-        "desc": "Otwórz rozmowę z listy albo zacznij nową."
+        "desc": "Otwórz rozmowę z listy."
       },
       "none_requests": {
         "title": "Odpowiedz na liście",
@@ -1121,8 +1124,7 @@
       "back_to_requests": "Wróć do próśb",
       "back_to_archived": "Wróć do zarchiwizowanych rozmów",
       "new": {
-        "title": "Nowa wiadomość",
-        "desc": "Wyszukaj osobę, do której chcesz napisać."
+        "title": "Nowa wiadomość"
       }
     },
     "admin": {

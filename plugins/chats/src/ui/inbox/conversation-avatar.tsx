@@ -14,6 +14,16 @@ const NOT_SHARED = {
   "data-shared-part": undefined,
 };
 
+/** The same colour for a name everywhere, so groups without a picture differ. */
+const hueOf = (name: string): number => {
+  let hash = 0;
+  for (const letter of name) {
+    hash = (hash * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
+  }
+
+  return (hash * 47) % 360;
+};
+
 /** A member's or group's picture, with a dot while a member who shows it is online. */
 export const ConversationAvatar = ({
   className,
@@ -23,7 +33,8 @@ export const ConversationAvatar = ({
   size,
 }: {
   className?: string;
-  conversation: Pick<ConversationSummary, "avatarUrl" | "kind" | "peerId">;
+  conversation: Partial<Pick<ConversationSummary, "name">> &
+    Pick<ConversationSummary, "avatarUrl" | "kind" | "peerId">;
   people: ChatPeople;
   presence?: UserPresence;
   size: number;
@@ -31,6 +42,10 @@ export const ConversationAvatar = ({
   const person =
     conversation.kind === "direct" && conversation.peerId !== null
       ? people[conversation.peerId]
+      : undefined;
+  const initial =
+    conversation.kind === "group"
+      ? [...(conversation.name ?? "").trim()][0]?.toLocaleUpperCase()
       : undefined;
   const Icon = conversation.kind === "global" ? GlobeIcon : UsersThreeIcon;
 
@@ -50,6 +65,18 @@ export const ConversationAvatar = ({
           src={conversation.avatarUrl}
           width={size}
         />
+      ) : initial ? (
+        // A soft tint, unlike the solid colour behind a member's initial.
+        <span
+          aria-hidden="true"
+          className="text-foreground ring-border flex size-full items-center justify-center rounded-full font-semibold ring-1 ring-inset"
+          style={{
+            backgroundColor: `color-mix(in oklab, oklch(0.62 0.17 ${hueOf(conversation.name ?? "")}) 28%, var(--card))`,
+            fontSize: size * 0.42,
+          }}
+        >
+          {initial}
+        </span>
       ) : (
         <span className="bg-foreground/5 text-muted-foreground ring-border flex size-full items-center justify-center rounded-full ring-1 ring-inset">
           <Icon aria-hidden="true" className="size-1/2" weight="duotone" />

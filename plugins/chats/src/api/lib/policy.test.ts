@@ -132,6 +132,11 @@ describe("writeBlock", () => {
     ["the pair", { pair: { ...PAIR, isBlocked: true } }, "unavailable"],
     ["their own open request", { status: "request" }, "request_pending"],
     [
+      "a block on their own open request, which must not show",
+      { pair: { ...PAIR, isBlocked: true }, status: "request" },
+      "request_pending",
+    ],
+    [
       "a request to them",
       { status: "request", viewerStarted: false },
       "request_received",

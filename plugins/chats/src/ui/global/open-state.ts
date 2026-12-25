@@ -33,7 +33,7 @@ export const restorePanel = (viewerId: number): void => {
 
 /** Opens or closes the panel and keeps that over a refresh of this tab. */
 export const setPanelOpen = (viewerId: number, isOpen: boolean): void => {
-  if (!isOpen) isRestored.set(false);
+  isRestored.set(false);
   if (panelState().isOpen !== isOpen) setPanelState({ isOpen });
   try {
     if (isOpen) storage()?.setItem(keyOf(viewerId), "1");

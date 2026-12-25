@@ -173,6 +173,20 @@ export const clearRevoked = (conversationId: number): void => {
 export const useIsRevoked = (conversationId: number): boolean =>
   useStore(store, state => state.revoked.has(conversationId), false);
 
+/** Runs when the viewer loses access to conversations, with all of them. */
+export const onRevoked = (
+  listener: (revoked: ReadonlySet<number>) => void,
+): (() => void) => {
+  let last = store.get().revoked;
+
+  return store.subscribe(() => {
+    const { revoked } = store.get();
+    if (revoked === last) return;
+    last = revoked;
+    listener(revoked);
+  });
+};
+
 // ---- connection ------------------------------------------------------------
 
 type Send = (message: ChatsClientMessage) => void;

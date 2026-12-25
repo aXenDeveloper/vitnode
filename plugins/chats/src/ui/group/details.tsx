@@ -125,12 +125,20 @@ const ConversationDetails = ({
               key={conversation.id}
             >
               <TabsList className="w-full">
-                <TabsTrigger value="about">{t("tab.about")}</TabsTrigger>
+                <TabsTrigger className="flex-auto px-2" value="about">
+                  {t("tab.about")}
+                </TabsTrigger>
                 {isGroup ? (
-                  <TabsTrigger value="members">{t("tab.members")}</TabsTrigger>
+                  <TabsTrigger className="flex-auto px-2" value="members">
+                    {t("tab.members")}
+                  </TabsTrigger>
                 ) : null}
-                <TabsTrigger value="pins">{t("tab.pins")}</TabsTrigger>
-                <TabsTrigger value="shared">{t("tab.shared")}</TabsTrigger>
+                <TabsTrigger className="flex-auto px-2" value="pins">
+                  {t("tab.pins")}
+                </TabsTrigger>
+                <TabsTrigger className="flex-auto px-2" value="shared">
+                  {t("tab.shared")}
+                </TabsTrigger>
               </TabsList>
               <div className="relative">
                 <TabsContent value="about">

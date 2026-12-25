@@ -397,7 +397,6 @@
         "requests": "Requests",
         "archived": "Archived"
       },
-      "requests_count": "{count, plural, one {# request waiting} other {# requests waiting}}",
       "search": "Search conversations",
       "search_placeholder": "Search conversations",
       "clear_search": "Clear search",
@@ -449,7 +448,7 @@
       "row": {
         "you": "You: {preview}",
         "from": "{name}: {preview}",
-        "deleted": "Message removed",
+        "deleted": "Message deleted",
         "attachment": "Sent an attachment",
         "no_messages": "No messages yet",
         "deleted_member": "Deleted member",
@@ -488,7 +487,9 @@
       },
       "request": {
         "accept": "Accept request",
+        "accept_short": "Accept",
         "decline": "Decline request",
+        "decline_short": "Decline",
         "accepted": "Request accepted",
         "accepted_desc": "You and {name} can now write to each other.",
         "declined": "Request declined",
@@ -498,7 +499,9 @@
       "invite": {
         "from": "Invited by {name} · {count, plural, one {# member} other {# members}}",
         "accept": "Join group",
+        "accept_short": "Join",
         "decline": "Decline invitation",
+        "decline_short": "Decline",
         "accepted": "Group joined",
         "accepted_desc": "You’re now a member of “{name}”.",
         "declined": "Invitation declined",
@@ -524,7 +527,7 @@
     "dock": {
       "label": "Open conversations",
       "window": "Conversation with {name}",
-      "loading": "Loading conversation…",
+      "loading": "Loading conversation",
       "new_message": "New message",
       "members": "{count, plural, one {# member} other {# members}}",
       "minimize": "Minimize conversation",
@@ -1087,7 +1090,7 @@
       "thread": "Conversation",
       "none": {
         "title": "Choose a conversation",
-        "desc": "Open one from the list, or start a new one."
+        "desc": "Open one from the list."
       },
       "none_requests": {
         "title": "Answer from the list",
@@ -1121,8 +1124,7 @@
       "back_to_requests": "Back to requests",
       "back_to_archived": "Back to archived conversations",
       "new": {
-        "title": "New message",
-        "desc": "Search for a member to write to."
+        "title": "New message"
       }
     },
     "admin": {

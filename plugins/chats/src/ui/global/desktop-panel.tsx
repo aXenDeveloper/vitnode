@@ -24,10 +24,7 @@ import { useSavePreferences } from "@/ui/settings/use-preferences";
 
 import { GlobalChat } from "./global-chat";
 import { ResizeHandle } from "./resize-handle";
-import { useMedia } from "./use-media";
-
-/** The page keeps at least this much room beside a pinned panel. */
-const ROOM_TO_PIN = "(min-width: 80rem)";
+import { ROOM_TO_PIN, useMedia } from "./use-media";
 
 const SAVE_DELAY_MS = 400;
 
@@ -74,9 +71,33 @@ const useReservedSpace = (side: "left" | "right", width: number) => {
   }, [side, width]);
 };
 
+/** Where the site's sticky header ends, so a panel over the page leaves its buttons free. */
+const useHeaderEnd = (): number => {
+  const [end, setEnd] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const measure = () => {
+      const header = document.querySelector('[data-slot="site-header"]');
+      setEnd(
+        Math.max(0, Math.round(header?.getBoundingClientRect().bottom ?? 0)),
+      );
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+    };
+  }, []);
+
+  return end;
+};
+
 /**
  * The global chat at a side of the window. Pinned, the page makes room for it;
- * otherwise it lies over the page without blocking it, and Escape closes it.
+ * otherwise it lies over the page under the site's header without blocking it,
+ * and Escape closes it.
  */
 export const DesktopPanel = ({
   autoFocus,
@@ -102,6 +123,8 @@ export const DesktopPanel = ({
     setDraftWidth(null);
   });
 
+  const headerEnd = useHeaderEnd();
+
   useReservedSpace(side, isPinned ? width : 0);
   React.useEffect(() => {
     setPanelState({ isPinned, side, width });
@@ -118,11 +141,11 @@ export const DesktopPanel = ({
         "bg-background fixed inset-y-0 z-30 flex max-w-[calc(100vw-3rem)] flex-col",
         side === "left" ? "left-0 border-r" : "right-0 border-l",
         !isPinned &&
-          "motion-safe:animate-in motion-safe:fade-in-0 shadow-lg duration-200",
+          "motion-safe:animate-in motion-safe:fade-in-0 border-t shadow-lg duration-200",
         !isPinned &&
           (side === "left"
-            ? "motion-safe:slide-in-from-left-4"
-            : "motion-safe:slide-in-from-right-4"),
+            ? "motion-safe:slide-in-from-left-4 rounded-tr-xl"
+            : "motion-safe:slide-in-from-right-4 rounded-tl-xl"),
       )}
       data-page-chrome="chats-global-panel"
       onKeyDown={event => {
@@ -132,7 +155,7 @@ export const DesktopPanel = ({
         }
         onClose();
       }}
-      style={{ width }}
+      style={{ top: isPinned ? 0 : headerEnd, width }}
     >
       <ResizeHandle
         onCommit={saveWidth}

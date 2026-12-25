@@ -52,12 +52,15 @@ export const useVisualViewport = (): React.RefCallback<HTMLElement> =>
     return () => {
       viewport.removeEventListener("resize", place);
       viewport.removeEventListener("scroll", place);
+      node.style.height = "";
+      node.style.top = "";
     };
   }, []);
 
 /** Keeps the page behind a full-screen thread from scrolling. */
-export const useScrollLock = (): void => {
+export const useScrollLock = (isLocked = true): void => {
   React.useEffect(() => {
+    if (!isLocked) return;
     const { style } = document.documentElement;
     const before = style.overflow;
     style.overflow = "hidden";
@@ -65,7 +68,7 @@ export const useScrollLock = (): void => {
     return () => {
       style.overflow = before;
     };
-  }, []);
+  }, [isLocked]);
 };
 
 /**

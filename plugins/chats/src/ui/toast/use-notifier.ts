@@ -52,9 +52,6 @@ const freePosition = (): "top-left" | "top-right" => {
     : "top-right";
 };
 
-const initials = (name: string): string =>
-  name.trim().slice(0, 2).toUpperCase();
-
 /**
  * Tells the member about new messages: a toast in the tab they use, or a
  * notification of the browser when no tab is showing and they turned it on.
@@ -139,7 +136,7 @@ export const useNotifier = (
     if (batch.isAnyVisible) {
       showMessageToast(
         {
-          avatar: { alt: "", fallback: initials(title), src: avatarUrl },
+          avatar: { conversation, people },
           conversationId: id,
           description:
             count > 1 && preferences.toastPreviews

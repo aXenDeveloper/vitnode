@@ -1,7 +1,6 @@
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@vitnode/core/components/ui/dialog";
@@ -27,9 +26,8 @@ export const NewMessageDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("desc")}</DialogDescription>
         </DialogHeader>
-        <div className="h-88 max-h-[50dvh] overflow-hidden rounded-lg border">
+        <div className="flex max-h-[min(22rem,50dvh)] flex-col overflow-hidden rounded-lg border">
           <NewMessage
             onPick={person => {
               onOpenChange(false);

@@ -122,7 +122,7 @@ export const MemberPicker = ({
 
       <div
         aria-busy={query.isFetching}
-        className="h-56 overflow-y-auto overscroll-contain rounded-md border"
+        className="max-h-56 overflow-y-auto overscroll-contain rounded-md border"
       >
         {query.isPending ? (
           <div className="flex flex-col gap-3 p-3">

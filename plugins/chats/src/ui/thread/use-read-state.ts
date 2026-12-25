@@ -42,14 +42,14 @@ export const useReadState = ({
       ? { after: viewer.lastReadSequence, count: unreadCount }
       : null,
   );
-  const reported = React.useRef(viewer.lastReadSequence);
 
   const report = useStableCallback(() => {
     if (!isViewing(id, kind)) return;
     const sequence = listRef.current?.readThrough() ?? null;
-    if (sequence === null || sequence <= reported.current) return;
-    reported.current = sequence;
-    if (sequence > viewer.lastReadSequence) reportRead(id, sequence);
+    // Every look reports it: a position whose request failed goes out again.
+    if (sequence !== null && sequence > viewer.lastReadSequence) {
+      reportRead(id, sequence);
+    }
   });
 
   // Opening a conversation that was marked as unread by hand clears the mark.

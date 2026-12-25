@@ -178,69 +178,6 @@ export const reportDelivered = (
   want(conversationId, { deliveredSequence: sequence, readSequence: 0 });
 };
 
-/** Watches which messages of a thread are actually seen. */
-export interface ReadObserver {
-  disconnect: () => void;
-  /** Starts watching a message's element; returns the function that stops it. */
-  observe: (element: Element, sequence: number) => () => void;
-}
-
-/**
- * Reports a thread as read up to the newest message inside `root`'s viewport.
- * Messages seen while the window was in the background count when the member
- * comes back to it, not before.
- *
- * @example
- * const reader = createReadObserver({ conversationId, root: scroller });
- * const stop = reader.observe(rowElement, message.sequence);
- */
-export const createReadObserver = ({
-  conversationId,
-  root,
-}: {
-  conversationId: number;
-  root: Element;
-}): ReadObserver => {
-  const sequences = new Map<Element, number>();
-  const visible = new Set<Element>();
-
-  const report = (): void => {
-    const seen = [...visible].map(element => sequences.get(element) ?? 0);
-    if (seen.length > 0) reportRead(conversationId, Math.max(...seen));
-  };
-  const observer = new IntersectionObserver(
-    entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visible.add(entry.target);
-        else visible.delete(entry.target);
-      }
-      report();
-    },
-    // A message taller than the window never fits, so its end is what counts.
-    { root, rootMargin: "0px 0px -8px 0px", threshold: [0, 1] },
-  );
-  window.addEventListener("focus", report);
-  document.addEventListener("visibilitychange", report);
-
-  return {
-    disconnect: () => {
-      observer.disconnect();
-      window.removeEventListener("focus", report);
-      document.removeEventListener("visibilitychange", report);
-    },
-    observe: (element, sequence) => {
-      sequences.set(element, sequence);
-      observer.observe(element);
-
-      return () => {
-        sequences.delete(element);
-        visible.delete(element);
-        observer.unobserve(element);
-      };
-    },
-  };
-};
-
 onViewerChange(() => {
   clearTimeout(timer);
   timer = undefined;

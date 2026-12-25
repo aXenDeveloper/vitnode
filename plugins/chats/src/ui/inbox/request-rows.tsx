@@ -27,9 +27,11 @@ interface Answering {
   onAccepted?: (conversationId: number) => void;
   texts: Record<
     | "accept"
+    | "acceptLabel"
     | "accepted"
     | "acceptedDesc"
     | "decline"
+    | "declineLabel"
     | "declined"
     | "declinedDesc"
     | "failed",
@@ -83,6 +85,7 @@ const Answers = ({
     // The last button has no visible edge, so its padding may reach into the row's.
     <div className="-me-3 flex flex-wrap gap-1">
       <Button
+        aria-label={texts.acceptLabel}
         disabled={isDeclining}
         isLoading={isAccepting}
         onClick={() => answer.mutate(true)}
@@ -93,6 +96,7 @@ const Answers = ({
         {texts.accept}
       </Button>
       <Button
+        aria-label={texts.declineLabel}
         disabled={isAccepting}
         isLoading={isDeclining}
         onClick={() => answer.mutate(false)}
@@ -179,10 +183,12 @@ export const RequestRow = ({
         decline={async () => await declineRequest(conversation.id)}
         onAccepted={onOpen}
         texts={{
-          accept: t("accept"),
+          accept: t("accept_short"),
+          acceptLabel: t("accept"),
           accepted: t("accepted"),
           acceptedDesc: t("accepted_desc", { name }),
-          decline: t("decline"),
+          decline: t("decline_short"),
+          declineLabel: t("decline"),
           declined: t("declined"),
           declinedDesc: t("declined_desc", { name }),
           failed: t("failed"),
@@ -217,6 +223,7 @@ export const InviteRow = ({
           conversation={{
             avatarUrl: invite.groupAvatarUrl,
             kind: "group",
+            name,
             peerId: null,
           }}
           people={people}
@@ -235,10 +242,12 @@ export const InviteRow = ({
         decline={async () => await declineInvite(invite.id)}
         onAccepted={onOpen}
         texts={{
-          accept: t("accept"),
+          accept: t("accept_short"),
+          acceptLabel: t("accept"),
           accepted: t("accepted"),
           acceptedDesc: t("accepted_desc", { name }),
-          decline: t("decline"),
+          decline: t("decline_short"),
+          declineLabel: t("decline"),
           declined: t("declined"),
           declinedDesc: t("declined_desc", { name }),
           failed: t("failed"),

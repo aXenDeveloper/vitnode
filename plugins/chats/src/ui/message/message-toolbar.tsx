@@ -5,10 +5,12 @@ import {
 import { Button } from "@vitnode/core/components/ui/button";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { cn } from "cn";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { ChatMessage } from "@/contract/messages";
 
+import { FocusedRowContext } from "../thread/focused-row";
 import { useThread } from "../thread/thread-context";
 
 /**
@@ -24,6 +26,7 @@ export const MessageToolbar = ({
 }) => {
   const t = useTranslations("@vitnode/chats.thread.actions");
   const { capabilities, commands } = useThread();
+  const tabIndex = React.useContext(FocusedRowContext) ? 0 : -1;
 
   return (
     <div
@@ -42,6 +45,7 @@ export const MessageToolbar = ({
               commands.reply(message);
             }}
             size="icon-xs"
+            tabIndex={tabIndex}
             variant="ghost"
           >
             <ArrowBendUpLeftIcon aria-hidden className="rtl:-scale-x-100" />
@@ -57,6 +61,7 @@ export const MessageToolbar = ({
             commands.openMenu(message, event.currentTarget);
           }}
           size="icon-xs"
+          tabIndex={tabIndex}
           variant="ghost"
         >
           <DotsThreeVerticalIcon aria-hidden weight="bold" />

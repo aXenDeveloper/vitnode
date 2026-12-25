@@ -117,6 +117,8 @@ export interface InboxListProps {
   /** Shown under the text of an empty list, such as a "New message" button. */
   emptyAction?: React.ReactNode;
   filter: InboxFilter;
+  /** Private messages are off, so an empty list only asks for groups. */
+  isGroupsOnly?: boolean;
   /** Splits the list into pinned, unread and earlier. */
   isGrouped?: boolean;
   /**
@@ -140,6 +142,7 @@ export const InboxList = ({
   emptyAction,
   filter,
   isGrouped = false,
+  isGroupsOnly = false,
   onOpen,
   search = "",
   viewerId,
@@ -203,6 +206,7 @@ export const InboxList = ({
   }
 
   const invites = query.data.pages[0]?.invites ?? [];
+  const emptyKind = isGroupsOnly && filter === "all" ? "groups" : filter;
   const isEmpty = conversations.length === 0 && invites.length === 0;
 
   if (isEmpty) {
@@ -213,16 +217,16 @@ export const InboxList = ({
             {search ? (
               <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
             ) : (
-              EMPTY_ICONS[filter]
+              EMPTY_ICONS[emptyKind]
             )}
           </EmptyMedia>
           <EmptyTitle className="wrap-anywhere">
             {search
               ? t("empty.search.title", { search })
-              : t(`empty.${filter}.title`)}
+              : t(`empty.${emptyKind}.title`)}
           </EmptyTitle>
           <EmptyDescription>
-            {t(`empty.${search ? "search" : filter}.desc`)}
+            {t(`empty.${search ? "search" : emptyKind}.desc`)}
           </EmptyDescription>
         </EmptyHeader>
         {!search && emptyAction ? (

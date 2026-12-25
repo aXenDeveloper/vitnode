@@ -10,7 +10,11 @@ import {
   RECORD_STALE_TIME,
 } from "@vitnode/core/lib/query-freshness";
 
-import type { InboxFilter, InboxPage } from "@/contract/conversations";
+import type {
+  ConversationSummary,
+  InboxFilter,
+  InboxPage,
+} from "@/contract/conversations";
 import type { ChatPeople, MessagePage } from "@/contract/messages";
 
 import { manifest } from "@/manifest.gen";
@@ -142,6 +146,25 @@ export const inboxQueryOptions = ({
     queryKey: chatsKeys.inbox(viewerId, filter, search),
     staleTime: OPERATIONAL_STALE_TIME,
   });
+
+/** What any loaded inbox list knows of a conversation, for a name before it has loaded itself. */
+export const cachedSummary = (
+  queryClient: QueryClient,
+  viewerId: number,
+  conversationId: number,
+): { conversation: ConversationSummary; people: ChatPeople } | undefined => {
+  const lists = queryClient.getQueriesData<InfiniteData<InboxPage>>({
+    queryKey: chatsKeys.inboxes(viewerId),
+  });
+  for (const page of lists.flatMap(([, data]) => data?.pages ?? [])) {
+    const conversation = page.conversations.find(
+      ({ id }) => id === conversationId,
+    );
+    if (conversation) return { conversation, people: page.people };
+  }
+
+  return undefined;
+};
 
 export const contactsQueryOptions = ({
   conversationId,

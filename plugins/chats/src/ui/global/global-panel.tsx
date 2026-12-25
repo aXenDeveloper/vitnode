@@ -20,6 +20,7 @@ import { useViewerId } from "@/client/viewer";
 import { EdgeControl } from "./edge-control";
 import { GLOBAL_CHAT_NAMESPACES } from "./namespaces";
 import { restorePanel, setPanelOpen, useIsPanelRestored } from "./open-state";
+import { ROOM_TO_PIN, useMedia } from "./use-media";
 
 const DesktopPanel = React.lazy(async () => {
   const { DesktopPanel: Panel } = await import("./desktop-panel");
@@ -52,7 +53,9 @@ const GlobalPanel = () => {
   const profile = useViewerProfile().data;
   const { isOpen } = usePanelState();
   const isMobile = useIsMobile();
-  // On phones the control would cover the conversation's messages.
+  // Below this the control would cover the conversation's messages there.
+  const hasEdgeRoom = useMedia("(min-width: 90rem)");
+  const hasRoomToPin = useMedia(ROOM_TO_PIN);
   const isOnChatsPage = useLocation({
     select: location => /^\/chats(?:\/|$)/.test(location.pathname),
   });
@@ -68,8 +71,8 @@ const GlobalPanel = () => {
     if (isAvailable && !isMobile) restorePanel(viewerId);
   }, [isAvailable, isMobile, viewerId]);
   React.useEffect(() => {
-    if (isOpen) setPanelOpen(viewerId, true);
-  }, [isOpen, viewerId]);
+    if (isOpen && !isRestored) setPanelOpen(viewerId, true);
+  }, [isOpen, isRestored, viewerId]);
 
   const close = () => {
     setPanelOpen(viewerId, false);
@@ -77,11 +80,14 @@ const GlobalPanel = () => {
 
   // While open it stays, to say that the chat was turned off meanwhile.
   if (!profile || (!isAvailable && !isOpen)) return null;
-  const { panelSide } = profile.preferences;
+  const { panelPinned, panelSide } = profile.preferences;
+  // Coming back over the messenger, it would cover what the member came for.
+  const isHeldBack =
+    isRestored && isOnChatsPage && !(panelPinned && hasRoomToPin);
 
   return createPortal(
     <>
-      {isOpen || (isMobile && isOnChatsPage) ? null : (
+      {(isOpen && !isHeldBack) || (isOnChatsPage && !hasEdgeRoom) ? null : (
         <EdgeControl
           onOpen={() => {
             setPanelOpen(viewerId, true);
@@ -124,7 +130,7 @@ const GlobalPanel = () => {
             </div>
           </DrawerContent>
         </Drawer>
-      ) : isOpen ? (
+      ) : isOpen && !isHeldBack ? (
         <Loaded>
           <DesktopPanel
             autoFocus={!isRestored}

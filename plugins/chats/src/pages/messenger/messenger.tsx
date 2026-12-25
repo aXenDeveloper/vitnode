@@ -15,6 +15,8 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { useViewerProfile } from "@/client/queries";
+import { useScrollLock, useVisualViewport } from "@/ui/dock/use-viewport";
+import { useMedia } from "@/ui/global/use-media";
 
 import { ListPane } from "./list-pane";
 import { LIST_PANE, MESSENGER_CARD, MESSENGER_FRAME } from "./skeletons";
@@ -83,6 +85,11 @@ export const Messenger = ({
   const shownList = listOf(pathname);
   const isListOnPhones = shownList !== null;
   const list = shownList ?? view.list;
+  // On phones one conversation has the whole screen, as it has from the Messages sheet.
+  const isThread = conversationOf(pathname) !== null;
+  const isFullScreen = useMedia("(width < 48rem)") && isThread;
+  const fit = useVisualViewport();
+  useScrollLock(isFullScreen);
 
   React.useEffect(() => {
     if (shownList) setMessengerView({ list: shownList });
@@ -109,7 +116,11 @@ export const Messenger = ({
           className={cn(
             "flex min-h-0 min-w-0 flex-1",
             isListOnPhones && "max-md:hidden",
+            isThread &&
+              "max-md:bg-card max-md:fixed max-md:inset-x-0 max-md:top-0 max-md:z-40 max-md:h-dvh max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]",
           )}
+          data-page-chrome={isThread ? "chats-thread" : undefined}
+          ref={isFullScreen ? fit : undefined}
         >
           {children}
         </div>

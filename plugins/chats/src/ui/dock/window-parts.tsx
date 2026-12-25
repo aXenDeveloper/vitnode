@@ -77,11 +77,13 @@ const Status = ({ info }: { info: WindowInfo }) => {
   }
 
   return presence && presence.status !== "hidden" ? (
-    <UserPresenceStatus
-      className="truncate text-xs [&_[data-slot=presence-dot]]:size-2"
-      presence={presence}
-      variant="full"
-    />
+    <span className="truncate">
+      <UserPresenceStatus
+        className="inline text-xs [&_[data-slot=presence-dot]]:me-1.5 [&_[data-slot=presence-dot]]:inline-block [&_[data-slot=presence-dot]]:size-2"
+        presence={presence}
+        variant="full"
+      />
+    </span>
   ) : null;
 };
 

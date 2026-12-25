@@ -3,17 +3,11 @@ import type { NavItemPanelProps } from "@vitnode/core/lib/nav-items";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  ChatSlashIcon,
   NotePencilIcon,
   GearIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   Tabs,
@@ -37,6 +31,7 @@ import { badgeQueryOptions, useViewerProfile } from "@/client/queries";
 import { useViewerId } from "@/client/viewer";
 
 import { useDelayed } from "../use-delayed";
+import { DirectOffNotice } from "./direct-off-notice";
 import { InboxList } from "./inbox-list";
 import {
   inboxScrollTop,
@@ -108,12 +103,14 @@ export const InboxPanel = ({ close, surface, Title }: NavItemPanelProps) => {
     ...badgeQueryOptions(viewerId),
     enabled: viewerId > 0,
   }).data;
-  const canStart = profile?.limits.canStart ?? false;
   const canCreateGroups =
     (profile?.settings.groupsEnabled && profile.limits.canCreateGroups) ??
     false;
   const isDirectOff =
     profile?.settings.directEnabled && !profile.preferences.allowDirect;
+  const canStart = Boolean(
+    profile?.settings.directEnabled && profile.limits.canStart && !isDirectOff,
+  );
   // Threads the panel opens go back to it, which only a phone offers.
   const from = surface === "drawer" ? "inbox" : "page";
 
@@ -209,10 +206,16 @@ export const InboxPanel = ({ close, surface, Title }: NavItemPanelProps) => {
                 >
                   {t(`filter.${value}`)}
                   {value in count ? (
-                    <UnreadCountBadge
-                      className="bg-foreground/10 text-foreground h-5 min-w-5 rounded-full px-1.5 text-xs tabular-nums"
-                      count={count[value] ?? 0}
-                    />
+                    <>
+                      <UnreadCountBadge
+                        className="bg-foreground/10 text-foreground h-5 min-w-5 rounded-full px-1.5 text-xs tabular-nums"
+                        count={count[value] ?? 0}
+                      />
+                      {/* The badge is only a picture to a screen reader. */}
+                      {count[value] ? (
+                        <span className="sr-only">{count[value]}</span>
+                      ) : null}
+                    </>
                   ) : null}
                 </TabsTrigger>
               ))}
@@ -249,20 +252,13 @@ export const InboxPanel = ({ close, surface, Title }: NavItemPanelProps) => {
                     />
                   </div>
                   <KeptScroller>
-                    {isDirectOff ? (
-                      <Alert className="m-1.5 w-auto" variant="info">
-                        <ChatSlashIcon aria-hidden="true" weight="duotone" />
-                        <AlertTitle>{t("direct_off.title")}</AlertTitle>
-                        <AlertDescription>
-                          {t("direct_off.desc")}
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
+                    {isDirectOff ? <DirectOffNotice onLeave={close} /> : null}
                     <InboxList
                       emptyAction={
                         value === "requests" ? undefined : newMessage
                       }
                       filter={value}
+                      isGroupsOnly={isDirectOff}
                       onOpen={open}
                       search={search}
                       viewerId={viewerId}

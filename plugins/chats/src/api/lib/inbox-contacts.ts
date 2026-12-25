@@ -44,7 +44,7 @@ const MAX_RESULTS = 20;
 /** Matches checked for each result shown, since some may not be contacted. */
 const MAX_CANDIDATES = 80;
 
-/** Members by name; without a search, those the viewer follows. */
+/** Members by name; without a search, those the viewer follows or already writes with. */
 const findCandidates = async (
   db: Db,
   viewer: Actor,
@@ -60,17 +60,32 @@ const findCandidates = async (
         ne(core_users.id, viewer.id),
         notBlockedPair(core_users.id, viewer.id),
         search === ""
-          ? exists(
-              db
-                .select({ id: core_user_follows.followingId })
-                .from(core_user_follows)
-                .where(
-                  and(
-                    eq(core_user_follows.followerId, viewer.id),
-                    eq(core_user_follows.followingId, core_users.id),
-                    isNull(core_user_follows.unfollowedAt),
+          ? or(
+              exists(
+                db
+                  .select({ id: core_user_follows.followingId })
+                  .from(core_user_follows)
+                  .where(
+                    and(
+                      eq(core_user_follows.followerId, viewer.id),
+                      eq(core_user_follows.followingId, core_users.id),
+                      isNull(core_user_follows.unfollowedAt),
+                    ),
                   ),
-                ),
+              ),
+              exists(
+                db
+                  .select({ id: chats_conversations.id })
+                  .from(chats_conversations)
+                  .where(
+                    and(
+                      eq(chats_conversations.kind, "direct"),
+                      eq(chats_conversations.status, "open"),
+                      sql`${chats_conversations.directLowId} = least(${core_users.id}, ${viewer.id}::int)`,
+                      sql`${chats_conversations.directHighId} = greatest(${core_users.id}, ${viewer.id}::int)`,
+                    ),
+                  ),
+              ),
             )
           : or(
               sql`${core_users.name} ilike ${pattern}`,
