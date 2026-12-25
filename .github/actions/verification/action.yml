@@ -33,12 +33,16 @@ runs:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ inputs.browsers }}-${{ hashFiles('bun.lock') }}
 
-    # The system libraries are not in the cache, so this always runs.
+    # GitHub's runners come with Chrome, and so with what Chromium needs. The
+    # others need system packages, which are not in the cache: a slow mirror once
+    # took over two minutes of a pull request for fonts Chromium did not use.
     - name: Install browsers
       if: ${{ inputs.browsers != '' }}
       shell: bash
       run: |
         read -ra names <<< "$BROWSERS"
-        bunx playwright install --with-deps "${names[@]}"
+        options=()
+        [[ "$BROWSERS" == "chromium" ]] || options+=(--with-deps)
+        bunx playwright install "${options[@]}" "${names[@]}"
       env:
         BROWSERS: ${{ inputs.browsers }}
