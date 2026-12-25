@@ -29,12 +29,12 @@ bun run demo:seed
 
 Every run creates the twelve members and their roles first, then each module's content. Run only some modules with `--only`, for example `--only forum,roles`:
 
-| Module  | What it fills                                                              |
-| :------ | :------------------------------------------------------------------------- |
+| Module  | What it fills                                                                                                                   |
+| :------ | :------------------------------------------------------------------------------------------------------------------------------ |
 | `forum` | Forums, topics and replies with formatted text, photos and YouTube videos, plus reactions, follows, edits, reports and warnings |
-| `blog`  | Categories, articles and comments                                          |
-| `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)     |
-| `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them |
+| `blog`  | Categories, articles and comments                                                                                               |
+| `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)                                                          |
+| `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them                                                      |
 
 </Step>
 <Step>
@@ -42,6 +42,8 @@ Every run creates the twelve members and their roles first, then each module's c
 ### Let it backdate
 
 The APIs date everything now. After seeding, the script spreads the content over the last 42 days directly in Postgres: posts, edits, reactions, follows, notifications, join dates and last-seen times. With `REDIS_URL` set, it then clears the Redis keys that cached the old dates. Change the span with `--days`, or skip it with `--no-backdate`.
+
+It also stores the days the demo members visited and dated views of the demo content, up to yesterday, so [Advanced Analytics](/docs/guides/analytics) has a history to show. With `--no-backdate` it doesn't.
 
 </Step>
 <Step>
@@ -61,22 +63,48 @@ Every member signs in with `<handle>@demo.example.com` and the password `Demo123
 
 ## Options
 
-| Option                    | Default                 | Description                                                           |
-| :------------------------ | :---------------------- | :-------------------------------------------------------------------- |
-| `--only <ids>`            | every module            | Comma-separated modules to run, such as `forum`                       |
-| `--base <url>`            | `http://localhost:3000` | The install to fill                                                   |
-| `--api <url>`             | `VITNODE_API_URL`       | The API to send requests to, when the site uses a separate API server |
-| `--admin-email <email>`   | `test@test.com`         | Administrator that creates accounts, roles and forums                 |
-| `--admin-password <pw>`   | `Test123!`              | Password of that administrator                                        |
-| `--seed <text>`           | `vitnode-demo`          | Seeds the random choices, so the same value reacts the same way       |
-| `--days <n>`              | `42`                    | How far back the content goes, from 1 to 365                          |
-| `--no-backdate`           | off                     | Leave everything dated now and skip the database                      |
-| `--database-url <url>`    | `POSTGRES_URL`          | Postgres used for backdating and cleanup                              |
-| `--redis-url <url>`       | `REDIS_URL`             | Redis cleared after backdating                                        |
-| `--cleanup <runId\|last>` |                         | Delete everything a run created, then exit                            |
-| `--allow-remote`          | off                     | Allow a `--base` or `--api` other than localhost                      |
+| Option                    | Default                 | Description                                                                            |
+| :------------------------ | :---------------------- | :------------------------------------------------------------------------------------- |
+| `--only <ids>`            | every module            | Comma-separated modules to run, such as `forum`                                        |
+| `--base <url>`            | `http://localhost:3000` | The install to fill                                                                    |
+| `--api <url>`             | `VITNODE_API_URL`       | The API to send requests to, when the site uses a separate API server                  |
+| `--admin-email <email>`   | `test@test.com`         | Administrator that creates accounts, roles and forums                                  |
+| `--admin-password <pw>`   | `Test123!`              | Password of that administrator                                                         |
+| `--seed <text>`           | `vitnode-demo`          | Seeds the random choices, so the same value reacts the same way                        |
+| `--days <n>`              | `42`                    | How far back the content goes, from 1 to 365. The analytics showcase defaults to `120` |
+| `--analytics-showcase`    | off                     | Add the [analytics showcase](#fill-advanced-analytics)                                 |
+| `--now <iso>`             | now                     | End the timeline at this time, at most 48 hours ago, to compare two runs               |
+| `--no-backdate`           | off                     | Leave everything dated now and skip the database, so there is no analytics history     |
+| `--database-url <url>`    | `POSTGRES_URL`          | Postgres used for backdating and cleanup                                               |
+| `--redis-url <url>`       | `REDIS_URL`             | Redis cleared after backdating                                                         |
+| `--cleanup <runId\|last>` |                         | Delete everything a run created, then exit                                             |
+| `--allow-remote`          | off                     | Allow a `--base` or `--api` other than localhost                                       |
 
 `bun run demo:seed --help` prints the same list with the available modules.
+
+## Fill Advanced Analytics
+
+Twelve members make small charts. The showcase preset adds a few hundred more with visits, forum threads, reactions and reports over 120 days, so every [analytics report](/docs/guides/analytics) has something to show:
+
+```bash
+bun run demo:seed --analytics-showcase
+```
+
+The data tells a story you can look for in the reports:
+
+- Two widely read articles bring peaks in views and visits. With `--only forum` there are no articles, so two topics bring the peaks in views instead.
+- A brew-along starts a burst of forum topics.
+- A backlog of member reports builds up, then the team works it off.
+- Some new members come back and others don't, so the cohorts differ.
+
+The preset writes its members and posts directly to Postgres, so it needs `POSTGRES_URL` and sends no emails or notifications. These extra members can't sign in; the twelve demo members can. The script refreshes the active member totals, checks them and prints a link to each report.
+
+`--seed`, `--days` and `--now` with the same values give the same activity again, for example to compare a report before and after a change.
+
+<Callout type="warn">
+  The seeded days count as collected for the whole install. On a site with its
+  own members, reports mix their numbers with the demo until you clean up.
+</Callout>
 
 ## Demo members and roles
 
@@ -104,14 +132,14 @@ Each member has a primary role, secondary roles, or both. Members without a prim
 | Latte Artist     | `hsl(330 75% 55%)`       | `icon:palette`      | sofia (primary)                                |
 | Cold Brew Club   | `oklch(0.62 0.14 235)`   | `icon:snowflake`    | jonas (primary)                                |
 | Pour-over Purist | `rgba(37, 99, 235, 0.9)` | `icon:drop`         | tomasz (primary)                               |
-| Gear Reviewer    | `#ca8a04cc`              | `icon:scales`        | oliver (primary)                               |
+| Gear Reviewer    | `#ca8a04cc`              | `icon:scales`       | oliver (primary)                               |
 | Founding Member  | `oklch(55% 0.15 160)`    | `icon:medal`        | maya, tomasz, dev, sofia, jonas, oliver, nadia |
 | Supporter        | `goldenrod`              | `emoji:⭐`          | maya, tomasz, oliver                           |
 | Regular          | `#0891b2`                | `icon:coffee`       | given by a promotion rule                      |
 | Top Contributor  | `hsl(38 92% 45%)`        | `icon:trophy`       | given by a promotion rule                      |
 | Student          | `crimson`                | none                | leo                                            |
 | Newcomer         | none                     | `emoji:🌱`          | ines, priya, leo, hana                         |
-| Restricted       | `hsl(0 0% 50%)`          | `icon:prohibit`          | deals, the spam account (primary)              |
+| Restricted       | `hsl(0 0% 50%)`          | `icon:prohibit`     | deals, the spam account (primary)              |
 
 The colours use every CSS format a role accepts (hex with 3, 6 and 8 digits, `rgb()`, `rgba()`, `hsl()`, `oklch()` and named colours), and two roles leave out the colour or the prefix. [Roles](/docs/dev/working-with-users/roles#role-fields) describes both fields.
 
@@ -150,10 +178,10 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
 
 The `roles` module fills the tabs of **AdminCP → Core → Members → Roles**. Its data is at the top of `scripts/demo/role-automation.ts`.
 
-| Tab | What it shows |
-| :-- | :-- |
-| **Temporary roles** | Roles given by staff and by a rule. One ends within a week. **Ended** shows one that ran out and one staff took back. |
-| **Promotions** | Two hourly rules that already promoted members, and two switched off. Rules only look at members with a demo role, so your own members are never promoted. |
+| Tab                 | What it shows                                                                                                                                              |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Temporary roles** | Roles given by staff and by a rule. One ends within a week. **Ended** shows one that ran out and one staff took back.                                      |
+| **Promotions**      | Two hourly rules that already promoted members, and two switched off. Rules only look at members with a demo role, so your own members are never promoted. |
 
 To see the member's side, sign in as `priya@demo.example.com` and open **Settings → Memberships**: a role from staff and when it ends.
 
@@ -167,9 +195,11 @@ bun run demo:seed --cleanup last
 
 Cleanup:
 
-- Deletes the forums with their topics and replies, and removes the promotion rules.
+- Deletes the forums with their topics and replies, yours included, and removes the promotion rules.
+- Deletes the reports demo members filed on demo posts. This needs `POSTGRES_URL`.
 - Ends the temporary roles and puts back the default role's editor uploads.
-- Erases the accounts the run created.
+- Erases the accounts the run created, showcase members included.
+- Removes the visits, dated views and collected days the run added, and counts the active member totals again. This needs `POSTGRES_URL`; without it the cleanup stops and keeps the run file.
 - Last, deletes the roles it created. A member who still holds one, such as an account from an earlier run, moves to the default role first.
 
 Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
@@ -181,3 +211,4 @@ Clean up before seeding again. A second run reuses the members and roles, but cr
 - `http://localhost:3000/forum` shows topics spread over the last weeks, with member names in their role colours.
 - Maya's profile shows the **Barista** role with its ☕ prefix and the secondary roles.
 - **AdminCP → Core → Members → Roles** lists the fourteen demo roles with their member counts.
+- **AdminCP → Advanced Analytics → Overview** shows active members and views for the seeded days.

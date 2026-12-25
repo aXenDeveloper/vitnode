@@ -21,6 +21,7 @@ import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
 import { DEMO_ARTICLES, DEMO_BLOG_CATEGORIES } from "./articles";
+import { SPOTLIGHT_ARTICLES } from "./showcase";
 
 const BLOG_PLUGIN = "@vitnode/blog";
 const ADMIN = api(BLOG_PLUGIN, "/admin/content");
@@ -42,6 +43,8 @@ interface Stamp {
   /** When each edit happened, in order. */
   edits: string[];
   id: number;
+  /** Articles only. Missing in runs from before it. */
+  title?: string;
   /** Articles only: how often it was opened. */
   views?: number;
 }
@@ -351,7 +354,12 @@ export const blogDemo = defineDemoModule<BlogState>({
       await admin.send(`${POSTS_ADMIN}/${String(created.id)}/publish`, {
         method: "POST",
       });
-      const stamp: Stamp = { at: at.toISOString(), edits: [], id: created.id };
+      const stamp: Stamp = {
+        at: at.toISOString(),
+        edits: [],
+        id: created.id,
+        title: article.title,
+      };
       timeline.articles.push(stamp);
       for (const author of authors) context.activity(author.id, at);
 
@@ -628,6 +636,31 @@ export const blogDemo = defineDemoModule<BlogState>({
       `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
   },
+
+  analytics: ({ timeline }) => ({
+    viewed: {
+      contentTypeId: POST_TYPE,
+      records: timeline.articles.map(({ at, id, title, views }) => ({
+        at,
+        id,
+        readers: title === undefined ? undefined : SPOTLIGHT_ARTICLES[title],
+        views: views ?? 0,
+      })),
+    },
+  }),
+
+  posts: ({ timeline }) => [
+    {
+      ids: timeline.articles.map(({ id }) => id),
+      table: "blog_posts",
+      type: POST_TYPE,
+    },
+    {
+      ids: timeline.comments.map(({ id }) => id),
+      table: "blog_comments",
+      type: COMMENT_TYPE,
+    },
+  ],
 
   backdate: async (sql, { categories, timeline }) => {
     if (timeline.categoriesAt && categories.length > 0) {

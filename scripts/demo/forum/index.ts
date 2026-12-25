@@ -80,7 +80,7 @@ interface PollGrant {
 }
 
 interface ForumState {
-  forums: { depth: number; id: number }[];
+  forums: { depth: number; id: number; key?: string }[];
   /**
    * The poll grants of the roles the run changed, as they were before, so
    * cleanup can put them back. `null` when the run changed nothing.
@@ -226,7 +226,7 @@ export const forumDemo = defineDemoModule<ForumState>({
           method: "POST",
         });
         forumIds.set(forum.key, created.id);
-        state.forums.push({ depth, id: created.id });
+        state.forums.push({ depth, id: created.id, key: forum.key });
         await context.save();
         if (forum.children) {
           await createForums(forum.children, created.id, depth + 1);
@@ -946,6 +946,34 @@ export const forumDemo = defineDemoModule<ForumState>({
       `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.moderation)} staff tidy-ups (pins, moves, titles, tags), ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
     );
   },
+
+  analytics: ({ forums, timeline }) => ({
+    forums: forums.flatMap(({ id, key }) =>
+      key === undefined ? [] : [{ id, key }],
+    ),
+    viewed: {
+      contentTypeId: TOPIC_TYPE,
+      records: timeline.topics.map(({ at, id, views }) => ({
+        at,
+        id,
+        until: timeline.hidden.find(({ topicId }) => topicId === id)?.at,
+        views: views ?? 0,
+      })),
+    },
+  }),
+
+  posts: ({ timeline }) => [
+    {
+      ids: timeline.topics.map(({ id }) => id),
+      table: "forum_topics",
+      type: TOPIC_TYPE,
+    },
+    {
+      ids: timeline.comments.map(({ id }) => id),
+      table: "forum_comments",
+      type: COMMENT_TYPE,
+    },
+  ],
 
   backdate: async (sql, { forums, tags, timeline }) => {
     if (timeline.forumsAt && forums.length > 0) {
