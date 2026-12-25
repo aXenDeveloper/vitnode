@@ -294,6 +294,10 @@ describe("inspectProject", () => {
 
     apiConfig("", "shared");
     expect(inspect().context.plugins[0]?.registered.api).toBe("unknown");
+
+    // The spread may replace the list before it.
+    apiConfig("", "[blogApiPlugin()], ...overrides");
+    expect(inspect().context.plugins[0]?.registered.api).toBe("unknown");
   });
 
   it("does not guess between lockfiles of different package managers", () => {

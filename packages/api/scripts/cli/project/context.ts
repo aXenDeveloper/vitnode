@@ -241,10 +241,11 @@ const registeredPlugins = (
     const options = call === undefined ? null : objectArgument(call);
     if (options === null) return { complete: false, ids };
     const property = getProperty(options, "plugins");
-    const hasSpread = options.properties.some(
-      entry => entry.type === "SpreadElement",
-    );
-    if (property === null) return { complete: !hasSpread, ids };
+    // A spread can bring its own `plugins`. The last one in the object wins.
+    const hasSpread = options.properties
+      .slice(property === null ? 0 : options.properties.indexOf(property) + 1)
+      .some(entry => entry.type === "SpreadElement");
+    if (property === null || hasSpread) return { complete: !hasSpread, ids };
     const list = arrayValue(property);
     if (list === null) return { complete: false, ids };
 
