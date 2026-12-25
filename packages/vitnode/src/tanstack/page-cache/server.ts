@@ -214,6 +214,35 @@ const stripInternal = (headers: Headers): void => {
   for (const name of INTERNAL_HEADERS) headers.delete(name);
 };
 
+const NOT_MODIFIED_HEADERS = [
+  "date",
+  "etag",
+  PAGE_CACHE_STATUS_HEADER,
+  "vary",
+] as const;
+
+/** Whether the copy a browser already has is the one we would send. */
+const isNotModified = (request: Request, response: Response): boolean => {
+  const etag = response.headers.get("etag");
+  const known = request.headers.get("if-none-match");
+  if (etag === null || known === null) return false;
+  const opaque = (tag: string) => tag.trim().replace(/^W\//, "");
+
+  return known
+    .split(",")
+    .some(tag => tag.trim() === "*" || opaque(tag) === opaque(etag));
+};
+
+const notModified = ({ headers }: Response): Response => {
+  const kept = new Headers({ "cache-control": SHARED_DOCUMENT_CACHE_CONTROL });
+  for (const name of NOT_MODIFIED_HEADERS) {
+    const value = headers.get(name);
+    if (value !== null) kept.set(name, value);
+  }
+
+  return new Response(null, { headers: kept, status: 304 });
+};
+
 const headerValue = (
   headers: Record<string, string>,
   name: string,
@@ -462,13 +491,16 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
       policy.maxAge,
       policy.staleWhileRevalidate ?? 0,
     );
+    // The cache layer's own 304 drops the headers a soft invalidation is
+    // checked against, so it never sees the visitor's ETag. `isNotModified`
+    // compares it after that check.
+    const headers = new Headers(request.headers);
+    headers.delete("if-none-match");
+    headers.delete("if-modified-since");
     const eventFor = (): HTTPEvent => {
       const event: HTTPEvent = {
         req: Object.assign(
-          new Request(cacheUrl, {
-            headers: request.headers,
-            method: request.method,
-          }),
+          new Request(cacheUrl, { headers, method: request.method }),
           { waitUntil: (incoming as { waitUntil?: unknown }).waitUntil },
         ) as HTTPEvent["req"],
       };
@@ -506,13 +538,6 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
       return await bypass();
     }
 
-    if (response.status === 304) {
-      return withHeaders(response, headers => {
-        stripInternal(headers);
-        headers.set("cache-control", SHARED_DOCUMENT_CACHE_CONTROL);
-      });
-    }
-
     if (
       response.status !== 200 ||
       response.headers.get(SHAREABLE_HEADER) !== "1"
@@ -541,6 +566,12 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
     }
 
     notShareableUntil.delete(shareKey);
+
+    if (isNotModified(request, response)) {
+      await response.body?.cancel();
+
+      return notModified(response);
+    }
 
     return withHeaders(response, headers => {
       stripInternal(headers);

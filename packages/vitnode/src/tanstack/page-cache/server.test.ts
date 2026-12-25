@@ -496,6 +496,26 @@ describe("invalidation", () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
+  it("reaches a returning browser after a soft invalidation", async () => {
+    const { request, settle } = setup();
+    const first = await request("/blog/hello");
+    const headers = {
+      "if-none-match": first.response.headers.get("etag") ?? "",
+    };
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    await invalidatePageCacheTags([TAG], { mode: "soft" });
+    // Its copy is the stale one, so a 304 is the single stale answer.
+    const stale = await request("/blog/hello", { headers });
+    await settle();
+    const fresh = await request("/blog/hello", { headers });
+
+    expect(stale).toMatchObject({ body: "", status: "STALE" });
+    expect(stale.response.status).toBe(304);
+    expect(fresh).toMatchObject({ body: "render #2", status: "HIT" });
+    expect(fresh.response.status).toBe(200);
+  });
+
   it("stops serving cached pages from this process when the store cannot be written", async () => {
     const { request, store } = setup();
     await request("/blog/hello");
