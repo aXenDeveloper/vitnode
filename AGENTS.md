@@ -11,7 +11,6 @@ bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; we
 bun run build            # full build (plugins first)
 bun run lint             # oxlint --type-aware in every package + oxfmt --check
 bun run lint:fix         # fix lint + format; run before every commit, never commit lint errors
-bun run knip             # unused, unlisted and unresolved dependencies; exceptions live in knip.jsonc
 bun run test             # vitest across packages (incl. integration); cached by Turborepo, like lint
 ```
 
@@ -128,7 +127,6 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 ### UI writing
 
-- Use the `ux-writing` skill for every string people see: buttons, titles, errors, toasts, empty states, confirmations, emails. Terms and names live in `ux-writing.json`; follow them in every locale file.
 - Buttons are the verb and the thing ("Create role", "Save changes"), never "Submit", "OK" or "Yes". Sentence case everywhere, numerals, contractions, typographic ’ “ ” and …, no "please".
 - Every `ConfirmActionAlertDialog` gets a `title` that names the action and the thing ("Delete “{name}”?"), a `description` with what goes with it, and a `textSubmit` that repeats the verb. Never "Are you sure?".
 - Errors say what happened and how to fix it in at most two sentences. Never "Something went wrong", "Invalid …", a status code or `error.message` on screen.
@@ -136,7 +134,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - People with an account are members and the site is run by administrators and moderators. The panels are AdminCP and ModCP.
 - Change the English and the Polish text together when the meaning changes. Update docs that quote a label you renamed.
 
-The `responsive-strategy`, `page-transitions` and `ux-writing` skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your copy with `node .agents/skills/ux-writing/scripts/check-ux-writing.mjs <dir>` and your transitions with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
+The `responsive-strategy` and `page-transitions` skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your transitions with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
 
 ### Docs and JSDoc
 
