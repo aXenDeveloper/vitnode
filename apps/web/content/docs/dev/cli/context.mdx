@@ -1,0 +1,171 @@
+---
+title: Project context and JSON output
+description: Print what is installed in a VitNode project with vitnode context, and read the JSON results of context, doctor, plugin, inspect and db status.
+icon: BracketsCurly
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+`vitnode context` tells a script or a coding agent what kind of VitNode project it's in: the app layout, package manager, runtime, installed versions, plugins, scripts and CLI commands. It reads files only. It never runs your config, starts a process, opens a database connection, loads `.env` or uses the network.
+
+## Print the project context
+
+Run the command in your app's folder, such as `apps/web`, or `apps/api` when the project has one:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Print the project context">
+
+```bash tab="bun"
+bun run vitnode context
+```
+
+```bash tab="pnpm"
+pnpm vitnode context
+```
+
+```bash tab="npm"
+npx vitnode context
+```
+
+</Tabs>
+
+```txt title="vitnode context --plain (excerpt)"
+VitNode - Project context
+Mode: separate web and API apps
+Workspace: yes
+Package manager: bun 1.5.0
+Runtime: bun
+Deploy target: ambiguous
+Web app: apps/web
+API: apps/api
+Database owner: apps/api
+You are in: apps/api
+...
+[WARN] The project has configuration for more than one deploy target.
+```
+
+Every folder below the workspace root gives the same project, so `paths.current` is the only field that depends on where you run it. The workspace root itself usually has no `vitnode` binary, because the root `package.json` doesn't depend on `@vitnode/api`.
+
+### Unknown and ambiguous values
+
+The command never guesses. A field it can't decide is `null`, and `ambiguous` lists the ones where your files disagree, with a warning that says why. For example, a project with both a `wrangler.jsonc` and a Bun preset has `"deployTarget": null`. The package manager never decides the deploy target.
+
+A plugin's `registered.web` and `registered.api` are `registered`, `notRegistered`, `notApplicable` when the project has no such app, or `unknown` when the config builds its plugin list in code that would have to run.
+
+### Fields in `data`
+
+| Field                                       | Value                                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `mode`                                      | `singleApp`, `apiMonorepo` (separate web and API apps), `onlyApi` or `null`                                            |
+| `workspace`                                 | Whether several packages share one root. [Creating a plugin](/docs/dev/plugins/create) needs it                        |
+| `packageManager`, `packageManagerVersion`   | `bun`, `pnpm`, `npm`, `yarn` or `null`, and the version from the `packageManager` field                                |
+| `lockfiles`                                 | The lockfiles at the project root                                                                                      |
+| `runtime`                                   | `bun`, `node` or `null`                                                                                                |
+| `deployTarget`                              | `bun`, `node`, `cloudflare` or `null`                                                                                  |
+| `paths`                                     | Folders of the `web` app, the `api`, the `database` owner and the `current` app or plugin, relative to the project root |
+| `ambiguous`                                 | Names of the fields your files disagree on                                                                             |
+| `apps`, `rootScripts`                       | Each app, and script names only. A script's text may hold a secret, so it's left out                                   |
+| `packages`                                  | Every `@vitnode/*` package, with the range each `package.json` declares and the version installed for it. More than one installed version is a warning |
+| `plugins`                                   | Every configured or workspace plugin, its source, version and registration                                             |
+| `cli`                                       | The CLI's version, whether it's the one this project installed, and the commands that accept `--json`                  |
+| `capabilities`                              | Every command this CLI version has, such as `db.generate`. Check it before you rely on a command                       |
+
+## Commands with JSON output
+
+Add `--json` to one of these commands to get its result as data:
+
+| Command                               | `data` holds                                                      |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| `vitnode context --json`              | The project context                                               |
+| `vitnode doctor --json`               | A summary, and each plugin's checks with their outcome            |
+| `vitnode plugin list --json`          | The plugins your app uses                                         |
+| `vitnode plugin validate --json`      | A summary, and each plugin's checks                               |
+| `vitnode inspect routes --json`       | Each plugin's routes with their staff permissions                 |
+| `vitnode inspect jobs --json`         | Cron jobs and queue tasks with their owners                       |
+| `vitnode inspect events --json`       | Event listeners, WebSockets and event definitions                 |
+| `vitnode db status --json`            | Whether the database answered, and its applied and pending migrations. The host and database name are left out |
+
+Any other command, such as `vitnode build --json`, runs nothing. It exits with code `2` and the error `usage.json_unsupported`.
+
+## The result
+
+stdout holds exactly one UTF-8 JSON object and a newline, on success and on failure. A plugin's own `console.log` can't break it.
+
+```json title="vitnode doctor --json in a plugin without a build (excerpt)"
+{
+  "schemaVersion": 1,
+  "command": "doctor",
+  "ok": false,
+  "data": {
+    "strict": false,
+    "summary": { "blocked": 3, "failed": 1, "notApplicable": 1, "passed": 3, "warning": 0 },
+    "plugins": []
+  },
+  "warnings": [],
+  "errors": [
+    {
+      "code": "doctor.build_output",
+      "message": "Build output failed.",
+      "details": ["dist/src/config.js does not exist - apps load plugins from their build output."],
+      "path": "plugins/site-notes",
+      "plugin": "site-notes"
+    }
+  ]
+}
+```
+
+| Field           | Type             | Description                                                                               |
+| --------------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| `schemaVersion` | `1`              | New fields may be added to version 1. Removing or changing one needs a new version        |
+| `command`       | `string \| null` | The command's id, such as `inspect.routes`. `null` when none was recognized               |
+| `ok`            | `boolean`        | Whether the command exited with code `0`                                                  |
+| `data`          | `object \| null` | The result. A failed check keeps the results collected so far                             |
+| `warnings`      | `Issue[]`        | Problems that didn't fail the command                                                     |
+| `errors`        | `Issue[]`        | Problems that did                                                                         |
+
+Each issue has a `code` and a `message`. It may also have `details`, a `path` relative to the project root, a `plugin` and a `nextStep`. Match on `code`: the wording of messages can change. `nextStep` is advice for a person to read, so don't pass it to a shell.
+
+[Exit codes](/docs/dev/cli/output#exit-codes) are the same with and without `--json`.
+
+## Read the result in a script
+
+Check the exit code and parse stdout separately. A failed check still prints a complete result:
+
+```js title="scripts/check-plugins.mjs"
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { findPackageJSON } from 'node:module'
+import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+// Run this file from the app's folder, such as apps/web.
+const app = pathToFileURL(join(process.cwd(), 'package.json'))
+const manifest = findPackageJSON('@vitnode/api', app)
+const { bin } = JSON.parse(readFileSync(manifest, 'utf8'))
+const cli = join(dirname(manifest), bin.vitnode)
+
+const { status, stdout } = spawnSync(
+  process.execPath,
+  [cli, 'doctor', '--strict', '--json'],
+  { encoding: 'utf8' },
+)
+const { errors, warnings } = JSON.parse(stdout)
+
+for (const { code, message, path } of [...errors, ...warnings]) {
+  console.error(`${code} ${path ?? ''}: ${message}`)
+}
+process.exitCode = status ?? 1
+```
+
+A package manager can add its own lines to stdout, such as pnpm's script header, so the example starts the CLI directly. In a shell, use `pnpm --silent exec vitnode` or `npx --no-install vitnode`.
+
+## What the output leaves out
+
+Results never contain environment values, connection strings, request headers, the text of your scripts or absolute paths. Error messages go through the same filter: credentials in URLs, tokens and values of secret-looking variables become `[redacted]`, and your home folder becomes `~`.
+
+Add `--verbose` to see the details behind a failure. They go to stderr, through the same filter, and stdout stays parseable.
+
+## Related
+
+- [Doctor and inspect](/docs/dev/cli/doctor)
+- [CLI in CI](/docs/dev/cli/ci)
+- [Output and exit codes](/docs/dev/cli/output)

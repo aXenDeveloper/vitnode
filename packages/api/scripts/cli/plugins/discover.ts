@@ -163,6 +163,7 @@ export const discoverPlugins = async (
       throw new ConfigError(
         `Could not load the plugins configured in ${relative(cwd, join(appRoot, "src", "vitnode.config.ts")) || "vitnode.config.ts"}.`,
         {
+          code: "project.config_unreadable",
           cause: error,
           details: [errorMessage(error).split("\n")[0] ?? ""],
           hint: "Plugins are loaded from their build output - build them first (pnpm build:plugins), then run this again.",

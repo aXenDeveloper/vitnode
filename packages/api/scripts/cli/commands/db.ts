@@ -20,6 +20,7 @@ import {
   RuntimeError,
   UserError,
 } from "../errors";
+import { projectPath } from "../plugins/check-report";
 import { requireDatabaseProject } from "../project/project";
 import { withQuietOutput } from "../ui/capture-output";
 import { plural } from "../ui/format";
@@ -173,6 +174,8 @@ const connect = async (
     } catch (error) {
       await handle.close().catch(() => undefined);
       throw new RuntimeError("Could not connect to the database.", {
+        code: "db.unreachable",
+        sensitive: true,
         cause: error,
         details: [rootCauseMessage(error)],
         hint: "Is it running? In development, pnpm docker:dev starts one.",
@@ -390,7 +393,7 @@ export const runDbStatusCommand = async (
   _options: DbOptions,
   { services: create }: { services?: Services } = {},
 ): Promise<number> => {
-  const { ui } = context;
+  const { cwd, result, ui } = context;
   ui.header("Database");
 
   const { services } = servicesFor(context, create);
@@ -400,6 +403,7 @@ export const runDbStatusCommand = async (
     config.dialect === null
       ? "unknown"
       : (PROVIDER_NAMES[config.dialect] ?? config.dialect);
+  const migrationsPath = projectPath(cwd, config.migrationsFolder);
 
   let handle: DatabaseHandle;
   const connecting = ui.task("Connecting to the database");
@@ -409,12 +413,20 @@ export const runDbStatusCommand = async (
     connecting.skip();
   } catch (error) {
     connecting.skip();
+    // Never the location: a result may end up in a log or a pull request.
+    result.set({
+      connected: false,
+      provider,
+      migrations: { path: migrationsPath, onDisk: local.length },
+    });
     ui.keyValue([
       ["Provider", provider],
       ["Status", ui.colors.error(`${ui.symbols.pending} unreachable`)],
       ["Migrations", `${String(local.length)} on disk`],
     ]);
     throw new RuntimeError("Could not connect to the database.", {
+      code: "db.unreachable",
+      sensitive: true,
       cause: error,
       details: [rootCauseMessage(error)],
       hint: "Is it running? In development, pnpm docker:dev starts one.",
@@ -427,6 +439,38 @@ export const runDbStatusCommand = async (
       table: config.migrationsTable,
     });
     const state = computeMigrationState(local, journal);
+    result.set({
+      connected: true,
+      provider,
+      migrations: {
+        path: migrationsPath,
+        onDisk: local.length,
+        applied: state.applied.length,
+        pending: state.pending.map(({ name }) => name),
+        modified: state.modified,
+        missingLocally: state.missingLocally,
+      },
+    });
+    if (state.modified.length > 0) {
+      result.warn({
+        code: "db.migration_modified",
+        details: state.modified,
+        message: "Applied migrations changed on disk since they were applied.",
+        nextStep:
+          "Restore the applied files from version control and put the change in a new migration.",
+        ...(migrationsPath === null ? {} : { path: migrationsPath }),
+      });
+    }
+    if (state.missingLocally.length > 0) {
+      result.warn({
+        code: "db.migration_missing",
+        details: state.missingLocally,
+        message: "The database has applied migrations that are not on disk.",
+        nextStep:
+          "Check that you are on the right branch and database before you apply or generate anything.",
+        ...(migrationsPath === null ? {} : { path: migrationsPath }),
+      });
+    }
 
     ui.keyValue([
       ["Provider", provider],

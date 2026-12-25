@@ -12,6 +12,7 @@ import type { Ui } from "../ui/ui";
 import { describeNestedRegistration } from "../../../src/lib/nested-registrations";
 import { EXIT_CODE, UserError } from "../errors";
 import { diagnosticTargets, loadPluginApi } from "../inspect/api-metadata";
+import { projectPath } from "../plugins/check-report";
 import { plural } from "../ui/format";
 import { renderTarget } from "./plugin-validate";
 
@@ -153,15 +154,16 @@ const IGNORED_KINDS: Record<Section, ReadonlySet<string>> = {
   routes: new Set(),
 };
 
+const ignoredIn = (section: Section, metadata: PluginApiMetadata) =>
+  metadata.ignored.filter(item => IGNORED_KINDS[section].has(item.kind));
+
 const renderIgnored = (
   ui: Ui,
   id: string,
   metadata: PluginApiMetadata,
   section: Section,
 ) => {
-  const ignored = metadata.ignored.filter(item =>
-    IGNORED_KINDS[section].has(item.kind),
-  );
+  const ignored = ignoredIn(section, metadata);
   if (ignored.length === 0) return;
 
   ui.line();
@@ -171,9 +173,34 @@ const renderIgnored = (
   }
 };
 
+/** The part of a plugin's metadata each command reports with `--json`. */
+const sectionData = (section: Section, metadata: PluginApiMetadata) => {
+  if (section === "routes") {
+    return {
+      routes: metadata.routes.map(
+        ({ admin, method, moderator, modulePath, path }) => ({
+          method,
+          path,
+          module: modulePath,
+          staffPermissions: {
+            admin: admin ?? null,
+            moderator: moderator ?? null,
+          },
+        }),
+      ),
+    };
+  }
+  if (section === "jobs") return { jobs: metadata.jobs };
+
+  return {
+    listeners: metadata.listeners,
+    eventDefinitions: metadata.eventDefinitions,
+  };
+};
+
 const run = async (
   section: Section,
-  { cwd, ui }: CommandContext,
+  { cwd, result, ui }: CommandContext,
   { name }: InspectOptions,
   deps: InspectDeps = {},
 ): Promise<number> => {
@@ -182,38 +209,68 @@ const run = async (
   const targets = await diagnosticTargets(cwd, name, deps.loadIds);
   if (name !== undefined && targets.length === 0) {
     throw new UserError(`No plugin named "${name}" was found.`, {
+      code: "plugin.not_found",
       hint: "Pass the plugin's package name, or run the command inside the plugin.",
     });
   }
-  if (targets.length === 0) {
+
+  const loads: PluginApiLoad[] = [];
+  for (const { id, root } of targets) {
+    loads.push(await loadPluginApi(id, root, deps.importModule));
+  }
+
+  result.set({
+    plugins: loads.map(load => ({
+      id: load.id,
+      path: projectPath(cwd, load.root),
+      status: load.status,
+      ...(load.status === "loaded"
+        ? sectionData(section, load.metadata)
+        : { reason: load.reason }),
+    })),
+  });
+  for (const load of loads) {
+    if (load.status === "error") {
+      result.error({
+        code: "inspect.load_failed",
+        message: `${load.id} could not be loaded.`,
+        details: load.reason.split("\n"),
+        nextStep:
+          "Fix the error, build the plugin, then run the command again.",
+        plugin: load.id,
+      });
+    }
+    if (load.status !== "loaded") continue;
+    for (const entry of ignoredIn(section, load.metadata)) {
+      result.warn({
+        code: "inspect.nested_registration",
+        message: describeNestedRegistration(entry, load.id),
+        plugin: load.id,
+      });
+    }
+  }
+
+  if (loads.length === 0) {
     ui.note("No plugins to inspect.");
     ui.line();
 
     return EXIT_CODE.ok;
   }
 
-  let failed = 0;
-  for (const [index, target] of targets.entries()) {
+  for (const [index, load] of loads.entries()) {
     if (index > 0) ui.line();
-    const load: PluginApiLoad = await loadPluginApi(
-      target.id,
-      target.root,
-      deps.importModule,
-    );
-    renderTarget(ui, cwd, target);
+    renderTarget(ui, cwd, load);
 
     if (load.status !== "loaded") {
-      if (load.status === "error") {
-        failed += 1;
-        ui.error(load.reason);
-      } else ui.note(`Skipped: ${load.reason}.`);
+      if (load.status === "error") ui.error(load.reason);
+      else ui.note(`Skipped: ${load.reason}.`);
       continue;
     }
 
-    if (section === "routes") renderRoutes(ui, target.id, load.metadata);
+    if (section === "routes") renderRoutes(ui, load.id, load.metadata);
     if (section === "jobs") renderJobs(ui, load.metadata);
     if (section === "events") renderListeners(ui, load.metadata);
-    renderIgnored(ui, target.id, load.metadata, section);
+    renderIgnored(ui, load.id, load.metadata, section);
   }
 
   ui.line();
@@ -224,6 +281,7 @@ const run = async (
   );
   ui.line();
 
+  const failed = loads.filter(({ status }) => status === "error").length;
   if (failed > 0) {
     ui.error(`${plural(failed, "plugin")} could not be loaded.`);
     ui.line();

@@ -27,6 +27,13 @@ const outputOptions = (command: Command): Command =>
     .option("--plain", "plain, line-based output without colors or animation")
     .option("--verbose", "show underlying tool output and full stack traces");
 
+/** Output options of a command listed with `json: true` in `CLI_COMMANDS`. */
+const jsonOutputOptions = (command: Command): Command =>
+  outputOptions(command).option(
+    "--json",
+    "print one JSON object on stdout instead of text",
+  );
+
 export const createProgram = (hooks: ProgramHooks): Command => {
   const run =
     <O extends OutputOptions>(
@@ -72,6 +79,12 @@ export const createProgram = (hooks: ProgramHooks): Command => {
 
   const describe = (name: PublicCommandName) => describeCommand(name);
 
+  jsonOutputOptions(program.command("context"))
+    .description(describe("context"))
+    .action(
+      run(async () => (await import("./commands/context")).runContextCommand),
+    );
+
   outputOptions(program.command("dev"))
     .description(describe("dev"))
     .option("-p, --port <port>", "port for the dev server")
@@ -109,7 +122,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       "\nCreate a plugin with: npx create-vitnode-app --plugin <name>",
     );
 
-  outputOptions(plugin.command("list"))
+  jsonOutputOptions(plugin.command("list"))
     .description(describe("plugin list"))
     .action(
       run(
@@ -118,7 +131,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
       ),
     );
 
-  outputOptions(plugin.command("validate"))
+  jsonOutputOptions(plugin.command("validate"))
     .description(describe("plugin validate"))
     .argument("[name]", "plugin id, package name or folder (default: all)")
     .action(
@@ -131,7 +144,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
 
   registerGenerateCommands(program, run);
 
-  outputOptions(program.command("doctor"))
+  jsonOutputOptions(program.command("doctor"))
     .description(describe("doctor"))
     .argument(
       "[name]",
@@ -162,7 +175,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     ["jobs", "Cron jobs and queue tasks", "runInspectJobsCommand"],
     ["events", "Event listeners and WebSockets", "runInspectEventsCommand"],
   ] as const) {
-    outputOptions(inspect.command(kind))
+    jsonOutputOptions(inspect.command(kind))
       .description(description)
       .argument(
         "[name]",
@@ -206,7 +219,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     )
     .action(run(async () => (await import("./commands/db")).runDbPushCommand));
 
-  outputOptions(db.command("status"))
+  jsonOutputOptions(db.command("status"))
     .description(describe("db status"))
     .action(
       run(async () => (await import("./commands/db")).runDbStatusCommand),

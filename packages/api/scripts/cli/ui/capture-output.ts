@@ -1,3 +1,5 @@
+import { format } from "node:util";
+
 export interface OutputCapture {
   /** Stops capturing and returns everything that was written meanwhile. */
   restore: () => string;
@@ -43,6 +45,34 @@ export const captureProcessOutput = (): OutputCapture => {
       process.stderr.write = originalErr;
 
       return chunks.join("");
+    },
+  };
+};
+
+const CONSOLE_METHODS = ["debug", "error", "info", "log", "warn"] as const;
+
+/**
+ * {@link captureProcessOutput} for a `--json` run, where one stray line makes
+ * stdout unreadable. It also takes over `console`, which does not go through
+ * `process.stdout.write` on Bun, and it is never undone: what a timer or an
+ * exit handler prints after the result is held back too.
+ */
+export const holdProcessOutput = (): OutputCapture => {
+  const session = captureProcessOutput();
+  const lines: string[] = [];
+  for (const method of CONSOLE_METHODS) {
+    console[method] = (...values: unknown[]) => {
+      lines.push(format(...values));
+    };
+  }
+
+  // Reading the output must not give `process.stdout` back.
+  return {
+    restore: () => {
+      const written = session.restore();
+      captureProcessOutput();
+
+      return [written, ...lines].filter(Boolean).join("\n");
     },
   };
 };
