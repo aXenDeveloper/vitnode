@@ -470,11 +470,10 @@ const rangesAfter = (
 ): string[] => {
   const planned = operations.filter(entry => entry.id === id);
   const edited = new Set(planned.map(({ path }) => path));
-  // A repository of a single plugin has no app.
-  const folders =
-    context.apps.length > 0
-      ? context.apps.map(({ path }) => path)
-      : context.plugins.flatMap(({ path }) => path ?? []);
+  // The project's own plugins can have copies too.
+  const folders = [...context.apps, ...context.plugins].flatMap(
+    ({ path }) => path ?? [],
+  );
 
   return [
     ...new Set([

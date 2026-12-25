@@ -1545,6 +1545,36 @@ describe("upgrade guides", () => {
     expect(errors).toEqual([]);
   });
 
+  it("holds a local plugin's own copy to a guide", async () => {
+    editJson<Record<string, unknown>>("package.json", manifest => {
+      manifest.workspaces = ["plugins/*"];
+    });
+    installPackage("react", "19.2.0");
+    write(
+      "plugins/notes/package.json",
+      JSON.stringify({
+        dependencies: { "@vitnode/api": OLD, react: "19.0.0" },
+        name: "notes",
+      }),
+    );
+    write("plugins/notes/src/config.api.ts", "export {};\n");
+    write(
+      "plugins/notes/node_modules/react/package.json",
+      '{ "version": "19.0.0" }',
+    );
+
+    expect(
+      (
+        await planned(
+          {},
+          guided([
+            change("a", { requires: { packages: { react: "^19.1.0" } } }),
+          ]),
+        )
+      ).errors,
+    ).toEqual(["upgrade.package_required"]);
+  });
+
   it("holds an app whose copy stays to a guide", async () => {
     const app = (name: string, dependencies: Record<string, string>) => {
       write(
