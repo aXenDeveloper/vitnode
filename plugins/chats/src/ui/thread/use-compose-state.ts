@@ -34,6 +34,7 @@ export const useComposeState = (
   }
   const editedNow = editing && messages.find(({ id }) => id === editing.id);
   if (editedNow?.isDeleted) setEditing(null);
+  const answered = reply && messages.find(({ id }) => id === reply.id);
 
   const keep = (change: Partial<ThreadDraft>) => {
     const next = { body: null, ...readDraft(target), ...change };
@@ -45,6 +46,19 @@ export const useComposeState = (
     setReplyState(message);
     keep({ replyToId: message?.id ?? null });
   };
+  // Deleted, or hidden from the viewer: gone from between messages still loaded.
+  const isReplyGone =
+    reply !== null &&
+    (answered
+      ? answered.isDeleted
+      : messages.length > 0 &&
+        reply.sequence >= messages[0].sequence &&
+        reply.sequence <= (messages.at(-1)?.sequence ?? 0));
+  React.useEffect(() => {
+    if (!isReplyGone) return;
+    const { replyToId: _gone, ...draft } = readDraft(target) ?? { body: null };
+    writeDraft(target, draft.body || draft.context ? draft : null);
+  }, [isReplyGone, target]);
   const setContext = (next: ContentReference | null) => {
     keep({ context: next });
   };
@@ -52,7 +66,8 @@ export const useComposeState = (
   return {
     context,
     editing,
-    reply,
+    // The text as it is now: it may have been edited since.
+    reply: isReplyGone ? null : (answered ?? reply),
     setContext,
     setEditing,
     setReply,

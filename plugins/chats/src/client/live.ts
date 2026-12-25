@@ -79,8 +79,10 @@ const createLiveCache = (
   /** Reads again what is shown of a conversation's messages outside its history. */
   const refreshDerived = async (id: number): Promise<void> => {
     await Promise.all([
-      invalidate(chatsKeys.pins(viewerId, id)),
-      invalidate([...chatsKeys.everythingOf(viewerId, id), "shared"]),
+      ...["pins", "search", "shared"].map(
+        async part =>
+          await invalidate([...chatsKeys.everythingOf(viewerId, id), part]),
+      ),
       // Only one on screen: it may rest on a message that changed or went.
       queryClient.invalidateQueries({
         predicate: query =>

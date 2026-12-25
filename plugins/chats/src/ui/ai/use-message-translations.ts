@@ -64,12 +64,13 @@ export const useMessageTranslations = ({
     () => [...chatsKeys.translations(viewerId, conversationId), target],
     [conversationId, target, viewerId],
   );
-  const { data: entries = NONE } = useQuery<Entries>({
+  const { data = NONE } = useQuery<Entries>({
     enabled: false,
     queryFn: () => NONE,
     queryKey,
     staleTime: Infinity,
   });
+  const entries = canTranslate ? data : NONE;
   const asked = React.useRef(new Set<string>());
   const pausedUntil = React.useRef(0);
   const visible = React.useRef<readonly ChatMessage[]>([]);
@@ -175,6 +176,22 @@ export const useMessageTranslations = ({
   React.useEffect(() => {
     asked.current.clear();
   }, [queryKey]);
+
+  // Consent or the feature was withdrawn: the texts go, not only their display.
+  React.useEffect(() => {
+    if (canTranslate) return;
+    asked.current.clear();
+    aborter.current?.abort();
+    aborter.current = null;
+    queryClient.removeQueries({
+      queryKey: chatsKeys.translations(viewerId, conversationId),
+      type: "inactive",
+    });
+    queryClient.setQueriesData<Entries>(
+      { queryKey: chatsKeys.translations(viewerId, conversationId) },
+      NONE,
+    );
+  }, [canTranslate, conversationId, queryClient, viewerId]);
 
   const showsBoth = profile?.preferences.translateShowOriginal ?? false;
 

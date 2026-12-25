@@ -170,3 +170,29 @@ it("translates on request what automatic translation skips, and says when it fai
   expect(result.current.entries[105].status).toBe("translated");
   expect(asked(calls).every(call => call.force)).toBe(true);
 });
+
+it("drops the translations on screen once translating is no longer allowed", async () => {
+  stubApi({ [TRANSLATE]: translateAll });
+  const { queryClient, wrapper } = createBrowser();
+  const { rerender, result } = renderHook(
+    ({ canTranslate }) =>
+      useMessageTranslations({
+        conversation: conversation({
+          capabilities: { canTranslate },
+          viewer: { translationMode: "auto" },
+        }),
+        profile: profile({ preferences: { translateTo: "pl" } }),
+        viewerId: VIEWER,
+      }),
+    { initialProps: { canTranslate: true }, wrapper },
+  );
+  await rest(result, [message(5)]);
+  expect(result.current.entries[105]).toMatchObject({ status: "translated" });
+
+  rerender({ canTranslate: false });
+
+  expect(result.current.entries).toEqual({});
+  expect(JSON.stringify(queryClient.getQueriesData({}))).not.toContain(
+    "translated",
+  );
+});

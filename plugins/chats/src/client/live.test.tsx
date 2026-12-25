@@ -1,6 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { QueryObserver, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  InfiniteQueryObserver,
+  QueryObserver,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { VitNodeWebSocketProvider } from "@vitnode/core/ws/provider";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -33,6 +37,7 @@ import { useIsRevoked, useTyping } from "./live-store";
 import {
   chatsKeys,
   inboxQueryOptions,
+  messageSearchQueryOptions,
   summaryQueryOptions,
   threadQueryOptions,
 } from "./queries";
@@ -383,4 +388,31 @@ it("reads the loaded pages again when what the member may see changed", async ()
   await wait(0);
 
   expect(shown(queryClient)).toEqual([1, 2]);
+});
+
+it("reads an open search again when messages change", async () => {
+  const route = `GET messages/${CHAT}/search`;
+  calls = stubApi({
+    [`GET messages/${CHAT}`]: () => server,
+    [CHANGES]: changes,
+    [INBOX]: { conversations: [], invites: [], nextCursor: null, people: {} },
+    [route]: { nextCursor: null, people: {}, results: [] },
+  });
+  const { queryClient } = await mount();
+  const stop = new InfiniteQueryObserver(
+    queryClient,
+    messageSearchQueryOptions({
+      conversationId: CHAT,
+      q: "text",
+      viewerId: VIEWER,
+    }),
+  ).subscribe(() => undefined);
+  await wait(0);
+  expect(count(route)).toBe(1);
+
+  announce(2);
+  await wait(2000);
+
+  expect(count(route)).toBe(2);
+  stop();
 });
