@@ -6,6 +6,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { hostname, tmpdir } from "node:os";
@@ -821,6 +822,32 @@ describe("upgrade apply", () => {
 
     return { reviewed: plan.planId, yes: true };
   };
+
+  it("never writes through a link that leaves the project", async () => {
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), "vitnode-out-")));
+    try {
+      const external = join(outside, "package.json");
+      const before = `${JSON.stringify({ dependencies: { "@vitnode/api": OLD }, name: "api" }, null, 2)}\n`;
+      writeFileSync(external, before);
+      editJson<Record<string, unknown>>("package.json", manifest => {
+        manifest.workspaces = ["apps/*"];
+      });
+      mkdirSync(join(root, "apps"));
+      symlinkSync(outside, join(root, "apps/api"));
+      const { errors, plan } = await savePlan();
+
+      expect(plan.operations.map(({ path }) => path)).toContain(
+        "apps/api/package.json",
+      );
+      expect(errors).toEqual(["upgrade.unsafe_path"]);
+      expect((await apply({ reviewed: plan.planId, yes: true })).code).not.toBe(
+        0,
+      );
+      expect(readFileSync(external, "utf8")).toBe(before);
+    } finally {
+      rmSync(outside, { force: true, recursive: true });
+    }
+  });
 
   it("changes nothing in a dry run", async () => {
     await savePlan();

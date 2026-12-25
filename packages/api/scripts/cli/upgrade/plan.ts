@@ -20,7 +20,7 @@ import { GenerationPlan } from "../generate/plan";
 import { LOCKFILES } from "../project/package-manager";
 import { findPackageDir, readPackageJson } from "../project/packages";
 import { loadSkillCatalog } from "../skills/catalog";
-import { readSkillsLock } from "../skills/lock-file";
+import { assertInsideProject, readSkillsLock } from "../skills/lock-file";
 import {
   digestOfText,
   listMigrations,
@@ -481,6 +481,31 @@ const planRangeEdits = (
     return [];
   });
 
+/** A linked folder or file would take the edit out of the project. */
+const unsafePaths = (
+  root: string,
+  changes: readonly FileChange[],
+): ResultIssue[] =>
+  changes.flatMap(({ path }) => {
+    try {
+      assertInsideProject(root, path);
+    } catch (error) {
+      if (!(error instanceof ConfigError)) throw error;
+
+      return [
+        {
+          code: "upgrade.unsafe_path",
+          message: `${path} is behind a symbolic link that leaves the project.`,
+          nextStep:
+            "Replace the link with a real folder or file, then create a new plan.",
+          path,
+        },
+      ];
+    }
+
+    return [];
+  });
+
 /** Makes a plan from the project as it is. Writes nothing. */
 export const createPlan = async ({
   adapters,
@@ -536,6 +561,7 @@ export const createPlan = async ({
     ...resolution.blockers,
     ...guides.blockers,
     ...conflicts,
+    ...unsafePaths(root, overlay.changes()),
     ...(moves ? [...edits.blockers, ...writerBlockers(inspection)] : []),
   ];
   const status = blockers.length > 0 ? "blocked" : resolution.status;
