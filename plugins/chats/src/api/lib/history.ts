@@ -148,13 +148,15 @@ export const loadHistory = async (
  * What changed after the counter `since`, for a browser that already holds
  * pages. Also names every message between the sequences `from` and `to`, the
  * ones it shows or quotes, that the viewer hid or a block hides, so a window
- * opened earlier lets go of them.
+ * opened earlier lets go of them, and the oldest message still kept: the
+ * cleanup of old messages leaves no row behind to report.
  */
 export const loadChanges = async (
   db: Db,
   access: Access,
   { from, since, to }: { from: number; since: number; to: number },
 ): Promise<{
+  keptFrom: number;
   mutation: number;
   removedIds: number[];
   reset: boolean;
@@ -164,7 +166,13 @@ export const loadChanges = async (
   const hiddenIds = [...hiddenAuthors(access)];
   // From before the rows were read: one that changed since is only read twice.
   const { mutation } = conversation;
-  const reset = { mutation, removedIds: [], reset: true, rows: [] };
+  const reset = {
+    keptFrom: 0,
+    mutation,
+    removedIds: [],
+    reset: true,
+    rows: [],
+  };
   if (since > mutation) return reset;
   const rows = await db
     .select(MESSAGE_COLUMNS)
@@ -177,7 +185,7 @@ export const loadChanges = async (
     eq(chats_messages.conversationId, conversation.id),
     between(chats_messages.sequence, from, to),
   );
-  const [hidden, blocked] = await Promise.all([
+  const [hidden, blocked, [oldest]] = await Promise.all([
     db
       .select({ id: chats_hidden.messageId })
       .from(chats_hidden)
@@ -191,10 +199,17 @@ export const loadChanges = async (
           .from(chats_messages)
           .where(and(isHeld, inArray(chats_messages.senderId, hiddenIds)))
           .limit(MAX_REMOVED + 1),
+    db
+      .select({ sequence: chats_messages.sequence })
+      .from(chats_messages)
+      .where(eq(chats_messages.conversationId, conversation.id))
+      .orderBy(asc(chats_messages.sequence))
+      .limit(1),
   ]);
   if (hidden.length > MAX_REMOVED || blocked.length > MAX_REMOVED) return reset;
 
   return {
+    keptFrom: oldest?.sequence ?? conversation.lastSequence + 1,
     mutation,
     removedIds: [...new Set([...hidden, ...blocked].map(row => row.id))],
     reset: false,

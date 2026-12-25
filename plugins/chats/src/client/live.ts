@@ -51,6 +51,8 @@ interface LiveCache {
   destroy: () => void;
   messages: (id: number, mutation: number) => void;
   reconcile: () => void;
+  /** The member read something in another tab or on another device. */
+  readElsewhere: () => void;
   revoke: (id: number) => void;
   setConnected: (isConnected: boolean) => void;
   settings: () => void;
@@ -74,6 +76,20 @@ const createLiveCache = (
   const invalidate = async (queryKey: readonly unknown[]): Promise<void> =>
     await queryClient.invalidateQueries({ queryKey });
 
+  /** Reads again what is shown of a conversation's messages outside its history. */
+  const refreshDerived = async (id: number): Promise<void> => {
+    await Promise.all([
+      invalidate(chatsKeys.pins(viewerId, id)),
+      invalidate([...chatsKeys.everythingOf(viewerId, id), "shared"]),
+      // Only one on screen: it may rest on a message that changed or went.
+      queryClient.invalidateQueries({
+        predicate: query =>
+          !!(query.state.data as undefined | { summary: unknown })?.summary,
+        queryKey: chatsKeys.summaries(viewerId, id),
+      }),
+    ]);
+  };
+
   const inbox = createCoalescer({
     debounceMs: DEBOUNCE_MS,
     maxWaitMs: MAX_WAIT_MS,
@@ -85,22 +101,11 @@ const createLiveCache = (
     run: async () => {
       const ids = [...staleLists];
       staleLists.clear();
-      // Only one on screen: it may rest on a message that changed or went.
-      const summaries = ids.map(
-        async id =>
-          await queryClient.invalidateQueries({
-            predicate: query =>
-              !!(query.state.data as undefined | { summary: unknown })?.summary,
-            queryKey: chatsKeys.summaries(viewerId, id),
-          }),
-      );
       await Promise.all([
-        ...summaries,
+        ...ids.map(refreshDerived),
         ...ids
           .flatMap(id => [
             chatsKeys.conversation(viewerId, id),
-            chatsKeys.pins(viewerId, id),
-            [...chatsKeys.everythingOf(viewerId, id), "shared"],
             chatsKeys.scheduled(viewerId, id),
           ])
           .map(invalidate),
@@ -195,6 +200,20 @@ const createLiveCache = (
     );
   };
 
+  const loadedIds = (): number[] => [
+    ...new Set(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .flatMap(query => threadIdOf(query) ?? []),
+    ),
+  ];
+  const readElsewhere = (): void => {
+    inbox.schedule();
+    for (const id of loadedIds()) sync(id);
+    quietly(refreshDetails());
+  };
+
   return {
     account,
     conversation: id => {
@@ -225,11 +244,10 @@ const createLiveCache = (
     },
     // Reads again whatever may have changed unheard: the server replays nothing.
     reconcile: () => {
-      inbox.schedule();
-      const threads = queryClient.getQueryCache().getAll().map(threadIdOf);
-      for (const id of new Set(threads)) if (id !== null) sync(id);
-      quietly(refreshDetails());
+      readElsewhere();
+      quietly(Promise.all(loadedIds().map(refreshDerived)));
     },
+    readElsewhere,
     revoke,
     setConnected: next => {
       isConnected = next;
@@ -281,7 +299,7 @@ export const useChatsLive = ({
         break;
       }
       case "receipt":
-        if (message.userId === viewerId) cache.reconcile();
+        if (message.userId === viewerId) cache.readElsewhere();
         else noteReceipt(message.conversationId, message);
         break;
       case "revoked":

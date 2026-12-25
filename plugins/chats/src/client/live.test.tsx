@@ -54,6 +54,7 @@ let calls: ApiCall[];
 const onIncoming = vi.fn<(message: IncomingMessage) => void>();
 
 const changes = (call: ApiCall): MessageChanges => ({
+  keptFrom: 0,
   messages: server.messages.filter(
     item => item.version > 1 || item.sequence > Number(call.query.since),
   ),
@@ -357,6 +358,14 @@ it("checks a summary on screen again when messages change, and only then", async
   announce(3);
   await wait(2000);
   expect(count(route)).toBe(2);
+  expect(observer.getCurrentResult().data).toEqual({ summary: null });
+
+  // What happened while the connection was down is never announced.
+  queryClient.setQueryData(options.queryKey, { summary: { id: 5 } as Summary });
+  socket.drop();
+  await wait(5000);
+  socket.open();
+  await wait(2000);
   expect(observer.getCurrentResult().data).toEqual({ summary: null });
   stop();
 });

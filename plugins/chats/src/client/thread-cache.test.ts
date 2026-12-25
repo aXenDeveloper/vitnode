@@ -34,6 +34,7 @@ const thread = (...pages: ReturnType<typeof messagePage>[]): ThreadData => ({
   pages,
 });
 const changes = (change: Partial<MessageChanges> = {}): MessageChanges => ({
+  keptFrom: 0,
   messages: [],
   mutation: 2,
   people: {},
@@ -196,4 +197,30 @@ it("lets go of quotes of a removed message, and names the range it shows and quo
     { state: "unavailable" },
     { state: "unavailable" },
   ]);
+});
+
+it("lets go of messages deleted for their age, and of quotes of them", async () => {
+  const { queryClient, read } = load(
+    thread(
+      messagePage([
+        message(1),
+        message(2),
+        message(3, {
+          replyTo: {
+            id: 101,
+            preview: "said long ago",
+            senderId: 2,
+            sequence: 1,
+            state: "available",
+          },
+        }),
+      ]),
+    ),
+  );
+  stubApi({ [CHANGES]: changes({ keptFrom: 3 }) });
+
+  await syncThread(queryClient, VIEWER, CHAT);
+
+  expect(sequences(read())).toEqual([3]);
+  expect(messagesOf(read())[0].replyTo).toEqual({ state: "unavailable" });
 });

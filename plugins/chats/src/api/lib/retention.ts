@@ -33,6 +33,7 @@ import {
 import { manifest } from "@/manifest.gen";
 
 import { cancelAiRuns, dropDerivedAi, purgeExpiredAi } from "./ai/invalidate";
+import { deliverChange } from "./deliver";
 import { releaseMessageFiles } from "./files";
 import { CHATS_FOLDER, queueFileDrop } from "./files-cleanup";
 import { purgeConversation } from "./purge";
@@ -60,7 +61,8 @@ const drain = async (
 /**
  * Deletes one batch of messages past their age, with their files, translations,
  * summaries, reactions and pins. `SKIP LOCKED` leaves out what someone is
- * editing or removing right now. Returns how many went.
+ * editing or removing right now. Open windows are told, so they let go of what
+ * they hold. Returns how many went.
  */
 export const deleteOldMessages = async (
   c: Context,
@@ -107,6 +109,7 @@ export const deleteOldMessages = async (
       conversationId,
       messages.map(row => row.id),
     );
+    await deliverChange(c, { conversationId, isNew: false });
   }
 
   return total;

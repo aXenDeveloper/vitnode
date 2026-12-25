@@ -155,13 +155,15 @@ export type MessagePage = z.infer<typeof zodMessagePage>;
 
 /**
  * What changed after `since`: new, edited, deleted and reacted-to messages.
- * `removedIds` are ones this reader can no longer see. `reset` means too much
+ * `removedIds` are ones this reader can no longer see, and everything before the
+ * sequence `keptFrom` was deleted for its age. `reset` means too much
  * changed to list: drop the loaded pages and read them again.
  */
 export const zodMessageChanges = z.object({
   messages: z.array(zodMessage),
   people: zodPeople,
   removedIds: z.array(zodId),
+  keptFrom: z.number().int(),
   mutation: z.number().int(),
   reset: z.boolean(),
 });

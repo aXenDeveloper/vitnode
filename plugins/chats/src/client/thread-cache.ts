@@ -49,21 +49,23 @@ export const mergeChanges = (
   data: ThreadData,
   changes: Pick<
     MessageChanges,
-    "messages" | "mutation" | "people" | "removedIds"
+    "keptFrom" | "messages" | "mutation" | "people" | "removedIds"
   >,
 ): ThreadData => {
   const removed = new Set(changes.removedIds);
+  const isGone = ({ id, sequence }: { id: number; sequence: number }) =>
+    removed.has(id) || sequence < changes.keptFrom;
   const changed = new Map(changes.messages.map(item => [item.id, item]));
   const placed = new Set<number>();
   const withoutQuote = (message: ChatMessage): ChatMessage =>
-    message.replyTo?.state === "available" && removed.has(message.replyTo.id)
+    message.replyTo?.state === "available" && isGone(message.replyTo)
       ? { ...message, replyTo: { state: "unavailable" } }
       : message;
 
   const pages = data.pages.map(page => ({
     ...page,
     messages: page.messages.flatMap(message => {
-      if (removed.has(message.id)) return [];
+      if (isGone(message)) return [];
       const next = changed.get(message.id);
       if (!next) return [withoutQuote(message)];
       placed.add(next.id);
@@ -210,6 +212,7 @@ export const placeMessage = (
       data
         ? // The counter stays: other changes up to it have not been read.
           mergeChanges(data, {
+            keptFrom: 0,
             messages: [message],
             mutation: 0,
             people: {},
