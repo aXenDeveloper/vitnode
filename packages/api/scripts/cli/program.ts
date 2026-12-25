@@ -227,6 +227,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     );
 
   registerSkillsCommands(program, run);
+  registerUpgradeCommands(program, run);
   registerI18nCommands(program, run);
   registerLegacyCommands(program, run);
 
@@ -286,6 +287,41 @@ const registerSkillsCommands = (program: Command, run: Run) => {
     .action(
       run(async () => (await handlers()).runSkillsUpdateCommand, named()),
     );
+};
+
+const registerUpgradeCommands = (program: Command, run: Run) => {
+  const handlers = async () => import("./commands/upgrade");
+  const upgrade = program
+    .command("upgrade")
+    .description(describeCommand("upgrade <command>"));
+  const select = (command: Command) =>
+    jsonOutputOptions(command)
+      .option("--channel <channel>", "stable, rc or canary (default: yours)")
+      .option("--target <version>", "one exact VitNode version");
+  const planned = (command: Command) =>
+    jsonOutputOptions(command).option("--plan <file>", "the reviewed plan");
+
+  select(upgrade.command("check"))
+    .description("Look for newer versions and security updates")
+    .action(run(async () => (await handlers()).runUpgradeCheckCommand));
+
+  select(upgrade.command("plan"))
+    .description("List every change an upgrade needs, without making any")
+    .option("--security-only", "the smallest update that fixes known issues")
+    .option("--out <file>", "save the plan for review")
+    .action(run(async () => (await handlers()).runUpgradePlanCommand));
+
+  planned(upgrade.command("apply"))
+    .description("Change the versions, install and update the project skills")
+    .option("--dry-run", "check the plan and show the changes, write nothing")
+    .option("--reviewed <plan-id>", "confirm that this plan was reviewed")
+    .option("-y, --yes", "apply without asking")
+    .action(run(async () => (await handlers()).runUpgradeApplyCommand));
+
+  planned(upgrade.command("verify"))
+    .description("Check, build and test the upgraded project")
+    .option("--database", "also read the database's migration status")
+    .action(run(async () => (await handlers()).runUpgradeVerifyCommand));
 };
 
 /**

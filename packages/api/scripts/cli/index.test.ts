@@ -32,21 +32,22 @@ describe("vitnode", () => {
         vitnode <command> [options]
 
       Commands
-        dev                 Start the development environment
-        build               Build for production
-        start               Start the production server
-        generate <kind>     Generate plugin API modules, routes, services and resources
-        plugin list         List plugins
-        plugin validate     Validate plugins
-        doctor              Check plugins for configuration problems
-        context             Show what this project is made of
-        inspect <what>      Show what plugins register: routes, jobs or events
-        skills <command>    List, install, check or update skills for coding agents
-        db generate         Generate a migration
-        db migrate          Run pending migrations
-        db push             Push schema changes (development)
-        db status           Show migration status
-        i18n <command>      Manage languages and translations
+        dev                  Start the development environment
+        build                Build for production
+        start                Start the production server
+        generate <kind>      Generate plugin API modules, routes, services and resources
+        plugin list          List plugins
+        plugin validate      Validate plugins
+        doctor               Check plugins for configuration problems
+        context              Show what this project is made of
+        inspect <what>       Show what plugins register: routes, jobs or events
+        skills <command>     List, install, check or update skills for coding agents
+        upgrade <command>    Check, plan, apply or verify a VitNode upgrade
+        db generate          Generate a migration
+        db migrate           Run pending migrations
+        db push              Push schema changes (development)
+        db status            Show migration status
+        i18n <command>       Manage languages and translations
 
       Examples
         vitnode dev

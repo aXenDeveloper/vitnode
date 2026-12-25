@@ -1,6 +1,6 @@
 # Projects older than the skills
 
-Use this when `{{VITNODE}} context` fails with an unknown command. Install a newer VitNode CLI in a folder outside the project and run it from the app. Nothing in the project changes: no `package.json`, no lockfile, no `node_modules`.
+Use this when `{{VITNODE}} upgrade check` or `{{VITNODE}} context` is an unknown command. Install a newer VitNode CLI in a folder outside the project and run it from the app. Nothing in the project changes: no `package.json`, no lockfile, no `node_modules`.
 
 ## Install the CLI beside the project
 
@@ -33,11 +33,17 @@ node "$VITNODE_TOOLS/node_modules/@vitnode/api/dist/scripts/scripts.js" context 
 
 The CLI finds the project from the current folder, never from its own. `data.cli.matchesProject` is `false`, because the project has another version installed.
 
-Use this CLI for `context` and `skills`. Commands that load the project's code or schema, such as `doctor` and `db`, belong to the installed version: run those with `{{VITNODE}}`.
+Use this CLI for `context`, `skills`, `upgrade check`, `upgrade plan` and `upgrade apply`. Commands that load the project's code or schema, such as `doctor` and `db`, belong to the installed version: run those with `{{VITNODE}}`.
+
+For an upgrade, pass its own version as the target. The plan and the CLI that applies it then belong to the same release:
+
+```bash
+node "$VITNODE_TOOLS/node_modules/@vitnode/api/dist/scripts/scripts.js" upgrade plan --target <version> --out upgrade-plan.json
+```
 
 ## Go back to the installed CLI
 
-After the upgrade, `{{VITNODE}} --version` in {{APP}} prints the target version. Use that CLI from then on and delete the folder:
+After `upgrade apply`, `{{VITNODE}} --version` in {{APP}} prints the target version. Run `{{VITNODE}} upgrade verify` with that CLI, use it from then on, and delete the folder:
 
 ```bash
 rm -rf "$VITNODE_TOOLS"

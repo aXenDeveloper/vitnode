@@ -32,6 +32,10 @@ export const CLI_COMMANDS = {
   "skills.list": { json: true },
   "skills.update": { json: true },
   start: { json: false },
+  "upgrade.apply": { json: true },
+  "upgrade.check": { json: true },
+  "upgrade.plan": { json: true },
+  "upgrade.verify": { json: true },
 } as const satisfies Record<string, { json: boolean }>;
 
 export type CommandId = keyof typeof CLI_COMMANDS;
