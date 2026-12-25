@@ -79,8 +79,10 @@ export const NewThreadView = ({
   const about =
     useDraft(target)?.context ?? (isContextRemoved ? null : (context ?? null));
   const [isSending, setIsSending] = React.useState(false);
-  // Sending the same text again after a lost answer must not send it twice.
-  const lastTry = React.useRef<null | { body: string; clientId: string }>(null);
+  // Sending the same message again after a lost answer must not send it twice.
+  const lastTry = React.useRef<null | { clientId: string; content: string }>(
+    null,
+  );
   const maxLength = profile?.limits.maxLength ?? FALLBACK_LENGTH;
   const capabilities = React.useMemo(
     () => capabilitiesFor(maxLength),
@@ -89,9 +91,9 @@ export const NewThreadView = ({
   const name = person && personName(person);
 
   const send = async (body: SendMessageInput["body"]) => {
-    const text = JSON.stringify(body);
-    if (lastTry.current?.body !== text) {
-      lastTry.current = { body: text, clientId: newClientId() };
+    const content = JSON.stringify([body, about]);
+    if (lastTry.current?.content !== content) {
+      lastTry.current = { clientId: newClientId(), content };
     }
     setIsSending(true);
     try {

@@ -197,7 +197,7 @@ export const Composer = ({
   const over = text.length - maxLength;
   const isUploading = files.some(file => file.status !== "done");
   const hasFailedFile = files.some(file => file.status === "error");
-  const hasContent = text !== "" || (!edit && files.length > 0);
+  const hasContent = text !== "" || (!edit && (files.length > 0 || hasContext));
   const canSend =
     hasContent &&
     over <= 0 &&
@@ -408,6 +408,7 @@ export const Composer = ({
             <SendOptions
               canSchedule={hasContent && over <= 0 && !isUploading && !isBusy}
               conversation={conversation}
+              hasContext={hasContext}
               getMessage={() => ({
                 body: trimBody(body) ?? EMPTY_BODY,
                 fileIds: files.flatMap(({ uploaded }) =>

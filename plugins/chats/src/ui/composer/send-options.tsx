@@ -37,6 +37,7 @@ export const SendOptions = ({
   canSchedule,
   conversation,
   getMessage,
+  hasContext,
   onScheduled,
   viewerId,
 }: {
@@ -44,6 +45,8 @@ export const SendOptions = ({
   canSchedule: boolean;
   conversation: Conversation;
   getMessage: () => ScheduleContent;
+  /** A page is attached. Scheduled messages cannot carry one. */
+  hasContext: boolean;
   onScheduled: () => void;
   viewerId: number;
 }) => {
@@ -82,14 +85,19 @@ export const SendOptions = ({
         </TooltipWithContent>
         <DropdownMenuContent align="end" className="w-60" side="top">
           <DropdownMenuItem
-            disabled={!canSchedule}
+            disabled={!canSchedule || hasContext}
             onClick={() => {
               setMessage(getMessage());
               setOpen("new");
             }}
           >
             <ClockIcon aria-hidden weight="duotone" />
-            {t("open")}
+            <span className="min-w-0">
+              {t("open")}
+              {hasContext && (
+                <span className="block text-xs">{t("no_page")}</span>
+              )}
+            </span>
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {

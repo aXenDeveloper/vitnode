@@ -842,6 +842,7 @@
       "schedule": {
         "open": "Schedule message",
         "menu": "Send options",
+        "no_page": "Remove the page first. It can only be sent now.",
         "title": "Schedule message",
         "title_edit": "Edit scheduled message",
         "desc": "It’s sent at this time even when you’re offline.",
