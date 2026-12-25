@@ -29,6 +29,8 @@ import {
   createWorkDirectory,
   listStaleRuns,
 } from "./runtime/run-state.ts";
+import { runPlan, runVerdict } from "./selection/commands.ts";
+import { idOfCase, readPlan } from "./selection/plan.ts";
 import { artifactDirectory, buildPackages } from "./session.ts";
 
 const ROOT = resolve(__dirname, "../..");
@@ -42,11 +44,15 @@ Commands
   verify:controls   Break the candidate on purpose and check it is caught
   verify:upgrade    Update a real earlier release in place and compare its data
   verify:matrix     Every supported way to install, one outcome per row
+  verify:full       Everything the weekly verification runs, on this machine
+  verify:plan       What a change has to pass: --base and --head, or everything
+  verify:verdict    Hold the receipts of all jobs against the plan
+  verify:self       Check the selector and the verdict themselves
   verify:pack       Only build and pack, for --candidate
   verify:cleanup    Remove what a killed run left behind
   e2e:smoke         Smoke journeys on a production build and a clean dev boot
   e2e:full          Every journey, in every browser it names
-  e2e:selected      The journeys of --ids or --tier
+  e2e:selected      The journeys of --plan, --ids or --tier
   e2e:serve         Keep a prepared app, to run single specs while editing
 
 Options
@@ -66,7 +72,11 @@ Options
   --ids <A,B>               Journeys to run (e2e:selected)
   --tier <tier>             smoke, pr or full (e2e:selected)
   --browsers <a,b>          chromium, firefox, mobile, webkit
-  --shard <i/n>             One part of the selection
+  --plan <file>             A plan of verify:plan (e2e:selected, verify:verdict)
+  --base, --head <commit>   The change to plan for (verify:plan)
+  --shards <n>              Split a plan into this many parts instead of its own choice
+  --output <file>           Where verify:plan and verify:verdict write their JSON
+  --shard <i/n>             One part of the plan or selection
   --workers <n>             Journeys at once (default 2)
   --repeat <n>              Run the selection again on new sites
   --dev, --no-dev           With or without the dev boot (e2e:smoke and e2e:full have it)
@@ -222,16 +232,26 @@ const runCleanup = async (): Promise<number> => {
 };
 
 interface Options extends InstallOptions {
+  base?: string;
   browsers?: Browser[];
+  budgetSeconds?: number;
+  candidateDigest?: string;
+  createdAt?: string;
   dev?: boolean;
+  firstRunnerAt?: string;
   from?: string;
+  head?: string;
   ids?: JourneyId[];
+  plan?: string;
   /** `--profile` was on the command line, not the default. */
   profileGiven: boolean;
+  output?: string;
+  receipts?: string;
   recovery: boolean;
   redis: boolean;
   repeat: number;
   shard?: { current: number; total: number };
+  shards?: number;
   tier?: Tier;
   workers: number;
 }
@@ -241,8 +261,33 @@ const journeyCommand =
   async (options: Options): Promise<number> => {
     const tier =
       preset.tier ?? options.tier ?? (options.ids ? "pr" : undefined);
+    if (options.plan !== undefined) {
+      const plan = await readPlan(options.plan);
+      const { current, total } = options.shard ?? { current: 1, total: 1 };
+      if (options.shard && total !== plan.shards.length) {
+        throw usage(
+          `The plan has ${String(plan.shards.length)} shards, not ${String(total)}.`,
+        );
+      }
+      // Without --shard: everything the plan selected, on this machine.
+      const cases = options.shard ? plan.shards[current - 1] : plan.cases;
+      if (cases.length === 0) {
+        throw usage(`Nothing to run: ${plan.nothingToRun ?? "empty plan"}.`);
+      }
+
+      return (
+        await runJourneys({
+          ...options,
+          browsers: undefined,
+          cases,
+          dev: options.dev ?? false,
+          ids: [...new Set(cases.map(idOfCase))],
+          tier: "full",
+        })
+      ).exitCode;
+    }
     if (tier === undefined) {
-      throw usage("e2e:selected needs --ids or --tier.");
+      throw usage("e2e:selected needs --plan, --ids or --tier.");
     }
 
     return (
@@ -255,6 +300,43 @@ const journeyCommand =
     ).exitCode;
   };
 
+/**
+ * The weekly scope on one machine: one candidate, then every part on it. A
+ * part that fails doesn't stop the next one, so one run shows everything.
+ */
+const runFull = async (options: Options): Promise<number> => {
+  const { runId } = options;
+  let { candidate } = options;
+  if (candidate === undefined) {
+    const packed = await runPack(options);
+    if (packed !== 0) return packed;
+    candidate = join(artifactDirectory(ROOT, runId), "candidate");
+  }
+  const parts: [string, (part: Options) => Promise<number>][] = [
+    ["matrix", COMMANDS.matrix],
+    ["controls", COMMANDS.controls],
+    ["upgrade", COMMANDS.upgrade],
+    ["journeys", COMMANDS["journeys-full"]],
+  ];
+  const outcomes: string[] = [];
+  let failed = false;
+  for (const [name, run] of parts) {
+    throwIfAborted(options.signal);
+    const code = await run({
+      ...options,
+      candidate,
+      recovery: true,
+      runId: `${runId}-${name}`,
+    });
+    if (code === 130) return code;
+    failed ||= code !== 0;
+    outcomes.push(`${code === 0 ? "✔" : "✖"} ${name}`);
+  }
+  console.log(`\nFull verification\n  ${outcomes.join("\n  ")}`);
+
+  return failed ? 1 : 0;
+};
+
 const COMMANDS: Record<string, (options: Options) => Promise<number>> = {
   cleanup: runCleanup,
   controls: runControls,
@@ -263,6 +345,7 @@ const COMMANDS: Record<string, (options: Options) => Promise<number>> = {
 
     return (await runProfile(options)).exitCode;
   },
+  full: runFull,
   matrix: async options => {
     const { runMatrix } = await import("./matrix/index.ts");
 
@@ -287,8 +370,22 @@ const COMMANDS: Record<string, (options: Options) => Promise<number>> = {
   "journeys-selected": journeyCommand({ dev: false }),
   "journeys-smoke": journeyCommand({ dev: true, tier: "smoke" }),
   pack: runPack,
+  plan: async ({ base, head, output, shards }) => {
+    if ((base === undefined) !== (head === undefined)) {
+      throw usage("verify:plan takes --base and --head together.");
+    }
+
+    return runPlan({ base, head, output, root: ROOT, shards });
+  },
   serve: async options =>
     (await runServe({ ...options, serveFile: SERVE_FILE })).exitCode,
+  verdict: async ({ plan, receipts, ...options }) => {
+    if (plan === undefined || receipts === undefined) {
+      throw usage("verify:verdict needs --plan and --receipts.");
+    }
+
+    return runVerdict({ ...options, plan, receipts });
+  },
 };
 
 const BROWSERS = ["chromium", "firefox", "mobile", "webkit"] as const;
@@ -327,24 +424,34 @@ const parseOptions = async (signal: AbortSignal) => {
     allowNegative: true,
     allowPositionals: true,
     options: {
+      base: { type: "string" },
       browsers: { type: "string" },
+      budget: { type: "string" },
       candidate: { type: "string" },
+      "candidate-digest": { type: "string" },
       cold: { default: false, type: "boolean" },
+      "created-at": { type: "string" },
       database: { default: "auto", type: "string" },
       deadline: { default: "20", type: "string" },
       "deadline-at": { type: "string" },
       dev: { type: "boolean" },
       fault: { type: "string" },
       help: { default: false, short: "h", type: "boolean" },
+      "first-runner-at": { type: "string" },
       from: { type: "string" },
+      head: { type: "string" },
       ids: { type: "string" },
       keep: { default: false, type: "boolean" },
+      output: { type: "string" },
+      plan: { type: "string" },
       profile: { type: "string" },
+      receipts: { type: "string" },
       recovery: { default: false, type: "boolean" },
       redis: { default: true, type: "boolean" },
       repeat: { default: "1", type: "string" },
       "run-id": { type: "string" },
       shard: { type: "string" },
+      shards: { type: "string" },
       "skip-build": { default: false, type: "boolean" },
       tier: { type: "string" },
       workers: { default: "2", type: "string" },
@@ -396,6 +503,21 @@ const parseOptions = async (signal: AbortSignal) => {
   }
 
   const options: Options = {
+    base: values.base,
+    ...(values.budget === undefined
+      ? {}
+      : { budgetSeconds: parseCount(values.budget, "--budget", 86_400) }),
+    candidateDigest: values["candidate-digest"],
+    createdAt: values["created-at"],
+    firstRunnerAt: values["first-runner-at"],
+    head: values.head,
+    output: values.output === undefined ? undefined : resolve(values.output),
+    plan: values.plan === undefined ? undefined : resolve(values.plan),
+    receipts:
+      values.receipts === undefined ? undefined : resolve(values.receipts),
+    ...(values.shards === undefined
+      ? {}
+      : { shards: parseCount(values.shards, "--shards", 8) }),
     ...(values.browsers === undefined
       ? {}
       : {
