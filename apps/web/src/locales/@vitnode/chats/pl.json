@@ -1,0 +1,1455 @@
+{
+  "@vitnode/chats": {
+    "title": "Czaty",
+    "settings": {
+      "saved": "Zapisano ustawienie",
+      "saved_desc": "Zmieniono: „{setting}”.",
+      "save_failed": "Nie udało się zapisać ustawienia",
+      "load_error": {
+        "title": "Nie udało się wczytać ustawień czatu",
+        "desc": "Sprawdź połączenie i spróbuj ponownie.",
+        "retry": "Spróbuj ponownie"
+      },
+      "until": {
+        "minutes_15": "15 minut",
+        "minutes_60": "1 godzina",
+        "minutes_480": "8 godzin",
+        "minutes_1440": "24 godziny",
+        "forever": "Do ponownego włączenia",
+        "custom": "Do wybranej daty",
+        "custom_set": "Ustaw",
+        "custom_past": "Wybierz porę w przyszłości."
+      },
+      "mute": {
+        "title": "Powiadomienia czatu",
+        "desc": "Tylko dla tego czatu. Inni nie dowiedzą się, co wybierzesz.",
+        "open": "Ustawienia powiadomień",
+        "modes": "O czym Cię powiadamiać",
+        "mode": {
+          "all": "Wszystkie wiadomości",
+          "mentions": "Tylko wzmianki",
+          "none": "Wyciszony"
+        },
+        "mode_desc": {
+          "all": "Każda nowa wiadomość.",
+          "mentions": "Tylko gdy ktoś o Tobie wspomni.",
+          "none": "Bez powiadomień, nawet o wzmiankach. Nieprzeczytane wiadomości nadal się liczą.",
+          "none_global": "Bez powiadomień, nawet o wzmiankach. Tak domyślnie działa czat globalny."
+        },
+        "pause": "Wycisz na jakiś czas",
+        "paused_until": "Wyciszony do {time}. Potem znów zadziała wybór powyżej.",
+        "resume": "Włącz powiadomienia",
+        "saved": "Zmieniono powiadomienia",
+        "saved_all": "Powiadomimy Cię o każdej wiadomości na tym czacie.",
+        "saved_mentions": "Powiadomimy Cię tylko, gdy ktoś o Tobie wspomni.",
+        "saved_none": "Ten czat jest wyciszony.",
+        "failed": "Nie udało się zmienić powiadomień"
+      },
+      "privacy": {
+        "title": "Czaty",
+        "desc": "Wybierz, kto może do Ciebie pisać i co widzi.",
+        "precedence": "Zablokowanie kogoś lub wyłączenie wiadomości prywatnych jest zawsze ważniejsze niż pozostałe ustawienia.",
+        "storage": "Wiadomości i pliki są przechowywane na tej stronie. Mogą je otworzyć administratorzy jej bazy danych lub magazynu plików.",
+        "direct": {
+          "label": "Wiadomości prywatne",
+          "desc": "Wyłącz, aby nie wysyłać i nie otrzymywać wiadomości prywatnych. Historia zostanie.",
+          "off_desc": "Nie możesz wysyłać ani otrzymywać wiadomości prywatnych, próśb i zaplanowanych wiadomości. Historia jest tylko do odczytu. Grupy działają bez zmian."
+        },
+        "audience": {
+          "label": "Kto może do Ciebie pisać",
+          "desc": "Dotyczy osób, z którymi nie masz jeszcze rozmowy.",
+          "members": "Wszyscy użytkownicy",
+          "following": "Osoby, które obserwujesz",
+          "mutual": "Osoby, które obserwujesz z wzajemnością",
+          "roles": "Osoby z wybranymi rolami",
+          "nobody": "Nikt"
+        },
+        "roles": {
+          "label": "Role, które mogą do Ciebie pisać",
+          "desc": "Mogą do Ciebie pisać osoby z dowolną z tych ról.",
+          "none": "Wybierz co najmniej 1 rolę. Do tego czasu nikt nowy nie może do Ciebie napisać.",
+          "load_error": "Nie udało się wczytać ról. Sprawdź połączenie i spróbuj ponownie.",
+          "retry": "Spróbuj ponownie"
+        },
+        "requests": {
+          "label": "Prośby o kontakt",
+          "desc": "Osoby spoza powyższego wyboru mogą wysłać 1 wiadomość tekstową, a Ty ją przyjmiesz lub odrzucisz."
+        },
+        "invites": {
+          "label": "Zaproszenia do grup",
+          "desc": "Inni mogą zapraszać Cię do grup. Zostajesz w grupach, do których już należysz."
+        },
+        "typing": {
+          "label": "Informacja o pisaniu",
+          "desc": "Inni widzą, że piszesz wiadomość."
+        },
+        "receipts": {
+          "label": "Potwierdzenia odczytu",
+          "desc": "Inni widzą, że ich wiadomości dotarły i że je czytasz, a Ty widzisz to samo. Na czacie globalnym nie ma potwierdzeń odczytu."
+        }
+      },
+      "notifications": {
+        "title": "Powiadomienia",
+        "desc": "Wybierz, kiedy czaty mogą Ci przerywać.",
+        "per_chat": "Aby wyciszyć jeden czat albo dostawać z niego tylko wzmianki, użyj dzwonka na tym czacie.",
+        "global": "Czat globalny",
+        "dnd": {
+          "label": "Nie przeszkadzać",
+          "desc": "Wstrzymaj na jakiś czas wszystkie powiadomienia czatu.",
+          "until": "Włączone do {time}.",
+          "on": "Włącz",
+          "off": "Wyłącz",
+          "how_long": "Na jak długo?"
+        },
+        "quiet": {
+          "label": "Godziny ciszy",
+          "desc": "Bez powiadomień czatu w tych godzinach, codziennie.",
+          "hours": "Godziny",
+          "zone": "W Twojej strefie czasowej: {zone}. Zmienisz ją w ustawieniach konta.",
+          "from": "Od",
+          "to": "Do"
+        },
+        "previews": {
+          "label": "Podgląd wiadomości",
+          "desc": "Pokazuj fragment wiadomości w powiadomieniach. Wyłącz, jeśli inni widzą Twój ekran."
+        },
+        "browser": {
+          "label": "Powiadomienia przeglądarki",
+          "desc": "Dostawaj powiadomienia, gdy strona jest otwarta w tle.",
+          "blocked": "Przeglądarka blokuje powiadomienia z tej strony. Najpierw zezwól na nie w ustawieniach strony w przeglądarce.",
+          "unsupported": "Ta przeglądarka nie obsługuje powiadomień.",
+          "ask_again": "Ta przeglądarka nie zezwala jeszcze na powiadomienia. Włącz przełącznik, a zapyta o zgodę.",
+          "refused": "Powiadomienia przeglądarki są nadal wyłączone",
+          "refused_desc": "Przeglądarka na nie nie zezwoliła. Możesz to zmienić w jej ustawieniach strony."
+        }
+      },
+      "translation": {
+        "title": "Tłumaczenie",
+        "desc": "Czytaj wiadomości w swoim języku. Oryginał nigdy się nie zmienia.",
+        "needs_ai": "Tłumaczenie korzysta z AI, więc na czacie trzeba też zezwolić na przetwarzanie przez AI.",
+        "translateDirect": "Wiadomości prywatne",
+        "translateGroup": "Grupy",
+        "translateGlobal": "Czat globalny",
+        "mode": {
+          "manual": "Na życzenie",
+          "auto": "Automatycznie",
+          "off": "Tylko oryginał"
+        },
+        "mode_desc": {
+          "manual": "Przycisk tłumaczenia przy każdej wiadomości.",
+          "auto": "Wiadomości w innych językach tłumaczą się podczas czytania.",
+          "off": "Bez tłumaczenia."
+        },
+        "to": "Tłumacz na",
+        "to_desc": "Język, na który tłumaczymy wiadomości.",
+        "to_site": "Język strony ({language})",
+        "show_original": "Pokazuj też oryginał",
+        "show_original_desc": "Oryginalna wiadomość zostaje nad tłumaczeniem.",
+        "ignored": {
+          "label": "Nie tłumacz",
+          "desc": "Języki, które znasz. Wiadomości w nich zostają bez zmian.",
+          "add": "Dodaj język",
+          "remove": "Usuń: {language}"
+        }
+      },
+      "ai": {
+        "title": "AI na czatach",
+        "desc": "Wyłączone, dopóki nie zezwolisz. AI tłumaczy wiadomości i podsumowuje nieprzeczytane.",
+        "withdraw": "Zgodę możesz wycofać w każdej chwili. Usuniemy wtedy tłumaczenia i podsumowania Twoich wiadomości. Wysłanego już tekstu nie da się wycofać.",
+        "aiPrivate": "Wiadomości prywatne i grupy",
+        "aiPrivate_desc": "Działa tylko na czatach, na których zezwolili wszyscy. Nikt nie dowie się, kto tego nie zrobił.",
+        "aiGlobal": "Czat globalny",
+        "aiGlobal_desc": "Używaj AI do wiadomości, które czytasz na czacie globalnym.",
+        "consent": {
+          "agree": "Zezwól na AI",
+          "aiPrivate": {
+            "title": "Zezwolić na AI w Twoich prywatnych czatach?",
+            "desc": "AI będzie tłumaczyć i podsumowywać Twoje czaty, dla Ciebie i innych osób na nich.",
+            "what": "Tekst wiadomości z Twoich czatów prywatnych i grupowych trafia do dostawcy AI tej strony, poza tę stronę.",
+            "never": "Nigdy nie wysyłamy plików, obrazów, usuniętych wiadomości ani wiadomości od osób, które blokujesz.",
+            "who": "Dotyczy tylko czatów, na których zezwolili wszyscy.",
+            "stop": "Możesz to wyłączyć w każdej chwili, ale wysłanego już tekstu nie da się wycofać."
+          },
+          "aiGlobal": {
+            "title": "Zezwolić na AI na czacie globalnym?",
+            "desc": "AI będzie dla Ciebie tłumaczyć i podsumowywać wiadomości z czatu globalnego.",
+            "what": "Tekst wiadomości z czatu globalnego, które tłumaczysz lub podsumowujesz, trafia do dostawcy AI tej strony, poza tę stronę.",
+            "never": "Nigdy nie wysyłamy plików, obrazów, usuniętych wiadomości ani wiadomości od osób, które blokujesz.",
+            "who": "Dotyczy tylko tego, o co poprosisz. Dla innych nic się nie zmienia.",
+            "stop": "Możesz to wyłączyć w każdej chwili, ale wysłanego już tekstu nie da się wycofać."
+          }
+        }
+      },
+      "panel": {
+        "title": "Panel czatu globalnego",
+        "desc": "Jak czat globalny otwiera się na szerokich ekranach.",
+        "side": "Strona",
+        "left": "Lewa",
+        "right": "Prawa",
+        "pinned": "Zawsze przypięty",
+        "pinned_desc": "Strona robi miejsce dla panelu. W przeciwnym razie otwiera się on nad stroną."
+      }
+    },
+    "group": {
+      "action_failed": "Nie udało się zapisać zmiany",
+      "picker": {
+        "label": "Osoby do zaproszenia",
+        "count": "{count} z {max}",
+        "remove": "Usuń: {name}",
+        "placeholder": "Szukaj użytkowników",
+        "error": "Nie udało się wczytać użytkowników. Sprawdź połączenie i spróbuj ponownie.",
+        "retry": "Spróbuj ponownie",
+        "empty": "Wyszukaj osobę, którą chcesz zaprosić.",
+        "empty_search": "Nikt nie pasuje do „{search}” albo te osoby nie przyjmują od Ciebie zaproszeń.",
+        "results": "Osoby, które możesz zaprosić",
+        "full": "To już komplet. Limit osób w Twojej grupie, razem z Tobą: {max}."
+      },
+      "create": {
+        "title": "Utwórz grupę",
+        "desc": "Nazwij grupę i zaproś do niej osoby. Dołączą po przyjęciu zaproszenia.",
+        "name": "Nazwa grupy",
+        "name_placeholder": "Weekendowe wędrówki",
+        "name_required": "Wpisz nazwę grupy.",
+        "description": "Opis",
+        "history": "Pokazuj nowym osobom starsze wiadomości",
+        "history_on": "Kto dołączy później, przeczyta wszystko, co wysłano wcześniej.",
+        "history_off": "Kto dołączy później, zobaczy tylko wiadomości wysłane od tej chwili.",
+        "submit": "Utwórz grupę",
+        "created": "Utworzono grupę",
+        "created_desc": "{count, plural, one {Wysłano # zaproszenie do grupy „{name}”.} few {Wysłano # zaproszenia do grupy „{name}”.} many {Wysłano # zaproszeń do grupy „{name}”.} other {Wysłano # zaproszenia do grupy „{name}”.}}",
+        "created_desc_empty": "Grupa „{name}” jest gotowa. Zaproś do niej osoby w szczegółach.",
+        "failed": "Nie udało się utworzyć grupy",
+        "limit": {
+          "title": "Nie możesz teraz utworzyć grupy",
+          "not_allowed": "Twoja rola nie pozwala tworzyć grup.",
+          "owned": "Limit Twojej roli to {max, plural, one {# własna grupa} few {# własne grupy} many {# własnych grup} other {# własnej grupy}}. Przekaż lub usuń jedną, aby utworzyć kolejną.",
+          "active": "Limit Twojej roli to {max, plural, one {# aktywny czat} few {# aktywne czaty} many {# aktywnych czatów} other {# aktywnego czatu}}. Opuść grupę lub zamknij czat, aby utworzyć kolejną.",
+          "daily": "Limit Twojej roli to {max, plural, one {# nowy czat} few {# nowe czaty} many {# nowych czatów} other {# nowego czatu}} dziennie i na dziś jest wyczerpany.",
+          "daily_until": "Limit Twojej roli to {max, plural, one {# nowy czat} few {# nowe czaty} many {# nowych czatów} other {# nowego czatu}} dziennie i na dziś jest wyczerpany. Kolejną grupę utworzysz: {time}."
+        }
+      },
+      "details": {
+        "title": "Szczegóły rozmowy",
+        "open": "Pokaż szczegóły",
+        "close": "Zamknij szczegóły",
+        "unnamed": "Usunięty użytkownik",
+        "members_count": "{count, plural, one {# użytkownik} few {# użytkowników} many {# użytkowników} other {# użytkownika}}",
+        "capacity": "Osoby: {count} z {max}",
+        "view_profile": "Zobacz profil",
+        "load_error": {
+          "title": "Nie udało się wczytać szczegółów",
+          "desc": "Sprawdź połączenie i spróbuj ponownie.",
+          "retry": "Spróbuj ponownie"
+        },
+        "tab": {
+          "about": "Opis",
+          "members": "Osoby",
+          "pins": "Przypięte",
+          "shared": "Pliki"
+        },
+        "notifications": "Powiadomienia",
+        "retry": "Spróbuj ponownie",
+        "load_more": "Wczytaj więcej",
+        "jump": "Pokaż wiadomość"
+      },
+      "members": {
+        "title": "Osoby",
+        "you": "Ty",
+        "role": {
+          "owner": "Właściciel",
+          "admin": "Administrator",
+          "member": "Członek"
+        },
+        "actions": "Zarządzaj: {name}",
+        "make_admin": "Nadaj rolę administratora",
+        "make_member": "Odbierz rolę administratora",
+        "remove": "Usuń z grupy",
+        "transfer": "Przekaż grupę",
+        "message": "Wyślij wiadomość",
+        "role_changed": "Zmieniono rolę",
+        "role_changed_admin": "{name} może teraz zarządzać osobami i ustawieniami grupy.",
+        "role_changed_member": "{name} nie ma już praw administratora grupy.",
+        "remove_title": "Usunąć z grupy: {name}?",
+        "remove_desc": "Ta osoba od razu straci dostęp do grupy i nie dostanie nowych wiadomości. Jej wiadomości zostaną.",
+        "remove_submit": "Usuń z grupy",
+        "removed": "Usunięto z grupy",
+        "removed_desc": "{name} nie należy już do grupy.",
+        "transfer_title": "Przekazać grupę: {name}?",
+        "transfer_desc": "Ta osoba zostanie właścicielem, a Ty administratorem. Tylko ona może oddać Ci grupę.",
+        "transfer_submit": "Przekaż grupę",
+        "transferred": "Przekazano grupę",
+        "transferred_desc": "{name} jest teraz właścicielem grupy.",
+        "load_error": "Nie udało się wczytać osób. Sprawdź połączenie i spróbuj ponownie."
+      },
+      "invites": {
+        "title": "Zaproszenia",
+        "invite": "Zaproś osoby",
+        "invite_desc": "Dołączą po przyjęciu zaproszenia. Zaproszenie jest ważne 14 dni.",
+        "full": "Grupa jest pełna. Limit osób zależy od roli właściciela i wynosi {max}. Usuń kogoś, aby zaprosić inną osobę.",
+        "send": "Wyślij {count, plural, one {# zaproszenie} few {# zaproszenia} many {# zaproszeń} other {# zaproszenia}}",
+        "send_none": "Wyślij zaproszenia",
+        "sent": "Wysłano zaproszenia",
+        "sent_desc": "{count, plural, one {# osoba może teraz dołączyć.} few {# osoby mogą teraz dołączyć.} many {# osób może teraz dołączyć.} other {# osoby może teraz dołączyć.}}",
+        "partly": "Nie wysłano części zaproszeń",
+        "partly_desc": "Wysłane: {sent}, niewysłane: {refused}. Te osoby mogły wyłączyć zaproszenia.",
+        "none_sent": "Nie wysłano zaproszeń",
+        "none_sent_desc": "Tych osób nie można teraz zaprosić.",
+        "expires": "Wygasa {time}",
+        "cancel": "Anuluj zaproszenie",
+        "cancel_for": "Anuluj zaproszenie: {name}",
+        "cancelled": "Anulowano zaproszenie",
+        "cancelled_desc": "{name} nie może już z niego skorzystać.",
+        "load_error": "Nie udało się wczytać zaproszeń. Sprawdź połączenie i spróbuj ponownie."
+      },
+      "edit": {
+        "open": "Edytuj grupę",
+        "title": "Edytuj grupę",
+        "desc": "Zmiany zobaczą wszyscy w grupie.",
+        "submit": "Zapisz zmiany",
+        "saved": "Zapisano zmiany",
+        "saved_desc": "Grupa „{name}” jest zaktualizowana.",
+        "conflict": "Ktoś właśnie zmienił tę grupę. Sprawdź aktualne szczegóły i zapisz ponownie.",
+        "failed": "Nie udało się zapisać zmian",
+        "avatar": "Zdjęcie grupy",
+        "avatar_desc": "JPEG, PNG lub WebP, do {size} MB.",
+        "avatar_choose": "Wybierz zdjęcie",
+        "avatar_replace": "Zmień zdjęcie",
+        "avatar_remove": "Usuń zdjęcie",
+        "avatar_saved": "Zmieniono zdjęcie",
+        "avatar_saved_desc": "Wszyscy w grupie widzą nowe zdjęcie.",
+        "avatar_removed": "Usunięto zdjęcie",
+        "avatar_removed_desc": "Grupa znów ma swoją ikonę.",
+        "avatar_type": "Wybierz obraz JPEG, PNG lub WebP.",
+        "avatar_size": "Wybierz obraz mniejszy niż {size} MB.",
+        "avatar_failed": "Nie udało się zmienić zdjęcia"
+      },
+      "history": {
+        "on": "Nowe osoby mogą czytać starsze wiadomości.",
+        "off": "Nowe osoby widzą tylko wiadomości wysłane po dołączeniu."
+      },
+      "leave": {
+        "action": "Opuść grupę",
+        "title": "Opuścić grupę „{name}”?",
+        "desc": "Stracisz dostęp do grupy i jej wiadomości. Aby wrócić, potrzebujesz nowego zaproszenia.",
+        "submit": "Opuść grupę",
+        "done": "Nie należysz już do grupy",
+        "done_desc": "Grupa „{name}” zniknęła z Twoich rozmów.",
+        "owner": "To Twoja grupa. Zanim ją opuścisz, przekaż ją komuś albo ją usuń."
+      },
+      "delete": {
+        "action": "Usuń grupę",
+        "title": "Usunąć grupę „{name}”?",
+        "desc": "Usuniesz grupę, jej wiadomości i pliki u wszystkich. Tego nie można cofnąć.",
+        "submit": "Usuń grupę",
+        "done": "Usunięto grupę",
+        "done_desc": "Grupa „{name}” i jej wiadomości zniknęły u wszystkich."
+      },
+      "direct": {
+        "close": "Zamknij czat",
+        "close_title": "Zamknąć ten czat?",
+        "close_desc": "Nikt z Was nie może w nim pisać, dopóki ktoś go nie otworzy. Wiadomości zostają. Czat nie liczy się już do limitu aktywnych.",
+        "close_submit": "Zamknij czat",
+        "closed": "Zamknięto czat",
+        "closed_desc": "Możesz go otworzyć ponownie w każdej chwili.",
+        "reopen": "Otwórz czat ponownie",
+        "reopened": "Otwarto czat ponownie",
+        "reopened_desc": "Możecie znowu do siebie pisać."
+      },
+      "pins": {
+        "empty": "Brak przypiętych wiadomości",
+        "empty_desc": "Przypnij wiadomość z jej menu, aby wszyscy na czacie mieli ją pod ręką.",
+        "error": "Nie udało się wczytać przypiętych wiadomości. Sprawdź połączenie i spróbuj ponownie.",
+        "unpin": "Odepnij wiadomość",
+        "unpinned": "Odpięto wiadomość",
+        "unpinned_desc": "Nadal jest na czacie.",
+        "file": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}"
+      },
+      "shared": {
+        "label": "Co pokazać",
+        "image": "Multimedia",
+        "file": "Pliki",
+        "link": "Linki",
+        "error": "Nie udało się wczytać udostępnionych rzeczy. Sprawdź połączenie i spróbuj ponownie.",
+        "empty_image": "Brak multimediów",
+        "empty_file": "Brak plików",
+        "empty_link": "Brak linków",
+        "empty_desc": "Tu pojawi się to, co udostępnicie na tym czacie.",
+        "download": "Pobierz {name}",
+        "unavailable": "Ten plik nie jest już dostępny.",
+        "show_image": "Pokaż wiadomość z {name}",
+        "new_tab": "otwiera się w nowej karcie"
+      }
+    },
+    "nav": {
+      "messages": "Wiadomości",
+      "messages_desc": "Rozmowy prywatne i grupowe"
+    },
+    "inbox": {
+      "title": "Wiadomości",
+      "settings": "Ustawienia czatu",
+      "new_message": "Nowa wiadomość",
+      "new_group": "Nowa grupa",
+      "filters_label": "Pokaż",
+      "filter": {
+        "all": "Wszystkie",
+        "unread": "Nowe",
+        "groups": "Grupy",
+        "requests": "Prośby",
+        "archived": "Archiwum"
+      },
+      "requests_count": "{count, plural, one {# prośba czeka} few {# prośby czekają} many {# próśb czeka} other {# prośby czeka}}",
+      "search": "Szukaj rozmów",
+      "search_placeholder": "Szukaj rozmów",
+      "clear_search": "Wyczyść wyszukiwanie",
+      "view_all": "Zobacz wszystkie wiadomości",
+      "loading": "Wczytywanie rozmów…",
+      "load_more_error": "Nie udało się wczytać kolejnych rozmów.",
+      "retry": "Spróbuj ponownie",
+      "load_error": {
+        "title": "Nie udało się wczytać wiadomości",
+        "desc": "Sprawdź połączenie i spróbuj ponownie."
+      },
+      "stale": {
+        "title": "Wiadomości mogą być nieaktualne",
+        "desc": "Ostatnie odświeżenie się nie udało."
+      },
+      "empty": {
+        "all": {
+          "title": "Nie masz jeszcze rozmów",
+          "desc": "Napisz do kogoś albo utwórz grupę."
+        },
+        "unread": {
+          "title": "Wszystko przeczytane",
+          "desc": "Tu pojawią się rozmowy z nowymi wiadomościami."
+        },
+        "groups": {
+          "title": "Nie masz jeszcze grup",
+          "desc": "Utwórz grupę, aby pisać z kilkoma osobami naraz."
+        },
+        "requests": {
+          "title": "Brak próśb",
+          "desc": "Tu trafiają zaproszenia do grup i wiadomości od osób spoza Twojego wyboru."
+        },
+        "archived": {
+          "title": "Archiwum jest puste",
+          "desc": "Zarchiwizuj rozmowę, aby zniknęła z listy."
+        },
+        "search": {
+          "title": "Brak rozmów pasujących do „{search}”",
+          "desc": "Szukaj po nazwie użytkownika lub grupy."
+        }
+      },
+      "sections": {
+        "pinned": "Przypięte",
+        "unread": "Nieprzeczytane",
+        "earlier": "Wcześniejsze",
+        "requests": "Prośby o kontakt",
+        "invites": "Zaproszenia do grup"
+      },
+      "row": {
+        "you": "Ty: {preview}",
+        "from": "{name}: {preview}",
+        "deleted": "Wiadomość usunięta",
+        "attachment": "Załącznik",
+        "no_messages": "Brak wiadomości",
+        "deleted_member": "Usunięty użytkownik",
+        "typing": "Pisze…",
+        "typing_names": "{count, plural, one {{name} pisze…} few {# osoby piszą…} many {# osób pisze…} other {# osoby pisze…}}",
+        "unread": "{count, plural, one {# nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanej wiadomości}}",
+        "marked_unread": "Oznaczona jako nieprzeczytana",
+        "mentioned": "Wspomniano o Tobie",
+        "muted": "Wyciszona",
+        "pinned": "Przypięta",
+        "actions": "Działania: {name}",
+        "open": "Otwórz rozmowę: {name}",
+        "yesterday": "Wczoraj",
+        "system": {
+          "group_created": "Utworzono grupę",
+          "member_joined": "Ktoś dołącza do grupy",
+          "member_left": "Ktoś opuszcza grupę",
+          "member_removed": "Usunięto osobę z grupy",
+          "group_renamed": "Zmieniono nazwę grupy",
+          "group_updated": "Zmieniono szczegóły grupy",
+          "ownership_transferred": "Grupa ma nowego właściciela",
+          "role_changed": "Zmieniono czyjąś rolę"
+        }
+      },
+      "actions": {
+        "pin": "Przypnij rozmowę",
+        "unpin": "Odepnij rozmowę",
+        "archive": "Zarchiwizuj rozmowę",
+        "unarchive": "Przywróć z archiwum",
+        "mark_read": "Oznacz jako przeczytaną",
+        "mark_unread": "Oznacz jako nieprzeczytaną",
+        "archived": "Zarchiwizowano rozmowę",
+        "unarchived": "Przywrócono rozmowę z archiwum",
+        "undo": "Cofnij",
+        "failed": "Nie udało się zmienić rozmowy"
+      },
+      "request": {
+        "accept": "Przyjmij prośbę",
+        "decline": "Odrzuć prośbę",
+        "accepted": "Przyjęto prośbę",
+        "accepted_desc": "Możecie teraz do siebie pisać: Ty i {name}.",
+        "declined": "Odrzucono prośbę",
+        "declined_desc": "{name} się o tym nie dowie.",
+        "failed": "Nie udało się odpowiedzieć na prośbę"
+      },
+      "invite": {
+        "from": "Zaprasza {name} · {count, plural, one {# użytkownik} few {# użytkowników} many {# użytkowników} other {# użytkownika}}",
+        "accept": "Dołącz do grupy",
+        "decline": "Odrzuć zaproszenie",
+        "accepted": "Jesteś w grupie",
+        "accepted_desc": "Należysz teraz do grupy „{name}”.",
+        "declined": "Odrzucono zaproszenie",
+        "declined_desc": "Nie dołączasz do grupy „{name}”.",
+        "failed": "Nie udało się odpowiedzieć na zaproszenie"
+      },
+      "compose": {
+        "title": "Nowa wiadomość",
+        "back": "Wróć do wiadomości",
+        "search": "Znajdź użytkownika",
+        "placeholder": "Szukaj po nazwie",
+        "results": "Osoby, do których możesz napisać",
+        "empty": "Wyszukaj osobę, do której chcesz napisać.",
+        "empty_search": "Brak osób pasujących do „{search}”, do których możesz napisać.",
+        "error": "Nie udało się wczytać użytkowników. Sprawdź połączenie i spróbuj ponownie."
+      },
+      "direct_off": {
+        "title": "Wiadomości prywatne są wyłączone",
+        "desc": "Możesz czytać historię, ale nie pisać. Grupy nadal działają.",
+        "action": "Otwórz ustawienia czatu"
+      }
+    },
+    "dock": {
+      "label": "Otwarte rozmowy",
+      "window": "Rozmowa: {name}",
+      "loading": "Wczytywanie rozmowy…",
+      "new_message": "Nowa wiadomość",
+      "members": "{count, plural, one {# użytkownik} few {# użytkowników} many {# użytkowników} other {# użytkownika}}",
+      "minimize": "Zminimalizuj rozmowę",
+      "close": "Zamknij rozmowę",
+      "expand": "Otwórz na całej stronie",
+      "more": "Więcej działań",
+      "move_start": "Przesuń w lewo",
+      "move_end": "Przesuń w prawo",
+      "profile": "Zobacz profil",
+      "group": "Zobacz grupę",
+      "restore": "Otwórz rozmowę: {name}",
+      "restore_unread": "{count, plural, one {Otwórz rozmowę: {name}, # nieprzeczytana wiadomość} few {Otwórz rozmowę: {name}, # nieprzeczytane wiadomości} many {Otwórz rozmowę: {name}, # nieprzeczytanych wiadomości} other {Otwórz rozmowę: {name}, # nieprzeczytanej wiadomości}}",
+      "show_more": "{count, plural, one {Pokaż jeszcze # rozmowę} few {Pokaż jeszcze # rozmowy} many {Pokaż jeszcze # rozmów} other {Pokaż jeszcze # rozmowy}}",
+      "show_less": "Pokaż mniej rozmów",
+      "back_messages": "Wróć do wiadomości",
+      "back_page": "Wróć do strony",
+      "minimized": "Zminimalizowano rozmowę: {name}",
+      "gone": {
+        "title": "Ta rozmowa jest niedostępna",
+        "desc": "Nie należysz już do niej albo została usunięta.",
+        "close": "Zamknij rozmowę"
+      },
+      "failed": {
+        "title": "Nie udało się wczytać rozmowy",
+        "desc": "Sprawdź połączenie i spróbuj ponownie.",
+        "retry": "Spróbuj ponownie"
+      },
+      "unavailable": {
+        "title": "Nie możesz wysyłać wiadomości do tego użytkownika",
+        "desc": "Nie pozwalają na to jego lub Twoje ustawienia."
+      }
+    },
+    "toast": {
+      "reply": "Odpowiedz",
+      "mark_read": "Oznacz jako przeczytaną",
+      "dismiss": "Zamknij powiadomienie",
+      "open_global": "Otwórz czat globalny",
+      "new_message": "Nowa wiadomość",
+      "new_messages": "{count, plural, one {# nowa wiadomość} few {# nowe wiadomości} many {# nowych wiadomości} other {# nowej wiadomości}}",
+      "mention": "Wspomina o Tobie",
+      "from": "{name}: {preview}",
+      "attachment": "Załącznik",
+      "global": "Czat globalny",
+      "deleted_member": "Usunięty użytkownik",
+      "mark_failed": "Nie udało się oznaczyć rozmowy jako przeczytanej",
+      "mark_failed_desc": "Sprawdź połączenie i spróbuj ponownie.",
+      "and_more": "{count, plural, one {{preview} (i jeszcze #)} few {{preview} (i jeszcze #)} many {{preview} (i jeszcze #)} other {{preview} (i jeszcze #)}}"
+    },
+    "thread": {
+      "label": "Wiadomości: {name}",
+      "label_group": "Wiadomości w grupie {name}",
+      "label_global": "Wiadomości na czacie globalnym",
+      "you": "Ty",
+      "deleted_member": "Usunięty użytkownik",
+      "mention_all": "wszyscy",
+      "message_label": "{name}, {time}",
+      "select_message": "Zaznacz wiadomość: {name}, {time}",
+      "deleted": "Ta wiadomość została usunięta",
+      "forwarded": "Przekazana",
+      "pinned": "Przypięta",
+      "edited": "edytowano",
+      "spoiler": {
+        "reveal": "Pokaż ukryty tekst"
+      },
+      "context": {
+        "unavailable": "Ta strona nie jest już dostępna"
+      },
+      "file": {
+        "unavailable": "Ten plik nie jest już dostępny",
+        "download": "Pobierz {name}"
+      },
+      "ignored": {
+        "hidden": "Wiadomość od osoby, którą ignorujesz",
+        "show": "Pokaż wiadomość"
+      },
+      "reply": {
+        "unavailable": "Oryginalna wiadomość jest niedostępna",
+        "jump": "Przejdź do wiadomości: {name}",
+        "file": "Plik"
+      },
+      "reactions": {
+        "label": "Reakcje",
+        "add": "{emoji}, {count, plural, one {# reakcja} few {# reakcje} many {# reakcji} other {# reakcji}}. Dodaj swoją",
+        "remove": "{emoji}, {count, plural, one {# reakcja} few {# reakcje} many {# reakcji} other {# reakcji}}. Usuń swoją"
+      },
+      "state": {
+        "sending": "Wysyłanie",
+        "sent": "Wysłano",
+        "delivered": "Dostarczono",
+        "seen": "Wyświetlono",
+        "seen_by": "Wyświetlono przez: {names}",
+        "failed": "Nie wysłano",
+        "retry": "Wyślij ponownie",
+        "discard": "Odrzuć wiadomość"
+      },
+      "history": {
+        "loading": "Wczytywanie wiadomości",
+        "retry": "Wczytaj wiadomości ponownie",
+        "latest": "Przejdź do najnowszych",
+        "new_messages": "{count, plural, one {# nowa wiadomość} few {# nowe wiadomości} many {# nowych wiadomości} other {# nowej wiadomości}}"
+      },
+      "unread": "Nowe wiadomości",
+      "new_from": "Nowa wiadomość: {name}",
+      "start": {
+        "direct": "To początek rozmowy: {name} i Ty.",
+        "group": "To początek grupy {name}.",
+        "group_partial": "Widzisz wiadomości wysłane od Twojego dołączenia.",
+        "global": "To początek czatu globalnego.",
+        "new": "Pierwsza wiadomość rozpocznie rozmowę: {name} i Ty.",
+        "request": "Jeśli {name} Cię nie zna, wiadomość dotrze jako prośba o kontakt."
+      },
+      "empty": {
+        "title": "Brak wiadomości",
+        "desc": "Napisz pierwszą poniżej."
+      },
+      "load_error": {
+        "title": "Nie udało się wczytać wiadomości",
+        "desc": "Sprawdź połączenie i wczytaj je ponownie.",
+        "retry": "Wczytaj wiadomości ponownie"
+      },
+      "gone": {
+        "title": "Ta rozmowa jest niedostępna",
+        "desc": "Została zamknięta albo nie masz już do niej dostępu."
+      },
+      "offline": "Trwa ponowne łączenie. Nowe wiadomości pojawią się po odzyskaniu połączenia.",
+      "typing": {
+        "one": "{name} pisze…",
+        "two": "{first} i {second} piszą…",
+        "many": "Kilka osób pisze…"
+      },
+      "blocked": {
+        "unavailable": "Nie możesz wysyłać wiadomości do tego użytkownika.",
+        "direct_off": "Wiadomości prywatne są teraz wyłączone.",
+        "restricted": "Nie możesz teraz wysyłać wiadomości.",
+        "silenced": "Nie możesz teraz pisać na czacie globalnym.",
+        "read_only": "Teraz mogą tu pisać tylko moderatorzy.",
+        "not_allowed": "Twoja rola nie pozwala pisać w tej rozmowie.",
+        "request_pending": "Prośba czeka na odpowiedź. Po jej przyjęciu możesz pisać dalej.",
+        "declined": "Nie możesz wysyłać wiadomości w tej rozmowie.",
+        "closed": "Ta rozmowa jest zamknięta.",
+        "reopen": "Otwórz rozmowę ponownie"
+      },
+      "request": {
+        "title": "{name} chce do Ciebie napisać",
+        "desc": "Do czasu przyjęcia prośby nadawca nie wie, że ją widzisz.",
+        "accept": "Przyjmij prośbę",
+        "decline": "Odrzuć",
+        "report": "Zgłoś wiadomość",
+        "accept_failed": "Nie udało się przyjąć prośby",
+        "decline_failed": "Nie udało się odrzucić prośby",
+        "reopen_failed": "Nie udało się ponownie otworzyć rozmowy",
+        "declined": "Odrzucono prośbę",
+        "declined_desc": "Rozmowa jest zamknięta. {name} się o tym nie dowie."
+      },
+      "actions": {
+        "title": "Opcje wiadomości",
+        "reply": "Odpowiedz",
+        "reply_to": "Odpowiedz: {name}",
+        "more": "Więcej opcji",
+        "more_for": "Więcej opcji wiadomości: {name}",
+        "react": "Zareaguj {emoji}",
+        "react_more": "Wybierz inne emoji",
+        "copy": "Kopiuj tekst",
+        "copied": "Skopiowano tekst",
+        "copied_desc": "Wiadomość jest w schowku.",
+        "copy_failed": "Nie udało się skopiować tekstu",
+        "copy_failed_desc": "Przeglądarka zablokowała schowek. Zaznacz tekst i skopiuj go samodzielnie.",
+        "edit": "Edytuj wiadomość",
+        "pin": "Przypnij wiadomość",
+        "unpin": "Odepnij wiadomość",
+        "forward": "Przekaż wiadomość",
+        "translate": "Przetłumacz wiadomość",
+        "select": "Zaznacz wiadomości",
+        "report": "Zgłoś wiadomość",
+        "delete": "Usuń wiadomość"
+      },
+      "failed": {
+        "reaction": "Nie udało się zapisać reakcji",
+        "pin": "Nie udało się przypiąć wiadomości",
+        "unpin": "Nie udało się odpiąć wiadomości",
+        "delete": "Nie udało się usunąć wiadomości",
+        "forward": "Nie udało się przekazać wiadomości"
+      },
+      "delete": {
+        "title": "{count, plural, one {Usunąć tę wiadomość?} few {Usunąć # wiadomości?} many {Usunąć # wiadomości?} other {Usunąć # wiadomości?}}",
+        "desc_me": "Usuniesz ją tylko u siebie. Inni nadal ją widzą.",
+        "desc_choice": "Wybierz, u kogo ją usunąć. Tego nie można cofnąć.",
+        "for_me": "Usuń u mnie",
+        "for_all": "Usuń u wszystkich",
+        "reason": "Powód",
+        "reason_desc": "Zapisujemy go w dzienniku moderacji.",
+        "cancel": "Anuluj"
+      },
+      "forward": {
+        "title": "Przekaż wiadomość",
+        "desc": "Liczba rozmów, które możesz wybrać: {limit}.",
+        "search": "Szukaj rozmów",
+        "empty": "Nie znaleziono rozmów",
+        "empty_desc": "Spróbuj innej nazwy.",
+        "load_error": "Nie udało się wczytać rozmów",
+        "retry": "Wczytaj rozmowy ponownie",
+        "loading": "Wczytywanie rozmów",
+        "submit": "{count, plural, =0 {Przekaż wiadomość} one {Przekaż do # rozmowy} few {Przekaż do # rozmów} many {Przekaż do # rozmów} other {Przekaż do # rozmowy}}",
+        "cancel": "Anuluj",
+        "done": "Przekazano wiadomość",
+        "done_desc": "{count, plural, one {Wysłano do # rozmowy.} few {Wysłano do # rozmów.} many {Wysłano do # rozmów.} other {Wysłano do # rozmowy.}}",
+        "partial": "Przekazano do części rozmów",
+        "partial_desc": "{count, plural, one {# rozmowa nie przyjmuje Twoich wiadomości.} few {# rozmowy nie przyjmują Twoich wiadomości.} many {# rozmów nie przyjmuje Twoich wiadomości.} other {# rozmowy nie przyjmuje Twoich wiadomości.}}",
+        "none": "Nie przekazano wiadomości",
+        "none_desc": "Wybrane rozmowy nie przyjmują Twoich wiadomości.",
+        "more": "Pokaż więcej rozmów"
+      },
+      "selection": {
+        "label": "Zaznaczone wiadomości",
+        "count": "{count, plural, one {# zaznaczona} few {# zaznaczone} many {# zaznaczonych} other {# zaznaczonej}}",
+        "copy": "Kopiuj zaznaczone wiadomości",
+        "delete": "Usuń zaznaczone wiadomości u siebie",
+        "cancel": "Zakończ zaznaczanie"
+      },
+      "report_type": "Wiadomość",
+      "system": {
+        "group_created": "{actor} tworzy grupę",
+        "group_renamed": "{actor} zmienia nazwę grupy na „{name}”",
+        "group_updated": "{actor} zmienia szczegóły grupy",
+        "member_joined": "{name} dołącza do grupy",
+        "member_left": "{name} opuszcza grupę",
+        "member_removed": "{actor} usuwa z grupy: {name}",
+        "member_removed_by_system": "{name} nie należy już do grupy",
+        "ownership_transferred": "{name} jest teraz właścicielem grupy",
+        "role_changed": {
+          "admin": "{actor} nadaje rolę administratora: {name}",
+          "member": "{actor} odbiera rolę administratora: {name}"
+        }
+      }
+    },
+    "composer": {
+      "label": "Wiadomość do: {name}",
+      "label_group": "Wiadomość w grupie {name}",
+      "label_global": "Wiadomość na czacie globalnym",
+      "placeholder": "Napisz wiadomość",
+      "placeholder_edit": "Edytuj wiadomość",
+      "send": "Wyślij wiadomość",
+      "save": "Zapisz zmiany",
+      "cancel": "Anuluj",
+      "attach": "Dodaj pliki",
+      "format_show": "Pokaż formatowanie",
+      "format_hide": "Ukryj formatowanie",
+      "more": "Więcej opcji",
+      "emoji": {
+        "open": "Dodaj emoji",
+        "suggestions": "Podpowiedzi emoji",
+        "title": "Wybierz emoji"
+      },
+      "mention": {
+        "label": "Osoby do wspomnienia",
+        "loading": "Wczytywanie osób",
+        "empty": "Brak osób do wspomnienia",
+        "all": "wszyscy",
+        "all_desc": "Wszyscy w tej rozmowie"
+      },
+      "format": {
+        "label": "Formatowanie",
+        "bold": "Pogrubienie",
+        "italic": "Kursywa",
+        "underline": "Podkreślenie",
+        "strike": "Przekreślenie",
+        "spoiler": "Ukryty tekst",
+        "code": "Kod",
+        "codeBlock": "Blok kodu",
+        "blockquote": "Cytat",
+        "bulletList": "Lista punktowana",
+        "orderedList": "Lista numerowana",
+        "link": "Link",
+        "link_address": "Adres linku",
+        "link_save": "Zapisz link",
+        "link_remove": "Usuń link",
+        "link_error": "Wpisz pełny adres, np. https://example.com."
+      },
+      "reply": {
+        "title": "Odpowiedź: {name}",
+        "cancel": "Anuluj odpowiedź"
+      },
+      "edit": {
+        "title": "Edytujesz wiadomość",
+        "cancel": "Anuluj edycję",
+        "failed": "Nie udało się zapisać zmian"
+      },
+      "context": {
+        "title": "Dotyczy tej strony",
+        "remove": "Usuń stronę"
+      },
+      "drop": "Upuść pliki, aby je dodać",
+      "files": {
+        "label": "Dodane pliki",
+        "uploading": "Przesyłanie {name}, {percent}",
+        "processing": "Sprawdzanie {name}",
+        "remove": "Usuń {name}",
+        "cancel": "Anuluj przesyłanie {name}",
+        "retry": "Prześlij {name} ponownie",
+        "failed": "Nie udało się przesłać",
+        "rejected": "Nie dodano części plików",
+        "too_large": "Plik może mieć najwyżej {limit} MB.",
+        "too_many": "Wiadomość może mieć najwyżej {limit, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.",
+        "type": "Nie możesz tu wysłać tego typu pliku.",
+        "wait": "Pliki nadal się przesyłają"
+      },
+      "limit": {
+        "count": "{count} z {max} znaków",
+        "over": "{count, plural, one {# znak za dużo} few {# znaki za dużo} many {# znaków za dużo} other {# znaku za dużo}}"
+      },
+      "cooldown": "Możesz znowu pisać za {time}",
+      "schedule": {
+        "open": "Zaplanuj wiadomość",
+        "menu": "Opcje wysyłania",
+        "title": "Zaplanuj wiadomość",
+        "title_edit": "Edytuj zaplanowaną wiadomość",
+        "desc": "Wyślemy ją o tej porze, nawet gdy będziesz offline.",
+        "time": "Data i godzina",
+        "zone": "Strefa czasowa: {zone}",
+        "past": "Wybierz porę co najmniej minutę od teraz.",
+        "later_today": "Dziś później, {time}",
+        "tomorrow": "Jutro, {time}",
+        "monday": "Poniedziałek, {time}",
+        "submit": "Zaplanuj wiadomość",
+        "save": "Zapisz zmiany",
+        "cancel": "Anuluj",
+        "done": "Zaplanowano wiadomość",
+        "done_desc": "Wyślemy ją: {time}.",
+        "failed": "Nie udało się zaplanować wiadomości",
+        "list": "{count, plural, one {# zaplanowana wiadomość} few {# zaplanowane wiadomości} many {# zaplanowanych wiadomości} other {# zaplanowanej wiadomości}}",
+        "list_title": "Zaplanowane wiadomości",
+        "list_desc": "Do wysłania widzisz je tylko Ty.",
+        "empty": "Nic nie zaplanowano",
+        "empty_desc": "Tu pojawią się zaplanowane wiadomości z tej rozmowy.",
+        "loading": "Wczytywanie zaplanowanych wiadomości",
+        "load_error": "Nie udało się wczytać zaplanowanych wiadomości",
+        "retry": "Wczytaj zaplanowane wiadomości ponownie",
+        "edit": "Edytuj zaplanowaną wiadomość",
+        "delete": "Anuluj zaplanowaną wiadomość",
+        "delete_title": "Anulować tę zaplanowaną wiadomość?",
+        "delete_desc": "Nie zostanie wysłana. Tego nie można cofnąć.",
+        "deleted": "Anulowano zaplanowaną wiadomość",
+        "deleted_desc": "Nie zostanie wysłana.",
+        "delete_failed": "Nie udało się anulować zaplanowanej wiadomości",
+        "saved": "Zmieniono zaplanowaną wiadomość",
+        "saved_desc": "Wyślemy ją: {time}.",
+        "save_failed": "Nie udało się zmienić zaplanowanej wiadomości",
+        "not_sent": "Nie wysłano",
+        "files": "{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+        "text": "Wiadomość"
+      }
+    },
+    "ai": {
+      "translation": {
+        "loading": "Tłumaczenie…",
+        "failed": "Nie udało się przetłumaczyć",
+        "retry": "Przetłumacz ponownie",
+        "translated": "Przetłumaczono",
+        "from": "Przetłumaczono, język oryginału: {language}",
+        "show_original": "Pokaż oryginał",
+        "show_translation": "Pokaż tłumaczenie"
+      },
+      "summary": {
+        "action": "Podsumuj nowe wiadomości",
+        "title": "Podsumowanie nowych wiadomości",
+        "generating": "Podsumowywanie nowych wiadomości…",
+        "cancel": "Zatrzymaj podsumowywanie",
+        "range": "{count, plural, one {# wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}}, {from} – {to}",
+        "omitted": "{count, plural, one {Pominięto # wcześniejszą wiadomość.} few {Pominięto # wcześniejsze wiadomości.} many {Pominięto # wcześniejszych wiadomości.} other {Pominięto # wcześniejszej wiadomości.}}",
+        "topics": "Tematy",
+        "decisions": "Decyzje",
+        "actions": "Do zrobienia",
+        "questions": "Otwarte pytania",
+        "empty": "W tych wiadomościach nie ma nic ważnego.",
+        "sources": "Przejdź do wiadomości {number}",
+        "disclaimer": "Napisała to AI. Może się mylić, więc sprawdź wiadomości.",
+        "mark_read": "Oznacz jako przeczytane",
+        "mark_read_failed": "Nie udało się oznaczyć wiadomości jako przeczytanych",
+        "dismiss": "Usuń podsumowanie",
+        "failed": "Nie udało się przygotować podsumowania",
+        "retry": "Podsumuj ponownie"
+      },
+      "blocked": {
+        "off": "Podsumowania i tłumaczenia są wyłączone w tej rozmowie.",
+        "consent": "Aby podsumowywać i tłumaczyć, wszyscy w tej rozmowie muszą zezwolić na AI w ustawieniach czatu.",
+        "consent_own": "Zezwól na AI w ustawieniach czatu, aby podsumowywać i tłumaczyć.",
+        "not_allowed": "Twoja rola nie pozwala na podsumowania i tłumaczenia.",
+        "settings": "Otwórz ustawienia czatu"
+      }
+    },
+    "audit": {
+      "actions": {
+        "settings": {
+          "updated": "Zmiana ustawień czatu"
+        },
+        "member": {
+          "silenced": "Wyciszenie użytkownika na czacie globalnym",
+          "unsilenced": "Zakończenie wyciszenia użytkownika"
+        },
+        "message": {
+          "removed": "Usunięcie wiadomości z czatu globalnego",
+          "pinned": "Przypięcie wiadomości na czacie globalnym",
+          "unpinned": "Odpięcie wiadomości na czacie globalnym"
+        }
+      }
+    },
+    "report_target": {
+      "private": "{count, plural, one {Wiadomość prywatna} few {Wiadomości prywatne} many {Wiadomości prywatne} other {Wiadomości prywatne}}",
+      "global": "{count, plural, one {Wiadomość z czatu globalnego} few {Wiadomości z czatu globalnego} many {Wiadomości z czatu globalnego} other {Wiadomości z czatu globalnego}}"
+    },
+    "errors": {
+      "unknown": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
+      "unavailable": "Nie możesz wysyłać wiadomości do tego użytkownika.",
+      "sign_in_required": "Zaloguj się, aby korzystać z czatu.",
+      "not_allowed": "Twoja rola na to nie pozwala.",
+      "feature_off": "Ta funkcja jest wyłączona na tej stronie.",
+      "restricted": "Twoje konto ma ograniczenia, więc nie możesz tego teraz zrobić.",
+      "silenced": "Moderator wyciszył Cię na czacie globalnym.",
+      "silenced_until": "Moderator wyciszył Cię na czacie globalnym do {time}.",
+      "read_only": "Ten czat jest tylko do odczytu.",
+      "not_found": "To nie jest już dostępne.",
+      "conflict": "W międzyczasie coś się zmieniło. Sprawdź najnowszą wersję i spróbuj ponownie.",
+      "invalid_content": "Nie można wysłać tej wiadomości. Sprawdź jej treść i spróbuj ponownie.",
+      "too_long": "Ta wiadomość jest za długa. Limit to {limit, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
+      "blocked_words": "Ta wiadomość zawiera niedozwolone tu słowa.",
+      "edit_window_closed": "Tej wiadomości nie można już edytować.",
+      "rate_limited": "Wysyłasz wiadomości zbyt szybko. Odczekaj chwilę i spróbuj ponownie.",
+      "rate_limited_until": "Wysyłasz wiadomości zbyt szybko. Spróbuj ponownie o {time}.",
+      "slow_mode": "Tryb powolny jest włączony. Odczekaj chwilę przed kolejną wiadomością.",
+      "slow_mode_until": "Tryb powolny jest włączony. Kolejną wiadomość możesz wysłać o {time}.",
+      "daily_limit": "Limit to {limit, plural, one {# nowa rozmowa} few {# nowe rozmowy} many {# nowych rozmów} other {# nowej rozmowy}} w ciągu 24 godzin.",
+      "daily_limit_until": "Limit to {limit, plural, one {# nowa rozmowa} few {# nowe rozmowy} many {# nowych rozmów} other {# nowej rozmowy}} w ciągu 24 godzin. Następną możesz zacząć: {time}.",
+      "active_limit": "Limit to {limit, plural, one {# aktywna rozmowa} few {# aktywne rozmowy} many {# aktywnych rozmów} other {# aktywnej rozmowy}}. Zamknij jedną, aby zacząć kolejną.",
+      "owned_groups_limit": "Limit własnych grup to {limit}.",
+      "group_full": "Ta grupa jest pełna.",
+      "already_member": "Ten użytkownik już należy do grupy.",
+      "already_invited": "Ten użytkownik ma już zaproszenie do grupy.",
+      "request_pending": "Twoja prośba o kontakt czeka na odpowiedź.",
+      "request_text_only": "Do czasu przyjęcia prośby możesz wysyłać tylko tekst.",
+      "request_expired": "Ta prośba wygasła.",
+      "cannot_message_self": "Nie możesz pisać do siebie.",
+      "direct_off": "Masz wyłączone wiadomości prywatne. Włącz je w ustawieniach czatu, aby tu pisać.",
+      "invites_off": "Masz wyłączone zaproszenia do grup. Włącz je w ustawieniach czatu, aby dołączać do grup.",
+      "owner_must_transfer": "Zanim opuścisz grupę, przekaż ją komuś albo ją usuń.",
+      "file_too_large": "Ten plik jest za duży. Limit to {limit} MB.",
+      "file_type": "Ten typ pliku jest niedozwolony.",
+      "file_unavailable": "Jeden z plików nie jest już dostępny. Usuń go i spróbuj ponownie.",
+      "files_too_large": "Pliki w jednej wiadomości mogą mieć łącznie do {limit, number} MB.",
+      "storage_full": "Brakuje Ci miejsca na ten plik. Usuń niepotrzebne pliki i spróbuj ponownie.",
+      "too_many_files": "Limit to {limit, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.",
+      "too_many_pins": "Limit na tym czacie to {limit, plural, one {# przypięta wiadomość} few {# przypięte wiadomości} many {# przypiętych wiadomości} other {# przypiętej wiadomości}}. Najpierw odepnij jedną.",
+      "too_many_scheduled": "Limit to {limit, plural, one {# zaplanowana wiadomość} few {# zaplanowane wiadomości} many {# zaplanowanych wiadomości} other {# zaplanowanej wiadomości}}.",
+      "schedule_time": "Wybierz późniejszą porę dla tej wiadomości.",
+      "forward_private": "Z rozmowy prywatnej możesz przekazywać tylko własne wiadomości.",
+      "ai_consent": "Nie wszyscy na tym czacie zgodzili się na AI.",
+      "ai_unavailable": "Funkcje AI są teraz niedostępne.",
+      "ai_limit": "Limit AI wyczerpany. Spróbuj ponownie później.",
+      "ai_nothing_to_do": "Nie ma tu nic do przetłumaczenia ani podsumowania."
+    },
+    "global": {
+      "title": "Czat globalny",
+      "desc": "Jeden czat dla całej społeczności.",
+      "open": "Otwórz czat globalny",
+      "open_unread": "Otwórz czat globalny, {count, plural, one {# nowa wzmianka} few {# nowe wzmianki} many {# nowych wzmianek} other {# nowej wzmianki}}",
+      "close": "Zamknij czat globalny",
+      "pin": "Przypnij obok strony",
+      "unpin": "Otwieraj nad stroną",
+      "move_left": "Przenieś na lewą stronę",
+      "move_right": "Przenieś na prawą stronę",
+      "resize": "Zmień szerokość czatu globalnego",
+      "resize_value": "Szerokość w pikselach: {width}",
+      "options": "Opcje panelu",
+      "loading": "Wczytywanie czatu globalnego",
+      "off": {
+        "title": "Czat globalny jest wyłączony",
+        "desc": "Wyłączył go administrator. Wiadomości wrócą po jego włączeniu."
+      },
+      "not_allowed": {
+        "title": "Nie możesz czytać czatu globalnego",
+        "desc": "Twoja rola go nie obejmuje."
+      },
+      "signed_out": {
+        "title": "Zaloguj się, aby dołączyć do czatu globalnego",
+        "desc": "Czytać i pisać mogą tylko zalogowani.",
+        "sign_in": "Zaloguj się"
+      },
+      "load_error": {
+        "title": "Nie udało się wczytać czatu globalnego",
+        "desc": "Sprawdź połączenie i spróbuj ponownie.",
+        "retry": "Spróbuj ponownie"
+      },
+      "online": "{count, plural, one {# osoba online} few {# osoby online} many {# osób online} other {# osoby online}}",
+      "participants": {
+        "open": "Pokaż uczestników",
+        "title": "Uczestnicy",
+        "desc": "Osoby, które ostatnio tu pisały i pokazują, czy są online.",
+        "online": "Online",
+        "recent": "Niedawno aktywni",
+        "empty": "Ostatnio nikt tu nie pisał",
+        "empty_desc": "Tu pojawią się osoby, które coś napiszą.",
+        "error": "Nie udało się wczytać uczestników. Sprawdź połączenie i spróbuj ponownie.",
+        "manage": "Zarządzaj: {name}",
+        "message": "Wyślij wiadomość",
+        "silence": "Wycisz użytkownika",
+        "unsilence": "Zakończ wyciszenie"
+      },
+      "notice": {
+        "pinned": "Przypięte",
+        "pinned_count": "{count, plural, one {# przypięta wiadomość} few {# przypięte wiadomości} many {# przypiętych wiadomości} other {# przypiętej wiadomości}}",
+        "show": "Pokaż przypięte wiadomości",
+        "title": "Przypięte wiadomości",
+        "desc": "Moderatorzy zostawiają je tu dla wszystkich.",
+        "slow": "Tryb powolny: 1 wiadomość co {duration}.",
+        "seconds": "{count, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}",
+        "minutes": "{count, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}"
+      },
+      "silence": {
+        "title": "Wyciszyć: {name}?",
+        "desc": "Ta osoba nadal może czytać czat globalny, ale nie może na nim pisać. Moderatorzy zobaczą powód.",
+        "duration": "Na jak długo",
+        "duration_10": "10 minut",
+        "duration_60": "1 godzina",
+        "duration_1440": "1 dzień",
+        "duration_10080": "7 dni",
+        "duration_43200": "30 dni",
+        "reason": "Powód",
+        "reason_required": "Wpisz powód, co najmniej 3 znaki.",
+        "submit": "Wycisz użytkownika",
+        "done": "Wyciszono użytkownika",
+        "done_desc": "{name} nie może pisać na czacie globalnym do {time}.",
+        "failed": "Nie udało się wyciszyć użytkownika",
+        "ended": "Zakończono wyciszenie",
+        "ended_desc": "{name} może znowu pisać na czacie globalnym.",
+        "end_failed": "Nie udało się zakończyć wyciszenia",
+        "staff": "Nie możesz wyciszyć siebie ani członka zespołu."
+      }
+    },
+    "pages": {
+      "chats": {
+        "title": "Wiadomości",
+        "desc": "Twoje prywatne wiadomości i grupy."
+      },
+      "requests": {
+        "title": "Prośby o kontakt"
+      },
+      "archived": {
+        "title": "Zarchiwizowane rozmowy"
+      },
+      "settings": {
+        "title": "Ustawienia czatu",
+        "desc": "Wybierz, kto może do Ciebie pisać, co widzą inni i o czym Cię powiadamiać."
+      },
+      "conversation": {
+        "title": "Rozmowa"
+      },
+      "back": "Wróć do wiadomości",
+      "list": "Wiadomości",
+      "thread": "Rozmowa",
+      "none": {
+        "title": "Wybierz rozmowę",
+        "desc": "Otwórz rozmowę z listy albo zacznij nową."
+      },
+      "none_requests": {
+        "title": "Odpowiedz na liście",
+        "desc": "Przyjmij prośbę, aby odpisać, albo ją odrzuć. Nadawca nie dowie się o odrzuceniu."
+      },
+      "no_access": {
+        "title": "Wiadomości są dla Ciebie niedostępne",
+        "desc": "Twoja rola nie obejmuje wiadomości.",
+        "home": "Przejdź na stronę główną"
+      },
+      "search": {
+        "open": "Szukaj w rozmowie",
+        "close": "Zamknij wyszukiwanie",
+        "label": "Szukaj w tej rozmowie",
+        "placeholder": "Szukaj wiadomości",
+        "hint": "Wpisz co najmniej 2 znaki.",
+        "empty": "Brak wiadomości pasujących do „{search}”",
+        "empty_desc": "Sprawdź pisownię albo użyj mniej słów.",
+        "error": "Nie udało się przeszukać rozmowy. Sprawdź połączenie i spróbuj ponownie.",
+        "retry": "Spróbuj ponownie",
+        "results": "Wyniki",
+        "loading": "Wyszukiwanie",
+        "load_more": "Wczytaj więcej"
+      },
+      "details": {
+        "open": "Pokaż szczegóły",
+        "title": "Szczegóły rozmowy",
+        "desc": "Osoby, przypięte wiadomości, udostępnione pliki i powiadomienia.",
+        "close": "Ukryj szczegóły"
+      },
+      "back_to_requests": "Wróć do próśb",
+      "back_to_archived": "Wróć do zarchiwizowanych rozmów",
+      "new": {
+        "title": "Nowa wiadomość",
+        "desc": "Wyszukaj osobę, do której chcesz napisać."
+      }
+    },
+    "admin": {
+      "nav": {
+        "settings": "Ustawienia",
+        "restrictions": "Ograniczenia"
+      },
+      "settings": {
+        "title": "Ustawienia czatu",
+        "desc": "Wybierz, jakie czaty ma ta strona i jak długo przechowuje wiadomości.",
+        "submit": "Zapisz zmiany",
+        "saved": "Zapisano ustawienia",
+        "saved_desc": "Użytkownicy od razu zobaczą zmiany.",
+        "failed": "Nie udało się zapisać ustawień",
+        "failed_desc": "Sprawdź połączenie i spróbuj ponownie.",
+        "conflict": "Ktoś zmienił te ustawienia. Strona pokazuje teraz aktualne. Wprowadź swoje zmiany ponownie.",
+        "read_only": "Możesz przeglądać te ustawienia, ale nie zmieniać.",
+        "tab": {
+          "features": "Czaty",
+          "files": "Pliki",
+          "retention": "Przechowywanie",
+          "ai": "AI"
+        },
+        "directEnabled": {
+          "label": "Wiadomości prywatne",
+          "desc": "Użytkownicy mogą do siebie pisać. Po wyłączeniu rozmowy są tylko do odczytu."
+        },
+        "groupsEnabled": {
+          "label": "Grupy",
+          "desc": "Użytkownicy mogą tworzyć grupy. Po wyłączeniu grupy są tylko do odczytu."
+        },
+        "scheduledEnabled": {
+          "label": "Zaplanowane wiadomości",
+          "desc": "Użytkownicy mogą wybrać, kiedy wysłać wiadomość."
+        },
+        "globalEnabled": {
+          "label": "Czat globalny",
+          "desc": "Jeden czat dla wszystkich, w panelu obok każdej strony."
+        },
+        "globalReadOnly": {
+          "label": "Czat globalny tylko do odczytu",
+          "desc": "Pisać na nim mogą tylko moderatorzy."
+        },
+        "globalSlowModeSeconds": {
+          "label": "Tryb powolny",
+          "desc": "Ile sekund trzeba odczekać między wiadomościami na czacie globalnym. 0 wyłącza tryb. Moderatorzy nie czekają."
+        },
+        "defaultAudience": {
+          "label": "Kto może pisać do nowych użytkowników",
+          "desc": "Ustawienie początkowe. Każdy może je u siebie zmienić.",
+          "members": "Wszyscy użytkownicy",
+          "following": "Osoby, które obserwują",
+          "mutual": "Osoby, które obserwują z wzajemnością",
+          "nobody": "Nikt"
+        },
+        "filesEnabled": {
+          "label": "Pliki na prywatnych czatach",
+          "desc": "Użytkownicy mogą wysyłać pliki w wiadomościach prywatnych i grupach. Wymaga magazynu, który obsługuje prywatne pliki."
+        },
+        "globalFilesEnabled": {
+          "label": "Pliki na czacie globalnym",
+          "desc": "Może je otworzyć każdy, kto czyta czat globalny."
+        },
+        "fileKinds": {
+          "label": "Dozwolone pliki",
+          "desc": "Co użytkownicy mogą wysyłać. O rozmiarze decydują ustawienia ról.",
+          "image": "Obrazy",
+          "document": "Dokumenty",
+          "archive": "Archiwa"
+        },
+        "maxFilesPerMessage": {
+          "label": "Pliki w wiadomości",
+          "desc": "Najwięcej plików w jednej wiadomości, do 10."
+        },
+        "privateRetentionDays": {
+          "label": "Przechowuj wiadomości prywatne przez",
+          "desc": "Po ilu dniach usuwać wiadomości z prywatnych czatów i grup razem z plikami."
+        },
+        "globalRetentionDays": {
+          "label": "Przechowuj wiadomości globalne przez",
+          "desc": "Po ilu dniach usuwać wiadomości z czatu globalnego razem z plikami."
+        },
+        "retention_note": "Skrócenie okresu trwale usunie starsze wiadomości przy następnym czyszczeniu.",
+        "privateAiEnabled": {
+          "label": "AI na prywatnych czatach i w grupach",
+          "desc": "Tłumaczenie i podsumowywanie. Działa tylko na czatach, na których zezwolili wszyscy, i wysyła ich tekst do dostawcy AI."
+        },
+        "globalAiEnabled": {
+          "label": "AI na czacie globalnym",
+          "desc": "Kto na to zezwolił, może tłumaczyć i podsumowywać czat globalny."
+        },
+        "summaryMinUnread": {
+          "label": "Proponuj podsumowanie od",
+          "desc": "Od ilu nieprzeczytanych wiadomości proponować podsumowanie."
+        },
+        "summaryMaxMessages": {
+          "label": "Wiadomości w podsumowaniu",
+          "desc": "Najwięcej wiadomości czytanych na jedno podsumowanie, do 500."
+        },
+        "translateMaxMessages": {
+          "label": "Wiadomości w tłumaczeniu",
+          "desc": "Najwięcej wiadomości tłumaczonych naraz, do 20."
+        },
+        "ai_usage": {
+          "title": "Modele i limity użycia",
+          "desc": "Model do tłumaczeń i podsumowań oraz limity ról wybierzesz w ustawieniach AI.",
+          "open": "Otwórz ustawienia AI"
+        },
+        "keep": "Przechowuj bezterminowo",
+        "days": "dni",
+        "seconds": "sekund",
+        "files_unit": "plików",
+        "messages_unit": "wiadomości",
+        "storage": {
+          "title": "Pliki wymagają prywatnego magazynu",
+          "desc": "Magazyn tej strony nie obsługuje prywatnych plików, więc nie można ich dodawać. Zmień adapter magazynu, aby włączyć pliki."
+        },
+        "access_note": "Zespół nie ma podglądu prywatnych czatów. Administratorzy z dostępem do bazy danych lub magazynu plików nadal mogą otworzyć zapisane tam wiadomości i pliki."
+      },
+      "restrictions": {
+        "title": "Ograniczenia na czacie globalnym",
+        "desc": "Osoby, które nie mogą pisać na czacie globalnym. Nadal mogą go czytać, a ich prywatne czaty i grupy działają bez zmian.",
+        "add": "Wycisz użytkownika",
+        "add_desc": "Do końca wyciszenia użytkownik może czytać czat globalny, ale nie może na nim pisać.",
+        "table": {
+          "member": "Użytkownik",
+          "reason": "Powód",
+          "by": "Kto wyciszył",
+          "created": "Od",
+          "ends": "Do",
+          "deleted": "Usunięty użytkownik",
+          "status": "Status"
+        },
+        "empty": "Nikt nie jest wyciszony",
+        "empty_desc": "Tu pojawią się osoby wyciszone na czacie globalnym przez Ciebie lub moderatorów.",
+        "member": "Użytkownik",
+        "member_required": "Wybierz użytkownika.",
+        "member_search": "Szukaj użytkowników",
+        "duration": "Na jak długo",
+        "duration_1440": "1 dzień",
+        "duration_10080": "7 dni",
+        "duration_43200": "30 dni",
+        "reason": "Powód",
+        "reason_desc": "Widzi go tylko zespół.",
+        "reason_required": "Wpisz powód, co najmniej 3 znaki.",
+        "submit": "Wycisz użytkownika",
+        "added": "Wyciszono użytkownika",
+        "added_desc": "{name} nie może pisać na czacie globalnym do {time}.",
+        "failed": "Nie udało się wyciszyć użytkownika",
+        "lift": "Zakończ wyciszenie",
+        "lift_title": "Zakończyć wyciszenie: {name}?",
+        "lift_desc": "Ta osoba od razu będzie mogła znowu pisać na czacie globalnym.",
+        "lifted": "Zakończono wyciszenie",
+        "lifted_desc": "{name} może znowu pisać na czacie globalnym.",
+        "lift_failed": "Nie udało się zakończyć wyciszenia",
+        "status": {
+          "active": "Aktywne",
+          "ended": "Zakończone"
+        },
+        "failed_desc": "Sprawdź połączenie i spróbuj ponownie.",
+        "lift_for": "Zakończ wyciszenie: {name}",
+        "staff": "Nie możesz wyciszyć siebie ani członka zespołu."
+      }
+    },
+    "share": {
+      "action": "Wyślij na czacie",
+      "title": "Wyślij na czacie",
+      "desc": "Wybierz rozmowę lub osobę. Przed wysłaniem możesz dodać wiadomość.",
+      "search": "Szukaj rozmów i osób",
+      "chats": "Rozmowy",
+      "members": "Użytkownicy",
+      "empty": "Nie masz jeszcze rozmów. Wyszukaj osobę, aby zacząć.",
+      "empty_search": "Brak rozmów i osób pasujących do „{search}”.",
+      "error": "Nie udało się wczytać rozmów. Sprawdź połączenie i spróbuj ponownie.",
+      "retry": "Spróbuj ponownie"
+    },
+    "start": {
+      "action": "Wyślij wiadomość",
+      "action_to": "Wyślij wiadomość: {name}",
+      "request": "Wyślij prośbę o kontakt"
+    },
+    "widget": {
+      "open": "Otwórz czat globalny",
+      "open_desc": "Dołącz do rozmowy z całą społecznością.",
+      "title": "Czat globalny"
+    },
+    "role_settings": {
+      "access": {
+        "title": "Czaty",
+        "desc": "Czy użytkownicy z tą rolą mogą w ogóle korzystać z czatów.",
+        "use": {
+          "label": "Korzystanie z czatów",
+          "desc": "Otwieranie czatów i udział w swoich rozmowach."
+        }
+      },
+      "conversations": {
+        "title": "Rozpoczynanie rozmów",
+        "desc": "Limity nowych rozmów. Nigdy nie ograniczają odpowiadania.",
+        "start": {
+          "label": "Rozpoczynanie rozmów",
+          "desc": "Wysyłanie pierwszej wiadomości do innej osoby."
+        },
+        "new_per_day": {
+          "label": "Nowe rozmowy dziennie",
+          "desc": "Rozmowy prywatne, prośby i grupy rozpoczęte w ciągu 24 godzin.",
+          "unit": "rozmów"
+        },
+        "max_active": {
+          "label": "Aktywne rozmowy",
+          "desc": "Rozpoczęte przez nich otwarte rozmowy prywatne i ich własne grupy.",
+          "unit": "rozmów"
+        }
+      },
+      "groups": {
+        "title": "Grupy",
+        "desc": "Tworzenie i posiadanie grup.",
+        "create": {
+          "label": "Tworzenie grup",
+          "desc": "Zakładanie grupy i zapraszanie do niej."
+        },
+        "max_owned": {
+          "label": "Własne grupy",
+          "desc": "Liczba grup posiadanych jednocześnie.",
+          "unit": "grup"
+        },
+        "max_members": {
+          "label": "Osoby w grupie",
+          "desc": "Najwięcej osób w ich grupie, razem z właścicielem.",
+          "unit": "osób"
+        }
+      },
+      "messages": {
+        "title": "Wiadomości",
+        "desc": "Wysyłanie i edytowanie wiadomości.",
+        "per_minute": {
+          "label": "Wiadomości na minutę",
+          "desc": "Łącznie na wszystkich czatach.",
+          "unit": "wiadomości"
+        },
+        "max_length": {
+          "label": "Długość wiadomości",
+          "desc": "Najwięcej znaków w jednej wiadomości.",
+          "unit": "znaków"
+        },
+        "edit_minutes": {
+          "label": "Czas na edycję",
+          "desc": "Przez ile minut można edytować wysłaną wiadomość. 0 wyłącza edycję.",
+          "unit": "minut"
+        },
+        "schedule": {
+          "label": "Planowanie wiadomości",
+          "desc": "Wybieranie późniejszej pory wysłania wiadomości."
+        }
+      },
+      "files": {
+        "title": "Pliki na czatach",
+        "desc": "Nadal obowiązują ustawienia czatu i przesyłania plików na stronie.",
+        "upload": {
+          "label": "Wysyłanie plików",
+          "desc": "Dodawanie plików do wiadomości."
+        },
+        "max_size": {
+          "label": "Rozmiar pliku",
+          "desc": "Największy plik, jaki mogą wysłać.",
+          "unit": "MB"
+        }
+      },
+      "global": {
+        "title": "Czat globalny",
+        "desc": "Działa, gdy czat globalny jest włączony.",
+        "read": {
+          "label": "Czytanie czatu globalnego",
+          "desc": "Otwieranie go i przeglądanie wiadomości."
+        },
+        "post": {
+          "label": "Pisanie na czacie globalnym",
+          "desc": "Wysyłanie wiadomości i reagowanie."
+        },
+        "mention_all": {
+          "label": "Wspominanie wszystkich",
+          "desc": "Użycie @all, aby powiadomić całą grupę lub czat globalny."
+        }
+      }
+    },
+    "notifications": {
+      "someone": "Ktoś",
+      "group_invitation": {
+        "label": "Zaproszenia do grup",
+        "description": "Ktoś zaprasza Cię do czatu grupowego.",
+        "title": "{actor} zaprasza Cię do czatu grupowego"
+      },
+      "message_request": {
+        "label": "Prośby o kontakt",
+        "description": "Chce do Ciebie napisać ktoś, z kim zwykle nie rozmawiasz.",
+        "title": "{actor} chce do Ciebie napisać"
+      }
+    }
+  },
+  "ai_actions": {
+    "@vitnode/chats": {
+      "translate": {
+        "title": "Tłumaczenie wiadomości na czacie",
+        "description": "Tłumaczy wiadomości na język czytelnika. Jedno uruchomienie obejmuje do 20 wiadomości, a zapisane tłumaczenia nic nie kosztują."
+      },
+      "summarize": {
+        "title": "Podsumowanie nieprzeczytanych wiadomości",
+        "description": "Streszcza wiadomości, których użytkownik nie przeczytał, z linkami do oryginałów. Duże zaległości mogą wymagać kilku uruchomień."
+      }
+    }
+  },
+  "@vitnode/chats:settings": "Ustawienia czatu",
+  "@vitnode/chats:settings:can_view": "Przeglądanie ustawień czatu",
+  "@vitnode/chats:settings:can_edit": "Edycja ustawień czatu",
+  "@vitnode/chats:restrictions": "Ograniczenia na czacie",
+  "@vitnode/chats:restrictions:can_view": "Przeglądanie ograniczeń na czacie",
+  "@vitnode/chats:restrictions:can_manage": "Nakładanie i kończenie ograniczeń na czacie",
+  "@vitnode/chats:global": "Czat globalny",
+  "@vitnode/chats:global:can_remove": "Usuwanie wiadomości z czatu globalnego",
+  "@vitnode/chats:global:can_silence": "Wyciszanie użytkowników na czacie globalnym",
+  "@vitnode/chats:global:can_pin": "Przypinanie wiadomości na czacie globalnym",
+  "@vitnode/chats:global:can_view_reports": "Przeglądanie zgłoszeń z czatu globalnego",
+  "@vitnode/chats:global:can_manage_reports": "Zarządzanie zgłoszeniami z czatu globalnego",
+  "@vitnode/chats:global:can_edit_notes": "Edycja notatek moderatorów w zgłoszeniach z czatu globalnego",
+  "@vitnode/chats:global:can_delete_notes": "Usuwanie notatek moderatorów w zgłoszeniach z czatu globalnego",
+  "@vitnode/chats:global:can_warn": "Ostrzeganie użytkowników za wiadomości na czacie globalnym",
+  "@vitnode/chats:messages": "Wiadomości prywatne",
+  "@vitnode/chats:messages:can_view_reports": "Przeglądanie zgłoszonych wiadomości prywatnych",
+  "@vitnode/chats:messages:can_manage_reports": "Zarządzanie zgłoszeniami wiadomości prywatnych",
+  "@vitnode/chats:messages:can_edit_notes": "Edycja notatek moderatorów w zgłoszeniach wiadomości prywatnych",
+  "@vitnode/chats:messages:can_delete_notes": "Usuwanie notatek moderatorów w zgłoszeniach wiadomości prywatnych",
+  "@vitnode/chats:messages:can_warn": "Ostrzeganie użytkowników za wiadomości prywatne"
+}

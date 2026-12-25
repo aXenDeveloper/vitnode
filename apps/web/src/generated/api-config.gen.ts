@@ -58,7 +58,7 @@ export const frontendPlugins: FrontendPluginInventory = [
         url: "https://vitnode.com",
       },
       license: "MIT",
-      version: "2.0.0-canary.17",
+      version: "2.0.0-canary.18",
       updates: null,
     },
   },

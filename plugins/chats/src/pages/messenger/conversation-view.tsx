@@ -68,7 +68,14 @@ const Who = ({
             {t("members_count", { count: memberCount })}
           </p>
         ) : presence ? (
-          <UserPresenceStatus presence={presence} variant="full" />
+          // One line even at 320px. The avatar already has the dot.
+          <p className="truncate text-xs">
+            <UserPresenceStatus
+              className="inline text-xs *:data-[slot=presence-dot]:hidden"
+              presence={presence}
+              variant="full"
+            />
+          </p>
         ) : null}
       </div>
     </>
