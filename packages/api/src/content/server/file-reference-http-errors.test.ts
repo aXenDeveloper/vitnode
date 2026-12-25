@@ -89,6 +89,7 @@ const harness = async () => {
     advanced: vi.fn().mockResolvedValue({}),
     advancedFields: vi.fn().mockResolvedValue({}),
     create: vi.fn(),
+    createHistorical: vi.fn(),
     delete: vi.fn(),
     findById: vi.fn(),
     findDetail: vi.fn(),

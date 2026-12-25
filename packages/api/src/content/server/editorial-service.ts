@@ -35,6 +35,11 @@ import type {
   ContentEditorialDuplicationMethods,
 } from "./duplicate";
 import type { ContentHeldFilesOptions } from "./files";
+import type { ContentHistoricalOutcome } from "./historical-effects";
+import type {
+  ContentHistoricalCreateOptions,
+  ResolvedContentHistoricalState,
+} from "./historical-state";
 import type { ContentPublicState } from "./page-cache";
 import type { ContentRevisionsModel } from "./revisions-model";
 import type { ContentSchedulesModel } from "./schedules-model";
@@ -98,6 +103,11 @@ import {
   contentSnapshotFileIds,
 } from "./files";
 import { deleteContentFollows } from "./follows";
+import { recordContentHistoricalEffects } from "./historical-effects";
+import {
+  lockContentHistoricalUsers,
+  resolveContentHistoricalState,
+} from "./historical-state";
 import { insertContentRecord } from "./insert-record";
 import { contentLocaleRouting } from "./locale-routing";
 import {
@@ -185,6 +195,57 @@ export interface ContentEditorialServiceBase<TDefinition> {
     values: ContentCreateInput<TDefinition>,
     options: ContentEditorialOptions,
   ) => Promise<ContentEditorialOutcome<TDefinition>>;
+  /**
+   * Creates a record that already existed elsewhere, with the dates and the
+   * moderation state it had there. For trusted server code such as an import:
+   * no route, form or option of `create` reaches it.
+   *
+   * It validates `values` like `create` and writes the record once, so nothing
+   * replaces the given dates. The revision and the audit entry are dated now
+   * and name `actor`. The next ordinary edit sets `updatedAt` again.
+   *
+   * It only ever creates. Keep your own map of what you imported, and don't
+   * call it again for a record you have.
+   *
+   * With `tx` it commits nothing by itself, so a few records, your map of them
+   * and your checkpoint can be one transaction. Keep it that small in a long
+   * import. Let an error end the whole transaction: a refused address
+   * (`ContentDeliverySlugReserved`) is noticed after the row was inserted. To
+   * go on without the record, call this inside `tx.transaction()`.
+   *
+   * Nobody is told: no event, notification, email, follow or translation, now
+   * or later. The members it mentions are stored as already mentioned. Later
+   * writes behave as always, and publishing a draft for the first time
+   * announces it. Store `maintenance` in the same transaction as the record,
+   * and do that work after the commit. Attribute a guest's record and confirm
+   * its attachments in that transaction too, because readers can see it as
+   * soon as it commits.
+   *
+   * @throws {ContentHistoricalStateError} When `state` can't be stored. Thrown
+   * before anything is written; branch on `code`.
+   * @throws {ZodError} When `values` does not satisfy `schemas.create`.
+   *
+   * @example
+   * ```ts
+   * const { maintenance, row } = await topics.createHistorical(
+   *   { body, forum, title },
+   *   {
+   *     actor: CONTENT_SYSTEM_ACTOR,
+   *     state: {
+   *       closed: { at: new Date("2015-03-02T08:00:00Z"), by: null },
+   *       createdAt: new Date("2014-06-01T12:30:00Z"),
+   *       publishedAt: new Date("2014-06-01T12:30:00Z"),
+   *     },
+   *     tx,
+   *   },
+   * );
+   * await savePending(tx, { maintenance, topicId: row.id });
+   * ```
+   */
+  createHistorical: (
+    values: ContentCreateInput<TDefinition>,
+    options: ContentHistoricalCreateOptions,
+  ) => Promise<ContentHistoricalOutcome<TDefinition>>;
 
   delete: (
     id: ContentIdOf<TDefinition>,
@@ -1103,59 +1164,94 @@ export const createContentEditorialService = <
   const { relations: mutableRelations, repeatable: mutableRepeatables } =
     buildContentCollections(definition, store?.fields ?? [], collectionApi);
 
-  const editorial: ContentEditorialServiceBase<TDefinition> = {
-    create: async (values, options) =>
-      await transact(options, async tx => {
-        const parsed = schemas.create.parse(values) as Record<string, unknown>;
+  // `historical` is an argument of its own, so nothing in `create`'s options
+  // can ask for it.
+  const createRecord = async (
+    values: ContentCreateInput<TDefinition>,
+    options: ContentEditorialOptions,
+    historical?: ResolvedContentHistoricalState,
+  ): Promise<ContentEditorialOutcome<TDefinition>> =>
+    await transact(options, async tx => {
+      const parsed = schemas.create.parse(values) as Record<string, unknown>;
+      if (historical) {
+        await lockContentHistoricalUsers(tx, definition, historical);
+      }
 
-        const { itemId, row } = await insertContentRecord(
-          c,
-          tx,
-          {
-            columns,
-            definition,
-            fields,
-            idPrefixedSlug,
-            ownSelection,
-            store,
-            table,
-            withCreateSlugs,
-          },
-          parsed,
-          options[CONTENT_HELD_FILES],
+      const { itemId, row } = await insertContentRecord(
+        c,
+        tx,
+        {
+          columns,
+          definition,
+          fields,
+          idPrefixedSlug,
+          ownSelection,
+          store,
+          systemValues: historical?.columns,
+          table,
+          withCreateSlugs,
+        },
+        parsed,
+        options[CONTENT_HELD_FILES],
+      );
+
+      const version = versionOf(row);
+      const revisionId = await capture(tx, {
+        actor: options.actor,
+        auditMetadata: historical?.auditMetadata,
+        // Everything is new, so every path "changed".
+        changedFields: allPaths,
+        operation: "create",
+        row,
+        version,
+      });
+
+      // A draft reserves nothing, but a taken address is better reported now
+      // than at publish time. A historical record that is public reserves it.
+      const delivery = await applyDelivery(tx, {
+        after: row,
+        before: null,
+        itemId,
+      });
+
+      return {
+        changed: true,
+        changedFields: allPaths,
+        ...(delivery === undefined ? {} : { delivery }),
+        operation: "create",
+        ...publicStateOf(null, row),
+        previousSlug: null,
+        restoredFromRevisionId: null,
+        revisionId,
+        row: toRow(row),
+        version,
+      };
+    });
+
+  const editorial: ContentEditorialServiceBase<TDefinition> = {
+    create: async (values, options) => await createRecord(values, options),
+
+    createHistorical: async (values, { actor, state, tx }) => {
+      const historical = resolveContentHistoricalState(c, definition, state);
+
+      return await transact({ actor, tx }, async database => {
+        const { revisionId, row } = await createRecord(
+          values,
+          { actor, tx: database },
+          historical,
         );
 
-        const version = versionOf(row);
-        const revisionId = await capture(tx, {
-          actor: options.actor,
-          // Everything is new, so every path "changed".
-          changedFields: allPaths,
-          operation: "create",
-          row,
-          version,
-        });
-
-        // A created row is a draft and reserves nothing, but a taken address is
-        // better reported now than at publish time.
-        const delivery = await applyDelivery(tx, {
-          after: row,
-          before: null,
-          itemId,
-        });
-
         return {
-          changed: true,
-          changedFields: allPaths,
-          ...(delivery === undefined ? {} : { delivery }),
-          operation: "create",
-          ...publicStateOf(null, row),
-          previousSlug: null,
-          restoredFromRevisionId: null,
+          maintenance: await recordContentHistoricalEffects(c, database, {
+            definition,
+            historical,
+            row,
+          }),
           revisionId,
-          row: toRow(row),
-          version,
+          row,
         };
-      }),
+      });
+    },
 
     delete: async (id, options) =>
       await transact(options, async tx => {

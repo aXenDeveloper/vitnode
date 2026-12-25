@@ -13,7 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
-import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
+import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { useSessionQuery } from "@/tanstack/auth/session-query";
 import { MemberFollowButton } from "@/tanstack/follow/member";
@@ -22,13 +22,13 @@ import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { memberStandingQueryOptions } from "@/views/moderation/warnings/warnings-api";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { userCoverStyle } from "@/views/profile/images/cover-style";
-import { ProfileContentCount } from "@/views/profile/profile-content-count";
+import { ProfileActivityStats } from "@/views/profile/profile-content-stat";
 import {
   isProfileNotFound,
   type UserProfile,
   userProfileQueryOptions,
 } from "@/views/profile/profile-query";
-import { ReputationChip } from "@/views/profile/reputation-chip";
+import { ProfileStats } from "@/views/profile/profile-stats";
 
 import { Avatar } from "./avatar";
 import { RoleFormat } from "./role-format";
@@ -44,25 +44,23 @@ import {
 } from "./ui/empty";
 import { FEEDBACK_TONE_TEXT } from "./ui/feedback-tone";
 import { Skeleton } from "./ui/skeleton";
-import { SlidingNumber } from "./ui/sliding-number";
-import { countFormatter } from "./ui/sliding-number-utils";
 import { UserCoverImage } from "./user-cover-image";
 import { UserPresenceStatus } from "./user-presence-status";
 import { UserPreviewSkeleton } from "./user-preview-skeleton";
 import { userProfileHref } from "./user-profile-href";
 
 const USER_PREVIEW_NAMESPACES = ["core.global", "core.profile"] as const;
-const AVATAR_SIZE = 72;
-const PRESENCE_DOT_SIZE = 12;
 const CIRCLE_EDGE_INSET_AT_45_DEG = (1 - Math.SQRT1_2) / 2;
 
 /** Where the preview renders: a hover card, or a bottom sheet on touch screens. */
 export type UserPreviewSurface = "card" | "sheet";
 
 const PresenceAvatar = ({
+  compact,
   presence,
   user,
 }: {
+  compact: boolean;
   presence: undefined | UserPresence;
   user: UserProfile;
 }) => {
@@ -80,23 +78,28 @@ const PresenceAvatar = ({
         })
       : t("offline");
   }
+  const size = compact ? 56 : 72;
   const offset = Math.round(
-    AVATAR_SIZE * CIRCLE_EDGE_INSET_AT_45_DEG - PRESENCE_DOT_SIZE / 2,
+    size * CIRCLE_EDGE_INSET_AT_45_DEG - (compact ? 5 : 6),
   );
 
   return (
     <span className="relative inline-flex size-fit shrink-0">
       <Avatar
         alt=""
-        className="ring-popover size-18 ring-4"
-        size={AVATAR_SIZE}
+        className={cn(
+          "ring-popover",
+          compact ? "size-14 ring-3" : "size-18 ring-4",
+        )}
+        size={size}
         user={user}
       />
       {label ? (
         <span
           aria-label={label}
           className={cn(
-            "ring-popover absolute size-3 rounded-full ring-2",
+            "ring-popover absolute rounded-full ring-2",
+            compact ? "size-2.5" : "size-3",
             presence?.status === "online"
               ? "bg-success"
               : "bg-muted-foreground",
@@ -109,22 +112,6 @@ const PresenceAvatar = ({
     </span>
   );
 };
-
-/** One inline stat: the number in bold, its label muted after it. */
-const Stat = ({
-  children,
-  label,
-}: {
-  children: React.ReactNode;
-  label: string;
-}) => (
-  <div className="flex items-center gap-1.5 text-sm">
-    <dt className="text-muted-foreground order-2">{label}</dt>
-    <dd className="text-foreground order-1 font-semibold tabular-nums">
-      {children}
-    </dd>
-  </div>
-);
 
 /** Online now / Last seen ..., as a line under the role; holds its line while it loads. */
 const PresenceLine = ({
@@ -140,13 +127,19 @@ const PresenceLine = ({
   return <UserPresenceStatus presence={presence} variant="full" />;
 };
 
-const ModeratorWarnings = ({ userId }: { userId: number }) => {
+const ModeratorWarnings = ({
+  compact,
+  userId,
+}: {
+  compact: boolean;
+  userId: number;
+}) => {
   const t = useTranslations("core.profile.preview.warnings");
   const tPreview = useTranslations("core.profile.preview");
   const query = useQuery(memberStandingQueryOptions(userId));
 
   if (query.isPending) {
-    return <Skeleton className="h-15 rounded-lg" />;
+    return <Skeleton className={cn("rounded-lg", compact ? "h-9" : "h-15")} />;
   }
 
   if (query.isError) {
@@ -185,7 +178,8 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
     <section aria-label={t("label")}>
       <div
         className={cn(
-          "flex items-center gap-3 rounded-lg px-3 py-2.5",
+          "flex items-center rounded-lg",
+          compact ? "gap-2 px-2.5 py-2 [&>svg]:size-4" : "gap-3 px-3 py-2.5",
           flagged ? "bg-warn/10 dark:bg-warn/15" : "bg-muted/60",
         )}
       >
@@ -206,9 +200,11 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
           <p className="text-foreground text-sm font-medium">
             {flagged ? t("points", { count: activePoints }) : t("none")}
           </p>
-          <p className="text-muted-foreground text-sm">
-            {total === 0 ? t("clean") : t("summary", { active, total })}
-          </p>
+          {total > 0 || !compact ? (
+            <p className="text-muted-foreground text-sm">
+              {total === 0 ? t("clean") : t("summary", { active, total })}
+            </p>
+          ) : null}
         </div>
         {total > 0 ? (
           <Link
@@ -225,15 +221,15 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
 };
 
 const PreviewProfile = ({
+  compact,
   fadeIn,
   user,
 }: {
+  compact: boolean;
   fadeIn: boolean;
   user: UserProfile;
 }) => {
   const t = useTranslations("core.profile.preview");
-  const tStats = useTranslations("core.profile.stats");
-  const locale = useLocale();
   const { data: session, isPending: isSessionPending } = useSessionQuery();
   const { data: presence, isPending: isPresencePending } = useQuery({
     ...userPresenceQueryOptions({
@@ -259,74 +255,116 @@ const PreviewProfile = ({
     >
       <div
         aria-hidden="true"
-        className="relative h-28 shrink-0"
+        className={cn("relative shrink-0", compact ? "h-16" : "h-28")}
         data-slot="user-preview-cover"
         style={userCoverStyle(user.avatarColor)}
       >
         <UserCoverImage className="absolute inset-0" url={user.coverUrl} />
       </div>
 
-      <div className="flex flex-col gap-3 px-4 pb-4">
+      <div
+        className={cn(
+          "flex flex-col",
+          compact ? "gap-2 px-3 pb-3" : "gap-3 px-4 pb-4",
+        )}
+      >
         {/* The avatar rises halfway into the cover; Follow sits at the row's end, a little under the cover's edge. */}
-        <div className="-mt-9 flex items-start justify-between gap-3">
-          <PresenceAvatar presence={presence} user={user} />
+        <div
+          className={cn(
+            "flex items-start justify-between gap-3",
+            compact ? "-mt-7" : "-mt-9",
+          )}
+        >
+          <PresenceAvatar compact={compact} presence={presence} user={user} />
           {canFollow ? (
-            <div className="pt-12">
-              <MemberFollowButton hideCount userId={user.id} />
+            <div className={compact ? "pt-9" : "pt-12"}>
+              <MemberFollowButton
+                hideCount
+                size={compact ? "sm" : "default"}
+                userId={user.id}
+              />
             </div>
           ) : null}
         </div>
 
         <div className="flex min-w-0 flex-col gap-0.5">
-          <Link
-            className="text-foreground focus-visible:ring-ring/50 truncate rounded-sm text-lg font-semibold tracking-tight underline-offset-4 outline-none hover:underline focus-visible:ring-3"
-            to={href}
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <Link
+              className={cn(
+                "text-foreground focus-visible:ring-ring/50 truncate rounded-sm font-semibold tracking-tight underline-offset-4 outline-none hover:underline focus-visible:ring-3",
+                compact ? "text-base" : "text-lg",
+              )}
+              to={href}
+            >
+              {user.name}
+            </Link>
+            {compact ? (
+              <span className="text-muted-foreground max-w-2/5 truncate text-xs">
+                @{user.nameCode}
+              </span>
+            ) : null}
+          </div>
+          <div
+            className={cn(
+              "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2",
+              compact ? "text-xs [&_[data-status]]:text-xs" : "text-sm",
+            )}
           >
-            {user.name}
-          </Link>
-          <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-            <span className="truncate">@{user.nameCode}</span>
-            <span aria-hidden="true">·</span>
+            {!compact ? (
+              <>
+                <span className="truncate">@{user.nameCode}</span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
             <RoleFormat role={user.role} />
-          </p>
-          <PresenceLine
-            isPending={isSessionPending || isPresencePending}
-            presence={presence}
-          />
+            <div
+              className={cn(
+                "flex items-center empty:hidden",
+                !compact && "mt-0.5 w-full",
+              )}
+            >
+              <PresenceLine
+                isPending={isSessionPending || isPresencePending}
+                presence={presence}
+              />
+            </div>
+          </div>
         </div>
 
         {user.headline ? (
-          <p className="text-foreground line-clamp-3 text-sm leading-relaxed text-pretty wrap-anywhere">
+          <p
+            className={cn(
+              "text-foreground text-sm leading-relaxed text-pretty wrap-anywhere",
+              compact ? "line-clamp-2" : "line-clamp-3",
+            )}
+          >
             {user.headline}
           </p>
         ) : null}
 
-        <dl className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Stat label={tStats("content")}>
-            <ProfileContentCount
-              pendingClassName="my-0.5 h-4 w-6"
-              userId={user.id}
-            />
-          </Stat>
-          <Stat label={tStats("reputation")}>
-            <ReputationChip value={user.reputation ?? 0} />
-          </Stat>
-          {typeof user.followersCount === "number" ? (
-            <Stat label={tStats("followers", { count: user.followersCount })}>
-              <SlidingNumber
-                formatter={countFormatter(locale, false)}
-                value={user.followersCount}
-              />
-            </Stat>
-          ) : null}
-        </dl>
+        <ProfileStats
+          compact={compact}
+          className={cn("border-t", compact ? "pt-1" : "pt-2")}
+          reputation={user.reputation}
+        >
+          <ProfileActivityStats
+            user={user}
+            viewerId={session?.user?.id ?? null}
+          />
+        </ProfileStats>
 
         {session?.user?.isModerator ? (
-          <ModeratorWarnings userId={user.id} />
+          <ModeratorWarnings compact={compact} userId={user.id} />
         ) : null}
 
         <Link
-          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+          className={cn(
+            buttonVariants({
+              size: compact ? "sm" : "default",
+              variant: "outline",
+            }),
+            "w-full",
+          )}
           to={href}
         >
           <UserIcon aria-hidden="true" weight="duotone" />
@@ -358,7 +396,7 @@ const PreviewBody = ({
     return (
       <>
         {title}
-        <UserPreviewSkeleton />
+        <UserPreviewSkeleton compact={surface === "card"} />
       </>
     );
   }
@@ -406,7 +444,11 @@ const PreviewBody = ({
   return (
     <>
       {title}
-      <PreviewProfile fadeIn={replacesSkeleton} user={query.data} />
+      <PreviewProfile
+        compact={surface === "card"}
+        fadeIn={replacesSkeleton}
+        user={query.data}
+      />
     </>
   );
 };

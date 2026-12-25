@@ -62,7 +62,7 @@ In the AdminCP, go to **AI → Overview** and click **Automatic translation**.
 
 ### Run the cron
 
-Translations run on Core's `ai` queue. VitNode starts the job right after the reader's response: in-process on a long-lived server, through `waitUntil` on serverless and Cloudflare Workers. The `ai-queue` cron picks up anything unfinished every minute, so the host must also run [VitNode's cron](/docs/dev/cron).
+Translations run on Core's `content-translation` queue. VitNode starts each job as soon as it’s queued. Work continues after the response, in-process on a long-lived server or through `waitUntil` on serverless hosts and Cloudflare Workers. The `ai-queue` cron picks up anything unfinished every minute, so the host must also run [VitNode's cron](/docs/dev/cron).
 
 </Step>
 
@@ -71,7 +71,7 @@ Translations run on Core's `ai` queue. VitNode starts the job right after the re
 ## Check the result
 
 1. Sign in as a member whose language is Polish and open an English forum topic.
-2. If it has no translation yet, click **Translate** under the body. Reload: the title and body render in Polish with **Automatically translated from English**.
+2. If it has no translation yet, click **Translate** under the body. The title and body appear in Polish without reloading.
 3. Open the same topic as a guest in Polish. The saved translation shows on the first render.
 4. On **Automatic translation**, **This month** counts the new translations, the spend and the average time to translate.
 
@@ -86,9 +86,9 @@ The screenshot uses a test model that prefixes `[PL]`. Links, mentions and `code
 
 ## What readers see
 
-VitNode translates a post into every allowed language when it is published or edited, so readers usually get the translation on the first render. Comment threads load each page with its translations, so text never flips while someone reads.
+VitNode translates a post into every allowed language when it is published or edited, so readers usually get the translation on the first render. Comment threads load each page with its translations, so saved translations appear on the first render.
 
-A post with no translation yet keeps its original for this visit, with a **Translate** button for readers who don't want to wait. It is translated in the background either way, and the next visit shows the translation. Nothing on the page polls.
+While a translation runs, the original stays visible. **Translate** gives that post priority. The page checks pending posts in batches and shows each translation when it’s ready. A WebSocket message prompts an earlier check for the member who requested it. After a minute, **Retry translation** replaces the loading state.
 
 **Automatically translated from English · Show original** sits under each translated post. **Show original** sticks while the reader stays on the page.
 
@@ -134,4 +134,8 @@ No AI decides what to translate. A small built-in detector checks the language o
 | The post is deleted for good                          | The hourly `content-translation-cleanup` cron purges its translations           |
 | The monthly budget is used up                         | New translations wait for the next month. Saved translations stay readable      |
 
-A failed provider call gets at most three attempts, with growing waits and never immediately, because a timeout may still have been billed. Every attempt counts against the same budget. Unusable model output is not retried for a day, and readers keep the original.
+VitNode tries a translation up to 3 times and checks the budget before each attempt. If the provider rejects the first call with a retryable 503 and gives no retry deadline, VitNode tries again after 1 second. Timeouts use longer waits because the provider may have billed the call.
+
+When the provider refuses a call because its rate limit or quota is used up (HTTP 429), all translations pause for as long as it asks, or a minute if it doesn't say. The refused call doesn't count as one of the 3 tries. If the provider keeps refusing, the pause grows to at most an hour. Each server process keeps its own pause.
+
+If the first answer changes the text structure or loses a placeholder, VitNode tries once more with stricter instructions. If that fails too, readers keep the original and can request another translation after 5 minutes.

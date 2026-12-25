@@ -15,7 +15,8 @@
  * The APIs stamp everything "now", so afterwards the run moves its content
  * back over `--days` (default 42) straight in Postgres - posts, edits,
  * reactions, follows, notifications, join dates - and clears the Redis caches
- * that held the old dates. Connection settings come from the environment or
+ * that held the old dates. The posts' saved translations go in the same way
+ * (`lib/translations.ts`). Connection settings come from the environment or
  * `apps/web/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
  *
  * What a run creates is recorded in `runs/<runId>.json` for `--cleanup`.
@@ -97,8 +98,8 @@ if (args.help) {
   --admin-password <pw>   (default Test123!)
   --seed <text>           Changes who reacts to what (default vitnode-demo)
   --days <n>              How far back the content goes (default 42)
-  --no-backdate           Leave everything dated now and unviewed (no database access)
-  --database-url <url>    Postgres for backdating (default POSTGRES_URL, from apps/web/.env)
+  --no-backdate           Leave everything dated now, unviewed and without saved translations (no database access)
+  --database-url <url>    Postgres for backdating and translations (default POSTGRES_URL, from apps/web/.env)
   --redis-url <url>       Redis to clear after backdating (default REDIS_URL)
   --cleanup <runId|last>  Delete everything a run created, then exit
   --allow-remote          Allow a --base or --api other than localhost

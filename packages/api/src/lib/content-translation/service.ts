@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { z } from "zod";
 
-import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 
 import type {
   AutoTranslateFieldResult,
@@ -23,9 +23,13 @@ import {
 } from "../../database/content-translations";
 import { contentTranslationServedEvent } from "../../events/content-translations";
 import { contentTranslateQueueTask } from "../../modules/content/tasks/content-translate.task";
-import { processQueueTasksByIds } from "../../modules/queue/lib/process-queue-tasks";
+import {
+  CONTENT_TRANSLATE_QUEUE,
+  processQueueTasksByIds,
+} from "../../modules/queue/lib/process-queue-tasks";
 import { runAfterResponse } from "../after-response";
 import { describeError } from "../error-details";
+import { QueueDeferError } from "../queue";
 import {
   contentTranslationSpendUsd,
   fitsContentTranslationBudget,
@@ -38,14 +42,19 @@ import {
   loadAutoTranslateTargets,
 } from "./targets";
 
-export const CONTENT_TRANSLATE_QUEUE = "ai";
 export const CONTENT_TRANSLATE_TARGET_KIND = "content";
+export const MALFORMED_OUTPUT_BACKOFF_MS = 5 * 60_000;
+export const MALFORMED_OUTPUT_REASONS = [
+  "invalid_segments",
+  "invalid_document",
+  "AI_INVALID_OUTPUT",
+];
 
 type Mode = "automatic" | "lookup" | "manual";
 
 type JobRow = Pick<
   typeof core_content_ai_translation_jobs.$inferSelect,
-  "availableAt" | "mode" | "reason" | "status"
+  "availableAt" | "mode" | "reason" | "status" | "updatedAt"
 >;
 
 interface StoredTranslation {
@@ -144,11 +153,25 @@ export const decideAutoTranslateField = ({
       state: "skipped",
     };
   }
-  if (
-    mode === "lookup" &&
-    (job?.status === "pending" || job?.status === "running")
-  ) {
-    return { ...base, state: "pending" };
+  if (job) {
+    if (job.status === "pending" || job.status === "running") {
+      return { ...base, state: "pending" };
+    }
+    if (job.status === "waiting_budget") {
+      return { ...base, reason: "budget", state: "unavailable" };
+    }
+    if (job.status === "failed" && job.availableAt > now) {
+      // Existing installations can have a day-long hold on malformed output.
+      // A click can retry after the new cooldown, never bypass provider backoff.
+      if (
+        mode !== "manual" ||
+        !job.reason ||
+        !MALFORMED_OUTPUT_REASONS.includes(job.reason) ||
+        now.getTime() - job.updatedAt.getTime() < MALFORMED_OUTPUT_BACKOFF_MS
+      ) {
+        return { ...base, reason: "failed", state: "unavailable" };
+      }
+    }
   }
   if (mode !== "manual") {
     if (textClass.kind === "soft_skip") {
@@ -159,30 +182,19 @@ export const decideAutoTranslateField = ({
     }
   }
 
-  if (job) {
-    if (job.status === "pending" || job.status === "running") {
-      return { ...base, state: "pending" };
-    }
-    if (job.status === "waiting_budget") {
-      return { ...base, reason: "budget", state: "unavailable" };
-    }
-    if (job.status === "failed" && job.availableAt > now) {
-      return { ...base, reason: "failed", state: "unavailable" };
-    }
-    if (
-      job.status === "skipped" &&
-      job.reason !== null &&
-      !TRANSIENT_SKIPS.has(job.reason) &&
-      !(mode === "manual" && job.mode === "automatic")
-    ) {
-      return {
-        ...base,
-        reason: KNOWN_REASONS.has(job.reason)
-          ? (job.reason as AutoTranslateReason)
-          : "failed",
-        state: KNOWN_REASONS.has(job.reason) ? "skipped" : "unavailable",
-      };
-    }
+  if (
+    job?.status === "skipped" &&
+    job.reason !== null &&
+    !TRANSIENT_SKIPS.has(job.reason) &&
+    !(mode === "manual" && job.mode === "automatic")
+  ) {
+    return {
+      ...base,
+      reason: KNOWN_REASONS.has(job.reason)
+        ? (job.reason as AutoTranslateReason)
+        : "failed",
+      state: KNOWN_REASONS.has(job.reason) ? "skipped" : "unavailable",
+    };
   }
 
   return mode === "lookup"
@@ -213,7 +225,7 @@ const loadState = async (
   );
   if (fingerprints.length === 0) {
     return {
-      jobs: new Map<string, JobRow>(),
+      jobs: new Map<string, JobRow & { id: number }>(),
       stored: new Map<string, StoredTranslation>(),
     };
   }
@@ -244,6 +256,7 @@ const loadState = async (
       .where(where(core_content_ai_translations)),
     db
       .select({
+        id: core_content_ai_translation_jobs.id,
         availableAt: core_content_ai_translation_jobs.availableAt,
         contentTypeId: core_content_ai_translation_jobs.contentTypeId,
         field: core_content_ai_translation_jobs.field,
@@ -252,6 +265,7 @@ const loadState = async (
         recordId: core_content_ai_translation_jobs.recordId,
         sourceFingerprint: core_content_ai_translation_jobs.sourceFingerprint,
         status: core_content_ai_translation_jobs.status,
+        updatedAt: core_content_ai_translation_jobs.updatedAt,
       })
       .from(core_content_ai_translation_jobs)
       .where(where(core_content_ai_translation_jobs)),
@@ -283,7 +297,11 @@ interface BatchBody {
 interface Resolved {
   decisions: {
     contentTypeId: string;
-    fields: { decision: FieldDecision; source?: AutoTranslateFieldSource }[];
+    fields: {
+      decision: FieldDecision;
+      pendingId?: number;
+      source?: AutoTranslateFieldSource;
+    }[];
     id: string;
     target?: AutoTranslateTarget;
   }[];
@@ -343,6 +361,10 @@ const resolveBatch = async (
           });
 
           return {
+            pendingId:
+              jobs.get(key)?.status === "pending"
+                ? jobs.get(key)?.id
+                : undefined,
             decision: decideAutoTranslateField({
               expectedFingerprint: requested.fingerprint,
               field: source,
@@ -435,6 +457,24 @@ const wantedFields = (resolved: Resolved): WantedField[] =>
       : [],
   );
 
+/** Lets `work` outlive the response. The queue still holds the jobs of a failed run. */
+const runNow = async (
+  c: Context<EnvVitNode>,
+  work: Promise<void>,
+): Promise<void> => {
+  const run = work.catch(async (error: unknown) => {
+    if (error instanceof QueueDeferError) return;
+    await c
+      .get("log")
+      .warn(
+        `[Content translation] Immediate run deferred to the queue: ${describeError(error)}`,
+      );
+  });
+  runAfterResponse(c, run);
+
+  return run;
+};
+
 /**
  * Queues the first `wanted` fields the reader's hourly limit still allows, all
  * of them for the site's own work (`reader: null`). `accepted` is how many.
@@ -454,7 +494,11 @@ const queueJobs = async (
     reader: null | { hourlyLimit: number; id: number };
     wanted: WantedField[];
   },
-): Promise<{ accepted: number; queuedKeys: Set<string> }> => {
+): Promise<{
+  accepted: number;
+  queuedKeys: Set<string>;
+  run?: Promise<void>;
+}> => {
   const queuedKeys = new Set<string>();
   if (wanted.length === 0) return { accepted: 0, queuedKeys };
 
@@ -517,6 +561,16 @@ const queueJobs = async (
             inArray(jobs.status, ["completed", "failed", "skipped"]),
             sql`${jobs.availableAt} <= now()`,
           ),
+          mode === "manual"
+            ? and(
+                eq(jobs.status, "failed"),
+                inArray(jobs.reason, MALFORMED_OUTPUT_REASONS),
+                lte(
+                  jobs.updatedAt,
+                  new Date(now.getTime() - MALFORMED_OUTPUT_BACKOFF_MS),
+                ),
+              )
+            : undefined,
           and(
             eq(jobs.status, "skipped"),
             eq(jobs.mode, "automatic"),
@@ -544,43 +598,85 @@ const queueJobs = async (
     }
     if (rows.length === 0) return null;
 
-    const { id } = await c
-      .get("queue")
-      .dispatch(
-        contentTranslateQueueTask,
-        { jobIds: rows.map(row => row.id) },
-        { queue: CONTENT_TRANSLATE_QUEUE, tx },
-      );
+    const { id } = await c.get("queue").dispatch(
+      contentTranslateQueueTask,
+      { jobIds: rows.map(row => row.id), manual: mode === "manual" },
+      {
+        priority: mode === "manual" ? 1 : 0,
+        queue: CONTENT_TRANSLATE_QUEUE,
+        tx,
+      },
+    );
 
     return id;
   });
 
-  if (queueId !== null && mode === "automatic") {
-    runAfterResponse(
-      c,
-      processQueueTasksByIds(c, [queueId]).catch(async (error: unknown) => {
-        await c
-          .get("log")
-          .warn(
-            `[Content translation] Immediate run deferred to the queue: ${describeError(error)}`,
-          );
-      }),
-    );
-  }
-
-  return { accepted, queuedKeys };
+  if (queueId === null) return { accepted, queuedKeys };
+  const run = runNow(c, processQueueTasksByIds(c, [queueId]));
+  return { accepted, queuedKeys, run };
 };
 
-const queueRequestedTranslations = async (
+const MANUAL_TRANSLATION_WAIT_MS = 2000;
+
+/**
+ * Serves saved translations and queues eligible misses once per field version
+ * and locale. Manual requests get the next local slot and wait up to two
+ * seconds for an inline result. Longer work continues after the response.
+ */
+export const requestAutoTranslations = async (
   c: Context<EnvVitNode>,
   body: RequestBody,
 ): Promise<AutoTranslateResponse> => {
   const resolved = await resolveBatch(c, body, body.mode);
   const user = c.get("user");
   const wanted = wantedFields(resolved);
+  const runs: Promise<void>[] = [];
+  if (body.mode === "manual" && user) {
+    // A click can overtake a batch already queued on behalf of another reader.
+    // claimJob still enforces backoff and excludes work already in progress.
+    const pending = resolved.decisions.flatMap(item =>
+      item.fields.flatMap(({ decision, pendingId }) =>
+        decision.state === "pending" && pendingId !== undefined
+          ? [pendingId]
+          : [],
+      ),
+    );
+    if (pending.length) {
+      const { processAutoTranslateJobs } = await import("./worker");
+      runs.push(runNow(c, processAutoTranslateJobs(c, pending, true)));
+    }
+  }
   const respond = async (queued = 0) => {
     await emitServed(c, body.locale, body.mode, resolved, queued);
 
+    if (runs.length) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finished = await Promise.race([
+        Promise.all(runs).then(() => true),
+        new Promise<false>(resolve => {
+          timer = setTimeout(() => {
+            resolve(false);
+          }, MANUAL_TRANSLATION_WAIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (finished) {
+        const latest = await resolveBatch(c, body, "lookup");
+        // Preserve request-only refusals for fields that had no job.
+        for (const [i, item] of latest.decisions.entries()) {
+          for (const [j, field] of item.fields.entries()) {
+            const previous = resolved.decisions[i].fields[j].decision;
+            if (
+              previous.state === "unavailable" &&
+              (field.decision.state === "missing" ||
+                field.decision.state === "skipped")
+            )
+              field.decision = previous;
+          }
+        }
+        return toResponse(body.locale, latest);
+      }
+    }
     return toResponse(body.locale, resolved);
   };
 
@@ -616,101 +712,20 @@ const queueRequestedTranslations = async (
       ? body.sourceLocale
       : null;
 
-  const { accepted, queuedKeys } = await queueJobs(c, {
+  const { accepted, queuedKeys, run } = await queueJobs(c, {
     hint,
     locale: body.locale,
     mode: body.mode,
     reader: { hourlyLimit: settings.userHourlyLimit, id: user.id },
     wanted,
   });
+  if (body.mode === "manual" && run) runs.push(run);
   for (const { decision } of wanted.slice(0, accepted)) {
     decision.state = "pending";
   }
   refuse("limited", accepted);
 
   return await respond(queuedKeys.size);
-};
-
-const MANUAL_TRANSLATION_WAIT_MS = 20_000;
-
-const translateNow = async (
-  c: Context<EnvVitNode>,
-  body: RequestBody,
-  response: AutoTranslateResponse,
-): Promise<AutoTranslateResponse | null> => {
-  const jobs = core_content_ai_translation_jobs;
-  const pending = response.items.flatMap(item =>
-    item.fields.flatMap(({ fingerprint, name, state }) =>
-      state === "pending" && fingerprint
-        ? [
-            and(
-              eq(jobs.contentTypeId, item.contentTypeId),
-              eq(jobs.recordId, item.id),
-              eq(jobs.field, name),
-              eq(jobs.sourceFingerprint, fingerprint),
-            ),
-          ]
-        : [],
-    ),
-  );
-  if (pending.length === 0) return null;
-
-  const rows = await c
-    .get("db")
-    .select({ id: jobs.id })
-    .from(jobs)
-    .where(
-      and(
-        eq(jobs.targetKind, CONTENT_TRANSLATE_TARGET_KIND),
-        eq(jobs.targetLocale, body.locale),
-        inArray(jobs.status, ["pending", "running"]),
-        or(...pending),
-      ),
-    );
-  if (rows.length === 0) return null;
-
-  const { processAutoTranslateJobs } = await import("./worker");
-  const run = processAutoTranslateJobs(
-    c,
-    rows.map(row => row.id),
-  ).then(
-    () => true,
-    () => true,
-  );
-  runAfterResponse(c, run);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const finished = await Promise.race([
-    run,
-    new Promise<false>(resolve => {
-      timer = setTimeout(() => {
-        resolve(false);
-      }, MANUAL_TRANSLATION_WAIT_MS);
-    }),
-  ]);
-  clearTimeout(timer);
-  if (!finished) return null;
-
-  return toResponse(body.locale, await resolveBatch(c, body, "lookup"));
-};
-
-/**
- * {@link lookupAutoTranslations}, then queues every eligible miss for a
- * signed-in reader - one job per field and source version, shared by every
- * reader and API instance - within the reader's hourly limit and the monthly
- * translation budget. The job rows and their queue task are written in one
- * transaction, and the worker starts right after the response. A `manual`
- * request translates its fields before answering, so the reader's click
- * gets the translation itself, and falls back to `pending` after 20 seconds.
- * Server-only.
- */
-export const requestAutoTranslations = async (
-  c: Context<EnvVitNode>,
-  body: RequestBody,
-): Promise<AutoTranslateResponse> => {
-  const response = await queueRequestedTranslations(c, body);
-  if (body.mode !== "manual" || !c.get("user")) return response;
-
-  return (await translateNow(c, body, response)) ?? response;
 };
 
 export const queueRecordAutoTranslations = async (

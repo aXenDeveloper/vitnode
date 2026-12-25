@@ -199,7 +199,7 @@ const SaveFooter = ({ data }: { data: AdminSiteStatus }) => {
         <p aria-live="polite" className="text-muted-foreground text-sm">
           {isDirty ? t("unsaved") : null}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             disabled={isSubmitting}
             onClick={() => form.reset()}
@@ -318,6 +318,7 @@ export const SiteStatusFrame = ({
               {...props}
               description={t("form.offline.desc")}
               disabled={!canManage}
+              className="border-0 [&_label]:text-sm [&>div]:flex-row-reverse [&>div]:p-0"
               label={t("form.offline.label")}
             />
           ),
@@ -366,15 +367,14 @@ export const SiteStatusFrame = ({
           className="scroll-mt-4"
           id={SITE_STATUS_ANCHOR}
           render={<section />}
-          variant="secondary"
         >
           <StatusHeader data={data} />
           <CardPanel>
-            <div className="flex flex-col p-4">
+            <div className="flex flex-col px-4 py-3">
               {rendered.offline}
               <OfflineDetails>
                 {rendered.message}
-                <div className="grid items-start gap-4 sm:grid-cols-2">
+                <div className="grid items-start gap-4 @2xl/debug-panel:grid-cols-2">
                   {rendered.opensAt}
                   {rendered.showCountdown}
                 </div>

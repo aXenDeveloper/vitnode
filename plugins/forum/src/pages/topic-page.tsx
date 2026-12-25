@@ -9,6 +9,7 @@ import {
   AlertTitle,
 } from "@vitnode/core/components/ui/alert";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import {
   AutoTranslateNote,
   AutoTranslateScope,
@@ -51,9 +52,9 @@ import { TopicPollPending } from "./poll/topic-poll-pending";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
 import { TopicFollowButton } from "./topic-follow-button";
-import { TOPIC_TITLE_ID, TopicHeader } from "./topic-header";
+import { TOPIC_TITLE_ID, TopicHeader, TopicByline } from "./topic-header";
 import { TopicJsonLd } from "./topic-json-ld";
-import { TopicRail } from "./topic-rail";
+import { TopicDetails, TopicRail } from "./topic-rail";
 import {
   TopicSolutionClosedNote,
   TopicSolutionSummary,
@@ -207,7 +208,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   };
 
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
+    <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
       <TopicJsonLd data={loaderData} />
 
       {/* Full width, above the rail too: the first thing on the page. */}
@@ -220,13 +221,20 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
         moderator hides the topic and folds away again on Unhide. */}
       <div className="flex flex-col">
         <TopicHeader
-          hidden={loaderData.hidden}
-          permissions={topicPermissions}
-          railProps={railProps}
+          banner={
+            forumMetadata
+              ? {
+                  color: color ?? "var(--primary)",
+                  media: loaderData.forumStats?.cover ?? null,
+                  metadata: forumMetadata,
+                }
+              : undefined
+          }
+          forum={trail.at(-1)}
           title={translation.values.title}
           topic={topic}
         />
-        <FoldReveal className="pt-6" open={loaderData.hidden}>
+        <FoldReveal className="pt-4" open={loaderData.hidden}>
           <Alert
             icon={<EyeSlashIcon aria-hidden weight="duotone" />}
             variant="warning"
@@ -239,16 +247,20 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
 
       {/* Not `items-start`: the aside stretches to the post and comments'
         height, which is the room its sticky rail travels in. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-8">
-          <article
-            aria-labelledby={TOPIC_TITLE_ID}
-            className="flex min-w-0 flex-col gap-6"
-            ref={elementRef}
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card
+            render={
+              <article aria-labelledby={TOPIC_TITLE_ID} ref={elementRef} />
+            }
           >
-            {/* No gap: the answer summary's folding part brings its own
-              space above. */}
-            <div className="flex min-w-0 flex-col">
+            <TopicByline
+              hidden={loaderData.hidden}
+              permissions={topicPermissions}
+              forum={trail.at(-1)}
+              topic={topic}
+            />
+            <CardContent className="flex flex-col text-base">
               {/* An ignored or blocked starter's post folds to one line, its
               reactions with it; the title above stays. */}
               <IgnoredContent
@@ -286,7 +298,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 {/* The `#reactions` target of the points; clears the sticky site
                 header and takes focus after the jump, like `#comments`. */}
                 <footer
-                  className="border-border flex scroll-mt-24 flex-wrap items-center gap-3 border-t pt-4 outline-none"
+                  className="flex scroll-mt-24 flex-wrap items-center gap-3 pt-3 outline-none"
                   id="reactions"
                   tabIndex={-1}
                 >
@@ -297,8 +309,9 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
               {/* The answer in short, closing the question; its link leads to
               the answer in its place in the replies. */}
               <TopicSolutionSummary topicId={topic.id} />
-            </div>
-          </article>
+            </CardContent>
+            <TopicDetails className="px-2 py-1 lg:hidden" {...railProps} />
+          </Card>
 
           <TopicSolutionClosedNote
             closed={closed}
@@ -333,7 +346,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
           <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.footer} />
         </div>
 
-        <aside className="flex flex-col gap-6 max-lg:hidden">
+        <aside className="flex min-w-0 flex-col gap-4 max-lg:hidden">
           {/* Rides beside the comments while reading. Widgets under it would
             scroll beneath a stuck rail, so it sticks only when there are none. */}
           <div className={cn(!sidebar && "lg:sticky lg:top-24")}>

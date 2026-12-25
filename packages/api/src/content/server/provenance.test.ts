@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Archive } from "@/tests/content-provenance";
 
-import { USER } from "@/tests/content-access";
+import { core_files } from "@/database/files";
+import { ACCESS_PLUGIN_ID, USER } from "@/tests/content-access";
 import {
   ARCHIVE_FILE,
   archiveGuides,
@@ -18,8 +19,10 @@ import type { ContentAttributionTarget } from "./provenance";
 import type { ContentHistoricalAttribution } from "./provenance-input";
 
 import { CONTENT_PROVENANCE_CODES } from "../const";
+import { CONTENT_SYSTEM_ACTOR } from "./actor";
 import {
   bindContentAttachment,
+  resolveContentAttachmentNode,
   setContentHistoricalAttribution,
   unbindContentAttachment,
 } from "./provenance";
@@ -331,5 +334,103 @@ describe("bindContentAttachment", () => {
     expect(
       archive.rows(attributionsOf(archiveGuides).fileBindings),
     ).toMatchObject([{ itemId: UUID, languageId: 1 }]);
+  });
+});
+
+describe("importing a text with somebody else's file", () => {
+  const { PDF, PUBLIC } = ARCHIVE_FILE;
+  const resolve = async (fileId: number) =>
+    await archive.transaction(
+      async tx => await resolveContentAttachmentNode(archive.c, tx, fileId),
+    );
+
+  it("describes the file from its own record, without an address", async () => {
+    await expect(resolve(PDF)).resolves.toEqual({
+      node: {
+        attrs: {
+          fileId: PDF,
+          mimeType: "application/pdf",
+          name: "70.pdf",
+          size: 3,
+          src: null,
+        },
+        type: "attachment",
+      },
+      status: "ready",
+    });
+  });
+
+  it.each([
+    ["fileMissing", 999],
+    ["fileMissing", -1],
+    // A source's id, which Postgres would refuse as an integer.
+    ["fileMissing", 2 ** 40],
+    ["fileNotPrivate", PUBLIC],
+  ] as const)("refuses with %s for file %d", async (key, fileId) => {
+    await expect(resolve(fileId)).resolves.toEqual({
+      code: CONTENT_PROVENANCE_CODES[key],
+      status: "refused",
+    });
+  });
+
+  it("refuses when no storage could serve it privately", async () => {
+    vi.spyOn(
+      archive.c.get("storage") as { supportsPrivateFiles: () => boolean },
+      "supportsPrivateFiles",
+    ).mockReturnValue(false);
+
+    await expect(resolve(PDF)).resolves.toEqual({
+      code: CONTENT_PROVENANCE_CODES.privateStorageUnavailable,
+      status: "refused",
+    });
+  });
+
+  it("leaves no text behind when the file can't be confirmed", async () => {
+    const before = archive.rows(archiveTopics.table);
+    const topics = archiveTopics.editorialService?.(archive.c, {
+      pluginId: ACCESS_PLUGIN_ID,
+    });
+
+    await expect(
+      archive.transaction(async tx => {
+        const attachment = await resolveContentAttachmentNode(
+          archive.c,
+          tx,
+          PDF,
+        );
+        if (attachment.status === "refused") throw new Error(attachment.code);
+        const topic = await topics?.createHistorical(
+          {
+            board: before[0].board as number,
+            body: { content: [attachment.node], type: "doc" },
+            title: "With a file",
+          },
+          {
+            actor: CONTENT_SYSTEM_ACTOR,
+            state: {
+              createdAt: new Date("2014-06-01T12:30:00.000Z"),
+              publishedAt: new Date("2014-06-01T12:30:00.000Z"),
+            },
+            tx,
+          },
+        );
+        expect(archive.rows(archiveTopics.table)).toHaveLength(2);
+        await tx
+          .update(core_files)
+          .set({ visibility: "public" })
+          .where(eq(core_files.id, PDF));
+        await bindContentAttachment(
+          archive.c,
+          tx,
+          body({ itemId: topic?.row.id }),
+          PDF,
+        );
+      }),
+    ).rejects.toMatchObject({ code: CONTENT_PROVENANCE_CODES.fileNotPrivate });
+
+    expect(archive.rows(archiveTopics.table)).toEqual(before);
+    expect(archive.rows(attributionsOf(archiveTopics).fileBindings)).toEqual(
+      [],
+    );
   });
 });

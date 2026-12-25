@@ -37,7 +37,7 @@ const forumCount = z.object({
  */
 export const forumStatsCache = defineCacheEntry({
   name: "stats.forums",
-  version: 2,
+  version: 3,
   key: (generation: string) => [generation],
   schema: z.object({
     commentCounts: z.array(forumCount),
@@ -59,7 +59,9 @@ export const forumStatsCache = defineCacheEntry({
         title: z.string(),
       }),
     ),
-    topicCounts: z.array(forumCount),
+    topicCounts: z.array(
+      forumCount.extend({ coverId: z.number().int().nullable() }),
+    ),
   }),
   ttlSeconds: FORUM_STATS_CACHE_TTL_SECONDS,
 });
@@ -129,4 +131,31 @@ export const invalidateForumPins = async (
  */
 export const invalidateForumStats = async (c: Context): Promise<void> => {
   await c.get("cache").entry(forumStatsGenerationCache).set(randomUUID());
+};
+
+/**
+ * {@link invalidateForumStats} for a caller that has to know it worked: a
+ * cache write that failed is otherwise silent. Safe to call at the same time
+ * as other writes: whichever stamp stays is newer than this call.
+ *
+ * @throws When the stamp hasn't moved, so readers may still get older stats.
+ */
+export const expireForumStats = async (c: Context): Promise<void> => {
+  const stamp = c.get("cache").entry(forumStatsGenerationCache);
+  let before = await stamp.get();
+
+  // Without a stamp to compare with, somebody else's can't be told from an old
+  // one that failed to load, so it is only trusted once it has moved again.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const generation = randomUUID();
+    await stamp.set(generation);
+    const current = await stamp.get();
+    if (current === generation) return;
+    if (before !== undefined && current !== undefined && current !== before) {
+      return;
+    }
+    before = current;
+  }
+
+  throw new Error("The forum statistics could not be expired.");
 };

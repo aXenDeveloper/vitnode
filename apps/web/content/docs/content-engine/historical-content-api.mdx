@@ -1,52 +1,151 @@
 ---
 title: Historical content API
-description: Signatures, results, error codes and stored state of historical attributions and confirmed attachments in the Content Engine.
+description: Signatures, dates, results and codes of the Content Engine functions that import older records, name authors without an account and confirm attachments.
 icon: Archive
 ---
 
-Server functions that say who wrote a record without an account, and that a private file belongs to a record. Import them from `@vitnode/api/content/server`. [Import archived content](/docs/content-engine/historical-content) shows them in a task.
+Server functions that write records which already existed elsewhere. They keep the original dates, say who wrote a record without an account, and confirm that a private file belongs to a record. [Import archived content](/docs/content-engine/historical-content) shows them in one script.
+
+Import them from `@vitnode/api/content/server`. No form, public API, editor or restored revision reaches them, and none of them makes anybody the owner of a record.
 
 ## Functions
 
 ```ts
+model.editorialService(c, { pluginId }).createHistorical(values, { actor, state, tx? })
+resolveContentAttachmentNode(c, tx, fileId)
 setContentHistoricalAttribution(c, tx, target, attribution, options?)
 bindContentAttachment(c, tx, target, fileId, options?)
 unbindContentAttachment(c, tx, target, fileId)
 contentHistoricalAttributionEffects(c, target)
+dispatchContentHistoricalMaintenance(c, items, { tx? })
+contentHistoricalMaintenanceTasks(c, taskIds)
+runContentHistoricalMaintenance(c, items)
 ```
 
 | Function | Returns | Behavior |
 | --- | --- | --- |
+| `createHistorical` | `ContentHistoricalOutcome` | Creates a record with its [original dates](#original-dates-and-state), quietly |
+| `resolveContentAttachmentNode` | `ContentAttachmentNodeResult` | Builds the [attachment node](#confirmed-attachments) of a private file |
 | `setContentHistoricalAttribution` | `ContentAttributionResult` | Stores, changes or (with `null`) removes the attribution of a record whose user field is empty |
 | `bindContentAttachment` | `ContentAttachmentBindingResult` | Confirms that a file named in the field belongs there |
 | `unbindContentAttachment` | `ContentAttachmentBindingResult` | Withdraws one confirmation. Never answers `conflict` |
-| `contentHistoricalAttributionEffects` | `{ event, revalidation }` | After the commit: emits `attribution_changed` and expires caches. `event` is `null` when the record is gone, and a cache that could not be expired is in `event.failures` |
+| `contentHistoricalAttributionEffects` | `{ event, revalidation }` | After the commit, for a record that was already public: emits `attribution_changed` and expires caches. `event` is `null` when the record is gone, and a cache that could not be expired is in `event.failures` |
+| `dispatchContentHistoricalMaintenance` | `ContentHistoricalMaintenanceDispatch[]` | Leaves the [remaining work](#remaining-work) to the running app |
+| `contentHistoricalMaintenanceTasks` | `ContentHistoricalMaintenanceTask[]` | Says how that went |
+| `runContentHistoricalMaintenance` | `ContentHistoricalMaintenanceResult[]` | Does the remaining work now, in this process |
 
 | Argument | Type | Description |
 | --- | --- | --- |
-| `c` | `Context` | The context of a route, queue task or cron job |
-| `tx` | transaction | The transaction that writes the record. The functions lock the record in it, so pass a real transaction, not `c.get("db")` |
+| `c` | `Context` | The context of a route, queue task, cron job or [server script](/docs/dev/advanced/server-scripts) |
+| `tx` | transaction | The transaction that writes the record. The functions lock rows in it, so pass a real transaction, not `c.get("db")` |
 | `target.contentTypeId` | `string` | A registered content type, such as `forum.comment` |
 | `target.itemId` | `number` \| `string` | By [ID strategy](/docs/content-engine/id-strategy): a number for `serial`, a string for `bigint` and `uuid` |
 | `target.field` | `string` | A field that opted in |
 | `target.locale` | `string` | Attachments only. Required for a localized field, refused for a shared one |
 | `options.expectedRevision` | `number` | Replace a different stored state, but only while it still has this revision |
 
-None of them changes the record itself: its dates, version, author field and the file's uploader stay as they were.
+Attributing a record or confirming a file doesn't change the record itself: its dates, version, author field and the file's uploader stay as they were.
+
+## Turn the options on
+
+Attributions and confirmed attachments need an option on the field. The forum's topics and replies have both. For your own content type, add the options, export the two generated tables and run the [migration](/docs/content-engine/database):
+
+```ts title="plugins/newsroom/src/content/letter.ts (excerpt)"
+fields: {
+  body: field.richText({ required: true, attachmentBindings: true }), // [!code highlight]
+  author: field.user({ historicalAttribution: true }), // [!code highlight]
+},
+```
+
+```ts title="plugins/newsroom/src/database/letters.ts (excerpt)"
+export const newsroom_letters_attributions =
+  letterContent.provenanceTables.attributions;
+export const newsroom_letters_file_bindings =
+  letterContent.provenanceTables.fileBindings;
+```
+
+`createHistorical` needs no option of its own.
+
+## Original dates and state
+
+`createHistorical` takes the same `values` as `create` and validates them the same way. `state` says when things happened. Leaving a key out means the same as `null`: it didn't happen, or isn't known.
+
+| Key of `state` | Type | Needs | Left out | Refused |
+| --- | --- | --- | --- | --- |
+| `createdAt` | `Date` | | Not allowed. The import time is never used instead | |
+| `updatedAt` | `Date` | | Never edited: `publishedAt`, or `createdAt` for a draft | Before `createdAt` |
+| `publishedAt` | `Date` | `publication` | A draft | Before `createdAt` |
+| `hidden` | `{ at, by, reason? }` | `visibility` | Visible | `at` before `createdAt`, or a `reason` over 500 characters |
+| `closed` | `{ at, by }` | `close` | Open | No `publishedAt`, or `at` before it |
+
+- `by` is a member's id, or `null` when nobody knows who it was. The key itself is required. Only moderators can undo an action by `null`.
+- A `Date` is one moment, so convert the source's local times first. Strings, invalid dates and dates in the future are refused.
+- `actor` is who runs the import, for the revision and the audit log, which are dated now. Pass `CONTENT_SYSTEM_ACTOR`. The author is a field in `values`.
+- The next ordinary edit sets `updatedAt` as usual.
+- It always creates. Keep your own list of what you imported.
+
+It returns `{ row, revisionId, maintenance }`. `maintenance` is plain JSON without any text or names. Store it, and let go of `row` in a long import. A content type without `editorial` has the method on `model.service(c)`, where `revisionId` is `null`.
+
+### What stays quiet
+
+| Effect of an ordinary create | With `createHistorical` |
+| --- | --- |
+| Events, notifications, emails, follows, live updates | None for this create, now or later |
+| Automatic translations | Not queued. A reader can still ask for one |
+| Mentions | Stored as already notified, for members who exist at that time |
+| Search and cached pages | Left in `maintenance` |
+| Validation, address, revision, audit entry | The same |
+
+A draft stores no mentions. Publishing it for the first time notifies people like any other draft.
+
+### Error codes
+
+`ContentHistoricalStateError` from `@vitnode/api/content` has a `code` from `CONTENT_HISTORICAL_STATE_CODES` and the `field` it is about. It is thrown before anything is written, so the transaction stays usable.
+
+| Key | When |
+| --- | --- |
+| `stateInvalid` | A key is missing, unknown or has the wrong type |
+| `dateInFuture` | A date is later than now |
+| `stateConflict` | The dates contradict each other, as in the table above |
+| `userMissing` | `hidden.by` or `closed.by` names no member |
+| `unsupported` | The content type lacks the option or is localized, no installed plugin registers it, or it has `editorial` and you used the plain service |
+
+After any other error, roll back. `ContentDeliverySlugReserved`, a refused address, is thrown when the row is already written. To go on without that record, call `createHistorical` inside `tx.transaction()`.
 
 ## Attributions
 
 | Value | Shown as |
 | --- | --- |
 | `{ type: "guest", name }` | The name, marked **(guest)** |
-| `{ type: "deleted" }` | Deleted user |
-| `{ type: "anonymous" }` | Anonymous author. Permanent |
-| `{ type: "unknown" }` | Unknown author |
+| `{ type: "deleted" }` | **Deleted user** |
+| `{ type: "anonymous" }` | **Anonymous author**. Permanent |
+| `{ type: "unknown" }` | **Unknown author** |
 | `null` | Removes what is stored |
 
-A guest's name is plain text of 1 to 255 characters after trimming. Control and text-direction characters, HTML tags and entities, email addresses and extra keys are refused, so decode entities such as `&amp;` first.
+<Preview name="author-attribution" />
+
+A guest's name is plain text of 1 to 255 characters after trimming. Control and text-direction characters, HTML tags and entities, email addresses and extra keys are refused, so decode entities such as `&amp;` first. Don't log a rejected name. It may be an email address.
 
 Assigning an account to the record ends its attribution in the same transaction. Deleting that account later doesn't bring it back.
+
+### Remove a name
+
+Removing a name needs no revision. Use `null` to take the attribution away, or `{ type: "anonymous" }` to anonymize the author for good:
+
+```ts
+const target = { contentTypeId: "forum.comment", field: "author", itemId };
+
+const result = await c
+  .get("db")
+  .transaction(async tx =>
+    setContentHistoricalAttribution(c, tx, target, { type: "anonymous" }),
+  );
+if (result.status === "applied") {
+  await contentHistoricalAttributionEffects(c, target);
+}
+```
+
+Always run `contentHistoricalAttributionEffects` afterwards on a public record. Without it, cached pages keep the old name until they expire. A record created in the same transaction doesn't need it.
 
 ### Public response
 
@@ -72,26 +171,46 @@ The name is not an identity. Two records with the same name share no author, and
 
 ## Confirmed attachments
 
-`bindContentAttachment` needs a private file that an attachment, audio, image or video in the saved document names, in that field and language. The [download route](/docs/content-engine/access-attachments) then serves it to whoever may open the record and, unless it is an image, download attachments.
+`resolveContentAttachmentNode` takes a `core_files` id and answers one of two things:
+
+| `status` | Also has | What to do |
+| --- | --- | --- |
+| `ready` | `node`, with `fileId`, `name`, `mimeType` and `size` from the stored file and `src: null` | Put it in the document as it is, then confirm it in the same transaction |
+| `refused` | `code`: `fileMissing`, `fileNotPrivate` or `privateStorageUnavailable` | Leave it out and report the code |
+
+Take nothing about the file from the old site: no name, type or address. A public read adds the address of the record's download route.
+
+`bindContentAttachment` needs a private file that an attachment, audio, image or video in the saved document names, in that field and language. The [download route](/docs/content-engine/access-attachments) then serves it to whoever may open the record and, unless it is an image, download attachments. Until then, readers see a file from somebody else as restricted.
 
 - It covers one place. Another record, field or language with the same file needs its own call.
 - The field has to be in `publicApi.fields`, and a localized one needs a published translation.
 - It ends when a saved edit takes the file out of the field. Pasting the file back or restoring a revision doesn't renew it.
 - Deleting the file, the record or its parent removes it.
+- `unbindContentAttachment` withdraws one confirmation. Other records keep theirs. Downloads are checked on every request, so there is nothing to run after it.
 
-It doesn't check that the stored object can be read. Verify that in your import.
+Neither function checks who may use the file or that the stored object can be read. Verify that in your import.
 
 ## Results
+
+`setContentHistoricalAttribution` and the two attachment functions answer with a `status`. Repeating the same call is safe.
 
 | `status` | Meaning |
 | --- | --- |
 | `applied` | Something was written |
 | `unchanged` | The stored state already was the requested one |
-| `conflict` | Nothing was written. `reason` is `author_linked`, `state_changed` or `anonymized`; `current` holds the stored value and its `revision` |
+| `conflict` | Nothing was written. `current` holds the stored value and its `revision` |
 
-A conflict is returned, not thrown, so check for it.
+A conflict is returned, not thrown, so check for it. Its `reason` says why:
 
-## Error codes
+| `reason` | What happened | What to do |
+| --- | --- | --- |
+| `author_linked` | The record has an account now | Nothing. The account is the author |
+| `state_changed` | Another value is stored, or somebody removed or withdrew it since | Put it in a report. After a decision, pass `expectedRevision` |
+| `anonymized` | The author was anonymized. This is permanent, even with `expectedRevision` | Drop the name from your source too |
+
+`expectedRevision` is the `current.revision` of the conflict somebody looked at. Don't read it and retry automatically: that is how an erased name comes back.
+
+### Provenance error codes
 
 `ContentProvenanceError` from `@vitnode/api/content` has a `code` from `CONTENT_PROVENANCE_CODES`. It is thrown before anything is written.
 
@@ -108,6 +227,74 @@ A conflict is returned, not thrown, so check for it.
 
 A `locale` that isn't an installed language throws `ContentLanguageError`.
 
+## Remaining work
+
+`maintenance.work` lists what a new record still needs:
+
+| Work | What it does |
+| --- | --- |
+| `search` | Writes this record's document to the search index. It never clears the index |
+| `publicReads` | Runs [plugins' handlers](#plugins-that-derive-data), then expires cached pages, lists, sitemaps and API reads, also at [`content.revalidateOrigins`](/docs/content-engine/caching#notify-a-separate-front-end). Left out for a draft or a hidden record |
+
+The record is read again each time, so one that was edited, hidden or deleted since is treated as it is now. Repeating the work is safe, and it announces nothing. Don't emit `created` or `published` instead.
+
+**In the running app.** Pass the `maintenance` of all records of a transaction to one `dispatchContentHistoricalMaintenance` call with the same `tx`. It stores a queue task per 100 records and returns `{ items, status: "accepted", taskId }` for each. Store `items` and `taskId` in that transaction too. The app needs a version with this task, or the task fails.
+
+`contentHistoricalMaintenanceTasks` then answers for each id:
+
+| `status` | Meaning |
+| --- | --- |
+| `accepted` | Waiting, running or about to be repeated |
+| `completed` | All of its work is done. Store that, because [the queue deletes old tasks](/docs/dev/advanced/queue#clean-up-old-tasks) |
+| `failed` | It gave up after 5 attempts. `error` holds the work, codes and ids. Fix the cause and dispatch the `items` again |
+| `unresolved` | There is no such task, which proves nothing. Dispatch the `items` again |
+
+**In your own process.** `runContentHistoricalMaintenance` works without a queue worker. Call it after the commit. It returns `{ contentTypeId, itemId, work, status, code }` per record and kind of work, and never throws for one that failed. Keep your own list of what is still open, and repeat everything that isn't `completed`. In a server script it completes `publicReads` only when the config has both `redis` and `pageCache`.
+
+### Maintenance codes
+
+| Code | `status` | When |
+| --- | --- | --- |
+| `rebuildActive` | `unresolved` | A search rebuild that clears this content type is waiting or running. A queue task waits for it without using an attempt |
+| `recordChanging` | `unresolved` | The record changed each time it was indexed |
+| `documentMissing` | `unresolved` | The search table doesn't hold what was just written |
+| `cacheUnreachable` | `unresolved` | This script doesn't share the app's caches. Dispatch the work instead |
+| `searchFailed` | `failed` | The database or the search engine threw |
+| `documentRejected` | `failed` | The search engine refused this record |
+| `pluginFailed` | `failed` | A plugin's handler threw |
+| `cacheFailed` | `failed` | A cache couldn't be written, or the records couldn't be read |
+| `originFailed` | `failed` | A revalidation origin didn't accept the request, or wasn't asked after another one failed |
+| `targetUnknown` | `failed` | No installed plugin has this content type, the id isn't valid, or the type is localized |
+
+## Plugins that derive data
+
+Imported records emit no `created` or `published` event. A plugin that keeps counts or other data from those events registers `contentMaintenance`, which runs as part of `publicReads`:
+
+```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
+import { recountLetters } from "@/api/lib/letter-counts"; // your own function
+
+buildApiPlugin({
+  manifest,
+  contentMaintenance: [
+    {
+      name: "letter-counts",
+      contentTypeIds: ["newsroom.letter"],
+      refresh: async c => {
+        await recountLetters(c);
+      },
+    },
+  ],
+});
+```
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Shown in the log when it fails |
+| `contentTypeIds` | `string[]` | The content types the data comes from |
+| `refresh` | `(c, { contentTypeId, itemIds }) => Promise<void>` | Recomputes or expires the data from what the database holds now. It can run more than once for a record, and the record may be hidden or gone. Throw when it didn't work |
+
+The forum uses it to expire its cached topic and reply counts.
+
 ## Storage
 
 | Table | Export | Holds |
@@ -116,3 +303,8 @@ A `locale` that isn't an installed language throws `ContentLanguageError`.
 | `<tableName>_file_bindings` | `model.provenanceTables.fileBindings` | One row per record, field, language and file |
 
 Each is `null` until a field of the content type opts in. Removed and withdrawn rows stay, without the name, so an old import can't undo the removal.
+
+## Related
+
+- [Import archived content](/docs/content-engine/historical-content): the functions in a complete script
+- [Recover an import](/docs/content-engine/historical-content-recovery): failures, completion and what isn't covered

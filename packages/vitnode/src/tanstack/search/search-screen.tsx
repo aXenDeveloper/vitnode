@@ -61,8 +61,12 @@ export const SearchRouteContent = ({
 
   return (
     <RouteMessages namespaces={SEARCH_NAMESPACES}>
-      <div className="container mx-auto flex max-w-6xl flex-col gap-6 p-4">
-        <PageTitle desc={description} h1={title} />
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-4 pb-6 md:pt-8">
+        <PageTitle
+          className="mb-0 [&_h1]:text-2xl"
+          desc={description}
+          h1={title}
+        />
 
         <SearchControlsContent
           defaultParams={params}

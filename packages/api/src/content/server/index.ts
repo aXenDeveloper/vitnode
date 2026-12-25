@@ -201,6 +201,28 @@ export type {
   ContentPublicHiddenAccess,
   ContentPublicHiddenFlag,
 } from "./hidden-list";
+export type {
+  ContentHistoricalMaintenance,
+  ContentHistoricalOutcome,
+  ContentHistoricalWork,
+} from "./historical-effects";
+export {
+  contentHistoricalMaintenanceTasks,
+  dispatchContentHistoricalMaintenance,
+  runContentHistoricalMaintenance,
+} from "./historical-maintenance";
+export type {
+  ContentHistoricalMaintenanceCode,
+  ContentHistoricalMaintenanceDispatch,
+  ContentHistoricalMaintenanceResult,
+  ContentHistoricalMaintenanceTask,
+  ContentMaintenanceHandler,
+} from "./historical-maintenance";
+export type {
+  ContentHistoricalAction,
+  ContentHistoricalCreateOptions,
+  ContentHistoricalState,
+} from "./historical-state";
 export {
   contentConflict,
   contentUnprocessable,
@@ -305,11 +327,15 @@ export type {
 } from "./preview-token";
 export {
   bindContentAttachment,
+  resolveContentAttachmentNode,
   setContentHistoricalAttribution,
   unbindContentAttachment,
 } from "./provenance";
 export type {
   ContentAttachmentBindingResult,
+  ContentAttachmentNode,
+  ContentAttachmentNodeResult,
+  ContentAttachmentRefusalCode,
   ContentAttachmentTarget,
   ContentAttributionResult,
   ContentAttributionTarget,

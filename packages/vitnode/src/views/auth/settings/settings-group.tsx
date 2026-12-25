@@ -3,9 +3,16 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import React from "react";
 
-import { CardDescription, CardPanel, CardTitle } from "@/components/ui/card";
-
-import { InlineSettingsPage } from "./settings-page-heading";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 
 /** A row of a settings card; the card brings the horizontal padding. */
 export const SETTINGS_ROW = "flex w-full items-center gap-3 py-3 text-start";
@@ -25,6 +32,7 @@ export const SettingsGroup = ({
   children,
   description,
   footer,
+  icon: Icon,
   list = true,
   section,
   title,
@@ -37,6 +45,8 @@ export const SettingsGroup = ({
   description?: React.ReactNode;
   /** A note or a button under the card. */
   footer?: React.ReactNode;
+  /** The section icon beside the title. */
+  icon?: PhosphorIcon;
   /** Renders the card as a `ul` of `li` rows. Turn off for other content. */
   list?: boolean;
   /** Makes the section a target of the settings search. */
@@ -45,35 +55,37 @@ export const SettingsGroup = ({
   tone?: "danger" | "default";
 }) => {
   const titleId = React.useId();
-  const inline = React.use(InlineSettingsPage);
 
   return (
-    <section
+    <Card
+      render={<section {...props} />}
       aria-labelledby={title ? titleId : undefined}
-      className="flex min-w-0 scroll-mt-36 flex-col gap-3 outline-none md:scroll-mt-24"
+      className="scroll-mt-36 outline-none md:scroll-mt-24"
       id={section ? settingsSectionId(section) : undefined}
       tabIndex={section ? -1 : undefined}
-      {...props}
     >
       {title ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
-            <CardTitle
-              className={cn(
-                "flex items-center gap-2 text-base font-semibold",
-                tone === "danger" && "text-destructive",
-              )}
-              id={titleId}
-              // `render` puts the text inside the heading.
-              // react-doctor-disable-next-line react-doctor/heading-has-content
-              render={inline ? <h3 /> : <h2 />}
-            >
-              {title}
-            </CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
-          </div>
-          {action}
-        </div>
+        <CardHeader>
+          {Icon && (
+            <CardIcon>
+              <Icon aria-hidden weight="duotone" />
+            </CardIcon>
+          )}
+          <CardTitle
+            className={cn(
+              "flex items-center gap-2",
+              tone === "danger" && "text-destructive",
+            )}
+            id={titleId}
+            // `render` puts the text inside the heading.
+            // react-doctor-disable-next-line react-doctor/heading-has-content
+            render={<h2 />}
+          >
+            {title}
+          </CardTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+          {action && <CardAction>{action}</CardAction>}
+        </CardHeader>
       ) : null}
       <CardPanel
         className={cn(
@@ -86,11 +98,11 @@ export const SettingsGroup = ({
         {children}
       </CardPanel>
       {footer ? (
-        <div className="text-muted-foreground text-sm leading-relaxed text-pretty">
+        <CardFooter className="text-sm leading-relaxed text-pretty">
           {footer}
-        </div>
+        </CardFooter>
       ) : null}
-    </section>
+    </Card>
   );
 };
 

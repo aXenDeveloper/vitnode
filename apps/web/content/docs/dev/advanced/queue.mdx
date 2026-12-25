@@ -261,7 +261,7 @@ Without `tx`, a task dispatched before a rollback still runs, for a note that wa
 
 ## How the worker runs
 
-Each `process-queue` run claims tasks in batches of 25, runs up to 5 at once, highest `priority` first, and keeps draining for about 45 seconds. Core's AI job drains the `ai` queue instead.
+Each `process-queue` run claims tasks in batches of 25, runs up to 5 at once, highest `priority` first, and keeps draining for about 45 seconds. The `ai-queue` cron handles the `ai` and `content-translation` queues separately.
 
 **Debug Panel → Queue** lists every task with its queue, status, attempts, next run, creation time and last error, filterable by status. It needs the `queue → can_view` staff permission.
 

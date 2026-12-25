@@ -362,6 +362,7 @@ export const TopicComments = ({
         activity={activity}
         anchorKey={comment => comment.slug}
         authorIds={starterId === null ? [] : [starterId]}
+        cardVariant="default"
         comments={comments}
         // The rail and the Details line already show how many replies there are.
         hideTitle

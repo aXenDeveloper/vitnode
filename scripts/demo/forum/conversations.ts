@@ -3,10 +3,12 @@
  * help threads whose best answers get marked, a debate that gets heated and
  * then closed, recipes, a weekly thread and one spam post the members report.
  * Staff warn the spammer and the member who crossed the line in the debate,
- * and hide the spam. Some posts run into the word
+ * and hide the spam. Two topics are written in Polish; they and a few English
+ * ones carry a translation into the other language. Some posts run into the word
  * filters (`filters.ts`): words masked, posts held for approval, spam refused. Posts use the Markdown-like
  * syntax of `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
  */
+import type { DemoTranslation } from "../lib/translations";
 import type { DemoWarning } from "../warnings";
 
 export type DemoReaction =
@@ -81,6 +83,8 @@ export interface DemoReply {
   /** How many members react, and how. Unset: a few likes, at random. */
   react?: DemoReactions;
   text: string;
+  /** Its saved translation; see `lib/translations.ts`. */
+  translation?: DemoTranslation;
   /** Hours after the previous post in the thread. Unset: a natural gap. */
   wait?: number;
   /** Staff warn the author for it, a few hours later. */
@@ -180,6 +184,8 @@ export interface DemoTopic {
   tags?: string[];
   text: string;
   title: string;
+  /** Its saved translation; see `lib/translations.ts`. */
+  translation?: DemoTranslation;
   /** Staff warn the author for it, after the reports come in; the warning resolves the first. */
   warning?: DemoWarning;
 }
@@ -341,32 +347,72 @@ When you ask for help, include your **grinder, machine or brewer, dose, yield an
 !info Follow a topic to get notified about new replies. You follow topics you start or reply to automatically.
 
 Enjoy, and thanks for being here.`,
+    translation: {
+      locale: "pl",
+      title: "Witajcie w społeczności - zacznijcie tutaj",
+      text: `Cześć wszystkim, witajcie! To miejsce do rozmów o kawie w domu: o parzeniu, kupowaniu sprzętu i o tym, jak czasem zmarnować paczkę dobrych ziaren w drodze do świetnej filiżanki.
+
+## Gdzie pisać
+
+- **Przedstaw się** - przywitaj się i napisz, co parzysz.
+- **Parzenie** - przepisy i rozwiązywanie problemów, osobno dla każdej metody.
+- **Sprzęt** - przed zakupem i po nim.
+- **Ziarna i palenie** - co pijesz i jak palisz w domu.
+
+## Jak dostać dobrą odpowiedź
+
+Gdy prosisz o pomoc, podaj **młynek, ekspres lub zaparzacz, ilość kawy, ilość naparu i czas**. „Nie smakuje mi” trudno naprawić, a „18 g kawy, 40 g naparu w 19 sekund, kwaśne” już łatwo.
+
+!info Obserwuj temat, żeby dostawać powiadomienia o nowych odpowiedziach. Tematy, które zakładasz lub w których odpowiadasz, obserwujesz automatycznie.
+
+Miłej lektury i dzięki, że tu jesteście.`,
+    },
     react: { love: 7, like: 3 },
     replies: [
       {
         by: "nadia",
         text: "Thanks for setting this up! The tip about posting dose, yield and time should be pinned everywhere.",
+        translation: {
+          locale: "pl",
+          text: `Dzięki za to miejsce! Rada o podawaniu ilości kawy, naparu i czasu powinna wisieć przypięta wszędzie.`,
+        },
         react: { like: 4 },
       },
       {
         by: "tomasz",
         text: "Happy to be here. Coffee forums are my favourite corner of the internet.",
+        translation: {
+          locale: "pl",
+          text: `Fajnie tu być. Fora o kawie to mój ulubiony zakątek internetu.`,
+        },
       },
       {
         by: "ines",
         text: "Just joined. I have no idea what yield means yet, but I will find out!",
+        translation: {
+          locale: "pl",
+          text: `Właśnie dołączyłam. Nie mam jeszcze pojęcia, co to jest uzysk, ale się dowiem!`,
+        },
         react: { haha: 2, love: 3 },
       },
       {
         by: "maya",
         re: 2,
         text: "@ines yield is just how much liquid espresso ends up in the cup, by weight. Put a scale under the cup and you are already ahead of most people.",
+        translation: {
+          locale: "pl",
+          text: `@ines uzysk to po prostu waga espresso, które trafia do filiżanki. Postaw pod nią wagę i już wyprzedzasz większość ludzi.`,
+        },
         react: { like: 5 },
       },
       {
         by: "ines",
         re: 3,
         text: "Oh, that is simple. Ordering a scale now, thank you!",
+        translation: {
+          locale: "pl",
+          text: `O, to proste. Już zamawiam wagę, dziękuję!`,
+        },
       },
     ],
   },
@@ -387,6 +433,22 @@ Enjoy, and thanks for being here.`,
 !warning Repeated spam gets the account suspended without warning.
 
 Questions about the rules? Reply here.`,
+    translation: {
+      locale: "pl",
+      title: "Zasady społeczności",
+      text: `Kilka krótkich zasad, żeby było tu miło.
+
+1. Bądź życzliwy. Każdy zaczynał od kwaśnych espresso.
+2. Nie sprzedawaj i nie reklamuj niczego poza wątkami giełdowymi.
+3. W wątkach z pytaniami trzymaj się tematu, a z nowym pytaniem załóż nowy temat.
+4. Gdy coś łamie te zasady, użyj opcji **Zgłoś**. Moderatorzy widzą każde zgłoszenie.
+
+!warning Za powtarzający się spam zawieszamy konto bez ostrzeżenia.
+
+Masz pytania o zasady? Odpowiedz tutaj.
+
+**Aktualizacja:** gdy dostaniesz odpowiedź na swoje pytanie, oznacz ją jako rozwiązanie. Następna osoba z tym samym problemem od razu ją znajdzie.`,
+    },
     react: { like: 6 },
     edits: [
       {
@@ -399,14 +461,30 @@ Questions about the rules? Reply here.`,
       {
         by: "oliver",
         text: "Is linking to a roaster I like counted as advertising?",
+        translation: {
+          locale: "pl",
+          text: `Czy link do palarni, którą lubię, to już reklama?`,
+        },
       },
       {
         by: "nadia",
         re: 0,
         text: "@oliver sharing a roaster you buy from is fine. Posting the same shop link in ten threads is not. Use your judgement and you will be fine.",
+        translation: {
+          locale: "pl",
+          text: `@oliver polecenie palarni, w której kupujesz, jest w porządku. Wklejanie linku do tego samego sklepu w dziesięciu wątkach już nie. Kieruj się rozsądkiem i będzie dobrze.`,
+        },
         react: { like: 4 },
       },
-      { by: "oliver", re: 1, text: "Fair enough, thanks." },
+      {
+        by: "oliver",
+        re: 1,
+        text: "Fair enough, thanks.",
+        translation: {
+          locale: "pl",
+          text: `Jasne, dzięki.`,
+        },
+      },
     ],
   },
 
@@ -474,6 +552,11 @@ We will do this again next month. Reply with a Saturday that works for you, and 
         by: "nadia",
         text: "Pinned for a week so nobody misses the date. Thanks for organising, everyone.",
         react: { like: 3 },
+      },
+      {
+        by: "hana",
+        text: "!gif(goodJob)",
+        react: { love: 4, like: 2 },
       },
     ],
   },
@@ -689,6 +772,11 @@ Figured it was time to stop lurking and say thanks.`,
         by: "nadia",
         text: "Lurkers are the best kind of members. Glad you said hi!",
         react: { like: 2 },
+      },
+      {
+        by: "leo",
+        text: "!gif(goodMorning)",
+        react: { haha: 2, love: 1 },
       },
     ],
   },
@@ -907,6 +995,12 @@ What finally helped: less foam than I thought, and pouring **closer** to the sur
         text: "Closer to the surface is the whole secret. Lovely progress!",
       },
       { by: "hana", text: "The soap trick is genius." },
+      {
+        by: "ines",
+        re: 1,
+        text: "!gif(mindBlown)",
+        react: { haha: 4 },
+      },
     ],
   },
 
@@ -1734,6 +1828,12 @@ Rested two days and brewed as pour-over. Bright and a little grassy, but *very* 
 ![Batch two, a little darker and much more even](beansBowl)`,
         react: { like: 4 },
       },
+      {
+        by: "jonas",
+        re: 3,
+        text: "!gif(minions)",
+        react: { haha: 5 },
+      },
     ],
   },
 
@@ -1851,6 +1951,13 @@ And this one goes deeper into timing and cooling:
         re: 5,
         text: "@oliver no fighting allowed, it's in the guidelines 😄",
         react: { haha: 5 },
+      },
+      {
+        by: "leo",
+        text: `Whatever the machine in the library basement serves. Before the first cup, this is me:
+
+!gif(catNotYet)`,
+        react: { haha: 7, love: 1 },
       },
     ],
   },
@@ -1998,6 +2105,176 @@ I take back ~~half~~ a quarter of what I said.`,
     ],
   },
 
+  // Written in Polish -----------------------------------------------------------------
+  {
+    forum: "filter",
+    by: "tomasz",
+    title: "Twarda woda z kranu: dzbanek filtrujący czy butelkowana?",
+    tags: ["pour-over", "recipes"],
+    answer: { reply: 0 },
+    daysAgo: 9,
+    followers: ["ines", "leo"],
+    text: `Przeprowadziłem się i ta sama kawa, ten sam przepis i ten sam młynek dają teraz płaski, kredowy napar. Podejrzewam wodę, bo czajnik po tygodniu ma już biały osad.
+
+Mój przepis na V60:
+
+- 15 g kawy, średnie mielenie
+- 250 g wody, 94 °C
+- całość w około 3:00
+
+Zastanawiam się nad trzema opcjami:
+
+1. Dzbanek filtrujący
+2. Woda butelkowana o niskiej mineralizacji
+3. Woda demineralizowana z dodatkiem minerałów
+
+Co sprawdza się u was na co dzień?`,
+    translation: {
+      locale: "en",
+      title: "Hard tap water: filter jug or bottled?",
+      text: `I moved house, and the same coffee, the same recipe and the same grinder now give me a flat, chalky cup. I suspect the water, because my kettle has a white crust after just a week.
+
+My V60 recipe:
+
+- 15 g of coffee, medium grind
+- 250 g of water, 94 °C
+- done in about 3:00
+
+I am considering three options:
+
+1. A filter jug
+2. Low-mineral bottled water
+3. Demineralised water with minerals added
+
+What works for you day to day?`,
+    },
+    react: { like: 5, thanks: 1 },
+    replies: [
+      {
+        by: "maya",
+        text: "Start with one bottle of low-mineral water, before you buy anything. Brew it next to your tap water with the same recipe. If the bottled cup is clearly better, a filter jug will get you most of the way there.",
+        translation: {
+          locale: "pl",
+          text: `Zanim cokolwiek kupisz, weź jedną butelkę wody niskozmineralizowanej. Zaparz na niej kawę obok tej z kranówki, według tego samego przepisu. Jeśli butelkowana wyraźnie wygra, dzbanek filtrujący załatwi większość sprawy.`,
+        },
+        react: { like: 5, thanks: 2 },
+      },
+      {
+        by: "oliver",
+        text: "A jug, but change the cartridge on time. An old one does nothing except hold water.",
+        translation: {
+          locale: "pl",
+          text: `Dzbanek, ale wymieniaj wkład na czas. Stary nie robi nic poza trzymaniem wody.`,
+        },
+        react: { haha: 3, like: 2 },
+      },
+      {
+        by: "tomasz",
+        re: 0,
+        wait: 22,
+        text: "@maya zrobiłem test w ciemno i różnica jest ogromna. Na butelkowanej wróciła słodycz i owoce, a kranówka smakuje jak karton. Zamawiam dzbanek.",
+        translation: {
+          locale: "en",
+          text: `@maya I did a blind test and the difference is huge. With bottled water the sweetness and fruit came back, and the tap water tastes like cardboard. Ordering a jug.`,
+        },
+        react: { like: 4, wow: 2 },
+      },
+      {
+        by: "hana",
+        text: "I had the same chalky taste and blamed my beans for months. Reading this in translation just saved my next bag.",
+        translation: {
+          locale: "pl",
+          text: `Miałam ten sam kredowy posmak i miesiącami obwiniałam ziarna. Ten wątek, przeczytany w tłumaczeniu, właśnie uratował moją następną paczkę.`,
+        },
+        react: { love: 3 },
+      },
+      {
+        by: "tomasz",
+        re: 3,
+        text: "@hana cieszę się! Daj znać, jak wyjdzie. I odkamień czajnik, u mnie to też pomogło.",
+        translation: {
+          locale: "en",
+          text: `@hana glad to hear it! Let me know how it goes. And descale your kettle, that helped me too.`,
+        },
+        react: { like: 2 },
+      },
+    ],
+  },
+  {
+    forum: "announcements",
+    by: "staff",
+    title: "Spotkanie w Warszawie - kto wpada?",
+    tags: ["announcement", "meetups"],
+    daysAgo: 4,
+    followers: ["sofia"],
+    text: `Po udanym kawowym poranku czas na spotkanie w Polsce! Rezerwujemy stolik w Warszawie, w sobotę o 11:00.
+
+## Plan
+
+- Degustacja trzech kaw z przelewu, w ciemno
+- Krótki pokaz metody 4:6, prowadzi @tomasz
+- Wymiana ziaren: przynieś paczkę, wróć z inną
+
+!info Wstęp jest wolny, a sprzęt czeka na miejscu. Wystarczy ulubiony kubek.
+
+Napisz w odpowiedzi, czy będziesz i co chcesz przynieść.`,
+    translation: {
+      locale: "en",
+      title: "Meetup in Warsaw - who is coming?",
+      text: `After a great coffee morning, it is time for a meetup in Poland! We are booking a table in Warsaw, on Saturday at 11:00.
+
+## The plan
+
+- A blind tasting of three pour-overs
+- A short demo of the 4:6 method, led by @tomasz
+- A bean swap: bring one bag, go home with another
+
+!info It is free, and the gear will be there. All you need is your favourite mug.
+
+Reply to tell us if you are coming and what you want to bring.`,
+    },
+    react: { love: 4, like: 3 },
+    replies: [
+      {
+        by: "tomasz",
+        text: "Będę! Biorę dwa drippery, wagę i kawę z Kenii, która pachnie czarną porzeczką.",
+        translation: {
+          locale: "en",
+          text: `I will be there! I am bringing two drippers, a scale and a Kenyan coffee that smells of blackcurrant.`,
+        },
+        react: { like: 4, love: 1 },
+      },
+      {
+        by: "nadia",
+        text: 'I am in Warsaw that weekend, count me in! My Polish ends at "kawa" and "dziękuję", is that enough?',
+        translation: {
+          locale: "pl",
+          text: `Akurat będę wtedy w Warszawie, wpiszcie mnie na listę! Mój polski kończy się na „kawa” i „dziękuję”, wystarczy?`,
+        },
+        react: { haha: 5 },
+      },
+      {
+        by: "tomasz",
+        re: 1,
+        text: "@nadia to dokładnie dwa słowa, których potrzebujesz. Resztę przetłumaczymy na miejscu.",
+        translation: {
+          locale: "en",
+          text: `@nadia those are exactly the two words you need. We will translate the rest on the spot.`,
+        },
+        react: { haha: 3, love: 2 },
+      },
+      {
+        by: "leo",
+        text: "Too far for my student budget this time, but please post photos!",
+        translation: {
+          locale: "pl",
+          text: `Tym razem za daleko jak na mój studencki budżet, ale koniecznie wrzućcie zdjęcia!`,
+        },
+        react: { like: 2 },
+      },
+    ],
+  },
+
   // Off-topic -----------------------------------------------------------------------
   {
     forum: "offtopic",
@@ -2027,6 +2304,11 @@ I take back ~~half~~ a quarter of what I said.`,
         by: "ines",
         text: "A tiny espresso cup I stole from... I mean, bought at a café in Porto.",
         react: { haha: 6 },
+      },
+      {
+        by: "priya",
+        text: "!gif(catMug)",
+        react: { love: 5, haha: 2 },
       },
     ],
   },
@@ -2069,6 +2351,37 @@ Where is yours?`,
         by: "oliver",
         text: "Any café that doesn't play music too loud. A rare species.",
         react: { like: 3 },
+      },
+      {
+        by: "sofia",
+        re: 4,
+        text: "!gif(catAtCafe)",
+        react: { love: 6 },
+      },
+    ],
+  },
+  // A topic that is only a GIF, answered mostly in GIFs.
+  {
+    forum: "offtopic",
+    by: "leo",
+    title: "POV: the bag is empty and it's Monday",
+    daysAgo: 1.4,
+    text: "!gif(noCoffee)",
+    react: { haha: 9, sad: 2 },
+    replies: [
+      { by: "jonas", text: "!gif(catBusiness)", react: { haha: 6 } },
+      {
+        by: "maya",
+        text: `Come by the café, first one is on me.
+
+!gif(espressoPour)`,
+        react: { love: 5 },
+      },
+      { by: "leo", re: 1, text: "!gif(sheepThumbsUp)", react: { haha: 3 } },
+      {
+        by: "nadia",
+        text: "This is why the guidelines say to keep a backup bag. (They don't, but they should.)",
+        react: { haha: 4 },
       },
     ],
   },

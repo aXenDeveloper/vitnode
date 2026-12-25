@@ -12,7 +12,10 @@ import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
 
+import { lazyDrawer } from "@/components/lazy-drawer";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardPanel } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
@@ -23,13 +26,6 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 
 import type { SearchFeedVariant } from "./search-feed-content";
 import type {
@@ -40,6 +36,7 @@ import type { SearchFilterValue } from "./search-filters";
 import type { SearchSort } from "./search-params";
 
 import { SearchFeedList } from "./search-feed-content";
+import { FilterLinkButton } from "./search-filter-parts";
 import {
   activeSearchFilterCount,
   EMPTY_SEARCH_FILTERS,
@@ -66,6 +63,10 @@ import {
 export type SearchFeedQueryFactory = (
   params: SearchFeedParams,
 ) => SearchFeedQueryOptions;
+
+const { Drawer: FiltersDrawer, prepare: prepareFilters } = lazyDrawer(
+  async () => (await import("./search-filters-drawer")).SearchFiltersDrawer,
+);
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -108,21 +109,22 @@ const SearchField = ({
   }, []);
 
   return (
-    <InputGroup className="h-14 rounded-2xl shadow-sm">
-      <InputGroupAddon className="ps-4">
+    <InputGroup className="h-11">
+      <InputGroupAddon className="ps-3">
         <MagnifyingGlassIcon aria-hidden className="size-5" weight="duotone" />
       </InputGroupAddon>
       <InputGroupInput
         aria-label={t("placeholder")}
         autoComplete="off"
-        className="text-base md:text-lg"
+        className="text-ellipsis"
+        enterKeyHint="search"
         onChange={event => onChange(event.target.value)}
         placeholder={t("searchField")}
         ref={inputRef}
         type="search"
         value={value}
       />
-      <InputGroupAddon align="inline-end" className="pe-4">
+      <InputGroupAddon align="inline-end" className="pe-3">
         {value ? (
           <button
             aria-label={t("clearSearch")}
@@ -168,6 +170,10 @@ export const SearchControlsContent = ({
 }) => {
   const t = useTranslations("core.search");
   const locale = useLocale();
+  const global = useTranslations("core.global");
+  const [open, setOpen] = React.useState<boolean | null>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const id = React.useId();
   const [term, setTerm] = React.useState(defaultParams.search ?? "");
   const [appliedTerm, setAppliedTerm] = React.useState(
     defaultParams.search ?? "",
@@ -226,24 +232,32 @@ export const SearchControlsContent = ({
     if (tags.length > 0) setTags([]);
   };
 
-  const sidebar = (showTitle: boolean) => (
+  const reset = active > 0 && (
+    <>
+      <Badge
+        aria-label={t("filters.active", { count: active })}
+        role="status"
+        count={active}
+        variant="info"
+      />
+      <span className="ms-auto">
+        <FilterLinkButton onClick={clearAll}>
+          {t("filters.clearAll")}
+        </FilterLinkButton>
+      </span>
+    </>
+  );
+  const sidebar = (
     <SearchFilters
       onChange={changeFilters}
-      onClearAll={tagsEnabled ? clearAll : undefined}
-      showTitle={showTitle}
       tagFilter={
-        tagsEnabled
-          ? {
-              group: (
-                <SearchTagGroup
-                  onChange={setTags}
-                  resolved={resolvedTags}
-                  value={tags}
-                />
-              ),
-              selected: tags.length,
-            }
-          : undefined
+        tagsEnabled && (
+          <SearchTagGroup
+            onChange={setTags}
+            resolved={resolvedTags}
+            value={tags}
+          />
+        )
       }
       typeCounts={facets.data?.types}
       value={filters}
@@ -251,96 +265,118 @@ export const SearchControlsContent = ({
   );
 
   return (
-    <div className="flex flex-col gap-8">
-      <SearchField
-        onChange={value => {
-          setTerm(value);
-          applyTerm(value);
-        }}
-        value={term}
-      />
-
-      <div className="grid gap-10 lg:grid-cols-4">
-        <aside
-          aria-label={t("filters.title")}
-          className="self-start p-1 max-lg:hidden lg:sticky lg:top-24"
-        >
-          {sidebar(true)}
-        </aside>
-
-        <div
-          aria-busy={query.isFetching && !query.isFetchingNextPage}
-          className="flex min-w-0 flex-col gap-6 lg:col-span-3"
-        >
-          <div className="lg:hidden">
-            <Sheet>
-              <SheetTrigger render={<Button variant="outline" />}>
-                <SlidersHorizontalIcon aria-hidden weight="duotone" />
-                {t("filters.title")}
-                {active > 0 && (
-                  <span className="bg-foreground text-background flex size-5 items-center justify-center rounded-full text-xs tabular-nums">
-                    {active}
-                  </span>
-                )}
-              </SheetTrigger>
-              <SheetContent className="gap-0" side="bottom">
-                <SheetHeader>
-                  <SheetTitle>{t("filters.title")}</SheetTitle>
-                </SheetHeader>
-                <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
-                  {sidebar(false)}
-                </div>
-              </SheetContent>
-            </Sheet>
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside
+        aria-label={t("filters.title")}
+        className="sticky top-20 hidden min-w-0 lg:block"
+      >
+        <Card className="max-h-[calc(100dvh-6rem)]">
+          <div className="flex min-h-10 items-center gap-2 px-3">
+            <SlidersHorizontalIcon
+              aria-hidden
+              className="text-primary size-4"
+              weight="duotone"
+            />
+            <h2 className="text-sm font-semibold">{t("filters.title")}</h2>
+            {reset}
           </div>
+          <CardPanel className="min-h-0 flex-auto overflow-y-auto">
+            {sidebar}
+          </CardPanel>
+        </Card>
+      </aside>
 
-          <div className="flex items-center gap-3">
-            <p aria-live="polite" className="text-muted-foreground text-sm">
-              {total === undefined
-                ? query.isError
-                  ? null
-                  : t("loading")
-                : t("results", { count: total })}
-            </p>
-            <NativeSelect
-              aria-label={t("sortBy")}
-              className="ms-auto w-36"
-              onChange={event => setSort(event.target.value as SearchSort)}
-              size="sm"
-              value={sort}
-            >
-              {SEARCH_SORT_VALUES.map(value => (
-                <NativeSelectOption key={value} value={value}>
-                  {t(`sort.${value}`)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-
-          {tagsEnabled && (
-            <>
-              <SearchActiveTags
-                onClearAll={clearAll}
-                onRemove={slug => setTags(tags.filter(entry => entry !== slug))}
-                resolved={resolvedTags}
-                value={tags}
-              />
-              <SearchMissingTags
-                missing={missingTags}
-                onRemove={() =>
-                  setTags(tags.filter(slug => !missingTags.includes(slug)))
-                }
-              />
-            </>
-          )}
-
-          <SearchFeedList
-            chronological={sort !== "relevance"}
-            highlight={appliedTerm}
-            query={query}
-            variant={variant}
+      <div
+        aria-busy={query.isFetching && !query.isFetchingNextPage}
+        className="flex min-w-0 flex-col gap-3"
+      >
+        <div className="flex items-center gap-2">
+          <SearchField
+            onChange={value => {
+              setTerm(value);
+              applyTerm(value);
+            }}
+            value={term}
           />
+          <Button
+            aria-controls={open ? id : undefined}
+            aria-expanded={!!open}
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+            onFocus={prepareFilters}
+            onPointerDown={prepareFilters}
+            ref={triggerRef}
+            aria-label={
+              active
+                ? global("filters_panel.toggle_active", { count: active })
+                : t("filters.title")
+            }
+            className="h-11 min-w-11 px-3 lg:hidden"
+            variant="outline"
+          >
+            <SlidersHorizontalIcon aria-hidden weight="duotone" />
+            <span className="max-sm:hidden">{t("filters.title")}</span>
+            {active > 0 && <Badge count={active} variant="info" />}
+          </Button>
+          {open !== null && (
+            <FiltersDrawer
+              id={id}
+              onOpenChange={setOpen}
+              open={open}
+              reset={reset}
+              triggerRef={triggerRef}
+            >
+              {sidebar}
+            </FiltersDrawer>
+          )}
         </div>
+
+        <div className="flex items-center gap-3">
+          <p aria-live="polite" className="text-muted-foreground text-sm">
+            {total === undefined
+              ? query.isError
+                ? null
+                : t("loading")
+              : t("results", { count: total })}
+          </p>
+          <NativeSelect
+            aria-label={t("sortBy")}
+            className="ms-auto w-32"
+            onChange={event => setSort(event.target.value as SearchSort)}
+            size="sm"
+            value={sort}
+          >
+            {SEARCH_SORT_VALUES.map(value => (
+              <NativeSelectOption key={value} value={value}>
+                {t(`sort.${value}`)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+
+        {tagsEnabled && (
+          <>
+            <SearchActiveTags
+              onClearAll={clearAll}
+              onRemove={slug => setTags(tags.filter(entry => entry !== slug))}
+              resolved={resolvedTags}
+              value={tags}
+            />
+            <SearchMissingTags
+              missing={missingTags}
+              onRemove={() =>
+                setTags(tags.filter(slug => !missingTags.includes(slug)))
+              }
+            />
+          </>
+        )}
+
+        <SearchFeedList
+          chronological={sort !== "relevance"}
+          highlight={appliedTerm}
+          query={query}
+          variant={variant}
+        />
       </div>
     </div>
   );

@@ -46,7 +46,7 @@ export const fetchForumStats = async (
 
 export interface ForumStats {
   commentCount: number;
-  /** The newest topic's first picture or video, for a cover. */
+  /** A recent public topic's picture or video thumbnail. */
   cover: null | RichTextMedia;
   forumId: number;
   /** The newest public topic or comment, with its author. */
@@ -67,7 +67,7 @@ export interface ForumStats {
   topicCount: number;
 }
 
-/** Only the date of the newest topic can affect a cover. Last-post links
+/** Use the newest topic date to rank branches with covers. Last-post links
  * have their own title and slug, which may refer to a different topic. */
 export const forumTreeStats = ({
   commentCount,

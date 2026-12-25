@@ -24,7 +24,7 @@ export const NotificationsContent = ({
   const t = useTranslations("admin.system.notifications.paused");
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       {data.settings.paused ? (
         <Alert variant="warning">
           <PauseIcon aria-hidden weight="duotone" />

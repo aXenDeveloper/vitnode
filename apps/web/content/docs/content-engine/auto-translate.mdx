@@ -129,11 +129,11 @@ The controls render nothing while the feature is off. Members switch it in **Set
 
 You queue nothing yourself. A create, publish, unhide, or edit of a translated field queues the record for every allowed language right after the response, so the translation is usually saved before anyone reads it. The text's own language is skipped without calling the model.
 
-A record without a translation yet shows its original with a **Translate** button, while the job runs in the background. The page never polls or swaps text on its own; the next visit shows the translation. Clicking **Translate** waits for the result and shows it right away.
+A record without a translation yet shows its original with a **Translate** button, while the job runs in the background. The page checks pending translations in batches and shows each one as soon as it’s ready. **Translate** gives a post priority. If the wait lasts a minute, the reader can choose **Retry translation**.
 
 ## Comment threads
 
-Pass `autoTranslate` to `useContentComments()` inside an `AutoTranslateScope`. Each page of comments, including **Load more** and live updates, fetches its saved translations in one request before rendering, so comments never flip from original to translation:
+Pass `autoTranslate` to `useContentComments()` inside an `AutoTranslateScope`. Each page of comments, including **Load more** and live updates, fetches its saved translations in one request before rendering, so saved translations appear on the first render:
 
 ```ts title="plugins/blog/src/pages/post-comments-data.ts (excerpt)"
 import { autoTranslateItem } from "@vitnode/core/tanstack/auto-translate";
@@ -226,7 +226,7 @@ All routes are in `@vitnode/core`'s `content` module and answer with `Cache-Cont
 | `GET /translations/settings`      | The site switch, the reader's choice and the allowed languages                                       |
 | `PUT /translations/preference`    | Saves the reader's choice on the account, or in the `vitnode-auto-translate` cookie for a guest |
 | `POST /translations/lookup`       | Saved translations and each field's state. Read-only: never queues work or calls a model             |
-| `POST /translations/request`      | The same, and for a signed-in reader, queues the eligible misses. `mode` is `automatic` or `manual`; a `manual` request translates before it answers (up to 20 seconds, then `pending`) |
+| `POST /translations/request`      | The same, and for a signed-in reader, queues the eligible misses. `mode` is `automatic` or `manual`; a `manual` request waits up to 2 seconds for a result, then returns `pending` |
 
 A request names at most 30 records of 4 fields each. Each field answers one state:
 

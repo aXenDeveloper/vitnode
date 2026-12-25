@@ -572,8 +572,8 @@
     },
     "profile": {
       "section": "Forum",
-      "topics": "{count, plural, one {# topic} other {# topics}}",
-      "posts": "{count, plural, one {# post} other {# posts}}"
+      "topics": "{count, plural, one {<n>#</n> Topic} other {<n>#</n> Topics}}",
+      "posts": "{count, plural, one {<n>#</n> Post} other {<n>#</n> Posts}}"
     },
     "audit": {
       "actions": {

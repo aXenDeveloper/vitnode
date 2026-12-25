@@ -21,6 +21,8 @@ import { findMentionTarget } from "./targets";
 /** Most mentioned members one target stores; the rest are ignored. */
 const MENTIONS_PER_TARGET_MAX = 1000;
 
+type MentionsDatabase = Omit<Context["var"]["db"], "$client">;
+
 export interface SyncMentionsArgs {
   /** Who wrote the text: their roles decide whether and how many members it notifies. */
   actorId: null | number;
@@ -51,6 +53,77 @@ export interface SyncMentionsResult {
   /** Members no longer mentioned; their notifications are retracted. */
   removed: number[];
 }
+
+/**
+ * The members a text mentions, in reading order: without its author, up to
+ * {@link MENTIONS_PER_TARGET_MAX}, and only those who still exist.
+ */
+const mentionedMembers = async (
+  c: Context,
+  {
+    actorId,
+    database,
+    documents,
+  }: Pick<SyncMentionsArgs, "actorId" | "documents"> & {
+    database?: MentionsDatabase;
+  },
+): Promise<number[]> => {
+  const mentioned = richTextMentionsOf(...documents)
+    .map(mention => mention.id)
+    .filter(userId => userId !== actorId)
+    .slice(0, MENTIONS_PER_TARGET_MAX);
+  const existing = new Set(
+    (await loadMentionedUsers(c, mentioned, database)).map(user => user.id),
+  );
+
+  return mentioned.filter(userId => existing.has(userId));
+};
+
+/**
+ * Stores the mentions of a target written long ago, inside the transaction
+ * that creates it: nobody is notified and no event is emitted, then or when
+ * the text is synced again. {@link syncMentions} takes it from there, so a
+ * later edit notifies only the members it adds. For a target that has no
+ * stored mentions yet. Server-only.
+ */
+export const recordMentionBaseline = async ({
+  actorId,
+  c,
+  documents,
+  id,
+  pluginId,
+  targetType,
+  tx,
+}: Pick<SyncMentionsArgs, "documents" | "id" | "pluginId"> & {
+  /**
+   * The author, or `null` when they have no account. Never who runs the
+   * import: a mention of that member has to be stored like any other.
+   */
+  actorId: null | number;
+  c: Context;
+  targetType: string;
+  tx: MentionsDatabase;
+}): Promise<void> => {
+  const members = await mentionedMembers(c, {
+    actorId,
+    database: tx,
+    documents,
+  });
+  if (members.length === 0) return;
+
+  await tx
+    .insert(core_mentions)
+    .values(
+      members.map(userId => ({
+        actorId,
+        pluginId,
+        targetId: String(id),
+        targetType,
+        userId,
+      })),
+    )
+    .onConflictDoNothing();
+};
 
 /**
  * Makes the stored mentions of a target mirror its current text: members
@@ -104,14 +177,10 @@ export const syncMentions = async ({
 
   const targetId = String(id);
   const root = rootId === null ? null : String(rootId);
-  const mentioned = richTextMentionsOf(...documents)
-    .map(mention => mention.id)
-    .filter(userId => userId !== actorId)
-    .slice(0, MENTIONS_PER_TARGET_MAX);
-  const existing = new Set(
-    (await loadMentionedUsers(c, mentioned)).map(user => user.id),
+  const wanted = await mentionedMembers(c, { actorId, documents });
+  const mentionsActor = richTextMentionsOf(...documents).some(
+    mention => mention.id === actorId,
   );
-  const wanted = mentioned.filter(userId => existing.has(userId));
   const policy = await mentionPolicyOfUserId(c, actorId);
 
   const ofTarget = and(
@@ -137,7 +206,14 @@ export const syncMentions = async ({
     const storedIds = new Set(stored.map(row => row.userId));
     const wantedIds = new Set(wanted);
 
-    const gone = stored.filter(row => !wantedIds.has(row.userId));
+    // A guest's text can mention whoever edits it now. That member keeps a
+    // mention nobody was told about, or the next editor's save would announce
+    // it as new.
+    const gone = stored.filter(
+      row =>
+        !wantedIds.has(row.userId) &&
+        !(mentionsActor && row.userId === actorId && row.eventId === null),
+    );
     if (gone.length > 0) {
       await tx.delete(core_mentions).where(
         and(

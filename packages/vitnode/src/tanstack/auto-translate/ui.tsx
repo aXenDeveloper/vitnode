@@ -1,11 +1,10 @@
-import type { AutoTranslateResponse } from "@vitnode/api/content/auto-translate";
-
-import { TranslateIcon } from "@phosphor-icons/react/ssr";
+import { ArrowClockwiseIcon, TranslateIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 
 import type { AutoTranslation } from "./use-auto-translation";
@@ -31,9 +30,6 @@ const languageNameOf = (code: null | string, locale: string) => {
   }
 };
 
-const firstReason = (response: AutoTranslateResponse | null) =>
-  response?.items[0]?.fields.find(field => field.state !== "ready");
-
 const AutoTranslateNoteInner = ({
   className,
   translation,
@@ -44,6 +40,7 @@ const AutoTranslateNoteInner = ({
   const t = useTranslations("core.auto_translate");
   const locale = useLocale();
   const [isTranslating, setIsTranslating] = React.useState(false);
+  const [failureToast, setFailureToast] = React.useState<number | string>();
   const language = languageNameOf(translation.sourceLocale, locale);
 
   if (translation.isTranslated) {
@@ -64,7 +61,7 @@ const AutoTranslateNoteInner = ({
         </span>
         <span aria-hidden="true">·</span>
         <button
-          className="text-foreground underline-offset-4 hover:underline"
+          className="text-foreground underline-offset-4 hover:underline pointer-coarse:min-h-11"
           onClick={translation.showOriginal}
           type="button"
         >
@@ -91,6 +88,8 @@ const AutoTranslateNoteInner = ({
   const pending =
     isTranslating || (translation.isPending && !translation.automatic);
   if (!translation.canTranslate && !pending) return null;
+  const retry = failureToast !== undefined || translation.failed;
+  const label = pending ? "translating" : retry ? "retry" : "translate";
 
   return (
     <Button
@@ -98,10 +97,27 @@ const AutoTranslateNoteInner = ({
       isLoading={pending}
       onClick={async () => {
         setIsTranslating(true);
+        if (failureToast !== undefined) toast.dismiss(failureToast);
+        setFailureToast(undefined);
         try {
           const response = await translation.translate();
-          const problem = firstReason(response);
-          if (!problem || problem.state === "pending") return;
+          const fields = response?.items[0]?.fields;
+          if (!fields || fields.some(field => field.reason === "failed")) {
+            setFailureToast(
+              toast.error(t("errors.failed.title"), {
+                description: t("errors.failed.desc"),
+              }),
+            );
+            return;
+          }
+          const problem =
+            fields.find(field => field.state === "unavailable") ??
+            (fields.some(
+              field => field.state === "ready" || field.state === "pending",
+            )
+              ? undefined
+              : fields[0]);
+          if (!problem) return;
           if (problem.state === "original") {
             toast.info(t("errors.original.title"), {
               description: t("errors.original.desc"),
@@ -130,8 +146,14 @@ const AutoTranslateNoteInner = ({
       size="sm"
       variant="ghost"
     >
-      <TranslateIcon aria-hidden="true" weight="duotone" />
-      {pending ? t("translating") : t("translate")}
+      <ActionSwapIcon value={label}>
+        {retry ? (
+          <ArrowClockwiseIcon aria-hidden="true" />
+        ) : (
+          <TranslateIcon aria-hidden="true" weight="duotone" />
+        )}
+      </ActionSwapIcon>
+      <ActionSwapText value={label}>{t(label)}</ActionSwapText>
     </Button>
   );
 };

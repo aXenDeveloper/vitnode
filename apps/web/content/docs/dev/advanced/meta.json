@@ -9,6 +9,7 @@
     "queue",
     "queue-typed-payloads",
     "queue-reference",
+    "server-scripts",
     "redis"
   ]
 }

@@ -20,11 +20,13 @@ import { EditorCodeBlock } from "./code-block/code-block";
 import { customEmojiToTipTap } from "./emoji/custom-emoji";
 import { emojiSuggestion } from "./emoji/emoji-suggestion";
 import { LazyEmoji } from "./emoji/lazy-emoji";
+import { EditorGiphy } from "./giphy/giphy-node";
 import { EditorImage } from "./image/image";
 import { createEditorMention } from "./mention/mention";
 import { Panel } from "./panel";
 import { QuickAsk } from "./quick-ask/extension";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
+import { TrailingParagraph } from "./trailing-paragraph";
 import { EditorUploads } from "./uploads/extension";
 import { EditorVideo } from "./video/video";
 
@@ -67,13 +69,11 @@ export const createTipTapExtensions = ({
       color: "var(--color-primary)",
       width: 2,
     },
-    trailingNode: {
-      node: "paragraph",
-      notAfter: ["paragraph"],
-    },
+    trailingNode: false,
   }),
+  TrailingParagraph,
   TextAlign.configure({
-    types: ["heading", "paragraph", "image", "video"],
+    types: ["heading", "paragraph", "image", "video", "giphy"],
   }),
   TextStyle,
   Color,
@@ -110,6 +110,7 @@ export const createTipTapExtensions = ({
   EditorImage,
   EditorAttachment,
   EditorVideo,
+  EditorGiphy,
   EditorUploads.configure({ getRuntime: getUploadRuntime }),
   EditorCodeBlock,
   TaskList,

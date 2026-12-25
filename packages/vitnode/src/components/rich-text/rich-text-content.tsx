@@ -8,6 +8,7 @@ import type { RichTextElement } from "@vitnode/api/content/rich-text/elements";
 import {
   RICH_TEXT_SLOT,
   RICH_TEXT_VOID_TAGS,
+  richTextGiphyOf,
   richTextImageVariantsOf,
   richTextMarkElement,
   richTextNodeElement,
@@ -36,6 +37,7 @@ import {
   isRestrictedUploadNode,
   RestrictedUpload,
 } from "./deleted-upload";
+import { GiphyGif } from "./giphy-gif";
 import { RichTextMentionLink } from "./mention";
 
 export interface RichTextNodeRendererProps {
@@ -260,6 +262,16 @@ const renderNode = (
 
   const element = richTextNodeElement(node);
 
+  if (node.type === "giphy" && element) {
+    const gif = richTextGiphyOf(node.attrs);
+
+    return renderElement(
+      { ...element, children: [RICH_TEXT_SLOT] },
+      gif && <GiphyGif gif={gif} />,
+      key,
+    );
+  }
+
   if (context.zoomImages && node.type === "image" && element) {
     const image = element.children?.[0];
     if (typeof image === "object") {
@@ -314,7 +326,8 @@ const RichTextGallery = ({
  * fits (`srcset` from upload variants), blur in from their placeholder and
  * open in a full-screen viewer, the document's images as one gallery (turn
  * that off with `zoomImages={false}`). Inside a `LightboxGroup` they join the
- * surrounding gallery. Universal - works in SSR.
+ * surrounding gallery. Clicking a GIF pauses or plays it. Universal - works in
+ * SSR.
  */
 export const RichTextContent = ({
   className,

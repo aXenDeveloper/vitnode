@@ -89,7 +89,7 @@ export const VitnodeSection = ({
   return (
     <div className="flex flex-col gap-6">
       <SecurityUpdatePanel updates={updates} version={installed.core.version} />
-      <Card variant="secondary">
+      <Card>
         <SystemHeader
           action={<CheckUpdatesButton onCheck={checkPluginUpdates} />}
           area={area}
@@ -132,7 +132,7 @@ export const PluginsSection = ({
   const tHealth = useTranslations("admin.debug.health");
 
   return (
-    <Card variant="secondary">
+    <Card>
       <SystemHeader
         action={<CheckUpdatesButton onCheck={checkPluginUpdates} />}
         area={area}
@@ -184,7 +184,7 @@ export const CacheSection = ({
   const t = useTranslations("admin.debug.sections.cache");
 
   return (
-    <Card variant="secondary">
+    <Card>
       <SystemHeader
         action={
           <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.clearCache}>
@@ -269,7 +269,7 @@ export const ServicesSection = ({
   const tHealth = useTranslations("admin.debug.health");
 
   return (
-    <Card variant="secondary">
+    <Card>
       <SystemHeader area={area} />
       <CardPanel>
         {DEBUG_SERVICES.map(service => {

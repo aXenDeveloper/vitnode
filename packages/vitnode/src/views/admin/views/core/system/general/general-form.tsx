@@ -1,6 +1,10 @@
 import {
   ArrowCounterClockwiseIcon,
   CaretDownIcon,
+  DeviceMobileIcon,
+  IdentificationCardIcon,
+  PaletteIcon,
+  ShareNetworkIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { SITE_SETTINGS_LIMITS } from "@vitnode/api/lib/site-settings";
@@ -14,13 +18,19 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 import { AutoForm } from "@/components/form/auto-form";
 import { Button } from "@/components/ui/button";
 import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardIcon,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
-import { Separator } from "@/components/ui/separator";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -70,13 +80,27 @@ const inheritableTranslated = z.object({
 const SECTIONS = [
   {
     fields: ["siteName", "shortName", "homeTitle", "description"],
+    icon: IdentificationCardIcon,
     id: "identity",
   },
-  { fields: ["logo", "logoDark", "favicon"], id: "branding" },
-  { fields: ["socialImage", "twitterSite"], id: "social" },
-  { fields: ["themeColor", "backgroundColor", "appIcon"], id: "app" },
+  {
+    fields: ["logo", "logoDark", "favicon"],
+    icon: PaletteIcon,
+    id: "branding",
+  },
+  {
+    fields: ["socialImage", "twitterSite"],
+    icon: ShareNetworkIcon,
+    id: "social",
+  },
+  {
+    fields: ["themeColor", "backgroundColor", "appIcon"],
+    icon: DeviceMobileIcon,
+    id: "app",
+  },
 ] as const satisfies readonly {
   fields: readonly (keyof GeneralFormValues)[];
+  icon: typeof IdentificationCardIcon;
   id: GeneralPreviewSection;
 }[];
 
@@ -142,43 +166,41 @@ const DraftSectionPreview = ({
   );
 };
 
-/**
- * A settings section: its heading and the previews it changes on the side
- * (sticky on wide screens), its fields in a card beside them. Each field is
- * a Spotlight target, lighting the preview parts it changes.
- */
+/** Keep the live preview beside its fields when there is room, and below them on phones. */
 const Section = ({
   fields,
+  icon: Icon,
   id,
   rendered,
   title,
 }: {
   fields: readonly (keyof GeneralFormValues)[];
+  icon: typeof IdentificationCardIcon;
   id: GeneralPreviewSection;
   rendered: (field: keyof GeneralFormValues) => React.ReactNode;
   title: React.ReactNode;
 }) => (
-  <section
-    aria-labelledby={`general-${id}`}
+  <Card
     className="@container/general-section"
+    render={<section aria-labelledby={`general-${id}`} />}
   >
-    <div className="grid items-start gap-6 @4xl/general-section:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @4xl/general-section:gap-10">
-      <div className="flex max-w-md flex-col gap-4 @4xl/general-section:sticky @4xl/general-section:top-4">
-        <h2
-          className="text-base font-semibold text-balance"
-          id={`general-${id}`}
-        >
-          {title}
-        </h2>
-        <DraftSectionPreview fields={fields} section={id} />
-      </div>
-      <div className="bg-card flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-6">
+    <CardHeader>
+      <CardIcon>
+        <Icon aria-hidden="true" weight="duotone" />
+      </CardIcon>
+      <CardTitle render={<h2 id={`general-${id}`} />}>{title}</CardTitle>
+    </CardHeader>
+    <div className="grid min-w-0 @3xl/general-section:grid-cols-[minmax(0,1fr)_minmax(20rem,36%)]">
+      <CardContent className="flex flex-col gap-2 py-2">
         {fields.map(field => (
           <React.Fragment key={field}>{rendered(field)}</React.Fragment>
         ))}
+      </CardContent>
+      <div className="min-w-0 self-start p-4 @3xl/general-section:sticky @3xl/general-section:top-4 @3xl/general-section:px-6">
+        <DraftSectionPreview fields={fields} section={id} />
       </div>
     </div>
-  </section>
+  </Card>
 );
 
 /** "Restore config defaults": every value back to inherited, in the draft. */
@@ -392,27 +414,26 @@ export const GeneralSettingsForm = ({
 
                 <RevisionAlert draft={draft} namespace="admin.system.general" />
 
-                {SECTIONS.map(({ fields, id }, index) => (
-                  <React.Fragment key={id}>
-                    {index > 0 ? <Separator /> : null}
-                    <Section
-                      fields={fields}
-                      id={id}
-                      rendered={field => {
-                        const node = (
-                          <SpotlightField field={field}>
-                            {rendered[field]}
-                          </SpotlightField>
-                        );
-                        if (field === "twitterSite") {
-                          return <AdditionalOptions>{node}</AdditionalOptions>;
-                        }
+                {SECTIONS.map(({ fields, icon, id }) => (
+                  <Section
+                    icon={icon}
+                    key={id}
+                    fields={fields}
+                    id={id}
+                    rendered={field => {
+                      const node = (
+                        <SpotlightField field={field}>
+                          {rendered[field]}
+                        </SpotlightField>
+                      );
+                      if (field === "twitterSite") {
+                        return <AdditionalOptions>{node}</AdditionalOptions>;
+                      }
 
-                        return node;
-                      }}
-                      title={t(`sections.${id}.title`)}
-                    />
-                  </React.Fragment>
+                      return node;
+                    }}
+                    title={t(`sections.${id}.title`)}
+                  />
                 ))}
 
                 <RevisionedFooter

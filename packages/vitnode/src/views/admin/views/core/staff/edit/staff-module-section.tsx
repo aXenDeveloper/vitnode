@@ -80,7 +80,7 @@ const ScopeSummary = ({
     });
 
   return (
-    <div className="flex flex-col gap-2 ps-11 pe-4 pb-3">
+    <div className="flex flex-col gap-2 ps-16 pe-4 pb-3 @xl/permissions:ps-17">
       <div className="flex flex-wrap items-center gap-2">
         {scope ? (
           <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
@@ -148,8 +148,8 @@ const PermissionRow = ({
     <div>
       <label
         className={cn(
-          "flex items-center gap-3 px-4 py-3 transition-colors",
-          !locked && "hover:bg-muted/40",
+          "flex min-h-11 items-center gap-3 py-2.5 ps-9 pe-3 transition-colors duration-150 @xl/permissions:ps-10",
+          !locked && "hover:bg-muted/40 cursor-pointer",
         )}
       >
         <Checkbox
@@ -230,17 +230,17 @@ export const StaffModuleSection = ({
 
   return (
     <Collapsible
-      className="bg-card overflow-hidden rounded-xl border"
+      className="group/module min-w-0"
       onOpenChange={onOpenChange}
       open={open}
     >
-      <div className="flex items-center gap-2 p-3 sm:gap-3 sm:px-4">
-        <CollapsibleTrigger className="group/staff-module focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 rounded-md text-start outline-none focus-visible:ring-3">
+      <div className="hover:bg-muted/40 has-data-panel-open:bg-muted/50 flex items-center gap-2 px-3 py-1 transition-colors duration-150 @xl/permissions:gap-3 @xl/permissions:px-4">
+        <CollapsibleTrigger className="group/staff-module focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md text-start outline-none focus-visible:ring-3">
           <CaretRightIcon
             aria-hidden
             className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/staff-module:rotate-90 motion-reduce:transition-none"
           />
-          <span className="truncate text-sm font-semibold sm:text-base">
+          <span className="text-sm font-medium text-pretty wrap-anywhere">
             {module.label}
           </span>
         </CollapsibleTrigger>
@@ -256,7 +256,7 @@ export const StaffModuleSection = ({
       </div>
 
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
-        <div className="divide-y border-t">
+        <div className="bg-card text-card-foreground divide-y border-t">
           {module.permissions.map(permission => (
             <PermissionRow
               checked={checked}

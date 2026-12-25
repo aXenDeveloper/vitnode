@@ -26,6 +26,7 @@ import { SharePopover } from "@/components/share-popover";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipGroup, TooltipGroupTrigger } from "@/components/ui/tooltip";
@@ -79,6 +80,8 @@ export interface ContentCommentsDisplay<TRecord> {
    * starter.
    */
   authorIds?: readonly number[];
+  /** Use an inset card for each conversation. Omit for the plain bordered thread. */
+  cardVariant?: React.ComponentProps<typeof Card>["variant"];
   /**
    * Comments outlined in green where they are, such as a topic's accepted
    * answer. The outline fades in and out as the list changes.
@@ -938,7 +941,12 @@ const ThreadReplyField = ({
       ) : (
         <CommentRevealPanel className="p-3" key="field">
           <button
-            className="border-input bg-background text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+            className={cn(
+              "border-input text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3",
+              entry.thread.display.cardVariant
+                ? "bg-card dark:bg-input/30 min-h-9 pointer-coarse:min-h-11"
+                : "bg-background py-2.5",
+            )}
             onClick={() => {
               void openContentCommentComposer(() => {
                 entry.item.setIsReplying(true);
@@ -975,6 +983,7 @@ const ThreadHead = ({
   replyCount: number;
 }) => {
   const t = useTranslations("core.comments");
+  const Body = entry.thread.display.cardVariant ? CardContent : "div";
 
   return (
     <div
@@ -986,8 +995,10 @@ const ThreadHead = ({
     >
       <div
         className={cn(
-          "border-b px-4 py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
-          !entry.isSelected && "bg-muted/40",
+          "py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
+          entry.thread.display.cardVariant
+            ? "px-3"
+            : ["border-b px-4", !entry.isSelected && "bg-muted/40"],
         )}
       >
         <div className="flex items-center gap-3">
@@ -997,7 +1008,7 @@ const ThreadHead = ({
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
+      <Body className="flex flex-col gap-2 px-4 py-3">
         <CommentBody entry={entry} />
         <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
           <LeadingAndReactions entry={entry} />
@@ -1019,7 +1030,7 @@ const ThreadHead = ({
             </div>
           </div>
         </div>
-      </div>
+      </Body>
     </div>
   );
 };
@@ -1080,16 +1091,14 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
   const [headShown, setHeadShown] = React.useState(false);
   const canReplyHere = !headBlocked || headShown || entry.isHighlighted;
 
-  return (
-    <div
-      className={cn(
-        "text-card-foreground overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
-        // An input's focus look in green: a solid border and a soft ring.
-        entry.isOutlined &&
-          "border-success ring-success/25 dark:ring-success/40 ring-3",
-        entry.isHighlighted && "ring-primary/50 ring-2",
-      )}
-    >
+  const variant = entry.thread.display.cardVariant;
+  const outline = cn(
+    entry.isOutlined &&
+      "border-success ring-success/25 dark:ring-success/40 ring-3",
+    entry.isHighlighted && "ring-primary/50 ring-2",
+  );
+  const conversation = (
+    <>
       {entry.record ? (
         <HiddenGate entry={entry} onShownChange={setHeadShown}>
           {entry.item.editing ? (
@@ -1108,7 +1117,11 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
         <RemovedHeader node={node} />
       )}
       {replies.length > 0 || (entry.record && canReplyHere) ? (
-        <div className="bg-muted/40 dark:bg-background border-t">
+        <div
+          className={
+            variant ? undefined : "bg-muted/40 dark:bg-background border-t"
+          }
+        >
           {replies.length > 0 ? (
             <ol>
               {replies.map((reply, index) => (
@@ -1133,6 +1146,24 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
           ) : null}
         </div>
       ) : null}
+    </>
+  );
+
+  return variant ? (
+    <Card
+      className={cn("overflow-hidden", entry.isOutlined && "border", outline)}
+      variant={variant}
+    >
+      {conversation}
+    </Card>
+  ) : (
+    <div
+      className={cn(
+        "text-card-foreground overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+        outline,
+      )}
+    >
+      {conversation}
     </div>
   );
 });

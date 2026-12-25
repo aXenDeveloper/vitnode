@@ -51,6 +51,32 @@ const isRebuildActive = async (c: Context): Promise<boolean> => {
   return row !== undefined;
 };
 
+/**
+ * Whether any rebuild that clears `itemType` is waiting or running, a
+ * conditional one included. Until it ends, a document written for that
+ * collection may be cleared again, and stays missing if the rebuild fails.
+ */
+export const isSearchRebuildQueued = async (
+  c: Context,
+  itemType: string,
+): Promise<boolean> => {
+  const rows = await c
+    .get("db")
+    .select({ payload: core_queue.payload })
+    .from(core_queue)
+    .where(
+      and(
+        eq(core_queue.name, TASK_NAME),
+        inArray(core_queue.status, ["pending", "processing"]),
+      ),
+    );
+
+  return rows.some(
+    ({ payload }) =>
+      payload.itemType === undefined || payload.itemType === itemType,
+  );
+};
+
 export const rebuildSearchIndexTask = buildQueueTask({
   name: TASK_NAME,
   payload: z.object({

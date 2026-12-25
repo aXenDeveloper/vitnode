@@ -14,7 +14,7 @@ import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsTrigger } from "@/components/ui/tabs";
 import {
   adminLegalDraftQueryOptions,
   adminLegalOverviewQueryOptions,
@@ -29,6 +29,7 @@ import type { AdminLegalVersionsSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { PageRegion } from "../../view-transitions/region";
+import { AdminPageTabs } from "../page-tabs";
 import { useAdminPermission } from "../permissions";
 import { useTableNavigation } from "../table-navigation";
 import { ADMIN_LEGAL_NAMESPACES } from "./namespaces";
@@ -99,30 +100,24 @@ const LegalLayout = ({
           ) : null}
         </PageTitle>
 
-        <Tabs
-          className="no-scrollbar scroll-fade-x -mb-px min-w-0 overflow-x-auto overscroll-x-contain pb-0.5"
-          value={kind}
-        >
-          <TabsList className="h-11" variant="line">
-            {LEGAL_DOCUMENT_KINDS.map(item => (
-              <TabsTrigger
-                className="px-3"
-                key={item}
-                nativeButton={false}
-                render={<Link to={ADMIN_LEGAL_TAB_PATHS[item]} />}
-                value={item}
-              >
-                {tKind(item)}
-                <TabCount
-                  value={
-                    data.documents.find(entry => entry.kind === item)?.versions
-                      .length ?? 0
-                  }
-                />
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <AdminPageTabs value={kind}>
+          {LEGAL_DOCUMENT_KINDS.map(item => (
+            <TabsTrigger
+              key={item}
+              nativeButton={false}
+              render={<Link to={ADMIN_LEGAL_TAB_PATHS[item]} />}
+              value={item}
+            >
+              {tKind(item)}
+              <TabCount
+                value={
+                  data.documents.find(entry => entry.kind === item)?.versions
+                    .length ?? 0
+                }
+              />
+            </TabsTrigger>
+          ))}
+        </AdminPageTabs>
       </header>
 
       <PageRegion className="min-w-0 p-4 sm:p-6">{children}</PageRegion>

@@ -10,6 +10,7 @@ import { BoldAction } from "./actions/bold-action";
 import { CodeBlockAction } from "./actions/code-block-action";
 import { ColorAction } from "./actions/color-action";
 import { EmojiAction } from "./actions/emoji-action";
+import { GiphyAction } from "./actions/giphy-action";
 import { HeadingsAction } from "./actions/headings-action";
 import { InsertAction } from "./actions/insert-action";
 import { ItalicAction } from "./actions/italic-action";
@@ -47,6 +48,7 @@ export const TipTapToolbar = ({ editor }: { editor: Editor }) => {
           <Separator orientation="vertical" />
           <LinkAction />
           <EmojiAction />
+          <GiphyAction />
           <TableAction />
           <CodeBlockAction />
           <Separator orientation="vertical" />

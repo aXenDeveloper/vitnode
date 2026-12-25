@@ -35,8 +35,8 @@ const expireContentReads = async (
 };
 
 /**
- * After a file is deleted, replaces every image, video or attachment that
- * pointed at it in Content Engine rich text (records, translations,
+ * After a file is deleted, replaces every image, audio, video or attachment
+ * that pointed at it in Content Engine rich text (records, translations,
  * repeatable rows, revision snapshots, live-editing drafts and live
  * documents) with a "deleted" placeholder, then expires the cached reads of
  * each content type it touched. A failure leaves the recovery task pending.

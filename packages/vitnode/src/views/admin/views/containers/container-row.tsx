@@ -16,10 +16,14 @@ import {
   ShieldCheckIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
+import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { cn } from "cn";
+import { useIsPresent, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useTranslations } from "use-intl";
 
 import { NewTabIndicator } from "@/components/new-tab-indicator";
+import { SettingsHighlight } from "@/components/settings-panel/search";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ContainerIcon } from "@/components/ui/container-icon";
@@ -84,18 +88,29 @@ const ContainerGlyph = ({
   glyph?: null | string;
   icon?: React.ReactNode;
   tint?: null | string;
-}) => (
-  <span
-    aria-hidden
-    className="text-muted-foreground flex shrink-0 items-center [&_svg]:size-4"
-    style={tint ? { color: tint } : undefined}
-  >
-    <ContainerIcon
-      fallback={<>{icon ?? <FolderIcon aria-hidden weight="duotone" />}</>}
-      value={glyph}
-    />
-  </span>
-);
+}) => {
+  const image = parseContentContainerIcon(glyph)?.type === "image";
+  return (
+    <span
+      aria-hidden
+      className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md sm:size-9 [&_svg]:size-4.5"
+      style={
+        tint && !image
+          ? {
+              backgroundColor: `color-mix(in oklch, ${tint} 14%, transparent)`,
+              color: `color-mix(in oklch, ${tint} 85%, var(--foreground))`,
+            }
+          : undefined
+      }
+    >
+      <ContainerIcon
+        className={image ? "size-full rounded-none" : "size-5 text-lg"}
+        fallback={<>{icon ?? <FolderIcon aria-hidden weight="duotone" />}</>}
+        value={glyph}
+      />
+    </span>
+  );
+};
 
 interface ContainerRowMenuProps {
   actions: ContainerRowActions;
@@ -115,7 +130,7 @@ const ContainerRowMenu = (props: ContainerRowMenuProps) => {
         render={
           <Button
             aria-label={t("actions", { name })}
-            className="pointer-coarse:size-10"
+            className="max-sm:order-2 pointer-coarse:size-11"
             size="icon-sm"
             variant="ghost"
           />
@@ -312,11 +327,11 @@ const ContainerRowExpander = ({
 }) => {
   const t = useTranslations("core.containers.list");
 
-  if (childCount === 0) {
+  if (childCount === 0 || !hasExpanders) {
     return hasExpanders ? (
       <span
         aria-hidden
-        className="size-6 shrink-0 pointer-coarse:h-10 pointer-coarse:w-7"
+        className="hidden size-6 shrink-0 sm:block pointer-coarse:h-11 pointer-coarse:w-9"
       />
     ) : null;
   }
@@ -325,7 +340,7 @@ const ContainerRowExpander = ({
     <Button
       aria-expanded={!isCollapsed}
       aria-label={t(isCollapsed ? "showChildren" : "hideChildren", { name })}
-      className="text-muted-foreground aria-expanded:bg-transparent pointer-coarse:h-10 pointer-coarse:w-7"
+      className="text-muted-foreground aria-expanded:bg-transparent max-sm:order-1 pointer-coarse:h-11 pointer-coarse:w-9"
       onClick={onToggle}
       size="icon-xs"
       type="button"
@@ -342,33 +357,6 @@ const ContainerRowExpander = ({
   );
 };
 
-const ContainerRowLabel = ({
-  childCount,
-  container,
-  icon,
-  isCollapsed,
-}: {
-  childCount: number;
-  container: AdminContentContainer;
-  icon?: React.ReactNode;
-  isCollapsed: boolean;
-}) => (
-  <>
-    <ContainerGlyph glyph={container.glyph} icon={icon} tint={container.tint} />
-    <span className="truncate text-sm font-medium">
-      {containerLabel(container)}
-    </span>
-    {isCollapsed && childCount > 0 ? (
-      <Badge className="tabular-nums" variant="secondary">
-        +{childCount}
-      </Badge>
-    ) : null}
-    <span className="text-muted-foreground ms-auto hidden max-w-xs min-w-0 truncate ps-4 font-mono text-xs sm:block">
-      {container.slug}
-    </span>
-  </>
-);
-
 export const SortableContainerRow = ({
   actions,
   childCount,
@@ -383,6 +371,7 @@ export const SortableContainerRow = ({
   movesOf,
   permissions,
   publicHref,
+  slug,
 }: {
   actions: ContainerRowActions;
   canAddChild: boolean;
@@ -397,22 +386,69 @@ export const SortableContainerRow = ({
   isInvalidDrop: boolean;
   movesOf: ContainerRowMenuProps["movesOf"];
   permissions: ContainerRowPermissions;
+  slug: string;
   /** The container's public page, when the collection has one. */
   publicHref?: null | string;
 }) => {
   const t = useTranslations("core.containers.list");
+  const present = useIsPresent();
   const {
     attributes,
     isDragging,
+    isSorting,
     listeners,
     setActivatorNodeRef,
     setNodeRef,
     transform,
     transition,
   } = useSortable({
-    disabled: !permissions.canMove || disabled,
+    disabled: !permissions.canMove || disabled || !present,
     id: container.id,
   });
+  const collapsed = useReducedMotion()
+    ? { opacity: 0 }
+    : { gridTemplateRows: "0fr", opacity: 0 };
+  const name = containerLabel(container);
+  const descriptionId =
+    container.description === undefined
+      ? undefined
+      : `container-description-${container.id}`;
+  const label = (
+    <>
+      <ContainerGlyph
+        glyph={container.glyph}
+        icon={icon}
+        tint={container.tint}
+      />
+      <span className="flex min-w-0 items-center gap-2 sm:col-start-2">
+        <span className="text-sm font-medium wrap-anywhere">
+          <SettingsHighlight text={name} />
+        </span>
+        {childCount > 0 && (
+          <Badge
+            aria-label={t("children", { count: childCount })}
+            count={childCount}
+            title={t("children", { count: childCount })}
+            variant="secondary"
+          />
+        )}
+      </span>
+      {container.description !== undefined && (
+        <span
+          id={descriptionId}
+          className="text-muted-foreground col-span-full line-clamp-3 text-sm leading-relaxed wrap-anywhere sm:col-start-2 sm:line-clamp-2"
+        >
+          {container.description ? (
+            <SettingsHighlight text={container.description} />
+          ) : (
+            t("noDescription")
+          )}
+        </span>
+      )}
+    </>
+  );
+  const labelClass =
+    "grid min-h-11 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-1 py-2.5 text-start sm:gap-y-0.5 sm:px-2 sm:[&>span:first-child]:row-span-2";
   const showMenu =
     !!publicHref ||
     permissions.canEdit ||
@@ -422,90 +458,121 @@ export const SortableContainerRow = ({
 
   return (
     <li
-      className="flex"
+      className="group/row min-w-0"
+      inert={!present}
       data-depth={depth}
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
-      <IndentGuides depth={depth} />
-
-      <div
-        className={cn(
-          "flex h-11 min-w-0 flex-1 items-center gap-1 rounded-lg ps-1 pe-1.5 transition-colors duration-150",
-          isDragging
-            ? cn(
-                "border border-dashed *:opacity-0",
-                isInvalidDrop
-                  ? "border-destructive bg-destructive/10"
-                  : "border-primary/40 bg-primary/5",
-              )
-            : "hover:bg-muted/50",
-        )}
-        data-testid={`container-item-${String(container.id)}`}
+      <m.div
+        className="grid grid-cols-1"
+        initial={isSorting ? false : collapsed}
+        animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+        exit={
+          isSorting
+            ? undefined
+            : {
+                ...collapsed,
+                transition: { duration: 0.15, ease: "easeInOut" },
+              }
+        }
+        transition={{ duration: 0.2, ease: "easeOut" }}
       >
-        {permissions.canMove ? (
-          <Button
-            aria-label={t("dragHandle", { name: containerLabel(container) })}
-            className="text-muted-foreground cursor-grab touch-none active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-7"
-            ref={setActivatorNodeRef}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-            {...attributes}
-            {...listeners}
-          >
-            <DotsSixVerticalIcon aria-hidden />
-          </Button>
-        ) : null}
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex min-w-0 group-not-last/row:border-b">
+            <IndentGuides depth={depth} />
 
-        <ContainerRowExpander
-          childCount={childCount}
-          hasExpanders={hasExpanders}
-          isCollapsed={isCollapsed}
-          name={containerLabel(container)}
-          onToggle={() => {
-            actions.onToggle(container.id);
-          }}
-        />
+            <div
+              className={cn(
+                "ease-fluid flex min-w-0 flex-1 items-center gap-1 pe-1 transition-colors duration-150 motion-reduce:transition-none sm:px-2",
+                isDragging
+                  ? cn(
+                      "border border-dashed *:opacity-0",
+                      isInvalidDrop
+                        ? "border-destructive bg-destructive/10"
+                        : "border-primary/40 bg-primary/5",
+                    )
+                  : "hover:bg-muted/60 focus-within:bg-muted/60",
+              )}
+              data-testid={`container-item-${String(container.id)}`}
+            >
+              {permissions.canMove ? (
+                <Button
+                  aria-label={t("dragHandle", { name })}
+                  className="text-muted-foreground cursor-grab touch-none active:cursor-grabbing pointer-coarse:h-11 pointer-coarse:w-9"
+                  ref={setActivatorNodeRef}
+                  size="icon-sm"
+                  type="button"
+                  variant="ghost"
+                  {...attributes}
+                  {...listeners}
+                >
+                  <DotsSixVerticalIcon aria-hidden />
+                </Button>
+              ) : null}
 
-        {permissions.canEdit ? (
-          <button
-            className="focus-visible:ring-ring/50 flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md px-1.5 text-start outline-none focus-visible:ring-3"
-            onClick={() => {
-              actions.onEdit(container.id);
-            }}
-            type="button"
-          >
-            <span className="sr-only">{t("edit")}</span>
-            <ContainerRowLabel
-              childCount={childCount}
-              container={container}
-              icon={icon}
-              isCollapsed={isCollapsed}
-            />
-          </button>
-        ) : (
-          <span className="flex h-full min-w-0 flex-1 items-center gap-2.5 px-1.5">
-            <ContainerRowLabel
-              childCount={childCount}
-              container={container}
-              icon={icon}
-              isCollapsed={isCollapsed}
-            />
-          </span>
-        )}
+              <ContainerRowExpander
+                childCount={childCount}
+                hasExpanders={hasExpanders}
+                isCollapsed={isCollapsed}
+                name={name}
+                onToggle={() => {
+                  actions.onToggle(container.id);
+                }}
+              />
 
-        {showMenu ? (
-          <ContainerRowMenu
-            actions={actions}
-            canAddChild={canAddChild}
-            container={container}
-            movesOf={movesOf}
-            permissions={permissions}
-            publicHref={publicHref}
-          />
-        ) : null}
-      </div>
+              {permissions.canEdit ? (
+                <button
+                  className={cn(
+                    labelClass,
+                    "focus-visible:ring-ring/50 cursor-pointer rounded-md outline-none focus-visible:ring-3",
+                  )}
+                  aria-label={`${t("edit")} ${name}`}
+                  aria-describedby={descriptionId}
+                  onClick={() => actions.onEdit(container.id)}
+                  type="button"
+                >
+                  {label}
+                </button>
+              ) : (
+                <span className={labelClass}>{label}</span>
+              )}
+
+              {publicHref ? (
+                <a
+                  className="text-muted-foreground hover:text-foreground focus-visible:outline-ring hidden min-h-11 max-w-1/4 items-center gap-1.5 rounded-sm px-2 font-mono text-xs underline-offset-4 hover:underline sm:flex"
+                  href={publicHref}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  <span className="sr-only">
+                    {t("viewOnSite")} {name}
+                  </span>
+                  <span className="truncate">
+                    <SettingsHighlight text={slug} />
+                  </span>
+                  <NewTabIndicator />
+                </a>
+              ) : (
+                <span className="text-muted-foreground hidden max-w-1/4 truncate px-2 font-mono text-xs sm:block">
+                  <SettingsHighlight text={slug} />
+                </span>
+              )}
+
+              {showMenu ? (
+                <ContainerRowMenu
+                  actions={actions}
+                  canAddChild={canAddChild}
+                  container={container}
+                  movesOf={movesOf}
+                  permissions={permissions}
+                  publicHref={publicHref}
+                />
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </m.div>
     </li>
   );
 };
