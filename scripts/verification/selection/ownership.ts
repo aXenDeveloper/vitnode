@@ -340,10 +340,7 @@ export const RULES: readonly Rule[] = [
     matches: any(
       under("apps", "scripts/demo", "docker", ".agents", ".vscode"),
       named("oxlint.config.ts", "oxfmt.config.mts"),
-      path =>
-        /^(?:knip\.jsonc|doctor\.config\.json|ux-writing\.json|\.gitignore)$/.test(
-          path,
-        ),
+      path => /^(?:doctor\.config\.json|\.gitignore)$/.test(path),
       path => /^scripts\/(?:bench|dev)[^/]*\.mjs$/.test(path),
     ),
     reason: "not in any package a customer installs; other jobs check it",

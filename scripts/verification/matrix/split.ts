@@ -16,6 +16,7 @@ import {
   inspectImports,
   inspectRegistrationPage,
 } from "../project.ts";
+import { browsersPath } from "../runtime/browsers.ts";
 import { waitForHealthy } from "../runtime/health.ts";
 import { freePort } from "../runtime/ports.ts";
 import { MINUTE } from "../session.ts";
@@ -98,9 +99,7 @@ const verifyBrowser = async (
       BROWSER_ACCOUNT: JSON.stringify(member),
       BROWSER_API: api,
       BROWSER_WEB: web,
-      ...(process.env.PLAYWRIGHT_BROWSERS_PATH
-        ? { PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH }
-        : {}),
+      PLAYWRIGHT_BROWSERS_PATH: browsersPath(),
     },
     log: "browser",
     runDirectory: session.work,

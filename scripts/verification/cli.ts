@@ -66,7 +66,8 @@ Options
   --recovery                Also rehearse failed migrations and restores
   --no-redis                Leave out the Redis rows of the matrix
   --cold                    Ignore the shared download cache
-  --deadline <minutes>      Stop the whole run after this long (default 20)
+  --deadline <minutes>      Stop the run after this long (default 20). For verify:full
+                            and verify:matrix, each part on its own
   --deadline-at <ms>        Stop at this Unix time in milliseconds, if that is sooner
   --run-id <id>             Name of the report folder in .verification/
   --ids <A,B>               Journeys to run (e2e:selected)
@@ -488,6 +489,9 @@ const parseOptions = async (signal: AbortSignal) => {
   const deadlineAt = values["deadline-at"];
   if (deadlineAt !== undefined && !/^\d{13}$/.test(deadlineAt)) {
     throw usage("--deadline-at is a Unix time in milliseconds.");
+  }
+  if (deadlineAt !== undefined && ["full", "matrix"].includes(command)) {
+    throw usage("--deadline-at only works with a command that is one run.");
   }
   const remainingMs =
     deadlineAt === undefined ? Infinity : Number(deadlineAt) - Date.now();

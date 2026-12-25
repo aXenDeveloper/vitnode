@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join, relative } from "node:path";
 
 import type { Browser, JourneyId, Tier } from "../../e2e/catalog.ts";
@@ -16,6 +15,7 @@ import { VerificationError } from "./errors.ts";
 import { createProject } from "./install.ts";
 import { prepareProduction } from "./production.ts";
 import { profileOf } from "./profiles.ts";
+import { browsersPath } from "./runtime/browsers.ts";
 import { runSession, type Session, type SessionOptions } from "./session.ts";
 import { MINUTE } from "./session.ts";
 import {
@@ -86,15 +86,6 @@ const describeFailure = ({
           .map(line => `  ${line}`),
         `  repeat it: bun run e2e:selected --ids ${id}`,
       ];
-
-/** Playwright looks below `HOME`, which a run replaces with an empty one. */
-const browsersPath = (): string =>
-  process.env.PLAYWRIGHT_BROWSERS_PATH ??
-  join(
-    homedir(),
-    process.platform === "darwin" ? "Library/Caches" : ".cache",
-    "ms-playwright",
-  );
 
 /** Runs Playwright once and holds its report against what was asked for. */
 const runPlaywright = async (
