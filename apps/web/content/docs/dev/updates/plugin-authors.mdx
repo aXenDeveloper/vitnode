@@ -4,6 +4,9 @@ description: Declare an update source in your plugin's src/plugin-info.ts and ho
 icon: Upload
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import installed from './admin-plugin-updates.webp'
+
 Add one field to your plugin's `src/plugin-info.ts` and publish a JSON file next to your code. Every installation then shows your new releases and security updates in **AdminCP → Core → System → Plugins**.
 
 <Steps>
@@ -71,6 +74,8 @@ The package key must equal the `name` in `package.json`. `publishedAt`, `require
 ## Check the result
 
 Install the plugin in an app, open **AdminCP → Core → System → Plugins** and press **Check for updates**. With the plugin at `1.1.0`, the row shows an **Update available** badge and _Update to 1.2.0_. At `1.2.0` it shows **Up to date** and _Newest release on the stable channel._
+
+<ImgDocs withoutBackground className="*:max-w-full" src={installed} alt="Plugins in AdminCP with the running version of VitNode and of each plugin" />
 
 ## Several packages, one manifest
 

@@ -4,9 +4,16 @@ description: Describe what a VitNode release asks of existing projects, such as 
 icon: ListChecks
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import alerts from './admin-update-alerts.webp'
+
 An upgrade guide is one entry in `upgrade-guides/upgrade-guides.json`. It says what a VitNode release asks of a project that upgrades to it. `vitnode upgrade plan` reads the published copy, puts the entries in order across every skipped version, and tells people when nobody reviewed a release.
 
 This page is for people who release VitNode. To upgrade your own project, follow [Upgrade VitNode](/docs/dev/updates/upgrade).
+
+Administrators learn about a release here. Your guide tells their developers what it asks of the project:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={alerts} alt="AdminCP with a list of new releases, security fixes apart from other updates" />
 
 ## Add a guide
 

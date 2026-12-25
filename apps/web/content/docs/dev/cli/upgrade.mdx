@@ -109,6 +109,7 @@ A check that should have run and couldn't is `blocked`, and the upgrade isn't ve
 | `upgrade.interrupted`                 | See [Recover from a failed upgrade](/docs/dev/updates/upgrade#recover-from-a-failed-upgrade) |
 | `upgrade.plugin_incompatible`         | Wait for a compatible release, replace the plugin, or choose another core version       |
 | `upgrade.peers_conflict`              | Wait for releases that agree on that package, or choose another core version            |
+| `upgrade.unsafe_path`                 | Replace the symbolic link that leaves the project with a real folder or file           |
 | `upgrade.no_fix`                      | Read the advisory for a workaround                                                      |
 | `upgrade.codemod_unknown`, `upgrade.guides_unsupported` | Make the plan with [a newer CLI](/docs/dev/updates/upgrade#upgrade-an-older-project) |
 | `upgrade.codemod_conflict`, `upgrade.steps_conflict` | Two changes touch the same place. Make them by hand, one release at a time |

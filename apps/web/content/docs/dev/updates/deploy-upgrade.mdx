@@ -5,6 +5,8 @@ icon: RocketLaunch
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { ImgDocs } from '@/components/fumadocs/img'
+import installed from './admin-plugin-updates.webp'
 
 `vitnode upgrade` never changes a database or a server. This page covers what comes after it: a migration that people reviewed and rehearsed, and a deployment you can recover from.
 
@@ -110,6 +112,10 @@ curl -i https://<your-api>/api/health/ready
 | `503`             | The database doesn't answer                      |
 
 Then open a page, sign in and use one feature the upgrade changed.
+
+**AdminCP → Core → System → Plugins** shows the versions that run now:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={installed} alt="Plugins in AdminCP with the running version of VitNode and of each plugin" />
 
 ## Recover
 
