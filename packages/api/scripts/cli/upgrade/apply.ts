@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { CommandContext } from "../context";
@@ -11,11 +10,10 @@ import type { UpgradeAdapters } from "./sources";
 import { ConfigError, EXIT_CODE, RuntimeError } from "../errors";
 import { applyPlan } from "../generate/plan";
 import { inspectProject } from "../project/context";
-import { assertInsideProject } from "../skills/lock-file";
 import { plural } from "../ui/format";
+import { findCodemod } from "./codemods";
 import { readInventory } from "./inventory";
 import { cliFolderOf, lastLines, runInstalledCli } from "./new-cli";
-import { editRanges } from "./package-json";
 import { shortPlanId } from "./plan";
 import { localPluginsInOrder } from "./plugins";
 import { ownedFiles, takeLock, UpgradeRecord } from "./record";
@@ -24,25 +22,6 @@ import {
   packageManagerExecutable,
   restoreCommand,
 } from "./tools";
-
-/** The new text of every `package.json` the plan touches. */
-export const manifestChanges = (
-  root: string,
-  { operations }: UpgradePlan,
-): FileChange[] =>
-  [...new Set(operations.map(({ path }) => path))].map(path => {
-    assertInsideProject(root, path);
-    const before = readFileSync(join(root, path), "utf8");
-    const edits = operations.filter(entry => entry.path === path);
-
-    return {
-      after: editRanges(path, before, edits),
-      before,
-      kind: "update",
-      path,
-      reasons: [...new Set(edits.map(({ id }) => id))],
-    };
-  });
 
 /** Every place where another version than the planned one is installed. */
 export const versionMismatches = (
@@ -140,7 +119,7 @@ export const runApply = async (
     record.start();
     applyPlan(root, changes);
     record.own();
-    ui.success(`${plural(changes.length, "package.json file")} changed`);
+    ui.success(`${plural(changes.length, "file")} changed`);
 
     enter("install");
     const task = ui.task(`Installing with ${manager}`);
@@ -189,6 +168,21 @@ export const runApply = async (
         },
       );
     }
+    const unconfirmed = await confirmCodemods(
+      adapters,
+      cliFolderOf(inspectProject(cwd, version)),
+      plan,
+    );
+    if (unconfirmed !== null) {
+      throw new RuntimeError(
+        "A code change doesn't fit the installed version, so the upgrade was undone.",
+        {
+          code: "upgrade.codemod_unconfirmed",
+          details: [unconfirmed, ...undo()],
+          hint: "Make the plan with the CLI of the target version instead.",
+        },
+      );
+    }
     ui.success(
       `Every VitNode package is on ${plan.core.target ?? "its target"}`,
     );
@@ -216,6 +210,15 @@ export const runApply = async (
     return {
       exitCode: EXIT_CODE.ok,
       manualTasks: [
+        ...plan.guides.changes.flatMap(({ id, release, steps, title, url }) =>
+          steps
+            .filter(({ when }) => when === "after")
+            .map(({ text }) => ({
+              code: `upgrade.guide.${id}`,
+              message: `${title} (${release}): ${text}`,
+              nextStep: url,
+            })),
+        ),
         ...skills.tasks,
         ...(plan.migrations.review === "required"
           ? [
@@ -250,6 +253,23 @@ export const runApply = async (
     signals.off("SIGTERM", onSignal);
     release();
   }
+};
+
+/** Asks the installed CLI whether what the codemods wrote works there. */
+const confirmCodemods = async (
+  { codemods, run }: UpgradeAdapters,
+  cwd: string,
+  { core, guides }: UpgradePlan,
+): Promise<null | string> => {
+  for (const { codemod: id, files } of guides.changes) {
+    if (id === null || files.length === 0) continue;
+    const problem = await findCodemod(id, core.target ?? "", codemods)?.confirm(
+      async args => (await runInstalledCli(run, cwd, [...args])).output,
+    );
+    if (problem != null) return problem;
+  }
+
+  return null;
 };
 
 /**
@@ -331,9 +351,14 @@ export const assertSamePlan = (reviewed: UpgradePlan, now: UpgradePlan) => {
           `${id}: the plan says ${before ?? "nothing"}, now it would be ${target ?? "nothing"}.`,
         ];
   });
+  const guides =
+    JSON.stringify(reviewed.guides) === JSON.stringify(now.guides)
+      ? []
+      : ["The upgrade guides say something else now."];
   const details = [
     ...[...files, ...added].map(path => `${path} changed.`),
     ...targets,
+    ...guides,
   ];
   throw new ConfigError("The project no longer matches this plan.", {
     code: "upgrade.plan_stale",

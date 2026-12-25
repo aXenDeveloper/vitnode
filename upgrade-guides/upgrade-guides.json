@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "reviewed": [],
+  "changes": [
+    {
+      "id": "i18n-check-script",
+      "release": "2.0.0-canary.14",
+      "packages": ["@vitnode/api"],
+      "optional": true,
+      "title": "Use the new name of the translation check in package.json scripts",
+      "description": "vitnode i18n:check is now called vitnode i18n check. The old name still works and does the same. New projects use the new one.",
+      "url": "https://vitnode.com/docs/dev/updates/upgrade-guides#cleanups",
+      "codemod": "i18n-check-script"
+    }
+  ]
+}

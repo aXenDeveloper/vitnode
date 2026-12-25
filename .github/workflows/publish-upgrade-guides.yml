@@ -1,0 +1,44 @@
+name: Publish upgrade guides
+
+on:
+  pull_request:
+    paths:
+      - "upgrade-guides/**"
+      - "packages/api/scripts/update-manifest/**"
+      - "packages/api/scripts/cli/upgrade/codemods.ts"
+      - "scripts/update-manifest/**"
+  push:
+    branches:
+      - canary
+    paths:
+      - "upgrade-guides/upgrade-guides.json"
+  workflow_dispatch:
+
+jobs:
+  upgrade-guides:
+    name: "Validate and publish upgrade guides"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Not the group of the release and security workflows: GitHub keeps only one
+    # waiting run per group, and a guide must never replace a security update.
+    # A push that loses a race against them is merged again and retried.
+    concurrency:
+      group: vitnode-upgrade-guides-${{ github.ref }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Validate upgrade-guides/upgrade-guides.json
+        run: bun run release:update-manifest check-guides
+
+      - name: Publish upgrade-guides.v1.json
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/canary' }}
+        run: bun run release:update-manifest guides
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

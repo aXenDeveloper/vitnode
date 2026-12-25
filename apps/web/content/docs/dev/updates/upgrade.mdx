@@ -75,7 +75,11 @@ The plan stays on your release channel. Add `--security-only` for the smallest u
 
 ### Review it
 
-Read the versions, the file changes and everything marked **To review**. Read the [release notes](https://github.com/aXenDeveloper/vitnode/releases) of every version between yours and the target, and note breaking changes and manual steps. For a plugin whose compatibility is unknown, ask its publisher.
+Read the versions, the file changes and the **Upgrade guides**: every change between your version and the target, in order. Some the CLI makes for you and shows as a diff. Others you do yourself, before or after you apply the plan.
+
+Then do what is marked **To review**. When it names releases that no guide covers, read their [release notes](https://github.com/aXenDeveloper/vitnode/releases) and note breaking changes and manual steps. For a plugin whose compatibility is unknown, ask its publisher.
+
+A blocked plan names what is in the way, such as a code change your CLI doesn't have. No option skips it.
 
 </Step>
 <Step>
@@ -100,7 +104,7 @@ npx vitnode upgrade apply --plan upgrade-plan.json --dry-run
 
 </Tabs>
 
-Then apply the plan. Replace `<plan-id>` with the id the plan printed. It says that you did the review:
+Then apply the plan. Replace `<plan-id>` with the id the plan printed. It says that you did the review. A plan with nothing to review doesn't need `--reviewed`:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Apply the upgrade">
 
@@ -118,7 +122,7 @@ npx vitnode upgrade apply --plan upgrade-plan.json --reviewed <plan-id>
 
 </Tabs>
 
-The CLI asks once more, then changes the version ranges and installs with your package manager, which may run install scripts of your dependencies. It also updates the project skills you didn't edit, and builds your own plugins.
+The CLI asks once more, then makes the code changes, changes the version ranges and installs with your package manager, which may run install scripts of your dependencies. It also updates the project skills you didn't edit, and builds your own plugins.
 
 </Step>
 <Step>
@@ -143,7 +147,7 @@ npx vitnode db generate --name vitnode-upgrade
 
 </Tabs>
 
-Read the SQL and commit it. Don't apply it to a shared database from your branch. Your deployment does that with [`vitnode db migrate --yes`](/docs/dev/cli/database).
+Read the SQL and commit it. Don't apply it to a shared database from your branch. [Deploy an upgrade](/docs/dev/updates/deploy-upgrade) covers the review, a rehearsal and the deployment.
 
 </Step>
 </Steps>
@@ -175,11 +179,11 @@ npx vitnode upgrade verify --plan upgrade-plan.json
 [OK] Verified: 12 checks passed, 0 failed, 0 couldn't run, 1 skipped
 ```
 
-Commit the `package.json` files, the lockfile, the updated skills and the migration, and open a pull request. The plan file is only a record, so you can delete it.
+No check can tell whether a manual step is done, so `verify` lists those again. Commit the `package.json` files, the lockfile, the updated skills and the migration, and open a pull request. The plan file is only a record, so you can delete it.
 
 ## Recover from a failed upgrade
 
-- **The install failed, or brought other versions.** The CLI puts the `package.json` files and the lockfile back. `node_modules` may hold a mix of versions, so run the install command the message shows.
+- **The install failed, or brought other versions.** The CLI puts every file it changed and the lockfile back. `node_modules` may hold a mix of versions, so run the install command the message shows.
 - **A plugin doesn't build, or a check fails.** The new versions stay installed, so you can fix the cause. To go back instead, restore the `package.json` files and the lockfile with Git, then install from the lockfile.
 - **The process was killed.** The next run stops with `upgrade.interrupted`. The files from before are in `.vitnode/upgrade/<plan-id>/before`. Put them back, install, then delete `.vitnode/upgrade/running.json`.
 
@@ -220,10 +224,12 @@ Go back to your app's folder and make the plan with that CLI:
 node "$VITNODE_TOOLS/node_modules/@vitnode/api/dist/scripts/scripts.js" upgrade plan --target <version> --out upgrade-plan.json
 ```
 
+Do the same when a plan is blocked because your CLI doesn't know a code change or can't read the upgrade guides.
+
 Preview and apply the plan the same way. After that, your project has the new CLI: run `upgrade verify` with it as shown above, and delete the `$VITNODE_TOOLS` folder.
 
 ## Related
 
+- [Deploy an upgrade](/docs/dev/updates/deploy-upgrade)
 - [Upgrade command reference](/docs/dev/cli/upgrade)
-- [Database commands](/docs/dev/cli/database)
 - [Project skills](/docs/dev/project-skills)

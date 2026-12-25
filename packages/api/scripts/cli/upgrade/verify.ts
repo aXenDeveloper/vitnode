@@ -15,6 +15,7 @@ import {
   resolveBin,
 } from "../project/packages";
 import { versionMismatches } from "./apply";
+import { findCodemod, pendingFiles } from "./codemods";
 import {
   listMigrations,
   migrationsPathOf,
@@ -246,6 +247,29 @@ export const runVerification = async ({
               reason: "A plugin's registration got lost.",
             }),
       );
+    },
+    codemods: () => {
+      const applied = plan.guides.changes.filter(
+        ({ codemod, files }) => codemod !== null && files.length > 0,
+      );
+      for (const { codemod: id, title } of applied) {
+        const codemod = findCodemod(String(id), version, adapters.codemods);
+        const pending =
+          codemod === null ? [] : pendingFiles(codemod, inspection);
+        done(
+          "codemods",
+          codemod === null
+            ? outcome("blocked", {
+                reason: `"${title}": this CLI doesn't have that code change.`,
+              })
+            : pending.length === 0
+              ? outcome("passed")
+              : outcome("failed", {
+                  details: pending,
+                  reason: `"${title}" isn't done in every file.`,
+                }),
+        );
+      }
     },
     skills: async () => {
       if (plan.skills.strategy === "none") {
