@@ -10,6 +10,7 @@ import type { AnyContentTypeDefinition } from "../../types";
 
 import { core_files } from "../../../database/files";
 import { isStaff } from "../../../lib/check-staff-permission";
+import { notConfidentialFile } from "../../../lib/confidential-files";
 import { attachStoredFile } from "../../../lib/file-download";
 import { buildRoute } from "../../../lib/route";
 import { json } from "../../../modules/openapi";
@@ -219,7 +220,7 @@ export const contentFileDownloadRoute = <
           visibility: core_files.visibility,
         })
         .from(core_files)
-        .where(eq(core_files.id, fileId))
+        .where(and(eq(core_files.id, fileId), notConfidentialFile()))
         .limit(1);
       if (!file || !c.get("core").storage?.adapter) return missing();
 

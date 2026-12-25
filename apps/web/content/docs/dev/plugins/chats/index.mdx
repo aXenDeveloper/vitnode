@@ -1,0 +1,137 @@
+---
+title: Install Chats
+description: Add private messages, groups and an optional global chat to a VitNode app with @vitnode/chats.
+icon: ChatCircleText
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import chatsDock from "./chats-dock.webp";
+
+`@vitnode/chats` gives members one-to-one conversations, private groups and one optional site-wide chat. Conversations open in a dock at the bottom of the page, so members keep reading while they write.
+
+<ImgDocs
+  src={chatsDock}
+  alt="A forum topic with two open chats at the bottom of the page and a third one folded into a round button with an unread count"
+/>
+
+## Before you begin
+
+- A [VitNode 2.0 app](/docs/dev/setup). Stop the dev server before changing the plugin list.
+- For attachments, a [storage adapter with a private store](/docs/dev/storage). Without one, chats work but nobody can attach files.
+- For several API processes, [Redis](/docs/dev/websocket), so live updates reach members connected to another process.
+- For scheduled messages and message retention, a [cron adapter](/docs/dev/cron).
+
+<Steps>
+<Step>
+
+### Install the package
+
+Run this in the web app folder, and in the API package if it is separate.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install @vitnode/chats">
+
+```bash tab="bun"
+bun add @vitnode/chats@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/chats@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/chats@canary
+```
+
+</Tabs>
+
+</Step>
+<Step>
+
+### Register the API
+
+In the app serving the API, append `chatsApiPlugin()` to the existing `plugins` array:
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from "@vitnode/api/vitnode.config";
+import { chatsApiPlugin } from "@vitnode/chats/config.api";
+
+export const vitNodeApiConfig = buildApiConfig({
+  plugins: [chatsApiPlugin()],
+});
+```
+
+</Step>
+<Step>
+
+### Register the web plugin
+
+In the web app, append `chatsPlugin()` to `plugins`:
+
+```ts title="src/vitnode.config.ts"
+import { buildConfig } from "@vitnode/core/vitnode.config";
+import { chatsPlugin } from "@vitnode/chats/config";
+
+export const vitNodeConfig = buildConfig({
+  plugins: [chatsPlugin()],
+});
+```
+
+This adds **Messages** to the header. For an icon in the phone's bottom bar, which opens the inbox as a sheet, list it there too:
+
+```ts title="src/vitnode.config.ts"
+navigation: {
+  mobile: {
+    bottomBar: [
+      { item: { pluginId: '@vitnode/core', itemId: 'notifications' } },
+      { item: { pluginId: '@vitnode/chats', itemId: 'messages' } },
+    ],
+  },
+},
+```
+
+The bottom bar holds up to four links next to the menu. See [Mobile navigation](/docs/ui/site/mobile-navigation).
+
+</Step>
+<Step>
+
+### Migrate and start
+
+Run at the project root. The migration only adds tables whose names start with `chats_`.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate and start with chats">
+
+```bash tab="bun"
+bun run db:migrate
+bun run dev
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+pnpm dev
+```
+
+```bash tab="npm"
+npm run db:migrate
+npm run dev
+```
+
+</Tabs>
+
+</Step>
+</Steps>
+
+## Check the result
+
+Sign in and open **Messages** in the header. In a second browser profile, sign in as another member, open the first member's profile and choose **Send message**. The message appears in the first browser without a reload.
+
+The global chat is off until you turn on **Global chat** in **AdminCP → Chats**.
+
+In the VitNode repository, `bun run demo:chats` fills a local install with members, groups and history to try this with. See [Demo data](/docs/dev/demo-data#chats).
+
+## Next
+
+- [Roles, limits and settings](/docs/dev/plugins/chats/permissions)
+- [What stays private, and from whom](/docs/dev/plugins/chats/privacy)
+- [Start a conversation from your own plugin](/docs/dev/plugins/chats/integrate)

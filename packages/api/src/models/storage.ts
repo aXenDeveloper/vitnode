@@ -15,6 +15,7 @@ import {
   replaceFileExtension,
   storedContentType,
 } from "@/lib/api/upload";
+import { CONFIDENTIAL_FILE_METADATA } from "@/lib/confidential-files";
 import { STORAGE_FILE_IN_USE } from "@/lib/files/in-use";
 import {
   type CommittedDeletion,
@@ -192,6 +193,13 @@ export interface StorageApiPlugin {
 export interface StorageUploadOptions {
   /** Allowed MIME types (e.g. `["image/png", "image/jpeg"]`). Omit to allow any. */
   allowedMimeTypes?: string[];
+  /**
+   * For a file members share with each other, such as an attachment of a
+   * private message: the AdminCP never lists or opens it, and no AI describes
+   * it. Use it with `visibility: "private"`. Only its uploader and routes that
+   * check access themselves can read it.
+   */
+  confidential?: boolean;
   /** The uploaded file, e.g. from `c.req.valid("form")`. */
   file: File;
   /** Sub-folder under the dated prefix, e.g. `avatars` -> `2026/07/avatars/…`. */
@@ -813,6 +821,7 @@ export class StorageModel {
    */
   async upload({
     allowedMimeTypes,
+    confidential = false,
     file,
     folder,
     keepFormat = false,
@@ -927,12 +936,14 @@ export class StorageModel {
           size,
           userId: ownerId,
           visibility,
+          altPolicy: confidential ? "disabled" : "automatic",
           pluginId: this.c.get("plugin")?.id ?? null,
           fingerprint: createHash("sha256")
             .update(processed.body)
             .digest("hex"),
           metadata: {
             ...(metadata ?? {}),
+            ...(confidential ? CONFIDENTIAL_FILE_METADATA : {}),
             ...(processed.dimensions
               ? { dimensions: processed.dimensions }
               : {}),
@@ -967,7 +978,9 @@ export class StorageModel {
       });
     }
 
-    await enqueueAltAfterUpload(this.c, { id: created.id, mimeType });
+    if (!confidential) {
+      await enqueueAltAfterUpload(this.c, { id: created.id, mimeType });
+    }
 
     return {
       ...result,

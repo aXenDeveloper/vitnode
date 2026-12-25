@@ -2,7 +2,7 @@ import type { Context } from "hono";
 
 import { APICallError } from "ai";
 import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { AIModelDefinition } from "../../models/ai";
@@ -112,12 +112,19 @@ const describeImage = defineAiAction({
   requiredCapabilities: ["text", "image-input"],
 });
 
+const summarizePrivate = defineAiAction({
+  ...summarize,
+  id: "summary.private",
+  privateInput: true,
+});
+
 const registry = collectAiActions([
-  { aiActions: [summarize], pluginId: "@acme/notes" },
+  { aiActions: [summarize, summarizePrivate], pluginId: "@acme/notes" },
   { aiActions: [describeImage], pluginId: "@vitnode/core" },
 ]);
 
 const SUMMARY = "@acme/notes:summary.generate";
+const PRIVATE_SUMMARY = "@acme/notes:summary.private";
 const ALT = "@vitnode/core:media.alt.generate";
 
 const context = (userId: null | number = 7) =>
@@ -205,6 +212,43 @@ describe("AiRunner.run", () => {
     ).toBe("AI_PROVIDER_FAILED");
     expect(ledger.spentPoints(7)).toBe(0n);
     expect(ledger.runs[0]).toMatchObject({ settled: true, status: "failed" });
+  });
+
+  it.each([
+    [SUMMARY, "Cannot read 'our secret'"],
+    // Still enough to tell a bad key from an outage.
+    [PRIVATE_SUMMARY, "provider error, status 400"],
+  ])("logs why a call of %s failed as: %s", async (action, reason) => {
+    const model = new MockLanguageModelV4({
+      doGenerate: async () =>
+        Promise.reject(
+          new APICallError({
+            message: "Cannot read 'our secret'",
+            requestBodyValues: {},
+            statusCode: 400,
+            url: "https://provider.test",
+          }),
+        ),
+    });
+    const warn = vi.fn(async (_: string) => Promise.resolve());
+    const c = context();
+    const runner = new AiRunner({
+      adapters: [],
+      c: {
+        get: (key: string) => (key === "log" ? { warn } : c.get(key as never)),
+      } as unknown as Context,
+      ledger: new MemoryAiLedger(),
+      models: [textModel(model)],
+      registry,
+    });
+
+    expect(
+      await codeOf(runner.run({ action, input: { text: "our secret" } })),
+    ).toBe("AI_PROVIDER_FAILED");
+    expect(warn).toHaveBeenCalled();
+    for (const [message] of warn.mock.calls) {
+      expect(message.endsWith(`failed: ${reason}`)).toBe(true);
+    }
   });
 
   it("retries, then sums every billable call once", async () => {

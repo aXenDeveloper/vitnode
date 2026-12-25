@@ -1,0 +1,43 @@
+---
+title: Run, disable and roll back Chats
+description: Jobs, scaling and troubleshooting for @vitnode/chats, and how to turn it off or roll back without losing message history.
+icon: Wrench
+---
+
+## Jobs
+
+Two [cron jobs](/docs/dev/cron) need a cron adapter:
+
+| Job              | Runs          | Does                                                                                      |
+| :--------------- | :------------ | :---------------------------------------------------------------------------------------- |
+| `send-scheduled` | Every minute  | Sends due messages. Sender, access and blocks are checked again at that moment            |
+| `clean-up`       | Hourly at :17 | Deletes messages past their retention, unsent uploads, expired invitations and AI results |
+
+Files are deleted by [queue tasks](/docs/dev/advanced/queue), which retry when the storage is unavailable.
+
+## Turn chats off
+
+To pause a part of it, use the switches in **AdminCP → Chats**. History stays readable.
+
+To remove the plugin, take `chatsPlugin()` and `chatsApiPlugin()` out of both configs, and its item out of `navigation.mobile.bottomBar`, then deploy. The `chats_` tables and stored files stay, so members have their history back if you register the plugin again.
+
+## Roll back
+
+The migration only adds tables, so the previous version of the site runs on the migrated database. Deploy the previous version and leave the tables.
+
+<Callout type="warn">
+  Never drop the `chats_` tables as part of a rollback. That deletes every
+  member's conversations for good.
+</Callout>
+
+## Troubleshooting
+
+| Symptom                                   | Cause and fix                                                                                                                    |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| No attach button                          | The storage adapter has no private store, files are off in **AdminCP → Chats**, or the role lacks `files.upload`                 |
+| Messages only arrive after a reload       | The proxy does not pass WebSocket upgrades, or several processes run without Redis. See [WebSocket](/docs/dev/websocket)         |
+| Scheduled messages stay pending           | No cron adapter runs in the API process                                                                                          |
+| A scheduled message shows as failed       | The sender lost access or permission, or the message was more than an hour late. The text stays, its files are deleted           |
+| "You can’t send messages to this member." | A block, a privacy choice or a closed account. By design, neither the member nor the log says which                              |
+| No summary or translation                 | One of the four conditions in [Turn it on](/docs/dev/plugins/chats/ai#turn-it-on) is missing, most often a participant's consent |
+| `429` with `retryAt`                      | A role limit, slow mode or the site's write limit. `retryAt` is when the action works again                                      |

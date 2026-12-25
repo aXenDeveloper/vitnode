@@ -1,6 +1,6 @@
 ---
 title: Plugins
-description: Events the first-party blog and forum plugins emit on top of their Content Engine events.
+description: Events the first-party blog, forum and chats plugins emit, with their payloads.
 icon: PuzzlePiece
 ---
 
@@ -120,3 +120,25 @@ import {
 | `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## Chat events
+
+`@vitnode/chats` emits these after the write commits. None carries message text, and none lists a conversation's members.
+
+```ts
+import {
+  chatsConversationCreatedEvent,
+  chatsMessageCreatedEvent,
+  chatsMessageDeletedEvent,
+  chatsRequestAcceptedEvent,
+} from '@vitnode/chats/api/event-definitions'
+```
+
+| Event                        | Payload                                             | Fires when                                                                                                    |
+| ---------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `chats.conversation.created` | `{ conversationId, kind, startedById, isRequest }`  | A member started a direct conversation, a message request or a group. Reopening one emits nothing             |
+| `chats.message.created`      | `{ conversationId, messageId, senderId, kind }`     | A message was sent, forwarded or sent on schedule                                                             |
+| `chats.message.deleted`      | `{ conversationId, messageId, actorId }`            | A message was deleted for everyone. Its text and files are already gone                                       |
+| `chats.request.accepted`     | `{ conversationId, acceptedById }`                  | A message request was accepted. A declined one emits nothing, because its sender is not told                  |
+
+`kind` is `direct`, `group` or `global`. A listener that reads the message must not pass it on to anyone outside the conversation.

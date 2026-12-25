@@ -36,6 +36,13 @@ export type FetcherClientOptions = Omit<
 > & {
   /** Sent as `x-vitnode-captcha-token`, for routes built with `withCaptcha`. */
   captchaToken?: string;
+  /**
+   * Set to `false` when the caller tells the member about a `429` itself, such
+   * as with a limit and a time the route names, so no second message appears.
+   *
+   * @default true
+   */
+  showsRateLimit?: boolean;
 };
 
 /**
@@ -44,7 +51,8 @@ export type FetcherClientOptions = Omit<
  * TanStack Start uses `fetcher` from `@vitnode/core/tanstack/fetcher`.
  *
  * Sends `credentials: "include"` (the API may live on another origin) and
- * dispatches a `vitnode:rate-limit` window event on a `429`. When a sensitive
+ * dispatches a `vitnode:rate-limit` window event on a `429`, unless
+ * `showsRateLimit` is `false`. When a sensitive
  * route asks the member to confirm it is them, the "Confirm it's you" dialog
  * opens and the request is sent again; if they cancel, the `403` is returned
  * and `isIdentityConfirmationCancelled` is `true` for it.
@@ -70,6 +78,7 @@ export async function fetcherClient<
   options,
   path,
   plugin,
+  showsRateLimit = true,
   withPagination = false,
 }: FetcherCall<P, M, Path, Method, FetcherClientOptions>): Promise<
   ResponseFor<P, M, Path, Method>
@@ -96,7 +105,7 @@ export async function fetcherClient<
       } as FetcherCall<P, M, Path, Method, FetcherRequestOptions>),
   );
 
-  if (isRateLimited(response)) {
+  if (showsRateLimit && isRateLimited(response)) {
     notifyRateLimited(response);
   }
 

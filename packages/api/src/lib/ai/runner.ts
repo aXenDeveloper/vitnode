@@ -265,7 +265,12 @@ export class AiRunner {
     } catch (error) {
       const outcome = this.describeFailure(sdk, model, plan, error, signal);
       if (outcome.errorCode === "AI_PROVIDER_FAILED") {
-        await this.logProviderFailure(model, error);
+        await this.logProviderFailure(
+          model,
+          definition.privateInput
+            ? privateFailure(sdk, error)
+            : describeError(error),
+        );
       }
       await this.finishCall(callId, model, outcome);
 
@@ -484,13 +489,13 @@ export class AiRunner {
 
   private async logProviderFailure(
     model: ResolvedModel,
-    error: unknown,
+    reason: string,
   ): Promise<void> {
     try {
       await this.c
         .get("log")
         .warn(
-          `[AI] ${model.definition.id} (${model.providerModelId}) failed: ${describeError(error)}`,
+          `[AI] ${model.definition.id} (${model.providerModelId}) failed: ${reason}`,
         );
     } catch {
       return;
@@ -1032,6 +1037,12 @@ const combineSignals = (
 
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 };
+
+/** A provider failure without its message, which may repeat the input. */
+const privateFailure = (sdk: typeof AiSdk, error: unknown): string =>
+  sdk.APICallError.isInstance(error)
+    ? `provider error, status ${error.statusCode ?? "unknown"}`
+    : "provider error";
 
 const isTimeout = (error: unknown): boolean =>
   error instanceof Error &&

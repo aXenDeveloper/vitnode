@@ -46,6 +46,23 @@ export const frontendPlugins: FrontendPluginInventory = [
     },
   },
   {
+    id: "@vitnode/chats",
+    manifest: {
+      id: "@vitnode/chats",
+      title: "Chats",
+      icon: "chat-circle-text",
+      description: "Private and group messaging for VitNode, with one optional site-wide chat, translation and unread summaries.",
+      author: {
+        name: "VitNode",
+        email: "contact@vitnode.com",
+        url: "https://vitnode.com",
+      },
+      license: "MIT",
+      version: "2.0.0-canary.18",
+      updates: null,
+    },
+  },
+  {
     id: "@vitnode/forum",
     manifest: {
       id: "@vitnode/forum",

@@ -40,7 +40,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 - **Dependency direction is one-way: `@vitnode/core` depends on `@vitnode/api`, never the reverse — not even for types.** Contracts both sides read (content definitions, staff permissions, widget schemas) live in browser-safe `@vitnode/api` subpaths and core imports them directly.
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
-- `plugins/*`: first-party feature plugins (`blog`, `forum`). `plugins/blog` is the reference shape.
+- `plugins/*`: first-party feature plugins (`blog`, `forum`, `chats`). `plugins/blog` is the reference shape.
 - `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. `build` targets Bun (`bun run start` serves it); production deploys to Cloudflare Workers (`build:cloudflare`).
 
 ### Plugins: two halves, one manifest

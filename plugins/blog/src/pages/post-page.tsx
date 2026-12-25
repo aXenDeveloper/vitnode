@@ -265,6 +265,11 @@ const BlogPostArticle = ({
               ) : null}
               <TooltipGroup>
                 <SharePopover
+                  content={contentTarget(
+                    manifest.id,
+                    blogPostRef,
+                    metadata.itemId,
+                  )}
                   title={item.title}
                   url={blogPostHref(item.friendlyUrl)}
                 >

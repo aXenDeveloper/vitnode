@@ -1,10 +1,11 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_files, core_files_alt } from "@/database/files";
 import { core_languages } from "@/database/languages";
+import { notConfidentialFile } from "@/lib/confidential-files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { json } from "@/modules/openapi";
 
@@ -46,7 +47,7 @@ export const getFileAltAdminRoute = buildRoute({
         fingerprint: core_files.fingerprint,
       })
       .from(core_files)
-      .where(eq(core_files.id, id));
+      .where(and(eq(core_files.id, id), notConfidentialFile()));
     if (!file) throw new HTTPException(404, { message: "File not found" });
 
     const [languages, rows] = await Promise.all([

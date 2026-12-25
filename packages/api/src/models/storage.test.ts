@@ -204,6 +204,53 @@ describe("StorageModel.upload", () => {
     expect(typeof row.size).toBe("number");
   });
 
+  it("keeps a confidential file from the AdminCP and from AI, whatever the metadata says", async () => {
+    const store = {
+      delete: vi.fn(),
+      upload: async ({ key }: { key: string }) =>
+        Promise.resolve({ key, url: "" }),
+    };
+    const { ctx, insertValues } = makeCtx({
+      storage: { adapter: { ...store, private: store } },
+    });
+    const dispatch = vi.fn(async () => Promise.resolve({ deduplicated: true }));
+    const settings = { altEnabled: true, enabled: true };
+    const c = {
+      get: (key: string) =>
+        key === "queue"
+          ? { dispatch }
+          : key === "ai"
+            ? {
+                ledger: () => ({
+                  loadSettings: async () => Promise.resolve(settings),
+                }),
+              }
+            : ctx.get(key as never),
+    } as unknown as Context;
+    const file = new File([PNG_SIGNATURE], "a.png", { type: "image/png" });
+    const upload = async (confidential: boolean) => {
+      await new StorageModel(c).upload({
+        confidential,
+        file,
+        folder: "chats",
+        metadata: { confidential: false, source: "chats" },
+        visibility: "private",
+      });
+
+      return insertValues.mock.lastCall?.[0];
+    };
+
+    expect(await upload(true)).toMatchObject({
+      altPolicy: "disabled",
+      metadata: { confidential: true, source: "chats" },
+      visibility: "private",
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+
+    expect(await upload(false)).toMatchObject({ altPolicy: "automatic" });
+    expect(dispatch).toHaveBeenCalled();
+  });
+
   it("records the admin's user id when uploaded from an admin session", async () => {
     const { ctx, insertValues } = makeCtx({ admin: { user: { id: 42 } } });
     const file = new File([PNG_SIGNATURE], "a.png", { type: "image/png" });

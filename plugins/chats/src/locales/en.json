@@ -1,0 +1,1447 @@
+{
+  "@vitnode/chats": {
+    "title": "Chats",
+    "settings": {
+      "saved": "Setting saved",
+      "saved_desc": "“{setting}” is updated.",
+      "save_failed": "Setting not saved",
+      "load_error": {
+        "title": "Couldn’t load your chat settings",
+        "desc": "Check your connection, then try again.",
+        "retry": "Try again"
+      },
+      "until": {
+        "minutes_15": "15 minutes",
+        "minutes_60": "1 hour",
+        "minutes_480": "8 hours",
+        "minutes_1440": "24 hours",
+        "forever": "Until I turn it back on",
+        "custom": "Until a date and time",
+        "custom_set": "Set time",
+        "custom_past": "Choose a time in the future."
+      },
+      "mute": {
+        "title": "Chat notifications",
+        "desc": "Only for this chat. Members aren’t told what you choose.",
+        "open": "Notification settings",
+        "modes": "What notifies you",
+        "mode": {
+          "all": "All messages",
+          "mentions": "Mentions only",
+          "none": "Muted"
+        },
+        "mode_desc": {
+          "all": "Every new message.",
+          "mentions": "Only when someone mentions you.",
+          "none": "No notifications, not even for mentions. Unread messages still count.",
+          "none_global": "No notifications, not even for mentions. This is the default for the global chat."
+        },
+        "pause": "Mute for a while",
+        "paused_until": "Muted until {time}. Your choice above applies again after that.",
+        "resume": "Turn notifications back on",
+        "saved": "Notifications updated",
+        "saved_all": "You’re notified about all messages in this chat.",
+        "saved_mentions": "You’re notified only when someone mentions you.",
+        "saved_none": "This chat is muted.",
+        "failed": "Notifications not changed"
+      },
+      "privacy": {
+        "title": "Chats",
+        "desc": "Choose who can message you and what they see.",
+        "precedence": "Blocking a member or turning private messages off always wins over the other choices.",
+        "storage": "Messages and files are stored on this site. Administrators who manage its database or file storage can open them.",
+        "direct": {
+          "label": "Private messages",
+          "desc": "Turn this off to stop sending and receiving private messages. You keep your message history.",
+          "off_desc": "You can’t send or receive private messages, requests or scheduled messages. Your message history is read-only. Groups aren’t affected."
+        },
+        "audience": {
+          "label": "Who can message you",
+          "desc": "Applies to members you don’t have a conversation with yet.",
+          "members": "All members",
+          "following": "Members you follow",
+          "mutual": "Members you follow who follow you back",
+          "roles": "Members with certain roles",
+          "nobody": "Nobody"
+        },
+        "roles": {
+          "label": "Roles that can message you",
+          "desc": "Members with any of these roles can message you.",
+          "none": "Choose at least 1 role. Until then, nobody new can message you.",
+          "load_error": "Couldn’t load the roles. Check your connection, then try again.",
+          "retry": "Try again"
+        },
+        "requests": {
+          "label": "Message requests",
+          "desc": "Members outside your choice above can send 1 text message for you to accept or decline."
+        },
+        "invites": {
+          "label": "Group invitations",
+          "desc": "Members can invite you to groups. You stay in the groups you already joined."
+        },
+        "typing": {
+          "label": "Typing indicator",
+          "desc": "Others see when you’re writing a message."
+        },
+        "receipts": {
+          "label": "Read receipts",
+          "desc": "Others see when you’ve received and read their messages, and you see the same of them. The global chat never has read receipts."
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "desc": "Choose when chats can interrupt you.",
+        "per_chat": "To mute a single chat, or hear only about mentions, use the bell in that chat.",
+        "global": "Global chat",
+        "dnd": {
+          "label": "Do not disturb",
+          "desc": "Pause all chat notifications for a while.",
+          "until": "On until {time}.",
+          "on": "Turn on",
+          "off": "Turn off",
+          "how_long": "For how long?"
+        },
+        "quiet": {
+          "label": "Quiet hours",
+          "desc": "No chat notifications during these hours, every day.",
+          "hours": "Hours",
+          "zone": "In your time zone, {zone}. Change it in your account settings.",
+          "from": "From",
+          "to": "To"
+        },
+        "previews": {
+          "label": "Message previews",
+          "desc": "Show part of the message in notifications. Turn this off if others can see your screen."
+        },
+        "browser": {
+          "label": "Browser notifications",
+          "desc": "Get notified while this site is open in the background.",
+          "blocked": "Your browser blocks notifications from this site. Allow them in the browser’s site settings first.",
+          "unsupported": "This browser doesn’t support notifications.",
+          "ask_again": "This browser hasn’t allowed notifications yet. Turn the switch on to be asked.",
+          "refused": "Browser notifications are still off",
+          "refused_desc": "Your browser didn’t allow them. You can change that in its site settings."
+        }
+      },
+      "translation": {
+        "title": "Translation",
+        "desc": "Read messages in your language. The original message never changes.",
+        "needs_ai": "Translation uses AI, so it also needs AI processing to be allowed for the chat.",
+        "translateDirect": "Private messages",
+        "translateGroup": "Groups",
+        "translateGlobal": "Global chat",
+        "mode": {
+          "manual": "When I ask",
+          "auto": "Automatically",
+          "off": "Original only"
+        },
+        "mode_desc": {
+          "manual": "A Translate button on each message.",
+          "auto": "Messages in other languages are translated as you read them.",
+          "off": "No translation."
+        },
+        "to": "Translate into",
+        "to_desc": "The language messages are translated into.",
+        "to_site": "Site language ({language})",
+        "show_original": "Show the original too",
+        "show_original_desc": "Keep the original message above its translation.",
+        "ignored": {
+          "label": "Never translate",
+          "desc": "Languages you can read. Their messages stay as they are.",
+          "add": "Add a language",
+          "remove": "Remove {language}"
+        }
+      },
+      "ai": {
+        "title": "AI in chats",
+        "desc": "Off until you allow it. AI translates messages and summarizes unread ones.",
+        "withdraw": "You can withdraw at any time. Translations and summaries made from your messages are then deleted here. Text that was already sent can’t be recalled.",
+        "aiPrivate": "Private messages and groups",
+        "aiPrivate_desc": "Works only in chats where every member has allowed it. Nobody is told who hasn’t.",
+        "aiGlobal": "Global chat",
+        "aiGlobal_desc": "Use AI on the messages you read in the global chat.",
+        "consent": {
+          "agree": "Allow AI processing",
+          "aiPrivate": {
+            "title": "Allow AI in your private chats?",
+            "desc": "This lets AI translate and summarize chats you’re in, for you and the other members.",
+            "what": "Message text from your private and group chats is sent to the AI provider this site uses, outside this site.",
+            "never": "Files, images, deleted messages and messages from members you blocked are never sent.",
+            "who": "It applies only to chats where every member has allowed it.",
+            "stop": "You can turn it off at any time, but text that was already sent can’t be recalled."
+          },
+          "aiGlobal": {
+            "title": "Allow AI in the global chat?",
+            "desc": "This lets AI translate and summarize global chat messages for you.",
+            "what": "The text of the global chat messages you translate or summarize is sent to the AI provider this site uses, outside this site.",
+            "never": "Files, images, deleted messages and messages from members you blocked are never sent.",
+            "who": "It applies only to what you ask for. It doesn’t change anything for other members.",
+            "stop": "You can turn it off at any time, but text that was already sent can’t be recalled."
+          }
+        }
+      },
+      "panel": {
+        "title": "Global chat panel",
+        "desc": "How the global chat opens on wide screens.",
+        "side": "Side",
+        "left": "Left",
+        "right": "Right",
+        "pinned": "Keep it pinned",
+        "pinned_desc": "The page makes room for the panel. Otherwise it opens over the page."
+      }
+    },
+    "group": {
+      "action_failed": "Change not saved",
+      "picker": {
+        "label": "Members to invite",
+        "count": "{count} of {max}",
+        "remove": "Remove {name}",
+        "placeholder": "Search members",
+        "error": "Couldn’t load members. Check your connection, then try again.",
+        "retry": "Try again",
+        "empty": "Search for a member to invite.",
+        "empty_search": "No members match “{search}”, or they don’t accept group invitations from you.",
+        "results": "Members you can invite",
+        "full": "That’s everyone. A group you create can have up to {max} members, including you."
+      },
+      "create": {
+        "title": "Create a group",
+        "desc": "Name the group and invite members. They join once they accept.",
+        "name": "Group name",
+        "name_placeholder": "Weekend hikers",
+        "name_required": "Enter a group name.",
+        "description": "Description",
+        "history": "Show earlier messages to new members",
+        "history_on": "Members who join later can read everything sent before they joined.",
+        "history_off": "Members who join later see only messages sent after they joined.",
+        "submit": "Create group",
+        "created": "Group created",
+        "created_desc": "{count, plural, one {# invitation to “{name}” was sent.} other {# invitations to “{name}” were sent.}}",
+        "created_desc_empty": "“{name}” is ready. Invite members from its details.",
+        "failed": "Group not created",
+        "limit": {
+          "title": "You can’t create a group right now",
+          "not_allowed": "Your role doesn’t include creating groups.",
+          "owned": "You own {max, plural, one {# group} other {# groups}}, the most your role allows. Transfer or delete one to create another.",
+          "active": "You have {max, plural, one {# active chat} other {# active chats}}, the most your role allows. Leave a group or close a chat to create another.",
+          "daily": "You’ve started {max, plural, one {# chat} other {# chats}} today, the most your role allows per day.",
+          "daily_until": "You’ve started {max, plural, one {# chat} other {# chats}} today, the most your role allows per day. You can create a group again on {time}."
+        }
+      },
+      "details": {
+        "title": "Conversation details",
+        "open": "Show details",
+        "close": "Close details",
+        "unnamed": "Deleted member",
+        "members_count": "{count, plural, one {# member} other {# members}}",
+        "capacity": "{count} of {max} members",
+        "view_profile": "View profile",
+        "load_error": {
+          "title": "Couldn’t load the details",
+          "desc": "Check your connection, then try again.",
+          "retry": "Try again"
+        },
+        "tab": {
+          "about": "About",
+          "members": "Members",
+          "pins": "Pinned",
+          "shared": "Shared"
+        },
+        "notifications": "Notifications",
+        "retry": "Try again",
+        "load_more": "Load more",
+        "jump": "Show message"
+      },
+      "members": {
+        "title": "Members",
+        "you": "You",
+        "role": {
+          "owner": "Owner",
+          "admin": "Admin",
+          "member": "Member"
+        },
+        "actions": "Manage {name}",
+        "make_admin": "Make admin",
+        "make_member": "Remove admin role",
+        "remove": "Remove from group",
+        "transfer": "Transfer ownership",
+        "message": "Send message",
+        "role_changed": "Role changed",
+        "role_changed_admin": "{name} can now manage this group’s members and settings.",
+        "role_changed_member": "{name} is now a member without admin rights.",
+        "remove_title": "Remove {name}?",
+        "remove_desc": "They stop getting messages right away and lose access to the group. Their messages stay.",
+        "remove_submit": "Remove member",
+        "removed": "Member removed",
+        "removed_desc": "{name} is no longer in the group.",
+        "transfer_title": "Transfer the group to {name}?",
+        "transfer_desc": "They become the owner and you become an admin. Only they can give it back.",
+        "transfer_submit": "Transfer ownership",
+        "transferred": "Ownership transferred",
+        "transferred_desc": "{name} now owns the group.",
+        "load_error": "Couldn’t load the members. Check your connection, then try again."
+      },
+      "invites": {
+        "title": "Invitations",
+        "invite": "Invite members",
+        "invite_desc": "They join once they accept. An invitation lasts 14 days.",
+        "full": "The group is full. Its limit of {max} members comes from the owner’s role. Remove a member to invite someone else.",
+        "send": "Send {count, plural, one {# invitation} other {# invitations}}",
+        "send_none": "Send invitations",
+        "sent": "Invitations sent",
+        "sent_desc": "{count, plural, one {# member} other {# members}} can now join.",
+        "partly": "Some invitations not sent",
+        "partly_desc": "{sent} sent, {refused} not sent. Those members may no longer accept invitations.",
+        "none_sent": "Invitations not sent",
+        "none_sent_desc": "These members can’t be invited right now.",
+        "expires": "Expires {time}",
+        "cancel": "Cancel invitation",
+        "cancel_for": "Cancel the invitation of {name}",
+        "cancelled": "Invitation cancelled",
+        "cancelled_desc": "{name} can no longer join with it.",
+        "load_error": "Couldn’t load the invitations. Check your connection, then try again."
+      },
+      "edit": {
+        "open": "Edit group",
+        "title": "Edit group",
+        "desc": "Every member sees these changes.",
+        "submit": "Save changes",
+        "saved": "Group updated",
+        "saved_desc": "Your changes to “{name}” are saved.",
+        "conflict": "Someone else just changed this group. Check the current details, then save again.",
+        "failed": "Group not updated",
+        "avatar": "Group picture",
+        "avatar_desc": "JPEG, PNG or WebP, up to {size} MB.",
+        "avatar_choose": "Choose picture",
+        "avatar_replace": "Replace picture",
+        "avatar_remove": "Remove picture",
+        "avatar_saved": "Picture updated",
+        "avatar_saved_desc": "Members see the new group picture.",
+        "avatar_removed": "Picture removed",
+        "avatar_removed_desc": "The group shows its icon again.",
+        "avatar_type": "Choose a JPEG, PNG or WebP image.",
+        "avatar_size": "Choose an image smaller than {size} MB.",
+        "avatar_failed": "Picture not changed"
+      },
+      "history": {
+        "on": "New members can read earlier messages.",
+        "off": "New members see only messages sent after they join."
+      },
+      "leave": {
+        "action": "Leave group",
+        "title": "Leave “{name}”?",
+        "desc": "You stop getting its messages and lose access to it. You need a new invitation to come back.",
+        "submit": "Leave group",
+        "done": "You left the group",
+        "done_desc": "“{name}” is no longer in your chats.",
+        "owner": "You own this group. Transfer it to another member before you leave, or delete it."
+      },
+      "delete": {
+        "action": "Delete group",
+        "title": "Delete “{name}”?",
+        "desc": "This deletes the group, its messages and its files for every member. You can’t undo this.",
+        "submit": "Delete group",
+        "done": "Group deleted",
+        "done_desc": "“{name}” and its messages are gone for everyone."
+      },
+      "direct": {
+        "close": "Close chat",
+        "close_title": "Close this chat?",
+        "close_desc": "Neither of you can write in it until one of you reopens it. The messages stay. It no longer counts toward your active chats.",
+        "close_submit": "Close chat",
+        "closed": "Chat closed",
+        "closed_desc": "You can reopen it from the chat at any time.",
+        "reopen": "Reopen chat",
+        "reopened": "Chat reopened",
+        "reopened_desc": "Both of you can write again."
+      },
+      "pins": {
+        "empty": "No pinned messages",
+        "empty_desc": "Pin a message from its menu to keep it here for everyone in the chat.",
+        "error": "Couldn’t load the pinned messages. Check your connection, then try again.",
+        "unpin": "Unpin message",
+        "unpinned": "Message unpinned",
+        "unpinned_desc": "It’s still in the chat.",
+        "file": "{count, plural, one {# file} other {# files}}"
+      },
+      "shared": {
+        "label": "What to show",
+        "image": "Media",
+        "file": "Files",
+        "link": "Links",
+        "error": "Couldn’t load the shared items. Check your connection, then try again.",
+        "empty_image": "No media yet",
+        "empty_file": "No files yet",
+        "empty_link": "No links yet",
+        "empty_desc": "What members share in this chat shows up here.",
+        "download": "Download {name}",
+        "unavailable": "This file is no longer available.",
+        "show_image": "Show the message with {name}",
+        "new_tab": "opens in a new tab"
+      }
+    },
+    "nav": {
+      "messages": "Messages",
+      "messages_desc": "Private and group conversations"
+    },
+    "inbox": {
+      "title": "Messages",
+      "settings": "Chat settings",
+      "new_message": "New message",
+      "new_group": "New group",
+      "filters_label": "Show",
+      "filter": {
+        "all": "All",
+        "unread": "Unread",
+        "groups": "Groups",
+        "requests": "Requests",
+        "archived": "Archived"
+      },
+      "search": "Search conversations",
+      "search_placeholder": "Search conversations",
+      "clear_search": "Clear search",
+      "view_all": "View all messages",
+      "loading": "Loading conversations…",
+      "load_more_error": "Couldn’t load more conversations.",
+      "retry": "Try again",
+      "load_error": {
+        "title": "Couldn’t load your messages",
+        "desc": "Check your connection, then try again."
+      },
+      "stale": {
+        "title": "Messages may be out of date",
+        "desc": "The last refresh failed."
+      },
+      "empty": {
+        "all": {
+          "title": "No conversations yet",
+          "desc": "Write to a member or start a group to begin."
+        },
+        "unread": {
+          "title": "You’re all caught up",
+          "desc": "Conversations with new messages show up here."
+        },
+        "groups": {
+          "title": "No groups yet",
+          "desc": "Start a group to talk with several members at once."
+        },
+        "requests": {
+          "title": "No requests waiting",
+          "desc": "Messages from members outside your choice and group invitations show up here."
+        },
+        "archived": {
+          "title": "No archived conversations",
+          "desc": "Archive a conversation to move it out of your inbox."
+        },
+        "search": {
+          "title": "No conversations match “{search}”",
+          "desc": "Search by a member’s or group’s name."
+        }
+      },
+      "sections": {
+        "pinned": "Pinned",
+        "unread": "Unread",
+        "earlier": "Earlier",
+        "requests": "Message requests",
+        "invites": "Group invitations"
+      },
+      "row": {
+        "you": "You: {preview}",
+        "from": "{name}: {preview}",
+        "deleted": "Message deleted",
+        "attachment": "Sent an attachment",
+        "no_messages": "No messages yet",
+        "deleted_member": "Deleted member",
+        "typing": "Typing…",
+        "typing_names": "{count, plural, one {{name} is typing…} other {# members are typing…}}",
+        "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+        "marked_unread": "Marked as unread",
+        "mentioned": "You were mentioned",
+        "muted": "Muted",
+        "pinned": "Pinned",
+        "actions": "Actions for {name}",
+        "open": "Open conversation with {name}",
+        "yesterday": "Yesterday",
+        "system": {
+          "group_created": "Group created",
+          "member_joined": "A member joined",
+          "member_left": "A member left",
+          "member_removed": "A member was removed",
+          "group_renamed": "Group renamed",
+          "group_updated": "Group details updated",
+          "ownership_transferred": "The group has a new owner",
+          "role_changed": "A member’s role changed"
+        }
+      },
+      "actions": {
+        "pin": "Pin conversation",
+        "unpin": "Unpin conversation",
+        "archive": "Archive conversation",
+        "unarchive": "Move back to inbox",
+        "mark_read": "Mark as read",
+        "mark_unread": "Mark as unread",
+        "archived": "Conversation archived",
+        "unarchived": "Conversation moved to your inbox",
+        "undo": "Undo",
+        "failed": "Conversation not updated"
+      },
+      "request": {
+        "accept": "Accept request",
+        "accept_short": "Accept",
+        "decline": "Decline request",
+        "decline_short": "Decline",
+        "accepted": "Request accepted",
+        "accepted_desc": "You and {name} can now write to each other.",
+        "declined": "Request declined",
+        "declined_desc": "{name} won’t be told.",
+        "failed": "Request not answered"
+      },
+      "invite": {
+        "from": "Invited by {name} · {count, plural, one {# member} other {# members}}",
+        "accept": "Join group",
+        "accept_short": "Join",
+        "decline": "Decline invitation",
+        "decline_short": "Decline",
+        "accepted": "Group joined",
+        "accepted_desc": "You’re now a member of “{name}”.",
+        "declined": "Invitation declined",
+        "declined_desc": "You didn’t join “{name}”.",
+        "failed": "Invitation not answered"
+      },
+      "compose": {
+        "title": "New message",
+        "back": "Back to messages",
+        "search": "Find a member",
+        "placeholder": "Search members by name",
+        "results": "Members you can message",
+        "empty": "Search for a member to write to.",
+        "empty_search": "No member you can message matches “{search}”.",
+        "error": "Couldn’t load members. Check your connection, then try again."
+      },
+      "direct_off": {
+        "title": "Private messages are off",
+        "desc": "You can read your history, but not write. Groups still work.",
+        "action": "Open chat settings"
+      }
+    },
+    "dock": {
+      "label": "Open conversations",
+      "window": "Conversation with {name}",
+      "loading": "Loading conversation",
+      "new_message": "New message",
+      "members": "{count, plural, one {# member} other {# members}}",
+      "minimize": "Minimize conversation",
+      "close": "Close conversation",
+      "expand": "Open full page",
+      "more": "More actions",
+      "move_start": "Move left",
+      "move_end": "Move right",
+      "profile": "View profile",
+      "group": "View group",
+      "restore": "Open conversation with {name}",
+      "restore_unread": "{count, plural, one {Open conversation with {name}, # unread message} other {Open conversation with {name}, # unread messages}}",
+      "show_more": "{count, plural, one {Show # more conversation} other {Show # more conversations}}",
+      "show_less": "Show fewer conversations",
+      "back_messages": "Back to messages",
+      "back_page": "Back to the page",
+      "minimized": "Conversation with {name} minimized",
+      "gone": {
+        "title": "This conversation isn’t available",
+        "desc": "You may have left it, or it was deleted.",
+        "close": "Close conversation"
+      },
+      "failed": {
+        "title": "Couldn’t load this conversation",
+        "desc": "Check your connection, then try again.",
+        "retry": "Try again"
+      },
+      "unavailable": {
+        "title": "You can’t send messages to this member",
+        "desc": "Their settings or yours don’t allow it."
+      }
+    },
+    "toast": {
+      "reply": "Reply",
+      "mark_read": "Mark as read",
+      "dismiss": "Dismiss notification",
+      "open_global": "Open global chat",
+      "new_message": "New message",
+      "new_messages": "{count, plural, one {# new message} other {# new messages}}",
+      "mention": "Mentioned you",
+      "from": "{name}: {preview}",
+      "attachment": "Sent an attachment",
+      "global": "Global chat",
+      "deleted_member": "Deleted member",
+      "mark_failed": "Conversation not marked as read",
+      "mark_failed_desc": "Check your connection, then try again.",
+      "and_more": "{count, plural, one {{preview} (and # more)} other {{preview} (and # more)}}"
+    },
+    "thread": {
+      "label": "Messages with {name}",
+      "label_group": "Messages in {name}",
+      "label_global": "Messages in the global chat",
+      "you": "You",
+      "deleted_member": "Deleted member",
+      "mention_all": "all",
+      "message_label": "{name}, {time}",
+      "select_message": "Select the message from {name}, {time}",
+      "deleted": "This message was deleted",
+      "forwarded": "Forwarded",
+      "pinned": "Pinned",
+      "edited": "edited",
+      "spoiler": {
+        "reveal": "Reveal hidden text"
+      },
+      "context": {
+        "unavailable": "This page is no longer available"
+      },
+      "file": {
+        "unavailable": "This file is no longer available",
+        "download": "Download {name}"
+      },
+      "ignored": {
+        "hidden": "Message from a member you ignore",
+        "show": "Show message"
+      },
+      "reply": {
+        "unavailable": "The original message is not available",
+        "jump": "Go to the message from {name}",
+        "file": "File"
+      },
+      "reactions": {
+        "label": "Reactions",
+        "add": "{emoji}, {count, plural, one {# reaction} other {# reactions}}. Add yours",
+        "remove": "{emoji}, {count, plural, one {# reaction} other {# reactions}}. Remove yours"
+      },
+      "state": {
+        "sending": "Sending",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "seen": "Seen",
+        "seen_by": "Seen by {names}",
+        "failed": "Not sent",
+        "retry": "Send again",
+        "discard": "Discard message"
+      },
+      "history": {
+        "loading": "Loading messages",
+        "retry": "Load messages again",
+        "latest": "Go to latest",
+        "new_messages": "{count, plural, one {# new message} other {# new messages}}"
+      },
+      "unread": "New messages",
+      "new_from": "New message from {name}",
+      "start": {
+        "direct": "This is the start of your conversation with {name}.",
+        "group": "This is the start of {name}.",
+        "group_partial": "You can see messages sent since you joined.",
+        "global": "This is the start of the global chat.",
+        "new": "Your first message starts a conversation with {name}.",
+        "request": "If {name} doesn’t know you, it arrives as a message request."
+      },
+      "empty": {
+        "title": "No messages yet",
+        "desc": "Write the first one below."
+      },
+      "load_error": {
+        "title": "Messages didn’t load",
+        "desc": "Check your connection and load them again.",
+        "retry": "Load messages again"
+      },
+      "gone": {
+        "title": "This conversation isn’t available",
+        "desc": "It was closed or you no longer have access to it."
+      },
+      "offline": "Reconnecting. New messages will appear once you’re back online.",
+      "typing": {
+        "one": "{name} is typing…",
+        "two": "{first} and {second} are typing…",
+        "many": "Several members are typing…"
+      },
+      "blocked": {
+        "unavailable": "You can’t send messages to this member.",
+        "direct_off": "Private messages are turned off right now.",
+        "restricted": "You can’t send messages right now.",
+        "silenced": "You can’t write in the global chat right now.",
+        "read_only": "Only moderators can write here right now.",
+        "not_allowed": "Your role can’t write in this conversation.",
+        "request_pending": "Your request is waiting for an answer. You can write more once it’s accepted.",
+        "declined": "You can’t send messages in this conversation.",
+        "closed": "This conversation is closed.",
+        "reopen": "Reopen conversation"
+      },
+      "request": {
+        "title": "{name} wants to message you",
+        "desc": "They won’t know you’ve seen it until you accept.",
+        "accept": "Accept request",
+        "decline": "Decline",
+        "report": "Report message",
+        "accept_failed": "Request not accepted",
+        "decline_failed": "Request not declined",
+        "reopen_failed": "Conversation not reopened",
+        "declined": "Request declined",
+        "declined_desc": "The conversation is closed. {name} isn’t told about it."
+      },
+      "actions": {
+        "title": "Message options",
+        "reply": "Reply",
+        "reply_to": "Reply to {name}",
+        "more": "More options",
+        "more_for": "More options for the message from {name}",
+        "react": "React with {emoji}",
+        "react_more": "Choose another emoji",
+        "copy": "Copy text",
+        "copied": "Text copied",
+        "copied_desc": "The message is on your clipboard.",
+        "copy_failed": "Text not copied",
+        "copy_failed_desc": "Your browser blocked the clipboard. Select the text and copy it yourself.",
+        "edit": "Edit message",
+        "pin": "Pin message",
+        "unpin": "Unpin message",
+        "forward": "Forward message",
+        "translate": "Translate message",
+        "select": "Select messages",
+        "report": "Report message",
+        "delete": "Delete message"
+      },
+      "failed": {
+        "reaction": "Reaction not saved",
+        "pin": "Message not pinned",
+        "unpin": "Message not unpinned",
+        "delete": "Message not deleted",
+        "forward": "Message not forwarded"
+      },
+      "delete": {
+        "title": "{count, plural, one {Delete this message?} other {Delete # messages?}}",
+        "desc_me": "It’s removed for you only. Others still see it.",
+        "desc_choice": "Choose who it’s removed for. This can’t be undone.",
+        "for_me": "Delete for me",
+        "for_all": "Delete for everyone",
+        "reason": "Reason",
+        "reason_desc": "Kept in the moderation log.",
+        "cancel": "Cancel"
+      },
+      "forward": {
+        "title": "Forward message",
+        "desc": "Choose up to {limit} conversations.",
+        "search": "Search conversations",
+        "empty": "No conversations found",
+        "empty_desc": "Try another name.",
+        "load_error": "Conversations didn’t load",
+        "retry": "Load conversations again",
+        "loading": "Loading conversations",
+        "submit": "{count, plural, =0 {Forward message} one {Forward to # conversation} other {Forward to # conversations}}",
+        "cancel": "Cancel",
+        "done": "Message forwarded",
+        "done_desc": "{count, plural, one {Sent to # conversation.} other {Sent to # conversations.}}",
+        "partial": "Forwarded to some conversations",
+        "partial_desc": "{count, plural, one {# conversation doesn’t accept messages from you.} other {# conversations don’t accept messages from you.}}",
+        "none": "Message not forwarded",
+        "none_desc": "The conversations you chose don’t accept messages from you.",
+        "more": "Show more conversations"
+      },
+      "selection": {
+        "label": "Selected messages",
+        "count": "{count, plural, one {# selected} other {# selected}}",
+        "copy": "Copy selected messages",
+        "delete": "Delete selected messages for me",
+        "cancel": "Stop selecting"
+      },
+      "report_type": "Message",
+      "system": {
+        "group_created": "{actor} created the group",
+        "group_renamed": "{actor} renamed the group to “{name}”",
+        "group_updated": "{actor} updated the group",
+        "member_joined": "{name} joined",
+        "member_left": "{name} left",
+        "member_removed": "{actor} removed {name}",
+        "member_removed_by_system": "{name} was removed",
+        "ownership_transferred": "{name} is now the owner",
+        "role_changed": {
+          "admin": "{actor} made {name} an admin",
+          "member": "{actor} made {name} a member"
+        }
+      }
+    },
+    "composer": {
+      "label": "Message {name}",
+      "label_group": "Message in {name}",
+      "label_global": "Message in the global chat",
+      "placeholder": "Write a message",
+      "placeholder_edit": "Edit your message",
+      "send": "Send message",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "attach": "Attach files",
+      "format_show": "Show formatting",
+      "format_hide": "Hide formatting",
+      "more": "More options",
+      "emoji": {
+        "open": "Add emoji",
+        "suggestions": "Emoji suggestions",
+        "title": "Choose an emoji"
+      },
+      "mention": {
+        "label": "Members to mention",
+        "loading": "Loading members",
+        "empty": "No members to mention",
+        "all": "all",
+        "all_desc": "Everyone here"
+      },
+      "format": {
+        "label": "Formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "underline": "Underline",
+        "strike": "Strikethrough",
+        "spoiler": "Hidden text",
+        "code": "Code",
+        "codeBlock": "Code block",
+        "blockquote": "Quote",
+        "bulletList": "Bulleted list",
+        "orderedList": "Numbered list",
+        "link": "Link",
+        "link_address": "Link address",
+        "link_save": "Save link",
+        "link_remove": "Remove link",
+        "link_error": "Enter a full web address, such as https://example.com."
+      },
+      "reply": {
+        "title": "Replying to {name}",
+        "cancel": "Cancel reply"
+      },
+      "edit": {
+        "title": "Editing message",
+        "cancel": "Cancel editing",
+        "failed": "Changes not saved"
+      },
+      "context": {
+        "title": "About this page",
+        "remove": "Remove page"
+      },
+      "drop": "Drop files to attach them",
+      "files": {
+        "label": "Attached files",
+        "uploading": "Uploading {name}, {percent}",
+        "processing": "Checking {name}",
+        "remove": "Remove {name}",
+        "cancel": "Cancel upload of {name}",
+        "retry": "Upload {name} again",
+        "failed": "Upload failed",
+        "rejected": "Some files weren’t attached",
+        "too_large": "Files can be up to {limit} MB each.",
+        "too_many": "A message can have up to {limit, plural, one {# file} other {# files}}.",
+        "type": "This file type can’t be sent here.",
+        "wait": "Files are still uploading"
+      },
+      "limit": {
+        "count": "{count} of {max} characters",
+        "over": "{count, plural, one {# character too many} other {# characters too many}}"
+      },
+      "cooldown": "You can write again in {time}",
+      "schedule": {
+        "open": "Schedule message",
+        "menu": "Send options",
+        "no_page": "Remove the page first. It can only be sent now.",
+        "title": "Schedule message",
+        "title_edit": "Edit scheduled message",
+        "desc": "It’s sent at this time even when you’re offline.",
+        "time": "Date and time",
+        "zone": "Time zone: {zone}",
+        "past": "Choose a time at least a minute from now.",
+        "later_today": "Later today, {time}",
+        "tomorrow": "Tomorrow, {time}",
+        "monday": "Monday, {time}",
+        "submit": "Schedule message",
+        "save": "Save changes",
+        "cancel": "Cancel",
+        "done": "Message scheduled",
+        "done_desc": "It will be sent {time}.",
+        "failed": "Message not scheduled",
+        "list": "{count, plural, one {# scheduled message} other {# scheduled messages}}",
+        "list_title": "Scheduled messages",
+        "list_desc": "Only you can see them until they’re sent.",
+        "empty": "Nothing scheduled",
+        "empty_desc": "Scheduled messages for this conversation appear here.",
+        "loading": "Loading scheduled messages",
+        "load_error": "Scheduled messages didn’t load",
+        "retry": "Load scheduled messages again",
+        "edit": "Edit scheduled message",
+        "delete": "Cancel scheduled message",
+        "delete_title": "Cancel this scheduled message?",
+        "delete_desc": "It won’t be sent. This can’t be undone.",
+        "deleted": "Scheduled message canceled",
+        "deleted_desc": "It won’t be sent.",
+        "delete_failed": "Scheduled message not canceled",
+        "saved": "Scheduled message updated",
+        "saved_desc": "It will be sent {time}.",
+        "save_failed": "Scheduled message not updated",
+        "not_sent": "Not sent",
+        "files": "{count, plural, one {# file} other {# files}}",
+        "text": "Message"
+      }
+    },
+    "ai": {
+      "translation": {
+        "loading": "Translating…",
+        "failed": "Translation didn’t work",
+        "retry": "Translate again",
+        "translated": "Translated",
+        "from": "Translated from {language}",
+        "show_original": "Show original",
+        "show_translation": "Show translation"
+      },
+      "summary": {
+        "action": "Summarize new messages",
+        "title": "Summary of new messages",
+        "generating": "Summarizing new messages…",
+        "cancel": "Stop summarizing",
+        "range": "{count, plural, one {# message} other {# messages}}, {from} – {to}",
+        "omitted": "{count, plural, one {# earlier message isn’t included.} other {# earlier messages aren’t included.}}",
+        "topics": "Topics",
+        "decisions": "Decisions",
+        "actions": "To do",
+        "questions": "Open questions",
+        "empty": "Nothing important came up in these messages.",
+        "sources": "Go to message {number}",
+        "disclaimer": "Written by AI. It can be wrong, so check the messages.",
+        "mark_read": "Mark as read",
+        "mark_read_failed": "Messages not marked as read",
+        "dismiss": "Remove summary",
+        "failed": "Summary didn’t work",
+        "retry": "Summarize again"
+      },
+      "blocked": {
+        "off": "Summaries and translation are off for this conversation.",
+        "consent": "Summaries and translation need everyone here to allow AI in their chat settings.",
+        "consent_own": "Allow AI in your chat settings to use summaries and translation.",
+        "not_allowed": "Your role can’t use summaries and translation.",
+        "settings": "Open chat settings"
+      }
+    },
+    "audit": {
+      "actions": {
+        "settings": {
+          "updated": "Changed the chat settings"
+        },
+        "member": {
+          "silenced": "Silenced a member in the global chat",
+          "unsilenced": "Ended a member’s silence"
+        },
+        "message": {
+          "removed": "Removed a global chat message",
+          "pinned": "Pinned a global chat message",
+          "unpinned": "Unpinned a global chat message"
+        }
+      }
+    },
+    "report_target": {
+      "private": "{count, plural, one {Private message} other {Private messages}}",
+      "global": "{count, plural, one {Global chat message} other {Global chat messages}}"
+    },
+    "errors": {
+      "unknown": "Something went wrong. Try again in a moment.",
+      "unavailable": "You can’t send messages to this member.",
+      "sign_in_required": "Sign in to use chats.",
+      "not_allowed": "Your role doesn’t allow this.",
+      "feature_off": "This feature is turned off on this site.",
+      "restricted": "Your account is restricted, so you can’t do this right now.",
+      "silenced": "A moderator silenced you in the global chat.",
+      "silenced_until": "A moderator silenced you in the global chat until {time}.",
+      "read_only": "This chat is read-only.",
+      "not_found": "This is no longer available.",
+      "conflict": "This changed in the meantime. Check the latest version and try again.",
+      "invalid_content": "This message can’t be sent. Check its content and try again.",
+      "too_long": "This message is too long. The limit is {limit, plural, one {# character} other {# characters}}.",
+      "blocked_words": "This message contains words that aren’t allowed here.",
+      "edit_window_closed": "This message can no longer be edited.",
+      "rate_limited": "You’re sending messages too quickly. Wait a moment and try again.",
+      "rate_limited_until": "You’re sending messages too quickly. Try again at {time}.",
+      "slow_mode": "Slow mode is on. Wait a moment before your next message.",
+      "slow_mode_until": "Slow mode is on. You can send your next message at {time}.",
+      "daily_limit": "You’ve reached your limit of {limit, plural, one {# new conversation} other {# new conversations}} in 24 hours.",
+      "daily_limit_until": "You’ve reached your limit of {limit, plural, one {# new conversation} other {# new conversations}} in 24 hours. You can start another at {time}.",
+      "active_limit": "You’ve reached your limit of {limit, plural, one {# active conversation} other {# active conversations}}. Close one to start another.",
+      "owned_groups_limit": "You’ve reached your limit of {limit, plural, one {# group} other {# groups}} you can own.",
+      "group_full": "This group is full.",
+      "already_member": "This member is already in the group.",
+      "already_invited": "This member already has an invitation to the group.",
+      "request_pending": "Your message request is waiting for an answer.",
+      "request_text_only": "You can only send text until your request is accepted.",
+      "request_expired": "This request has expired.",
+      "request_withdrawn": "You took your last request to this member back. Wait before you send a new one.",
+      "request_withdrawn_until": "You took your last request to this member back. You can send a new one after {time}.",
+      "cannot_message_self": "You can’t start a chat with yourself.",
+      "direct_off": "You turned off direct messages. Turn them on in your chat settings to write here.",
+      "invites_off": "You turned off group invitations. Turn them on in your chat settings to join groups.",
+      "owner_must_transfer": "Transfer the group to another member or delete it before you leave.",
+      "file_too_large": "This file is too large. The limit is {limit} MB.",
+      "file_type": "This type of file isn’t allowed.",
+      "file_unavailable": "One of the files is no longer available. Remove it and try again.",
+      "files_too_large": "The files in one message can take up to {limit, number} MB together.",
+      "storage_full": "You have no storage left for this file. Delete files you no longer need, then try again.",
+      "too_many_files": "You’ve reached the limit of {limit, plural, one {# file} other {# files}}.",
+      "too_many_pins": "This chat has reached its limit of {limit, plural, one {# pinned message} other {# pinned messages}}. Unpin one first.",
+      "too_many_scheduled": "You’ve reached your limit of {limit, plural, one {# scheduled message} other {# scheduled messages}}.",
+      "schedule_time": "Choose a later time for this message.",
+      "forward_private": "You can only forward your own messages from a private chat.",
+      "ai_consent": "Not everyone in this chat has agreed to use AI.",
+      "ai_unavailable": "AI features aren’t available right now.",
+      "ai_limit": "You’ve reached your AI limit. Try again later.",
+      "ai_nothing_to_do": "There’s nothing here to translate or summarize."
+    },
+    "global": {
+      "title": "Global chat",
+      "desc": "One chat for the whole community.",
+      "open": "Open global chat",
+      "open_unread": "Open global chat, {count, plural, one {# new mention} other {# new mentions}}",
+      "close": "Close global chat",
+      "pin": "Pin beside the page",
+      "unpin": "Open over the page",
+      "move_left": "Move to the left side",
+      "move_right": "Move to the right side",
+      "resize": "Resize global chat",
+      "resize_value": "{width} pixels wide",
+      "options": "Panel options",
+      "loading": "Loading the global chat",
+      "off": {
+        "title": "The global chat is off",
+        "desc": "An administrator turned it off. Messages show up here again once it’s back on."
+      },
+      "not_allowed": {
+        "title": "You can’t read the global chat",
+        "desc": "Your role doesn’t include it."
+      },
+      "signed_out": {
+        "title": "Sign in to join the global chat",
+        "desc": "Only members can read and write in it.",
+        "sign_in": "Sign in"
+      },
+      "load_error": {
+        "title": "Couldn’t load the global chat",
+        "desc": "Check your connection, then try again.",
+        "retry": "Try again"
+      },
+      "online": "{count, plural, one {# online} other {# online}}",
+      "participants": {
+        "open": "Show participants",
+        "title": "Participants",
+        "desc": "Members who wrote here recently and share whether they’re online.",
+        "online": "Online",
+        "recent": "Wrote recently",
+        "empty": "Nobody has written here lately",
+        "empty_desc": "Members who write show up here.",
+        "error": "Couldn’t load the participants. Check your connection, then try again.",
+        "manage": "Manage {name}",
+        "message": "Send message",
+        "silence": "Silence member",
+        "unsilence": "End silence"
+      },
+      "notice": {
+        "pinned": "Pinned",
+        "pinned_count": "{count, plural, one {# pinned message} other {# pinned messages}}",
+        "show": "Show pinned messages",
+        "title": "Pinned messages",
+        "desc": "Moderators keep these here for everyone.",
+        "slow": "Slow mode: 1 message every {duration}.",
+        "seconds": "{count, plural, one {# second} other {# seconds}}",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}"
+      },
+      "silence": {
+        "title": "Silence {name}?",
+        "desc": "They can still read the global chat but can’t write in it. Moderators see your reason.",
+        "duration": "For how long",
+        "duration_10": "10 minutes",
+        "duration_60": "1 hour",
+        "duration_1440": "1 day",
+        "duration_10080": "7 days",
+        "duration_43200": "30 days",
+        "reason": "Reason",
+        "reason_required": "Enter a reason of at least 3 characters.",
+        "submit": "Silence member",
+        "done": "Member silenced",
+        "done_desc": "{name} can’t write in the global chat until {time}.",
+        "failed": "Member not silenced",
+        "ended": "Silence ended",
+        "ended_desc": "{name} can write in the global chat again.",
+        "end_failed": "Silence not ended",
+        "staff": "You can’t silence yourself or a staff member."
+      }
+    },
+    "pages": {
+      "chats": {
+        "title": "Messages",
+        "desc": "Your private messages and groups."
+      },
+      "requests": {
+        "title": "Message requests"
+      },
+      "archived": {
+        "title": "Archived conversations"
+      },
+      "settings": {
+        "title": "Chat settings",
+        "desc": "Choose who can reach you, what others see and what notifies you."
+      },
+      "conversation": {
+        "title": "Conversation"
+      },
+      "back": "Back to messages",
+      "list": "Messages",
+      "thread": "Conversation",
+      "none": {
+        "title": "Choose a conversation",
+        "desc": "Open one from the list."
+      },
+      "none_requests": {
+        "title": "Answer from the list",
+        "desc": "Accept a request to write back, or decline it. The sender isn’t told if you decline."
+      },
+      "no_access": {
+        "title": "Messages aren’t available to you",
+        "desc": "Your role doesn’t include messages.",
+        "home": "Go to the home page"
+      },
+      "search": {
+        "open": "Search in conversation",
+        "close": "Close search",
+        "label": "Search in this conversation",
+        "placeholder": "Search messages",
+        "hint": "Enter at least 2 characters.",
+        "empty": "No messages match “{search}”",
+        "empty_desc": "Check the spelling or try fewer words.",
+        "error": "Couldn’t search this conversation. Check your connection, then try again.",
+        "retry": "Try again",
+        "results": "Results",
+        "loading": "Searching",
+        "load_more": "Load more"
+      },
+      "details": {
+        "open": "Show details",
+        "title": "Conversation details",
+        "desc": "Members, pinned messages, shared files and notifications.",
+        "close": "Hide details"
+      },
+      "back_to_requests": "Back to requests",
+      "back_to_archived": "Back to archived conversations",
+      "new": {
+        "title": "New message"
+      }
+    },
+    "admin": {
+      "nav": {
+        "settings": "Settings",
+        "restrictions": "Restrictions"
+      },
+      "settings": {
+        "title": "Chat settings",
+        "desc": "Choose which chats this site has and how long messages are kept.",
+        "submit": "Save changes",
+        "saved": "Settings saved",
+        "saved_desc": "Members see the changes right away.",
+        "failed": "Settings not saved",
+        "failed_desc": "Check your connection, then try again.",
+        "conflict": "Someone else changed these settings. The page now shows the current ones. Make your changes again.",
+        "read_only": "You can view these settings but not change them.",
+        "tab": {
+          "features": "Chats",
+          "files": "Files",
+          "retention": "Retention",
+          "ai": "AI"
+        },
+        "directEnabled": {
+          "label": "Private messages",
+          "desc": "Members can write to each other. When off, existing chats are read-only."
+        },
+        "groupsEnabled": {
+          "label": "Groups",
+          "desc": "Members can create groups. When off, existing groups are read-only."
+        },
+        "scheduledEnabled": {
+          "label": "Scheduled messages",
+          "desc": "Members can choose when a message is sent."
+        },
+        "globalEnabled": {
+          "label": "Global chat",
+          "desc": "One chat for all members, in a panel beside every page."
+        },
+        "globalReadOnly": {
+          "label": "Read-only global chat",
+          "desc": "Only moderators can write in it."
+        },
+        "globalSlowModeSeconds": {
+          "label": "Slow mode",
+          "desc": "Seconds a member waits between messages in the global chat. 0 turns it off. Moderators don’t wait."
+        },
+        "defaultAudience": {
+          "label": "Who can message new members",
+          "desc": "What a member starts with. Everyone can change it in their settings.",
+          "members": "All members",
+          "following": "Members they follow",
+          "mutual": "Members they follow who follow them back",
+          "nobody": "Nobody"
+        },
+        "filesEnabled": {
+          "label": "Files in private chats",
+          "desc": "Members can send files in private messages and groups. Needs file storage that supports private files."
+        },
+        "globalFilesEnabled": {
+          "label": "Files in the global chat",
+          "desc": "Every member who can read the global chat can open them."
+        },
+        "fileKinds": {
+          "label": "Allowed files",
+          "desc": "What members can send. Role settings decide the size.",
+          "image": "Images",
+          "document": "Documents",
+          "archive": "Archives"
+        },
+        "maxFilesPerMessage": {
+          "label": "Files per message",
+          "desc": "The most files one message can have, up to 10."
+        },
+        "privateRetentionDays": {
+          "label": "Keep private messages for",
+          "desc": "Days until messages in private chats and groups are deleted with their files."
+        },
+        "globalRetentionDays": {
+          "label": "Keep global messages for",
+          "desc": "Days until messages in the global chat are deleted with their files."
+        },
+        "retention_note": "Shortening a period deletes older messages for good at the next cleanup.",
+        "privateAiEnabled": {
+          "label": "AI in private chats and groups",
+          "desc": "Translate and summarize them. Works only in chats where every member allowed it, and sends their text to your AI provider."
+        },
+        "globalAiEnabled": {
+          "label": "AI in the global chat",
+          "desc": "Members who allowed it can translate and summarize the global chat."
+        },
+        "summaryMinUnread": {
+          "label": "Offer a summary from",
+          "desc": "Unread messages needed before a summary is offered."
+        },
+        "summaryMaxMessages": {
+          "label": "Messages per summary",
+          "desc": "The most messages one summary reads, up to 500."
+        },
+        "translateMaxMessages": {
+          "label": "Messages per translation",
+          "desc": "The most messages translated at once, up to 20."
+        },
+        "ai_usage": {
+          "title": "Models and usage limits",
+          "desc": "Choose the model for chat translations and summaries, and what each role can use, in the AI settings.",
+          "open": "Open AI settings"
+        },
+        "keep": "Keep forever",
+        "days": "days",
+        "seconds": "seconds",
+        "files_unit": "files",
+        "messages_unit": "messages",
+        "storage": {
+          "title": "Files need private storage",
+          "desc": "The storage this site uses can’t keep files private, so members can’t attach any. Change the storage adapter to turn files on."
+        },
+        "access_note": "Private chats have no staff inbox. Administrators with access to the database or the file storage can still open messages and files stored there."
+      },
+      "restrictions": {
+        "title": "Global chat restrictions",
+        "desc": "Members who can’t write in the global chat. They can still read it, and their private chats and groups aren’t affected.",
+        "add": "Silence member",
+        "add_desc": "The member can read the global chat but not write in it until this ends.",
+        "table": {
+          "member": "Member",
+          "reason": "Reason",
+          "by": "Silenced by",
+          "created": "Since",
+          "ends": "Ends",
+          "deleted": "Deleted member",
+          "status": "Status"
+        },
+        "empty": "Nobody is silenced",
+        "empty_desc": "Members that you or a moderator silence in the global chat show up here.",
+        "member": "Member",
+        "member_required": "Choose a member.",
+        "member_search": "Search members",
+        "duration": "For how long",
+        "duration_1440": "1 day",
+        "duration_10080": "7 days",
+        "duration_43200": "30 days",
+        "reason": "Reason",
+        "reason_desc": "Only staff can see it.",
+        "reason_required": "Enter a reason of at least 3 characters.",
+        "submit": "Silence member",
+        "added": "Member silenced",
+        "added_desc": "{name} can’t write in the global chat until {time}.",
+        "failed": "Member not silenced",
+        "lift": "End silence",
+        "lift_title": "End the silence of {name}?",
+        "lift_desc": "They can write in the global chat again right away.",
+        "lifted": "Silence ended",
+        "lifted_desc": "{name} can write in the global chat again.",
+        "lift_failed": "Silence not ended",
+        "status": {
+          "active": "Active",
+          "ended": "Ended"
+        },
+        "failed_desc": "Check your connection, then try again.",
+        "lift_for": "End the silence of {name}",
+        "staff": "You can’t silence yourself or a staff member."
+      }
+    },
+    "share": {
+      "action": "Send in chat",
+      "title": "Send in chat",
+      "desc": "Choose a chat or a member. You can add a message before you send it.",
+      "search": "Search chats and members",
+      "chats": "Chats",
+      "members": "Members",
+      "empty": "No chats yet. Search for a member to start one.",
+      "empty_search": "No chats or members match “{search}”.",
+      "error": "Couldn’t load your chats. Check your connection, then try again.",
+      "retry": "Try again"
+    },
+    "start": {
+      "action": "Send message",
+      "action_to": "Send a message to {name}",
+      "request": "Send message request"
+    },
+    "widget": {
+      "open": "Open global chat",
+      "open_desc": "Join the conversation with the whole community.",
+      "title": "Global chat"
+    },
+    "role_settings": {
+      "access": {
+        "title": "Chats",
+        "desc": "Whether members with this role can use chats at all.",
+        "use": {
+          "label": "Use chats",
+          "desc": "Open chats and take part in conversations they’re in."
+        }
+      },
+      "conversations": {
+        "title": "Starting chats",
+        "desc": "Limits on new conversations. Answering is never limited by them.",
+        "start": {
+          "label": "Start chats",
+          "desc": "Send the first message to another member."
+        },
+        "new_per_day": {
+          "label": "New chats per day",
+          "desc": "Private chats, requests and groups started in any 24 hours.",
+          "unit": "chats"
+        },
+        "max_active": {
+          "label": "Active chats",
+          "desc": "Open private chats they started, plus groups they own.",
+          "unit": "chats"
+        }
+      },
+      "groups": {
+        "title": "Groups",
+        "desc": "Creating and owning groups.",
+        "create": {
+          "label": "Create groups",
+          "desc": "Start a group and invite members to it."
+        },
+        "max_owned": {
+          "label": "Groups they can own",
+          "desc": "Groups owned at the same time.",
+          "unit": "groups"
+        },
+        "max_members": {
+          "label": "Members per group",
+          "desc": "The most members in a group they own, the owner included.",
+          "unit": "members"
+        }
+      },
+      "messages": {
+        "title": "Messages",
+        "desc": "Sending and editing messages.",
+        "per_minute": {
+          "label": "Messages per minute",
+          "desc": "In all chats together.",
+          "unit": "messages"
+        },
+        "max_length": {
+          "label": "Message length",
+          "desc": "The most characters in one message.",
+          "unit": "characters"
+        },
+        "edit_minutes": {
+          "label": "Time to edit",
+          "desc": "Minutes a sent message can be edited. 0 turns editing off.",
+          "unit": "minutes"
+        },
+        "schedule": {
+          "label": "Schedule messages",
+          "desc": "Choose a later time for a message to be sent."
+        }
+      },
+      "files": {
+        "title": "Files in chats",
+        "desc": "The site’s chat and upload settings still apply.",
+        "upload": {
+          "label": "Send files",
+          "desc": "Attach files to messages."
+        },
+        "max_size": {
+          "label": "File size",
+          "desc": "The largest file they can send.",
+          "unit": "MB"
+        }
+      },
+      "global": {
+        "title": "Global chat",
+        "desc": "Applies while the global chat is on.",
+        "read": {
+          "label": "Read the global chat",
+          "desc": "Open it and see its messages."
+        },
+        "post": {
+          "label": "Write in the global chat",
+          "desc": "Send messages and react in it."
+        },
+        "mention_all": {
+          "label": "Mention everyone",
+          "desc": "Use @all to notify a whole group or the global chat."
+        }
+      }
+    }
+  },
+  "ai_actions": {
+    "@vitnode/chats": {
+      "translate": {
+        "title": "Translate chat messages",
+        "description": "Translates messages into the reader’s language. One run covers up to 20 messages, and stored translations cost nothing."
+      },
+      "summarize": {
+        "title": "Summarize unread messages",
+        "description": "Sums up the messages a member hasn’t read, with links to the originals. A long backlog can take more than one run."
+      }
+    }
+  },
+  "@vitnode/chats:settings": "Chat settings",
+  "@vitnode/chats:settings:can_view": "View chat settings",
+  "@vitnode/chats:settings:can_edit": "Edit chat settings",
+  "@vitnode/chats:restrictions": "Chat restrictions",
+  "@vitnode/chats:restrictions:can_view": "View chat restrictions",
+  "@vitnode/chats:restrictions:can_manage": "Restrict members in chats and end restrictions",
+  "@vitnode/chats:global": "Global chat",
+  "@vitnode/chats:global:can_remove": "Remove messages from the global chat",
+  "@vitnode/chats:global:can_silence": "Silence members in the global chat",
+  "@vitnode/chats:global:can_pin": "Pin messages in the global chat",
+  "@vitnode/chats:global:can_view_reports": "View global chat reports",
+  "@vitnode/chats:global:can_manage_reports": "Manage global chat reports",
+  "@vitnode/chats:global:can_edit_notes": "Edit moderator notes on global chat reports",
+  "@vitnode/chats:global:can_delete_notes": "Delete moderator notes on global chat reports",
+  "@vitnode/chats:global:can_warn": "Warn members for global chat messages",
+  "@vitnode/chats:messages": "Private messages",
+  "@vitnode/chats:messages:can_view_reports": "View reported private messages",
+  "@vitnode/chats:messages:can_manage_reports": "Manage reports of private messages",
+  "@vitnode/chats:messages:can_edit_notes": "Edit moderator notes on private message reports",
+  "@vitnode/chats:messages:can_delete_notes": "Delete moderator notes on private message reports",
+  "@vitnode/chats:messages:can_warn": "Warn members for private messages"
+}

@@ -29,6 +29,7 @@ import {
   headerNavTranslator,
   navigationIntlQueryOptions,
 } from "./navigation-messages";
+import { PluginOverlays } from "./plugin-overlays";
 
 const NO_MESSAGES: AbstractIntlMessages = {};
 
@@ -124,8 +125,8 @@ export const useMainShell = (): MainShellModel => {
 
 /**
  * What every public layout renders once beside its header: the phone bottom
- * bar, the suspension dialog, and the redirect to outstanding Terms or a
- * required two-factor setup. `ThemeLayoutContent` renders it inside a
+ * bar, the suspension dialog, the redirect to outstanding Terms or a required
+ * two-factor setup, and the plugins' layout overlays. `ThemeLayoutContent` renders it inside a
  * `MainShell`; a frame of your own renders it inside its `DrawerIndent`, where
  * the bottom bar's drawers can indent the page.
  */
@@ -144,6 +145,7 @@ export const MainShellChrome = ({
         <>
           <SuspensionGate />
           <TermsGate />
+          <PluginOverlays />
         </>
       ) : null}
     </>

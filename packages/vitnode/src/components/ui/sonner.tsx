@@ -247,13 +247,18 @@ const ToastMessage = ({
   title,
 }: {
   actions?: ToastMessageAction[];
-  avatar: React.ComponentProps<typeof ToastAvatar>;
+  /** A picture with its fallback, or an avatar of your own. */
+  avatar: React.ComponentProps<typeof ToastAvatar> | React.ReactElement;
   description?: React.ReactNode;
   time?: React.ReactNode;
   title: React.ReactNode;
 }) => (
   <div className="flex w-full items-start gap-3" data-slot="toast-message">
-    <ToastAvatar {...avatar} size="lg" />
+    {React.isValidElement(avatar) ? (
+      avatar
+    ) : (
+      <ToastAvatar {...avatar} size="lg" />
+    )}
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
         <p className="truncate text-sm font-medium">{title}</p>
