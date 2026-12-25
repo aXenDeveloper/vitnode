@@ -8,7 +8,7 @@ import {
 } from "@vitnode/api/content/server";
 import { core_content_containers as containers } from "@vitnode/api/database/content-containers";
 import { createRequestMemo } from "@vitnode/api/lib/request-scope";
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { forumContainers } from "@/content/forums";
@@ -176,37 +176,29 @@ export const loadEffectiveSolutions = async (
 };
 
 /**
- * The publication dates, earliest first, of the replies matching `where` that
- * stand in public: the reply and every comment above it, up to the root, are
- * public. `where` may name a column of an enclosing query, so this also works
- * as a correlated subquery.
+ * The replies matching `where` that may be a solution: the reply and every
+ * comment above it, up to the root, are public. `where` may name a column of
+ * an enclosing query, so this also works as a correlated subquery.
  */
-export const visibleRepliesQuery = (
+export const eligibleAnswersQuery = (
   db: Database,
   where: (reply: CommentAlias) => SQL | undefined,
 ) => {
-  let query = db
-    .select({ publishedAt: answer.publishedAt })
-    .from(answer)
-    .$dynamic();
+  let query = db.select({ id: answer.id }).from(answer).$dynamic();
   let child: CommentAlias = answer;
   for (const parent of ancestors) {
     query = query.leftJoin(parent, eq(parent.id, child.parent));
     child = parent;
   }
 
-  return query
-    .where(
-      and(
-        where(answer),
-        commentPublic(answer),
-        ...ancestors.map(parent =>
-          or(isNull(parent.id), commentPublic(parent)),
-        ),
-        isNull(child.parent),
-      ),
-    )
-    .orderBy(asc(answer.publishedAt), asc(answer.id));
+  return query.where(
+    and(
+      where(answer),
+      commentPublic(answer),
+      ...ancestors.map(parent => or(isNull(parent.id), commentPublic(parent))),
+      isNull(child.parent),
+    ),
+  );
 };
 
 /**
@@ -217,7 +209,7 @@ export const isEligibleAnswer = async (
   db: Database,
   { commentId, topicId }: { commentId: number; topicId: number },
 ): Promise<boolean> => {
-  const [row] = await visibleRepliesQuery(db, reply =>
+  const [row] = await eligibleAnswersQuery(db, reply =>
     and(eq(reply.id, commentId), eq(reply.topic, topicId)),
   ).limit(1);
 
