@@ -8,7 +8,7 @@ import { z } from "@hono/zod-openapi";
 
 import { ANALYTICS_GRAINS, ANALYTICS_PRESETS } from "./range";
 
-export const ANALYTICS_VERSION = 1;
+export const ANALYTICS_VERSION = 1 as const;
 
 export const ANALYTICS_REPORTS = [
   "overview",
@@ -207,6 +207,7 @@ export const zodAnalyticsBreakdown = z.object({
   pageSize: z.number().int(),
   rows: z.array(
     z.object({
+      /** A column that does not apply to the row (views of a type that does not count them) is missing. */
       cells: z.record(
         z.string(),
         z.object({
@@ -274,7 +275,7 @@ export const zodAnalyticsReport = z.object({
   charts: z.array(zodAnalyticsChart),
   cohorts: zodAnalyticsCohorts.nullable(),
   coverage: z.array(zodAnalyticsCoverage),
-  /** One instant every panel of the report was read at (UTC). */
+  /** One instant every panel of the report was read at (UTC). Later pages and the export send it back. */
   cutoff: z.string(),
   distributions: z.array(zodAnalyticsDistribution),
   /** What the server applied, after validation. */
@@ -294,7 +295,10 @@ export const zodAnalyticsReport = z.object({
     provisional: z.boolean(),
   }),
   report: z.enum(ANALYTICS_REPORTS),
-  /** Fingerprint of every number above; an export sends it back. */
+  /**
+   * Fingerprint of the report's numbers, whatever the language and the sorting
+   * of its ranked table. An export sends it back.
+   */
   revision: z.string(),
   status: zodAnalyticsStatus,
   version: z.literal(ANALYTICS_VERSION),
@@ -346,11 +350,17 @@ const KEY = z
   .max(160)
   .regex(/^@?[\w./-]+:[\w.-]+$/);
 
+/** The language section names and titles are read in. */
+const zodLocale = z.string().max(35).optional();
+
+export const zodAnalyticsCapabilitiesQuery = z.object({ locale: zodLocale });
+
 /** Query of `GET /{report}`; `/breakdown` and `/export` extend it. */
 export const zodAnalyticsQuery = z.object({
   compare: z.enum(["none", "previous"]).default("previous"),
   from: z.string().max(10).optional(),
   grain: z.enum(["auto", ...ANALYTICS_GRAINS]).default("auto"),
+  locale: zodLocale,
   order: z.enum(["asc", "desc"]).default("desc"),
   range: z.enum(ANALYTICS_PRESETS).optional(),
   section: KEY.optional(),
@@ -361,3 +371,54 @@ export const zodAnalyticsQuery = z.object({
 });
 
 export type AnalyticsQuery = z.input<typeof zodAnalyticsQuery>;
+
+/** The `cutoff` of the report being continued; the current instant without it. */
+const zodCutoff = z.iso.datetime().optional();
+
+/** Query of `GET /{report}/breakdown`. */
+export const zodAnalyticsBreakdownQuery = zodAnalyticsQuery.extend({
+  cutoff: zodCutoff,
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+});
+
+/** Query of `GET /{report}/export`. Without `revision` it exports the current numbers. */
+export const zodAnalyticsExportQuery = zodAnalyticsQuery.extend({
+  cutoff: zodCutoff,
+  revision: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+});
+
+/** Why a report request is refused with 400. */
+export const ANALYTICS_QUERY_ISSUES = [
+  "invalid_day",
+  "invalid_filter",
+  "invalid_sort",
+  "not_finished",
+  "too_wide",
+] as const;
+
+export type AnalyticsQueryIssue = (typeof ANALYTICS_QUERY_ISSUES)[number];
+
+export const zodAnalyticsQueryError = z.object({
+  code: z.enum(ANALYTICS_QUERY_ISSUES),
+});
+
+/** 409: the numbers changed since `revision`, or `cutoff` is over a day old. */
+export const zodAnalyticsStale = z.object({ code: z.literal("stale") });
+
+/** The breakdown of a report that is paged and sortable, and by what. */
+export const ANALYTICS_PAGED_BREAKDOWN: Partial<
+  Record<
+    AnalyticsReportId,
+    { id: AnalyticsBreakdownId; sorts: readonly AnalyticsMetricId[] }
+  >
+> = {
+  content: { id: "items", sorts: ["views", "reactions"] },
+  forum: {
+    id: "sections",
+    sorts: ["topics", "unanswered_24h", "first_reply_median", "solved_rate"],
+  },
+  overview: { id: "items", sorts: ["views", "reactions"] },
+};
