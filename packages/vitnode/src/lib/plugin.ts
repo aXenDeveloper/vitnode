@@ -5,6 +5,7 @@ import type {
   ContentSelect,
   ContentSystemField,
 } from "@vitnode/api/content/types";
+import type { AnalyticsReportId } from "@vitnode/api/lib/analytics/contract";
 import type {
   AdminDashboardWidgetRows,
   AdminDashboardWidgetSettings,
@@ -114,6 +115,35 @@ export interface ContentContainerFrontendRegistration {
   icon?: React.ReactNode;
 }
 
+/** A content type, as much of it as the analytics menu reads. */
+export type AdminAnalyticsContentType = Pick<
+  AnyContentTypeDefinition,
+  "id" | "permissionModule"
+>;
+
+/**
+ * What a plugin adds to the Advanced Analytics menu. It mirrors the sources the
+ * plugin registers on its API with `defineAnalyticsSource`; the API still
+ * decides what each admin may read.
+ */
+export interface AdminAnalyticsDeclaration {
+  /**
+   * The content types the plugin's analytics sources count. The Content report
+   * is listed for admins who hold the AdminCP `can_view` of at least one.
+   */
+  contentTypes: AdminAnalyticsContentType[];
+  /**
+   * The report built from this plugin's own content, named after the plugin
+   * (`{pluginId}.title`) and listed for admins who may view `contentType`.
+   */
+  report?: {
+    contentType: AdminAnalyticsContentType;
+    icon: React.ReactNode;
+    /** The API's report id. */
+    id: Extract<AnalyticsReportId, "forum">;
+  };
+}
+
 /**
  * A plugin's AdminCP sidebar group - its content types, containers and extra
  * links - plus the widgets it offers on the AdminCP dashboard. A plugin exports
@@ -143,6 +173,8 @@ export interface AdminNavPluginSource {
     /** Extra links in the plugin's sidebar group. */
     nav?: AdminNavDeclaration[];
   };
+  /** The plugin's part of the Advanced Analytics menu. */
+  analytics?: AdminAnalyticsDeclaration;
   containers?: ContentContainerFrontendRegistration[];
   contentTypes?: AdminNavContentType[];
   pluginId: string;
@@ -376,6 +408,11 @@ export interface BuildPluginReturn<P extends string = string> {
      */
     nav?: AdminNavDeclaration[];
   };
+  /**
+   * The plugin's part of the Advanced Analytics menu, for hosts that build the
+   * navigation from the config. Usually declared on `adminNav` instead.
+   */
+  analytics?: AdminAnalyticsDeclaration;
   /** Content containers listed in the plugin's sidebar group. */
   containers?: ContentContainerFrontendRegistration[];
   /**

@@ -14,7 +14,7 @@ const flattenNav = (nav: NavAdminParent[]): Map<string, string> => {
   };
 
   for (const parent of nav) {
-    setIfAbsent(`/admin/${parent.id}`, parent.title);
+    setIfAbsent(parent.href ?? `/admin/${parent.id}`, parent.title);
 
     for (const item of parent.items) {
       setIfAbsent(item.href, item.title);
@@ -33,8 +33,15 @@ export const resolveBreadcrumb = (
   segments: string[],
 ): BreadcrumbCrumb[] => {
   const labels = flattenNav(nav);
+  const path = `/admin/${segments.join("/")}/`;
+  // A group with an address of its own ("Advanced Analytics" below
+  // `/admin/core`) starts its own trail instead of hanging off "Core".
+  const ownGroup = nav.find(({ href }) => href && path.startsWith(`${href}/`));
+  const start = ownGroup?.href
+    ? ownGroup.href.split("/").filter(Boolean).length - 2
+    : 0;
 
-  return segments.map((segment, index) => {
+  const crumbs = segments.map((segment, index) => {
     const href = `/admin/${segments.slice(0, index + 1).join("/")}`;
     const known = labels.get(normalizeUrl(href));
     const isCurrent = index === segments.length - 1;
@@ -47,6 +54,8 @@ export const resolveBreadcrumb = (
       label: known ?? humanize(segment),
     };
   });
+
+  return crumbs.slice(start);
 };
 
 const navItemLabel = (

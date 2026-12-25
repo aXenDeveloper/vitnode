@@ -1,7 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PresenceHeartbeatResult } from "@/views/presence/presence-heartbeat";
+import type {
+  PresenceArea,
+  PresenceHeartbeatResult,
+} from "@/views/presence/presence-heartbeat";
 
 import { useUserPresenceHeartbeat } from "./use-user-presence-heartbeat";
 
@@ -21,7 +24,7 @@ describe("useUserPresenceHeartbeat", () => {
     const send = vi.fn(async (): Promise<PresenceHeartbeatResult> => "ok");
     const { rerender, unmount } = renderHook(
       ({ userId }: { userId: null | number }) => {
-        useUserPresenceHeartbeat({ send, userId });
+        useUserPresenceHeartbeat({ area: "site", send, userId });
       },
       { initialProps: { userId: 7 as null | number } },
     );
@@ -35,11 +38,31 @@ describe("useUserPresenceHeartbeat", () => {
     unmount();
   });
 
+  it("beats for the site as soon as the member leaves the AdminCP", async () => {
+    const send = vi.fn(async (): Promise<PresenceHeartbeatResult> => "ok");
+    const { rerender, unmount } = renderHook(
+      ({ area }: { area: PresenceArea }) => {
+        useUserPresenceHeartbeat({ area, send, userId: 7 });
+      },
+      { initialProps: { area: "admin" as PresenceArea } },
+    );
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    rerender({ area: "site" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send.mock.calls).toEqual([["admin"], ["site"]]);
+
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(send).toHaveBeenLastCalledWith("site");
+    expect(send).toHaveBeenCalledTimes(3);
+    unmount();
+  });
+
   it("does nothing while nobody is signed in", async () => {
     const send = vi.fn(async (): Promise<PresenceHeartbeatResult> => "ok");
 
     renderHook(() => {
-      useUserPresenceHeartbeat({ send, userId: null });
+      useUserPresenceHeartbeat({ area: "site", send, userId: null });
     });
     await vi.advanceTimersByTimeAsync(5 * MINUTE);
 

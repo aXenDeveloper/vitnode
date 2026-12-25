@@ -1,4 +1,5 @@
 import { CaretRightIcon, ListIcon } from "@phosphor-icons/react/ssr";
+import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useState } from "react";
 
@@ -26,7 +27,7 @@ import { HrefLink } from "@/tanstack/link";
 
 import type { AdminNavItem } from "./nav-model";
 
-import { navItemActivity } from "./nav-active";
+import { keptNavSearch, navItemActivity } from "./nav-active";
 import {
   NavBadge,
   NavBadgeDot,
@@ -53,6 +54,7 @@ export const ItemNavAdminContent = ({
   icon,
   items = [],
   isOpenInNewTab,
+  keepSearch,
   pathname,
 }: ItemNavAdminContentProps) => {
   const { isMobile, state, toggleSidebar } = useSidebar();
@@ -61,6 +63,10 @@ export const ItemNavAdminContent = ({
     items,
   });
   const badges = useAdminNavBadges();
+  const search = useRouterState({
+    select: ({ location }) =>
+      keptNavSearch({ href, keepSearch, pathname, search: location.searchStr }),
+  });
 
   const [open, setOpen] = useState(hasActiveChild);
   // Expand when navigation lands on a child, adjusted during render.
@@ -109,7 +115,7 @@ export const ItemNavAdminContent = ({
           render={
             <HrefLink
               activeOptions={{ exact: true }}
-              href={href}
+              href={`${href}${search}`}
               onClick={closeOnMobile}
               {...externalProps(isOpenInNewTab)}
             />

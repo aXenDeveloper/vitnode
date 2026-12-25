@@ -5,15 +5,24 @@ import { fetcherClient } from "@/lib/fetcher-client";
 
 export type PresenceHeartbeatResult = "failed" | "ok" | "signed-out";
 
-export type SendPresenceHeartbeat = () => Promise<PresenceHeartbeatResult>;
+/**
+ * Where the member is. Both keep them online, but time in the AdminCP is staff
+ * work and is not counted as member activity.
+ */
+export type PresenceArea = "admin" | "site";
 
-export const sendPresenceHeartbeat: SendPresenceHeartbeat = async () => {
+export type SendPresenceHeartbeat = (
+  area: PresenceArea,
+) => Promise<PresenceHeartbeatResult>;
+
+export const sendPresenceHeartbeat: SendPresenceHeartbeat = async area => {
   try {
     const response = await fetcherClient({
       plugin: manifest.id,
       method: "post",
       module: "users",
       path: "/presence/heartbeat",
+      args: { query: area === "admin" ? { area } : {} },
     });
 
     if (response.status === 401) return "signed-out";
@@ -24,13 +33,15 @@ export const sendPresenceHeartbeat: SendPresenceHeartbeat = async () => {
   }
 };
 
-export const presenceHeartbeatStorageKey = (userId: number): string =>
-  `vitnode:presence-heartbeat:${userId}`;
+const heartbeatStorageKey = (area: PresenceArea, userId: number): string =>
+  `vitnode:presence-heartbeat:${userId}${area === "admin" ? ":admin" : ""}`;
 
 /**
- * Tabs of one browser share a session, so one heartbeat speaks for all of
- * them. A tab skips its turn when another sent one this recently - early
- * enough that the lease never lapses while any tab is visible.
+ * Tabs of one browser share a session, so one heartbeat speaks for all of them
+ * in the same area. A beat from the AdminCP never stands in for one from the
+ * site, the only kind that counts as activity. A tab skips its turn when
+ * another sent one this recently - early enough that the lease never lapses
+ * while any tab is visible.
  */
 const SHARED_BEAT_FRESH_MS = PRESENCE_HEARTBEAT_INTERVAL_MS * 0.75;
 
@@ -60,17 +71,21 @@ const writeSharedBeat = (key: string, at: number): void => {
  * `document` and `window`, so it never runs during SSR.
  */
 export const startPresenceHeartbeat = ({
+  area,
   intervalMs = PRESENCE_HEARTBEAT_INTERVAL_MS,
   onSignedOut,
   send = sendPresenceHeartbeat,
-  storageKey,
+  userId,
 }: {
+  area: PresenceArea;
   intervalMs?: number;
   onSignedOut?: () => void;
   send?: SendPresenceHeartbeat;
-  storageKey: string;
+  userId: number;
 }): (() => void) => {
   if (typeof document === "undefined") return () => undefined;
+
+  const storageKey = heartbeatStorageKey(area, userId);
 
   let timer: ReturnType<typeof setInterval> | undefined;
   let inFlight = false;
@@ -100,7 +115,7 @@ export const startPresenceHeartbeat = ({
     inFlight = true;
     writeSharedBeat(storageKey, now);
     try {
-      if ((await send()) === "signed-out" && !stopped) {
+      if ((await send(area)) === "signed-out" && !stopped) {
         stop();
         onSignedOut?.();
       }

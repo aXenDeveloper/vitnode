@@ -1,5 +1,6 @@
 {
   "@vitnode/forum": {
+    "title": "Forum",
     "containers": {
       "forums": {
         "fields": {
@@ -15,6 +16,16 @@
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
         "staff_retry": "Spróbuj ponownie"
+      }
+    },
+    "content": {
+      "topic": {
+        "label": "{count, plural, one {Temat} few {Tematy} many {Tematów} other {Tematu}}",
+        "title": "Tematy"
+      },
+      "comment": {
+        "label": "{count, plural, one {Komentarz} few {Komentarze} many {Komentarzy} other {Komentarza}}",
+        "title": "Komentarze"
       }
     }
   }

@@ -8,6 +8,11 @@ export const ADMIN_AI_NAMESPACES = [
   "core.global",
 ] as const;
 
+export const ADMIN_ANALYTICS_NAMESPACES = [
+  "admin.analytics",
+  "core.global",
+] as const;
+
 export const ADMIN_DEBUG_NAMESPACES = [
   "admin.advanced.cron",
   "admin.advanced.queue",
