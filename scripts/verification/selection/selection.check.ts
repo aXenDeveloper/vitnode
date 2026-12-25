@@ -535,6 +535,18 @@ describe("verdict", () => {
     );
   });
 
+  it("lets a release skip packing only when it brought its packages", () => {
+    const run = passing();
+    const jobs = { ...run.jobs, pack: "skipped" };
+    assert.equal(judge({ ...run, jobs }).outcome, "passed");
+    for (const candidateDigest of [null, ""])
+      assert.ok(
+        judge({ ...run, candidateDigest, jobs }).problems.some(({ message }) =>
+          message.startsWith("The pack job was skipped"),
+        ),
+      );
+  });
+
   it("passes a documentation change whose jobs were all skipped", () => {
     const { outcome } = judge({
       candidateDigest: null,

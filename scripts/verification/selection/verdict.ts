@@ -115,6 +115,9 @@ export const judge = ({
   const planned: Record<string, boolean> = {
     install: plan.installs.length > 0,
     journeys: plan.cases.length > 0,
+    // A release hands over the packages it wants to publish. Without them a
+    // skipped pack job leaves no digest.
+    pack: !candidateDigest,
     upgrade: plan.upgrade.run,
   };
   for (const [job, result] of Object.entries(jobs)) {

@@ -132,8 +132,10 @@ jobs:
 
   publish:
     name: "Publish to npm"
-    # Skipped unless every part of `verify` passed.
+    # Written out: `verify` contains jobs a release skips, and nothing about them
+    # may decide whether this runs. Only the result of the whole does.
     needs: [bump-version, verify]
+    if: ${{ !cancelled() && needs.bump-version.result == 'success' && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
