@@ -205,6 +205,7 @@ const grade = async (tx: ContentDatabase, action: Grade) => {
   row.grades.push({ at: Date.now(), feedback, points });
   attempt.work.revision++;
   const result = historyOf(attempt.work, item, bank, attemptId, member.version);
+  attempt.work.finalScore = result.passed === null ? null : result.score;
   await tx
     .update(attempts)
     .set({ work: attempt.work, updatedAt: new Date() })

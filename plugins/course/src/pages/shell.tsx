@@ -44,7 +44,10 @@ const options = (viewer: string | number | null, read: LearnerAction) =>
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    // SSR cannot supply a browser monotonic clock sample.
+    refetchOnMount: query =>
+      !!query.state.data?.active?.deadline &&
+      query.state.data.localDeadline === undefined,
     refetchOnReconnect: false,
   });
 

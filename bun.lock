@@ -521,7 +521,7 @@
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitnode/config": "workspace:*",
-        "jsdom": "^31.3.0",
+        "happy-dom": "^21.0.4",
         "oxlint": "^1.98.0",
         "oxlint-tsgolint": "^7.0.2009",
         "tsdown": "^0.23.10",

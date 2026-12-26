@@ -235,6 +235,12 @@ export interface LearnerState {
     answered: string[];
   };
   active?: Active;
+  /** Request processing time, excluding network transit. */
+  processingMs?: number;
+  /** Monotonic browser timestamp of the estimated deadline. Never sent to the server. */
+  localDeadline?: number;
+  /** All finished attempts for the selected assessment, before the history limit. */
+  attemptSummary?: { count: number; best: number | null };
   history?: History[];
   reviews?: {
     skill: string;

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { IntlProvider } from "use-intl";
@@ -6,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Active, LearnerState } from "@/contracts";
 
+import { estimateDeadline } from "@/clock";
 import en from "@/locales/en.json";
 
 import type { Unit } from "./curriculum";
@@ -79,8 +79,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const mount = async (attempt: Active) => {
-  const data: LearnerState = { courses: [], now, active: attempt };
+const mount = async (
+  attempt: Active | undefined,
+  changes: Partial<LearnerState> = {},
+  item = unit,
+) => {
+  const data: LearnerState = { courses: [], now, active: attempt, ...changes };
   const send = vi.fn<Dispatch>().mockResolvedValue(data);
   await act(async () =>
     root.render(
@@ -89,7 +93,7 @@ const mount = async (attempt: Active) => {
           data={data}
           send={send}
           courseId={3}
-          item={unit}
+          item={item}
           busy={false}
         />
       </IntlProvider>,
@@ -147,4 +151,51 @@ it("autosaves a single selection without locking it and reports a stale server r
   });
   expect(container.querySelector("input")?.checked).toBe(false);
   expect(container.textContent).toContain(en["@vitnode/course"].learn.changed);
+});
+
+it("accounts for network transit and time spent waiting for the UI to mount", async () => {
+  const localDeadline = estimateDeadline(
+    "2026-01-01T10:00:05.000Z",
+    now,
+    0,
+    2300,
+    300,
+  );
+  expect(localDeadline).toBe(6300);
+  await advance(3300);
+  const send = await mount(active, { localDeadline });
+  await advance(2999);
+  expect(send).not.toHaveBeenCalled();
+  await advance(1);
+  await advance(1);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("uses the complete attempt count and best score even when older answers are omitted", async () => {
+  await mount(
+    undefined,
+    {
+      attemptSummary: { count: 101, best: 2 },
+      history: [
+        {
+          id: 101,
+          itemId: unit.id,
+          score: 1,
+          max: 2,
+          passed: true,
+          title: unit.title,
+          revision: 1,
+          version: 1,
+          finishedAt: now,
+          results: [],
+        },
+      ],
+    },
+    { ...unit, maxAttempts: 101 },
+  );
+  expect(container.textContent).toContain("101/101");
+  expect(container.textContent).toContain("Best result · 2/2");
+  expect(container.textContent).not.toContain(
+    en["@vitnode/course"].learn.repeat,
+  );
 });

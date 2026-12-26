@@ -227,19 +227,23 @@ const transact = async (
     if (active.work.revision !== old) {
       dirty = true;
       const closed = active.work.finished !== null;
+      if (closed) {
+        const result = historyOf(
+          active.work,
+          assessment,
+          bank,
+          active.id,
+          version,
+        );
+        active.work.finalScore = result.passed === null ? null : result.score;
+        recordResult(p, result, items);
+        changes.push("submitted");
+      }
       await tx
         .update(attempts)
         .set({ work: active.work, active: !closed, updatedAt: new Date(now) })
         .where(eq(attempts.id, active.id));
-      if (closed) {
-        recordResult(
-          p,
-          historyOf(active.work, assessment, bank, active.id, version),
-          items,
-        );
-        changes.push("submitted");
-        active = undefined;
-      }
+      if (closed) active = undefined;
     }
   }
   if (active && selected && active.itemId !== selected.id)
@@ -328,19 +332,39 @@ const transact = async (
       state.item = lessonView(outline, selected, bank, p);
     }
     state.reviews = active ? [] : reviewsOf(draft, bank, items, p);
-    if (!active) {
+    if (!active && selected?.type !== "lesson") {
+      // Summarize the selected test before limiting detailed answers. The course
+      // overview only needs its recent history across all assessments.
       const past = await tx
-        .select()
+        .select({
+          id: attempts.id,
+          work: attempts.work,
+          itemId: attempts.itemId,
+          total: selected
+            ? sql<number>`(count(*) over ())::int`
+            : sql<number>`0`,
+          best: selected
+            ? sql<
+                number | null
+              >`max((${attempts.work}->>'finalScore')::int) over ()`
+            : sql<number | null>`null`,
+        })
         .from(attempts)
         .where(
           and(
             eq(attempts.enrollmentId, member.id),
             eq(attempts.active, false),
+            selected ? eq(attempts.itemId, selected.id) : undefined,
             sql`${attempts.work}->>'finished' is not null`,
           ),
         )
         .orderBy(desc(attempts.id))
         .limit(100);
+      if (selected)
+        state.attemptSummary = {
+          count: past[0]?.total ?? 0,
+          best: past[0]?.best ?? null,
+        };
       state.history = past.map(row =>
         historyOf(row.work, itemOf(byId, row.itemId), bank, row.id, version),
       );
@@ -354,6 +378,7 @@ export const learn = async (
   c: Context,
   action: LearnerAction,
 ): Promise<LearnerState> => {
+  const received = Date.now();
   const user = c.get("user");
   const viewer = user
     ? { id: user.id, roles: await getUserRoleIds(c, user) }
@@ -388,6 +413,11 @@ export const learn = async (
         throw error;
       state.hint = undefined;
     }
+  }
+  if (state.active?.deadline) {
+    const sent = Date.now();
+    state.now = new Date(sent).toISOString();
+    state.processingMs = Math.max(0, sent - received);
   }
   return state;
 };

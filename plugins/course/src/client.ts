@@ -7,9 +7,11 @@ import type {
   AdminState,
 } from "./contracts";
 
+import { estimateDeadline } from "./clock";
 import { manifest } from "./manifest.gen";
 
 export async function learn(action: LearnerAction): Promise<LearnerState> {
+  const start = performance.now();
   const response = await fetcher({
     plugin: manifest.id,
     module: "course",
@@ -19,7 +21,17 @@ export async function learn(action: LearnerAction): Promise<LearnerState> {
   });
   if (response.status !== 200)
     throw new Error("Course action failed", { cause: response.status });
-  return await response.json();
+  const state: LearnerState = await response.json();
+  if (typeof window !== "undefined" && state.active?.deadline) {
+    state.localDeadline = estimateDeadline(
+      state.active.deadline,
+      state.now,
+      start,
+      performance.now(),
+      state.processingMs ?? 0,
+    );
+  }
+  return state;
 }
 export async function admin(action: AdminAction): Promise<AdminState> {
   const response = await fetcher({

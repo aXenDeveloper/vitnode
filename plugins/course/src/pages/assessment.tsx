@@ -38,7 +38,7 @@ const same = (a: string[], b: string[]) =>
 
 // The clock is a display only. Rebase against each response and ask the server
 // to resolve expiry, including after the browser suspended this tab.
-const useCountdown = (active: Active, now: string) => {
+const useCountdown = (active: Active, { now, localDeadline }: LearnerState) => {
   const duration = active.deadline
     ? Date.parse(active.deadline) - Date.parse(now)
     : 0;
@@ -47,7 +47,7 @@ const useCountdown = (active: Active, now: string) => {
   );
   useEffect(() => {
     if (active.waiting) return;
-    const end = performance.now() + duration;
+    const end = localDeadline ?? performance.now() + duration;
     const tick = () =>
       setSeconds(Math.max(0, Math.ceil((end - performance.now()) / 1000)));
     tick();
@@ -57,7 +57,7 @@ const useCountdown = (active: Active, now: string) => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [active.waiting, duration, now]);
+  }, [active.waiting, duration, now, localDeadline]);
   return seconds;
 };
 
@@ -87,7 +87,7 @@ const Player = ({
   const [draft, setDraft] = useState<string[]>();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const seconds = useCountdown(active, data.now);
+  const seconds = useCountdown(active, data);
   const expired = seconds === 0 && !active.waiting;
   const dirty = draft !== undefined && !same(draft, saved);
   const target = { courseId, itemId: item.id };
@@ -366,9 +366,12 @@ export const Assessment = (props: PlayerProps) => {
         active={data.active}
       />
     );
-  const best = attempts
-    .filter(row => row.passed !== null)
-    .reduce((max, row) => Math.max(max, row.score), 0);
+  const count = data.attemptSummary?.count ?? attempts.length;
+  const best =
+    data.attemptSummary?.best ??
+    attempts
+      .filter(row => row.passed !== null)
+      .reduce((max, row) => Math.max(max, row.score), 0);
   return (
     <>
       {attempts.length > 0 && (
@@ -402,10 +405,10 @@ export const Assessment = (props: PlayerProps) => {
         </p>
         <p className="text-muted-foreground text-sm">
           {item.maxAttempts
-            ? t("attempts", { n: attempts.length, max: item.maxAttempts })
+            ? t("attempts", { n: count, max: item.maxAttempts })
             : t("unlimited")}
         </p>
-        {(!item.maxAttempts || attempts.length < item.maxAttempts) && (
+        {(!item.maxAttempts || count < item.maxAttempts) && (
           <Button
             disabled={busy}
             isLoading={busy}
@@ -413,7 +416,7 @@ export const Assessment = (props: PlayerProps) => {
             onClick={() => void start()}
           >
             <PlayIcon weight="duotone" aria-hidden />
-            {attempts.length ? t("repeat") : t("start")}
+            {count ? t("repeat") : t("start")}
           </Button>
         )}
         {error && <Alert variant="warning">{t("start_error")}</Alert>}

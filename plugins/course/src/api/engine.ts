@@ -45,6 +45,8 @@ export interface Work {
   opened: number;
   deadline: number | null;
   finished: number | null;
+  /** Stored with the attempt so all-time best scores do not require loading every answer. */
+  finalScore?: number | null;
   extraSeconds: number;
   rows: ResponseRow[];
 }
