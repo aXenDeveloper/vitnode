@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CourseDraft, Item, LearnerAction, Question } from "@/contracts";
 
+import { learnerAction, draftSchema } from "@/contracts";
 import { matches } from "@/scoring";
 
 import { accessTo } from "./access";
@@ -346,8 +347,7 @@ describe("publication boundaries", () => {
     expect(sections[0].items.map(i => i.locked)).toEqual([true, false]);
     expect(reviewsOf(draft, bank, items, p)[0].question?.id).toBe("price");
   });
-  it("enforces aggregate limits in addition to the per-field limits", async () => {
-    const { learnerAction, draftSchema } = await import("@/contracts");
+  it("enforces aggregate limits in addition to the per-field limits", () => {
     expect(
       learnerAction.safeParse({
         ...save,

@@ -44,11 +44,9 @@ export const Lesson = ({
   const opened = useRef(false);
   const bookmark =
     course.resumeId === item.id ? course.resumeBlockId : undefined;
-  const [variants] = useState(
-    () =>
-      reviews?.filter(review => review.itemId === item.id && review.question) ??
-      [],
-  );
+  const variants =
+    reviews?.filter(review => review.itemId === item.id && review.question) ??
+    [];
   const questions = new Map(
     item.practice.map(question => [question.id, question]),
   );

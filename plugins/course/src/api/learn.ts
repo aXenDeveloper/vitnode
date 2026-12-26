@@ -78,7 +78,8 @@ const loadEnrollment = async (
   if (!current) throw new HTTPException(404);
   await assertCategory(tx, current.content.categoryId, viewer);
   const userId = viewer?.id;
-  if (!userId && action.type !== "view") throw new HTTPException(401);
+  if (!userId && action.type !== "view" && action.type !== "opinions")
+    throw new HTTPException(401);
   const readMember = async () =>
     userId
       ? (
@@ -111,7 +112,8 @@ const loadEnrollment = async (
     access = accessTo(current.content, viewer, member);
   }
   if (!access.enrolled) {
-    if (action.type !== "view" || action.itemId) throw new HTTPException(403);
+    if (action.type !== "opinions" && (action.type !== "view" || action.itemId))
+      throw new HTTPException(403);
     member = undefined;
   }
   const assigned =
@@ -431,7 +433,7 @@ export const learn = async (
       discovery: {
         ...details,
         categories,
-        teaching: !!create || !!assignment.length,
+        teaching: create || assignment.length > 0,
       },
       now: new Date().toISOString(),
     };

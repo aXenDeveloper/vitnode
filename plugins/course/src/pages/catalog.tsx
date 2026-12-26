@@ -1,3 +1,5 @@
+import type { PluginRoutePageProps } from "@vitnode/core/routing";
+
 import {
   ArrowRightIcon,
   BooksIcon,
@@ -21,9 +23,9 @@ import {
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
-import { useState } from "react";
 import { useTranslations } from "use-intl";
 
+import type { CatalogSearch } from "@/catalog-search";
 import type { Card } from "@/contracts";
 
 import { Cover } from "@/cover";
@@ -37,11 +39,11 @@ import {
   Screen,
   warm,
 } from "./shell";
-export const route = defineRoute<undefined>({
-  load: async ({ context }) =>
+export const route = defineRoute<undefined, CatalogSearch>({
+  load: async ({ context, search }) =>
     await warm(context.queryClient, {
       type: "catalog",
-      filters: { mine: false },
+      filters: { ...search, mine: false },
     }),
   head: ({ t }) => ({ title: t("@vitnode/course.learn.catalog") }),
 });
@@ -161,11 +163,9 @@ function Controls({
           className="flex min-w-0 gap-2"
           onSubmit={event => {
             event.preventDefault();
+            const q = new FormData(event.currentTarget).get("q");
             update({
-              q:
-                String(
-                  new FormData(event.currentTarget).get("q") ?? "",
-                ).trim() || undefined,
+              q: typeof q === "string" && q.trim() ? q.trim() : undefined,
             });
           }}
         >
@@ -217,10 +217,9 @@ function Controls({
         <span role="status" className="text-muted-foreground text-sm">
           {t("total", { n: meta.total })}
         </span>
-        {(filters.q ||
-          filters.category ||
-          filters.language ||
-          filters.level) && (
+        {[filters.q, filters.category, filters.language, filters.level].some(
+          Boolean,
+        ) && (
           <Button
             variant="ghost"
             onClick={() =>
@@ -239,12 +238,22 @@ function Controls({
     </>
   );
 }
-export function Library({ mine }: { mine: boolean }) {
+export function Library({
+  mine,
+  search,
+  navigate,
+}: Pick<
+  PluginRoutePageProps<undefined, CatalogSearch>,
+  "search" | "navigate"
+> & { mine: boolean }) {
   const t = useTranslations("@vitnode/course.learn");
   const d = useTranslations("@vitnode/course.discover");
-  const [filters, set] = useState<Filters>({ mine });
-  const update = (patch: Filters) =>
-    set(prev => ({ ...prev, page: 1, ...patch }));
+  const filters = { ...search, mine };
+  const update = (patch: CatalogSearch) =>
+    void navigate({
+      search: { ...search, page: undefined, ...patch },
+      resetScroll: false,
+    });
   return (
     <Screen
       read={{ type: "catalog", filters }}
@@ -330,5 +339,7 @@ export function Library({ mine }: { mine: boolean }) {
     </Screen>
   );
 }
-const Catalog = () => <Library mine={false} />;
+const Catalog = (props: PluginRoutePageProps<undefined, CatalogSearch>) => (
+  <Library {...props} mine={false} />
+);
 export default Catalog;

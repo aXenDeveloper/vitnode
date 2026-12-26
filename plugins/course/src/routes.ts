@@ -1,10 +1,12 @@
 import { definePluginRoutes, lazy, page } from "@vitnode/core/routing";
 
 import { adminCourseSearch } from "./admin/search";
+import { catalogSearch } from "./catalog-search";
 
 /** Even the catalog depends on the viewer. Keep all Course HTML out of the public page cache. */
 export const routes = definePluginRoutes([
   page("/courses", {
+    search: catalogSearch,
     component: lazy(() => import("./pages/catalog")),
     messages: [
       "@vitnode/course.learn",
@@ -15,6 +17,7 @@ export const routes = definePluginRoutes([
     ],
   }),
   page("/courses/me/enrolled", {
+    search: catalogSearch,
     component: lazy(() => import("./pages/enrolled")),
     messages: [
       "@vitnode/course.learn",
