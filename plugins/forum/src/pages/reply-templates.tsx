@@ -286,7 +286,10 @@ const TemplatePicker = ({
 const ReplyTemplates = ({ forumId, userId, append }: ReplyTemplateProps) => {
   const t = useTranslations("@vitnode/forum.topics.templates");
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const [editing, setEditing] = useState<{
+    item: Editing;
+    version: number;
+  } | null>(null);
   const client = useQueryClient();
   const queryKey = [manifest.id, "reply-templates", userId, forumId];
   const query = useQuery({
@@ -307,7 +310,7 @@ const ReplyTemplates = ({ forumId, userId, append }: ReplyTemplateProps) => {
         path: "/forums/{forumId}/reply-templates",
         args: {
           params: { forumId },
-          body: { expectedVersion: data.version, change },
+          body: { expectedVersion: editing?.version ?? data.version, change },
         },
       });
       if (response.status !== 200) {
@@ -369,7 +372,7 @@ const ReplyTemplates = ({ forumId, userId, append }: ReplyTemplateProps) => {
   return (
     <TemplatePicker
       open={open}
-      editing={editing}
+      editing={editing?.item ?? null}
       onOpenChange={next => {
         if (busy) return;
         if (next) setEditing(null);
@@ -385,14 +388,14 @@ const ReplyTemplates = ({ forumId, userId, append }: ReplyTemplateProps) => {
         </Alert>
       )}
       {editing && data.canManage ? (
-        <TemplateEditor editing={editing} save={save} />
+        <TemplateEditor editing={editing.item} save={save} />
       ) : (
         <TemplateList
           items={data.items}
           canManage={data.canManage}
           busy={busy}
           save={save}
-          edit={setEditing}
+          edit={item => setEditing({ item, version: data.version })}
           insert={body => {
             if (append(body)) setOpen(false);
             else
