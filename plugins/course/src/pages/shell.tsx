@@ -12,6 +12,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Alert } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -58,6 +59,9 @@ export const warm = async (client: QueryClient, read: LearnerAction) => {
   return undefined;
 };
 
+const accessLost = (error: Error) =>
+  error.cause === 401 || error.cause === 403 || error.cause === 404;
+
 export type Dispatch = (action: LearnerAction) => Promise<LearnerState>;
 
 export const Screen = ({
@@ -102,10 +106,7 @@ export const Screen = ({
       if (client.getQueryState(origin)) client.setQueryData(origin, data);
     },
     onError: async (error, _action, origin) => {
-      if (
-        origin &&
-        (error.cause === 401 || error.cause === 403 || error.cause === 404)
-      ) {
+      if (origin && accessLost(error)) {
         await client.invalidateQueries({ queryKey: origin, exact: true });
       }
     },
@@ -125,13 +126,26 @@ export const Screen = ({
           {back.label}
         </HrefLink>
       )}
+      {query.isRefetchError && !accessLost(query.error) && (
+        <Alert variant="warning">
+          {t("refresh_error")}
+          <Button
+            variant="outline"
+            isLoading={query.isFetching}
+            disabled={mutation.isPending}
+            onClick={() => void query.refetch()}
+          >
+            {t("retry")}
+          </Button>
+        </Alert>
+      )}
       {query.isPending ? (
         <div aria-busy="true" className="flex flex-col gap-4">
           <Skeleton className="h-9 w-1/2" />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
-      ) : query.isError ? (
+      ) : query.isLoadingError || (query.isError && accessLost(query.error)) ? (
         <Empty className="border" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">

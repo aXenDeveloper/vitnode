@@ -172,6 +172,7 @@
     },
     "learn": {
       "load_error": "Kurs jest niedostępny",
+      "refresh_error": "Nie udało się odświeżyć kursu. Nadal widzisz ostatnią dostępną wersję.",
       "load_details": "Sprawdź, czy masz dostęp do kursu i połączenie z internetem. Spróbuj ponownie.",
       "retry": "Spróbuj ponownie",
       "example": "Przykład krok po kroku",

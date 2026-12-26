@@ -172,6 +172,7 @@
     },
     "learn": {
       "load_error": "This course isn’t available",
+      "refresh_error": "Could not refresh the course. The last available version is still open.",
       "load_details": "Check your access and internet connection, then try again.",
       "retry": "Try again",
       "example": "Worked example",
