@@ -35,7 +35,7 @@ import {
   editorQuickAskAiAction,
   editorRewriteAiAction,
 } from "./lib/ai/editor-actions";
-import { describeMediaAction } from "./lib/ai/media-action";
+import { describeMediaAction, searchMediaAction } from "./lib/ai/media-action";
 import { contentTranslateAiAction } from "./lib/content-translation/action";
 import { buildApiPlugin } from "./lib/plugin";
 import { adminModule } from "./modules/admin/admin.module";
@@ -61,6 +61,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
   manifest,
   aiActions: [
     describeMediaAction,
+    searchMediaAction,
     altGenerateAiAction,
     altTranslateAiAction,
     contentTranslateAiAction,

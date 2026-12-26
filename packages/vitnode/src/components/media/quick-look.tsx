@@ -239,7 +239,9 @@ export const QuickLook = ({
       onChanged();
     },
   });
-  const download = useMutation({ mutationFn: async () => downloadFile(admin, file) });
+  const download = useMutation({
+    mutationFn: async () => downloadFile(admin, file),
+  });
   return (
     <Dialog
       open

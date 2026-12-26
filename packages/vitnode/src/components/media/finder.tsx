@@ -34,6 +34,7 @@ import {
   ScissorsIcon,
   SortAscendingIcon,
   SortDescendingIcon,
+  SparkleIcon,
   StarIcon,
   SwapIcon,
   TagIcon,
@@ -85,7 +86,7 @@ import {
   itemKey,
   visibleFolders,
 } from "./model";
-import { downloadFile, mediaAction, MediaError, mediaPage } from "./requests";
+import { downloadFile, expandSearch, mediaAction, MediaError, mediaPage } from "./requests";
 import { FolderColumns, Sidebar } from "./sidebar";
 import { MediaTile } from "./tile";
 
@@ -373,6 +374,16 @@ export const MediaFinder = ({
     },
   });
   const fail = () => toast.error(t("failed"));
+  const expand = useMutation({
+    mutationFn: async (phrase: string) => expandSearch(admin, phrase),
+    onSuccess: (terms, phrase) => {
+      setText(current => (current === phrase ? terms : current));
+    },
+    onError: () => {
+      fail();
+    },
+    retry: false,
+  });
   const copy = (items: Item[], cut: boolean) => {
     setClipboard({ items, cut });
   };
@@ -503,6 +514,15 @@ export const MediaFinder = ({
             icon: CropIcon,
             run: () => preview({ file: first, edit: true }),
           });
+        if (first.tags.length)
+          action({
+            name: "similar",
+            icon: MagnifyingGlassIcon,
+            run: () => {
+              browse({ view: "all", kind: first.mimeType?.startsWith("image/") ? "image" : undefined });
+              setText(first.tags.slice(0, 8).join(" | ").slice(0, 255));
+            },
+          });
         if (policy.rename)
           action({
             name: "tags",
@@ -532,7 +552,7 @@ export const MediaFinder = ({
             icon: SwapIcon,
             run: () => chooseReplacement(first),
           });
-        if (policy.transfer && first.replaceable)
+        if (policy.transfer && first.visibility === "public" && first.replaceable)
           action({
             name: "transfer",
             icon: UserSwitchIcon,
@@ -877,12 +897,26 @@ export const MediaFinder = ({
               <Input
                 className="h-9 ps-9 text-base @lg/media:text-sm"
                 type="search"
+                maxLength={255}
                 value={text}
                 placeholder={t("search")}
                 aria-label={t("search")}
                 onChange={event => setText(event.currentTarget.value)}
               />
             </div>
+            {policy.ai && text.trim() && !text.includes("|") && (
+              <Button
+                title={t("expand")}
+                aria-label={t("expand")}
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                disabled={expand.isPending}
+                onClick={() => expand.mutate(text)}
+              >
+                <SparkleIcon aria-hidden weight="duotone" />
+              </Button>
+            )}
             {policy.folders && !trash && !picker && (
               <Button
                 title={t("newFolder")}

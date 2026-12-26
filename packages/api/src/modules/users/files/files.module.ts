@@ -2,7 +2,7 @@ import { buildModule } from "@/builders";
 import { mediaRetention } from "@/modules/media/change";
 import { mediaMultipartRoutes } from "@/modules/media/multipart";
 import { mediaRoutes } from "@/modules/media/routes";
-import { mediaSuggestions } from "@/modules/media/suggestions";
+import { mediaSearchTerms, mediaSuggestions } from "@/modules/media/suggestions";
 
 import { deleteUserFileRoute } from "./routes/delete.route";
 import { downloadUserFileRoute } from "./routes/download.route";
@@ -13,6 +13,7 @@ export const userFilesModule = buildModule({
   name: "files",
   cronJobs: [mediaRetention],
   routes: [
+    mediaSearchTerms(false),
     mediaSuggestions(false),
     ...mediaRoutes(false),
     ...mediaMultipartRoutes(false),

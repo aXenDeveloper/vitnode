@@ -1,7 +1,7 @@
 import { buildModule } from "@/builders";
 import { mediaMultipartRoutes } from "@/modules/media/multipart";
 import { mediaRoutes } from "@/modules/media/routes";
-import { mediaSuggestions } from "@/modules/media/suggestions";
+import { mediaSearchTerms, mediaSuggestions } from "@/modules/media/suggestions";
 
 import { deleteFileAltAdminRoute } from "./routes/delete-alt.route";
 import { deleteFileAdminRoute } from "./routes/delete.route";
@@ -17,6 +17,7 @@ export const filesAdminModule = buildModule({
   name: "files",
   routes: [
     mediaStatsRoute,
+    mediaSearchTerms(true),
     mediaSuggestions(true),
     ...mediaRoutes(true),
     ...mediaMultipartRoutes(true),

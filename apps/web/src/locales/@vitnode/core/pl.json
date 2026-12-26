@@ -9645,7 +9645,11 @@
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
   "ai_actions": {
     "@vitnode/core": {
-        "media_describe": {
+        "media_search": {
+        "title": "Rozszerzanie wyszukiwania mediów",
+        "description": "Proponuj słowa kluczowe związane z wyszukiwaną frazą."
+      },
+      "media_describe": {
         "title": "Opisywanie obrazów w bibliotece",
         "description": "Proponuj nazwy, tagi i kadrowanie obrazu."
       },

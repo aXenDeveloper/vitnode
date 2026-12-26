@@ -79,9 +79,7 @@ export const ChangeDialog = ({
     if (!open && !pending) onClose();
   };
   const description =
-    items.length > 1
-      ? `${t("selectedItems")} (${items.length})`
-      : first?.name;
+    items.length > 1 ? `${t("selectedItems")} (${items.length})` : first?.name;
   if (kind === "trash" || kind === "purge" || kind === "revert") {
     const label =
       kind === "trash"

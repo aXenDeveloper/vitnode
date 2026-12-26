@@ -178,7 +178,10 @@ export const ImageStudio = ({
             onChange={e => {
               const value = e.target.value;
               setCustom(value === "custom");
-              set({ ...settings, aspect: value === "custom" ? 1 : Number(value) });
+              set({
+                ...settings,
+                aspect: value === "custom" ? 1 : Number(value),
+              });
             }}
           >
             <option value={0}>{pl ? "Oryginał" : "Original"}</option>
@@ -205,7 +208,8 @@ export const ImageStudio = ({
               className="w-20 rounded-md border p-2"
               onChange={event => {
                 const aspect = event.currentTarget.valueAsNumber;
-                if (aspect >= 0.05 && aspect <= 20) set({ ...settings, aspect });
+                if (aspect >= 0.05 && aspect <= 20)
+                  set({ ...settings, aspect });
               }}
             />
           </label>

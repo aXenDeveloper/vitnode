@@ -9997,7 +9997,11 @@
   "@vitnode/core:files:can_edit_alt": "Edit image alt text",
   "ai_actions": {
     "@vitnode/core": {
-        "media_describe": {
+        "media_search": {
+        "title": "Expand media searches",
+        "description": "Suggest keywords related to a search phrase."
+      },
+      "media_describe": {
         "title": "Describe library images",
         "description": "Suggest names, tags and crops for an image."
       },

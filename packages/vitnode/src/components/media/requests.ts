@@ -60,3 +60,16 @@ export const downloadFile = async (
   if (!response.ok) throw new MediaError(response.status);
   saveBlob(await response.blob(), file.name, "attached");
 };
+
+export const expandSearch = async (admin: boolean, phrase: string) => {
+  const response = await fetcher({
+    plugin: manifest.id,
+    module: admin ? "admin/files" : "users/files",
+    method: "post",
+    path: "/media/search-terms",
+    args: { body: { phrase } },
+  });
+  if (response.status !== 200) throw new MediaError(response.status);
+  const { terms } = await response.json();
+  return [...new Set(terms)].join(" | ").slice(0, 255);
+};

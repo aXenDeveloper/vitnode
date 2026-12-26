@@ -110,9 +110,11 @@ export const listMedia = async (
   const { id, admin, policy } = actor;
   const db = c.get("db");
   const mine = admin && !query.picker ? undefined : eq(files.userId, id);
-  const term = query.search
-    ? "%" + query.search.replace(/[\\%_]/gu, "\\$&") + "%"
-    : null;
+  const terms = query.search
+    ?.split("|", 8)
+    .map(value => value.trim())
+    .filter(Boolean)
+    .map(value => "%" + value.replace(/[\\%_]/gu, "\\$&") + "%");
   const where = and(
     fileScope(c, actor),
     pickerScope(actor, query),
@@ -126,8 +128,13 @@ export const listMedia = async (
         ? isNull(files.mediaFolderId)
         : undefined,
     matchingKind(query.kind),
-    term
-      ? or(ilike(files.name, term), ilike(sql`${files.mediaTags}::text`, term))
+    terms?.length
+      ? or(
+          ...terms.flatMap(term => [
+            ilike(files.name, term),
+            ilike(sql`${files.mediaTags}::text`, term),
+          ]),
+        )
       : undefined,
   );
   const join = and(eq(stars.fileId, files.id), eq(stars.userId, id));

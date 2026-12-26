@@ -27,7 +27,8 @@ export const downloadZip = async (files: MediaFile[]) => {
     const bytes = new Uint8Array(await response.arrayBuffer());
     remaining -= bytes.byteLength;
     if (remaining < 0) throw new Error();
-    entries[String(file.id) + "-" + file.name.replaceAll(/[\\/]/gu, "_")] = bytes;
+    entries[String(file.id) + "-" + file.name.replaceAll(/[\\/]/gu, "_")] =
+      bytes;
   }
   saveBlob(
     new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], {
