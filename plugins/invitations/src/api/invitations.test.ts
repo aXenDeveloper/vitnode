@@ -264,7 +264,7 @@ it("delivers an email secret only to the intended inbox and refuses a different 
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ token: null });
     expect(outbox).toHaveLength(1);
-    const token = (/invite#([\w-]{43})/.exec(outbox[0]))?.[1];
+    const token = /invite#([\w-]{43})/.exec(outbox[0])?.[1];
     if (!token) throw new Error("Missing invitation link");
     expect(await claim(13, token)).toBe(404);
     expect(await claim(12, token)).toBe(200);
