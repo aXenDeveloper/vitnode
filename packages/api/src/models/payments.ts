@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
@@ -747,8 +747,11 @@ export class PaymentsModel {
     try {
       row = await this.db.transaction(async tx => {
         if (input.singlePayment) {
-          // Recheck under row locks after a concurrent webhook or checkout.
-          // The partial unique index serializes the first two insertions.
+          // Even the first checkout must serialize before any row exists.
+          const lock = JSON.stringify(["payment", this.pluginId, reference]);
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtextextended(${lock}, 0))`,
+          );
           const previous = await tx
             .select({ status: core_payments.status })
             .from(core_payments)

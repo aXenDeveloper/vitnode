@@ -27,7 +27,7 @@ import { audit, body, changed, type Ctx, type Db, ok } from "./common";
 import { notify } from "./notices";
 import { readRefunds, refundView } from "./refunds";
 import { type Handler, selfService } from "./registry";
-import { roleExpiry, roleHandler } from "./roles";
+import { rolePreviews, roleHandler } from "./roles";
 import { readStore } from "./settings";
 
 export const buyer = (c: Ctx) => {
@@ -132,6 +132,11 @@ export const orderRoutes = (
               ),
             )
             .orderBy(products.id);
+          const preview = await rolePreviews(
+            db,
+            id,
+            active.map(p => p.source),
+          );
           const paid = sandbox(c).length > 0;
           for (const product of active) {
             const steps = plan(product.source);
@@ -143,7 +148,7 @@ export const orderRoutes = (
               if (item.amount && !paid) continue;
               if (only === roleHandler) {
                 // A role preview doubles as its eligibility check.
-                const until = await roleExpiry(db, id, item);
+                const until = preview(item);
                 if (until) offers.push({ ...item, until });
               } else if (await allowed(db, id, item)) {
                 offers.push({ ...item, until: null });
