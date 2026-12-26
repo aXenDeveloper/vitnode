@@ -28,6 +28,11 @@
           "label": "Filtruj według prefiksu",
           "all": "Wszystkie prefiksy"
         }
+      },
+      "errors": {
+        "issues": {
+          "prefix_unavailable": "Ten prefiks nie jest już dostępny. Wybierz inny lub usuń go."
+        }
       }
     }
   }

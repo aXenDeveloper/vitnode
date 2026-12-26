@@ -116,7 +116,8 @@
           "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
           "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
           "approval_required": "Someone else has to publish this for you. Ask a moderator.",
-          "too_many_tags": "Too many tags. Use up to {words}, then post again."
+          "too_many_tags": "Too many tags. Use up to {words}, then post again.",
+          "prefix_unavailable": "This prefix is no longer available. Choose another prefix or remove it."
         },
         "filtered": "Some of what you wrote isn’t allowed here. Change it and try again."
       },

@@ -25,6 +25,7 @@ const ISSUE_MESSAGE_KEYS = {
 
 const FIELD_ISSUE_MESSAGE_KEYS = {
   forum: "issues.forum_unavailable",
+  prefix: "issues.prefix_unavailable",
   parent: "issues.parent_unavailable",
   topic: "issues.topic_unavailable",
 } as const;

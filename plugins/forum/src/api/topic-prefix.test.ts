@@ -44,7 +44,7 @@ describe("topic prefixes", () => {
     expect((await create("Staff only")).status).toBe(400);
     const created = await create("Help");
     expect(created.status).toBe(201);
-    const id = created.body.id;
+    const id = Number(created.body.id);
     const topic = () => site.rows(forum_topics).find(row => row.id === id);
     expect(topic()).toMatchObject({ prefix: "Help", title: "Where to start" });
     expect(

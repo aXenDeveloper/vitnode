@@ -52,8 +52,9 @@ export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
     typeof input.prefix === "string" &&
     input.prefix.trim() &&
     input.prefix.length <= TOPIC_PREFIX_MAX
-  )
+  ) {
     search.prefix = input.prefix.trim();
+  }
   const sort = isForumFeedSort(input.sort) ? input.sort : undefined;
   if (sort && sort !== FORUM_FEED_DEFAULT_SORT) search.sort = sort;
   if (
