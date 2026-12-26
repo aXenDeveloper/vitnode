@@ -62,23 +62,23 @@ Import the plugin stylesheet in the web app’s CSS entry.
 ## Check the installation
 
 1. Open `/admin/hr` with the **Manage all HR teams, accounts and policies** permission. Choose **Add ward** or **Add office**. Set required staffing for each shift.
-2. Open **Employees**, add a person and save. You can schedule someone without a member account. Link a verified account ID to enable self service. Select **Manages team** for the supervisor.
-3. Sign in as the supervisor at `/hr/team`. Open **Roster** and assign shifts. Confirm the draft highlights shortages. A suggestion can leave gaps when no eligible assignment fits.
+2. Open **Employees**, add a person and save. You can schedule someone without a member account. Search by name, employee number or position to find the record again. Link a verified account ID to enable self service. Select **Manages team** for the supervisor.
+3. Sign in as the supervisor at `/hr/team`. Open **Roster** and assign shifts. Choose a day from the list or select a date above the grid to see the shifts, times and staffing gaps for that day. The roster scrolls horizontally while the staff column stays visible. A suggestion can leave gaps when no eligible assignment fits.
 4. Publish a complete draft. Sign in as the second linked member at `/hr` and check the published schedule. Adjust **Balance** or the relevant policy before testing annual leave. It starts with zero hours.
 
-<ImgDocs src={roster} alt="A Polish ward roster with day and night shifts and one staffing gap" />
+<ImgDocs src={roster} alt="Day coverage above a monthly draft with one staffing gap" />
 
 ## Try a leave request
 
 Set up annual leave in **Settings**. For a break longer than seven days, choose calendar days and enter **8** as the minimum length, **1** as the advance notice and **Months** as the unit. Enable the strict deadline to block late requests. Otherwise the supervisor can review late exceptions. The decision deadline is a separate setting.
 
-Use **Requests** at `/hr` to preview the dates and charge before submitting. In the supervisor view, check the change in coverage before approving. You need a different authorised user to approve your own request.
+Use **Requests** at `/hr` to preview the dates and charge before submitting. In the supervisor view, choose **Pending** to see open decisions. Check how the staffing count would change and compare it with the minimum before approving. You need a different authorised user to approve your own request.
 
 <ImgDocs src={requests} alt="Leave requests showing the effect on shift staffing" />
 
 ## Find cover
 
-Open the team overview. The cards show staffing for each shift. The action list links to requests and uncovered duties.
+Open the team overview. The cards show staffing for each shift. The action list links to individual requests and uncovered duties. Choose **Edit roster** to fill an empty slot or **Find cover** when someone assigned to the shift is unavailable.
 
 <ImgDocs src={overview} alt="Supervisor overview with one missing night shift worker" />
 

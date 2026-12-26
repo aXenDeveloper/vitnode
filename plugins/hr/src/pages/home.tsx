@@ -269,7 +269,9 @@ export const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
               <TrayIcon aria-hidden weight="duotone" />
             </CardIcon>
             <CardTitle render={<h2 />} className="flex items-center gap-2">
-              {manage?t("Sprawy do załatwienia", "Action required"):t("Status spraw","Updates")}
+              {manage
+                ? t("Sprawy do załatwienia", "Action required")
+                : t("Status spraw", "Updates")}
               <Badge variant="secondary" aria-live="polite">
                 <SlidingNumber value={count} />
               </Badge>
