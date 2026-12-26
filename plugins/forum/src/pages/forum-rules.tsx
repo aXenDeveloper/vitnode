@@ -14,7 +14,7 @@ export const ForumRules = ({ forum }: { forum?: RulesForum }) => {
   if (!rules) return null;
   return (
     <details
-      className="group/rules bg-card text-card-foreground rounded-xl border"
+      className="vn-area-disclosure group/rules bg-card text-card-foreground rounded-xl border"
       key={forum?.id}
     >
       <summary className="hover:bg-muted/50 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
@@ -29,8 +29,10 @@ export const ForumRules = ({ forum }: { forum?: RulesForum }) => {
           className="text-muted-foreground ms-auto size-4 group-open/rules:rotate-180"
         />
       </summary>
-      <div className="max-h-80 overflow-y-auto border-t px-4 py-3 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
-        {rules}
+      <div>
+        <div className="max-h-80 overflow-y-auto border-t px-4 py-3 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
+          {rules}
+        </div>
       </div>
     </details>
   );
