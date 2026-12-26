@@ -26,8 +26,10 @@ export const useManage = () => useTranslations("@vitnode/downloads.manage");
 export const adminKey = ["vitnode", "admin", plugin] as const;
 export const useCatalogFilter = () =>
   useLocation({
-    select: ({ search }) =>
-      "q" in search && typeof search.q === "string" ? search.q : "",
+    select: ({ search }): string => {
+      const q: unknown = search.q;
+      return typeof q === "string" ? q : "";
+    },
   });
 
 export const catalogSearch = (q: string) =>

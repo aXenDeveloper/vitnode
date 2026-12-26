@@ -8,7 +8,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import { Input } from "@vitnode/core/components/ui/input";
@@ -163,15 +163,20 @@ const CatalogList = ({
   signedIn: boolean;
 }) => {
   const t = useText();
-  const navigate = useNavigate();
+  const router = useRouter();
   const initialSearch = useCatalogFilter();
   const [search, setSearch] = useState(initialSearch);
   const filter = (value: string) => {
     setSearch(value);
-    void navigate({
+    const { pathname, search: params } = router.latestLocation as {
+      pathname: string;
+      search: Record<string, unknown>;
+    };
+    void router.navigate({
       replace: true,
       resetScroll: false,
-      search: previous => ({ ...previous, q: value || undefined }),
+      href:
+        pathname + defaultStringifySearch({ ...params, q: value || undefined }),
     });
   };
   if (!items.length) return <Placeholder title={t("empty")} />;
