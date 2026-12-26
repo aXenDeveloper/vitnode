@@ -1,6 +1,12 @@
 {
   "@vitnode/forum": {
     "title": "Forum",
+    "official": {
+      "label": "Staff reply",
+      "mark": "Mark as staff reply",
+      "remove": "Remove staff label",
+      "error": "The staff label could not be saved. Refresh the topic and try again."
+    },
     "containers": {
       "forums": {
         "label": "{count, plural, one {Forum} other {Forums}}",
@@ -861,6 +867,8 @@
   "@vitnode/forum:forum_forums:can_delete": "Delete forums",
   "@vitnode/forum:widgets": "Widgets",
   "@vitnode/forum:widgets:can_edit": "Edit forum page widgets",
+  "@vitnode/forum:staff_replies": "Staff replies",
+  "@vitnode/forum:staff_replies:can_mark": "Mark own staff replies and remove staff labels",
   "@vitnode/forum:solutions": "Answers",
   "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark topic answers",
   "@vitnode/forum:polls": "Polls",

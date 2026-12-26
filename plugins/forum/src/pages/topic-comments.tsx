@@ -42,6 +42,7 @@ import {
   invalidateForumCounts,
   topicLastReadQueryOptions,
 } from "./forum-queries";
+import { useStaffReplies } from "./staff-replies";
 import { useSolutionComments } from "./topic-solution";
 
 export { zodRelationId };
@@ -355,6 +356,7 @@ export const TopicComments = ({
   });
 
   const activity = useTopicActivity(comments.items);
+  const staff = useStaffReplies(topicId, userId, comments.items.length > 0);
 
   return (
     <>
@@ -376,7 +378,13 @@ export const TopicComments = ({
         render={{
           leading: solution.actions,
           body: comment => <TranslatedCommentBody comment={comment} />,
-          meta: solution.meta,
+          actions: (comment, { hidden }) => staff.action(comment, hidden),
+          meta: (comment, { hidden }) => (
+            <>
+              {solution.meta(comment)}
+              {!hidden && staff.badge(comment.id)}
+            </>
+          ),
         }}
         shareTitle={topicTitle}
       />

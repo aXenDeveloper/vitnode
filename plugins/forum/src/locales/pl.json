@@ -1,0 +1,12 @@
+{
+  "@vitnode/forum": {
+    "official": {
+      "label": "Odpowiedź zespołu",
+      "mark": "Oznacz jako odpowiedź zespołu",
+      "remove": "Usuń oznaczenie zespołu",
+      "error": "Nie udało się zapisać oznaczenia. Odśwież temat i spróbuj ponownie."
+    }
+  },
+  "@vitnode/forum:staff_replies": "Odpowiedzi zespołu",
+  "@vitnode/forum:staff_replies:can_mark": "Oznaczanie własnych odpowiedzi zespołu i usuwanie oznaczeń"
+}

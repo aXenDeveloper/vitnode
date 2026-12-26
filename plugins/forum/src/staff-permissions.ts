@@ -11,6 +11,7 @@ import { manifest } from "@/manifest.gen";
  */
 export const staffPermissions = defineStaffPermissions(manifest, {
   moderator: {
+    staff_replies: [{ permission: "can_mark", scope: forumRef.id }],
     widgets: ["can_edit"],
     // Choose, replace or clear the best answer of any topic in the forums the
     // grant covers - closed topics included.

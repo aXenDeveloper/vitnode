@@ -29,6 +29,10 @@ import {
   topicSolutionRoute,
   updateTopicSolutionRoute,
 } from "./routes/solution.route";
+import {
+  staffRepliesRoute,
+  setStaffReplyRoute,
+} from "./routes/staff-replies.route";
 
 export const forumModule = buildModule({
   name: "forum",
@@ -45,6 +49,8 @@ export const forumModule = buildModule({
     topicViewerRoute,
     topicPinRoute,
     updateTopicPinRoute,
+    staffRepliesRoute,
+    setStaffReplyRoute,
     topicSolutionRoute,
     topicSolutionControlsRoute,
     updateTopicSolutionRoute,

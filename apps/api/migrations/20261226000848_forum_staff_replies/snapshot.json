@@ -1,0 +1,306 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bc366d39-3771-46d4-999f-7929a186791b",
+  "prevIds": [
+    "a4e84586-4930-40e1-86de-5fe431fcbd06"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_staff_replies"
+      ],
+      "writes": [
+        "s|tbl|public.forum_staff_replies",
+        "n|tbl|public.forum_staff_replies",
+        "e|tbl|public.forum_staff_replies",
+        "n|rel|public.forum_staff_replies",
+        "n|type|public.forum_staff_replies",
+        "n|rel|public.forum_staff_replies_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_staff_replies",
+        "forum_staff_replies_topic_idx"
+      ],
+      "writes": [
+        "s|idx|public.forum_staff_replies_topic_idx",
+        "n|idx|public.forum_staff_replies_topic_idx",
+        "e|idx|public.forum_staff_replies_topic_idx",
+        "n|rel|public.forum_staff_replies_topic_idx"
+      ],
+      "reads": [
+        "n|tbl|public.forum_staff_replies",
+        "n|sch|public",
+        "n|col|public.forum_staff_replies.topicId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_staff_replies"
+      ],
+      "writes": [
+        "s|fk|public.forum_staff_replies.forum_staff_replies_commentId_forum_comments_id_fkey",
+        "n|fk|public.forum_staff_replies.forum_staff_replies_commentId_forum_comments_id_fkey",
+        "e|fk|public.forum_staff_replies.forum_staff_replies_commentId_forum_comments_id_fkey",
+        "n|con|public.forum_staff_replies.forum_staff_replies_commentId_forum_comments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_staff_replies",
+        "n|sch|public",
+        "n|tbl|public.forum_comments",
+        "n|sch|public",
+        "n|col|public.forum_staff_replies.commentId",
+        "n|col|public.forum_comments.id",
+        "e|uniqueness|public.forum_comments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_staff_replies"
+      ],
+      "writes": [
+        "s|fk|public.forum_staff_replies.forum_staff_replies_topicId_forum_topics_id_fkey",
+        "n|fk|public.forum_staff_replies.forum_staff_replies_topicId_forum_topics_id_fkey",
+        "e|fk|public.forum_staff_replies.forum_staff_replies_topicId_forum_topics_id_fkey",
+        "n|con|public.forum_staff_replies.forum_staff_replies_topicId_forum_topics_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_staff_replies",
+        "n|sch|public",
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|col|public.forum_staff_replies.topicId",
+        "n|col|public.forum_topics.id",
+        "e|uniqueness|public.forum_topics.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_staff_replies"
+      ],
+      "writes": [
+        "s|fk|public.forum_staff_replies.forum_staff_replies_authorId_core_users_id_fkey",
+        "n|fk|public.forum_staff_replies.forum_staff_replies_authorId_core_users_id_fkey",
+        "e|fk|public.forum_staff_replies.forum_staff_replies_authorId_core_users_id_fkey",
+        "n|con|public.forum_staff_replies.forum_staff_replies_authorId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_staff_replies",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.forum_staff_replies.authorId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_staff_replies",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "commentId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "topicId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "authorId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "markedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "forum_staff_replies_topic_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "topicId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "forum_staff_replies_commentId_forum_comments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "commentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_comments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "forum_staff_replies_topicId_forum_topics_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "topicId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_topics",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "forum_staff_replies_authorId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "authorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_staff_replies",
+        "name": "forum_staff_replies_pkey",
+        "columns": [
+          "commentId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
