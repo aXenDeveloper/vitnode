@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@vitnode/hr/styles.css";
 @import "@vitnode/core/styles/shadcn.css";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist/wght.css";

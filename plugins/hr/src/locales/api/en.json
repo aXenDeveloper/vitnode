@@ -1,0 +1,16 @@
+{
+  "@vitnode/hr": {
+    "updates": {
+      "label": "Shifts and leave",
+      "approved": "Your absence request was approved.",
+      "rejected": "Your request was declined. Review the decision in HR.",
+      "review": "Your team has an HR update to review.",
+      "change": "Your published roster has changed.",
+      "reminder": "Check and acknowledge your upcoming shifts.",
+      "parking": "A parking space has been allocated to you.",
+      "invite": "A colleague has asked you to cover a shift.",
+      "benefit": "Benefit enrolment closes soon.",
+      "cancelled": "Your absence was cancelled."
+    }
+  }
+}

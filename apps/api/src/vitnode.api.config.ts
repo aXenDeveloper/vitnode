@@ -10,6 +10,7 @@ import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
 import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
+import { hrApiPlugin } from "@vitnode/hr/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 // import { S3StorageAdapter } from "@vitnode/s3";
@@ -27,7 +28,7 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [blogApiPlugin(), forumApiPlugin(), hrApiPlugin()],
   ai: {
     models: [
       {

@@ -45,6 +45,7 @@
     "@vitnode/blog": "workspace:*",
     "@vitnode/config": "workspace:*",
     "@vitnode/forum": "workspace:*",
+    "@vitnode/hr": "workspace:*",
     "@vitnode/nodemailer": "workspace:*",
     "dotenv": "^18.0.10",
     "oxlint": "^1.98.0",

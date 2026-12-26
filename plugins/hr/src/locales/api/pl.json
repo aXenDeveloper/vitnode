@@ -1,0 +1,16 @@
+{
+  "@vitnode/hr": {
+    "updates": {
+      "label": "Dyżury i urlopy",
+      "approved": "Twój wniosek został zaakceptowany.",
+      "rejected": "Wniosek odrzucony. Sprawdź szczegóły w panelu pracownika.",
+      "review": "Sprawdź nowe sprawy zespołu w panelu HR.",
+      "change": "Twój opublikowany grafik uległ zmianie.",
+      "reminder": "Sprawdź nadchodzące dyżury i potwierdź odczyt.",
+      "parking": "Przydzielono Ci miejsce parkingowe.",
+      "invite": "Masz zaproszenie do zastępstwa na dyżurze.",
+      "benefit": "Wkrótce zamknięcie zapisów na benefity.",
+      "cancelled": "Twoja nieobecność została anulowana."
+    }
+  }
+}
