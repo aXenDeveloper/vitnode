@@ -4633,7 +4633,7 @@
           "disconnect": {
             "action": "Odłącz",
             "title": "Odłączyć {provider}?",
-            "desc": "Po odłączeniu nie zalogujesz się przez {provider}. Synchronizacja się zakończy. Imię, nazwisko i awatar pozostaną bez zmian.",
+            "desc": "Po odłączeniu nie zalogujesz się przez {provider}. Synchronizacja się zakończy, a wtyczki przestaną korzystać z tego konta. Imię, nazwisko i awatar pozostaną bez zmian.",
             "provider_note": "Aby usunąć tę stronę także z konta {provider}, otwórz tam listę połączonych aplikacji.",
             "confirm": "Odłącz {provider}",
             "success": "Konto odłączone",
@@ -4751,10 +4751,6 @@
             "nothing_to_sync": {
               "title": "Nic do synchronizacji",
               "desc": "Zaznacz co najmniej jedno pole do aktualizacji z {provider}."
-            },
-            "reauthentication_required": {
-              "title": "Zaloguj się ponownie",
-              "desc": "Ze względów bezpieczeństwa połączenie z {provider} wymaga niedawnego logowania. Wyloguj się, zaloguj ponownie i połącz konto w ciągu godziny."
             }
           },
           "value_not_set": "Nie ustawiono",
@@ -5168,6 +5164,40 @@
             "code_wrong": "Ten kod nie działa. Wpisz najnowszy kod z aplikacji.",
             "locked": "Za dużo błędnych kodów. Spróbuj ponownie o {time}.",
             "submit": "Utwórz nowe kody"
+          }
+        },
+        "integrations": {
+          "title": "Inne konta",
+          "desc": "Z tych kont korzystają wtyczki na tej stronie. Nie służą do logowania.",
+          "empty": "Wtyczki nie potrzebują żadnego z Twoich kont.",
+          "load_error": {
+            "title": "Nie udało się sprawdzić uprawnień",
+            "desc": "Twoje konta nadal działają. Sprawdź połączenie i spróbuj ponownie.",
+            "retry": "Spróbuj ponownie"
+          },
+          "status": {
+            "none": "Niepołączone",
+            "outdated": "Uprawnienia wymagają aktualizacji",
+            "current": "Uprawnienia są aktualne"
+          },
+          "update": {
+            "action": "Zaktualizuj uprawnienia",
+            "aria": "Zaktualizuj uprawnienia {provider}",
+            "success": "Uprawnienia zaktualizowane",
+            "success_desc": "Uprawnienia {provider} są aktualne.",
+            "error": "Uprawnienia bez zmian",
+            "error_desc": "{provider} nie potwierdza wszystkich uprawnień. Wybierz „Zaktualizuj uprawnienia”, aby spróbować ponownie.",
+            "denied_desc": "Prośba w {provider} została odrzucona, więc nic się nie zmieniło."
+          },
+          "remove": {
+            "action": "Usuń dostęp",
+            "aria": "Usuń dostęp do {provider}",
+            "title": "Usunąć dostęp do {provider}?",
+            "desc": "Wtyczki na tej stronie przestaną korzystać z Twojego konta {provider}. Sposób logowania się nie zmieni.",
+            "success": "Dostęp usunięty",
+            "success_desc": "Wtyczki nie korzystają już z Twojego konta {provider}.",
+            "error": "Dostęp bez zmian",
+            "error_desc": "Wtyczki nadal mogą korzystać z Twojego konta {provider}. Spróbuj ponownie za chwilę."
           }
         }
       },

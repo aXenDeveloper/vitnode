@@ -114,7 +114,6 @@ const harness = ({
   const discord = provider("discord", "Discord", ["avatar"], profiles);
   let adapters: SSOAdapter[] = [google, discord];
   let policy = OPEN_POLICY;
-  let signedInRecently = true;
 
   vi.spyOn(SsoConnectionModel.prototype, "store", "get").mockReturnValue(
     memory.store,
@@ -125,10 +124,6 @@ const harness = ({
   vi.spyOn(SsoConnectionModel.prototype, "refreshSessions").mockResolvedValue(
     undefined,
   );
-  vi.spyOn(
-    SsoConnectionModel.prototype,
-    "recentlyAuthenticated",
-  ).mockImplementation(async () => Promise.resolve(signedInRecently));
   const importAvatar = vi
     .spyOn(SsoConnectionModel.prototype, "importAvatar")
     .mockImplementation(async ({ url }) =>
@@ -238,9 +233,6 @@ const harness = ({
     setPolicy: (next: SsoProfilePolicy) => {
       policy = next;
     },
-    setSignedInRecently: (next: boolean) => {
-      signedInRecently = next;
-    },
     signInAs: (user: MemorySsoAccount | null) => {
       viewer = user;
     },
@@ -302,23 +294,6 @@ describe("connecting an account from settings", () => {
       providerId: "google",
       userId: ALICE.id,
     });
-  });
-
-  it("asks for a recent sign-in before connecting a new account", async () => {
-    const h = harness();
-    h.signInAs(ALICE);
-    h.setSignedInRecently(false);
-
-    const response = await h.request(
-      "/google/authorize",
-      json({ intent: "link" }),
-    );
-
-    expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({
-      error: "reauthentication_required",
-    });
-    expect(h.operations()).toEqual([]);
   });
 
   it("connects a provider account that shares no email, by its id alone", async () => {

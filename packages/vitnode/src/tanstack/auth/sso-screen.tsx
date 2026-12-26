@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { ssoConnectionIntentOfState } from "@vitnode/api/lib/shared/sso-profile";
 import React from "react";
+import { toast } from "sonner";
+import { useTranslations } from "use-intl";
 
 import type { HeldSignIn } from "@/views/auth/sign-in/deletion-hold/schema";
 import type { MfaChallenge } from "@/views/auth/sign-in/mfa/schema";
@@ -23,6 +25,11 @@ import { useSSOCallback } from "@/views/auth/sso/callback/use-sso-callback";
 import { useSSOEmailConfirm } from "@/views/auth/sso/callback/use-sso-email-confirm";
 
 import { RouteMessages } from "../i18n/route-messages";
+import { isIntegrationState, providerNameOf } from "../integrations/contract";
+import {
+  completeIntegration,
+  INTEGRATION_QUERY_ROOT,
+} from "../integrations/query";
 import { termsAwareDestination } from "../legal/terms-gate";
 import { ssoSettingsHref } from "../sso-connections/route-search";
 import {
@@ -104,6 +111,7 @@ const SsoConnectionCallbackRunner = ({
       });
 
       queryClient.removeQueries({ queryKey: SSO_CONNECTIONS_IDENTITY_ROOT });
+      queryClient.removeQueries({ queryKey: INTEGRATION_QUERY_ROOT });
       if (target.synced) await invalidateSession(queryClient);
       notify(target);
       await router.navigate({
@@ -146,12 +154,71 @@ const SsoConnectionCallbackRoute = ({
   );
 };
 
-/** Handles sign-in, emailed confirmation and connected-account callbacks. */
+const IntegrationCallback = ({
+  providerId,
+  search,
+  state,
+}: SsoCallbackRouteProps & { state: string }) => {
+  const router = useRouter();
+  const client = useQueryClient();
+  const t = useTranslations("core.auth.settings.integrations");
+  const { data: config } = useMiddlewareConfigQuery();
+  const provider = ssoProvidersOf(config).find(
+    one => one.id === providerId,
+  ) ?? { id: providerId, name: providerNameOf(providerId) };
+  useOneTimeAddress();
+
+  useQuery({
+    queryFn: async () => {
+      const success = await completeIntegration({
+        provider: providerId,
+        state,
+        ...(!search.error && search.code ? { code: search.code } : {}),
+      }).catch(() => false);
+      client.removeQueries({ queryKey: INTEGRATION_QUERY_ROOT });
+      const outcome = success
+        ? "success"
+        : search.error === "access_denied"
+          ? "denied"
+          : "error";
+      toast[success ? "success" : "error"](
+        t(success ? "update.success" : "update.error"),
+        {
+          description: t(`update.${outcome}_desc`, { provider: provider.name }),
+        },
+      );
+      await router.navigate({
+        ...parseInternalDestination(ssoSettingsHref({})),
+        replace: true,
+      });
+      return success;
+    },
+    queryKey: ["core.integrations.callback", providerId, state],
+    retry: false,
+    staleTime: Infinity,
+  });
+
+  return (
+    <AuthFrame>
+      <SsoPending provider={provider} />
+    </AuthFrame>
+  );
+};
+
+/** Handles sign-in, account linking and scoped integration consent separately. */
 export const SsoCallbackRouteContent = (props: SsoCallbackRouteProps) => {
   // The id is whatever the link says, and the branches below put it in a request
   // path. The sign-in screen refuses a malformed one without sending anything.
   if (!providerIdSchema.safeParse(props.providerId).success) {
     return <SsoSignInCallbackRoute {...props} />;
+  }
+
+  if (isIntegrationState(props.search.state)) {
+    return (
+      <RouteMessages namespaces={SSO_CONNECTION_CALLBACK_NAMESPACES}>
+        <IntegrationCallback {...props} state={props.search.state} />
+      </RouteMessages>
+    );
   }
 
   if (props.search.confirm) {

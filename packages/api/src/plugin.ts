@@ -12,6 +12,7 @@ import { contentContainerEventDefinitions } from "./events/content-containers";
 import { contentTagEventDefinitions } from "./events/content-tags";
 import { contentTranslationEventDefinitions } from "./events/content-translations";
 import { fileEventDefinitions } from "./events/files";
+import { integrationAccessChangedEvent } from "./events/integrations";
 import { legalEventDefinitions } from "./events/legal";
 import { mentionEventDefinitions } from "./events/mentions";
 import { moderationEventDefinitions } from "./events/moderation";
@@ -41,6 +42,7 @@ import { adminModule } from "./modules/admin/admin.module";
 import { aiModule } from "./modules/ai/ai.module";
 import { contentModule } from "./modules/content/content.module";
 import { cronModule } from "./modules/cron/cron.module";
+import { integrationsModule } from "./modules/integrations/integrations.module";
 import { legalModule } from "./modules/legal/legal.module";
 import { middlewareModule } from "./modules/middleware/middleware.module";
 import { moderationModule } from "./modules/moderation/moderation.module";
@@ -69,6 +71,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
   editablePages: [settingsPage],
   eventDefinitions: [
     ...aiEventDefinitions,
+    integrationAccessChangedEvent,
     ...contentAccessEventDefinitions,
     ...contentApprovalEventDefinitions,
     ...contentTagEventDefinitions,
@@ -92,6 +95,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
   ],
   modules: [
     middlewareModule,
+    integrationsModule,
     usersModule,
     moderationModule,
     notificationsModule,

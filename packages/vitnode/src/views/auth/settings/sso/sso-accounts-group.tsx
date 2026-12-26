@@ -1,3 +1,5 @@
+import type React from "react";
+
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
@@ -22,15 +24,24 @@ import { ImportSsoButton } from "./import-sso-button";
 import { ssoSignInHints } from "./sso-last-method-hint";
 import { SsoProviderMark } from "./sso-provider-badge";
 
+/** Buttons for what plugins may do with an account, or `null` for none. */
+export type RenderSsoAccess = (provider: {
+  id: string;
+  isConnected: boolean;
+  name: string;
+}) => React.ReactNode;
+
 export const SsoAccountsGroup = ({
   data,
   onDisconnect,
   onStart,
+  renderAccess,
   views,
 }: {
   data: SsoConnectionsApi;
   onDisconnect: DisconnectSsoConnection;
   onStart: StartSsoConnection;
+  renderAccess?: RenderSsoAccess;
   views: SSOProvider[];
 }) => {
   const t = useTranslations("core.auth.settings.sso");
@@ -48,6 +59,11 @@ export const SsoAccountsGroup = ({
             id: provider.id,
             name: provider.name,
           };
+          const access = renderAccess?.({
+            id: provider.id,
+            isConnected: connection !== null,
+            name: provider.name,
+          });
 
           return (
             <SettingsRow
@@ -75,8 +91,9 @@ export const SsoAccountsGroup = ({
               key={provider.id}
               label={provider.name}
               media={<SsoProviderMark provider={view} />}
-              stacked={connection !== null}
+              stacked={connection !== null || Boolean(access)}
             >
+              {access}
               {connection &&
               provider.available &&
               provider.profileFields.length > 0 ? (

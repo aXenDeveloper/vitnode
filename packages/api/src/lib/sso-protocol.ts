@@ -41,6 +41,32 @@ export const ssoProviderFailure = (message: string) =>
 export const ssoInvalidResponse = (message: string) =>
   new HTTPException(400, { message });
 
+interface SsoProviderRequest {
+  init?: RequestInit;
+  /** What the request is for, used in the error message (e.g. `"token"`). */
+  step: string;
+  url: string | URL;
+}
+
+/** Bounded, non-redirecting fetch. Callers must check the status before using the response. */
+export const requestSsoProvider = async ({
+  init,
+  step,
+  url,
+}: SsoProviderRequest): Promise<Response> => {
+  try {
+    return await fetch(url, {
+      ...init,
+      headers: { Accept: "application/json", ...init?.headers },
+      // Workers reject "error". An unfollowed redirect is not `ok`, so it fails.
+      redirect: "manual",
+      signal: AbortSignal.timeout(SSO_PROVIDER_TIMEOUT_MS),
+    });
+  } catch {
+    throw ssoProviderFailure(`Provider ${step} request failed`);
+  }
+};
+
 /**
  * Calls a provider endpoint and validates its JSON answer with `schema`.
  * Bounded by {@link SSO_PROVIDER_TIMEOUT_MS}. A timeout, a non-2xx status, a
@@ -51,30 +77,18 @@ export const ssoInvalidResponse = (message: string) =>
  */
 export const requestSsoProviderJson = async <TValue>({
   init,
+  onFailure,
   schema,
   step,
   url,
-}: {
-  init?: RequestInit;
+}: SsoProviderRequest & {
+  /** May throw a more specific error for expired delegated credentials. */
+  onFailure?: (response: Response) => Promise<void>;
   schema: z.ZodType<TValue>;
-  /** What the request is for, used in the error message (e.g. `"token"`). */
-  step: string;
-  url: string | URL;
 }): Promise<TValue> => {
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      ...init,
-      headers: { Accept: "application/json", ...init?.headers },
-      // Workers reject "error". An unfollowed redirect is not `ok`, so it fails.
-      redirect: "manual",
-      signal: AbortSignal.timeout(SSO_PROVIDER_TIMEOUT_MS),
-    });
-  } catch {
-    throw ssoProviderFailure(`Provider ${step} request failed`);
-  }
-
+  const response = await requestSsoProvider({ init, step, url });
   if (!response.ok) {
+    await onFailure?.(response);
     throw ssoProviderFailure(`Provider ${step} request failed`);
   }
 

@@ -61,6 +61,7 @@ export const SETTINGS_SEARCH_INDEX = [
   },
   {
     description: "sso.desc",
+    needs: "sso",
     page: "sso",
     section: "sign-in-accounts",
     title: "sso.groups.accounts",
@@ -165,7 +166,7 @@ export const SETTINGS_SEARCH_INDEX = [
 }[];
 
 /** Optional features whose settings are only found while they are on. */
-export type SettingsSearchNeed = "passkeys" | "translation";
+export type SettingsSearchNeed = "passkeys" | "sso" | "translation";
 
 /** One translated setting the search can find. */
 export interface SettingsSearchEntry {

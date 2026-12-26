@@ -18,7 +18,7 @@ Only the avatar, first name and last name are ever imported. Email, username, di
 
 ## Connect a provider
 
-1. The member selects **Connect**. `POST /users/sso/connections/{providerId}/authorize` checks that this browser signed in within the **last hour**, or answers `403 reauthentication_required`. A member with two-factor sign-in also [confirms it's them](/docs/dev/working-with-users/confirm-identity), here and when disconnecting.
+1. The member selects **Connect**. This calls `POST /users/sso/connections/{providerId}/authorize`. A member with two-factor sign-in first [confirms it's them](/docs/dev/working-with-users/confirm-identity), here and when disconnecting.
 2. VitNode stores a short-lived, single-use **state** bound to the member, the provider and the `link` intent, with the PKCE verifier and nonce. Only its SHA-256 hash is kept, in `core_users_sso_operations`.
 3. The provider returns to the usual callback, `/login/sso/{providerId}`. That page recognizes a settings state and calls the authenticated `POST /users/sso/connections/{providerId}/callback`.
 4. The state is spent on lookup, even by a failed attempt. It must be under ten minutes old and match the provider, intent and **currently signed-in member**, or the callback answers `400 invalid_state`.
@@ -29,13 +29,13 @@ Only the avatar, first name and last name are ever imported. Email, username, di
 | `409 account_taken`              | The provider account is linked to someone else      |
 | `409 provider_already_connected` | The member already has an account for this provider |
 
-Both are unique constraints on `core_users_sso`, so racing requests can't get past them. Connecting never creates a session or changes the profile. The recent sign-in rule means a stolen session cookie alone can't add a sign-in method the thief controls. Import and sync aren't affected, since they only read from an account already connected.
+Both are unique constraints on `core_users_sso`, so racing requests can't get past them. Connecting never creates a session or changes the profile. It also asks for the permissions [plugins need](/docs/dev/sso/integrations). Import and sync don't ask members to confirm it's them, since they only read from an account already connected.
 
 To bring connections from another system, see [Import connections](/docs/dev/working-with-users/import-connections). The public sign-in and its "Connect _Provider_ to your account" password step are separate; see [how accounts link](/docs/dev/sso#how-accounts-link).
 
 ## Disconnect a provider
 
-`DELETE /users/sso/connections/{providerId}` removes the connection and its sync settings. Values already imported stay on the profile. Nothing is revoked at the provider; the page tells members to remove the app there themselves.
+`DELETE /users/sso/connections/{providerId}` removes the connection, its sync settings and any [plugin access](/docs/dev/sso/integrations) to that account. Values already imported stay on the profile. VitNode tries to revoke a plugin credential at the provider; otherwise nothing changes there, and the page tells members to remove the app themselves.
 
 The request answers `409 last_sign_in_method` when nothing else could sign the member in:
 
@@ -62,7 +62,7 @@ An [account hold](/docs/dev/working-with-users/account-holds) keeps the provider
 2. After the round trip, VitNode checks it's the **same provider account** (`409 account_mismatch` otherwise) and stores a ten-minute preview of those fields.
 3. `/settings/sso?import={providerId}` shows current and new values. The member confirms a subset, and `POST .../{providerId}/import` applies it once.
 
-Each import is a fresh round trip, so no provider tokens are ever stored.
+Each import is a fresh round trip, so importing and syncing never store provider tokens. Only [plugin access](/docs/dev/sso/integrations) does, encrypted.
 
 ## Sync now
 

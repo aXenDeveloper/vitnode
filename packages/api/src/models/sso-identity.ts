@@ -5,7 +5,12 @@ import type { SsoAssertion } from "@/lib/shared/sso-assertion";
 import { normalizeEmailAddress } from "@/lib/email-canonical";
 import { normalizeSsoProfile } from "@/lib/sso-profile";
 
-import type { SSOAdapter, SSOAssertionApiPlugin, SSOProviderUser } from "./sso";
+import type {
+  SSOAdapter,
+  SSOAssertionApiPlugin,
+  SSOProviderUser,
+  SSOTokenResponse,
+} from "./sso";
 import type { SsoProviderIdentity } from "./sso-connection";
 
 const PROVIDER_TEXT_MAX_LENGTH = 255;
@@ -64,19 +69,19 @@ const readProviderUser = async (
   adapter: SSOAdapter,
   response: SSOCallbackResponse,
   { codeVerifier, nonce, state }: SsoAttemptSecrets,
-): Promise<SSOProviderUser> => {
+): Promise<{ token?: SSOTokenResponse; user: SSOProviderUser }> => {
   // The configured adapter decides which answer it takes, never the request.
   if (isAssertionAdapter(adapter)) {
     if ("assertion" in response) {
-      return await adapter.verifyAssertion(response.assertion, { state });
+      return {
+        user: await adapter.verifyAssertion(response.assertion, { state }),
+      };
     }
   } else if ("code" in response) {
     const context = { codeVerifier, nonce, params: response.params ?? {} };
+    const token = await adapter.fetchToken(response.code, context);
 
-    return await adapter.fetchUser(
-      await adapter.fetchToken(response.code, context),
-      context,
-    );
+    return { token, user: await adapter.fetchUser(token, context) };
   }
 
   throw new HTTPException(400, { message: "Invalid provider response" });
@@ -93,12 +98,17 @@ export const fetchSsoIdentity = async (
   adapter: SSOAdapter,
   response: SSOCallbackResponse,
   secrets: SsoAttemptSecrets,
-): Promise<{ identity: SsoProviderIdentity; user: SSOProviderUser }> => {
-  const user = await readProviderUser(adapter, response, secrets);
+): Promise<{
+  identity: SsoProviderIdentity;
+  /** What the code was exchanged for. An assertion has none. */
+  token?: SSOTokenResponse;
+  user: SSOProviderUser;
+}> => {
+  const { token, user } = await readProviderUser(adapter, response, secrets);
   const id = boundedText(user.id);
   if (!id) {
     throw new HTTPException(502, { message: "Invalid provider account" });
   }
 
-  return { identity: ssoIdentityOf(adapter, { ...user, id }), user };
+  return { identity: ssoIdentityOf(adapter, { ...user, id }), token, user };
 };

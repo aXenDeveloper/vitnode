@@ -10,6 +10,8 @@ import loginButtons from './icons/login-sso-buttons.webp'
 
 VitNode has built-in OAuth 2.0 and OpenID Connect single sign-on (SSO). Add a provider's adapter to your API config, and its button appears on `/login`, `/register` and **Settings → Connected accounts**.
 
+For delegated API access such as reading Discord roles or checking calendar availability, see [Grant plugin access](/docs/dev/sso/integrations). Signing in also asks for what your plugins need. Without such a plugin, it requests only the provider’s regular sign-in scopes.
+
 ## Set up your first provider
 
 <Steps>

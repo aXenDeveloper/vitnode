@@ -7,6 +7,7 @@ import type { RegisteredContentType } from "@/content/registry";
 import type { RegisteredContentMaintenance } from "@/content/server/historical-maintenance";
 import type { RegisteredContentModel } from "@/content/server/model";
 import type { ContentNotificationRegistry } from "@/content/server/notifications/registry";
+import type { RegisteredIntegration } from "@/integrations/registry";
 import type { PrivacySettings } from "@/lib/account-deletion/settings";
 import type { DomainCache } from "@/lib/cache";
 import type { LocaleRouting } from "@/lib/i18n/locale-routing";
@@ -164,6 +165,7 @@ export interface EnvVariablesVitNode {
   core: {
     ai?: VitNodeApiConfig["ai"];
     aiActions: AiActionRegistry;
+    integrations?: readonly RegisteredIntegration[];
     /** Every declared audit action - core's, the Content Engine's and each plugin's. */
     auditActions: RegisteredAuditAction[];
     /** Days an Activity Logs entry is kept (`activityLogs.retentionDays`); `0` keeps everything. */
