@@ -10,6 +10,7 @@ import type { TopicPageData } from "./topic-data";
 import { ForumCover, ForumIconTile } from "./forum-cover";
 import { FORUM_HREF, forumHref } from "./forum-links";
 import { BackLink, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import { TitleHistory } from "./title-history";
 import { TopicActionsMenu } from "./topic-actions-menu";
 import { TopicLabels } from "./topic-labels";
 import { TopicSolutionBadge } from "./topic-solution";
@@ -79,6 +80,7 @@ export const TopicHeader = ({
         </div>
       </div>
       <ContentTagLinks size="md" tags={topic.tags} />
+      <TitleHistory topicId={topic.id} updatedAt={topic.updatedAt} />
     </header>
   );
 };

@@ -29,6 +29,7 @@ import {
   topicSolutionRoute,
   updateTopicSolutionRoute,
 } from "./routes/solution.route";
+import { titleHistoryRoute } from "./routes/title-history.route";
 
 export const forumModule = buildModule({
   name: "forum",
@@ -39,6 +40,7 @@ export const forumModule = buildModule({
     forumStatsRoute,
     topicStatsRoute,
     topicSlugRoute,
+    titleHistoryRoute,
     similarTopicsRoute,
     forumTopicsRoute,
     topicPageRoute,
