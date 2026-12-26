@@ -26,6 +26,11 @@ export const forumContainers = defineContentContainer({
       length: 16,
       values: FORUM_SOLUTION_SETTING_VALUES,
     }),
+    autoClose: field.enum({
+      defaultValue: "off",
+      length: 16,
+      values: ["off", "week", "month", "quarter", "year"] as const,
+    }),
     // Whether members may add a poll to a new topic here. On for every forum,
     // those saved before the setting too; see `forumPollSettingsOf`.
     polls: field.boolean({ defaultValue: true }),

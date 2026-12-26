@@ -180,6 +180,7 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/register")),
     messages: REGISTER_NAMESPACES,
     pendingComponent: RegisterPendingSkeleton,
+    search: normalizeLoginSearch,
     requires: "guest",
   }),
 

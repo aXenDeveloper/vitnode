@@ -18,6 +18,7 @@
     "plugins/blog",
     "plugins/forum",
     "plugins/achievements",
+    "plugins/invitations",
     "---Framework---",
     "architecture",
     "configuration",

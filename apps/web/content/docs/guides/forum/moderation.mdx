@@ -55,3 +55,37 @@ Moderators can do this in closed topics too, where the starter no longer can. Ea
 ## Close or hide a poll
 
 Moderators with **Polls** for a forum can **Close poll** or **Hide poll** on any poll there, from the poll itself. See [Moderate polls](/docs/guides/forum/polls#moderate-polls).
+
+## Sign a reply as a team
+
+In **AdminCP → Staff → Moderators**, grant **Staff replies → Mark own staff replies and remove staff labels** for the relevant forums. On a published reply you wrote, choose **Mark as staff reply**. Readers will see a **Staff reply** badge beside the date. A reply can also be the best answer.
+
+A moderator with this permission can use **Remove staff label** on any official reply in that forum. They cannot sign someone else's words. The label is tied to the author, topic and revision. After editing a reply, review it and mark it again. Hiding a reply or its parent hides the badge from readers.
+
+## Merge related discussions
+
+In **AdminCP → Staff → Moderators**, grant **Move topics between forums**, **Close and reopen topics** and **Edit comments** in the forum you moderate.
+
+1. Copy the address of the open topic where the conversation should continue.
+2. Open the other topic and choose **More topic actions → Merge topics**.
+3. Paste the address or enter the topic ID. Check the reply count and confirm.
+
+The original post stays at its current address, closed with a link to the combined discussion. The destination links back. Replies keep their authors, attachments, direct links, reactions and nesting. Topic-level follows, pins and tags stay with their respective topics.
+
+Both topics must be open and in the same forum. The source must have 1–100 published, visible replies and no poll. Leave a marked answer where it is or unmark it first. Resolve pending edits before moving replies. If someone replies while you decide, reopen the menu to review the updated selection.
+
+## Split a discussion
+
+For a conversation that drifts off topic, choose **More topic actions → Split topic**. You need **Move topics between forums**, **Edit comments** and permission to publish a new topic immediately in this forum.
+
+Write the new title and opening post under your own name. Select one or more top-level replies. Each selection includes all its nested answers. Choose **Split topic** and check the new discussion. The original topic keeps its other replies and its open or closed state.
+
+The same reply count and visibility limits apply. Keep the branch with the marked answer in the original topic. Each operation records the moderator and the destination in **AdminCP → Staff → Moderators → Logs**.
+
+## Close inactive topics automatically
+
+In **AdminCP → Forum → Forums**, edit the forum. Set **Close unpinned topics after inactivity** to 7, 30, 90 or 365 days and save. This applies to existing topics too. Each forum starts with **Off**, independently of its parent.
+
+The [cron runner](/docs/dev/cron) checks every 15 minutes. It closes up to 25 topics per interval setting on each run. Pinned, hidden and unpublished topics stay open. The timer starts at publication and restarts on a visible reply or a moderator reopening the topic. Editing a message does not restart it.
+
+Check the topic timeline for the close event. Choose **Reopen topic** to allow replies again. Switching the setting off leaves previously closed topics closed.

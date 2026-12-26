@@ -123,6 +123,17 @@ import {
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
 
+### Merging and splitting topics
+
+After a moderator [moves replies](/docs/guides/forum/moderation#merge-related-discussions), the Forum plugin emits one event for the operation. Both definitions are available from `@vitnode/forum/api/event-definitions`.
+
+| Event | Definition | When |
+| --- | --- | --- |
+| `forum.topic.merged` | `forumTopicsMergedEvent` | The original topic closed and its replies moved into an existing topic. |
+| `forum.topic.split` | `forumTopicSplitEvent` | Selected branches moved into a new topic. |
+
+Both payloads contain `actorId`, `forumId`, `topicId` (the source), `destinationId` and `replyCount`. Count a transfer here once. Each moved reply also emits `content.forum.comment.updated` with `topic` in `changedFields`.
+
 ## Achievement events
 
 The optional [Achievements plugin](/docs/dev/plugins/achievements) exports its event definitions from `@vitnode/achievements/api/builders`.
@@ -133,3 +144,13 @@ The optional [Achievements plugin](/docs/dev/plugins/achievements) exports its e
 | `achievements.settings_changed` | `settingsChangedEvent` | `{ id, enabled, icon, xp }` | After an administrator saves a badge |
 
 Here `id` is the permanent rule name, for example `forum.pollster`.
+
+## Invitation events
+
+With `@vitnode/invitations` enabled, import these definitions from `@vitnode/invitations/api/event-definitions`. Each event carries `actorId`, `invitationId` and a nullable `roleId`. They never include an address or claim link.
+
+| Event | Export | When |
+| --- | --- | --- |
+| `invitation.created` | `invitationCreatedEvent` | After creation, before email delivery |
+| `invitation.revoked` | `invitationRevokedEvent` | After the first revocation |
+| `invitation.accepted` | `invitationAcceptedEvent` | Once per member and invitation, after commit |

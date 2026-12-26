@@ -1,0 +1,64 @@
+{
+  "@vitnode/forum": {
+    "topics": {
+      "detail": {
+        "merge": "Połącz tematy",
+        "split": "Podziel temat"
+      },
+      "restructure": {
+        "merge": "Połącz tematy",
+        "split": "Podziel temat",
+        "merge_desc": "Wszystkie odpowiedzi trafią do innego otwartego tematu w tym dziale. Pierwszy wpis zostanie tutaj z linkiem do połączonej dyskusji, a temat zostanie zamknięty.",
+        "split_desc": "Utworzysz nowy temat w tym dziale jako jego autor. Każdy zaznaczony wpis zostanie przeniesiony wraz ze wszystkimi odpowiedziami.",
+        "destination": "Link lub identyfikator tematu docelowego",
+        "target_error": "Wklej link do innego tematu na tej stronie lub podaj jego identyfikator.",
+        "title": "Tytuł nowego tematu",
+        "introduction": "Pierwszy wpis",
+        "branches": "Wybierz dyskusje do przeniesienia",
+        "branch": "Odpowiedź {id} · {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+        "merge_count": "Połącz {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+        "retry": "Spróbuj ponownie",
+        "cancel": "Anuluj",
+        "denied": "Musisz mieć uprawnienia do przenoszenia tematów i edycji komentarzy. Łączenie wymaga też możliwości zamykania tematów.",
+        "unavailable": "Wybierz temat zawierający od 1 do 100 odpowiedzi, wszystkie opublikowane i widoczne.",
+        "error": "Nie udało się przenieść odpowiedzi",
+        "failed": "Sprawdź temat i spróbuj ponownie.",
+        "missing": "Wybierz otwarty temat w tym samym dziale.",
+        "conflict": "Otwórz ponownie menu i sprawdź najnowsze odpowiedzi. Pozostaw oznaczone rozwiązania na miejscu i nie przenoś całej dyskusji z tematu z ankietą.",
+        "merged": "Połączono tematy",
+        "split_done": "Podzielono temat",
+        "moved": "Przeniesiono {count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}"
+      },
+      "activity": {
+        "merged_into": "przenosi odpowiedzi do <link>innego tematu</link>",
+        "merged_from": "łączy odpowiedzi z <link>pierwotnego tematu</link>",
+        "split_to": "przenosi odpowiedzi do <link>nowego tematu</link>",
+        "split_from": "wydziela odpowiedzi z <link>innego tematu</link>"
+      }
+    },
+    "audit": {
+      "actions": {
+        "topic": {
+          "merged": "Połączono tematy",
+          "split": "Podzielono temat"
+        }
+      }
+    },
+    "containers": {
+      "forums": {
+        "fields": {
+          "autoClose": "Zamknij nieprzypięte tematy po okresie bezczynności"
+        },
+        "enums": {
+          "autoClose": {
+            "off": "Wyłączone",
+            "week": "7 dni",
+            "month": "30 dni",
+            "quarter": "90 dni",
+            "year": "365 dni"
+          }
+        }
+      }
+    }
+  }
+}

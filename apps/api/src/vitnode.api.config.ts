@@ -13,6 +13,7 @@ import { blogApiPlugin } from "@vitnode/blog/config.api";
 import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumPollCreatedEvent } from "@vitnode/forum/api/event-definitions";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
+import { invitationsApiPlugin } from "@vitnode/invitations/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 // import { S3StorageAdapter } from "@vitnode/s3";
@@ -33,6 +34,7 @@ export const vitNodeApiConfig = buildApiConfig({
   plugins: [
     blogApiPlugin(),
     forumApiPlugin(),
+    invitationsApiPlugin(),
     achievementsApiPlugin({
       rules: [
         defineAchievement({

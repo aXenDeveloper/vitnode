@@ -6,6 +6,8 @@ import { forumAuditActions } from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
   forumPollEventDefinitions,
+  forumTopicsMergedEvent,
+  forumTopicSplitEvent,
   forumTopicPinnedEvent,
   forumTopicSolutionClearedEvent,
   forumTopicSolutionSelectedEvent,
@@ -30,6 +32,7 @@ import { forumHomePage } from "@/editable-pages/forum-home";
 import { forumNewTopicPage } from "@/editable-pages/forum-new-topic";
 import { forumPage } from "@/editable-pages/forum-page";
 import { forumTopicPage } from "@/editable-pages/forum-topic";
+import { leaderboardWidgets } from "@/leaderboard-widgets";
 import messages from "@/locales/api";
 import { manifest } from "@/manifest.gen";
 import { roleSettings } from "@/role-settings";
@@ -68,6 +71,7 @@ export interface ForumApiPluginOptions {
 export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
   buildApiPlugin({
     manifest,
+    blocks: leaderboardWidgets,
     auditActions: [...forumAuditActions, ...forumPollAuditActions],
     contentMaintenance: [forumStatsMaintenance, forumPollMaintenance],
     contentNotifications: [commentNotifications, topicNotifications],
@@ -81,6 +85,8 @@ export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
     ],
     eventDefinitions: [
       forumTopicPinnedEvent,
+      forumTopicsMergedEvent,
+      forumTopicSplitEvent,
       forumTopicUnpinnedEvent,
       forumTopicSolutionSelectedEvent,
       forumTopicSolutionClearedEvent,

@@ -22,6 +22,7 @@ import { routes as pluginRoutes0 } from '@vitnode/achievements/routes'
 import { routes as pluginRoutes1 } from '@vitnode/blog/routes'
 import { routes as pluginRoutes2 } from '@vitnode/core/routes'
 import { routes as pluginRoutes3 } from '@vitnode/forum/routes'
+import { routes as pluginRoutes4 } from '@vitnode/invitations/routes'
 
 
 export const pluginRouteSources = [
@@ -40,5 +41,9 @@ export const pluginRouteSources = [
   {
     pluginId: '@vitnode/forum',
     routes: pluginRoutes3,
+  },
+  {
+    pluginId: '@vitnode/invitations',
+    routes: pluginRoutes4,
   },
 ] as const satisfies readonly PluginRouteDeclarationSource[]

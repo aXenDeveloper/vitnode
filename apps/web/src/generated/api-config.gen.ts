@@ -79,4 +79,21 @@ export const frontendPlugins: FrontendPluginInventory = [
       updates: null,
     },
   },
+  {
+    id: "@vitnode/invitations",
+    manifest: {
+      id: "@vitnode/invitations",
+      title: "Invitations",
+      icon: "envelope-simple-open",
+      description: "Optional invitation links and controlled membership for VitNode communities.",
+      author: {
+        name: "VitNode",
+        email: "contact@vitnode.com",
+        url: "https://vitnode.com",
+      },
+      license: "MIT",
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
 ]

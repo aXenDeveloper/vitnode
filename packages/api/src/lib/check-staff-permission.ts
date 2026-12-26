@@ -103,6 +103,33 @@ const toStaffPermissionSet = (
   return { root: false, permissions, staff: entries.length > 0 };
 };
 
+/** Resolve effective grants and their sources together. The inspector must check staff entry access before calling. */
+export const inspectStaffGrants = async (
+  c: Context,
+  {
+    type,
+    userId,
+    roleIds,
+  }: { type: PermissionStaffType; userId: number; roleIds: number[] },
+) => {
+  const [entries, rootRows] = await Promise.all([
+    findStaffEntries(c, { type, roleIds, userIds: [userId] }),
+    c
+      .get("db")
+      .select({ id: core_roles.id })
+      .from(core_roles)
+      .where(and(inArray(core_roles.id, roleIds), eq(core_roles.root, true))),
+  ]);
+  const roots = rootRows.map(r => r.id);
+  return {
+    entries,
+    roots,
+    resolved: roots.length
+      ? rootStaffPermissions()
+      : toStaffPermissionSet(c, entries),
+  };
+};
+
 const loadAndCacheStaffPermissions = async (
   c: Context,
   args: { type: PermissionStaffType; user: StaffUser },

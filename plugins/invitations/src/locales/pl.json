@@ -1,0 +1,82 @@
+{
+  "@vitnode/invitations": {
+    "title": "Zaproszenia",
+    "admin": {
+      "nav": { "invitations": "Zaproszenia" },
+      "title": "Zaproszenia",
+      "intro": "Udostępnij link z limitem użyć lub zaproś jedną osobę e-mailem.",
+      "create": "Nowe zaproszenie",
+      "generate": "Utwórz zaproszenie",
+      "email": "Adres e-mail odbiorcy",
+      "email_tip": "Pozostaw puste pole, aby utworzyć link do udostępnienia. Zaproszenie e-mail jest jednorazowe i wymaga potwierdzenia tego samego adresu.",
+      "email_off": "Skonfiguruj pocztę, aby wysyłać zaproszenia na wybrany adres e-mail.",
+      "single": "Ustaw limit użyć na 1, aby zaprosić kogoś e-mailem.",
+      "days": "Ważność",
+      "unit": "dni",
+      "uses": "Limit użyć",
+      "role": "Rola dodatkowa",
+      "none": "Bez dodatkowej roli",
+      "role_tip": "Każda osoba, która przyjmie zaproszenie, otrzyma tę rolę. Wygaśnięcie lub cofnięcie linku blokuje tylko kolejne użycia.",
+      "created": "Utworzono zaproszenie",
+      "sent": "Przekazano zaproszenie do wysyłki e-mailem.",
+      "copy": "Skopiuj link teraz. Po zamknięciu nie zobaczysz go ponownie.",
+      "copy_action": "Kopiuj link",
+      "previous": "Nowsze",
+      "next": "Starsze",
+      "history": "Historia zaproszeń",
+      "empty": "Nie ma jeszcze zaproszeń. Utwórz pierwsze zaproszenie.",
+      "targeted": "E-mail",
+      "shared": "Link",
+      "count": "Wykorzystano {used} z {total}",
+      "expires": "Ważność do {date}",
+      "revoke": "Cofnij link",
+      "confirm": "Cofnąć zaproszenie nr {id}?",
+      "consequence": "Nikt więcej nie skorzysta z zaproszenia. Osoby, które już je przyjęły, zachowają swoje role.",
+      "revoked": "Cofnięto zaproszenie",
+      "ref": "Nikt więcej nie skorzysta z zaproszenia nr {id}.",
+      "failed": "Nie udało się zmienić zaproszeń",
+      "retry": "Spróbuj ponownie",
+      "denied": "Aby otworzyć tę stronę, potrzebujesz uprawnienia do zarządzania zaproszeniami.",
+      "error": "Sprawdź ustawienia zaproszenia i swoje uprawnienia, a następnie spróbuj ponownie.",
+      "delivery": "Nie udało się wysłać wiadomości. Sprawdź ustawienia poczty i utwórz nowe zaproszenie.",
+      "load_error": "Nie udało się wczytać zaproszeń",
+      "status": {
+        "open": "Aktywne",
+        "expired": "Wygasło",
+        "full": "Wykorzystane",
+        "revoked": "Cofnięte"
+      }
+    },
+    "claim": {
+      "title": "Masz zaproszenie",
+      "guest": "Utwórz konto lub zaloguj się. Po potwierdzeniu adresu e-mail lub logowaniu przez inną usługę otwórz to zaproszenie ponownie.",
+      "register": "Utwórz konto",
+      "login": "Zaloguj się",
+      "member": "Przyjąć zaproszenie jako {name}? Twoje konto może otrzymać dodatkową rolę.",
+      "accept": "Przyjmij zaproszenie",
+      "success": "Przyjęto zaproszenie",
+      "done": "Wszystko gotowe. Odwiedź społeczność, aby zacząć.",
+      "home": "Przejdź do strony głównej",
+      "unavailable": "Zaproszenie jest niedostępne. Sprawdź, z którego konta korzystasz lub poproś o nowy link.",
+      "existing": "Masz już tę rolę. Zaproszenie pozostaje niewykorzystane.",
+      "retry": "Nie udało się przyjąć zaproszenia. Spróbuj ponownie."
+    },
+    "email": {
+      "subject": "Zaproszenie do społeczności",
+      "explanation": "Zaloguj się lub utwórz konto z tym adresem e-mail. Po potwierdzeniu adresu otwórz tę wiadomość ponownie i przyjmij zaproszenie.",
+      "open": "Otwórz zaproszenie",
+      "expiry": "Link jest ważny do"
+    },
+    "audit": {
+      "actions": {
+        "invitation": {
+          "created": "Utworzono zaproszenie",
+          "accepted": "Przyjęto zaproszenie",
+          "revoked": "Cofnięto zaproszenie"
+        }
+      }
+    }
+  },
+  "@vitnode/invitations:invitations": "Zaproszenia",
+  "@vitnode/invitations:invitations:can_manage": "Zarządzanie zaproszeniami"
+}

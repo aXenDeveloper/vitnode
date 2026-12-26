@@ -183,25 +183,32 @@ export const isEligibleAnswer = async (
   db: Database,
   { commentId, topicId }: { commentId: number; topicId: number },
 ): Promise<boolean> => {
-  let query = db.select({ id: answer.id }).from(answer).$dynamic();
+  const [row] = await eligibleReplyQuery(db, topicId, commentId).limit(1);
+  return row !== undefined;
+};
+
+/** A reply and its entire parent chain must be visible to show a public label. */
+export const eligibleReplyQuery = (
+  db: Database,
+  topicId: number,
+  commentId?: number,
+) => {
+  let query = db
+    .select({ id: answer.id, author: answer.author, version: answer.version })
+    .from(answer)
+    .$dynamic();
   let child: CommentAlias = answer;
   for (const parent of ancestors) {
     query = query.leftJoin(parent, eq(parent.id, child.parent));
     child = parent;
   }
-  const [row] = await query
-    .where(
-      and(
-        eq(answer.id, commentId),
-        eq(answer.topic, topicId),
-        commentPublic(answer),
-        ...ancestors.map(parent =>
-          or(isNull(parent.id), commentPublic(parent)),
-        ),
-        isNull(child.parent),
-      ),
-    )
-    .limit(1);
-
-  return row !== undefined;
+  return query.where(
+    and(
+      commentId === undefined ? undefined : eq(answer.id, commentId),
+      eq(answer.topic, topicId),
+      commentPublic(answer),
+      ...ancestors.map(parent => or(isNull(parent.id), commentPublic(parent))),
+      isNull(child.parent),
+    ),
+  );
 };

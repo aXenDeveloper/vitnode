@@ -20,12 +20,14 @@ import { adminNavBundle } from '@vitnode/core/tanstack/admin'
 import { adminNav as adminNav0 } from '@vitnode/achievements/admin/nav'
 import { adminNav as adminNav1 } from '@vitnode/blog/admin/nav'
 import { adminNav as adminNav2 } from '@vitnode/forum/admin/nav'
+import { adminNav as adminNav3 } from '@vitnode/invitations/admin/nav'
 
 
 export const pluginAdminNav = [
   adminNav0, // @vitnode/achievements
   adminNav1, // @vitnode/blog
   adminNav2, // @vitnode/forum
+  adminNav3, // @vitnode/invitations
 ] satisfies AdminNavPluginSource[]
 
 export const adminNav = adminNavBundle({ plugins: pluginAdminNav })
