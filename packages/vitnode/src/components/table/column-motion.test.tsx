@@ -5,9 +5,10 @@ import { glideColumnsDataTable } from "./column-motion";
 describe("column glide", () => {
   it("measures rows before animating only visible, unpinned cells", () => {
     const table = document.createElement("table");
-    table.innerHTML = `<tbody>${"<tr><td data-pinned></td><td></td></tr>".repeat(4)}</tbody>`;
+    const cells = "<tr><td data-pinned></td><td></td></tr>";
+    table.innerHTML = `<tbody>${cells.repeat(4)}</tbody>`;
     const events: string[] = [];
-    const viewport = document.documentElement.clientHeight || window.innerHeight;
+    const viewport = window.innerHeight;
     const offsets = [-40, -10, viewport - 10, viewport];
     const rows = Array.from(table.querySelectorAll("tr"));
     for (const [index, row] of rows.entries()) {
@@ -17,8 +18,10 @@ describe("column glide", () => {
       });
       for (const cell of row.querySelectorAll("td")) {
         Object.defineProperty(cell, "animate", {
-          value: () =>
-            events.push(cell.hasAttribute("data-pinned") ? "pinned" : String(index)),
+          value: () => {
+            const pinned = cell.hasAttribute("data-pinned");
+            events.push(pinned ? "pinned" : String(index));
+          },
         });
       }
     }

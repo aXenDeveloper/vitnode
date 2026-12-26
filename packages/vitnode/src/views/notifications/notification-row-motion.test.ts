@@ -6,7 +6,7 @@ it.each([
   { previous: [], next: [3, 2] },
   { previous: [3, 2], next: [3, 2, 1] },
   { previous: [3, 2], next: [3, 2] },
-])("keeps the first page, pagination and unchanged rows still ($next)", ({ previous, next }) => {
+])("keeps appended pages still ($next)", ({ previous, next }) => {
   expect(notificationRowMotion(previous, next)).toEqual({
     entering: new Set(),
     isShifting: false,

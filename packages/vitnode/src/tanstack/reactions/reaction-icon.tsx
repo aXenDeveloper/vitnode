@@ -50,7 +50,10 @@ export const ReactionIcon = ({
 
     return animated ? (
       <picture className="contents">
-        <source media="(prefers-reduced-motion: reduce)" srcSet={posterUrl ?? MISSING_POSTER} />
+        <source
+          media="(prefers-reduced-motion: reduce)"
+          srcSet={posterUrl ?? MISSING_POSTER}
+        />
         {img}
       </picture>
     ) : (

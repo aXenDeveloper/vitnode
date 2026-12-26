@@ -7,6 +7,8 @@ import type { GiphyGif } from "../../../giphy/giphy-api";
 
 const LANES = 2;
 
+const poster = (gif: GiphyGif) => gif.previewStill ?? gif.still ?? undefined;
+
 interface GridItem {
   gif: GiphyGif;
   index: number;
@@ -115,7 +117,7 @@ export const GiphyGrid = ({
               tabIndex={index === active ? 0 : -1}
               type="button"
             >
-              {prefersStill && gif.previewStill === null && gif.still === null ? (
+              {prefersStill && !poster(gif) ? (
                 <span
                   className="grid place-items-center overflow-hidden p-2 text-sm"
                   style={{ aspectRatio: `${gif.width}/${gif.height}` }}
@@ -130,11 +132,7 @@ export const GiphyGrid = ({
                   draggable={false}
                   height={gif.height}
                   loading="lazy"
-                  src={
-                    prefersStill
-                      ? (gif.previewStill ?? gif.still ?? undefined)
-                      : gif.preview
-                  }
+                  src={prefersStill ? poster(gif) : gif.preview}
                   width={gif.width}
                 />
               )}

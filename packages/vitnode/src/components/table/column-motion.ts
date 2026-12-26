@@ -28,11 +28,9 @@ export const glideColumnsDataTable = (
   }
 
   // Finish geometry reads before starting any animations.
-  const height =
-    table.ownerDocument.documentElement.clientHeight ||
-    table.ownerDocument.defaultView?.innerHeight ||
-    0;
-  const rows = Array.from(table.querySelectorAll(":scope > * > tr")).filter(row => {
+  const height = table.ownerDocument.defaultView?.innerHeight ?? 0;
+  const allRows = table.querySelectorAll(":scope > * > tr");
+  const rows = Array.from(allRows).filter(row => {
     const { top, bottom } = row.getBoundingClientRect();
     return bottom > 0 && top < height;
   });

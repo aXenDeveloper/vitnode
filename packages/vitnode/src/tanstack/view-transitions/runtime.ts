@@ -26,8 +26,8 @@ const CLICK_WINDOW_MS = 500;
 /** Wider than this, a snapshot would stretch: the parts don't match in shape. */
 const MAX_SHAPE_RATIO = 1.75;
 const FALLBACK_MS = 250;
-const FALLBACK_DISTANCE_PX = 16;
-const FALLBACK_TAB_DISTANCE_PX = 8;
+const PAGE_STEP_PX = 16;
+const TAB_STEP_PX = 8;
 
 /** Drawn over the page, so they need a layer of their own while it moves. */
 const CHROME_SELECTOR =
@@ -515,8 +515,7 @@ export class PageTransitionRuntime {
     }
     const transition = transitionOf(change, origin);
     if (!transition) return;
-    const distance =
-      transition.kind === "tab" ? FALLBACK_TAB_DISTANCE_PX : FALLBACK_DISTANCE_PX;
+    const distance = transition.kind === "tab" ? TAB_STEP_PX : PAGE_STEP_PX;
     const start = transition.direction === "back" ? -distance : distance;
     const fade = transition.kind === "fade" || this.isLate();
     region.animate(
@@ -524,7 +523,10 @@ export class PageTransitionRuntime {
       fade
         ? { opacity: [0, 1] }
         : { opacity: [0, 1], translate: [`${start}px 0`, "0 0"] },
-      { duration: fade ? 150 : FALLBACK_MS, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      {
+        duration: fade ? 150 : FALLBACK_MS,
+        easing: "cubic-bezier(0.2, 0, 0, 1)",
+      },
     );
   }
 

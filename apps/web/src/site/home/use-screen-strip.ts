@@ -22,6 +22,29 @@ const SWIPE_PX = 48
 /** The longest a snap waits for the scroll after a drag to finish. */
 const SNAP_BACK_MS = 800
 
+/** Each strip owns two independent timers for settling and advancing. */
+const createStripTimer = () => {
+  let id: number | undefined
+  const cancel = () => {
+    window.clearTimeout(id)
+    id = undefined
+  }
+
+  return {
+    cancel,
+    get pending() {
+      return id !== undefined
+    },
+    start: (callback: () => void, delay: number) => {
+      cancel()
+      id = window.setTimeout(() => {
+        id = undefined
+        callback()
+      }, delay)
+    },
+  }
+}
+
 const slidesOf = (track: HTMLElement) => [
   ...track.querySelectorAll<HTMLElement>('[data-slide]'),
 ]
@@ -150,8 +173,8 @@ export const useScreenStrip = ({
     const motion = window.matchMedia(REDUCED_MOTION)
     let isVisible = false
     let front = count + start
-    let advance: number | undefined
-    let settle: number | undefined
+    const advance = createStripTimer()
+    const settle = createStripTimer()
     let needsWrap = false
 
     /** Names the slide closest to the middle as the one in front. */
@@ -185,7 +208,7 @@ export const useScreenStrip = ({
 
     // No idle frame loop. Autoplay wakes once, and only while visible.
     const schedule = () => {
-      window.clearTimeout(advance)
+      advance.cancel()
       if (
         !isVisible ||
         document.hidden ||
@@ -193,7 +216,7 @@ export const useScreenStrip = ({
         touchingRef.current
       )
         return
-      if (settle !== undefined) return
+      if (settle.pending) return
       if (needsWrap) {
         needsWrap = false
         wrap()
@@ -207,19 +230,15 @@ export const useScreenStrip = ({
         return
 
       const resumeIn = Math.max(0, takenUntilRef.current - performance.now())
-      advance = window.setTimeout(
-        () => scrollToSlide(track, front + 1),
-        resumeIn + AUTO_STEP_MS,
-      )
+      const delay = resumeIn + AUTO_STEP_MS
+      advance.start(() => scrollToSlide(track, front + 1), delay)
     }
 
     // A long drag can rest between scroll events. Give its release time to
     // snap to the target before jumping to an equivalent copy.
     const waitForSnap = () => {
-      window.clearTimeout(advance)
-      window.clearTimeout(settle)
-      settle = window.setTimeout(() => {
-        settle = undefined
+      advance.cancel()
+      settle.start(() => {
         needsWrap = true
         schedule()
       }, IDLE_MS)
@@ -256,8 +275,8 @@ export const useScreenStrip = ({
       track.removeEventListener('scroll', onScroll)
       motion.removeEventListener('change', schedule)
       document.removeEventListener('visibilitychange', schedule)
-      window.clearTimeout(advance)
-      window.clearTimeout(settle)
+      advance.cancel()
+      settle.cancel()
     }
   }, [count, start])
 

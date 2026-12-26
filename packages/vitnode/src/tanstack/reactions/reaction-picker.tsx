@@ -325,7 +325,9 @@ export const ReactionPicker = ({
                       moveFocus(event.key === "Home" ? 0 : usable.length - 1);
                     }
                   }}
-                  onPointerMove={keyboard ? () => setKeyboard(false) : undefined}
+                  onPointerMove={
+                    keyboard ? () => setKeyboard(false) : undefined
+                  }
                   onPointerLeave={() => {
                     setActive(null);
                   }}
