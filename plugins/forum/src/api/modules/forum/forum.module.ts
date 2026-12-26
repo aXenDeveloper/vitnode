@@ -8,6 +8,7 @@ import { forumPollEventListeners } from "@/api/polls/listeners";
 
 import { feedLiveRoute } from "./routes/feed-live.route";
 import { feedModerationRoute } from "./routes/feed-moderation.route";
+import { leaderboardRoute } from "./routes/leaderboards.route";
 import { forumFeedRoute } from "./routes/list-feed.route";
 import { forumStatsRoute } from "./routes/list-forum-stats.route";
 import { topicStatsRoute } from "./routes/list-topic-stats.route";
@@ -33,6 +34,7 @@ import {
 export const forumModule = buildModule({
   name: "forum",
   routes: [
+    leaderboardRoute,
     forumFeedRoute,
     feedLiveRoute,
     feedModerationRoute,

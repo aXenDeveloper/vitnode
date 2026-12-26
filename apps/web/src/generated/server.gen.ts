@@ -120,6 +120,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/discover' },
   { path: '/files' },
   { path: '/forum', maxAge: 60, staleWhileRevalidate: 30 },
+  { path: '/leaderboards' },
   { path: '/login' },
   { path: '/modcp' },
   { path: '/privacy' },

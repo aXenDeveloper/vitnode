@@ -56,7 +56,36 @@
         }
       }
     },
+    "leaderboards": {
+      "title": "Leaderboards",
+      "description": "Meet the top 25 members across the forums you can read.",
+      "back": "Back to forum",
+      "metric": "Rank members by",
+      "period": "Time range",
+      "metrics": {
+        "solutions": "Best answers",
+        "points": "Topic points",
+        "topics": "Topics started"
+      },
+      "periods": {
+        "day": "24 hours",
+        "week": "7 days",
+        "month": "1 month",
+        "year": "1 year",
+        "all": "All time"
+      },
+      "about": {
+        "solutions": "Each answer still marked as a solution counts once, by the date it was selected.",
+        "points": "Points from current reactions on topics, by reaction date. Only positive totals count.",
+        "topics": "Public topics count from the day they were published."
+      },
+      "error": "The leaderboard couldn’t be loaded.",
+      "retry": "Try again",
+      "empty": "No members have qualified for this period yet.",
+      "full": "View leaderboard"
+    },
     "forums": {
+      "leaderboards": "Leaderboards",
       "title": "Forum",
       "desc": "Ask questions, share what you built and help each other out.",
       "tree": "Forums",
