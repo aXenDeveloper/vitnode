@@ -1,0 +1,11 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "countInProfile": "Wliczaj tematy i odpowiedzi do licznika treści użytkowników"
+        }
+      }
+    }
+  }
+}

@@ -22,14 +22,16 @@ const ForumSection = ({ user }: ProfileExtensionProps) => {
   const locale = useLocale();
   const { data, isPending } = useQuery(
     searchFacetsQueryOptions({
+      profile: true,
       locale,
       params: { authorIds: String(user.id) },
     }),
   );
 
   if (isPending) return <ForumSectionPending />;
-  const topics = data?.types?.["forum.topic"] ?? 0;
-  const posts = data?.types?.["forum.comment"] ?? 0;
+  const counts = data?.profileTypes ?? data?.types;
+  const topics = counts?.["forum.topic"] ?? 0;
+  const posts = counts?.["forum.comment"] ?? 0;
   if (topics + posts === 0) return null;
 
   return (

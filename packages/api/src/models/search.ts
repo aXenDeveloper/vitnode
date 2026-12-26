@@ -32,6 +32,7 @@ import {
 } from "@/content/access/server/search";
 import { contentIdFromKey, contentIdKey } from "@/content/ids";
 import { contentLocalesMatch } from "@/content/locale";
+import { core_content_containers as containers } from "@/database/content-containers";
 import { core_files } from "@/database/files";
 import { core_roles } from "@/database/roles";
 import { core_search_index, core_search_popularity } from "@/database/search";
@@ -39,6 +40,7 @@ import { core_users } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
 import { parseImageDimensions } from "@/lib/api/upload";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
+import { searchIndexFilters } from "@/lib/search-filters";
 import {
   deleteSearchPopularity,
   recordSearchPopularity,
@@ -1011,6 +1013,36 @@ export class SearchModel {
       .where(itemType ? eq(core_search_index.itemType, itemType) : undefined);
 
     await this.provider().clear(this.c, itemType);
+  }
+
+  /**
+   * Profile totals and browse facets share one pass over the canonical index.
+   * Check the current container flags at read time, so editing a forum never
+   * needs a reindex. Replies carry the same access token as their topic.
+   */
+  async profileCounts(params: SearchQueryParams) {
+    const scoped = this.withFallbacks(await this.withAccess(params));
+    const excluded = sql`array(select ${containers.definitionId} || ':' || ${containers.id}::text
+      from ${containers} where ${containers.metadata} -> 'countInProfile' = 'false'::jsonb)`;
+    const rows = await this.c
+      .get("db")
+      .select({
+        itemType: core_search_index.itemType,
+        total: count(),
+        counted:
+          sql<number>`count(*) filter (where not (${core_search_index.accessScopes} && ${excluded}))`.mapWith(
+            Number,
+          ),
+      })
+      .from(core_search_index)
+      .where(searchIndexFilters(this.c, scoped))
+      .groupBy(core_search_index.itemType);
+    return {
+      types: Object.fromEntries(rows.map(row => [row.itemType, row.total])),
+      profileTypes: Object.fromEntries(
+        rows.map(row => [row.itemType, row.counted]),
+      ),
+    };
   }
 
   async countByType(

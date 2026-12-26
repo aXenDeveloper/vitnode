@@ -73,11 +73,15 @@ export const searchTagFacetsQueryOptions = ({
 export const searchFacetsQueryOptions = ({
   locale,
   params,
+  profile = false,
 }: {
   locale: string;
   params: SearchFeedParams;
+  /** Return profile counters alongside unfiltered browse totals. */
+  profile?: boolean;
 }) => {
   const query = facetsQuery({ locale, params });
+  if (profile) query.profile = "1";
 
   return queryOptions({
     placeholderData: keepPreviousData,
