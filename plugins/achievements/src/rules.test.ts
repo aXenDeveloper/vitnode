@@ -4,6 +4,7 @@ import type { Context } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { userAvatarUpdatedEvent } from "@vitnode/api/events/users";
+import { rememberRequestStaffPermissions } from "@vitnode/api/lib/staff-permission-cache";
 import { describe, expect, it } from "vitest";
 
 import { achievementRoutes, catalog, levelProgress } from "./api/routes";
@@ -50,6 +51,27 @@ const site = (enabled?: boolean) => {
     c.set("events", {
       emit: (_event: unknown, data: unknown) => emitted.push(data),
     } as unknown as Context<EnvVitNode>["var"]["events"]);
+    if (c.req.header("admin")) {
+      c.set("admin", {
+        user: { id: 8, roleId: 1 },
+      } as Context<EnvVitNode>["var"]["admin"]);
+      rememberRequestStaffPermissions(
+        c,
+        { type: "admin", userId: 8 },
+        {
+          staff: true,
+          root: false,
+          permissions: [
+            {
+              plugin: "@vitnode/achievements",
+              module: "badges",
+              permission: "can_manage",
+            },
+          ],
+        },
+        { live: false },
+      );
+    }
     if (c.req.header("user"))
       c.set("user", {
         id: Number(c.req.header("user")),
@@ -74,10 +96,13 @@ const site = (enabled?: boolean) => {
   return {
     memory,
     emitted,
-    update: async (xp: number, enabled = true) =>
+    update: async (xp: number, enabled = true, admin = true) =>
       app.request("/badges", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          admin: admin ? "1" : "",
+        },
         body: JSON.stringify({ id: rule.id, icon: "diamond", enabled, xp }),
       }),
     credit: async (fileId: number | null) => {
@@ -193,6 +218,7 @@ describe("Member achievements", () => {
   });
   it("rejects invalid XP amounts before writing settings", async () => {
     const instance = site();
+    expect((await instance.update(350, true, false)).status).toBe(403);
     for (const value of [-1, 0.5, 10001])
       expect((await instance.update(value)).status).toBe(400);
     expect(instance.memory.rows(settings)).toEqual([]);
