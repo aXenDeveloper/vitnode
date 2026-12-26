@@ -1,0 +1,4 @@
+interface:
+  display_name: "Icon morphs"
+  short_description: "Icons that turn into each other, stroke by stroke"
+  default_prompt: "Use $icon-morphs to make this menu button turn into a close icon and back."
