@@ -318,7 +318,7 @@ export const createContentPublicWriteService = <
       const value = values[name];
       if (
         typeof value !== "string" ||
-        !containerChoices(row?.metadata[source], limit).includes(value)
+        !containerChoices(row?.metadata[source], limit).has(value)
       ) {
         throw new ContentPublicWriteInputError({
           contentTypeId,

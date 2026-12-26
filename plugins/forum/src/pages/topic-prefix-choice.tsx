@@ -10,6 +10,7 @@ import { topicPrefixes } from "@/content/prefix";
 import type { Forum } from "./forum-data";
 
 import { useDraft } from "./topic-composer";
+import { PrefixSelect } from "./topic-prefix";
 
 /** Editor control shared by create and edit. Keep a retired prefix selectable
  * only when it is already on this topic. */
@@ -40,23 +41,16 @@ export const TopicPrefixChoice = ({
   return (
     <div className="flex flex-col gap-2">
       <AutoFormLabel isOptional>{t("label")}</AutoFormLabel>
-      <select
-        aria-describedby={error ? formMessageId : undefined}
-        aria-invalid={!!error}
-        className="bg-background text-foreground border-input focus-visible:ring-ring h-11 w-full min-w-0 rounded-lg border px-3 text-base outline-none focus-visible:ring-2"
+      <PrefixSelect
         id={formItemId}
-        name={field.name}
+        label={t("label")}
+        none={t("none")}
+        options={options}
+        errorId={error ? formMessageId : undefined}
         onBlur={field.onBlur}
-        onChange={event => field.onChange(event.target.value || null)}
+        onChange={choice => field.onChange(choice || null)}
         value={obsolete ? "" : value}
-      >
-        <option value="">{t("none")}</option>
-        {options.map(label => (
-          <option key={label} value={label}>
-            {label}
-          </option>
-        ))}
-      </select>
+      />
       <FormMessage />
     </div>
   );

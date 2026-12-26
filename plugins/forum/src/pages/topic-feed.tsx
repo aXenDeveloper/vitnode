@@ -287,11 +287,13 @@ const FeedPicker = <T extends string>({
   </label>
 );
 
+const EMPTY_PREFIXES: string[] = [];
+
 /** A single row of native pickers on phones and tab groups on larger screens. */
 export const FeedSortNav = ({
   hrefFor,
   search,
-  prefixes = [],
+  prefixes = EMPTY_PREFIXES,
   solutions = false,
 }: {
   hrefFor: FeedHref;

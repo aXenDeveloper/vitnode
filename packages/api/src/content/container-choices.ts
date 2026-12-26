@@ -3,8 +3,8 @@
 export const containerChoices = (
   value: unknown,
   maxLength: number,
-): string[] => {
-  if (typeof value !== "string") return [];
+): Set<string> => {
+  if (typeof value !== "string") return new Set();
   const labels = new Set<string>();
   for (const line of value.split(/\r?\n/)) {
     const label = line.trim();
@@ -12,5 +12,5 @@ export const containerChoices = (
       labels.add(label);
     }
   }
-  return [...labels];
+  return labels;
 };
