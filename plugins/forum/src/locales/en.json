@@ -532,6 +532,42 @@
           "forbidden": "You can’t change this topic’s answer anymore. The topic may be closed, or answers may be off in this forum.",
           "unknown": "Nothing changed. Try again in a moment."
         }
+      },
+      "templates": {
+        "title": "Reply templates",
+        "hint": "Insert a reply at the end of your draft. You can edit it before posting.",
+        "shared": "Moderators with access to this forum’s templates can use this reply.",
+        "create": "Create template",
+        "edit": "Edit template",
+        "name": "Template name",
+        "body": "Reply text",
+        "required": "Enter some text.",
+        "cancel": "Cancel",
+        "save": "Save template",
+        "empty": "Create the first shared reply for this forum.",
+        "insert": "Insert",
+        "insert_named": "Insert “{title}”",
+        "edit_named": "Edit “{title}”",
+        "delete_named": "Delete “{title}”?",
+        "delete_desc": "Moderators can no longer insert this template. Existing replies won’t change.",
+        "delete": "Delete template",
+        "full": "This forum has all {count} templates. Delete one to make room.",
+        "success": {
+          "create": "Template created",
+          "update": "Template updated",
+          "delete": "Template deleted"
+        },
+        "error": "Couldn’t save the change",
+        "conflict": "Someone else updated the templates. Review the new list and try again.",
+        "failed": "Check your permissions and try again.",
+        "retry": "Reload templates",
+        "unavailable": "Editor unavailable",
+        "load_error": {
+          "title": "Couldn’t load reply templates",
+          "desc": "Check your connection and try again."
+        },
+        "refresh_error": "Couldn’t refresh templates. You’re seeing the last saved list.",
+        "retry_insert": "Wait for the reply editor to load and try again."
       }
     },
     "comments": {
@@ -864,5 +900,8 @@
   "@vitnode/forum:solutions": "Answers",
   "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark topic answers",
   "@vitnode/forum:polls": "Polls",
-  "@vitnode/forum:polls:can_manage": "Close and hide polls"
+  "@vitnode/forum:polls:can_manage": "Close and hide polls",
+  "@vitnode/forum:templates": "Reply templates",
+  "@vitnode/forum:templates:can_use": "Use reply templates",
+  "@vitnode/forum:templates:can_manage": "Manage and use reply templates"
 }

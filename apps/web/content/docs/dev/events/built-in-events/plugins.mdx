@@ -56,6 +56,8 @@ Use the post events to push a realtime "new post" notification, share a post fro
 
 ## Forum events
 
+A change to the shared moderator replies emits `forum.reply_template.changed` with `actorId`, `forumId`, `templateId`, the new library `version` and an `action` of `create`, `update` or `delete`. The payload excludes the template name and body. Inserting a template into a draft emits no event.
+
 Topics and comments emit `content.forum.topic.*` and `content.forum.comment.*`. Pinning is a moderation flag kept beside the topic, not a field, so it opens no revision and emits no `content.forum.topic.updated`. It has its own events:
 
 ```ts

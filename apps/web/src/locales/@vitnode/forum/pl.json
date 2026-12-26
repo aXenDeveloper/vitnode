@@ -1,0 +1,45 @@
+{
+  "@vitnode/forum": {
+    "topics": {
+      "templates": {
+        "title": "Szablony odpowiedzi",
+        "hint": "Wstaw tekst na końcu szkicu. Przed publikacją możesz go zmienić.",
+        "shared": "Z tej odpowiedzi mogą korzystać moderatorzy z dostępem do szablonów w tym dziale.",
+        "create": "Utwórz szablon",
+        "edit": "Edytuj szablon",
+        "name": "Nazwa szablonu",
+        "body": "Treść odpowiedzi",
+        "required": "Wpisz tekst.",
+        "cancel": "Anuluj",
+        "save": "Zapisz szablon",
+        "empty": "Utwórz pierwszy wspólny szablon dla tego działu.",
+        "insert": "Wstaw",
+        "insert_named": "Wstaw „{title}”",
+        "edit_named": "Edytuj „{title}”",
+        "delete_named": "Usunąć „{title}”?",
+        "delete_desc": "Moderatorzy stracą dostęp do tego szablonu. Opublikowane odpowiedzi pozostaną bez zmian.",
+        "delete": "Usuń szablon",
+        "full": "Ten dział ma już {count} szablony. Usuń jeden, aby dodać kolejny.",
+        "success": {
+          "create": "Utworzono szablon",
+          "update": "Zaktualizowano szablon",
+          "delete": "Usunięto szablon"
+        },
+        "error": "Nie udało się zapisać zmian",
+        "conflict": "Ktoś zmienił szablony. Sprawdź aktualną listę i spróbuj ponownie.",
+        "failed": "Sprawdź uprawnienia i spróbuj ponownie.",
+        "retry": "Wczytaj szablony ponownie",
+        "unavailable": "Edytor jest niedostępny",
+        "load_error": {
+          "title": "Nie udało się wczytać szablonów odpowiedzi",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
+        "refresh_error": "Nie udało się odświeżyć szablonów. Wyświetlamy ostatnio zapisaną listę.",
+        "retry_insert": "Poczekaj na załadowanie edytora i spróbuj ponownie."
+      }
+    }
+  },
+  "@vitnode/forum:templates": "Szablony odpowiedzi",
+  "@vitnode/forum:templates:can_use": "Korzystanie z szablonów odpowiedzi",
+  "@vitnode/forum:templates:can_manage": "Zarządzanie szablonami odpowiedzi i korzystanie z nich"
+}
