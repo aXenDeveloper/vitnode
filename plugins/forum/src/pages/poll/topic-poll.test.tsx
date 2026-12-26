@@ -219,3 +219,43 @@ it("tells the author on the edit page why the poll is hidden, and reports a fail
 
   await expect(edit?.save()).resolves.toBe("failed");
 });
+
+it("keeps answers separate and waits for every question", async () => {
+  const second = {
+    question: "How do you brew it?",
+    options: [
+      { id: 31, label: "Espresso" },
+      { id: 32, label: "Pour over" },
+    ],
+    mode: "multiple" as const,
+    maxChoices: 2,
+  };
+  const { client, queryKey } = await mount(
+    <TopicPoll initial={null} topicId={TOPIC_ID} />,
+    {
+      state: { poll: { ...poll, additionalQuestions: [second] }, viewer },
+    },
+  );
+  await vi.waitFor(() =>
+    expect(container.querySelectorAll("fieldset")).toHaveLength(2),
+  );
+  container.querySelector<HTMLElement>('[role="radio"]')?.click();
+  await vi.waitFor(() =>
+    expect(
+      container.querySelector('[role="radio"][aria-checked="true"]'),
+    ).toBeTruthy(),
+  );
+  expect(button("Vote").disabled).toBe(true);
+  container.querySelector<HTMLElement>('[role="checkbox"]')?.click();
+  await vi.waitFor(() => expect(button("Vote").disabled).toBe(false));
+  expect(
+    container.querySelector('[role="radio"][aria-checked="true"]'),
+  ).toBeTruthy();
+
+  // The author removes the second question while this ballot is open.
+  client.setQueryData(queryKey, { poll: { ...poll, version: 2 }, viewer });
+  await vi.waitFor(() => {
+    expect(container.querySelector('[role="checkbox"]')).toBeNull();
+    expect(button("Vote").disabled).toBe(false);
+  });
+});

@@ -1,0 +1,1 @@
+ALTER TABLE "forum_polls" ADD COLUMN "additionalQuestions" jsonb;

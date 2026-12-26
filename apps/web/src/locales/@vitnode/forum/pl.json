@@ -1,0 +1,14 @@
+{
+  "@vitnode/forum": {
+    "polls": {
+      "questions": "{count, plural, one {# pytanie} few {# pytania} other {# pytań}}",
+      "vote": { "complete": "Odpowiedz na każde pytanie" },
+      "editor": {
+        "add_question": "Dodaj pytanie",
+        "question_number": "Pytanie {index}",
+        "remove_question": "Usuń pytanie {index}",
+        "remove": "Usuń pytanie"
+      }
+    }
+  }
+}

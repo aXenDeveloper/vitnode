@@ -30,6 +30,7 @@ import {
   FORUM_POLL_LIMITS,
   FORUM_POLL_MODES,
   FORUM_POLL_RESULTS,
+  pollOptions,
   zodForumPollInput,
 } from "@/polls/contract";
 
@@ -50,11 +51,14 @@ import {
 } from "./shared";
 
 /**
- * A poll of another system. Every key is required, because a guess would change
- * what the poll was. One question only: a topic has one poll, so a poll with
- * several questions doesn't fit.
+ * A poll of another system. One topic has one poll of up to five questions.
  */
 export interface HistoricalPoll {
+  /** Later questions, in order. All share visibility, deadline and vote changes. */
+  additionalQuestions?: readonly Pick<
+    HistoricalPoll,
+    "mode" | "maxChoices" | "question" | "options"
+  >[];
   /** Whether a member may change their vote while the poll is open. */
   allowVoteChange: boolean;
   /** When a person closed it, and who. `null` when nobody did. */
@@ -80,7 +84,7 @@ export interface HistoricalPoll {
 }
 
 interface StoredHistoricalPoll {
-  /** The ids of the choices, in the order of `options`. */
+  /** The ids of the choices, in question order, then option order. */
   optionIds: number[];
   pollId: number;
   /** Pass it to `insertHistoricalBallots`. */
@@ -114,6 +118,19 @@ const zodText = z
   );
 
 const inputSchema = z.strictObject({
+  additionalQuestions: z
+    .array(
+      z.strictObject({
+        maxChoices: z.number().int(),
+        mode: z.enum(FORUM_POLL_MODES),
+        options: z
+          .array(z.strictObject({ label: zodText }))
+          .max(FORUM_POLL_LIMITS.optionsMax),
+        question: zodText,
+      }),
+    )
+    .max(FORUM_POLL_LIMITS.questionsMax - 1)
+    .optional(),
   allowVoteChange: z.boolean(),
   closed: z.strictObject(zodAction).nullable(),
   closesAt: zodMoment.nullable(),
@@ -171,6 +188,8 @@ const isSamePoll = (
   { closed, createdAt, poll }: ParsedPoll,
 ): boolean => {
   const wanted = pollSettingsValues(poll);
+  const choices = pollOptions(poll);
+  const extra = stored.additionalQuestions ?? [];
 
   return (
     stored.createdAt.getTime() === createdAt.getTime() &&
@@ -181,8 +200,18 @@ const isSamePoll = (
     stored.results === wanted.results &&
     stored.closesAt?.getTime() === wanted.closesAt?.getTime() &&
     (closed === null || stored.closedAt?.getTime() === closed.at.getTime()) &&
-    options.length === poll.options.length &&
-    options.every(({ label }, index) => label === poll.options[index].label)
+    extra.length === (wanted.additionalQuestions?.length ?? 0) &&
+    extra.every(({ question, mode, maxChoices, offset }, index) => {
+      const expected = wanted.additionalQuestions?.[index];
+      return (
+        expected?.question === question &&
+        expected.mode === mode &&
+        expected.maxChoices === maxChoices &&
+        expected.offset === offset
+      );
+    }) &&
+    options.length === choices.length &&
+    options.every(({ label }, index) => label === choices[index].label)
   );
 };
 

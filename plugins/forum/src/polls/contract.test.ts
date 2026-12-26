@@ -155,3 +155,42 @@ describe("poll totals", () => {
     expect(pollLeaders(rows)).toEqual(leaders);
   });
 });
+
+describe("questions on a shared ballot", () => {
+  const extra = {
+    question: "When?",
+    options: [{ label: "AM" }, { label: "PM" }],
+    mode: "multiple",
+    maxChoices: 2,
+  };
+
+  it("checks limits, labels and answer rules for each question", () => {
+    expect(messagesOf(poll({ additionalQuestions: [extra] }))).toEqual([]);
+    expect(
+      messagesOf(
+        poll({ additionalQuestions: Array.from({ length: 5 }, () => extra) }),
+      ),
+    ).not.toEqual([]);
+    expect(
+      messagesOf(poll({ additionalQuestions: [{ ...extra, maxChoices: 3 }] })),
+    ).toContain(FORUM_POLL_ERRORS.maxChoices);
+    expect(
+      messagesOf(
+        poll({
+          additionalQuestions: [
+            { ...extra, options: [{ label: "a" }, { label: " A " }] },
+          ],
+        }),
+      ),
+    ).toContain(FORUM_POLL_ERRORS.duplicateOption);
+  });
+
+  it("rejects an option reused across questions during an edit", () => {
+    const options = [{ id: 8, label: "Yes" }, { label: "No" }];
+    expect(
+      messagesOf(
+        poll({ options, additionalQuestions: [{ ...extra, options }] }),
+      ),
+    ).toEqual([FORUM_POLL_ERRORS.duplicateOption]);
+  });
+});

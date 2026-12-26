@@ -41,7 +41,7 @@ import { manifest } from "@/manifest.gen";
 import { readForumPollError, zodForumPollState } from "@/polls/contract";
 import { FORUM_POLL_LIVE_KEY } from "@/polls/read-contract";
 
-import { BallotChoices } from "./ballot-choices";
+import { BallotChoices, ballotReady } from "./ballot-choices";
 import { forumPollKeys, pollViewerQueryOptions } from "./poll-queries";
 import { PollPendingRows, TopicPollFrame } from "./topic-poll-pending";
 import { PollResponse, PollSummary } from "./topic-poll-response";
@@ -85,7 +85,7 @@ const TopicPoll = ({
   const viewerOptions = pollViewerQueryOptions(topicId, userId);
   const query = useQuery({ ...viewerOptions, enabled: !session.isPending });
   const { refetch } = query;
-  const [selected, setSelected] = React.useState<number[]>([]);
+  const [draftIds, setSelected] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
   const ballotRef = React.useRef<HTMLFormElement>(null);
@@ -246,6 +246,16 @@ const TopicPoll = ({
     return state === undefined && query.errorUpdateCount > 0 ? loadError : null;
   }
 
+  // A live edit can remove an option or an entire question before the first vote.
+  // Render and submit the same ballot, constrained to the current option ids.
+  const draft = new Set(draftIds);
+  const selected = [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
+    group.options
+      .filter(option => draft.has(option.id))
+      .slice(0, group.maxChoices)
+      .map(option => option.id),
+  );
+  const ready = ballotReady(poll, selected);
   const manages =
     viewer !== null &&
     (viewer.canEdit ||
@@ -286,8 +296,7 @@ const TopicPoll = ({
               event.preventDefault();
               // On the edit page this form sits inside the topic's own.
               event.stopPropagation();
-              if (showForm && selected.length && !vote.isPending)
-                vote.mutate(selected);
+              if (showForm && ready && !vote.isPending) vote.mutate(selected);
             }}
             ref={ballotRef}
             tabIndex={-1}
@@ -320,7 +329,7 @@ const TopicPoll = ({
                   ) : null}
                   <Button
                     className="min-w-28 pointer-coarse:min-h-11"
-                    disabled={selected.length === 0}
+                    disabled={!ready}
                     isLoading={vote.isPending}
                     type="submit"
                   >
@@ -352,7 +361,9 @@ const TopicPoll = ({
             />
             {t("title")}
           </span>
-          {showForm && poll.mode === "multiple" ? (
+          {showForm &&
+          !poll.additionalQuestions?.length &&
+          poll.mode === "multiple" ? (
             <span className="text-muted-foreground" role="status">
               {t.rich("vote.selected", {
                 count: poll.maxChoices,
@@ -370,7 +381,11 @@ const TopicPoll = ({
           ) : null}
         </>
       }
-      question={poll.question}
+      question={
+        poll.additionalQuestions?.length
+          ? t("questions", { count: 1 + poll.additionalQuestions.length })
+          : poll.question
+      }
       summary={
         viewer ? (
           <PollSummary poll={poll} viewer={viewer} voting={showForm} />

@@ -39,6 +39,16 @@ export const forum_polls = camelCase.table.withRLS(
       .notNull()
       .unique()
       .references(() => forum_topics.id, { onDelete: "cascade" }),
+    /** Null for a single question. Each offset starts a new group within
+     * the poll's ordered choices. No existing option or ballot needs a rewrite. */
+    additionalQuestions: t.jsonb().$type<
+      {
+        question: string;
+        mode: ForumPollMode;
+        maxChoices: number;
+        offset: number;
+      }[]
+    >(),
     question: t.varchar({ length: 200 }).notNull(),
     mode: t.varchar({ length: 16 }).$type<ForumPollMode>().notNull(),
     maxChoices: t.smallint().notNull().default(1),

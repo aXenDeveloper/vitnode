@@ -45,25 +45,39 @@ export const TopicPollFrame = ({
 /** Keep the public labels and the space for each private result in the initial HTML. */
 export const PollPendingRows = ({ poll }: { poll: ForumPollDescriptor }) => (
   <div aria-busy className="flex flex-col gap-4">
-    {poll.options.map(option => (
-      <div
-        className="flex flex-col gap-2 text-sm leading-6 font-medium wrap-anywhere"
-        key={option.id}
-      >
-        {option.label}
-        <Skeleton className="h-1.75 rounded-full" />
-      </div>
+    {[poll, ...(poll.additionalQuestions ?? [])].map(group => (
+      <React.Fragment key={group.options[0]?.id}>
+        {poll.additionalQuestions?.length ? (
+          <h3 className="font-semibold wrap-anywhere">{group.question}</h3>
+        ) : null}
+        {group.options.map(option => (
+          <div
+            className="flex flex-col gap-2 text-sm leading-6 font-medium wrap-anywhere"
+            key={option.id}
+          >
+            {option.label}
+            <Skeleton className="h-1.75 rounded-full" />
+          </div>
+        ))}
+      </React.Fragment>
     ))}
     <Skeleton className="h-9 w-32" />
   </div>
 );
 
 /** The poll's place while its code loads, with one row per public choice. */
-export const TopicPollPending = ({ poll }: { poll: ForumPollDescriptor }) => (
-  <TopicPollFrame
-    question={poll.question}
-    summary={<Skeleton className="h-5 w-48 max-w-full" />}
-  >
-    <PollPendingRows poll={poll} />
-  </TopicPollFrame>
-);
+export const TopicPollPending = ({ poll }: { poll: ForumPollDescriptor }) => {
+  const t = useTranslations("@vitnode/forum.polls");
+  return (
+    <TopicPollFrame
+      question={
+        poll.additionalQuestions?.length
+          ? t("questions", { count: 1 + poll.additionalQuestions.length })
+          : poll.question
+      }
+      summary={<Skeleton className="h-5 w-48 max-w-full" />}
+    >
+      <PollPendingRows poll={poll} />
+    </TopicPollFrame>
+  );
+};

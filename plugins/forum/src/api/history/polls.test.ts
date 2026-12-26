@@ -236,7 +236,7 @@ describe("an old poll", () => {
       { options: [{ id: 1, label: "Yes" }, { label: "No" }] },
       "not_allowed",
     ],
-    ["with several questions", { questions: [] }, "not_allowed"],
+    ["with an unsupported questions field", { questions: [] }, "not_allowed"],
     ["that names its voters", { votersPublic: true }, "not_allowed"],
     ["older than its topic", { createdAt: new Date(0) }, "date_conflict"],
     ["over before it began", { closesAt: new Date(0) }, "date_conflict"],
@@ -439,5 +439,34 @@ describe("old votes", () => {
     ).rejects.toThrow("the host failed");
 
     expect(site.stored()).toEqual([[], [], [], []]);
+  });
+});
+
+it("keeps historical choices with their own questions and refuses partial ballots", async () => {
+  const extra = {
+    question: "Which activities?",
+    mode: "multiple" as const,
+    maxChoices: 2,
+    options: [{ label: "Hike" }, { label: "Cycle" }, { label: "Swim" }],
+  };
+  const site = await setUp({ additionalQuestions: [extra] });
+  const ids = await site.pollOptions();
+  expect(ids).toHaveLength(6);
+  await expect(site.addPoll()).resolves.toMatchObject({ status: "unchanged" });
+  await expect(
+    site.addPoll({ additionalQuestions: [{ ...extra, question: "Other?" }] }),
+  ).resolves.toMatchObject({ status: "conflict" });
+  await expect(
+    site.addVotes([vote(USER.VOTER, [ids[1]])]),
+  ).rejects.toMatchObject({ code: "ballot_size" });
+  await expect(
+    site.addVotes([vote(USER.VOTER, [ids[1], ids[3], ids[5]])]),
+  ).resolves.toMatchObject({ status: "applied" });
+  const response = await site.request("GET", site.path, { as: USER.VOTER });
+  expect(response.body).toMatchObject({
+    poll: {
+      options: LABELS.map(label => ({ label })),
+      additionalQuestions: [extra],
+    },
   });
 });

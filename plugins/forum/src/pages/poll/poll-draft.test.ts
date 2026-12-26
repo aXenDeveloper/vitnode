@@ -80,3 +80,24 @@ it.each([
 ])("maps the server field %j to %j", (field, key) => {
   expect(pollErrorKeyOf(field)).toBe(key);
 });
+
+it("maps nested errors to the question that owns the choice", () => {
+  const extra = {
+    ...draft(),
+    key: "more",
+    question: " ",
+    options: [
+      { key: "x", label: "" },
+      { key: "y", label: "Y" },
+    ],
+  };
+  expect(
+    validatePollDraft(draft({ additionalQuestions: [extra] }), NOW),
+  ).toEqual({
+    "additionalQuestions.0.question": "question_empty",
+    "additionalQuestions.0.options.0": "option_empty",
+  });
+  expect(pollErrorKeyOf("poll.additionalQuestions.0.options.0.label")).toBe(
+    "additionalQuestions.0.options.0",
+  );
+});
