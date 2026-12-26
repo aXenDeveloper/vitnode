@@ -1,0 +1,45 @@
+{
+  "@vitnode/achievements": {
+    "title": "Osiągnięcia",
+    "description": "Zdobywaj odznaki za aktywność w społeczności.",
+    "total": "Zdobyte odznaki: {earned} z {total}",
+    "earned": "Zdobyto {date}",
+    "progress": "{count} z {goal}",
+    "empty": "Nie ma jeszcze aktywnych odznak.",
+    "admin": {
+      "nav": {
+        "badges": "Odznaki"
+      },
+      "title": "Odznaki",
+      "description": "Wybierz grafikę i zdecyduj, które odznaki mogą zdobywać użytkownicy.",
+      "enabled": "Włącz odznakę",
+      "tip": "Wyłączenie ukrywa odznakę i wstrzymuje naliczanie postępów. Po ponownym włączeniu zachowasz dotychczasowe postępy i nagrody.",
+      "icon": "Grafika odznaki",
+      "save": "Zapisz zmiany",
+      "saved": "Zaktualizowano odznakę",
+      "failed": "Nie zaktualizowano odznaki",
+      "failed_desc": "Sprawdź swoje uprawnienia i spróbuj ponownie.",
+      "load_error": "Nie udało się wczytać odznak",
+      "retry": "Spróbuj ponownie",
+      "denied": "Poproś administratora o uprawnienia do zarządzania odznakami.",
+      "icons": {
+        "medal": "Medal",
+        "heart": "Serce",
+        "star": "Gwiazda",
+        "chart": "Wykres",
+        "trophy": "Puchar",
+        "rocket": "Rakieta",
+        "crown": "Korona",
+        "diamond": "Diament"
+      },
+      "xp": "Punkty doświadczenia",
+      "xpTip": "Od 0 do 10 000 XP. Zmiana obejmuje też zdobyte odznaki. Wyłączenie odznaki zachowuje zdobyte punkty."
+    },
+    "level": "Poziom {level}",
+    "xp": "{xp, number} XP",
+    "levelProgress": "Postęp do poziomu {level}",
+    "remaining": "Do poziomu {level} brakuje {xp, number} XP."
+  },
+  "@vitnode/achievements:badges": "Odznaki",
+  "@vitnode/achievements:badges:can_manage": "Zarządzanie odznakami"
+}

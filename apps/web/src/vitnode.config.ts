@@ -1,8 +1,10 @@
+import { achievementsPlugin } from '@vitnode/achievements/config'
 import {
   BookOpenIcon,
   ChatsIcon,
   CompassIcon,
   LightbulbIcon,
+  MedalIcon,
   NewspaperIcon,
   PuzzlePieceIcon,
 } from '@phosphor-icons/react/ssr'
@@ -74,6 +76,11 @@ export const vitNodeConfig = buildConfig({
         icon: ChatsIcon,
         items: [
           {
+            href: '/achievements',
+            icon: MedalIcon,
+            title: 'site.menu.achievements',
+          },
+          {
             description: 'site.menu.discover_description',
             href: '/discover',
             icon: CompassIcon,
@@ -90,7 +97,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), forumPlugin()],
+  plugins: [blogPlugin(), forumPlugin(), achievementsPlugin()],
   theme: {
     defaultTheme: 'system',
   },

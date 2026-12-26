@@ -1,4 +1,6 @@
 import { google } from "@ai-sdk/google";
+import { achievementsApiPlugin } from "@vitnode/achievements/config.api";
+import { defineAchievement } from "@vitnode/achievements/rules";
 import { DiscordSSOApiPlugin } from "@vitnode/api/adapters/sso/discord";
 import { FacebookSSOApiPlugin } from "@vitnode/api/adapters/sso/facebook";
 import { GoogleSSOApiPlugin } from "@vitnode/api/adapters/sso/google";
@@ -9,6 +11,7 @@ import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
 import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
+import { forumPollCreatedEvent } from "@vitnode/forum/api/event-definitions";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
@@ -27,7 +30,29 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [
+    blogApiPlugin(),
+    forumApiPlugin(),
+    achievementsApiPlugin({
+      rules: [
+        defineAchievement({
+          id: "forum.pollster",
+          icon: "chart",
+          title: { en: "Pollster", pl: "Ankieter" },
+          description: {
+            en: "Create a forum poll.",
+            pl: "Utwórz ankietę na forum.",
+          },
+          goal: 1,
+          event: forumPollCreatedEvent,
+          credit: ({ actorId, pollId }) => ({
+            userId: actorId,
+            key: String(pollId),
+          }),
+        }),
+      ],
+    }),
+  ],
   ai: {
     models: [
       {

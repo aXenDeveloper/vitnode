@@ -20,6 +20,7 @@
         "@ai-sdk/google": "^4.0.139",
         "@hono/bun": "^1.0.2",
         "@hono/zod-openapi": "^1.6.4",
+        "@vitnode/achievements": "workspace:*",
         "@vitnode/api": "workspace:*",
         "@vitnode/elasticsearch": "workspace:*",
         "@vitnode/node-cron": "workspace:*",
@@ -64,6 +65,7 @@
         "@tanstack/react-router": "^1.171.0",
         "@tanstack/react-router-ssr-query": "^1.167.3",
         "@tanstack/react-start": "^1.170.1",
+        "@vitnode/achievements": "workspace:*",
         "@vitnode/api": "workspace:*",
         "@vitnode/blog": "workspace:*",
         "@vitnode/core": "workspace:*",
@@ -453,6 +455,34 @@
         "tw-animate-css",
         "vite",
       ],
+    },
+    "plugins/achievements": {
+      "name": "@vitnode/achievements",
+      "version": "2.0.0-canary.19",
+      "dependencies": {
+        "@hono/zod-openapi": "^1.6.4",
+        "@phosphor-icons/react": "^2.1.10",
+        "@tanstack/react-query": "^5.108.8",
+        "@vitnode/api": "workspace:*",
+        "@vitnode/core": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "hono": "^5.0.3",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "sonner": "^2.0.8",
+        "use-intl": "^4.16.2",
+        "zod": "^4.6.6",
+      },
+      "devDependencies": {
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitnode/config": "workspace:*",
+        "oxlint": "^1.98.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "tsdown": "^0.23.10",
+        "typescript": "^7.1.2",
+        "vitest": "^5.1.2",
+      },
     },
     "plugins/blog": {
       "name": "@vitnode/blog",
@@ -1496,6 +1526,8 @@
     "@vitest/mocker": ["@vitest/mocker@5.1.2", "", { "dependencies": { "@jridgewell/trace-mapping": "0.3.31", "@vitest/spy": "5.1.2", "estree-walker": "3.0.3", "magic-string": "1.4.5" }, "peerDependencies": { "msw": "^2.4.9 || ^3.0.0", "vite": "^6.0.0 || ^7.0.0 || ^8.0.0" }, "optionalPeers": ["msw", "vite"] }, "sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ=="],
 
     "@vitest/spy": ["@vitest/spy@5.1.2", "", {}, "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="],
+
+    "@vitnode/achievements": ["@vitnode/achievements@workspace:plugins/achievements"],
 
     "@vitnode/api": ["@vitnode/api@workspace:packages/api"],
 

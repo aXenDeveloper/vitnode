@@ -29,6 +29,23 @@ export const contentModules: Readonly<Record<string, unknown>> = {
 
 export const frontendPlugins: FrontendPluginInventory = [
   {
+    id: "@vitnode/achievements",
+    manifest: {
+      id: "@vitnode/achievements",
+      title: "Achievements",
+      icon: "medal",
+      description: "Event-driven achievements and collectible badges for VitNode members.",
+      author: {
+        name: "VitNode",
+        email: "contact@vitnode.com",
+        url: "https://vitnode.com",
+      },
+      license: "MIT",
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
+  {
     id: "@vitnode/blog",
     manifest: {
       id: "@vitnode/blog",

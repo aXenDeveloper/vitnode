@@ -19,13 +19,15 @@
 // Same plugin configuration in, same bytes out: the entries are sorted by
 // plugin id.
 
-import type { VitNodeApiPlugin as ApiPlugin0 } from '@vitnode/blog/config.api'
-import type { VitNodeApiPlugin as ApiPlugin1 } from '@vitnode/forum/config.api'
+import type { VitNodeApiPlugin as ApiPlugin0 } from '@vitnode/achievements/config.api'
+import type { VitNodeApiPlugin as ApiPlugin1 } from '@vitnode/blog/config.api'
+import type { VitNodeApiPlugin as ApiPlugin2 } from '@vitnode/forum/config.api'
 
 declare module '@vitnode/api/lib/fetcher/registry' {
   interface ApiPluginRegistry {
-    '@vitnode/blog': ApiPlugin0
-    '@vitnode/forum': ApiPlugin1
+    '@vitnode/achievements': ApiPlugin0
+    '@vitnode/blog': ApiPlugin1
+    '@vitnode/forum': ApiPlugin2
   }
 }
 
