@@ -63,14 +63,24 @@ export const topicStaffQueryOptions = (
   });
 };
 
-/** Whether a reply's author is staff, for the replies loaded so far. */
+/**
+ * Whether a reply's author is staff, for the replies loaded so far. After a
+ * failure (`isError`) some badges can be missing: say so and offer `retry`.
+ */
 export const useTopicStaff = (topicId: number, replies: readonly Reply[]) => {
-  const { data } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     ...topicStaffQueryOptions(topicId, replies),
     // A new author keeps the badges already shown.
     placeholderData: keepPreviousData,
   });
 
-  return (person: ForumPerson) =>
-    person !== null && data?.includes(person.id) === true;
+  return {
+    isError,
+    isRetrying: isError && isFetching,
+    isStaff: (person: ForumPerson) =>
+      person !== null && data?.includes(person.id) === true,
+    retry: () => {
+      void refetch();
+    },
+  };
 };

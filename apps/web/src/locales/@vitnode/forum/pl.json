@@ -12,7 +12,9 @@
     },
     "topics": {
       "detail": {
-        "staff_badge": "Zespół"
+        "staff_badge": "Zespół",
+        "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
+        "staff_retry": "Spróbuj ponownie"
       }
     }
   }

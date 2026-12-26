@@ -5,6 +5,7 @@ import type {
 } from "@vitnode/core/tanstack/comments";
 
 import {
+  ArrowClockwiseIcon,
   CheckCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
@@ -15,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthorAttributionName } from "@vitnode/core/components/author-attribution";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { Badge } from "@vitnode/core/components/ui/badge";
+import { Button } from "@vitnode/core/components/ui/button";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
@@ -360,7 +362,7 @@ export const TopicComments = ({
 
   const activity = useTopicActivity(comments.items);
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const isStaff = useTopicStaff(
+  const staff = useTopicStaff(
     topicId,
     comments.items.map(item => item.record),
   );
@@ -389,7 +391,7 @@ export const TopicComments = ({
           authorMeta: comment => (
             <>
               <PersonRole person={comment.author} />
-              {isStaff(comment.author) ? (
+              {staff.isStaff(comment.author) ? (
                 <Badge variant="info">
                   <SealCheckIcon
                     aria-hidden="true"
@@ -406,6 +408,26 @@ export const TopicComments = ({
         }}
         shareTitle={topicTitle}
       />
+      {/* Below the replies, so it moves none of them. */}
+      {staff.isError ? (
+        <div
+          className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2"
+          role="status"
+        >
+          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+            {t("staff_failed")}
+          </p>
+          <Button
+            isLoading={staff.isRetrying}
+            onClick={staff.retry}
+            size="sm"
+            variant="ghost"
+          >
+            <ArrowClockwiseIcon aria-hidden="true" />
+            {t("staff_retry")}
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 };
