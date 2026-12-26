@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blended strokes"
+  short_description: "Use translucent outside hairlines that blend into shadows"
+  default_prompt: "Use $blended-strokes to audit these components and replace decorative inside borders with translucent outside strokes while preserving focus visibility and layout."

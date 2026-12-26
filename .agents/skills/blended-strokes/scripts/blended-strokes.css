@@ -1,0 +1,38 @@
+:root {
+  --stroke-width: 0.5px;
+  --stroke-color: rgb(0 0 0 / 0.10);
+}
+
+@media (max-resolution: 1dppx) {
+  :root {
+    --stroke-width: 1px;
+  }
+}
+
+[data-theme="dark"],
+.dark {
+  --stroke-color: rgb(255 255 255 / 0.10);
+}
+
+.blended-stroke {
+  box-shadow:
+    0 0 0 var(--stroke-width) var(--stroke-color),
+    var(--stroke-elevation, 0 0 0 transparent);
+}
+
+.blended-stroke:focus-visible {
+  outline: 2px solid var(--focus-outline, currentColor);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .blended-stroke {
+    outline: 1px solid CanvasText;
+    outline-offset: 0;
+  }
+
+  .blended-stroke:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}

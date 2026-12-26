@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "blended-strokes": {
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github",
+      "commit": "d8a6fce388d52d30c88a4e5844d225111c826bb8",
+      "skillPath": "skills/blended-strokes/SKILL.md",
+      "computedHash": "149d54a39263f370323ab789718c6ccf43b928643701064d0f7f246cb385b057"
+    }
+  }
+}
