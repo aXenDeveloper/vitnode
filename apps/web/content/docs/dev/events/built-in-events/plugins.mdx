@@ -122,3 +122,13 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## Invitation events
+
+With `@vitnode/invitations` enabled, import these definitions from `@vitnode/invitations/api/event-definitions`. Each event carries `actorId`, `invitationId` and a nullable `roleId`. They never include an address or claim link.
+
+| Event | Export | When |
+| --- | --- | --- |
+| `invitation.created` | `invitationCreatedEvent` | After creation, before email delivery |
+| `invitation.revoked` | `invitationRevokedEvent` | After the first revocation |
+| `invitation.accepted` | `invitationAcceptedEvent` | Once per member and invitation, after commit |
