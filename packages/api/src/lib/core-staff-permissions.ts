@@ -37,6 +37,7 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_edit", dependsOn: ["can_view"] },
       { permission: "can_edit_admin", dependsOn: ["can_view"] },
       { permission: "can_view_hidden_presence", dependsOn: ["can_view"] },
+      { permission: "can_inspect_permissions", dependsOn: ["can_view"] },
       { permission: "can_delete", dependsOn: ["can_edit"] },
       { permission: "can_reset_mfa", dependsOn: ["can_view"] },
       { permission: "can_manage_holds", dependsOn: ["can_view"] },

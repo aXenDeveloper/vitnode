@@ -13,6 +13,7 @@ export const ADMIN_USER_PERMISSIONS = {
   resetMfa: admin.users.canResetMfa,
   view: admin.users.canView,
   viewHiddenPresence: admin.users.canViewHiddenPresence,
+  inspectPermissions: admin.users.canInspectPermissions,
   viewProfileFields: admin.users.canViewProfileFields,
   editProfileFields: admin.users.canEditProfileFields,
 } as const;

@@ -67,6 +67,11 @@ import {
 
 export type AdminUserRouteProps = AdminUserRouteData;
 
+const UserPermissionInspector = React.lazy(
+  async () =>
+    await import("@/views/admin/views/core/users/detail/user-permission-inspector"),
+);
+
 const UserTimeline = ({
   adminUserId,
   locale,
@@ -154,6 +159,9 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
   );
   const permissions = useAdminStaffPermissions();
   const canEdit = canEditAdminUser(permissions, user);
+  const canInspect = useAdminStaffPermission(
+    ADMIN_USER_PERMISSIONS.inspectPermissions,
+  );
   const canViewAi = useAdminStaffPermission(ADMIN_AI_PERMISSIONS.view);
   const canViewTerms = useAdminPermission({
     plugin: "@vitnode/core",
@@ -191,6 +199,24 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
   return (
     <div className="p-4 md:p-6">
       <UserDetailContent
+        inspector={
+          canInspect ? (
+            <React.Suspense
+              fallback={
+                <div
+                  aria-busy
+                  className="bg-muted h-52 animate-pulse rounded-xl"
+                />
+              }
+            >
+              <UserPermissionInspector
+                adminUserId={adminUserId}
+                user={user}
+                key={user.id}
+              />
+            </React.Suspense>
+          ) : null
+        }
         aiAccess={
           canViewAi ? (
             <React.Suspense fallback={null}>
