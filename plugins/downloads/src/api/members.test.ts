@@ -18,11 +18,11 @@ describe("private delivery", () => {
   it("denies guests before touching storage or the database", async () => {
     const c = viewer();
     for (const action of [
-       async () => download(c, 1),
-       async () => activate(c, 1, "Home"),
-       async () => deactivate(c, 1),
-       async () => claim(c, 1),
-       async () => readResources(c, "library"),
+      async () => download(c, 1),
+      async () => activate(c, 1, "Home"),
+      async () => deactivate(c, 1),
+      async () => claim(c, 1),
+      async () => readResources(c, "library"),
     ])
       await expect(action()).rejects.toMatchObject({ status: 401 });
   });
