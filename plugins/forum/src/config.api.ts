@@ -6,6 +6,7 @@ import { forumAuditActions } from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
   forumPollEventDefinitions,
+  forumReplyTemplateChangedEvent,
   forumTopicPinnedEvent,
   forumTopicSolutionClearedEvent,
   forumTopicSolutionSelectedEvent,
@@ -85,6 +86,7 @@ export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
       forumTopicSolutionSelectedEvent,
       forumTopicSolutionClearedEvent,
       ...forumPollEventDefinitions,
+      forumReplyTemplateChangedEvent,
     ],
     messages,
     notificationTypes: [forumSolutionNotification],

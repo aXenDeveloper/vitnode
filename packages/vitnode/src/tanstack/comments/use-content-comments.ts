@@ -223,6 +223,8 @@ export interface ContentCommentsConfig<
   lastReadAt?: null | string;
   /** Enables member uploads bound to this comment content type. */
   uploadContentType?: string;
+  /** Extra controls for new replies. Append plain text to the draft without submitting. */
+  replyTools?: (append: (text: string) => boolean) => React.ReactNode;
   /**
    * Keeps the thread current while it is on screen, over the shared
    * WebSocket: changed branches are re-read with `branches` (required) and
@@ -685,6 +687,8 @@ export interface ContentCommentsController<
   truncated: boolean;
   /** Content type for member uploads, if enabled. */
   uploadContentType?: string;
+  /** Extra controls for new replies. Append plain text to the draft without submitting. */
+  replyTools?: (append: (text: string) => boolean) => React.ReactNode;
   /** Shows a hidden comment again. */
   unhide: (id: TId) => Promise<ContentCommentActionResult>;
   /**
@@ -1306,6 +1310,7 @@ export const useContentComments = <
     },
     status: comments.data ? "success" : comments.status,
     uploadContentType: config.uploadContentType,
+    replyTools: config.replyTools,
     trackDraft,
     tree,
     truncated: pages?.some(page => page.truncated) ?? false,

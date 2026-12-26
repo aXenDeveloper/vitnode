@@ -29,6 +29,7 @@ import {
   useContentComments,
 } from "@vitnode/core/tanstack/comments";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { lazy, Suspense } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -45,6 +46,9 @@ import {
 import { useSolutionComments } from "./topic-solution";
 
 export { zodRelationId };
+
+// Public visitors and moderators who only read never load the template picker.
+const ReplyTemplates = lazy(async () => await import("./reply-templates"));
 
 const zodTopicComment = z.object({
   author: zodPerson,
@@ -223,6 +227,7 @@ export const TopicComments = ({
   canComment,
   canCommentClosed,
   closed,
+  forumId,
   starterId,
   topicId,
   topicSlug,
@@ -234,6 +239,7 @@ export const TopicComments = ({
   canCommentClosed: boolean | null;
   /** Whether the topic is closed to new comments. */
   closed: boolean;
+  forumId: number;
   starterId: null | number;
   topicId: number;
   topicSlug: string;
@@ -242,7 +248,8 @@ export const TopicComments = ({
   // Hiding, deleting or restoring a reply can change the topic's answer.
   const solution = useSolutionComments({ topicId });
   const locale = useLocale();
-  const userId = useSessionQuery().data?.user?.id;
+  const user = useSessionQuery().data?.user;
+  const userId = user?.id;
   // Only what the loader read before the page marked the topic read: asking
   // now would answer with this visit.
   const lastRead = useQuery({
@@ -272,6 +279,18 @@ export const TopicComments = ({
         },
       }),
     uploadContentType: commentRef.id,
+    replyTools: user?.isModerator
+      ? append => (
+          <Suspense fallback={null}>
+            <ReplyTemplates
+              append={append}
+              forumId={forumId}
+              userId={user.id}
+              key={forumId}
+            />
+          </Suspense>
+        )
+      : undefined,
     live: { contentTypeId: commentRef.id, rootId: topicId },
     onChanged: async queryClient => {
       await Promise.all([

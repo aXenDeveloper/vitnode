@@ -1,3 +1,4 @@
+import type { Editor } from "@tiptap/react";
 import type { ContentId } from "@vitnode/api/content/ids";
 
 import { CheckIcon, PaperPlaneRightIcon } from "@phosphor-icons/react/ssr";
@@ -7,6 +8,7 @@ import {
   type RichTextDocument,
   zodRichTextDocument,
 } from "@vitnode/api/content/rich-text";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -104,6 +106,24 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
   const reveal = useCommentReveal();
+  const [replyEditor, setReplyEditor] = useState<Editor | null>(null);
+  const appendText = (text: string): boolean => {
+    const editor = replyEditor;
+    if (!editor || editor.isDestroyed || !editor.isEditable || !text.trim())
+      return false;
+    // Never pass a string to insertContent. Tiptap would parse HTML. Insert at
+    // the end even when the moderator selected part of the existing draft.
+    const paragraphs = text.split(/\r\n?|\n/u).map(line => ({
+      type: "paragraph",
+      content: line ? [{ type: "text", text: line }] : [],
+    }));
+    const end = editor.state.doc.content.size;
+    return editor
+      .chain()
+      .insertContentAt(editor.isEmpty ? { from: 0, to: end } : end, paragraphs)
+      .focus("end")
+      .run();
+  };
   const editId = props.mode === "edit" ? props.id : null;
   const write = useContentPublicWrite({
     fields: FORM_FIELDS,
@@ -194,9 +214,10 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
                 label={label}
                 labelClassName={hideLabel ? "sr-only" : undefined}
                 onEditor={
-                  autoFocus
+                  autoFocus || comments.replyTools
                     ? editor => {
-                        if (!editor) return;
+                        if (comments.replyTools) setReplyEditor(editor);
+                        if (!editor || !autoFocus) return;
                         const focus = () => {
                           if (!editor.isDestroyed) editor.commands.focus("end");
                         };
@@ -216,6 +237,9 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
       >
         <div className="flex flex-wrap items-center gap-2">
           {isUnavailable ? null : <ComposerSubmitButton mode={props.mode} />}
+          {!isUnavailable && props.mode === "create"
+            ? comments.replyTools?.(appendText)
+            : null}
           {onCancel ? (
             <Button
               onClick={event => {
