@@ -66,10 +66,26 @@ const context = (locale = "en") => {
     statements.push({ params, text });
     const [selection, from] = text.split(" from ");
     const rows = TABLES[/^"([^"]+)"/.exec(from)?.[1] ?? ""] ?? [];
-    const columns = [...selection.matchAll(/"([^"]+)"(?=,|$)/g)];
+    const columns = [
+      ...selection.matchAll(/(?:"([^"]+)"\.)?"([^"]+)"(?=,|$)/g),
+    ];
+    // Scopes are read together with their rules.
+    const rules = from.includes(' left join "core_content_access_rules"')
+      ? TABLES.core_content_access_rules
+      : [];
 
     return await Promise.resolve({
-      rows: rows.map(row => columns.map(([, column]) => row[column] ?? null)),
+      rows: rows.map(row => {
+        const rule = rules.find(({ scopeId }) => scopeId === String(row.id));
+
+        return columns.map(([, source, column]) => {
+          const read = source?.startsWith("core_content_access_rule")
+            ? rule
+            : row;
+
+          return read?.[column] ?? null;
+        });
+      }),
     });
   });
   const values: Record<string, unknown> = {

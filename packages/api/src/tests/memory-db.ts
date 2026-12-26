@@ -76,6 +76,13 @@ interface Join {
 /** Selects built by a memory db, so one can stand inside `in (...)`. */
 const subqueries = new WeakMap<object, () => MemoryRow[]>();
 
+/** Inserts built by a memory db, so one can stand inside `$with(...).as(...)`. */
+const inserts = new WeakMap<object, () => MemoryRow[]>();
+
+interface WithInsert {
+  run: () => MemoryRow[];
+}
+
 /**
  * The rows of the db whose statement is running, for an `exists` inside a
  * condition. A statement runs synchronously, so there is only ever one.
@@ -1333,13 +1340,14 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
       return query;
     };
 
-    const insert = (table: Table) => ({
+    const insert = (table: Table, first: readonly WithInsert[] = []) => ({
       values: (values: MemoryRow | MemoryRow[]) => {
         let policy: ConflictPolicy | undefined;
         let returning: Fields | undefined;
         let wantsRows = false;
 
         const run = (): MemoryRow[] => {
+          for (const statement of first) statement.run();
           const rows = rowsOf(table);
           const affected: MemoryRow[] = [];
           for (const value of Array.isArray(values) ? values : [values]) {
@@ -1422,6 +1430,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
             return query;
           },
         };
+        inserts.set(query, run);
 
         return query;
       },
@@ -1605,11 +1614,19 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     const session = createSession(undo);
 
     return {
+      $with: (_name: string) => ({
+        as: (query: object): WithInsert => ({
+          run: inserts.get(query) ?? unsupported("a `with` that is no insert"),
+        }),
+      }),
       delete: session.remove,
-      insert: session.insert,
+      insert: (table: Table) => session.insert(table),
       select: (fields?: Fields) => session.select(fields),
       selectDistinct: (fields?: Fields) => session.select(fields, true),
       update: session.update,
+      with: (...first: WithInsert[]) => ({
+        insert: (table: Table) => session.insert(table, first),
+      }),
     };
   };
 
