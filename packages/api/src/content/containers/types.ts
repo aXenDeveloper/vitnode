@@ -190,6 +190,8 @@ export interface ContentContainerDefinition<
     TPublicEnabled,
     TPublicPath
   >;
+  /** A non-localized URL field that turns the container into a link. */
+  redirectField?: string;
   schemas: ContentContainerSchemas;
 }
 

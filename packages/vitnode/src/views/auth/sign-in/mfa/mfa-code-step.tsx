@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
-import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
+import { AutoForm } from "@/components/form/auto-form";
 import { GlidingStepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
@@ -101,6 +101,8 @@ export const MfaCodeStep = ({
     }
 
     if (result.failure === "server_error") {
+      // Typing the code again is the only way to retry it.
+      if (kind === "totp") form.reset();
       toast.error(tErrors("title"), {
         description: tErrors("internal_server_error"),
       });
@@ -178,20 +180,13 @@ export const MfaCodeStep = ({
                   autoFocus
                   kind={kind}
                   label={t(kind === "totp" ? "code.label" : "recovery.label")}
+                  submitLabel={t("submit")}
                 />
               ),
             },
           ]}
           formSchema={formSchema}
-          layout={({ code }) => (
-            <>
-              {code}
-              <AutoFormSubmitButton className="w-full">
-                <ShieldCheckIcon aria-hidden="true" weight="duotone" />
-                {t("submit")}
-              </AutoFormSubmitButton>
-            </>
-          )}
+          layout={({ code }) => <>{code}</>}
           mode="onSubmit"
           onSubmit={submit}
         >

@@ -55,3 +55,9 @@ Open **Top → This month** to [find topics by points](/docs/guides/forum/topics
 ## Arrange widgets on the forum home
 
 With **Edit forum page widgets**, open `/forum`, choose **Edit widgets** from the account menu, [arrange the widgets](/docs/dev/widgets/visual-editor) and choose **Save**. Forum and topic pages have their own shared layouts. Sidebar widgets appear on wide screens.
+
+## Link a forum to another page
+
+In **AdminCP → Forum → Forums**, add a forum and set **Redirect URL** to an HTTP or HTTPS address or a site path such as `/blog`. Save, then open the forum from the directory. Readers go straight to the destination. A direct link to the forum slug also redirects. A site path opens in the reader’s language.
+
+Choose a trusted destination. Avoid loops between forums. The URL is part of the forum listing. Redirects don’t accept new topics. Existing topics keep their own links. Clear the URL to restore the normal forum page.

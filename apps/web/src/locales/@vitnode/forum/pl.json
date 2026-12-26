@@ -1,0 +1,14 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+        }
+      }
+    },
+    "forums": {
+      "redirect": "Przejdź do {destination}"
+    }
+  }
+}

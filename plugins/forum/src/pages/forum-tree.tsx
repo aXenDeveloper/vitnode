@@ -1,4 +1,5 @@
 import {
+  ArrowSquareOutIcon,
   ArrowRightIcon,
   LockIcon,
   TreeStructureIcon,
@@ -18,7 +19,7 @@ import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
-import { useFormatter, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import type { ForumTreeNode } from "./forum-cover";
 import type { ForumTreeStats } from "./forum-data";
@@ -26,6 +27,7 @@ import type { ForumTreeStats } from "./forum-data";
 import { forumColor } from "./forum-cover";
 import { forumDescription } from "./forum-description";
 import { forumHref } from "./forum-links";
+import { forumRedirect } from "./forum-redirect";
 import { ForumTreeCard } from "./forum-tree-card";
 import { ForumIcon } from "./forum-ui";
 
@@ -95,11 +97,13 @@ const Rows = ({
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
   const format = useFormatter();
+  const locale = useLocale();
   const global = useTranslations("core.global");
 
   return (
     <ul className="flex flex-col gap-0.5">
       {nodes.map(node => {
+        const destination = forumRedirect(node, locale);
         const { addresses, excerpt } = forumDescription(
           node.access.canRead ? node.metadata.description : null,
         );
@@ -123,7 +127,7 @@ const Rows = ({
             >
               <HrefLink
                 className="focus-visible:ring-ring flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
-                href={forumHref(node.slug)}
+                href={destination ?? forumHref(node.slug)}
               >
                 <ForumIcon
                   className={cn(
@@ -142,7 +146,13 @@ const Rows = ({
                         {node.name}
                       </span>
                     </span>
-                    {node.access.canRead ? (
+                    {destination ? (
+                      <ArrowSquareOutIcon
+                        className="text-muted-foreground size-4"
+                        aria-label={t("redirect", { destination })}
+                        role="img"
+                      />
+                    ) : node.access.canRead ? (
                       // The count rolls out and an arrow rolls in on the active row.
                       <span className="grid h-5 min-w-5 shrink-0 place-items-center justify-items-end overflow-hidden text-xs tabular-nums">
                         <span className="text-muted-foreground col-start-1 row-start-1 transition-[translate,opacity] duration-150 ease-out group-data-active/row:-translate-y-3 group-data-active/row:opacity-0 motion-reduce:translate-y-0!">
