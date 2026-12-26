@@ -12,8 +12,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { flattenConditions } from "@vitnode/api/lib/shared/role-automation";
 import { cn } from "cn";
-import { AnimatePresence, MotionConfig } from "motion/react";
-import * as m from "motion/react-m";
+import { MotionConfig } from "motion/react";
 import React from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
@@ -29,6 +28,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { Avatar } from "@/components/avatar";
 import { AutoFormTip } from "@/components/form/common/tip";
 import { MotionFeatures } from "@/components/motion-features";
+import { StepPanels, type StepDirection } from "@/components/step-transition";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,7 +55,7 @@ import type {
 } from "./role-promotions-api";
 
 import { DurationDaysInput } from "./duration-days-input";
-import { ConditionEditor, EASE } from "./promotion-conditions";
+import { ConditionEditor } from "./promotion-conditions";
 import {
   RolesPicker,
   RuleSentence,
@@ -123,7 +123,7 @@ const StepBar = ({
             <span className="bg-muted relative h-1 w-full overflow-hidden rounded-full">
               <span
                 className={cn(
-                  "bg-primary absolute inset-0 origin-left rounded-full transition-[scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none rtl:origin-right",
+                  "bg-primary ease-fluid absolute inset-0 origin-left rounded-full transition-[scale] duration-300 motion-reduce:transition-none rtl:origin-right",
                   position <= STEPS.indexOf(step) ? "scale-x-100" : "scale-x-0",
                 )}
               />
@@ -257,7 +257,7 @@ const WhoStep = ({ draft, update, ...pickerProps }: StepProps) => {
         <CollapsibleTrigger
           render={
             <Button
-              className="text-muted-foreground group -ms-2"
+              className="text-muted-foreground group peer/exclude -ms-2"
               size="sm"
               type="button"
               variant="ghost"
@@ -266,11 +266,11 @@ const WhoStep = ({ draft, update, ...pickerProps }: StepProps) => {
         >
           <CaretRightIcon
             aria-hidden="true"
-            className="transition-[rotate] duration-200 group-data-panel-open:rotate-90 motion-reduce:transition-none"
+            className="ease-fluid transition-[rotate] duration-(--motion-collapse) group-focus-visible:transition-none group-data-panel-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
           />
           {t("exclude")}
         </CollapsibleTrigger>
-        <CollapsibleContent>
+        <CollapsibleContent className="ease-fluid -mx-1 h-(--collapsible-panel-height) overflow-hidden px-1 transition-[height,opacity] duration-(--motion-collapse) peer-focus-visible/exclude:transition-none data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
           <RolesPicker
             {...pickerProps}
             className="mt-2"
@@ -433,7 +433,7 @@ const RolePromotionEditor = ({
     rule ? promotionRuleInputOf(rule) : EMPTY_RULE,
   );
   const [step, setStep] = React.useState<Step>(rule ? "when" : "who");
-  const [direction, setDirection] = React.useState(1);
+  const [direction, setDirection] = React.useState<StepDirection>("forward");
   const [isPending, startTransition] = React.useTransition();
   const index = STEPS.indexOf(step);
   const canSave = rule !== undefined || index === STEPS.length - 1;
@@ -445,7 +445,7 @@ const RolePromotionEditor = ({
   };
   const go = (next: Step | undefined) => {
     if (!next || next === step) return;
-    setDirection(STEPS.indexOf(next) > index ? 1 : -1);
+    setDirection(STEPS.indexOf(next) > index ? "forward" : "back");
     setStep(next);
   };
 
@@ -487,114 +487,93 @@ const RolePromotionEditor = ({
   const panel: Record<Step, React.ReactNode> = {
     what: <WhatStep {...pickerProps} draft={draft} update={update} />,
     when: (
-      <ConditionEditor
-        {...pickerProps}
-        criteria={criteria}
-        onChange={conditions => {
-          update({ conditions });
-        }}
-        value={draft.conditions}
-      />
+      <MotionFeatures withLayoutAndDrag>
+        <ConditionEditor
+          {...pickerProps}
+          criteria={criteria}
+          onChange={conditions => {
+            update({ conditions });
+          }}
+          value={draft.conditions}
+        />
+      </MotionFeatures>
     ),
     who: <WhoStep {...pickerProps} draft={draft} update={update} />,
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      <MotionFeatures withLayoutAndDrag>
-        <form className="flex flex-col gap-5" noValidate onSubmit={onSubmit}>
-          <StepBar onSelect={go} step={step} />
+      <form className="flex flex-col gap-5" noValidate onSubmit={onSubmit}>
+        <StepBar onSelect={go} step={step} />
 
-          <div className="-mx-2 -my-1">
-            <AutoHeight>
-              <AnimatePresence
-                custom={direction}
-                initial={false}
-                mode="popLayout"
-              >
-                <m.div
-                  animate="center"
-                  className="flex min-h-40 flex-col gap-4 px-2 py-1"
-                  custom={direction}
-                  exit="exit"
-                  initial="enter"
-                  key={step}
-                  transition={{ duration: 0.22, ease: EASE }}
-                  variants={{
-                    center: { opacity: 1, x: 0 },
-                    enter: (way: number) => ({ opacity: 0, x: way * 16 }),
-                    exit: (way: number) => ({
-                      opacity: 0,
-                      transition: { duration: 0.14, ease: EASE },
-                      x: way * -16,
-                    }),
-                  }}
+        <div className="-mx-2 -my-1">
+          <AutoHeight>
+            <StepPanels direction={direction} step={step}>
+              <div className="flex min-h-40 flex-col gap-4 px-2 py-1">
+                <h3
+                  className="flex items-center gap-1.5 font-medium"
+                  id={`${ids}-${step}`}
                 >
-                  <h3
-                    className="flex items-center gap-1.5 font-medium"
-                    id={`${ids}-${step}`}
-                  >
-                    {t(`titles.${step}`)}
-                    {step === "who" ? (
-                      <AutoFormTip labelId={`${ids}-${step}`}>
-                        {t("who_tip")}
-                      </AutoFormTip>
-                    ) : null}
-                  </h3>
-                  {panel[step]}
-                </m.div>
-              </AnimatePresence>
-            </AutoHeight>
-          </div>
+                  {t(`titles.${step}`)}
+                  {step === "who" ? (
+                    <AutoFormTip labelId={`${ids}-${step}`}>
+                      {t("who_tip")}
+                    </AutoFormTip>
+                  ) : null}
+                </h3>
+                {panel[step]}
+              </div>
+            </StepPanels>
+          </AutoHeight>
+        </div>
 
-          <DialogFooter className="sm:items-center">
-            <span className="me-auto flex min-h-6 items-center max-sm:order-last max-sm:basis-full max-sm:justify-center">
-              <Matching adminUserId={adminUserId} draft={draft} id={rule?.id} />
-            </span>
-            {index > 0 ? (
-              <Button
-                onClick={() => {
-                  go(STEPS[index - 1]);
-                }}
-                type="button"
-                variant="ghost"
-              >
-                <ArrowLeftIcon aria-hidden="true" className="rtl:rotate-180" />
-                {t("back")}
-              </Button>
-            ) : null}
-            {canSave && index < STEPS.length - 1 ? (
-              <Button
-                onClick={() => {
-                  go(STEPS[index + 1]);
-                }}
-                type="button"
-                variant="outline"
-              >
-                {t("next")}
-                <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
-              </Button>
-            ) : null}
-            {canSave ? (
-              <Button
-                disabled={roleId === null || !hasUsableConditions(draft)}
-                disabledTooltip={t("incomplete")}
-                isLoading={isPending}
-                key="submit"
-                type="submit"
-              >
-                <FloppyDiskIcon aria-hidden="true" weight="duotone" />
-                {t("save")}
-              </Button>
-            ) : (
-              <Button key="submit" type="submit">
-                {t("next")}
-                <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
-              </Button>
-            )}
-          </DialogFooter>
-        </form>
-      </MotionFeatures>
+        <DialogFooter className="sm:items-center">
+          <span className="me-auto flex min-h-6 items-center max-sm:order-last max-sm:basis-full max-sm:justify-center">
+            <Matching adminUserId={adminUserId} draft={draft} id={rule?.id} />
+          </span>
+          {index > 0 ? (
+            <Button
+              onClick={() => {
+                go(STEPS[index - 1]);
+              }}
+              type="button"
+              variant="ghost"
+            >
+              <ArrowLeftIcon aria-hidden="true" className="rtl:rotate-180" />
+              {t("back")}
+            </Button>
+          ) : null}
+          {canSave && index < STEPS.length - 1 ? (
+            <Button
+              onClick={() => {
+                go(STEPS[index + 1]);
+              }}
+              type="button"
+              variant="outline"
+            >
+              {t("next")}
+              <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
+            </Button>
+          ) : null}
+          {canSave ? (
+            <Button
+              disabled={roleId === null || !hasUsableConditions(draft)}
+              disabledTooltip={t("incomplete")}
+              isLoading={isPending}
+              key="submit"
+              type="submit"
+            >
+              <FloppyDiskIcon aria-hidden="true" weight="duotone" />
+              {t("save")}
+            </Button>
+          ) : (
+            <Button key="submit" type="submit">
+              {t("next")}
+              <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
+            </Button>
+          )}
+        </DialogFooter>
+      </form>
     </MotionConfig>
   );
 };

@@ -1,7 +1,7 @@
+import { useReducedMotion } from '@vitnode/core/hooks/use-reduced-motion'
 import { startTransition, useEffect, useRef, useState } from 'react'
 
 const NEAR_VIEWPORT = '120px 0px'
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 /**
  * Steps through `durations` in a loop while the element is near the viewport.
@@ -11,6 +11,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
  */
 export const useLoopStep = (durations: readonly number[], isPaused = false) => {
   const ref = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion(true)
   const lastStep = durations.length - 1
   const [state, setState] = useState({ cycle: 0, step: lastStep })
   const stepRef = useRef(lastStep)
@@ -18,9 +19,10 @@ export const useLoopStep = (durations: readonly number[], isPaused = false) => {
   useEffect(() => {
     const node = ref.current
 
-    if (!node || isPaused || window.matchMedia(REDUCED_MOTION).matches) return
+    if (!node || isPaused || reduced) return
 
     let timer: number | undefined
+    let visible = false
 
     const stop = () => {
       window.clearTimeout(timer)
@@ -42,26 +44,28 @@ export const useLoopStep = (durations: readonly number[], isPaused = false) => {
       }, durations[stepRef.current])
     }
 
+    const sync = () => {
+      if (!visible || document.hidden) stop()
+      else if (timer === undefined) schedule()
+    }
+
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) {
-          stop()
-
-          return
-        }
-
-        if (timer === undefined) schedule()
+      (entries) => {
+        visible = entries.at(-1)?.isIntersecting ?? false
+        sync()
       },
       { rootMargin: NEAR_VIEWPORT },
     )
 
     observer.observe(node)
+    document.addEventListener('visibilitychange', sync)
 
     return () => {
       observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
       stop()
     }
-  }, [durations, isPaused])
+  }, [durations, isPaused, reduced])
 
-  return { ...state, ref }
+  return { cycle: state.cycle, step: reduced ? lastStep : state.step, ref }
 }

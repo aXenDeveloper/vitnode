@@ -73,6 +73,11 @@ const matches = (card: Card, query: string) => {
   );
 };
 
+const unpickedCardStyle = (card: Card, disabled: boolean) =>
+  card.isCustom
+    ? cn("border-dashed", !disabled && "hover:bg-accent")
+    : cn("bg-card", !disabled && "hover:border-foreground/15");
+
 const PickCard = ({
   card,
   isDisabled,
@@ -93,13 +98,11 @@ const PickCard = ({
       aria-pressed={isPicked}
       className={cn(
         "relative flex min-h-20 items-start gap-3 rounded-xl border p-3 text-start",
-        "transition-[background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out",
+        "transition-[background-color,border-color,scale] duration-150 ease-out",
         "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-        isPicked && "border-primary bg-primary/5 ring-primary ring-1",
-        !isPicked &&
-          (card.isCustom
-            ? "hover:bg-accent border-dashed"
-            : "bg-card hover:border-foreground/15"),
+        isPicked
+          ? "border-primary bg-primary/5 ring-primary ring-1"
+          : unpickedCardStyle(card, isDisabled),
         isDisabled
           ? "cursor-not-allowed opacity-50"
           : "motion-safe:active:scale-97",

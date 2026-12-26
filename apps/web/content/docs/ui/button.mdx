@@ -81,9 +81,9 @@ in height.
 
 ## Loading
 
-`isLoading` swaps the content for a spinner and disables the button. Loading
-always wins: `disabled={false}` won't re-enable it, and screen readers hear
-"Loading" instead of your `aria-label`.
+`isLoading` disables the button and announces loading immediately, even with
+`disabled={false}`. The spinner appears after 300 ms so a quick save keeps
+the label visible. The button keeps its width during the swap.
 
 ```tsx
 <Button isLoading={isPending}>Save changes</Button>

@@ -57,7 +57,7 @@ function AccordionTrigger({
         {children}
         <CaretDownIcon
           aria-hidden
-          className="ease-fluid pointer-events-none shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
+          className="ease-fluid pointer-events-none shrink-0 transition-transform duration-(--motion-collapse) group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
           data-slot="accordion-trigger-icon"
         />
       </AccordionPrimitive.Trigger>
@@ -76,7 +76,7 @@ function AccordionContent({
 }: React.ComponentProps<typeof AccordionPrimitive.Panel>) {
   return (
     <AccordionPrimitive.Panel
-      className="ease-fluid h-(--accordion-panel-height) overflow-hidden text-sm transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
+      className="ease-fluid h-(--accordion-panel-height) overflow-hidden text-sm transition-[height,opacity] duration-(--motion-collapse) data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
       data-slot="accordion-content"
       {...props}
     >

@@ -125,7 +125,7 @@ const NotificationItemControls = ({
           <span
             aria-hidden
             className={cn(
-              "ease-fluid size-2.5 rounded-full transition-[scale,background-color,box-shadow,opacity] duration-150 group-hover/dot:scale-125 motion-reduce:transition-none",
+              "ease-fluid size-2.5 rounded-full transition-[scale,background-color,box-shadow,opacity] duration-150 motion-safe:group-hover/dot:scale-125 motion-reduce:transition-none",
               item.unread
                 ? "bg-primary"
                 : "inset-ring-muted-foreground/70 opacity-0 inset-ring group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100",
@@ -138,7 +138,7 @@ const NotificationItemControls = ({
 };
 
 const itemClassName =
-  "focus-visible:ring-ring flex w-full min-w-0 items-start gap-3 rounded-md py-2 ps-2 pe-20 text-start transition-[background-color,scale] outline-none focus-visible:ring-2 active:scale-99 hover:bg-accent group-data-glide/feed:hover:bg-transparent group-data-glide/feed:active:scale-100";
+  "focus-visible:ring-ring flex w-full min-w-0 items-start gap-3 rounded-md py-2 ps-2 pe-20 text-start transition-[background-color,scale] outline-none focus-visible:ring-2 motion-safe:active:scale-99 hover:bg-accent group-data-glide/feed:hover:bg-transparent group-data-glide/feed:active:scale-100";
 
 /**
  * One notification in the bell dropdown. Opening it is a link to its target

@@ -19,7 +19,8 @@ export const QueueStatusBadge = ({ status }: { status: QueueTaskStatus }) => {
         className="border-primary/50 bg-primary/10 text-primary"
         variant="outline"
       >
-        <SpinnerIcon aria-hidden className="animate-spin" /> {t("processing")}
+        <SpinnerIcon aria-hidden className="motion-safe:animate-spin" />{" "}
+        {t("processing")}
       </Badge>
     );
   }

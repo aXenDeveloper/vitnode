@@ -296,7 +296,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
                   aria-label={preset.label}
                   aria-pressed={active}
                   className={cn(
-                    'focus-visible:outline-ring cursor-pointer rounded-lg p-0.5 outline-2 outline-offset-1 outline-transparent transition-[outline-color] duration-150 ease-out focus-visible:outline-solid',
+                    'focus-visible:outline-ring cursor-pointer rounded-lg p-0.5 outline-2 outline-offset-1 outline-transparent focus-visible:outline-solid',
                     active && 'outline-ring outline-dashed',
                   )}
                   key={preset.label}

@@ -230,13 +230,15 @@ const FieldTranslateButton = ({
   );
 };
 
-/** Scrolls to a field, focuses it and rings it for a moment. */
+const FIELD_HIGHLIGHT = "blog-translation-field";
+
+/** Focus stays visible while a separate tint briefly identifies the field. */
 const focusField = (field: TranslatedField) => {
   const element = document.querySelector<HTMLElement>(
     field === "content" ? ".ProseMirror" : `[name="${field}"]`,
   );
   if (!element) return;
-  const ringed =
+  const target =
     element.closest<HTMLElement>("[data-slot=input-group]") ?? element;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   element.scrollIntoView({
@@ -244,13 +246,19 @@ const focusField = (field: TranslatedField) => {
     block: "center",
   });
   element.focus({ preventScroll: true });
-  ringed.style.transition = "box-shadow 150ms ease-out";
-  ringed.style.boxShadow =
-    "0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent)";
-  window.setTimeout(() => {
-    ringed.style.transition = "box-shadow 700ms ease-out";
-    ringed.style.boxShadow = "";
-  }, 700);
+  for (const animation of target.getAnimations()) {
+    if (animation.id === FIELD_HIGHLIGHT) animation.cancel();
+  }
+  target.animate(
+    [
+      {
+        backgroundColor:
+          "color-mix(in oklab, var(--primary) 15%, var(--background))",
+        offset: 0.65,
+      },
+    ],
+    { id: FIELD_HIGHLIGHT, duration: 900, easing: "ease-out" },
+  );
 };
 
 /**

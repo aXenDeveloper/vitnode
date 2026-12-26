@@ -1,10 +1,10 @@
+import { useReducedMotion } from '@vitnode/core/hooks/use-reduced-motion'
 import { cn } from 'cn'
 import { startTransition, useEffect, useRef, useState } from 'react'
 
 import { whenIdle } from './when-idle'
 
 const FINE_POINTER = '(hover: hover) and (pointer: fine)'
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 const EASE = 0.08
 const SETTLED = 0.002
 const COUNT = 46
@@ -31,12 +31,13 @@ const particles = (count: number, seed: number) =>
 
 const usePointerParallax = (isMounted: boolean) => {
   const ref = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion(true)
 
   useEffect(() => {
     const layer = ref.current
     const area = layer?.closest<HTMLElement>('section')
 
-    if (!isMounted || !layer || !area) return
+    if (!isMounted || !layer || !area || reduced) return
 
     const observer = new IntersectionObserver(([entry]) => {
       layer.toggleAttribute('data-paused', !entry?.isIntersecting)
@@ -44,10 +45,7 @@ const usePointerParallax = (isMounted: boolean) => {
 
     observer.observe(layer)
 
-    if (
-      !window.matchMedia(FINE_POINTER).matches ||
-      window.matchMedia(REDUCED_MOTION).matches
-    ) {
+    if (!window.matchMedia(FINE_POINTER).matches) {
       return () => {
         observer.disconnect()
       }
@@ -101,10 +99,11 @@ const usePointerParallax = (isMounted: boolean) => {
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      for (const plane of planes) plane.style.removeProperty('transform')
       area.removeEventListener('pointermove', handleMove)
       area.removeEventListener('pointerleave', handleLeave)
     }
-  }, [isMounted])
+  }, [isMounted, reduced])
 
   return ref
 }

@@ -144,7 +144,7 @@ export const useFollowBeat = () => {
 
 const SpinnerGlyph = () => (
   <svg
-    className="size-4 animate-spin"
+    className="size-4 motion-safe:animate-spin"
     fill="none"
     stroke="currentColor"
     strokeLinecap="round"

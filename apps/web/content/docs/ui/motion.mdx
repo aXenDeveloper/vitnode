@@ -42,6 +42,11 @@ Exits are shorter than entrances. Popups and dialogs fade out on a gentler
 `cubic-bezier(0.25, 0.46, 0.45, 0.94)`, because `ease-fluid` would hide them
 within the first two frames.
 
+Keyboard focus and typed values update immediately. Use a short transition on
+the inner icon when pointer feedback is useful. Keep the focus ring visible
+throughout. Stop autoplay and scheduled movement when the user enables
+reduced motion, including while the page is open.
+
 ## Interruptible
 
 <Preview name="motion-interruptible" className="*:max-w-full" />
