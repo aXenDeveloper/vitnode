@@ -442,7 +442,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "text-muted-foreground ease-fluid focus-visible:outline-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium whitespace-nowrap outline-hidden overflow-clip transition-[height,opacity] duration-(--motion-sidebar) group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none [&>svg]:size-4 [&>svg]:shrink-0",
+          "text-muted-foreground ease-fluid focus-visible:outline-sidebar-ring flex h-8 shrink-0 items-center overflow-clip rounded-md px-2 text-xs font-medium whitespace-nowrap outline-hidden transition-[height,opacity] duration-(--motion-sidebar) group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },

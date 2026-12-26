@@ -52,7 +52,7 @@ export function ClientButton({
               "ease-fluid flex items-center justify-center gap-[inherit] transition-[opacity,scale] duration-(--motion-swap) motion-reduce:transition-opacity",
               // Both layers wait together. A fast request leaves the label in place.
               isLoading
-                ? "opacity-0 delay-(--motion-feedback-delay) starting:opacity-100 motion-safe:scale-95 motion-safe:starting:scale-100"
+                ? "opacity-0 delay-(--motion-feedback-delay) motion-safe:scale-95 starting:opacity-100 motion-safe:starting:scale-100"
                 : "opacity-100",
             )}
           >

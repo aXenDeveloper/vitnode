@@ -128,7 +128,10 @@ export const NotesContent = ({
         )}
         {status === "saving" && (
           <>
-            <SpinnerGapIcon aria-hidden className="size-3 motion-safe:animate-spin" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="size-3 motion-safe:animate-spin"
+            />
             {t("saving")}
           </>
         )}

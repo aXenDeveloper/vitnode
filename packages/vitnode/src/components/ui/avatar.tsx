@@ -122,7 +122,9 @@ function AvatarGroupItem({
     <div
       className={cn(
         "*:data-[slot=avatar]:ring-background focus-visible:outline-ring relative rounded-full hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 *:data-[slot=avatar]:ring-2",
-        "motion-safe:ease-fluid motion-safe:transition-[translate] motion-safe:duration-300 motion-safe:not-focus-visible:hover:-translate-y-1/4 motion-safe:not-focus-visible:active:-translate-y-1/4 focus-visible:transition-none!",
+        "motion-safe:ease-fluid motion-safe:transition-[translate] motion-safe:duration-300",
+        "motion-safe:not-focus-visible:hover:-translate-y-1/4 motion-safe:not-focus-visible:active:-translate-y-1/4",
+        "focus-visible:transition-none!",
         className,
       )}
       data-slot="avatar-group-item"

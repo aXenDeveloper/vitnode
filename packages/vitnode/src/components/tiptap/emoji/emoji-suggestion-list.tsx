@@ -64,9 +64,9 @@ export const EmojiSuggestionList = ({
           id={optionIdOf(index)}
           key={item.name}
           onClick={event => {
-              fadePickedSuggestion(event);
-              select(item);
-            }}
+            fadePickedSuggestion(event);
+            select(item);
+          }}
           onMouseEnter={() => setActiveIndex(index)}
           role="option"
           type="button"

@@ -170,9 +170,9 @@ export const MentionSuggestionList = ({
           id={optionIdOf(index)}
           key={item.id}
           onClick={event => {
-              fadePickedSuggestion(event);
-              select(item);
-            }}
+            fadePickedSuggestion(event);
+            select(item);
+          }}
           onMouseDown={keepEditorFocus}
           onMouseEnter={() => setActiveIndex(index)}
           role="option"

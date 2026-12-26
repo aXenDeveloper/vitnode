@@ -264,7 +264,7 @@ export const ForumCard = ({
   return (
     <div
       className={cn(
-        "group bg-card has-[a:focus-visible]:ring-ring relative isolate flex gap-3 overflow-hidden rounded-lg border p-3 transition-[border-color,background-color] duration-150 ease-out hover:border-[color-mix(in_oklch,var(--forum)_40%,var(--border))] has-[a:active]:bg-muted/60 has-[a:focus-visible]:ring-2",
+        "group bg-card has-[a:focus-visible]:ring-ring has-[a:active]:bg-muted/60 relative isolate flex gap-3 overflow-hidden rounded-lg border p-3 transition-[border-color,background-color] duration-150 ease-out hover:border-[color-mix(in_oklch,var(--forum)_40%,var(--border))] has-[a:focus-visible]:ring-2",
         description ? "items-start" : "items-center",
       )}
       style={{ "--forum": color ?? "var(--primary)" } as React.CSSProperties}

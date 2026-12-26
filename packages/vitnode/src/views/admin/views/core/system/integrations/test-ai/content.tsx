@@ -164,7 +164,7 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
           {status === "streaming" ? (
             <SpinnerGapIcon
               aria-hidden
-              className="ms-1 inline size-4 motion-safe:animate-spin align-text-bottom"
+              className="ms-1 inline size-4 align-text-bottom motion-safe:animate-spin"
             />
           ) : null}
         </div>
