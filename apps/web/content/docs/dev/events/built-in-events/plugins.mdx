@@ -122,3 +122,14 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+### Merging and splitting topics
+
+After a moderator [moves replies](/docs/guides/forum/moderation#merge-related-discussions), the Forum plugin emits one event for the operation. Both definitions are available from `@vitnode/forum/api/event-definitions`.
+
+| Event | Definition | When |
+| --- | --- | --- |
+| `forum.topic.merged` | `forumTopicsMergedEvent` | The original topic closed and its replies moved into an existing topic. |
+| `forum.topic.split` | `forumTopicSplitEvent` | Selected branches moved into a new topic. |
+
+Both payloads contain `actorId`, `forumId`, `topicId` (the source), `destinationId` and `replyCount`. Count a transfer here once. Each moved reply also emits `content.forum.comment.updated` with `topic` in `changedFields`.

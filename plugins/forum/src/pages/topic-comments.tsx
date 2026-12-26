@@ -5,6 +5,8 @@ import type {
 } from "@vitnode/core/tanstack/comments";
 
 import {
+  ArrowsMergeIcon,
+  ArrowsSplitIcon,
   CheckCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
@@ -29,6 +31,7 @@ import {
   useContentComments,
 } from "@vitnode/core/tanstack/comments";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { HrefLink } from "@vitnode/core/tanstack/link";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -166,6 +169,28 @@ const useTopicActivity = (
   return entry => {
     if (entry.pluginId !== manifest.id) return null;
     switch (entry.action) {
+      case "merged_into":
+      case "merged_from":
+      case "split_from":
+      case "split_to": {
+        const { topicId } = entry.data;
+        if (typeof topicId !== "number") return null;
+        return {
+          icon: entry.action.startsWith("merged")
+            ? ArrowsMergeIcon
+            : ArrowsSplitIcon,
+          text: t.rich(entry.action, {
+            link: chunks => (
+              <HrefLink
+                className="text-foreground font-medium underline-offset-4 hover:underline"
+                href={topicHref(String(topicId))}
+              >
+                {chunks}
+              </HrefLink>
+            ),
+          }),
+        };
+      }
       case "pinned":
         return { icon: PushPinIcon, text: t("pinned") };
       case "solution_cleared":

@@ -123,7 +123,10 @@ export const assertContentThreadPlacement = async (
       .select(select)
       .from(table)
       .where(eq(columns.id, cursor as ContentId))
-      .limit(1);
+      .limit(1)
+      // A bulk transfer locks these rows for update. Wait for it before
+      // checking the root, and pin the placement until our write commits.
+      .for("share");
     if (!row)
       refuse(parentField, "The reply you are answering does not exist.");
     if (depth === 1 && !same(row?.root, rootId)) {

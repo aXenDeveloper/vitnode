@@ -464,7 +464,9 @@
           "details": "Details",
           "details_title": "About this topic",
           "details_desc": "The forum, points, replies and people in this topic."
-        }
+        },
+        "merge": "Merge topics",
+        "split": "Split topic"
       },
       "move": {
         "title": "Move topic",
@@ -490,7 +492,11 @@
         "answer_unmarked": "unmarked the answer",
         "answer_marked_reply": "marked <link>{name}’s reply</link> as the answer",
         "answer_unmarked_reply": "unmarked <link>{name}’s reply</link> as the answer",
-        "deleted_user": "a deleted user"
+        "deleted_user": "a deleted user",
+        "merged_into": "merged the replies into <link>another topic</link>",
+        "merged_from": "merged replies from <link>the original topic</link>",
+        "split_to": "moved replies to <link>a new topic</link>",
+        "split_from": "split these replies from <link>another topic</link>"
       },
       "solution": {
         "badge": "Answer",
@@ -532,6 +538,30 @@
           "forbidden": "You can’t change this topic’s answer anymore. The topic may be closed, or answers may be off in this forum.",
           "unknown": "Nothing changed. Try again in a moment."
         }
+      },
+      "restructure": {
+        "merge": "Merge topics",
+        "split": "Split topic",
+        "merge_desc": "All replies move to another open topic in this forum. The original post stays here, closed and linked to the combined discussion.",
+        "split_desc": "Start a new topic in this forum under your name. Each selected reply moves with all its answers.",
+        "destination": "Destination topic link or ID",
+        "target_error": "Paste a link to another topic on this site or enter its ID.",
+        "title": "New topic title",
+        "introduction": "Opening post",
+        "branches": "Select conversations to move",
+        "branch": "Reply {id} · {count, plural, one {# post} other {# posts}}",
+        "merge_count": "Merge {count, plural, one {# reply} other {# replies}}",
+        "retry": "Try again",
+        "cancel": "Cancel",
+        "denied": "You need permission to move topics and edit comments here. Merging also requires permission to close topics.",
+        "unavailable": "Choose a topic with 1 to 100 replies, all published and visible.",
+        "error": "Couldn’t move replies",
+        "failed": "Check the topic and try again.",
+        "missing": "Choose an open topic in the same forum.",
+        "conflict": "Reopen the menu to check the latest replies. Leave marked answers in place and avoid merging a topic with a poll.",
+        "merged": "Topics merged",
+        "split_done": "Topic split",
+        "moved": "{count, plural, one {# reply moved} other {# replies moved}}"
       }
     },
     "comments": {
@@ -582,6 +612,10 @@
           "selected": "Marked a topic’s answer",
           "replaced": "Replaced a topic’s answer",
           "cleared": "Unmarked a topic’s answer"
+        },
+        "topic": {
+          "merged": "Merged topics",
+          "split": "Split a topic"
         }
       }
     },
