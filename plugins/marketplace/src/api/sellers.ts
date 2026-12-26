@@ -3,7 +3,7 @@ import { core_users } from "@vitnode/api/database/users";
 import { lockStore } from "@vitnode/commerce/api/catalog";
 import { readStore } from "@vitnode/commerce/api/settings";
 import { commerce_products as products } from "@vitnode/commerce/database/catalog";
-import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { listings, members, sellers } from "../database/sellers";
@@ -41,7 +41,7 @@ const directory = async (c: Ctx) => {
         description: sellers.description,
       })
       .from(sellers)
-      .where(eq(sellers.status, "verified"))
+      .where(and(isNotNull(sellers.ownerId), eq(sellers.status, "verified")))
       .orderBy(asc(sellers.name)),
     db
       .select({
@@ -67,7 +67,7 @@ const directory = async (c: Ctx) => {
       )
       .where(
         and(
-          eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
           eq(listings.status, "approved"),
           eq(products.status, "active"),
         ),
@@ -75,10 +75,17 @@ const directory = async (c: Ctx) => {
       .orderBy(desc(listings.id)),
     readStore(db),
   ]);
-  const ready=await readySellers(c,offers.filter(o=>o.amount>0).map(o=>o.sellerId));
+  const ready = await readySellers(
+    c,
+    offers.filter(o => o.amount > 0).map(o => o.sellerId),
+  );
   return directoryView.parse({
     sellers: profiles,
-    listings: store?.enabled ? offers.map(o=>o.amount && !ready.has(o.sellerId)?{...o,source:null}:o) : [],
+    listings: store?.enabled
+      ? offers.map(o =>
+          o.amount && !ready.has(o.sellerId) ? { ...o, source: null } : o,
+        )
+      : [],
     currency: store?.currency ?? "PLN",
     signedIn: !!c.get("user"),
   });
@@ -111,7 +118,7 @@ const dashboard = async (
         members,
         and(eq(members.sellerId, sellers.id), eq(members.userId, userId)),
       )
-      .where(or(eq(sellers.ownerId, userId), eq(members.userId, userId)))
+      .where(and(isNotNull(sellers.ownerId),or(eq(sellers.ownerId, userId), eq(members.userId, userId))))
       .orderBy(asc(sellers.id)),
     readStore(db),
   ]);
@@ -271,14 +278,15 @@ export const verificationRoutes = (downloads: boolean) =>
         c.header("Cache-Control", "private, no-store");
         const db = c.get("db");
         const [profiles, items, store] = await Promise.all([
-          db.select().from(sellers).orderBy(desc(sellers.id)),
+          db.select().from(sellers).where(isNotNull(sellers.ownerId)).orderBy(desc(sellers.id)),
           db.select().from(listings).orderBy(desc(listings.id)),
           readStore(db),
         ]);
+        const ownerIds = new Set(profiles.map(profile => profile.id));
         return c.json(
           reviewView.parse({
             sellers: profiles.map(s => ({ ...s, role: "owner" })),
-            listings: items,
+            listings: items.filter(item => ownerIds.has(item.sellerId)),
             currency: store?.currency ?? "PLN",
             downloads,
             configured: !!store,
@@ -303,7 +311,7 @@ export const verificationRoutes = (downloads: boolean) =>
             const [row] = await tx
               .update(sellers)
               .set({ status, note, revision: sql`${sellers.revision}+1` })
-              .where(and(eq(sellers.id, id), eq(sellers.revision, revision)))
+              .where(and(eq(sellers.id, id), isNotNull(sellers.ownerId), eq(sellers.revision, revision)))
               .returning();
             if (!row) throw new HTTPException(409);
             await setSellerVisibility(tx, store, id, status === "verified");

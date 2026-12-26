@@ -245,13 +245,17 @@ export const FinanceContent = ({
               </div>
               <div>
                 <dt className={small}>{t("refunded")}</dt>
-                <dd><MoneyTotal amount={s.refunded} currency={s.currency} /></dd>
+                <dd>
+                  <MoneyTotal amount={s.refunded} currency={s.currency} />
+                </dd>
               </div>
               <div>
                 <dt className={small}>
                   {t("fees")} · {rate(s.bps)}
                 </dt>
-                <dd><MoneyTotal amount={s.fee} currency={s.currency} /></dd>
+                <dd>
+                  <MoneyTotal amount={s.fee} currency={s.currency} />
+                </dd>
               </div>
             </dl>
           </article>

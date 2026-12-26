@@ -42,7 +42,9 @@ export const ProductList = ({
     money = useMoney(),
     save = useSave();
   const canEdit =
-    data.configured && seller.status === "verified" && seller.role !== "finance";
+    data.configured &&
+    seller.status === "verified" &&
+    seller.role !== "finance";
   return (
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

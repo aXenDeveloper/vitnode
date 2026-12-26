@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 
-import type { Marketplace } from "./api/orders";
 import type { Ctx } from "./api/common";
+import type { Marketplace } from "./api/orders";
 
 import { sandbox } from "./api/common";
 import { commerce_products as products } from "./database/catalog";
@@ -23,7 +23,11 @@ export const commerceOffers = async (
   const paid = sandbox(c).length > 0;
   const rows = await c
     .get("db")
-    .select({ seller:products.marketplaceSellerId,source: products.source, variants: products.variants })
+    .select({
+      seller: products.marketplaceSellerId,
+      source: products.source,
+      variants: products.variants,
+    })
     .from(products)
     .innerJoin(store, eq(products.storeId, store.id))
     .where(
@@ -33,10 +37,21 @@ export const commerceOffers = async (
         inArray(products.source, [...new Set(sources)]),
       ),
     );
-  const ready=await marketplace?.ready(c,rows.flatMap(r=>r.seller?[r.seller]:[]));
+  const ready = await marketplace?.ready(
+    c,
+    rows.flatMap(r => (r.seller ? [r.seller] : [])),
+  );
   return rows
-    .filter(row => (row.seller===null || marketplace) &&
-      row.variants.some(v => v.amount === 0 || (v.amount !== null && paid && (row.seller===null || ready?.has(row.seller)))),
+    .filter(
+      row =>
+        (row.seller === null || marketplace) &&
+        row.variants.some(
+          v =>
+            v.amount === 0 ||
+            (v.amount !== null &&
+              paid &&
+              (row.seller === null || ready?.has(row.seller))),
+        ),
     )
     .map(row => row.source);
 };

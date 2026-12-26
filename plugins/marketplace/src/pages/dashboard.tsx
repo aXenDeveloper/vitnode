@@ -123,6 +123,73 @@ const SellerHeader = ({ seller }: { seller: Seller }) => {
   );
 };
 
+const SellerWorkspace = ({seller,data,userId}:{seller:Seller;data:DashboardData;userId:number|null}) => {
+  const t = useText();
+  const base = "/marketplace/dashboard";
+  const requested = useParam("tab");
+  const owner = seller.role === "owner";
+  const financial = seller.role !== "editor";
+  const finance = useQuery(financialOptions(userId, financial ? seller.id : 0));
+  const tab =
+    requested === "team" && owner
+      ? "team"
+      : requested === "finance" && financial
+        ? "finance"
+        : "products";
+  return (
+    <>
+      <SellerHeader seller={seller} />
+      {financial && tab === "products" && (
+        <Results query={finance}>
+          {d => <Balances balances={d.balances} />}
+        </Results>
+      )}
+      <nav
+        aria-label={t("dashboard")}
+        className="flex flex-wrap items-center gap-1 border-b pb-3"
+      >
+        {(
+          [
+            ["products", PackageIcon, true],
+            ["team", UsersIcon, owner],
+            ["finance", ChartBarIcon, financial],
+          ] as const
+        ).map(
+          ([name, Icon, show]) =>
+            show && (
+              <HrefLink
+                key={name}
+                aria-current={tab === name ? "page" : undefined}
+                className={buttonVariants({
+                  variant: tab === name ? "secondary" : "ghost",
+                })}
+                href={
+                  base + "?seller=" + String(seller.id) + "&tab=" + name
+                }
+              >
+                <Icon aria-hidden weight="duotone" />
+                {t(name)}
+              </HrefLink>
+            ),
+        )}
+      </nav>
+      <Suspense fallback={<Skeleton className="h-52 w-full" />}>
+        {tab === "team" ? (
+          <Team members={data.members} seller={seller} />
+        ) : tab === "finance" ? (
+          <Results query={finance}>
+            {d => (
+              <SellerFinance data={d} seller={seller} userId={userId} />
+            )}
+          </Results>
+        ) : (
+          <ProductList data={data} seller={seller} />
+        )}
+      </Suspense>
+    </>
+  );
+};
+
 export const DashboardContent = ({
   data,
   userId,
@@ -131,17 +198,7 @@ export const DashboardContent = ({
   userId: number | null;
 }) => {
   const t = useText();
-  const requested = useParam("tab");
   const seller = data.sellers.find(s => s.id === data.selected);
-  const owner = seller?.role === "owner";
-  const financial = !!seller && seller.role !== "editor";
-  const finance = useQuery(financialOptions(userId, financial ? seller.id : 0));
-  const tab =
-    requested === "team" && owner
-      ? "team"
-      : requested === "finance" && financial
-        ? "finance"
-        : "products";
   const base = "/marketplace/dashboard";
   const register = (
     <Editor
@@ -176,56 +233,7 @@ export const DashboardContent = ({
           {register}
         </Placeholder>
       ) : (
-        <>
-          <SellerHeader seller={seller} />
-          {financial && tab === "products" && (
-            <Results query={finance}>
-              {d => <Balances balances={d.balances} />}
-            </Results>
-          )}
-          <nav
-            aria-label={t("dashboard")}
-            className="flex flex-wrap items-center gap-1 border-b pb-3"
-          >
-            {(
-              [
-                ["products", PackageIcon, true],
-                ["team", UsersIcon, owner],
-                ["finance", ChartBarIcon, financial],
-              ] as const
-            ).map(
-              ([name, Icon, show]) =>
-                show && (
-                  <HrefLink
-                    key={name}
-                    aria-current={tab === name ? "page" : undefined}
-                    className={buttonVariants({
-                      variant: tab === name ? "secondary" : "ghost",
-                    })}
-                    href={
-                      base + "?seller=" + String(seller.id) + "&tab=" + name
-                    }
-                  >
-                    <Icon aria-hidden weight="duotone" />
-                    {t(name)}
-                  </HrefLink>
-                ),
-            )}
-          </nav>
-          <Suspense fallback={<Skeleton className="h-52 w-full" />}>
-            {tab === "team" ? (
-              <Team members={data.members} seller={seller} />
-            ) : tab === "finance" ? (
-              <Results query={finance}>
-                {d => (
-                  <SellerFinance data={d} seller={seller} userId={userId} />
-                )}
-              </Results>
-            ) : (
-              <ProductList data={data} seller={seller} />
-            )}
-          </Suspense>
-        </>
+        <SellerWorkspace key={seller.id} seller={seller} data={data} userId={userId} />
       )}
     </>
   );

@@ -176,13 +176,22 @@ export const readySellers = async (c: Ctx, ids: number[]) => {
   const providers = c.get("core").payments.providers.filter(p => p.sandbox);
   const fake = providers.some(p => p.type === "fake");
   const distinct = [...new Set(ids)];
-  for (let i=0;i<distinct.length;i+=250) {
-    const chunk=distinct.slice(i,i+250);
-    const rows=await c.get("db").select().from(connectAccounts).where(inArray(connectAccounts.sellerId,chunk));
-    const accounts=new Map(rows.map(a=>[a.sellerId,a]));
-    for(const id of chunk){
-      const row=accounts.get(id);
-      if(row?.accountId && active(row) ? providers.some(p=>p.id===row.providerId && !!p.connect) : fake) result.add(id);
+  for (let i = 0; i < distinct.length; i += 250) {
+    const chunk = distinct.slice(i, i + 250);
+    const rows = await c
+      .get("db")
+      .select()
+      .from(connectAccounts)
+      .where(inArray(connectAccounts.sellerId, chunk));
+    const accounts = new Map(rows.map(a => [a.sellerId, a]));
+    for (const id of chunk) {
+      const row = accounts.get(id);
+      if (
+        row?.accountId && active(row)
+          ? providers.some(p => p.id === row.providerId && !!p.connect)
+          : fake
+      )
+        result.add(id);
     }
   }
   return result;

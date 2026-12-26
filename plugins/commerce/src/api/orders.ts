@@ -39,7 +39,7 @@ export const buyer = (c: Ctx) => {
 /** Marketplace routing is resolved by the host. A missing plugin must never redirect proceeds to the store. */
 export interface Marketplace {
   destination: CheckoutDestination;
-  ready: (c:Ctx, ids:number[])=>Promise<Set<number>>;
+  ready: (c: Ctx, ids: number[]) => Promise<Set<number>>;
   names: (db: Db, ids: number[]) => Promise<Map<number, string>>;
   reserve: (
     c: Ctx,
@@ -162,7 +162,7 @@ export const orderRoutes = (
               p.marketplaceSellerId ? [p.marketplaceSellerId] : [],
             ),
           );
-          const ready = await marketplace?.ready(c, [...(names?.keys()??[])]);
+          const ready = await marketplace?.ready(c, [...(names?.keys() ?? [])]);
           const paid = sandbox(c).length > 0;
           for (const product of active) {
             const sellerName = product.marketplaceSellerId
@@ -175,7 +175,13 @@ export const orderRoutes = (
                 ? entries.get(steps[0])
                 : undefined;
             for (const item of quote(s, product, sellerName)) {
-              if (item.amount && (!paid || (product.marketplaceSellerId!==null && !ready?.has(product.marketplaceSellerId)))) continue;
+              if (
+                item.amount &&
+                (!paid ||
+                  (product.marketplaceSellerId !== null &&
+                    !ready?.has(product.marketplaceSellerId)))
+              )
+                continue;
               if (only === roleHandler) {
                 // A role preview doubles as its eligibility check.
                 const until = preview(item);

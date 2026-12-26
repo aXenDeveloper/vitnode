@@ -113,7 +113,9 @@ export const Offers = ({
               <strong className="text-lg font-semibold wrap-anywhere tabular-nums">
                 {item.amount ? money(item.amount, item.currency) : t("free")}
               </strong>
-              {!item.source && <span className={small}>{t("unavailable")}</span>}
+              {!item.source && (
+                <span className={small}>{t("unavailable")}</span>
+              )}
               {item.source && (
                 <HrefLink
                   className={buttonVariants({ variant: "outline" })}

@@ -2,7 +2,7 @@ import type { Marketplace } from "@vitnode/commerce/api/orders";
 
 import { commerce_products as products } from "@vitnode/commerce/database/catalog";
 import { commerce_orders as orders } from "@vitnode/commerce/database/orders";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { Db } from "./api/common";
@@ -27,7 +27,7 @@ export const rates = async (db: Db, sellerId: number) => {
 
 /** Pass as the second argument of commerceApiPlugin. Missing seller routes fail closed. */
 export const marketplaceCommerce: Marketplace = {
-  ready:readySellers,
+  ready: readySellers,
   names: async (db, ids) => {
     const names = new Map<number, string>();
     if (!ids.length) return names;
@@ -36,7 +36,7 @@ export const marketplaceCommerce: Marketplace = {
       .from(sellers)
       .where(
         and(
-          eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
           inArray(sellers.id, [...new Set(ids)]),
         ),
       );
@@ -56,7 +56,7 @@ export const marketplaceCommerce: Marketplace = {
           eq(listings.source, item.source),
           eq(listings.amount, item.amount),
           eq(listings.days, item.days),
-          eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
         ),
       )
       .for("share");
@@ -74,16 +74,14 @@ export const marketplaceCommerce: Marketplace = {
         )
       : null;
     if (item.amount && !provider) throw new HTTPException(409);
-    await tx
-      .insert(splits)
-      .values({
-        orderId,
-        sellerId,
-        bps,
-        fee,
-        providerId: provider?.id,
-        accountId: account?.accountId,
-      });
+    await tx.insert(splits).values({
+      orderId,
+      sellerId,
+      bps,
+      fee,
+      providerId: provider?.id,
+      accountId: account?.accountId,
+    });
   },
   destination: async (db, orderId) => {
     const [row] = await db
@@ -108,7 +106,7 @@ export const marketplaceCommerce: Marketplace = {
       .where(
         and(
           eq(splits.orderId, orderId),
-          eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
           eq(products.status, "active"),
           sql`${products.id} = (${orders.item}->>'productId')::integer`,
         ),

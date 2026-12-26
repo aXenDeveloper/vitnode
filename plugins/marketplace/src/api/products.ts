@@ -258,7 +258,7 @@ const moderate = async (
       .from(sellers)
       .where(eq(sellers.id, listing.sellerId))
       .for("share");
-    if (seller?.status !== "verified") throw new HTTPException(409);
+    if (!seller?.ownerId || seller.status !== "verified") throw new HTTPException(409);
     const approved = await resolveSource(
       tx,
       listing,

@@ -11,9 +11,8 @@ export const sellers = camelCase.table.withRLS(
     id: t.serial().primaryKey(),
     ownerId: t
       .integer()
-      .notNull()
       .unique()
-      .references(() => core_users.id),
+      .references(() => core_users.id, { onDelete: "set null" }),
     name: t.text().notNull(),
     description: t.text().notNull(),
     status: t.text().$type<SellerState>().notNull().default("pending"),

@@ -32,7 +32,7 @@ export const sellerAccess = async (
     .from(sellers)
     .where(eq(sellers.id, sellerId))
     .for(ability === "owner" ? "update" : "share");
-  if (!seller) throw new HTTPException(403);
+  if (!seller?.ownerId) throw new HTTPException(403);
   const role =
     seller.ownerId === userId
       ? "owner"

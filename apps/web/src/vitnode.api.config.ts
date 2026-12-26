@@ -60,7 +60,10 @@ export const vitNodeApiConfig = buildApiConfig({
       marketplaceCommerce,
     ),
     marketplaceApiPlugin({ downloads: marketplaceDownloads }),
-    downloadsApiPlugin({ commerce: async (c,sources)=>commerceOffers(c,sources,marketplaceCommerce) }),
+    downloadsApiPlugin({
+      commerce: async (c, sources) =>
+        commerceOffers(c, sources, marketplaceCommerce),
+    }),
     forumApiPlugin(),
   ],
   contentModules,

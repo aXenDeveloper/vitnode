@@ -24,7 +24,7 @@ jobs:
       - name: Check generated source and formatting
         run: |
           bun run format
-          git diff --name-only -- plugins/marketplace plugins/commerce apps/api/src/vitnode.api.config.ts apps/web/src/vitnode*.ts scripts/demo/marketplace.ts scripts/demo/demo.ts | while read file; do
+          git diff --name-only -- apps/web/content/docs/dev/payments/marketplace.mdx apps/web/content/docs/dev/payments/meta.json plugins/marketplace plugins/commerce apps/api/src/vitnode.api.config.ts apps/web/src/vitnode*.ts scripts/demo/marketplace.ts scripts/demo/demo.ts | while read file; do
             echo "SOURCE $file $(base64 -w0 "$file")"
           done
       - run: bun run build:scripts
@@ -33,6 +33,7 @@ jobs:
         if: always()
         run: |
           cd apps/api
+          mv migrations/20261226040957_marketplace "$RUNNER_TEMP/previous-marketplace"
           bun run vitnode db generate --name marketplace
           cd ../web
           timeout 20s bun run dev > /tmp/preview-web.log 2>&1 || tail -c 2048 /tmp/preview-web.log
@@ -48,122 +49,62 @@ jobs:
           trap 'pg_ctl -D "$RUNNER_TEMP/market-db" stop' EXIT
           export POSTGRES_URL=postgresql://vitnode@127.0.0.1:58643/postgres
           cd apps/api
-          bun run vitnode db migrate
+          bun run vitnode db migrate --yes
           bun run vitnode db generate --name verify
-      - name: Capture sample states at phone and desktop widths
+          psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          insert into marketplace_commissions (bps) values (1000);
+          do $
+          begin
+            begin
+              insert into marketplace_commissions (bps) values (0);
+              raise exception 'duplicate default commission';
+            exception when unique_violation then null;
+            end;
+            begin
+              insert into marketplace_commissions (bps) values (10001);
+              raise exception 'out of bounds commission';
+            exception when check_violation then null;
+            end;
+          end $;
+          rollback;
+          SQL
+          cd ../../plugins/marketplace
+          cat > smoke.ts <<'EOF'
+          import { drizzle } from 'drizzle-orm/bun-sql'
+          import { ledger } from './src/api/ledger'
+          import { marketplaceCommerce } from './src/commerce'
+          import { readConnect } from './src/api/connect'
+          import { marketplacePersonalData } from './src/api/personal-data'
+          import { sql } from 'drizzle-orm'
+          import assert from 'node:assert/strict'
+          const db = drizzle(process.env.POSTGRES_URL)
+          const statement = await ledger(db,1)
+          assert.deepEqual(statement.balances, [])
+          assert.equal(statement.defaultBps, 1000)
+          assert.equal(await readConnect(db,1), null)
+          assert.equal(await marketplaceCommerce.destination(db, '41ef3d8d-72b8-4c7c-a0eb-3111bbbdbeed'), null)
+          console.log("Statement, destination and Connect queries passed")
+          await db.transaction(async tx => {
+            await tx.execute(sql.raw(`insert into core_languages (code, name) values ('en', 'English') on conflict do nothing`))
+            await tx.execute(sql.raw(`insert into core_roles (id,"updatedAt") values (811,now())`))
+            await tx.execute(sql.raw(`insert into core_users (id, name, "nameCode", email, "avatarColor", "roleId") values (811,'Sample','sample','sample@example.test','AABBCC',811),(812,'Editor','editor','editor@example.test','AABBCC',811)`))
+            await tx.execute(sql.raw(`insert into marketplace_sellers (id,"ownerId",name,description,status) values (1,811,'Example','Example description','verified')`))
+            await tx.execute(sql.raw(`insert into marketplace_members ("userId","sellerId",role) values (812,1,'editor')`))
+            await marketplacePersonalData.erase({tx,userId:811})
+            await tx.execute(sql.raw('delete from core_users where id=811'))
+            assert.equal((await tx.execute(sql.raw("select * from marketplace_sellers where status='suspended' and \"ownerId\" is null"))).length,1)
+            assert.equal((await tx.execute(sql.raw('select * from marketplace_members'))).length,0)
+          })
+          console.log("Account removal and team revocation passed")
+          EOF
+          bun run smoke.ts
+          rm smoke.ts
+      - name: Check types after formatting
         if: always()
         run: |
-          npm install --prefix "$RUNNER_TEMP/market-browser" --no-save --ignore-scripts playwright-core@1.58.2
-          cat > market-capture.mjs <<'EOF'
-          // Run from the repository root after building the plugins with Node 24 and Playwright installed.
-          import { createRequire } from "node:module";
-          import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-          import { resolve, join } from "node:path";
-          import { pathToFileURL } from "node:url";
-          const web=resolve("apps/web");
-          const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||"playwright-core");
-          const root=await mkdtemp(join(web,"market-preview-"));
-          const output=resolve(process.env.MARKET_SCREENS||"plugins/marketplace/docs/screens");
-          await mkdir(output,{recursive:true});
-          let browser,server;
-          try {
-           await writeFile(join(root,"tools.mjs"),'export { build, preview } from "vite"; export {default as tailwind} from "@tailwindcss/vite"; export {default as react} from "@vitejs/plugin-react";');
-           const {build,preview,tailwind,react}=await import(pathToFileURL(join(root,"tools.mjs")).href);
-           await writeFile(join(root,"index.html"),'<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/main.tsx"></script></html>');
-           await writeFile(join(root,"styles.css"),`@import "../src/styles.css";
-           @source "../../../plugins/marketplace/src";
-           @source "../../../packages/vitnode/src/components";
-           @source "./main.tsx";`);
-           await writeFile(join(root,"host.tsx"),`
-           export const defineRoute=x=>x;
-           export const defineAuthenticatedRoute=x=>x;
-           export const defineAdminRoute=x=>x;
-           export const sharedItemPart=()=>({});
-           export const sharedPagePart=()=>({});
-           export const HrefLink=props=><a {...props}/>;
-           export const fetcher=()=>{throw new Error("Offline preview")};
-           export const requireAdminPermission=()=>{};
-           export const useAdminUser=()=>({id:1});
-           export const useSessionQuery=()=>({data:{user:{id:1}}});
-           export const sessionQueryOptions=()=>({queryKey:["session"]});
-           export const FormFieldsPendingSkeleton=()=>null;
-           `);
-           await writeFile(join(root,"main.tsx"),`
-           import "./styles.css";
-           import { createRoot } from "react-dom/client";
-           import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-           import { createMemoryHistory,createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-           import { IntlProvider } from "use-intl";
-           import messages from "../../../plugins/marketplace/src/locales/pl.json";
-           import core from "@vitnode/core/locales/en.json";
-           import { DirectoryContent } from "../../../plugins/marketplace/src/pages/directory";
-           import { DashboardContent } from "../../../plugins/marketplace/src/pages/dashboard";
-           import { ReviewContent } from "../../../plugins/marketplace/src/pages/review";
-           import { FinanceContent } from "../../../plugins/marketplace/src/pages/finance";
-           import { PageTitle } from "@vitnode/core/components/ui/page-title";
-           const client=new QueryClient();
-           const currency="PLN";
-           const sellers=[
-           ["Northstar Studio","Nawigacja i profile dla społeczności."],
-           ["Baltic Themes","Motywy do forów i blogów."],
-           ["Lumen Press","Praktyczne poradniki dla moderatorów."]
-           ].map(([name,description],i)=>({id:i+1,name,description,status:"verified",revision:1,role:"owner",ownerId:i+32,note:""}));
-           const listings=[
-           [1,"Navigation Pro","Wtyczki","Zbuduj wielopoziomowe menu z osobnymi skrótami dla każdej roli.",19900],
-           [2,"Aurora Theme","Motywy","Zmień wygląd forum dzięki jasnej i ciemnej wersji motywu.",11900],
-           [3,"Moderation Handbook","Poradniki","Pobierz podręcznik z przykładami odpowiedzi i procedur moderacji.",0],
-           [1,"Member Cards","Wtyczki","Pokaż osiągnięcia i aktywność użytkowników na kartach profili.",8900],
-           ].map(([sellerId,name,category,description,amount],i)=>({id:i+1,name,description,sellerId,category,amount,days:365,status:i===3?"pending":"approved",currency,note:"",source:i===3?null:"downloads:edition:"+(i+1),fileName:i===3?"member-cards.zip":null,version:"1.2.0"}));
-           const orderId="ce02dfdc-f1f9-4bf8-a214-068cef21632e";
-           const created="2026-12-22T12:15:00Z";
-           const finance={defaultBps:1000,overrideBps:null,balances:[{currency,gross:39800,refunded:0,fees:3980,available:7910,held:17910,paid:0,pending:10000}],sales:[{orderId,name:"Navigation Pro",amount:19900,currency,refunded:0,fee:1990,created,bps:1000,held:true},{orderId:"288b2968-1fae-493a-b633-41d741cab543",name:"Navigation Pro",amount:19900,currency,refunded:0,fee:1990,created,bps:1000,held:false}],disputes:[{id:1,orderId,created,status:"open",reason:"Nie mogę aktywować licencji po zmianie domeny.",reply:"Przywróciliśmy możliwość aktywacji na nowej domenie.",resolution:""}],payouts:[{id:6,amount:10000,currency,status:"requested",created,reference:""}]};
-           client.setQueryData(["@vitnode/marketplace","finance",1,1],finance);
-           const page=new URLSearchParams(location.search).get("page");
-           const scene=()=> <main className="container mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 md:py-12" data-scene={page}>
-           {page==="catalog"?<DirectoryContent catalog={{currency,sellers,listings:listings.slice(0,3),signedIn:true}}/>:
-           page==="dashboard"?<DashboardContent data={{sellers:sellers.slice(0,1),members:[],selected:1,currency,configured:true,downloads:true,listings:listings.filter(p=>p.sellerId===1)}} userId={1}/>:
-           page==="review"?<ReviewContent data={{sellers:sellers.map((s,i)=>i===2?{...s,status:"pending"}:s),listings:listings.filter(p=>p.sellerId!==3),configured:true,downloads:true,currency}}/>:
-           <><PageTitle h1="Rozliczenia" desc="Northstar Studio"/><FinanceContent data={finance} sellerId={1} staff/></>}
-           </main>;
-           const router=createRouter({history:createMemoryHistory({initialEntries:["/"]}),routeTree:createRootRoute({component:scene})});
-           createRoot(document.getElementById("root")).render(<IntlProvider messages={{...core,...messages}} locale="pl" timeZone="Europe/Warsaw"><QueryClientProvider client={client}><RouterProvider router={router}/></QueryClientProvider></IntlProvider>);
-           `);
-           const options={root,configFile:false,publicDir:false,build:{outDir:join(root,"dist"),minify:false}};
-           await build({...options,plugins:[react(),tailwind(),{
-           name:"marketplace-preview-boundaries",enforce:"pre",
-           resolveId(id,importer){
-           if(importer?.includes("/plugins/marketplace/src/") && id.startsWith("@vitnode/core/tanstack/"))return join(root,"host.tsx");
-           },
-           }],resolve:{dedupe:["react","react-dom","@tanstack/react-query","@tanstack/react-router","use-intl"]},define:{"process.env.VITNODE_API_URL":"undefined"}});
-           server=await preview({...options,preview:{host:"127.0.0.1",port:0}});
-           const base=server.resolvedUrls.local[0];
-           browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
-           for(const width of [390,1280]){
-            const page=await browser.newPage({viewport:{width,height:800},reducedMotion:"reduce"});
-            page.on("pageerror",err=>console.error(err.message));
-            page.on("console",msg=>{if(msg.type()==="error") console.error(msg.text());});
-            for(const name of ["catalog","dashboard","review","finance"]){
-             await page.goto(base+"?page="+name);
-             await page.locator("[data-scene]").waitFor({timeout:8000});
-             await page.evaluate(()=>document.fonts.ready);
-             await page.waitForTimeout(600);
-             if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw new Error("Overflow "+name+" "+width);
-             await page.screenshot({path:join(output,"marketplace-"+name+"-"+width+".png"),fullPage:true});
-            }
-            await page.close();
-           }
-          }finally{
-           await browser?.close();
-           if(server?.close)await server.close();
-           else server?.httpServer.close();
-           await rm(root,{recursive:true,force:true});
-          }
-          
-          EOF
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/market-browser/node_modules/playwright-core" CHROME_PATH=$(which google-chrome) node market-capture.mjs
-          for file in plugins/marketplace/docs/screens/marketplace-*.png; do
-            base64 -w 12000 "$file" | sed "s/^/SCREEN $(basename "$file") /"
-          done
+          rm -f plugins/marketplace/smoke.ts
+          bunx turbo run typecheck --only --continue
   build:
     name: Build
     runs-on: ubuntu-latest

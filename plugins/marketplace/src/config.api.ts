@@ -5,6 +5,7 @@ import {
 
 import { buildModule } from "./api/builders";
 import { changeEvent } from "./api/common";
+import { marketplacePersonalData } from "./api/personal-data";
 import { connectRoutes } from "./api/connect";
 import { adminFinanceRoutes, financeRoutes } from "./api/finance";
 import {
@@ -28,6 +29,7 @@ export const marketplaceApiPlugin = (options: PublicationOptions = {}) =>
   buildApiPlugin({
     manifest,
     messages,
+    personalData: marketplacePersonalData,
     permissionStaff: staffPermissions,
     eventDefinitions: [changeEvent],
     modules: [
