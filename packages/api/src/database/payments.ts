@@ -93,3 +93,25 @@ export const core_payments_webhook_events = camelCase.table.withRLS(
     index("core_payments_webhook_events_received_at_idx").on(t.receivedAt),
   ],
 );
+
+/** Refunding never rewrites the original successful attempt. */
+export const core_payment_refunds = camelCase.table.withRLS(
+  "core_payment_refunds",
+  t => ({
+    id: t.uuid().defaultRandom().primaryKey(),
+    paymentId: t
+      .uuid()
+      .notNull()
+      .references(() => core_payments.id),
+    key: t.text().unique().notNull(),
+    amount: t.integer().notNull(),
+    providerRefundId: t.text(),
+    status: t.text().$type<"failed" | "pending" | "succeeded">().notNull(),
+    external: t.boolean().default(false).notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  t => [
+    check("core_refund_amount_positive", sql`"amount">0`),
+    uniqueIndex("core_refund_provider").on(t.paymentId, t.providerRefundId),
+  ],
+);

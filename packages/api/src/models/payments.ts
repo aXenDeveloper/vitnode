@@ -90,6 +90,8 @@ export interface PaymentCreateCheckoutInput {
    * creates a new attempt with the same reference.
    */
   reference: string;
+  /** Never start another checkout once this plugin reference was paid. */
+  singlePayment?: boolean;
   /** Same-site path the provider sends the customer after paying. Show a pending state there - it is not proof of payment. */
   successPath: string;
   /** The signed-in user who pays and owns the payment. */
@@ -659,6 +661,25 @@ export class PaymentsModel {
 
     if (!moves || !updated) return null;
     await this.audit(tx, updated, payment.status);
+    if (to === "succeeded") {
+      // The owning plugin opts into durable delivery by registering this task.
+      const task = this.c
+        .get("core")
+        .queue?.find(
+          entry =>
+            entry.pluginId === updated.pluginId &&
+            entry.name === "payment-succeeded",
+        );
+      if (task)
+        await this.c.get("queue").dispatch(
+          task,
+          { paymentId: updated.id },
+          {
+            tx,
+            dedupeKey: "payment-succeeded:" + updated.id,
+          },
+        );
+    }
 
     return updated;
   }
@@ -725,6 +746,25 @@ export class PaymentsModel {
     let row: PaymentRow | undefined;
     try {
       row = await this.db.transaction(async tx => {
+        if (input.singlePayment) {
+          // Recheck under row locks after a concurrent webhook or checkout.
+          // The partial unique index serializes the first two insertions.
+          const previous = await tx
+            .select({ status: core_payments.status })
+            .from(core_payments)
+            .where(
+              and(
+                eq(core_payments.pluginId, this.pluginId),
+                eq(core_payments.reference, reference),
+              ),
+            )
+            .orderBy(asc(core_payments.id))
+            .for("update");
+          if (previous.some(p => p.status === "succeeded"))
+            throw new PaymentError("already_paid");
+          if (previous.some(p => isOpenPaymentStatus(p.status)))
+            throw new PaymentError("payment_in_progress");
+        }
         const [inserted] = await tx
           .insert(core_payments)
           .values({

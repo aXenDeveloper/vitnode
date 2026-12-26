@@ -35,6 +35,7 @@
     "@tanstack/react-start": "^1.170.1",
     "@vitnode/api": "workspace:*",
     "@vitnode/blog": "workspace:*",
+    "@vitnode/commerce": "workspace:*",
     "@vitnode/core": "workspace:*",
     "@vitnode/forum": "workspace:*",
     "@vitnode/stripe": "workspace:*",

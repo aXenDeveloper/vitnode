@@ -46,6 +46,19 @@ export const frontendPlugins: FrontendPluginInventory = [
     },
   },
   {
+    id: "@vitnode/commerce",
+    manifest: {
+      id: "@vitnode/commerce",
+      title: "Commerce",
+      icon: "storefront",
+      description: "Optional direct sales and order management for VitNode.",
+      author: null,
+      license: null,
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
+  {
     id: "@vitnode/forum",
     manifest: {
       id: "@vitnode/forum",

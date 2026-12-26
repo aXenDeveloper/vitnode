@@ -5202,6 +5202,7 @@
       "content_filtered": "Some words here aren’t allowed on this site. Change them and try again."
     },
     "memberships": {
+      "purchases": "Buy or extend a membership",
       "title": "Memberships",
       "desc": "Roles you hold for a limited time.",
       "current": {
@@ -5213,6 +5214,7 @@
         "removed": "Removed when it ends",
         "sources": {
           "admin": "Given by staff",
+          "purchase": "Purchase",
           "promotion": "Earned"
         }
       },
@@ -9260,6 +9262,7 @@
         },
         "sources": {
           "admin": "Staff",
+          "purchase": "Purchase",
           "promotion": "Promotion rule"
         },
         "end_reasons": {

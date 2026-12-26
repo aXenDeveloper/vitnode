@@ -71,6 +71,13 @@
   "@vitnode/core:widgets": "Widżety",
   "@vitnode/core:widgets:can_edit": "Zmiana układu widżetów na stronach rdzenia",
   "admin": {
+    "role_automation": {
+      "grants": {
+        "sources": {
+          "purchase": "Zakup"
+        }
+      }
+    },
     "advanced": {
       "cron": {
         "health": {
@@ -4315,6 +4322,14 @@
     }
   },
   "core": {
+    "memberships": {
+      "purchases": "Kup lub przedłuż członkostwo",
+      "current": {
+        "sources": {
+          "purchase": "Zakup"
+        }
+      }
+    },
     "auth": {
       "confirm_identity": {
         "title": "Potwierdź, że to Ty",

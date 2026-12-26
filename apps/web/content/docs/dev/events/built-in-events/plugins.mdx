@@ -122,3 +122,7 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## Commerce events
+
+With Commerce installed, listen to `changeEvent` from `@vitnode/commerce/api/common`. The `commerce.changed` payload contains the action and the affected id as strings. A store settings change emits `store.updated` after commit. Use this event to refresh a view. Keep durable work in the queue.
