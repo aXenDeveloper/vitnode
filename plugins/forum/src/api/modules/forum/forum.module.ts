@@ -6,6 +6,7 @@ import {
 } from "@/api/lib/events";
 import { forumPollEventListeners } from "@/api/polls/listeners";
 
+import { autoCloseCron } from "./auto-close";
 import { feedLiveRoute } from "./routes/feed-live.route";
 import { feedModerationRoute } from "./routes/feed-moderation.route";
 import { forumFeedRoute } from "./routes/list-feed.route";
@@ -32,6 +33,7 @@ import {
 
 export const forumModule = buildModule({
   name: "forum",
+  cronJobs: [autoCloseCron],
   routes: [
     forumFeedRoute,
     feedLiveRoute,

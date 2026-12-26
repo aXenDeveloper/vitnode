@@ -55,3 +55,11 @@ Moderators can do this in closed topics too, where the starter no longer can. Ea
 ## Close or hide a poll
 
 Moderators with **Polls** for a forum can **Close poll** or **Hide poll** on any poll there, from the poll itself. See [Moderate polls](/docs/guides/forum/polls#moderate-polls).
+
+## Close inactive topics automatically
+
+In **AdminCP → Forum → Forums**, edit the forum. Set **Close unpinned topics after inactivity** to 7, 30, 90 or 365 days and save. This applies to existing topics too. Each forum starts with **Off**, independently of its parent.
+
+The [cron runner](/docs/dev/cron) checks every 15 minutes. It closes up to 25 topics per interval setting on each run. Pinned, hidden and unpublished topics stay open. The timer starts at publication and restarts on a visible reply or a moderator reopening the topic. Editing a message does not restart it.
+
+Check the topic timeline for the close event. Choose **Reopen topic** to allow replies again. Switching the setting off leaves previously closed topics closed.

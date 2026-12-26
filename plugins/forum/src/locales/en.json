@@ -11,10 +11,18 @@
           "icon": "Icon",
           "color": "Color",
           "solutions": "Best answers",
+          "autoClose": "Close unpinned topics after inactivity",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting"
         },
         "enums": {
+          "autoClose": {
+            "off": "Off",
+            "week": "7 days",
+            "month": "30 days",
+            "quarter": "90 days",
+            "year": "365 days"
+          },
           "solutions": {
             "inherit": "Same as the parent forum (off for a top-level forum)",
             "enabled": "On: topic starters mark the reply that answered their question",
