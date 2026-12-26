@@ -24,12 +24,12 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
     locale = useLocale(),
     days = range(month),
     zone = s.settings.zone;
-  const [draft, setDraft] = useState(manage),
+  const [showLive, setShowLive] = useState(false),
     [modal, setModal] = useState(""),
     [date, setDate] = useState(days[0]),
     [until, setUntil] = useState(days[days.length - 1]),
     [person, setPerson] = useState(s.people[0]?.id ?? ""),
-    [code, setCode] = useState(w.shifts[0].code),
+    [code, setCode] = useState(""),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
     [pattern, setPattern] = useState("single"),
@@ -39,13 +39,18 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
     [strategy, setStrategy] = useState<"minimal" | "balanced" | "wishes">(
       "minimal",
     );
+  const draft = manage && !showLive;
   const items = (preview?.months[month] ?? m)[draft ? "draft" : "live"];
-  const shown = items.filter(x => !(preview ?? s).blocked.includes(x.id));
+  const blocked = new Set((preview ?? s).blocked),
+    holidays = new Set(w.holidays);
+  const cells = new Map(items.map(a => [a.person + a.date, a]));
+  const wishes = new Map(m.preferences.map(a => [a.person + a.date, a]));
+  const shown = items.filter(x => !blocked.has(x.id));
   const vacant = gaps(w, month, s.people, shown, zone);
   const [undo, setUndo] = useState<Shift[]>();
   const choose = (p: string, d: string) => {
     if (!manage || !draft) return;
-    const item = items.find(a => a.person === p && a.date === d);
+    const item = cells.get(p + d);
     setPerson(p);
     setDate(d);
     setUntil(days[days.length - 1]);
@@ -62,8 +67,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
       date: d,
       person,
       code:
-        pattern === "office" &&
-        ([0, 6].includes(weekDay(d)) || w.holidays.includes(d))
+        pattern === "office" && ([0, 6].includes(weekDay(d)) || holidays.has(d))
           ? null
           : pattern === "cycle"
             ? ([w.shifts[0].code, w.shifts[1]?.code, null, null][i % 4] ?? null)
@@ -98,13 +102,13 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
     )
       setUndo(undefined);
   };
-  const period = (operation: "publish" | "restore" | "copy") =>
+  const period = async (operation: "publish" | "restore" | "copy") =>
     run({ type: "period", operation, reason: "" });
   const print = async () => {
     if (await run({ type: "export", format: "print" })) window.print();
   };
   const mine = m.live
-    .filter(a => a.person === s.actor.person && !s.blocked.includes(a.id))
+    .filter(a => a.person === s.actor.person && !blocked.has(a.id))
     .sort((a, b) => a.date.localeCompare(b.date));
   return (
     <>
@@ -128,7 +132,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
             <button
               onClick={() => {
                 setPreview(undefined);
-                setDraft(!draft);
+                setShowLive(draft);
               }}
             >
               {draft
@@ -220,11 +224,11 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
                     ["site", w.name],
                     ...s.settings.locations.map(l => [l, l]),
                   ]}
-                  on={value => run({ type: "location", id: a.id, value })}
+                  on={async value => run({ type: "location", id: a.id, value })}
                 />
               )}
               {!a.ack && (
-                <button onClick={() => run({ type: "ack", id: a.id })}>
+                <button onClick={async () => run({ type: "ack", id: a.id })}>
                   {t("Potwierdź odczyt", "Acknowledge")}
                 </button>
               )}
@@ -259,11 +263,9 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
                   <PersonName name={p.name} />
                 </th>
                 {days.map(d => {
-                  const a = items.find(x => x.person === p.id && x.date === d),
-                    off = a && (preview ?? s).blocked.includes(a.id);
-                  const wish = m.preferences.find(
-                    x => x.person === p.id && x.date === d,
-                  );
+                  const a = cells.get(p.id + d),
+                    off = a && blocked.has(a.id);
+                  const wish = wishes.get(p.id + d);
                   return (
                     <td key={d} data-weekend={[0, 6].includes(weekDay(d))}>
                       <button
@@ -410,7 +412,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
         <Form
           title={t("Preferencje do grafiku", "Shift preferences")}
           close={() => setModal("")}
-          save={() => run({ type: "preference", date, value: pref })}
+          save={async () => run({ type: "preference", date, value: pref })}
         >
           <p>
             {t("Termin", "Deadline")} · {monthOffset(month, -1)}-{w.requestDay}
@@ -477,7 +479,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
               : t("Zastąpić bieżący szkic?", "Replace current draft?")
           }
           close={() => setModal("")}
-          save={() => period(modal as "publish" | "copy" | "restore")}
+          save={async () => period(modal)}
         >
           <p>
             {w.name} · {month} · {items.length} {t("zmian", "shifts")}

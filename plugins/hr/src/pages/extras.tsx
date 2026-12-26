@@ -20,8 +20,9 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
       monthOf(s.today) === month ? s.today : month + "-01",
     ),
     [night, setNight] = useState(false);
+  const blocked = new Set(s.blocked);
   const [option, setOption] = useState(
-    m.benefits.find(x => x.person === me)?.value ?? "",
+    () => m.benefits.find(x => x.person === me)?.value ?? "",
   );
   const sealed = m.sealed || s.cutoff <= local(settings.zone);
   return (
@@ -37,9 +38,7 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                   download(
                     month + ".ics",
                     calendar(
-                      m.live.filter(
-                        a => a.person === me && !s.blocked.includes(a.id),
-                      ),
+                      m.live.filter(a => a.person === me && !blocked.has(a.id)),
                       settings.zone,
                     ),
                   );
@@ -74,7 +73,7 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
               />
               <button
                 disabled={sealed}
-                onClick={() => run({ type: "benefit", value: option })}
+                onClick={async () => run({ type: "benefit", value: option })}
               >
                 {t("Zapisz wybór", "Save choice")}
               </button>
@@ -130,7 +129,7 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
               />
               <button
                 className="hr-primary"
-                onClick={() =>
+                onClick={async () =>
                   run({ type: "parking", date, night, release: false })
                 }
               >
@@ -146,12 +145,12 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
               </strong>
               <span>
                 {r.spot
-                  ? "P" + r.spot
+                  ? "P" + String(r.spot)
                   : t("Lista oczekujących", "Waiting list")}
               </span>
               {r.person === me && (
                 <button
-                  onClick={() =>
+                  onClick={async () =>
                     run({
                       type: "parking",
                       date: r.date,
@@ -176,8 +175,11 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
     [actual, setActual] = useState(0),
     [reason, setReason] = useState(""),
     [close, setClose] = useState(false);
+  const blocked = new Set(s.blocked),
+    holidays = new Set(w.holidays),
+    days = range(month);
   const zone = s.settings.zone,
-    list = m.live.filter(a => !s.blocked.includes(a.id)),
+    list = m.live.filter(a => !blocked.has(a.id)),
     closed = m.closedWards.includes(w.id);
   const columns = [
     t("Pracownik", "Employee"),
@@ -193,10 +195,10 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
     const a = summary(p, list, zone, w.holidays),
       target = Math.round(
         ((p.minutes * p.fte) / 100) *
-          range(month).filter(
+          days.filter(
             d =>
               ![0, 6].includes(weekDay(d)) &&
-              !w.holidays.includes(d) &&
+              !holidays.has(d) &&
               d >= p.start &&
               (!p.end || p.end >= d),
           ).length,
@@ -223,8 +225,8 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
       <header>
         <h2>{t("Rozliczenie w minutach", "Timesheet in minutes")}</h2>
         <div className="hr-row">
-          <button onClick={() => save("csv")}>CSV</button>
-          <button onClick={() => save("xlsx")}>XLSX</button>
+          <button onClick={async () => save("csv")}>CSV</button>
+          <button onClick={async () => save("xlsx")}>XLSX</button>
           {(!closed || s.actor.admin) && (
             <button onClick={() => setClose(true)}>
               {closed
@@ -283,7 +285,7 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
         <Form
           title={t("Czas pracy", "Working time")}
           close={() => setEditing("")}
-          save={() => run({ type: "actual", id: editing, value: actual })}
+          save={async () => run({ type: "actual", id: editing, value: actual })}
         >
           <Field
             label={t("Minuty", "Minutes")}
@@ -303,7 +305,7 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
               : t("Zamknij okres", "Close period")
           }
           close={() => setClose(false)}
-          save={() =>
+          save={async () =>
             run({
               type: "period",
               operation: closed ? "reopen" : "close",

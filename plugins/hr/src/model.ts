@@ -54,9 +54,10 @@ export const personSchema = z
     skills: z.array(z.object({ name, until: day.nullable() })).max(50),
     profile: ids,
   })
-  .refine(
-    p => (!p.end || p.end >= p.start) && p.lead.every(w => p.wards.includes(w)),
-  );
+  .refine(p => {
+    const wards = new Set(p.wards);
+    return (!p.end || p.end >= p.start) && p.lead.every(w => wards.has(w));
+  });
 export const ruleSchema = z.object({
   min: z.int().min(1).max(366),
   strict: z.boolean().optional(),
@@ -167,6 +168,7 @@ export interface Month {
   sealed: boolean;
 }
 export interface Adjustment {
+  id: string;
   person: string;
   pool: string;
   year: number;
@@ -193,7 +195,13 @@ export interface Actor {
 export type View = State & {
   actor: Actor;
   today: string;
-  history: { at: string; action: string; actor: number; subject: string }[];
+  history: {
+    id: number;
+    at: string;
+    action: string;
+    actor: number;
+    subject: string;
+  }[];
   cutoff: string;
   eligible: string[];
   canApprove: string[];
@@ -201,6 +209,8 @@ export type View = State & {
   impact: Record<string, Impact[]>;
   totals: Record<string, number>;
   balances: Record<string, number>;
+  hourlyChoices: string[];
+  offlineTargets: string[];
   blocked: string[];
   benefitAllowed: boolean;
 };
@@ -288,7 +298,13 @@ export const command = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("offer"),
     id: key,
-    operation: z.enum(["accept", "decline", "confirm"]),
+    operation: z.enum([
+      "accept",
+      "decline",
+      "confirm",
+      "phoneAccept",
+      "phoneDecline",
+    ]),
   }),
   z.object({ type: z.literal("actual"), id: key, value: duration }),
   z.object({ type: z.literal("ack"), id: key }),

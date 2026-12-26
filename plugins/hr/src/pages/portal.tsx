@@ -30,7 +30,7 @@ import {
   displayDate,
   type Panel,
 } from "./shared";
-const Settings = lazy(() => import("./settings"));
+const Settings = lazy(async () => import("./settings"));
 
 type Mode = "team" | "me" | "admin";
 const read = async (r: Response): Promise<View> => {
@@ -197,7 +197,7 @@ export const Portal = ({ mode }: { mode: Mode }) => {
           <div role="alert">
             {message(query.error?.message ?? "")}
             {query.error?.message !== "denied" && (
-              <button onClick={() => query.refetch()}>
+              <button onClick={async () => query.refetch()}>
                 {t("Spróbuj ponownie", "Retry")}
               </button>
             )}
@@ -343,7 +343,8 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
   const t = useText(),
     locale = useLocale(),
     date = monthOf(s.today) === month ? s.today : month + "-01";
-  const list = m.live.filter(x => !s.blocked.includes(x.id));
+  const blockedIds = new Set(s.blocked);
+  const list = m.live.filter(x => !blockedIds.has(x.id));
   const duties = list
     .filter(x => x.person === s.actor.person && x.date >= date)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -366,6 +367,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
   const previous = list.filter(
     x => x.date === yesterday && night(x) && clock < x.end,
   );
+  const prior = new Set(previous);
   const cards = (
     m.versions[w.id]
       ? [
@@ -393,8 +395,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
       .filter(x => x.gap && manage)
       .map(x => {
         const blocked = m.live.find(
-          a =>
-            a.date === x.date && a.code === x.code && s.blocked.includes(a.id),
+          a => a.date === x.date && a.code === x.code && blockedIds.has(a.id),
         );
         return {
           id: blocked?.id ?? "",
@@ -404,9 +405,9 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
             " · " +
             x.code +
             " · " +
-            x.total +
+            String(x.total) +
             "/" +
-            x.minimum +
+            String(x.minimum) +
             (x.qualified < x.qualifiedTarget ? " · " + x.skill : ""),
           target: blocked ? "swaps" : "roster",
           label: blocked
@@ -418,7 +419,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
       id: x.id,
       when: short(x.start),
       what:
-        s.people.find(p => p.id === x.person)?.name +
+        (s.people.find(p => p.id === x.person)?.name ?? "—") +
         " · " +
         x.policy.name +
         (x.start !== x.end
@@ -496,7 +497,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
                         x.skill
                       : t("Brakuje osób", "People needed") +
                         " · " +
-                        (x.minimum - x.total)
+                        String(x.minimum - x.total)
                     : t("Pełna obsada", "Fully staffed")}
                 </small>
               </section>
@@ -511,7 +512,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
                   {x.start} – {x.end}
                 </b>
                 {!x.ack ? (
-                  <button onClick={() => run({ type: "ack", id: x.id })}>
+                  <button onClick={async () => run({ type: "ack", id: x.id })}>
                     {t("Potwierdź odczyt", "Acknowledge")}
                   </button>
                 ) : (
@@ -559,7 +560,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
             <h2>{t("Na zmianie", "On duty")}</h2>
             {!!waiting.length && (
               <button
-                onClick={() =>
+                onClick={async () =>
                   run({ type: "period", operation: "remind", reason: "" })
                 }
               >
@@ -569,10 +570,7 @@ const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
             )}
           </header>
           {list
-            .filter(
-              a =>
-                a.date === date || (previous.includes(a) && date === s.today),
-            )
+            .filter(a => a.date === date || (prior.has(a) && date === s.today))
             .map(a => (
               <div key={a.id} className="hr-line">
                 <span className="hr-time">{a.start}</span>

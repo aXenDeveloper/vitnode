@@ -49,11 +49,12 @@ export const identity = (
     x => x.user === user && active(x.start, x.end, today),
   );
   check(admin || p);
+  const leads = new Set(p?.lead);
   const teams = s.wards
     .filter(
       w =>
         admin ||
-        p?.lead.includes(w.id) ||
+        leads.has(w.id) ||
         (w.deputy === p?.id &&
           w.from &&
           w.until &&
@@ -195,8 +196,9 @@ const editRoster = (
   const byPerson = new Map(
     s.people.map(p => [p.id, all.filter(x => x.person === p.id)]),
   );
+  const staffById = new Map(s.people.map(p => [p.id, p]));
   for (const a of slots) {
-    const p = s.people.find(x => x.id === a.person);
+    const p = staffById.get(a.person);
     check(
       p && fits(p, a, byPerson.get(p.id) ?? [], s.leaves, s.settings.zone),
       "rest",
@@ -313,6 +315,10 @@ export const apply = (
       break;
     case "people": {
       check(authorized);
+      check(
+        new Set(c.values.map(p => p.id)).size === c.values.length,
+        "duplicate",
+      );
       for (const p of c.values) {
         check(p.wards.every(id => s.wards.some(w => w.id === id)));
         check(!p.user || roles.has(p.user), "account");
@@ -342,6 +348,7 @@ export const apply = (
       check(authorized);
       staff(c.person);
       s.adjustments.push({
+        id: crypto.randomUUID(),
         person: c.person,
         pool: c.pool,
         year,
@@ -475,6 +482,7 @@ export const apply = (
       );
       const b = c.other ? live(c.other) : undefined;
       check(!b || b.date >= today, "dates");
+      check(manager || staff(c.target).user !== null, "account");
       check(!a.actual && validSwap(s, a, staff(c.target), b), "rest");
       check(
         !m.offers.some(
@@ -504,8 +512,15 @@ export const apply = (
       const a = live(o.first);
       check(a.person === o.owner);
       if (c.operation !== "confirm") {
-        check(o.target === me && o.status === "asked");
-        o.status = c.operation === "accept" ? "ready" : "closed";
+        check(o.status === "asked" && a.date >= today, "deadline");
+        const phone =
+          c.operation === "phoneAccept" || c.operation === "phoneDecline";
+        if (phone) check(manager && staff(o.target).user === null);
+        else check(o.target === me);
+        o.status =
+          c.operation === "accept" || c.operation === "phoneAccept"
+            ? "ready"
+            : "closed";
         notify("review", ...leads());
         break;
       }

@@ -1,4 +1,4 @@
-import type { ReactNode, FormEvent } from "react";
+import type { ReactNode, SubmitEvent } from "react";
 
 import { XIcon } from "@phosphor-icons/react/ssr";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
@@ -29,9 +29,9 @@ export interface Panel {
   focus?: string;
 }
 export const duration = (n: number) =>
-  Math.floor(Math.abs(n) / 60) +
+  String(Math.floor(Math.abs(n) / 60)) +
   "h " +
-  (Math.abs(n) % 60 || "") +
+  String(Math.abs(n) % 60 || "") +
   (n % 60 ? "m" : "");
 export const Field = ({
   label,
@@ -113,7 +113,7 @@ export const Form = ({
     el?.showModal();
     return () => el?.close();
   }, []);
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (await save()) close();
   };
@@ -140,7 +140,7 @@ export const Form = ({
           <button type="button" onClick={close}>
             {t("Anuluj", "Cancel")}
           </button>
-          <button className="hr-primary">
+          <button type="submit" className="hr-primary">
             {button ?? t("Zapisz zmiany", "Save changes")}
           </button>
         </footer>

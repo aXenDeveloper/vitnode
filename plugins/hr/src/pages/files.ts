@@ -52,9 +52,10 @@ export const exportRows = async (
 export const download = (name: string, data: BlobPart) => {
   const a = document.createElement("a");
   a.download = name;
-  a.href = URL.createObjectURL(new Blob([data]));
+  const url = URL.createObjectURL(new Blob([data]));
+  a.href = url;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 const stamp = (ms: number) =>
   new Date(ms)

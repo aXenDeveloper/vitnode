@@ -20,7 +20,7 @@ const setup = () => {
   s.months[month] = m;
   s.people = Array.from({ length: 10 }, (_, i) => ({
     ...person(w.id, "2027-01-01"),
-    name: "RN" + i,
+    name: "RN" + String(i),
     number: String(i),
     user: i + 1,
     lead: i === 0 ? [w.id] : [],
@@ -54,6 +54,62 @@ const setup = () => {
   return { s, w, m, act, lead, a, b, request, roles };
 };
 describe("ward roster", () => {
+  it("only supervisors can record an offline reply and it still requires confirmation", () => {
+    const { s, w, m, a, b, act, roles } = setup();
+    b.user = null;
+    const x = duty(w, date, "D", a.id);
+    m.live = [x];
+    m.draft = structuredClone(m.live);
+    const invite = {
+      type: "invite" as const,
+      id: x.id,
+      target: b.id,
+      other: null,
+      deadline: "2099-01-01T12:00:00Z",
+    };
+    expect(() => act(2, invite)).toThrow("account");
+    act(1, invite);
+    const reply = {
+      type: "offer" as const,
+      id: m.offers[0].id,
+      operation: "phoneAccept" as const,
+    };
+    expect(() => act(2, reply)).toThrow("denied");
+    act(1, reply);
+    expect(x.person).toBe(a.id);
+    act(1, { ...reply, operation: "confirm" });
+    expect(x.person).toBe(b.id);
+    expect(
+      project(
+        s,
+        identity(s, 2, false, today, roles),
+        { month, team: false },
+        today,
+      ).offlineTargets,
+    ).toEqual([]);
+  });
+  it("shows an hourly choice even in a later month and hides it from other employees", () => {
+    const { s, w, a, request, roles } = setup();
+    requestLeave(
+      s,
+      a,
+      w.id,
+      today,
+      { ...request, kind: "force", minutes: 60, unit: "hours", end: date },
+      [2],
+    );
+    const view = (user: number) =>
+      project(
+        s,
+        identity(s, user, false, today, roles),
+        { month: "2027-06", team: false },
+        today,
+      );
+    expect(view(2).hourlyChoices).toEqual(["force"]);
+    expect(view(2).balances.forcehours).toBe(15);
+    expect(view(3).hourlyChoices).toEqual([]);
+  });
+
   it("can enforce one calendar month for eight days, or route a late exception to review", () => {
     const { s, w, a, request } = setup();
     s.policies[0].rules[2].strict = true;

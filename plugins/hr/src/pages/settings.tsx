@@ -14,6 +14,16 @@ const words = (s: string) =>
 const ids = (s: string) => words(s).map(Number);
 const toggle = (v: string[], id: string, on: boolean) =>
   on ? [...new Set([...v, id])] : v.filter(x => x !== id);
+// Keep row identity while editing codes and reordering or removing adjacent rows.
+// Symbol keys stay local to the editor and are omitted by JSON serialisation.
+const editorKey = Symbol("editorKey");
+const editable = <T extends object>(row: T) => ({
+  ...row,
+  [editorKey]: crypto.randomUUID(),
+});
+const editPerson = (x: Person) => ({ ...x, skills: x.skills.map(editable) });
+const editTeam = (x: Ward) => ({ ...x, shifts: x.shifts.map(editable) });
+const editPolicy = (x: Policy) => ({ ...x, rules: x.rules.map(editable) });
 const Settings = ({
   s,
   w,
@@ -22,11 +32,11 @@ const Settings = ({
   run,
 }: Panel & { people: boolean }) => {
   const t = useText();
-  const [p, edit] = useState<Person>(),
-    [ward, setWard] = useState<Ward>(),
-    [policyValue, setPolicy] = useState<Policy>(),
+  const [p, edit] = useState<ReturnType<typeof editPerson>>(),
+    [ward, setWard] = useState<ReturnType<typeof editTeam>>(),
+    [policyValue, setPolicy] = useState<ReturnType<typeof editPolicy>>(),
     [mode, open] = useState(""),
-    [settings, set] = useState(s.settings);
+    [changes, set] = useState<typeof s.settings>();
   const [pool, setPool] = useState("annual"),
     [amount, setAmount] = useState(0),
     [why, setWhy] = useState(""),
@@ -34,14 +44,19 @@ const Settings = ({
     [csv, setCsv] = useState<Person[]>([]);
   const close = () => {
     open("");
+    set(undefined);
     edit(undefined);
     setAccount({ name: "", email: "", password: "" });
   };
   const employee = (x: Person, action = "edit") => {
-    edit(x);
+    edit(editPerson(x));
     open(action);
   };
   const k = policyValue;
+  const memberships = new Set(p?.wards),
+    managing = new Set(p?.lead),
+    appliesTo = new Set(k?.wards);
+  const settings = changes ?? s.settings;
   const create = async () => {
     if (!p) return;
     const r = await fetcher({
@@ -71,7 +86,7 @@ const Settings = ({
     );
     return false;
   };
-  const newTeam = (office: boolean) => setWard(newWard(office));
+  const newTeam = (office: boolean) => setWard(editTeam(newWard(office)));
   const roles = (label: string, value: number[], on: (a: number[]) => void) => (
     <List
       label={label + " · ID"}
@@ -103,7 +118,7 @@ const Settings = ({
                     .map(k => k.code + " · " + k.start + "–" + k.end)
                     .join(" / ")}
                 </span>
-                <button onClick={() => setWard(x)}>
+                <button onClick={() => setWard(editTeam(x))}>
                   {t("Edytuj oddział", "Edit team")}
                 </button>
               </div>
@@ -116,7 +131,9 @@ const Settings = ({
                   <h2>{t("Zasady nieobecności", "Absence policies")}</h2>
                   <button
                     onClick={() =>
-                      setPolicy(policy(crypto.randomUUID(), "", "days", 0))
+                      setPolicy(
+                        editPolicy(policy(crypto.randomUUID(), "", "days", 0)),
+                      )
                     }
                   >
                     {t("Dodaj rodzaj", "Add policy")}
@@ -129,7 +146,7 @@ const Settings = ({
                       {x.limit} · {x.unit} · {t("Reguły", "Rules")}{" "}
                       {x.rules.length}
                     </span>
-                    <button onClick={() => setPolicy(x)}>
+                    <button onClick={() => setPolicy(editPolicy(x))}>
                       {t("Edytuj zasady", "Edit rules")}
                     </button>
                   </div>
@@ -149,8 +166,8 @@ const Settings = ({
               </section>
               <details>
                 <summary>{t("Historia zmian", "Audit history")}</summary>
-                {s.history.map((x, i) => (
-                  <div className="hr-line" key={x.at + i}>
+                {s.history.map(x => (
+                  <div className="hr-line" key={x.id}>
                     {x.at.slice(0, 16)} · #{x.actor} · {x.action} ·{" "}
                     {x.subject.slice(0, 7)}
                   </div>
@@ -190,7 +207,7 @@ const Settings = ({
                   {x.number} · {x.position} · {x.fte}%
                 </span>
                 <small>
-                  {x.user ? "#" + x.user : t("Bez konta", "No account")}
+                  {x.user ? "#" + String(x.user) : t("Bez konta", "No account")}
                 </small>
                 {!x.user && (
                   <button onClick={() => employee(x, "account")}>
@@ -241,7 +258,7 @@ const Settings = ({
         <Form
           title={p.name + " · " + month.slice(0, 4)}
           close={close}
-          save={() =>
+          save={async () =>
             run({
               type: "adjust",
               person: p.id,
@@ -271,8 +288,8 @@ const Settings = ({
           />
           {s.adjustments
             .filter(a => a.person === p.id && a.pool === pool)
-            .map((a, i) => (
-              <small key={i}>
+            .map(a => (
+              <small key={a.id}>
                 {a.year} · {a.reason} · {a.value}
               </small>
             ))}
@@ -328,7 +345,7 @@ const Settings = ({
         <Form
           title={p.name || t("Nowy pracownik", "New employee")}
           close={close}
-          save={() => run({ type: "people", values: [p] })}
+          save={async () => run({ type: "people", values: [p] })}
         >
           <Field
             label={t("Imię i nazwisko", "Full name")}
@@ -380,7 +397,7 @@ const Settings = ({
             <div key={a.id} className="hr-pair">
               <Toggle
                 label={a.name}
-                checked={p.wards.includes(a.id)}
+                checked={memberships.has(a.id)}
                 on={b =>
                   edit({
                     ...p,
@@ -389,10 +406,10 @@ const Settings = ({
                   })
                 }
               />
-              {p.wards.includes(a.id) && (
+              {memberships.has(a.id) && (
                 <Toggle
                   label={t("Zarządza oddziałem", "Manages team")}
-                  checked={p.lead.includes(a.id)}
+                  checked={managing.has(a.id)}
                   on={b => edit({ ...p, lead: toggle(p.lead, a.id, b) })}
                 />
               )}
@@ -432,7 +449,7 @@ const Settings = ({
               profile => edit({ ...p, profile }),
             )}
           {p.skills.map((skill, i) => (
-            <div className="hr-row" key={i}>
+            <div className="hr-row" key={skill[editorKey]}>
               <Field
                 label={t("Kwalifikacja", "Skill")}
                 value={skill.name}
@@ -463,6 +480,9 @@ const Settings = ({
                 onClick={() =>
                   edit({ ...p, skills: p.skills.filter((_, j) => i !== j) })
                 }
+                aria-label={
+                  t("Usuń kwalifikację", "Remove skill") + " " + skill.name
+                }
               >
                 ×
               </button>
@@ -471,7 +491,10 @@ const Settings = ({
           <button
             type="button"
             onClick={() =>
-              edit({ ...p, skills: [...p.skills, { name: "", until: null }] })
+              edit({
+                ...p,
+                skills: [...p.skills, editable({ name: "", until: null })],
+              })
             }
           >
             {t("Dodaj kwalifikację", "Add skill")}
@@ -482,7 +505,7 @@ const Settings = ({
         <Form
           title={t("Oddział i zmiany", "Team & shifts")}
           close={() => setWard(undefined)}
-          save={() => run({ type: "ward", value: ward })}
+          save={async () => run({ type: "ward", value: ward })}
         >
           <Field
             label={t("Nazwa", "Name")}
@@ -537,7 +560,7 @@ const Settings = ({
                 ),
               });
             return (
-              <section key={i}>
+              <section key={a[editorKey]}>
                 <div className="hr-pair">
                   <Field
                     label={t("Kod", "Code")}
@@ -610,7 +633,10 @@ const Settings = ({
             onClick={() =>
               setWard({
                 ...ward,
-                shifts: [...ward.shifts, { ...newWard().shifts[0], code: "" }],
+                shifts: [
+                  ...ward.shifts,
+                  editable({ ...newWard().shifts[0], code: "" }),
+                ],
               })
             }
           >
@@ -622,7 +648,7 @@ const Settings = ({
         <Form
           title={t("Zasady nieobecności", "Absence policy")}
           close={() => setPolicy(undefined)}
-          save={() => run({ type: "policy", value: k })}
+          save={async () => run({ type: "policy", value: k })}
         >
           <Field
             label={t("Nazwa", "Name")}
@@ -672,7 +698,7 @@ const Settings = ({
               <Toggle
                 key={a.id}
                 label={a.name}
-                checked={k.wards.includes(a.id)}
+                checked={appliesTo.has(a.id)}
                 on={b => setPolicy({ ...k, wards: toggle(k.wards, a.id, b) })}
               />
             ))}
@@ -699,7 +725,7 @@ const Settings = ({
                 rules: k.rules.map((x, j) => (i === j ? { ...x, ...d } : x)),
               });
             return (
-              <section key={i}>
+              <section key={r[editorKey]}>
                 <div className="hr-pair">
                   <Field
                     label={t("Od (włącznie)", "Minimum length")}
@@ -779,7 +805,10 @@ const Settings = ({
                 ...k,
                 rules: [
                   ...k.rules,
-                  { ...k.rules[0], min: k.rules[k.rules.length - 1].min + 1 },
+                  editable({
+                    ...k.rules[0],
+                    min: k.rules[k.rules.length - 1].min + 1,
+                  }),
                 ],
               })
             }
@@ -792,7 +821,7 @@ const Settings = ({
         <Form
           title={t("Usługi", "Services")}
           close={close}
-          save={() => run({ type: "settings", value: settings })}
+          save={async () => run({ type: "settings", value: settings })}
         >
           <Field
             label={t("Strefa czasowa", "Time zone")}

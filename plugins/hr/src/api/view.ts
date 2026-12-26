@@ -17,9 +17,8 @@ export const project = (
   const { month, team } = req;
   const self = s.people.find(p => p.id === actor.person);
   const admin = actor.admin;
-  const wards = s.wards.filter(
-    w => admin || (team ? actor.teams : (self?.wards ?? [])).includes(w.id),
-  );
+  const visibleTeams = new Set(team ? actor.teams : self?.wards);
+  const wards = s.wards.filter(w => admin || visibleTeams.has(w.id));
   const w = req.ward ?? wards[0]?.id;
   check((admin && !w) || wards.some(x => x.id === w));
   const manage = admin || (team && actor.teams.includes(w));
@@ -61,9 +60,11 @@ export const project = (
   const m = s.months[month] ?? emptyMonth();
   const own = (x: { person: string }) => x.person === actor.person;
   const local = m.live.filter(x => x.ward === w);
+  const localIds = new Set(local.map(a => a.id)),
+    personIds = new Set(people.map(p => p.id));
   const offers = m.offers.filter(
     o =>
-      local.some(x => x.id === o.first) &&
+      localIds.has(o.first) &&
       (manage || o.owner === actor.person || o.target === actor.person),
   );
   const visible: Month = {
@@ -74,7 +75,7 @@ export const project = (
         : { ...a, actual: undefined, ack: undefined, place: undefined },
     ),
     preferences: m.preferences.filter(
-      x => own(x) || (manage && people.some(p => p.id === x.person)),
+      x => own(x) || (manage && personIds.has(x.person)),
     ),
     benefits: admin ? m.benefits : m.benefits.filter(own),
     parking: admin ? m.parking : m.parking.filter(own),
@@ -91,7 +92,7 @@ export const project = (
     .filter(
       l =>
         (l.status === "approved" || l.status === "cancel") &&
-        people.some(p => p.id === l.person),
+        personIds.has(l.person),
     )
     .flatMap(l =>
       local
@@ -99,23 +100,22 @@ export const project = (
         .filter(a => a.person === l.person && active(l.start, l.end, a.date))
         .map(a => a.id),
     );
+  const absences = new Set(blocked);
+  const worked = local.filter(a => !absences.has(a.id));
+  const totals = Object.fromEntries(
+    people.map(p => [p.id, summary(p, worked, s.settings.zone).planned]),
+  );
   const available: View["available"] = {};
   if (manage)
-    for (const a of local.filter(x => blocked.includes(x.id)))
+    for (const a of local.filter(x => absences.has(x.id)))
       available[a.id] = all
         .filter(p => validSwap(s, a, p))
-        .sort(
-          (a, b) =>
-            summary(a, local, s.settings.zone).planned -
-            summary(b, local, s.settings.zone).planned,
-        )
+        .sort((a, b) => totals[a.id] - totals[b.id])
         .map(p => p.id);
   const impact = manage
     ? Object.fromEntries(leaves.map(l => [l.id, effects(s, l)]))
     : {};
-  const totals = Object.fromEntries(
-    people.map(p => [p.id, summary(p, local, s.settings.zone).planned]),
-  );
+
   const policies = s.policies.filter(
     p => admin || manage || eligible(p, actor.roles, w),
   );
@@ -143,7 +143,21 @@ export const project = (
     impact,
     totals,
     balances,
-    blocked,
+    hourlyChoices: s.leaves
+      .filter(
+        l =>
+          own(l) &&
+          l.start.startsWith(month.slice(0, 4)) &&
+          l.policy.unit === "choice" &&
+          l.unit === "hours" &&
+          l.status !== "cancelled" &&
+          l.status !== "rejected",
+      )
+      .map(l => l.kind),
+    offlineTargets: manage
+      ? all.filter(p => p.user === null).map(p => p.id)
+      : [],
+    blocked: [...absences],
     benefitAllowed: allowed(s.settings.benefitRoles, actor.roles),
   };
 };

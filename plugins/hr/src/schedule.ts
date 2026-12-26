@@ -202,7 +202,7 @@ export const generate = (
     s =>
       s.ward !== ward.id ||
       s.actual !== undefined ||
-      s.locked ||
+      s.locked === true ||
       mode === "minimal",
   );
   const staff = state.people.filter(p => p.wards.includes(ward.id));

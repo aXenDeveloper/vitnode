@@ -29,9 +29,10 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
     [selected, setSelected] = useState<Leave>(),
     [reason, setReason] = useState(""),
     [paper, setPaper] = useState(false);
-  const types = s.policies.filter(
-      p => person !== me || s.eligible.includes(p.id),
-    ),
+  const hourlyChoices = new Set(s.hourlyChoices);
+  const eligible = new Set(s.eligible),
+    approvable = new Set(s.canApprove);
+  const types = s.policies.filter(p => person !== me || eligible.has(p.id)),
     policy = types.find(x => x.id === kind) ?? types[0];
   const request = (test: boolean): Command => ({
     type: "leave",
@@ -86,9 +87,11 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
               <section key={k.id}>
                 <span>{k.name}</span>
                 <b>
-                  {k.unit === "hours"
+                  {k.unit === "hours" || hourlyChoices.has(k.id)
                     ? duration(Math.round(s.balances[k.id + "hours"] * 60))
-                    : s.balances[k.id + "days"] + " " + t("dni", "days")}
+                    : String(s.balances[k.id + "days"]) +
+                      " " +
+                      t("dni", "days")}
                 </b>
                 <small>
                   {t(
@@ -152,12 +155,12 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
             )}
             <div className="hr-row">
               {manage &&
-                s.canApprove.includes(l.id) &&
+                approvable.has(l.id) &&
                 ["second", "pending", "cancel"].includes(l.status) && (
                   <>
                     <button
                       className="hr-primary"
-                      onClick={() =>
+                      onClick={async () =>
                         run({
                           type: "decision",
                           id: l.id,
@@ -180,9 +183,9 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                     </button>
                   </>
                 )}
-              {manage && l.estimate && s.canApprove.includes(l.id) && (
+              {manage && l.estimate && approvable.has(l.id) && (
                 <button
-                  onClick={() =>
+                  onClick={async () =>
                     run({
                       type: "decision",
                       id: l.id,
@@ -197,7 +200,7 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
               {me === l.person &&
                 ["second", "pending", "approved"].includes(l.status) && (
                   <button
-                    onClick={() =>
+                    onClick={async () =>
                       run({
                         type: "decision",
                         id: l.id,
@@ -218,7 +221,7 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
         <Form
           title={t("Odrzuć wniosek", "Decline request")}
           close={() => setSelected(undefined)}
-          save={() =>
+          save={async () =>
             run({
               type: "decision",
               id: selected.id,
@@ -351,6 +354,11 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
     me = s.actor.person,
     find = (id: string) => s.people.find(p => p.id === id)?.name;
   const now = useClock();
+  const deadline = new Intl.DateTimeFormat(t("pl-PL", "en-GB"), {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: s.settings.zone,
+  });
   const [slot, setSlot] = useState<Shift | undefined>(() =>
       m.live.find(a => a.id === focus),
     ),
@@ -363,11 +371,11 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
   const blocked = (x: Shift) => s.blocked.includes(x.id);
   const details = (x: Shift) =>
     x.date + " · " + x.code + " · " + x.start + " – " + x.end;
+  const offline = new Set(s.offlineTargets);
+  const candidates =
+    slot && s.available[slot.id] ? new Set(s.available[slot.id]) : undefined;
   const options = s.people.filter(
-    p =>
-      slot &&
-      p.id !== slot.person &&
-      (!s.available[slot.id] || s.available[slot.id].includes(p.id)),
+    p => slot && p.id !== slot.person && (!candidates || candidates.has(p.id)),
   );
   return (
     <>
@@ -378,8 +386,14 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
           const x = m.live.find(x => x.id === o.first),
             b = m.live.find(x => x.id === o.other);
           if (!x) return null;
-          const reply = (operation: "accept" | "decline" | "confirm") =>
-            run({ type: "offer", id: o.id, operation });
+          const reply = async (
+            operation:
+              | "accept"
+              | "decline"
+              | "confirm"
+              | "phoneAccept"
+              | "phoneDecline",
+          ) => run({ type: "offer", id: o.id, operation });
           return (
             <section key={o.id}>
               <h3>
@@ -388,7 +402,7 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
               <p>
                 {details(x)} {b && " ⇄ " + details(b)}
               </p>
-              <small>{new Date(o.deadline).toLocaleString()}</small>
+              <small>{deadline.format(new Date(o.deadline))}</small>
               <div className="hr-row">
                 {Date.parse(o.deadline) < now ? (
                   t("Wygasło", "Expired")
@@ -396,19 +410,34 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
                   manage ? (
                     <button
                       className="hr-primary"
-                      onClick={() => reply("confirm")}
+                      onClick={async () => reply("confirm")}
                     >
                       {t("Zatwierdź zamianę", "Confirm change")}
                     </button>
                   ) : (
                     t("Oczekuje na zgodę", "Pending approval")
                   )
+                ) : manage && offline.has(o.target) ? (
+                  <>
+                    <span>
+                      {t(
+                        "Brak konta. Zapisz odpowiedź po rozmowie telefonicznej.",
+                        "Offline employee. Record the reply after calling.",
+                      )}
+                    </span>
+                    <button onClick={async () => reply("phoneAccept")}>
+                      {t("Potwierdzono telefonicznie", "Accepted by phone")}
+                    </button>
+                    <button onClick={async () => reply("phoneDecline")}>
+                      {t("Odmowa telefoniczna", "Declined by phone")}
+                    </button>
+                  </>
                 ) : o.target === me ? (
                   <>
-                    <button onClick={() => reply("accept")}>
+                    <button onClick={async () => reply("accept")}>
                       {t("Przyjmij dyżur", "Accept shift")}
                     </button>
-                    <button onClick={() => reply("decline")}>
+                    <button onClick={async () => reply("decline")}>
                       {t("Odmów", "Decline")}
                     </button>
                   </>
@@ -482,7 +511,9 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
                   ["", t("Wybierz osobę", "Select employee")],
                   ...options.map(p => [
                     p.id,
-                    p.name + (manage ? " · " + duration(s.totals[p.id]) : ""),
+                    p.name +
+                      (offline.has(p.id) ? t(" · telefon", " · phone") : "") +
+                      (manage ? " · " + duration(s.totals[p.id]) : ""),
                   ]),
                 ]}
               />

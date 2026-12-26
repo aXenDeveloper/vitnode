@@ -6,8 +6,11 @@ import { allLive, effects, involved } from "../schedule";
 export function check(ok: unknown, code = "denied"): asserts ok {
   if (!ok) throw new Error(code);
 }
-export const allowed = (ids: number[], roles: number[]) =>
-  !ids.length || ids.some(i => roles.includes(i));
+export const allowed = (ids: number[], roles: number[]) => {
+  if (!ids.length) return true;
+  const held = new Set(roles);
+  return ids.some(i => held.has(i));
+};
 export const eligible = (policy: Policy, roles: number[], ward: string) =>
   allowed(policy.roles, roles) &&
   (!policy.wards.length || policy.wards.includes(ward));

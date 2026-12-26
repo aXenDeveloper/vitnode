@@ -155,11 +155,12 @@ export const operate = async (
               ),
           );
           if (now >= end && !m.sealed) {
+            const options = new Set(s.settings.options);
             if (s.settings.renew)
               for (const entry of s.months[month]?.benefits ?? [])
                 if (
                   entry.value &&
-                  s.settings.options.includes(entry.value) &&
+                  options.has(entry.value) &&
                   eligible.some(p => p.id === entry.person) &&
                   !m.benefits.some(v => v.person === entry.person) &&
                   (!s.settings.limit ||
@@ -222,30 +223,45 @@ export const operate = async (
             target: hr_config.id,
             set: { revision: s.revision, data },
           });
-        if (cmd?.type === "people")
-          for (const { user: userId, ...profile } of cmd.values)
-            await tx
-              .insert(hr_people)
-              .values({ id: profile.id, userId, profile })
-              .onConflictDoUpdate({
-                target: hr_people.id,
-                set: { userId, profile },
-              });
-        for (const [k, v] of Object.entries(s.months))
-          if (previous.get(k) !== JSON.stringify(v))
-            await tx
-              .insert(hr_months)
-              .values({ month: k, data: v })
-              .onConflictDoUpdate({
-                target: hr_months.month,
-                set: { data: v },
-              });
-        for (const l of s.leaves)
-          if (oldLeaves.get(l.id) !== JSON.stringify(l))
-            await tx
-              .insert(hr_leaves)
-              .values({ id: l.id, year: +l.start.slice(0, 4), data: l })
-              .onConflictDoUpdate({ target: hr_leaves.id, set: { data: l } });
+        if (cmd?.type === "people") {
+          const employees = cmd.values.map(({ user: userId, ...profile }) => ({
+            id: profile.id,
+            userId,
+            profile,
+          }));
+          await tx
+            .insert(hr_people)
+            .values(employees)
+            .onConflictDoUpdate({
+              target: hr_people.id,
+              set: {
+                userId: sql`excluded."userId"`,
+                profile: sql`excluded.profile`,
+              },
+            });
+        }
+        const months = Object.entries(s.months)
+          .filter(([k, v]) => previous.get(k) !== JSON.stringify(v))
+          .map(([month, data]) => ({ month, data }));
+        if (months.length)
+          await tx
+            .insert(hr_months)
+            .values(months)
+            .onConflictDoUpdate({
+              target: hr_months.month,
+              set: { data: sql`excluded.data` },
+            });
+        const leaves = s.leaves
+          .filter(l => oldLeaves.get(l.id) !== JSON.stringify(l))
+          .map(data => ({ id: data.id, year: +data.start.slice(0, 4), data }));
+        if (leaves.length)
+          await tx
+            .insert(hr_leaves)
+            .values(leaves)
+            .onConflictDoUpdate({
+              target: hr_leaves.id,
+              set: { data: sql`excluded.data` },
+            });
         await tx.insert(hr_audit).values({
           actor: user ?? 0,
           action,
@@ -259,29 +275,36 @@ export const operate = async (
         event = { action, revision: s.revision };
       }
       if (persist || cron)
-        for (const notice of notices) {
-          const recipients = s.people.flatMap(p =>
-            notice.people.includes(p.id) && p.user ? [p.user] : [],
-          );
-          if (recipients.length)
-            await c.get("notifications").publish({
-              type: hrNotice,
-              tx,
-              recipients,
-              subject: {
-                type: "hr.update",
-                id: cron ? today : String(s.revision),
-              },
-              data: { event: notice.event, zone: s.settings.zone },
-              idempotencyKey:
-                "hr:" + (cron ? today : s.revision) + ":" + notice.event,
-            });
-        }
+        await Promise.all(
+          notices.map(async notice => {
+            const recipientsById = new Set(notice.people);
+            const recipients = s.people.flatMap(p =>
+              recipientsById.has(p.id) && p.user ? [p.user] : [],
+            );
+            if (recipients.length)
+              await c.get("notifications").publish({
+                type: hrNotice,
+                tx,
+                recipients,
+                subject: {
+                  type: "hr.update",
+                  id: cron ? today : String(s.revision),
+                },
+                data: { event: notice.event, zone: s.settings.zone },
+                idempotencyKey:
+                  "hr:" +
+                  (cron ? today : String(s.revision)) +
+                  ":" +
+                  notice.event,
+              });
+          }),
+        );
       if (cron) return null;
       const history = admin
         ? (
             await tx
               .select({
+                id: hr_audit.id,
                 at: hr_audit.at,
                 actor: hr_audit.actor,
                 action: hr_audit.action,
