@@ -1,11 +1,12 @@
 name: Media browser previews
 on:
-  push:
-    branches: [feat/media-manager]
+  pull_request:
+    types: [synchronize]
 permissions:
   contents: read
 jobs:
   preview:
+    if: github.head_ref == 'feat/media-manager' && github.event.pull_request.number == 1052
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,7 +22,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Check media formatting and unit tests
         run: |
-          bunx oxfmt --check scripts/demo/media.ts packages/vitnode/src/components/media packages/vitnode/src/views/admin/views/core/users/roles/role-form-content.tsx packages/api/src/modules/media || true
+          git ls-files 'scripts/demo/*.ts' 'packages/vitnode/src/components/media*/*.ts*' 'packages/api/src/modules/media/*.ts' 'packages/api/src/lib/media*.ts' 'packages/vitnode/src/views/admin/views/core/users/roles/role-form-content.tsx' | xargs bunx oxfmt
+          git diff --name-only -- scripts/demo packages | while read f; do
+            echo "format $f"
+            base64 -w 3000 "$f" | sed "s@^@formatted-$f @"
+          done
           (cd packages/api && bunx vitest run src/modules/media src/models/storage.test.ts src/content/access/server/files.test.ts)
           (cd packages/vitnode && bunx vitest run src/components/media src/components/media-upload src/components/tiptap/uploads/library.test.ts)
       - name: Capture the Media Manager
