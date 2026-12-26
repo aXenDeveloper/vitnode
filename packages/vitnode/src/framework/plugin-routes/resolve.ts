@@ -40,7 +40,7 @@ export const configuredPluginsFrom = (
 export const pluginsFromLoadedConfig = (
   loaded: unknown,
   source: string,
-): PackageMessagesSource[] =>
+): (PackageMessagesSource & { routeBase?: string })[] =>
   configuredPluginsFrom(loaded, source).map((plugin, index) => {
     if (!isRecord(plugin) || typeof plugin.pluginId !== "string") {
       throw new Error(
@@ -49,6 +49,9 @@ export const pluginsFromLoadedConfig = (
     }
 
     return {
+      ...(typeof plugin.routeBase === "string"
+        ? { routeBase: plugin.routeBase }
+        : {}),
       localeFiles: localeFilesFromDeclaration(
         plugin.localeFiles,
         `\`vitNodeConfig.plugins[${String(index)}].localeFiles\` in ${source}`,
@@ -66,6 +69,7 @@ export const pluginIdsFromLoadedConfig = (
 export const routeDeclarationsFromRoutesModule = (
   loaded: unknown,
   source: string,
+  routeBase?: string,
 ): unknown[] => {
   if (!isRecord(loaded) || !("routes" in loaded)) {
     throw new Error(
@@ -73,7 +77,14 @@ export const routeDeclarationsFromRoutesModule = (
     );
   }
 
-  const { routes } = loaded;
+  if (routeBase !== undefined && typeof loaded.createRoutes !== "function") {
+    throw new Error(`${ERROR_PREFIX} ${source} must export createRoutes(baseUrl).`);
+  }
+
+  const routes: unknown =
+    routeBase !== undefined && typeof loaded.createRoutes === "function"
+      ? loaded.createRoutes(routeBase)
+      : loaded.routes;
 
   if (!Array.isArray(routes)) {
     throw new Error(`${ERROR_PREFIX} \`routes\` in ${source} is not an array.`);

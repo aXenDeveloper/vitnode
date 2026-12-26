@@ -3,11 +3,13 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { prerenderRoutes, vitnode } from '@vitnode/core/framework/vite'
+import { docsVite } from '@vitnode/docs/vite'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 import { docsMarkdownAssets, docsPrerenderPaths } from './src/docs/prerender.ts'
+import { help } from './src/help.config.ts'
 import { PRERENDERED_PATHS } from './src/site/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
@@ -62,6 +64,11 @@ const config = defineConfig({
         // so only the unprefixed URLs are prerendered.
         routes: [...marketingPaths, ...docsPaths],
       },
+    }),
+    docsVite({
+      ...help,
+      existingMdx: true,
+      stylesheet: '../docs/docs.css',
     }),
     fumadocsMdx({
       globalOptions: {

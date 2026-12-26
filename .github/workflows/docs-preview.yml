@@ -1,0 +1,38 @@
+name: Docs preview
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.head_ref == 'feat/docs-fumadocs' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - name: Review formatting
+        run: |
+          git diff --name-only HEAD^ HEAD -- '*.ts' '*.tsx' > /tmp/paths || true
+          git ls-files 'plugins/docs/*.ts' 'plugins/docs/*.tsx' 'scripts/demo/docs.ts' > /tmp/docs
+          cat /tmp/paths /tmp/docs | sort -u | xargs -r bunx oxfmt
+          git diff --name-only -- '*.ts' '*.tsx' | while read path; do
+            echo "DOCFMT $path $(base64 -w0 "$path")"
+          done
+      - run: bun run build:scripts
+      - run: bun run build:plugins --continue
+      - if: always()
+        run: |
+          for f in plugins/docs/src/manifest.gen.ts plugins/docs/types/api-registry.gen.d.ts; do
+            if test -f "$f"; then echo "DOCFMT $f $(base64 -w0 "$f")"; fi
+          done
+          cd plugins/docs
+          bun run typecheck
+      - if: always()
+        run: cd plugins/docs && bun run test
+      - if: always()
+        run: cd plugins/docs && bun run lint

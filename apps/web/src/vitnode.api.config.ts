@@ -8,6 +8,7 @@ import { VITNODE_LOGO_SVG } from '@vitnode/api/lib/og-image/vitnode-logo'
 import { postgresDatabase } from '@vitnode/api/lib/postgres-database'
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 import { blogApiPlugin } from '@vitnode/blog/config.api'
+import { docsApiPlugin } from '@vitnode/docs/config.api'
 import { forumApiPlugin } from '@vitnode/forum/config.api'
 import { StripePaymentAdapter } from '@vitnode/stripe'
 import { SupabaseStorageAdapter } from '@vitnode/supabase-storage'
@@ -15,6 +16,8 @@ import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/postgres-js'
 
 import { contentModules, frontendPlugins } from './generated/api-config.gen'
+import manifest from './generated/docs-manifest.json' with { type: 'json' }
+import { help } from './help.config'
 import { appMessages } from './locales/app'
 import { vitNodeConfig } from './vitnode.config'
 
@@ -40,7 +43,11 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [
+    blogApiPlugin(),
+    forumApiPlugin(),
+    docsApiPlugin({ source: help.source, manifest }),
+  ],
   contentModules,
   frontendPlugins,
   storage: {

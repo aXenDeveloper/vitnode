@@ -438,6 +438,8 @@ export interface BuildPluginReturn<P extends string = string> {
   profile?: PluginProfile;
 
   /** The plugin's pages, mounted into the app's router. */
+  /** Optional mount point passed to the routes module's createRoutes factory. */
+  routeBase?: string;
   routes?: PluginRoutes;
 }
 

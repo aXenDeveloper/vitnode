@@ -1,7 +1,5 @@
 @import '../styles.css';
-@import 'fumadocs-ui/css/generated/spacious.css';
-@import 'fumadocs-ui/css/shadcn.css';
-@import 'fumadocs-ui/css/preset.css';
+@import '@vitnode/docs/styles.css';
 
 @source '../../node_modules/fumadocs-ui/dist/**/*.js';
 
