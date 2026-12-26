@@ -243,6 +243,15 @@ const ProposedPoll = ({
   const t = useTranslations("@vitnode/forum.polls.manage.proposal");
   const labelId = React.useId();
   const rules = useTranslations("@vitnode/forum.polls.rules");
+  // A proposal can repeat a question verbatim and has no saved question IDs.
+  const duplicates = new Map<string, number>();
+  const questions =
+    proposal.additionalQuestions?.map(extra => {
+      const signature = JSON.stringify(extra);
+      const occurrence = (duplicates.get(signature) ?? 0) + 1;
+      duplicates.set(signature, occurrence);
+      return { extra, key: `${signature}-${occurrence}` };
+    }) ?? [];
 
   return (
     <div className="flex flex-col gap-2 text-sm leading-relaxed">
@@ -257,10 +266,8 @@ const ProposedPoll = ({
           <li key={label}>{label}</li>
         ))}
       </ol>
-      {proposal.additionalQuestions?.map((extra, i) => (
-        // A proposal is immutable and the same question can appear twice.
-        // oxlint-disable-next-line react/no-array-index-key
-        <div key={i}>
+      {questions.map(({ extra, key }) => (
+        <div key={key}>
           <p className="font-medium wrap-anywhere">{extra.question}</p>
           <p className="text-muted-foreground">
             {extra.mode === "single"

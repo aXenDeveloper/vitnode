@@ -6,6 +6,7 @@ import {
   RadioButtonIcon,
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react/ssr";
+import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Input } from "@vitnode/core/components/ui/input";
 import { Label } from "@vitnode/core/components/ui/label";
@@ -16,6 +17,8 @@ import {
 import { Switch } from "@vitnode/core/components/ui/switch";
 import { Textarea } from "@vitnode/core/components/ui/textarea";
 import { cn } from "cn";
+import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -65,11 +68,7 @@ const QuestionEditor = ({
   const multi = value.mode === "multiple";
   return (
     <div
-      className={cn(
-        "flex min-w-0 flex-col gap-4",
-        remove &&
-          "border-t pt-4 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0",
-      )}
+      className={cn("flex min-w-0 flex-col gap-4", remove && "border-t pt-4")}
     >
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -173,6 +172,24 @@ const QuestionEditor = ({
   );
 };
 
+const QuestionReveal = ({ children }: { children: React.ReactNode }) => {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+  const folded = reduced ? { opacity: 0 } : { height: 0, opacity: 0 };
+  return (
+    <m.div
+      className="overflow-clip"
+      inert={!present}
+      initial={folded}
+      animate={{ height: "auto", opacity: 1 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      exit={{ ...folded, transition: { duration: 0.15, ease: "easeInOut" } }}
+    >
+      <div className="pt-5">{children}</div>
+    </m.div>
+  );
+};
+
 /** A controlled poll draft shared by the composer and both editing surfaces. */
 export const PollEditor = ({
   allowResultsBeforeVote = true,
@@ -202,42 +219,51 @@ export const PollEditor = ({
   );
   return (
     <div className="@container flex min-w-0 flex-col gap-5" ref={revealErrors}>
-      <QuestionEditor
-        errors={errors}
-        value={value}
-        onChange={set}
-        questionRef={questionRef}
-        index={more.length ? 1 : undefined}
-      />
-      {more.map((item, i) => {
-        const path = `additionalQuestions.${i}.`;
-        const issues = Object.fromEntries(
-          Object.entries(errors)
-            .filter(([key]) => key.startsWith(path))
-            .map(([key, message]) => [key.slice(path.length), message]),
-        );
-        return (
-          <QuestionEditor
-            key={item.key}
-            index={i + 2}
-            errors={issues}
-            value={item}
-            onChange={patch =>
-              set({
-                additionalQuestions: more.map(entry =>
-                  entry === item ? { ...entry, ...patch } : entry,
-                ),
-              })
-            }
-            remove={() => {
-              set({
-                additionalQuestions: more.filter(entry => entry !== item),
-              });
-              requestAnimationFrame(() => addButton.current?.focus());
-            }}
-          />
-        );
-      })}
+      <div className="min-w-0">
+        <QuestionEditor
+          errors={errors}
+          value={value}
+          onChange={set}
+          questionRef={questionRef}
+          index={more.length ? 1 : undefined}
+        />
+        <MotionFeatures>
+          <AnimatePresence initial={false}>
+            {more.map((item, i) => {
+              const path = `additionalQuestions.${i}.`;
+              const issues = Object.fromEntries(
+                Object.entries(errors)
+                  .filter(([key]) => key.startsWith(path))
+                  .map(([key, message]) => [key.slice(path.length), message]),
+              );
+              return (
+                <QuestionReveal key={item.key}>
+                  <QuestionEditor
+                    index={i + 2}
+                    errors={issues}
+                    value={item}
+                    onChange={patch =>
+                      set({
+                        additionalQuestions: more.map(entry =>
+                          entry === item ? { ...entry, ...patch } : entry,
+                        ),
+                      })
+                    }
+                    remove={() => {
+                      set({
+                        additionalQuestions: more.filter(
+                          entry => entry !== item,
+                        ),
+                      });
+                      requestAnimationFrame(() => addButton.current?.focus());
+                    }}
+                  />
+                </QuestionReveal>
+              );
+            })}
+          </AnimatePresence>
+        </MotionFeatures>
+      </div>
       <Button
         ref={addButton}
         type="button"
@@ -252,7 +278,7 @@ export const PollEditor = ({
             ],
           });
           requestAnimationFrame(() =>
-            addButton.current?.previousElementSibling
+            addButton.current?.previousElementSibling?.lastElementChild
               ?.querySelector("textarea")
               ?.focus(),
           );
