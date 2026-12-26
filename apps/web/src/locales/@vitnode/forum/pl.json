@@ -1,0 +1,11 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "richDescription": "Rozbudowany opis na stronie działu"
+        }
+      }
+    }
+  }
+}
