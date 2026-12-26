@@ -2581,7 +2581,8 @@
       "loading": "Loading comments",
       "empty": {
         "title": "No comments yet",
-        "desc": "Got a thought on this? Start the conversation."
+        "desc": "Got a thought on this? Start the conversation.",
+        "closed_title": "No comments"
       },
       "load_failed": {
         "title": "Couldn’t load comments",

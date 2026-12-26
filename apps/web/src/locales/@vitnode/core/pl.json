@@ -7009,7 +7009,8 @@
       "loading": "Wczytywanie komentarzy",
       "empty": {
         "title": "Brak komentarzy",
-        "desc": "Masz jakieś przemyślenia? Rozpocznij rozmowę."
+        "desc": "Masz jakieś przemyślenia? Rozpocznij rozmowę.",
+        "closed_title": "Brak komentarzy"
       },
       "load_failed": {
         "title": "Nie udało się wczytać komentarzy",

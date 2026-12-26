@@ -13,6 +13,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AuthUser } from "../auth/state";
@@ -40,15 +41,29 @@ const comment = (id: number): ContentCommentNode<{ text: string }, number> => ({
   removed: false,
 });
 
-const mount = async (count: number) => {
+const mount = async (
+  count: number,
+  {
+    canCommentClosed,
+  }: {
+    /** The record is closed; `null` while this visitor's rights load. */
+    canCommentClosed?: boolean | null;
+  } = {},
+) => {
   let total = count;
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   queryClient.setQueryData(sessionQueryOptions().queryKey, { user });
 
+  let allow: (canComment: boolean) => void = () => undefined;
   const Thread = () => {
+    const [rights, setRights] = useState(canCommentClosed);
+    allow = setRights;
     const comments = useContentComments({
+      ...(rights === undefined
+        ? {}
+        : { canCommentClosed: rights, closed: true }),
       create: async () => await Promise.resolve(Response.json({ id: 1 })),
       maxDepth: 2,
       queryKey: QUERY_KEY,
@@ -70,7 +85,12 @@ const mount = async (count: number) => {
       },
     });
 
-    return <ContentComments comments={comments} />;
+    return (
+      <ContentComments
+        comments={comments}
+        hideClosedNotice={canCommentClosed !== undefined}
+      />
+    );
   };
 
   const router = createRouter({
@@ -82,9 +102,19 @@ const mount = async (count: number) => {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  await screen.findByText("core.comments.compose.open");
+  if (canCommentClosed === null) {
+    await waitFor(() => {
+      expect(document.querySelector("#comment-1")).not.toBeNull();
+    });
+  } else await screen.findByText("core.comments.compose.open");
 
   return {
+    /** The answer about this visitor's rights arrives. */
+    allow: (canComment: boolean) => {
+      act(() => {
+        allow(canComment);
+      });
+    },
     /** Another member's comment arrives while the thread is open. */
     arrive: async () => {
       total += 1;
@@ -187,5 +217,44 @@ describe("ContentComments drafts", () => {
           .closest("[data-sort-composer]"),
       ).not.toBeNull();
     });
+  });
+});
+
+describe("ContentComments of a closed record", () => {
+  const pending = { canCommentClosed: null };
+
+  it("puts a moderator's late composer below the replies, whatever the sort", async () => {
+    saveCommentSort("newest");
+    const { allow } = await mount(2, pending);
+    expect(screen.queryByText("core.comments.compose.title")).toBeNull();
+
+    allow(true);
+
+    const composer = await screen.findByText("core.comments.compose.open");
+    expect(composer.closest("[data-sort-composer]")).toBeNull();
+    const position = document
+      .querySelector("#comment-1")
+      ?.compareDocumentPosition(composer);
+    expect((position ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it("shows other visitors neither a skeleton nor a notice", async () => {
+    const { allow } = await mount(2, pending);
+
+    allow(false);
+
+    expect(screen.queryByText("core.comments.compose.title")).toBeNull();
+    expect(screen.queryByText("core.comments.closed.title")).toBeNull();
+  });
+
+  it("keeps a composer that was there from the start above the newest", async () => {
+    saveCommentSort("newest");
+    await mount(2, { canCommentClosed: true });
+
+    expect(
+      screen
+        .getByText("core.comments.compose.open")
+        .closest("[data-sort-composer]"),
+    ).not.toBeNull();
   });
 });
