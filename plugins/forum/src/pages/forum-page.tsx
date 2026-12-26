@@ -61,6 +61,7 @@ import {
   forumStatsQueryOptions,
   queryForum,
 } from "./forum-queries";
+import { ForumRules } from "./forum-rules";
 import { ForumSidebar } from "./forum-sidebar";
 import { canStartTopic } from "./topic-destinations";
 import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
@@ -350,6 +351,7 @@ const ForumPage = ({
             stats={stats}
             subforums={children}
           />
+          <ForumRules forum={container} />
           <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
           <div
             className={cn(

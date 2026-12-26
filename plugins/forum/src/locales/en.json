@@ -12,7 +12,8 @@
           "color": "Color",
           "solutions": "Best answers",
           "polls": "Polls",
-          "pollResultsBeforeVote": "Show results before voting"
+          "pollResultsBeforeVote": "Show results before voting",
+          "rules": "Forum rules (optional)"
         },
         "enums": {
           "solutions": {
@@ -249,7 +250,8 @@
           "reopen": "{count, plural, one {Reopen topic} other {Reopen topics}}",
           "delete": "{count, plural, one {Delete topic} other {Delete topics}}"
         }
-      }
+      },
+      "rules": "Forum rules"
     },
     "topics": {
       "form": {
