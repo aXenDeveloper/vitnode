@@ -62,7 +62,7 @@ jobs:
            const root=resolve("node_modules/.bun");
            const dir=readdirSync(root).find(d=>d.startsWith(name.replace("/","+")+"@"));
            if(!dir)throw Error(name);
-           return createRequire(import.meta.url)(resolve(root,dir,"node_modules",name));
+           return createRequire(resolve(root,dir,"package.json"))(name);
           };
           const {compile}=pkg("@tailwindcss/node"),{Scanner}=pkg("@tailwindcss/oxide");
           const base=resolve("apps/web/src");
@@ -76,10 +76,18 @@ jobs:
           }}]});
           if(!result.success){for(const log of result.logs)console.log(log.message);throw Error("bundle")}
           const js=await result.outputs[0].text();
-          const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch(req){const p=new URL(req.url).pathname;
-           if(p==="/app.js")return new Response(js,{headers:{"content-type":"application/javascript"}});
-           return new Response('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><body><main id="app"></main><script type="module" src="/app.js"></script></body></html>',{headers:{"content-type":"text/html"}})
-          }});
+          await Bun.write("client.js",js);
+          await Bun.write("styles.css",css);
+          CAPTURE
+          cat > browser.mjs <<'BROWSER'
+          import {readFileSync} from "node:fs";
+          import {createServer} from "node:http";
+          const css=readFileSync("styles.css","utf8"),js=readFileSync("client.js");
+          const server=createServer((req,res)=>{const p=req.url;
+           if(p==="/app.js"){res.setHeader("content-type","application/javascript");return res.end(js)}
+           res.setHeader("content-type","text/html");return res.end('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><body><main id="app"></main><script type="module" src="/app.js"></script></body></html>')
+          });
+          await new Promise(r=>server.listen(0,"127.0.0.1",r));
           const {chromium}=await import(process.env.RUNNER_TEMP+"/hr-tools/node_modules/playwright-core/index.mjs");
           const browser=await chromium.launch({channel:"chrome",headless:true});
           const page=await browser.newPage({locale:"pl-PL",reducedMotion:"reduce",viewport:{width:1376,height:880}});
@@ -87,7 +95,7 @@ jobs:
           page.on("pageerror",e=>console.log("browser error",e.message.slice(0,300)));
           page.on("console",m=>{if(m.type()==="error")console.log("console error",m.text().slice(0,250))});
           await page.clock.setFixedTime(new Date("2027-01-08T11:00:00Z"));
-          const visit=async mode=>{await page.goto("http://127.0.0.1:"+server.port+"/?"+mode);await page.locator(".hr-page").waitFor()};
+          const visit=async mode=>{await page.goto("http://127.0.0.1:"+server.address().port+"/?"+mode);await page.locator(".hr-page").waitFor()};
           const snap=async name=>{
            await page.waitForTimeout(500);
            const dims=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.body.scrollHeight,document.body.innerText.slice(0,80)]);
@@ -126,7 +134,8 @@ jobs:
            await page.getByRole("dialog").waitFor();
            await snap("employee-dialog");
           }finally{
-           await browser.close();server.stop();
+           await browser.close();server.close();
           }
-          CAPTURE
+          BROWSER
           bun capture.mjs
+          node browser.mjs
