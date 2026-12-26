@@ -19,6 +19,7 @@ import {
 } from '@vitnode/core/tanstack/plugin-routes'
 import { configureSearchSources } from '@vitnode/core/tanstack/search'
 import { navigationViewTransition } from '@vitnode/core/tanstack/view-transitions'
+import { docsSearchSource as helpSearchSource } from '@vitnode/docs/public/search-source'
 
 // Imported for its side effect: this module calls `configureIntl`, which is
 // what registers the locale rules every route's redirects are rewritten by.
@@ -36,7 +37,7 @@ configureContentRegistry(
     (await import('@/generated/content-registry.gen')).contentRegistry,
 )
 
-configureSearchSources([docsSearchSource])
+configureSearchSources([docsSearchSource, helpSearchSource])
 
 const routeTree = withVitNodeRoutes(
   fileRouteTree,

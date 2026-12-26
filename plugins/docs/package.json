@@ -1,0 +1,78 @@
+{
+  "name": "@vitnode/docs",
+  "version": "2.0.0-canary.19",
+  "description": "Documentation for VitNode with Fumadocs MDX and AdminCP publishing.",
+  "author": {
+    "name": "VitNode",
+    "email": "contact@vitnode.com",
+    "url": "https://vitnode.com"
+  },
+  "license": "MIT",
+  "homepage": "https://vitnode.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aXenDeveloper/vitnode.git",
+    "directory": "plugins/docs"
+  },
+  "keywords": [
+    "vitnode",
+    "documentation",
+    "fumadocs",
+    "mdx"
+  ],
+  "type": "module",
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./locales/*.json": "./src/locales/*.json",
+    "./*": {
+      "import": "./dist/src/*.js",
+      "types": "./dist/src/*.d.ts",
+      "default": "./dist/src/*.js"
+    }
+  },
+  "scripts": {
+    "build:plugins": "vitnode build",
+    "dev": "vitnode dev",
+    "lint": "oxlint --type-aware",
+    "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1.6.4",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tanstack/react-query": "^5.108.8",
+    "@tanstack/react-router": "^1.171.0",
+    "@vitnode/api": "workspace:*",
+    "@vitnode/core": "workspace:*",
+    "cn": "^0.5.2",
+    "drizzle-orm": "1.0.0-rc.6",
+    "fumadocs-core": "17.0.1",
+    "fumadocs-mdx": "^16.1.4",
+    "fumadocs-ui": "17.0.1",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "use-intl": "^4.16.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitnode/config": "workspace:*",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

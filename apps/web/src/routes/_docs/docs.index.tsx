@@ -1,12 +1,5 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/_docs/docs/')({
-  beforeLoad: () => {
-    // oxlint-disable-next-line typescript/only-throw-error
-    throw redirect({
-      params: { _splat: 'dev' },
-      statusCode: 301,
-      to: '/docs/$',
-    })
-  },
-})
+import { docsRoutes } from '@/docs/routes'
+
+export const Route = createFileRoute('/_docs/docs/')(docsRoutes.index)

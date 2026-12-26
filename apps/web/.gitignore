@@ -18,3 +18,5 @@ todos.json
 # Local storage adapter uploads and private files
 /public/uploads
 /storage/private
+
+/src/generated/docs-source.gen.ts

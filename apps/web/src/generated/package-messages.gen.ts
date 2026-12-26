@@ -27,6 +27,10 @@ export const packageMessages: Record<string, LocaleMessagesMap> = {
   '@vitnode/blog': {
     en: async () => await import('@vitnode/blog/locales/en.json'),
   },
+  '@vitnode/docs': {
+    en: async () => await import('@vitnode/docs/locales/en.json'),
+    pl: async () => await import('@vitnode/docs/locales/pl.json'),
+  },
   '@vitnode/forum': {
     en: async () => await import('@vitnode/forum/locales/en.json'),
   },

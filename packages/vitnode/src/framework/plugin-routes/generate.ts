@@ -47,7 +47,7 @@ const importLines = (
   return `${modules
     .map(
       (module, index) =>
-        `import { routes as pluginRoutes${String(index)} } from ${toSingleQuotedLiteral(module.specifier)}`,
+        `import { ${module.routeBase === undefined ? "routes" : "createRoutes"} as pluginRoutes${String(index)} } from ${toSingleQuotedLiteral(module.specifier)}`,
     )
     .join("\n")}\n\n`;
 };
@@ -61,7 +61,9 @@ const sourcesLiteral = (
     [
       "  {",
       `    pluginId: ${toSingleQuotedLiteral(module.pluginId)},`,
-      `    routes: pluginRoutes${String(index)},`,
+      module.routeBase === undefined
+        ? `    routes: pluginRoutes${String(index)},`
+        : `    routes: pluginRoutes${String(index)}(${toSingleQuotedLiteral(module.routeBase)}),`,
       "  },",
     ].join("\n"),
   );

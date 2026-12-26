@@ -46,6 +46,23 @@ export const frontendPlugins: FrontendPluginInventory = [
     },
   },
   {
+    id: "@vitnode/docs",
+    manifest: {
+      id: "@vitnode/docs",
+      title: "Documentation",
+      icon: "book-open",
+      description: "Documentation for VitNode with Fumadocs MDX and AdminCP publishing.",
+      author: {
+        name: "VitNode",
+        email: "contact@vitnode.com",
+        url: "https://vitnode.com",
+      },
+      license: "MIT",
+      version: "2.0.0-canary.19",
+      updates: { url: "https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json" },
+    },
+  },
+  {
     id: "@vitnode/forum",
     manifest: {
       id: "@vitnode/forum",

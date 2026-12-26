@@ -164,7 +164,7 @@ interface AppConfig {
   i18n: LocaleRoutePathsConfig | undefined;
   inventory: FrontendPluginInventoryEntry[];
   pageCache: ResolvedPageCacheConfig;
-  plugins: PackageMessagesSource[];
+  plugins: (PackageMessagesSource & { routeBase?: string })[];
 }
 
 const readAppConfig = async (
@@ -200,6 +200,7 @@ export const configuredPluginIds = async (
 const readPluginRoutes = async (
   pluginId: string,
   resolvePackageFile: (specifier: string) => null | string,
+  routeBase?: string,
 ): Promise<{ source: PluginRouteCompilerSource; watch: null | string }> => {
   const specifier = `${pluginId}/${ROUTES_SUBPATH}`;
   const file = resolvePackageFile(specifier);
@@ -223,7 +224,8 @@ const readPluginRoutes = async (
   return {
     source: {
       pluginId,
-      routes: routeDeclarationsFromRoutesModule(loaded, specifier),
+      routeBase,
+      routes: routeDeclarationsFromRoutesModule(loaded, specifier, routeBase),
       routesSpecifier: specifier,
     },
     watch: file,
@@ -476,7 +478,11 @@ const discover = async (
   // this id.
   const loaded = await Promise.all(
     [CORE_PLUGIN_ID, ...pluginIds].map(async pluginId =>
-      readPluginRoutes(pluginId, resolvePackageFile),
+      readPluginRoutes(
+        pluginId,
+        resolvePackageFile,
+        plugins.find(plugin => plugin.pluginId === pluginId)?.routeBase,
+      ),
     ),
   );
   const contentModules = resolvePluginContentModules(

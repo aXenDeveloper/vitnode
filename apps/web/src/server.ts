@@ -11,6 +11,7 @@ import {
   pageCacheRoutes,
   sitemapManifest,
 } from './generated/server.gen'
+import { help } from './help.config'
 import { withSlowRequestLog } from './server/slow-request-log'
 import { vitNodeConfig } from './vitnode.config'
 import { vitNodeServerConfig } from './vitnode.server.config'
@@ -28,7 +29,19 @@ const site = withSiteManifest(
     {
       config: vitNodeServerConfig,
       sitemap: sitemapManifest,
-      sources: [docsSitemapSource],
+      sources: [
+        docsSitemapSource,
+        {
+          id: 'help',
+          urls: async () => {
+            const { handbookSitemap } = await import('./handbook.server')
+            return handbookSitemap(
+              help.baseUrl,
+              vitNodeConfig.i18n.defaultLocale,
+            )
+          },
+        },
+      ],
     },
   ),
   { config: vitNodeConfig },

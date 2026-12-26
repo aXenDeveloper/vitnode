@@ -21,6 +21,7 @@ export interface PluginRouteCompilerSource {
 
   /** The import specifier of the plugin's routes module, written into the generated file. */
   routesSpecifier?: string;
+  routeBase?: string;
 }
 
 /** What one compilation produced. */
@@ -83,7 +84,15 @@ export const compilePluginRoutes = ({
     const modules: ResolvedPluginRoutesModule[] = sources.flatMap(source =>
       source.routesSpecifier === undefined
         ? []
-        : [{ pluginId: source.pluginId, specifier: source.routesSpecifier }],
+        : [
+            {
+              pluginId: source.pluginId,
+              specifier: source.routesSpecifier,
+              ...(source.routeBase !== undefined
+                ? { routeBase: source.routeBase }
+                : {}),
+            },
+          ],
     );
 
     return {
