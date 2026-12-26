@@ -250,7 +250,10 @@ const TopicPoll = ({
   // Render and submit the same ballot, constrained to the current option ids.
   const draft = new Set(draftIds);
   const selected = [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
-    group.options.filter(option => draft.has(option.id)).slice(0,group.maxChoices).map(option=>option.id),
+    group.options
+      .filter(option => draft.has(option.id))
+      .slice(0, group.maxChoices)
+      .map(option => option.id),
   );
   const ready = ballotReady(poll, selected);
   const manages =
