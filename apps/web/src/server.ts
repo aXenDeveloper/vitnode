@@ -4,8 +4,6 @@ import { withRedirects } from '@vitnode/core/tanstack/redirects/server'
 import { withSeo } from '@vitnode/core/tanstack/seo/server'
 import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
 
-import { documentationResponse } from '@vitnode/docs/server'
-
 import { unprefixedDocsPath } from './docs/redirects'
 import { docsSitemapSource } from './docs/sitemap.server'
 import {
@@ -36,9 +34,8 @@ const site = withSiteManifest(
         {
           id: 'help',
           urls: async () => {
-            const { docsSitemapUrls } =
-              await import('@vitnode/docs/public/markdown')
-            return docsSitemapUrls(vitNodeConfig.i18n.defaultLocale)
+            const { handbookSitemap } = await import('./handbook.server')
+            return handbookSitemap(help.baseUrl, vitNodeConfig.i18n.defaultLocale)
           },
         },
       ],
@@ -56,16 +53,6 @@ const NON_DEFAULT_LOCALES = vitNodeConfig.i18n.locales
 const fetch = async (request: Request, ...rest: never[]) => {
   if (request.method === 'GET' || request.method === 'HEAD') {
     const url = new URL(request.url)
-    const prefix = NON_DEFAULT_LOCALES.find((code) =>
-      url.pathname.startsWith(`/${code}${help.baseUrl}/`),
-    )
-    const exported = await documentationResponse(
-      request,
-      prefix ? `/${prefix}${help.baseUrl}` : help.baseUrl,
-      prefix ?? vitNodeConfig.i18n.defaultLocale,
-    )
-    if (exported) return exported
-
     const englishPath = unprefixedDocsPath(url.pathname, NON_DEFAULT_LOCALES)
 
     if (englishPath !== undefined) {

@@ -29,7 +29,7 @@ import { docsHeadings } from "@/public/rich-text";
 import { staffPermissions } from "@/staff-permissions";
 
 import type { DocsRouteData } from "./queries";
-import type { Selection } from "./routes";
+import type { Selection } from "../routes";
 import type { TreeRow } from "./tree";
 
 import { Failed, Loading, pageUrl, repoUrl, Source, Status } from "./common";

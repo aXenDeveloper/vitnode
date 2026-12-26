@@ -51,10 +51,11 @@ jobs:
           (cd apps/api && bun run db:prepare)
           (cd apps/web && bun run dev > /tmp/server.log 2>&1) &
           trap 'tail -100 /tmp/server.log' EXIT
-          for i in {1..50}; do if curl -s --max-time 25 http://localhost:3000/help -o /dev/null; then break; fi; sleep 2; done
+          for i in {1..25}; do if grep -q 'Build failed\|could not\|Error:' /tmp/server.log; then tail -40 /tmp/server.log; fi; if curl -s --max-time 25 http://localhost:3000/help -o /dev/null; then break; fi; sleep 2; done
           for f in apps/web/src/generated/docs-manifest.json; do
             echo "DOCFMT $f $(base64 -w0 "$f")"
           done
+          curl -sS -w 'Docs markdown %{http_code}\\n' http://localhost:3000/help/guides/welcome.md | head -c 700 || true
           bun -e '
             import { Client } from "./scripts/demo/lib/client.ts";
             import { docsDemo } from "./scripts/demo/docs.ts";
