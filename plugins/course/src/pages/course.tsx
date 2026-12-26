@@ -14,7 +14,11 @@ import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { Cover } from "@/cover";
+import { Materials } from "@/materials";
+
 import { Curriculum } from "./curriculum";
+import { Ratings } from "./opinions";
 import { Results, ReviewLinks } from "./results";
 import { catalogHref, courseHref, itemHref, Screen, warm } from "./shell";
 
@@ -56,64 +60,76 @@ const CoursePage = ({ params }: PluginRoutePageProps) => {
         };
         return (
           <>
-            <header className="flex flex-col gap-4">
-              <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-                <GraduationCapIcon
-                  weight="duotone"
-                  aria-hidden
-                  className="size-5"
-                />
-                {course.level} <ClockIcon aria-hidden weight="duotone" />
-                {t("minutes", { n: course.minutes })}
-              </div>
-              <h1
-                className="w-fit text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-                {...sharedPagePart("title")}
-              >
-                {course.title}
-              </h1>
-              <p className="text-muted-foreground max-w-2xl leading-relaxed whitespace-pre-wrap">
-                {course.description}
-              </p>
-              <div>
-                {course.enrolled ? (
-                  resume &&
-                  (data.reviews?.length && !data.active ? (
-                    <a className={buttonVariants()} href="#course-review">
-                      <BookOpenIcon aria-hidden weight="duotone" />
-                      {t("review")}
-                    </a>
-                  ) : (
+            <header className="grid items-center gap-5 md:grid-cols-[1fr_38%]">
+              <div className="flex min-w-0 flex-col gap-4">
+                <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+                  <GraduationCapIcon
+                    weight="duotone"
+                    aria-hidden
+                    className="size-5"
+                  />
+                  {course.level} <ClockIcon aria-hidden weight="duotone" />
+                  {t("minutes", { n: course.minutes })}
+                </div>
+                <h1
+                  className="w-fit text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+                  {...sharedPagePart("title")}
+                >
+                  {course.title}
+                </h1>
+                <p className="text-muted-foreground max-w-2xl leading-relaxed whitespace-pre-wrap">
+                  {course.description}
+                </p>
+                <div>
+                  {course.enrolled ? (
+                    resume &&
+                    (data.reviews?.length && !data.active ? (
+                      <a className={buttonVariants()} href="#course-review">
+                        <BookOpenIcon aria-hidden weight="duotone" />
+                        {t("review")}
+                      </a>
+                    ) : (
+                      <HrefLink
+                        className={buttonVariants()}
+                        href={itemHref(courseId, resume.id)}
+                      >
+                        <ArrowRightIcon
+                          aria-hidden
+                          className="rtl:rotate-180"
+                        />
+                        {data.active
+                          ? t("resume_test")
+                          : course.resumeId
+                            ? t("resume")
+                            : t("begin")}
+                      </HrefLink>
+                    ))
+                  ) : !member ? (
                     <HrefLink
+                      href={`/login?returnTo=${encodeURIComponent(courseHref(courseId))}`}
                       className={buttonVariants()}
-                      href={itemHref(courseId, resume.id)}
                     >
-                      <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
-                      {data.active
-                        ? t("resume_test")
-                        : course.resumeId
-                          ? t("resume")
-                          : t("begin")}
+                      <SignInIcon aria-hidden weight="duotone" />
+                      {t("login")}
                     </HrefLink>
-                  ))
-                ) : !member ? (
-                  <HrefLink
-                    href={`/login?returnTo=${encodeURIComponent(courseHref(courseId))}`}
-                    className={buttonVariants()}
-                  >
-                    <SignInIcon aria-hidden weight="duotone" />
-                    {t("login")}
-                  </HrefLink>
-                ) : course.canEnroll ? (
-                  <Button onClick={enroll} isLoading={busy}>
-                    <GraduationCapIcon aria-hidden weight="duotone" />
-                    {t("enroll")}
-                  </Button>
-                ) : (
-                  <p className="text-muted-foreground">{t("restricted")}</p>
-                )}
+                  ) : course.canEnroll ? (
+                    <Button onClick={enroll} isLoading={busy}>
+                      <GraduationCapIcon aria-hidden weight="duotone" />
+                      {t("enroll")}
+                    </Button>
+                  ) : (
+                    <p className="text-muted-foreground">{t("restricted")}</p>
+                  )}
+                </div>
               </div>
+              <Cover
+                className="row-start-1 rounded-xl md:col-start-2"
+                cover={course.cover}
+              />
             </header>
+            {course.enrolled && !data.active && (
+              <Materials courseId={course.id} />
+            )}
             <div className="grid items-start gap-6 md:grid-cols-2">
               <section className="flex flex-col gap-4">
                 <h2 className="text-xl font-semibold">{t("program")}</h2>
@@ -124,6 +140,14 @@ const CoursePage = ({ params }: PluginRoutePageProps) => {
                 <Results attempts={data.history ?? []} />
               </div>
             </div>
+            {data.opinions && (
+              <Ratings
+                courseId={course.id}
+                data={data.opinions}
+                send={send}
+                busy={busy}
+              />
+            )}
           </>
         );
       }}

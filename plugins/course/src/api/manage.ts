@@ -2,7 +2,11 @@ import type { ContentDatabase } from "@vitnode/api/content/server";
 import type { Context } from "hono";
 
 import { core_users } from "@vitnode/api/database/users";
-import { checkStaffPermission } from "@vitnode/api/lib/check-staff-permission";
+import {
+  checkStaffPermission,
+  getUserRoleIds,
+} from "@vitnode/api/lib/check-staff-permission";
+import { getRoleSetting } from "@vitnode/api/lib/get-role-setting";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
@@ -10,13 +14,16 @@ import type { AdminAction, AdminState } from "@/contracts";
 
 import {
   course_courses as courses,
+  course_instructors as team,
   course_enrollments as members,
   course_attempts as attempts,
   course_releases as releases,
 } from "@/database/courses";
+import { roleSettings } from "@/role-settings";
 import { staffPermissions } from "@/staff-permissions";
 import { validatePublication } from "@/validation";
 
+import { assertCategory } from "./discovery";
 import {
   bankOf,
   emptyProgress,
@@ -30,7 +37,14 @@ import {
   courseChangedEvent,
   courseGradedNotification,
 } from "./event-definitions";
-import { staffAccess } from "./permissions";
+import {
+  assignedPermissions,
+  teachingDashboard,
+  teamMembers,
+  searchMembers,
+  updateTeam,
+} from "./instructors";
+import { canDelegate, staffAccess, teachingPermissions } from "./permissions";
 import { report } from "./report";
 
 type Course = typeof courses.$inferSelect;
@@ -142,7 +156,7 @@ const assign = async (
   }
 };
 
-const grade = async (tx: ContentDatabase, action: Grade) => {
+const grade = async (tx: ContentDatabase, action: Grade, actorId: number) => {
   const { attemptId, courseId, questionId, feedback, points, revision } =
     action;
   if (!feedback.trim()) throw new HTTPException(400);
@@ -161,6 +175,7 @@ const grade = async (tx: ContentDatabase, action: Grade) => {
     .where(and(eq(members.courseId, courseId), eq(attempts.id, attemptId)))
     .for("update", { of: members });
   if (!member) throw new HTTPException(404);
+  if (member.userId === actorId) throw new HTTPException(403);
   const [attempt] = await tx
     .select()
     .from(attempts)
@@ -264,13 +279,31 @@ const grants = async (c: Context) => {
 export const manage = async (
   c: Context,
   action: AdminAction,
+  mode: "instructor" | "admin" = "admin",
 ): Promise<AdminState> => {
-  const actorId = c.get("admin")?.user.id;
-  const permissions = await grants(c);
-  const access = staffAccess(permissions, action);
-  if (!actorId || !access.granted) throw new HTTPException(403);
-  const scope = access.all ? undefined : eq(courses.authorId, actorId);
+  const teaching = mode === "instructor";
+  const user = c.get("user");
+  const actorId = teaching ? user?.id : c.get("admin")?.user.id;
+  if (!actorId) throw new HTTPException(teaching ? 401 : 403);
   const db = c.get("db");
+  const permissions: string[] = [];
+  if (teaching) {
+    if (action.type === "list") return teachingDashboard(c, actorId);
+    if (action.type === "save" && !action.courseId) {
+      if (!(await getRoleSetting(c, roleSettings.teaching.create)))
+        throw new HTTPException(403);
+      permissions.push(...teachingPermissions("owner"));
+    } else
+      permissions.push(...(await assignedPermissions(db, actorId, action)));
+  } else {
+    permissions.push(...(await grants(c)));
+    if (!staffAccess(permissions, action).granted) throw new HTTPException(403);
+    permissions.push("publish", "create");
+    if (canDelegate(permissions)) permissions.push("team");
+  }
+  const access = staffAccess(permissions, action);
+  const scope =
+    teaching || access.all ? undefined : eq(courses.authorId, actorId);
   const state: AdminState = { permissions, courses: [] };
   if (action.type === "list") {
     state.courses = await db
@@ -285,6 +318,12 @@ export const manage = async (
       .orderBy(desc(courses.id));
     return state;
   }
+  const write = async <T>(run: (tx: ContentDatabase) => Promise<T>) =>
+    db.transaction(async tx => {
+      if (teaching && action.courseId)
+        await assignedPermissions(tx, actorId, action, true);
+      return run(tx);
+    });
   const announce = async (
     courseId: number,
     change:
@@ -313,14 +352,24 @@ export const manage = async (
   ) => {
     await c.get("audit").record({
       action: `course.${change}`,
-      area: "admin",
+      area: teaching ? "public" : "admin",
       target: { id, type: change === "graded" ? "attempt" : "course" },
     });
   };
   if (action.type === "save") {
-    const result = await db.transaction(
-      async tx => await save(tx, action, actorId, access.all),
-    );
+    const viewer =
+      teaching && user
+        ? { id: actorId, roles: await getUserRoleIds(c, user) }
+        : ("staff" as const);
+    const result = await write(async tx => {
+      await assertCategory(tx, action.draft.categoryId, viewer);
+      const row = await save(tx, action, actorId, teaching || access.all);
+      if (teaching && !action.courseId)
+        await tx
+          .insert(team)
+          .values({ courseId: row.id, userId: actorId, role: "owner" });
+      return row;
+    });
     const change = action.publish
       ? "published"
       : action.courseId
@@ -337,20 +386,41 @@ export const manage = async (
     .from(courses)
     .where(and(eq(courses.id, courseId), scope));
   if (!course) throw new HTTPException(404);
-  state.course = summary(course);
+  const graderOnly = teaching && !permissions.includes("manage");
+  if (action.type === "edit") {
+    if (graderOnly)
+      state.grading = {
+        id: course.id,
+        title: course.draft.title,
+        version: course.publishedVersion,
+      };
+    else state.course = summary(course);
+  }
   switch (action.type) {
+    case "findMember":
+      state.matches = await searchMembers(db, action.query);
+      break;
+    case "assignInstructor":
+      await write(async tx => updateTeam(tx, actorId, action, teaching));
+      await audit(courseId, "updated");
+      await announce(courseId, "updated");
+      state.team = await teamMembers(db, courseId);
+      break;
+    case "team":
+      state.team = await teamMembers(db, courseId);
+      break;
     case "edit":
       break;
     case "grant":
     case "revoke": {
-      await db.transaction(async tx => await assign(tx, course, action));
+      await write(async tx => await assign(tx, course, action));
       const change = action.type === "grant" ? "enrolled" : "revoked";
       await audit(courseId, change);
       await announce(courseId, change);
       break;
     }
     case "grade": {
-      const result = await db.transaction(async tx => await grade(tx, action));
+      const result = await write(async tx => await grade(tx, action, actorId));
       await audit(action.attemptId, "graded");
       await announce(courseId, "graded");
       if (result.completed) await announce(courseId, "completed");
@@ -366,6 +436,33 @@ export const manage = async (
     case "report": {
       const data = await report(db, action, access.grades);
       if (action.csv) await audit(courseId, "exported");
+      if (graderOnly && data.students) {
+        const students = data.students
+          .filter(student => student.userId !== actorId)
+          .flatMap(student => {
+            const history = student.history.flatMap(attempt => {
+              const results = attempt.results.filter(
+                row => row.status === "pending",
+              );
+              return results.length
+                ? [{ ...attempt, results, score: 0, max: 0 }]
+                : [];
+            });
+            return history.length
+              ? [
+                  {
+                    ...student,
+                    history,
+                    name: "",
+                    progress: 0,
+                    lastActive: "",
+                    extraSeconds: 0,
+                  },
+                ]
+              : [];
+          });
+        return { ...state, total: data.total, students };
+      }
       return { ...state, ...data };
     }
   }

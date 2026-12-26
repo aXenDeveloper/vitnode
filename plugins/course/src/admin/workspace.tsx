@@ -13,18 +13,25 @@ import { useBeforeUnload } from "@vitnode/core/hooks/use-before-unload";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
-import { useLocale } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminState, CourseDraft } from "@/contracts";
 
-import { admin } from "@/client";
+import { admin, instructor } from "@/client";
 import { draftSchema } from "@/contracts";
+import { Materials } from "@/materials";
 import { validatePublication } from "@/validation";
 
 import type { ReportTab } from "./reports";
 
 import { Choice, Quantity, Text, Toggle, useBuilder } from "./fields";
+import { Metadata } from "./metadata";
 import { newQuestion } from "./model";
+
+const ReviewQueue = lazy(async () => ({
+  default: (await import("./review-queue")).ReviewQueue,
+}));
+const Team = lazy(async () => ({ default: (await import("./team")).Team }));
 
 const Curriculum = lazy(async () => ({
   default: (await import("./curriculum")).Curriculum,
@@ -37,13 +44,15 @@ const Reports = lazy(async () => ({
   default: (await import("./reports")).Reports,
 }));
 
-type Tab = "overview" | "curriculum" | "bank" | "preview" | ReportTab;
+type Tab = "overview" | "team" | "curriculum" | "bank" | "preview" | ReportTab;
 type Course = NonNullable<AdminState["course"]>;
 
 const Overview = ({
+  isAdmin,
   draft,
   change,
 }: {
+  isAdmin: boolean;
   draft: CourseDraft;
   change: (next: CourseDraft) => void;
 }) => {
@@ -65,6 +74,7 @@ const Overview = ({
         maxLength={6000}
         onChange={description => set({ description })}
       />
+      <Metadata isAdmin={isAdmin} draft={draft} change={change} />
       <div className="grid gap-4 @lg:grid-cols-2">
         <Text
           label={t("language")}
@@ -130,26 +140,40 @@ const Overview = ({
 };
 
 const Workspace = ({
+  instructorId,
+  startGrading,
   initial,
   permissions,
   open,
 }: {
+  instructorId?: number;
+  startGrading?: boolean;
   initial: Course;
   permissions: string[];
   open: (id: number) => Promise<void>;
 }) => {
   const t = useBuilder();
   const locale = useLocale();
+  const teaching = useTranslations("@vitnode/course.instructors");
+  const label = (tab: Tab) => (tab === "team" ? teaching("team") : t(tab));
+  const request = instructorId ? instructor : admin;
+  const scope = instructorId
+    ? ["@vitnode/course", "instructor", instructorId]
+    : ["@vitnode/course", "admin"];
   const queryClient = useQueryClient();
   const [course, setCourse] = useState(initial);
   const [draft, change] = useState(course.draft);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(
+    startGrading && permissions.includes("grade") && initial.version
+      ? "grading"
+      : "overview",
+  );
   const [selected, select] = useState("");
   const [issues, showIssues] = useState<string[]>([]);
   const dirty = draft !== course.draft;
   const save = useMutation({
     mutationFn: async (publish: boolean) => {
-      const result = await admin({
+      const result = await request({
         type: "save",
         courseId: course.id || undefined,
         revision: course.revision,
@@ -164,12 +188,12 @@ const Workspace = ({
       change(next.draft);
       // The response already contains the new editor state. Only publications affect learners.
       await queryClient.invalidateQueries({
-        queryKey: publish ? ["@vitnode/course"] : ["@vitnode/course", "admin"],
+        queryKey: publish ? ["@vitnode/course"] : scope,
         refetchType: "none",
       });
       if (course.id) {
         queryClient.setQueryData<AdminState>(
-          ["@vitnode/course", "admin", next.id, locale],
+          [...scope, next.id, locale],
           previous => (previous ? { ...previous, course: next } : undefined),
         );
       }
@@ -206,6 +230,7 @@ const Workspace = ({
     else save.mutate(false);
   };
   const tabs: Tab[] = ["overview", "curriculum", "bank", "preview"];
+  if (course.id && permissions.includes("team")) tabs.push("team");
   if (course.version) {
     if (permissions.includes("enroll")) tabs.push("participants");
     if (permissions.includes("grade")) tabs.push("grading");
@@ -266,15 +291,17 @@ const Workspace = ({
             <FloppyDiskIcon aria-hidden weight="duotone" />
             {t("save")}
           </Button>
-          <Button
-            type="button"
-            disabled={save.isPending}
-            isLoading={save.isPending && save.variables}
-            onClick={() => check(true)}
-          >
-            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
-            {t("publish")}
-          </Button>
+          {permissions.includes("publish") && (
+            <Button
+              type="button"
+              disabled={save.isPending}
+              isLoading={save.isPending && save.variables}
+              onClick={() => check(true)}
+            >
+              <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+              {t("publish")}
+            </Button>
+          )}
         </div>
       </header>
       {issues.length > 0 && (
@@ -294,7 +321,7 @@ const Workspace = ({
           label={t("edit")}
           value={tab}
           onChange={setTab}
-          options={tabs.map(name => [name, t(name)] as const)}
+          options={tabs.map(name => [name, label(name)] as const)}
         />
       </div>
       <div
@@ -310,14 +337,29 @@ const Workspace = ({
             className="text-muted-foreground hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium transition-colors"
             onClick={() => setTab(name)}
           >
-            {t(name)}
+            {label(name)}
           </button>
         ))}
       </div>
       <div className="min-w-0" inert={save.isPending}>
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           {tab === "overview" ? (
-            <Overview draft={draft} change={change} />
+            <div className="flex flex-col gap-5">
+              <Overview draft={draft} change={change} isAdmin={!instructorId} />
+              {course.version > 0 && (
+                <Materials
+                  courseId={course.id}
+                  mode={instructorId ? "instructor" : "admin"}
+                />
+              )}
+              {!instructorId &&
+                course.id > 0 &&
+                permissions.includes("manage") && (
+                  <ReviewQueue courseId={course.id} />
+                )}
+            </div>
+          ) : tab === "team" ? (
+            <Team instructorId={instructorId} courseId={course.id} />
           ) : tab === "curriculum" ? (
             <Curriculum
               value={draft}
@@ -340,6 +382,7 @@ const Workspace = ({
             <Preview draft={draft} />
           ) : (
             <Reports
+              instructorId={instructorId}
               tab={tab}
               course={course}
               permissions={permissions}

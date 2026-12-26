@@ -16,6 +16,8 @@ import { useTranslations } from "use-intl";
 
 import type { LearnerState } from "@/contracts";
 
+import { Materials } from "@/materials";
+
 import type { Course, Unit } from "./curriculum";
 import type { Dispatch } from "./shell";
 
@@ -178,6 +180,7 @@ export const Lesson = ({
             />
           ),
       )}
+      <Materials courseId={course.id} lessonId={item.id} />
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t pt-5">
         {item.done ? (
           <>

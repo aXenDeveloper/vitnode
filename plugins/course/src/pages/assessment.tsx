@@ -156,7 +156,7 @@ const Player = ({
     if (!dirty) return;
     const id = window.setTimeout(
       save,
-      question.type === "number" || question.type === "open" ? 280 : 0,
+      ["number", "open", "gaps", "formula"].includes(question.type) ? 280 : 0,
     );
     return () => window.clearTimeout(id);
   }, [busy, error, active.waiting, expired, dirty, draft, question.type]);

@@ -12,6 +12,8 @@ import { useTranslations } from "use-intl";
 
 import type { Block, PublicQuestion } from "@/contracts";
 
+import { AdvancedAnswer } from "@/advanced-questions";
+import { Formula, MathText } from "@/expression";
 import { TextBlock } from "@/rich-text";
 
 const Example = ({ block }: { block: Block }) => {
@@ -27,7 +29,9 @@ const Example = ({ block }: { block: Block }) => {
         />
         {t("example")}
       </div>
-      <p className="text-lg font-medium whitespace-pre-wrap">{block.text}</p>
+      <p className="text-lg font-medium whitespace-pre-wrap">
+        <MathText text={block.text} />
+      </p>
       <AutoHeight>
         <ol
           className="flex list-decimal flex-col gap-3 ps-6 leading-relaxed"
@@ -38,7 +42,7 @@ const Example = ({ block }: { block: Block }) => {
               key={step}
               className="ps-2 whitespace-pre-wrap marker:font-semibold"
             >
-              {step}
+              <MathText text={step} />
             </li>
           ))}
         </ol>
@@ -85,7 +89,7 @@ export const Material = ({ block }: { block: Block }) => {
     case "formula":
       return (
         <p className="text-foreground bg-muted rounded-lg p-3 text-center font-serif text-lg text-balance wrap-anywhere whitespace-pre-wrap tabular-nums sm:p-5 sm:text-2xl">
-          {block.text}
+          <Formula source={block.text} />
         </p>
       );
     case "summary":
@@ -121,7 +125,7 @@ export const Answer = ({
   return (
     <fieldset className="flex min-w-0 flex-col gap-3" disabled={disabled}>
       <legend className="mb-4 w-full text-lg leading-relaxed font-medium whitespace-pre-wrap">
-        {question.prompt}
+        <MathText text={question.prompt} />
       </legend>
       {many && <p className="text-muted-foreground text-sm">{t("multiple")}</p>}
       {question.type === "number" ? (
@@ -149,6 +153,8 @@ export const Answer = ({
             onChange(event.target.value ? [event.target.value] : [])
           }
         />
+      ) : question.type !== "single" && !many ? (
+        <AdvancedAnswer question={question} value={value} onChange={onChange} />
       ) : (
         question.options.map(option => (
           <label
@@ -171,7 +177,9 @@ export const Answer = ({
                 )
               }
             />
-            <span className="min-w-0">{option}</span>
+            <span className="min-w-0">
+              <MathText text={option} />
+            </span>
           </label>
         ))
       )}

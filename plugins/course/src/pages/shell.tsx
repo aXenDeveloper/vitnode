@@ -88,6 +88,16 @@ export const Screen = ({
     onMutate: () => config.queryKey,
     onSuccess: async (data, _action, origin) => {
       if (!origin) return;
+      if (
+        _action.type === "rate" ||
+        _action.type === "enroll" ||
+        _action.type === "complete"
+      ) {
+        await client.invalidateQueries({
+          queryKey: ["@vitnode/course", viewer, { type: "catalog" }],
+          refetchType: "none",
+        });
+      }
       await client.cancelQueries({ queryKey: origin, exact: true });
       if (client.getQueryState(origin)) client.setQueryData(origin, data);
     },

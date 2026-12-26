@@ -8,8 +8,11 @@ import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-actio
 import { Button } from "@vitnode/core/components/ui/button";
 import { Input } from "@vitnode/core/components/ui/input";
 import { useId, useState } from "react";
+import { useTranslations } from "use-intl";
 
 import type { CourseDraft, Question } from "@/contracts";
+
+import { MathText, Formula } from "@/expression";
 
 import { Choice, Quantity, Text, Toggle, useBuilder } from "./fields";
 import { changeOption, inUse, newQuestion } from "./model";
@@ -22,6 +25,7 @@ const QuestionEditor = ({
   change: (next: Question) => void;
 }) => {
   const t = useBuilder();
+  const math = useTranslations("@vitnode/course.math");
   const group = useId();
   // Keep the focused input mounted when its text changes or a sibling is removed.
   const [choices, setChoices] = useState(() =>
@@ -41,21 +45,26 @@ const QuestionEditor = ({
         <Choice
           label={t("questionType")}
           value={value.type}
-          options={(["single", "multiple", "number", "open"] as const).map(
-            type => [type, t(type)] as const,
-          )}
+          options={[
+            ...(["single", "multiple", "number", "open"] as const).map(
+              type => [type, t(type)] as const,
+            ),
+            ...(
+              ["matching", "ordering", "gaps", "boolean", "formula"] as const
+            ).map(type => [type, math(type)] as const),
+          ]}
           onChange={type => {
             const choice = type === "single" || type === "multiple";
+            const reuse = choice && (many || value.type === "single");
+            if (choice && !reuse)
+              setChoices([crypto.randomUUID(), crypto.randomUUID()]);
             set({
               type,
+              labels: undefined,
               correct: [],
               unit: "",
               tolerance: 0,
-              options: choice
-                ? value.options.length
-                  ? value.options
-                  : ["", ""]
-                : [],
+              options: reuse ? value.options : choice ? ["", ""] : [],
             });
           }}
         />
@@ -73,6 +82,62 @@ const QuestionEditor = ({
         value={value.prompt}
         onChange={prompt => set({ prompt })}
       />
+      <p className="text-muted-foreground text-sm">{math("inline")}</p>
+      {value.prompt.includes("\\(") && (
+        <p className="rounded-lg border p-3 whitespace-pre-wrap">
+          <MathText text={value.prompt} />
+        </p>
+      )}
+      {value.type === "boolean" && (
+        <Choice
+          label={t("correct")}
+          options={[
+            ["", t("choose")],
+            ["true", math("true")],
+            ["false", math("false")],
+          ]}
+          value={value.correct[0] ?? ""}
+          onChange={entry => set({ correct: entry ? [entry] : [] })}
+        />
+      )}
+      {value.type === "matching" && (
+        <Text
+          label={math("left")}
+          multiline
+          maxLength={4020}
+          value={value.labels?.join("\n") ?? ""}
+          onChange={text => set({ labels: text ? text.split("\n") : [] })}
+        />
+      )}
+      {(value.type === "matching" ||
+        value.type === "ordering" ||
+        value.type === "gaps" ||
+        value.type === "formula") && (
+        <>
+          <Text
+            multiline
+            maxLength={4020}
+            label={math(`${value.type}Key` as const)}
+            value={value.correct.join("\n")}
+            onChange={text => {
+              const correct = text ? text.split("\n") : [];
+              set({
+                correct,
+                options:
+                  value.type === "ordering" || value.type === "matching"
+                    ? [...correct].sort()
+                    : [],
+              });
+            }}
+          />
+          <p className="text-muted-foreground text-sm">{math("limits")}</p>
+          {value.type === "formula" && (
+            <p className="text-center text-xl">
+              <Formula source={value.correct[0] ?? ""} />
+            </p>
+          )}
+        </>
+      )}
       {value.type === "number" && (
         <div className="grid gap-4 @xl:grid-cols-3">
           <Text

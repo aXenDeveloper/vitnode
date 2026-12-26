@@ -6,6 +6,9 @@ const decimal = (raw: string) => {
     : Number.NaN;
 };
 
+/** Three underscores represent one blank, including adjacent blanks. */
+export const gapCount = (prompt: string) => prompt.split("___").length - 1;
+
 export const matches = (q: Question, answer: string[]) => {
   if (q.type === "number") {
     const value = decimal(answer[0] ?? "");
@@ -23,6 +26,26 @@ export const matches = (q: Question, answer: string[]) => {
       (q.tolerance > 0 &&
         delta - q.tolerance <=
           Number.EPSILON * Math.max(Math.abs(value), Math.abs(expected)))
+    );
+  }
+  if (q.type === "formula") {
+    const input = answer[0]?.trim();
+    return (
+      answer.length === 1 &&
+      !!input &&
+      q.correct.some(key => key.trim() === input)
+    );
+  }
+  if (q.type === "matching" || q.type === "ordering" || q.type === "gaps") {
+    return (
+      answer.length > 0 &&
+      answer.length === q.correct.length &&
+      answer.every((value, index) =>
+        q.type === "gaps"
+          ? value.trim().normalize("NFC") ===
+            q.correct[index].trim().normalize("NFC")
+          : value === q.correct[index],
+      )
     );
   }
   const correct = new Set(q.correct);

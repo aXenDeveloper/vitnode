@@ -12,7 +12,7 @@ import type {
   Result,
 } from "@/contracts";
 
-import { matches } from "@/scoring";
+import { gapCount, matches } from "@/scoring";
 
 export interface Progress {
   completed: string[];
@@ -63,13 +63,20 @@ export const questionOf = (bank: Bank, id: string) => {
 };
 
 export const publicQuestion = (
-  { id, prompt, type, options, unit, skill, hints }: Question,
+  { id, prompt, type, options, unit, skill, hints, labels }: Question,
   practice = false,
 ): PublicQuestion => ({
   id,
   prompt,
   type,
-  options: type === "multiple" || type === "single" ? options : [],
+  // Publishing a key in author-entered order would give away the mapping.
+  options:
+    type === "multiple" || type === "single"
+      ? options
+      : type === "matching" || type === "ordering"
+        ? [...options].sort()
+        : [],
+  ...(type === "matching" ? { labels } : {}),
   unit: type === "number" ? unit : "",
   skill,
   hints: practice ? hints : [],
@@ -77,6 +84,30 @@ export const publicQuestion = (
 
 export const checkResponse = (q: Question, answer: string[]) => {
   if (answer.length === 0) return;
+  if (q.type === "gaps") {
+    if (
+      answer.length !== gapCount(q.prompt) ||
+      answer.some(v => v.length > 200)
+    )
+      throw new HTTPException(400);
+    return;
+  }
+  if (q.type === "matching" || q.type === "ordering") {
+    // Partial answers use an empty string for each unfilled match.
+    const filled = q.type === "matching" ? answer.filter(Boolean) : answer;
+    const valid = new Set(q.options);
+    if (
+      answer.length !== q.options.length ||
+      new Set(filled).size !== filled.length ||
+      filled.some(v => !valid.has(v))
+    )
+      throw new HTTPException(400);
+    return;
+  }
+  if (q.type === "boolean" && answer[0] !== "true" && answer[0] !== "false")
+    throw new HTTPException(400);
+  if (q.type === "formula" && (answer[0]?.length ?? 0) > 200)
+    throw new HTTPException(400);
   if (q.type !== "multiple" && answer.length !== 1)
     throw new HTTPException(400);
   if (q.type !== "single" && q.type !== "multiple") return;

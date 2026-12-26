@@ -9,3 +9,12 @@ export const coursesNavItem = defineNavItem({
   id: "courses",
   title: "@vitnode/course.nav.courses",
 });
+
+/** Teaching workspace shortcut for the navigation builder. */
+export const teachingNavItem = defineNavItem({
+  description: "@vitnode/course.instructors.description",
+  href: "/courses/me/teaching",
+  icon: GraduationCapIcon,
+  id: "teaching",
+  title: "@vitnode/course.instructors.title",
+});

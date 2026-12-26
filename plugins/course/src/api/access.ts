@@ -1,15 +1,22 @@
 import type { ContentDatabase } from "@vitnode/api/content/server";
 
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { core_users } from "@vitnode/api/database/users";
+import { and, desc, eq, isNull, or, sql, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Card, CourseDraft } from "@/contracts";
 
 import {
   course_courses as courses,
+  course_reviews as reviews,
   course_enrollments as enrollments,
   course_releases as releases,
 } from "@/database/courses";
+import {
+  filterCatalog,
+  type Filters,
+  type NavigationCategory,
+} from "@/discovery";
 
 export type Viewer = { id: number; roles: number[] } | null;
 export type Enrollment = typeof enrollments.$inferSelect;
@@ -44,6 +51,8 @@ export const cardOf = (
   id,
   version,
   title: draft.title,
+  cover: draft.cover,
+  categoryId: draft.categoryId,
   description: draft.description,
   level: draft.level,
   locale: draft.locale,
@@ -60,7 +69,29 @@ export const cardOf = (
 export const catalog = async (
   db: ContentDatabase,
   viewer: Viewer,
-): Promise<Card[]> => {
+  categories: NavigationCategory[],
+  filters: Filters,
+) => {
+  const categoryIds = new Set(categories.map(row => row.id));
+  const counts = db
+    .select({
+      courseId: enrollments.courseId,
+      n: sql<number>`count(*)::int`.as("learners"),
+    })
+    .from(enrollments)
+    .where(eq(enrollments.revoked, false))
+    .groupBy(enrollments.courseId)
+    .as("counts");
+  const ratings = db
+    .select({
+      courseId: reviews.courseId,
+      n: sql<number>`count(*)::int`.as("ratings"),
+      average: sql<number>`avg(${reviews.rating})::float8`.as("average"),
+    })
+    .from(reviews)
+    .where(eq(reviews.published, true))
+    .groupBy(reviews.courseId)
+    .as("stars");
   const pinned = alias(releases, "pinned");
   const policy = releases.content;
   const display = sql`coalesce(${pinned.content},${policy})`;
@@ -68,6 +99,11 @@ export const catalog = async (
     .select({
       id: courses.id,
       version: sql<number>`coalesce(${enrollments.version},${courses.publishedVersion})`,
+      author: core_users.name,
+      categoryId: sql<number | null>`(${policy}->>'categoryId')::int`,
+      average: sql<number>`case when ${policy}->>'reviewsMode'='off' then 0 else coalesce(${ratings.average},0) end`,
+      ratings: sql<number>`case when ${policy}->>'reviewsMode'='off' then 0 else coalesce(${ratings.n},0) end`,
+      students: sql<number>`coalesce(${counts.n},0)`,
       title: sql<string>`${display}->>'title'`,
       description: sql<string>`${display}->>'description'`,
       level: sql<string>`${display}->>'level'`,
@@ -82,6 +118,9 @@ export const catalog = async (
       resume: sql<string | null>`${enrollments.progress}->>'resumeId'`,
     })
     .from(courses)
+    .leftJoin(core_users, eq(courses.authorId, core_users.id))
+    .leftJoin(ratings, eq(courses.id, ratings.courseId))
+    .leftJoin(counts, eq(courses.id, counts.courseId))
     .innerJoin(
       releases,
       and(
@@ -115,9 +154,22 @@ export const catalog = async (
           : undefined,
       ),
     )
-    .orderBy(desc(enrollments.id), desc(courses.id));
-  return rows.flatMap(
-    ({ roleIds, assigned, revoked, percent, resume, ...row }) => {
+    .orderBy(
+      filters.mine ? desc(enrollments.updatedAt) : desc(releases.publishedAt),
+      desc(courses.id),
+    );
+  const visible = rows.flatMap(
+    ({
+      roleIds,
+      assigned,
+      revoked,
+      percent,
+      resume,
+      categoryId,
+      author,
+      ...row
+    }) => {
+      if (categoryId && !categoryIds.has(categoryId)) return [];
       const access = accessTo(
         { ...row, roleIds },
         viewer,
@@ -127,6 +179,8 @@ export const catalog = async (
       return [
         {
           ...row,
+          categoryId: categoryId ?? undefined,
+          author: author ?? undefined,
           canEnroll: access.canEnroll,
           enrolled: access.enrolled,
           progress: percent ?? 0,
@@ -135,4 +189,35 @@ export const catalog = async (
       ];
     },
   );
+  const result = filterCatalog(visible, categories, filters);
+  const page = result.courses;
+  if (page.length) {
+    const covers = await db
+      .select({
+        id: releases.courseId,
+        version: releases.version,
+        cover: sql<string | null>`${releases.content}->>'cover'`,
+      })
+      .from(releases)
+      .where(
+        and(
+          inArray(
+            releases.courseId,
+            page.map(c => c.id),
+          ),
+          or(
+            ...page.map(c =>
+              and(eq(releases.courseId, c.id), eq(releases.version, c.version)),
+            ),
+          ),
+        ),
+      );
+    const byId = new Map(covers.map(c => [c.id, c.cover]));
+    for (const course of page) course.cover = byId.get(course.id) ?? undefined;
+  }
+  return {
+    ...result,
+    levels: [...new Set(visible.map(c => c.level).filter(Boolean))].sort(),
+    languages: [...new Set(visible.map(c => c.locale))].sort(),
+  };
 };

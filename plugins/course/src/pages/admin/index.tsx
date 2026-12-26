@@ -28,6 +28,7 @@ import type { CourseSearch } from "@/admin/search";
 import type { AdminState, CourseDraft } from "@/contracts";
 
 import { useBuilder } from "@/admin/fields";
+import { Categories } from "@/admin/metadata";
 import { blankCourse } from "@/admin/model";
 import { admin } from "@/client";
 
@@ -47,7 +48,13 @@ export const route = defineRoute<undefined, CourseSearch>({
 
 const home = "/admin/courses";
 
-const CourseList = ({ courses }: { courses: AdminState["courses"] }) => {
+const CourseList = ({
+  courses,
+  canManageCategories,
+}: {
+  courses: AdminState["courses"];
+  canManageCategories: boolean;
+}) => {
   const t = useBuilder();
   return (
     <>
@@ -69,6 +76,7 @@ const CourseList = ({ courses }: { courses: AdminState["courses"] }) => {
           </HrefLink>
         </div>
       </header>
+      {canManageCategories && <Categories />}
       {courses.length ? (
         <ul className="bg-card text-card-foreground flex flex-col divide-y rounded-xl border">
           {courses.map(course => (
@@ -192,7 +200,10 @@ const AdminCourses = ({
               />
             </Suspense>
           ) : (
-            <CourseList courses={query.data.courses} />
+            <CourseList
+              courses={query.data.courses}
+              canManageCategories={query.data.permissions.includes("all")}
+            />
           )}
         </>
       )}

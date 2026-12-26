@@ -4,9 +4,11 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { Editor } from "@vitnode/core/components/ui/editor";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { useId, useMemo, useState } from "react";
+import { useTranslations } from "use-intl";
 
 import type { Block, CourseDraft, Item, Question } from "@/contracts";
 
+import { Formula } from "@/expression";
 import { blockDocument } from "@/rich-text";
 
 import { Choice, Quantity, Text, Toggle, useBuilder } from "./fields";
@@ -57,6 +59,7 @@ const BlockEditor = ({
   create,
 }: Update<Block> & Questions) => {
   const t = useBuilder();
+  const math = useTranslations("@vitnode/course.math");
   const id = useId();
   const set = (patch: Partial<Block>) => change({ ...value, ...patch });
   const document = useMemo(
@@ -115,6 +118,14 @@ const BlockEditor = ({
         maxLength={50000}
         onChange={text => set({ text })}
       />
+      {value.type === "formula" && (
+        <>
+          <p className="text-muted-foreground text-sm">{math("syntax")}</p>
+          <p className="bg-muted text-foreground rounded-lg p-4 text-center text-xl">
+            <Formula source={value.text} />
+          </p>
+        </>
+      )}
       {value.type === "example" && (
         <Text
           label={t("exampleSteps")}

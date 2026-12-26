@@ -1,4 +1,12 @@
 import { z } from "zod";
+
+import {
+  coverSchema,
+  filtersSchema,
+  ratingSchema,
+  type Discovery,
+  type Opinions,
+} from "./discovery";
 // Reject characters PostgreSQL JSONB cannot store. Bound the total payload as
 // well as each collection to avoid multiplying per-field limits.
 const plain = z.string().refine(value => !value.includes("\0"));
@@ -14,7 +22,18 @@ const answer = z
   );
 export const questionSchema = z.object({
   id,
-  type: z.enum(["single", "multiple", "number", "open"]),
+  type: z.enum([
+    "single",
+    "multiple",
+    "number",
+    "open",
+    "boolean",
+    "matching",
+    "ordering",
+    "gaps",
+    "formula",
+  ]),
+  labels: z.array(name).max(20).optional(), // left column of matching questions
   prompt: text,
   skill: name,
   options: z.array(name).max(20), // answer by option text
@@ -63,6 +82,9 @@ export const draftSchema = z
     level: name,
     locale: plain.max(20),
     minutes: number.max(100000),
+    categoryId: number.optional(),
+    cover: coverSchema.optional(),
+    reviewsMode: z.enum(["open", "moderated", "off"]).optional(),
     visibility: z.enum(["public", "unlisted", "private"]),
     access: z.enum(["self", "role", "manual"]),
     roleIds: z.array(number).max(100),
@@ -86,7 +108,13 @@ const itemId = id;
 const questionId = id;
 const revision = z.number().int().nonnegative().max(2147483646);
 export const learnerAction = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("catalog") }),
+  z.object({ type: z.literal("catalog"), filters: filtersSchema.optional() }),
+  z.object({
+    type: z.literal("rate"),
+    courseId,
+    review: ratingSchema.nullable(),
+  }),
+  z.object({ type: z.literal("opinions"), courseId, page: number.max(100000) }),
   z.object({ type: z.literal("view"), courseId, itemId: itemId.optional() }),
   z.object({ type: z.literal("enroll"), courseId }),
   z.object({ type: z.literal("bookmark"), courseId, itemId, blockId: id }),
@@ -120,7 +148,22 @@ export const learnerAction = z.discriminatedUnion("type", [
   }),
 ]);
 export type LearnerAction = z.infer<typeof learnerAction>;
+const assignedRole = z.enum(["teacher", "editor", "grader"]);
+export type InstructorRole = "owner" | z.infer<typeof assignedRole>;
+export type TeachingRole = Exclude<InstructorRole, "owner">;
 export const adminAction = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("team"), courseId }),
+  z.object({
+    type: z.literal("findMember"),
+    courseId,
+    query: plain.trim().min(2).max(64),
+  }),
+  z.object({
+    type: z.literal("assignInstructor"),
+    courseId,
+    userId: number,
+    role: assignedRole.nullable(),
+  }),
   z.object({ type: z.literal("list") }),
   z.object({ type: z.literal("edit"), courseId }),
   z.object({
@@ -173,10 +216,16 @@ export type Card = Pick<
   canEnroll: boolean;
   progress: number;
   resumeId?: string;
+  cover?: string;
+  categoryId?: number;
+  author?: string;
+  average?: number;
+  ratings?: number;
+  students?: number;
 };
 export type PublicQuestion = Pick<
   Question,
-  "id" | "prompt" | "type" | "options" | "unit" | "skill" | "hints"
+  "id" | "prompt" | "type" | "options" | "unit" | "skill" | "hints" | "labels"
 >;
 export interface Result {
   questionId: string;
@@ -222,6 +271,8 @@ export type Outline = Pick<
   times: number[];
 };
 export interface LearnerState {
+  discovery?: Discovery;
+  opinions?: Opinions;
   courses: Card[];
   now: string;
   course?: Card & {
@@ -263,7 +314,19 @@ export interface Student {
 }
 export interface AdminState {
   permissions: string[];
-  courses: { id: number; title: string; revision: number; version: number }[];
+  courses: {
+    id: number;
+    title: string;
+    revision: number;
+    version: number;
+    role?: InstructorRole;
+    learners?: number;
+    completed?: number;
+    pending?: number;
+  }[];
+  grading?: { id: number; title: string; version: number };
+  team?: { userId: number; name: string; role: InstructorRole }[];
+  matches?: { userId: number; name: string }[];
   course?: {
     id: number;
     revision: number;

@@ -2,6 +2,8 @@ import { createRichTextDocumentSchema } from "@vitnode/api/content/rich-text";
 
 import type { CourseDraft, Question } from "./contracts";
 
+import { gapCount } from "./scoring";
+
 const richText = createRichTextDocumentSchema({ required: true });
 function validText(text: string) {
   if (!text.trim().startsWith("{")) return !!text.trim();
@@ -29,6 +31,26 @@ const validKey = (q: Question) => {
       Number.isFinite(Number(value))
     );
   }
+  if (q.type === "boolean")
+    return (
+      q.correct.length === 1 &&
+      (q.correct[0] === "true" || q.correct[0] === "false")
+    );
+  if (q.type === "gaps" || q.type === "formula") {
+    return (
+      q.correct.length > 0 &&
+      q.correct.every(key => key.trim() && key.length <= 200) &&
+      (q.type === "formula" || q.correct.length === gapCount(q.prompt))
+    );
+  }
+  if (
+    q.type === "matching" &&
+    (!q.labels ||
+      q.labels.length !== q.options.length ||
+      !q.labels.every(label => label.trim()) ||
+      !unique(q.labels.map(label => label.trim())))
+  )
+    return false;
   const options = new Set(q.options);
   return (
     q.options.length >= 2 &&
@@ -37,7 +59,10 @@ const validKey = (q: Question) => {
     q.correct.length > 0 &&
     unique(q.correct) &&
     q.correct.every(v => options.has(v)) &&
-    (q.type === "multiple" || q.correct.length === 1)
+    (q.type === "multiple" ||
+      (q.type === "matching" || q.type === "ordering"
+        ? q.correct.length === q.options.length
+        : q.correct.length === 1))
   );
 };
 

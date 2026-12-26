@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 
 import type { CourseDraft, Item, Question } from "@/contracts";
 
+import { MathText } from "@/expression";
 import { Answer, Material } from "@/pages/blocks";
 import { matches } from "@/scoring";
 
@@ -100,7 +101,9 @@ const PreviewQuestion = ({
                   <p>
                     {question.correct.join(", ")} {question.unit}
                   </p>
-                  <p>{question.explanation}</p>
+                  <p>
+                    <MathText text={question.explanation} />
+                  </p>
                 </div>
               </Alert>
               {!disabled && (

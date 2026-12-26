@@ -11,6 +11,8 @@ import { useTranslations } from "use-intl";
 
 import type { LearnerState, PublicQuestion } from "@/contracts";
 
+import { MathText } from "@/expression";
+
 import type { Dispatch } from "./shell";
 
 import { Answer } from "./blocks";
@@ -75,7 +77,9 @@ export const Practice = ({
       />
       <div className="flex flex-wrap gap-3">
         <Button
-          disabled={busy || !answer.length}
+          disabled={
+            busy || !answer.length || answer.some(entry => !entry.trim())
+          }
           isLoading={pending === "practice"}
           onClick={() => void act("practice")}
         >
@@ -110,7 +114,7 @@ export const Practice = ({
               key={text}
               className="border-primary border-s-2 ps-3 whitespace-pre-wrap"
             >
-              {text}
+              <MathText text={text} />
             </p>
           ))}
           {hint && (
@@ -122,7 +126,7 @@ export const Practice = ({
           {feedback && (
             <Alert variant={feedback.correct ? "success" : "warning"}>
               <strong>{feedback.correct ? t("correct") : t("wrong")}</strong>
-              {feedback.message}
+              <MathText text={feedback.message} />
             </Alert>
           )}
           {feedback?.explanation && (
@@ -130,7 +134,9 @@ export const Practice = ({
               <summary className="cursor-pointer font-medium">
                 {t("solution")}
               </summary>
-              <p className="whitespace-pre-wrap">{feedback.explanation}</p>
+              <p className="whitespace-pre-wrap">
+                <MathText text={feedback.explanation} />
+              </p>
             </details>
           )}
           {error && <Alert variant="warning">{error}</Alert>}

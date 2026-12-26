@@ -26,7 +26,7 @@ import type {
   Student,
 } from "@/contracts";
 
-import { admin } from "@/client";
+import { admin, instructor } from "@/client";
 
 import { Choice, Quantity, Text, useBuilder } from "./fields";
 import { scores, skillSummary } from "./report";
@@ -217,16 +217,21 @@ interface Filters {
 export type ReportTab = "participants" | "reports" | "grading";
 
 export const Reports = ({
+  instructorId,
   course,
   permissions,
   tab,
 }: {
-  course: NonNullable<AdminState["course"]>;
+  instructorId?: number;
+  course:
+    | NonNullable<AdminState["course"]>
+    | NonNullable<AdminState["grading"]>;
   permissions: string[];
   tab: ReportTab;
 }) => {
   const t = useBuilder();
   const queryClient = useQueryClient();
+  const request = instructorId ? instructor : admin;
   const allowed = new Set(permissions);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters>({
@@ -237,7 +242,12 @@ export const Reports = ({
   const [applied, apply] = useState(filters);
   const [userId, setUserId] = useState(0);
   const [extraSeconds, setExtra] = useState(0);
-  const baseKey = ["@vitnode/course", "report", course.id];
+  const baseKey = [
+    "@vitnode/course",
+    "report",
+    instructorId ?? "admin",
+    course.id,
+  ];
   const action: Extract<AdminAction, { type: "report" }> = {
     type: "report",
     courseId: course.id,
@@ -249,12 +259,12 @@ export const Reports = ({
   };
   const query = useQuery({
     queryKey: [...baseKey, action],
-    queryFn: async () => admin(action),
+    queryFn: async () => request(action),
     retry: false,
     gcTime: 0,
   });
   const update = useMutation({
-    mutationFn: admin,
+    mutationFn: request,
     onSuccess: async (_, mutation) => {
       await queryClient.invalidateQueries({ queryKey: baseKey });
       toast.success(
@@ -265,7 +275,7 @@ export const Reports = ({
               ? "gradeDone"
               : "revokeDone",
         ),
-        { description: course.draft.title },
+        { description: "draft" in course ? course.draft.title : course.title },
       );
     },
     onError: error =>
@@ -277,7 +287,7 @@ export const Reports = ({
   const [exporting, startExport] = useTransition();
   const downloadCsv = async () => {
     try {
-      const result = await admin({ ...action, page: 1, csv: true });
+      const result = await request({ ...action, page: 1, csv: true });
       if (result.csv === undefined) throw new Error("Missing CSV");
       const link = document.createElement("a");
       const url = URL.createObjectURL(

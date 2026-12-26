@@ -2,6 +2,7 @@ import type { ContentDatabase } from "@vitnode/api/content/server";
 import type { Context } from "hono";
 
 import { getUserRoleIds } from "@vitnode/api/lib/check-staff-permission";
+import { getRoleSetting } from "@vitnode/api/lib/get-role-setting";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
@@ -13,6 +14,8 @@ import {
   course_attempts as attempts,
   course_releases as releases,
 } from "@/database/courses";
+import { course_instructors } from "@/database/courses";
+import { roleSettings } from "@/role-settings";
 
 import {
   accessTo,
@@ -22,6 +25,12 @@ import {
   type Enrollment,
 } from "./access";
 import { requestHint } from "./ai";
+import {
+  assertCategory,
+  opinions,
+  visibleCategories,
+  readCategories,
+} from "./discovery";
 import {
   activeOf,
   advance,
@@ -67,6 +76,7 @@ const loadEnrollment = async (
     .where(eq(courses.id, courseId))
     .for("share", { of: courses });
   if (!current) throw new HTTPException(404);
+  await assertCategory(tx, current.content.categoryId, viewer);
   const userId = viewer?.id;
   if (!userId && action.type !== "view") throw new HTTPException(401);
   const readMember = async () =>
@@ -125,6 +135,8 @@ const loadEnrollment = async (
     enrolled,
     draft: {
       ...assigned.content,
+      categoryId: current.content.categoryId,
+      reviewsMode: current.content.reviewsMode,
       ai: current.content.ai && assigned.content.ai,
     },
     version: assigned.version,
@@ -370,6 +382,17 @@ const transact = async (
       );
     } else state.history = [];
   }
+  if (!selected && !active && draft.reviewsMode !== "off")
+    state.opinions = await opinions(
+      tx,
+      courseId,
+      viewer,
+      access.enrolled,
+      draft.reviewsMode,
+      action,
+    );
+  else if (action.type === "rate" || action.type === "opinions")
+    throw new HTTPException(403);
   return { state, changes, hint, locale: draft.locale };
 };
 
@@ -384,11 +407,35 @@ export const learn = async (
     ? { id: user.id, roles: await getUserRoleIds(c, user) }
     : null;
   const db = c.get("db");
-  if (action.type === "catalog")
+  if (action.type === "catalog") {
+    const [rows, create, assignment] = await Promise.all([
+      readCategories(db),
+      viewer ? getRoleSetting(c, roleSettings.teaching.create) : false,
+      viewer
+        ? db
+            .select({ id: course_instructors.courseId })
+            .from(course_instructors)
+            .where(eq(course_instructors.userId, viewer.id))
+            .limit(1)
+        : [],
+    ]);
+    const categories = visibleCategories(rows, viewer);
+    const { courses, ...details } = await catalog(
+      db,
+      viewer,
+      categories,
+      action.filters ?? {},
+    );
     return {
-      courses: await catalog(db, viewer),
+      courses,
+      discovery: {
+        ...details,
+        categories,
+        teaching: !!create || !!assignment.length,
+      },
       now: new Date().toISOString(),
     };
+  }
   const { state, changes, hint, locale } = await db.transaction(
     async tx => await transact(tx, viewer, action),
   );

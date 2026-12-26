@@ -47,3 +47,19 @@ export async function admin(action: AdminAction): Promise<AdminState> {
     });
   return await response.json();
 }
+
+/** Course management using the ordinary member session, never an AdminCP fallback. */
+export async function instructor(action: AdminAction): Promise<AdminState> {
+  const response = await fetcher({
+    plugin: manifest.id,
+    module: "instructor",
+    method: "post",
+    path: "/state",
+    args: { body: action },
+  });
+  if (response.status !== 200)
+    throw new Error("Course teaching action failed", {
+      cause: response.status,
+    });
+  return await response.json();
+}
