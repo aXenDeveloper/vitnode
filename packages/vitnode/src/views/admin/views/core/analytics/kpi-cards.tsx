@@ -8,11 +8,11 @@ import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import { AnalyticsDelta } from "./delta";
 import { OVERDUE_BIN } from "./distribution-panel";
 import { useAnalyticsFormat, useAnalyticsText } from "./format";
+import { AnalyticsNumber } from "./number";
 import { useAnalyticsReport } from "./report-context";
 
 const AnalyticsKpiValue = ({
@@ -21,32 +21,22 @@ const AnalyticsKpiValue = ({
 }: {
   className?: string;
   kpi: AnalyticsKpi;
-}) => {
-  const format = useAnalyticsFormat();
-  const text = useAnalyticsText();
-
-  return (
-    <span
-      className={cn(
-        "font-semibold tracking-tight wrap-normal tabular-nums",
-        unit === "seconds" ? "text-xl @2xl/report:text-2xl" : "text-2xl",
-        className,
-      )}
-    >
-      {current.value !== null && unit !== "seconds" ? (
-        <SlidingNumber
-          formatter={format.numberFormat(unit, current.value)}
-          value={current.value}
-        />
-      ) : (
-        // The caption below says why there is no value.
-        <span aria-hidden={current.value === null}>
-          {text.value(unit, current)}
-        </span>
-      )}
-    </span>
-  );
-};
+}) => (
+  <span
+    className={cn(
+      "font-semibold tracking-tight wrap-normal tabular-nums",
+      unit === "seconds" ? "text-xl @2xl/report:text-2xl" : "text-2xl",
+      className,
+    )}
+  >
+    {current.value === null ? (
+      // The caption below says why there is no value.
+      <span aria-hidden="true">—</span>
+    ) : (
+      <AnalyticsNumber unit={unit} value={current.value} />
+    )}
+  </span>
+);
 
 const RETENTION_DAYS: Partial<Record<AnalyticsMetricId, number>> = {
   retention_d1: 1,

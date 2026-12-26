@@ -40,6 +40,9 @@ import { useAnalyticsFormat } from "./format";
 import { useAnalyticsReport } from "./report-context";
 import { AnalyticsPanelMessage } from "./trend-panel";
 
+/** Rolling digits are dozens of elements each: a site can have 100 forums. */
+const MAX_ROLLING_ROWS = 25;
+
 type BreakdownRow = AnalyticsBreakdown["rows"][number];
 
 const SortButton = ({
@@ -185,10 +188,12 @@ const Cell = ({
   cell,
   column,
   marksWorse,
+  rolls,
 }: {
   cell: BreakdownRow["cells"][string] | undefined;
   column: AnalyticsBreakdown["columns"][number];
   marksWorse: boolean;
+  rolls: boolean;
 }) => {
   const t = useTranslations("admin.analytics.breakdowns");
   if (!cell) {
@@ -202,7 +207,11 @@ const Cell = ({
 
   return (
     <span className="flex flex-col items-end gap-0.5">
-      <AnalyticsTableValue unit={column.unit} value={cell.current} />
+      <AnalyticsTableValue
+        rolls={rolls}
+        unit={column.unit}
+        value={cell.current}
+      />
       <AnalyticsRowChange
         current={cell.current}
         marksWorse={marksWorse}
@@ -278,6 +287,7 @@ export const AnalyticsBreakdownTable = ({
       />
     ),
   }));
+  const rolls = shown.length <= MAX_ROLLING_ROWS;
 
   return (
     <Card aria-label={title} className={className} render={<section />}>
@@ -355,6 +365,7 @@ export const AnalyticsBreakdownTable = ({
                             cell={row.cells[column.id]}
                             column={column}
                             marksWorse={marksWorse}
+                            rolls={rolls}
                           />
                         </TableCell>
                       ))}
@@ -393,6 +404,7 @@ export const AnalyticsBreakdownTable = ({
                               cell={row.cells[column.id]}
                               column={column}
                               marksWorse={marksWorse}
+                              rolls={rolls}
                             />
                           </dd>
                         </div>

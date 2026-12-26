@@ -7,6 +7,7 @@ import type { ChartImageContent } from "./chart-image/model";
 
 import { AnalyticsDataTable } from "./data-table";
 import { useAnalyticsFormat } from "./format";
+import { AnalyticsNumber } from "./number";
 import { AnalyticsPanel } from "./panel";
 import { useAnalyticsReport } from "./report-context";
 import { AnalyticsPanelMessage } from "./trend-panel";
@@ -42,6 +43,7 @@ export const AnalyticsDistributionPanel = ({
     ...bin,
     color: binColor(bin.id),
     label: panelLabel(`bins.${bin.id}`),
+    ratio: total > 0 ? bin.count / total : null,
     share: total > 0 ? format.percent(bin.count / total) : null,
   }));
 
@@ -93,7 +95,7 @@ export const AnalyticsDistributionPanel = ({
     >
       {total > 0 ? (
         <ul className="grid flex-1 grid-cols-[auto_1fr] content-evenly gap-x-3 gap-y-3 text-sm">
-          {rows.map(({ color, count, id: key, label, share }) => (
+          {rows.map(({ color, count, id: key, label, ratio }) => (
             <li
               className="col-span-2 grid grid-cols-subgrid items-center"
               key={key}
@@ -119,12 +121,12 @@ export const AnalyticsDistributionPanel = ({
                     }}
                   />
                   <span className="font-medium whitespace-nowrap tabular-nums">
-                    {format.count(count)}
-                    {share ? (
+                    <AnalyticsNumber unit="count" value={count} />
+                    {ratio === null ? null : (
                       <span className="text-muted-foreground ms-1.5 text-xs font-normal">
-                        {share}
+                        <AnalyticsNumber unit="ratio" value={ratio} />
                       </span>
-                    ) : null}
+                    )}
                   </span>
                 </span>
               </span>

@@ -15,12 +15,18 @@ import {
 } from "@/components/ui/table";
 
 import { useAnalyticsText } from "./format";
+import { AnalyticsNumber } from "./number";
 
-/** A value in a table; an unknown one is a dash that says why. */
+/**
+ * A value in a table; an unknown one is a dash that says why. `rolls` animates
+ * its digits, which is too much work for a table with a row per day.
+ */
 export const AnalyticsTableValue = ({
+  rolls = false,
   unit,
   value,
 }: {
+  rolls?: boolean;
   unit: AnalyticsUnit;
   value: AnalyticsValue;
 }) => {
@@ -31,6 +37,8 @@ export const AnalyticsTableValue = ({
       <span aria-hidden="true">—</span>
       <span className="sr-only">{text.reason(value.reason)}</span>
     </span>
+  ) : rolls ? (
+    <AnalyticsNumber unit={unit} value={value.value} />
   ) : (
     text.value(unit, value)
   );
