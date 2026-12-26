@@ -1,7 +1,10 @@
 import { buildModule } from "@/builders";
 import { mediaMultipartRoutes } from "@/modules/media/multipart";
 import { mediaRoutes } from "@/modules/media/routes";
-import { mediaSearchTerms, mediaSuggestions } from "@/modules/media/suggestions";
+import {
+  mediaSearchTerms,
+  mediaSuggestions,
+} from "@/modules/media/suggestions";
 
 import { deleteFileAltAdminRoute } from "./routes/delete-alt.route";
 import { deleteFileAdminRoute } from "./routes/delete.route";
