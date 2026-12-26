@@ -464,6 +464,14 @@
           "details": "Details",
           "details_title": "About this topic",
           "details_desc": "The forum, points, replies and people in this topic."
+        },
+        "title_history": {
+          "label": "Title history",
+          "loading": "Loading title changes…",
+          "empty": "No title changes in the saved revisions.",
+          "retry": "Try again",
+          "failed": "Couldn’t load the title history.",
+          "note": "Only retained public revisions in this forum are shown."
         }
       },
       "move": {

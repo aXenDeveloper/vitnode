@@ -1,0 +1,16 @@
+{
+  "@vitnode/forum": {
+    "topics": {
+      "detail": {
+        "title_history": {
+          "label": "Historia zmian tytułu",
+          "loading": "Wczytywanie zmian tytułu…",
+          "empty": "Brak zmian tytułu w zapisanych wersjach.",
+          "retry": "Spróbuj ponownie",
+          "failed": "Nie udało się wczytać historii tytułu.",
+          "note": "Widoczne są tylko zachowane publiczne wersje z tego działu."
+        }
+      }
+    }
+  }
+}
