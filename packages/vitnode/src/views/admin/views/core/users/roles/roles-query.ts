@@ -1,3 +1,4 @@
+import type { MediaSettings } from "@vitnode/api/lib/media-settings";
 import type { NewMemberLinkPolicy } from "@vitnode/api/lib/moderation/spam/const";
 
 import { queryOptions } from "@tanstack/react-query";
@@ -61,6 +62,7 @@ export interface AdminRoleRow {
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
+  mediaSettings?: MediaSettings;
   bypassWordFilter: boolean;
   color: null | string;
   createdAt: Date | string;

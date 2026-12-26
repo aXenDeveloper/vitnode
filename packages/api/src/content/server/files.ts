@@ -19,6 +19,7 @@ import { core_files, core_files_alt } from "../../database/files";
 import { parseImageDimensions } from "../../lib/api/upload";
 import { checkStaffPermission } from "../../lib/check-staff-permission";
 import { coreStaffPermissions } from "../../lib/core-staff-permissions";
+import { restrictedMediaIds } from "../../lib/media-eligibility";
 import {
   contentPrivateAdminFileUrl,
   protectContentPublicRowFiles,
@@ -87,6 +88,8 @@ interface ContentFileRow {
 }
 
 interface ContentFileOriginRow extends ContentFileRow {
+  mediaTrashedAt?: Date | null;
+  mediaVersionOf?: number | null;
   userId?: null | number;
 }
 
@@ -120,7 +123,12 @@ const readContentFileRows = async (
   if (unique.length === 0) return [];
 
   return await (tx ?? c.get("db"))
-    .select({ ...fileSelection, userId: core_files.userId })
+    .select({
+      ...fileSelection,
+      userId: core_files.userId,
+      mediaTrashedAt: core_files.mediaTrashedAt,
+      mediaVersionOf: core_files.mediaVersionOf,
+    })
     .from(core_files)
     .where(inArray(core_files.id, unique));
 };
@@ -381,6 +389,7 @@ const assertContentDocumentFiles = async (
   }
   const ids = [...named.keys()];
   const foreign = new Set<number>();
+  const blocked = new Set<number>();
   for (let start = 0; start < ids.length; start += DOCUMENT_FILES_BATCH) {
     const batch = ids.slice(start, start + DOCUMENT_FILES_BATCH);
     // One transaction, one connection: its statements run in turn anyway.
@@ -389,11 +398,15 @@ const assertContentDocumentFiles = async (
       .select({
         id: core_files.id,
         metadata: core_files.metadata,
+        mediaTrashedAt: core_files.mediaTrashedAt,
+        mediaVersionOf: core_files.mediaVersionOf,
         userId: core_files.userId,
         visibility: core_files.visibility,
       })
       .from(core_files)
       .where(inArray(core_files.id, batch));
+    for (const id of await restrictedMediaIds(c, rows, definition.id, true))
+      blocked.add(id);
     const byId = new Map(rows.map(row => [row.id, row]));
     for (const id of batch) {
       const row = byId.get(id);
@@ -405,7 +418,7 @@ const assertContentDocumentFiles = async (
             contentTypeId: definition.id,
             staff: true,
           }));
-      if (!allowed) foreign.add(id);
+      if (!allowed || blocked.has(id)) foreign.add(id);
     }
   }
   if (foreign.size === 0) return;
@@ -424,10 +437,11 @@ const assertContentDocumentFiles = async (
   }
   if (foreign.size === 0) return;
   if (
-    await checkStaffPermission(c, {
+    ![...foreign].some(id => blocked.has(id)) &&
+    (await checkStaffPermission(c, {
       ...coreStaffPermissions.admin.files.canDownload,
       type: "admin",
-    })
+    }))
   ) {
     return;
   }
@@ -486,9 +500,15 @@ export const assertContentFileReferences = async (
     contentTypeId: definition.id,
     staff: actor.type === "staff",
   };
+  const blocked =
+    actor.type === "system"
+      ? new Set<number>()
+      : await restrictedMediaIds(c, rows, definition.id, origin.staff);
   const foreign = new Set(
     rows
-      .filter(row => !isContentFileOriginAllowed(row, origin))
+      .filter(
+        row => blocked.has(row.id) || !isContentFileOriginAllowed(row, origin),
+      )
       .map(row => row.id),
   );
   if (foreign.size > 0 && existing) {

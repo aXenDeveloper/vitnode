@@ -1,9 +1,38 @@
 import { sql } from "drizzle-orm";
-import { camelCase, index, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  camelCase,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 import { core_ai_runs } from "./ai";
 import { core_languages } from "./languages";
 import { core_users } from "./users";
+
+/** Virtual member directories are independent of storage paths. */
+export const core_media_folders = camelCase.table.withRLS(
+  "core_media_folders",
+  t => ({
+    id: t.serial().primaryKey(),
+    name: t.varchar({ length: 255 }).notNull(),
+    userId: t
+      .integer()
+      .notNull()
+      .references((): AnyPgColumn => core_users.id, { onDelete: "cascade" }),
+    parentId: t.integer().references((): AnyPgColumn => core_media_folders.id, {
+      onDelete: "set null",
+    }),
+    trashedAt: t.timestamp(),
+    expiresAt: t.timestamp(),
+  }),
+  t => [
+    index("core_media_folders_user_idx").on(t.userId, t.parentId),
+    index("core_media_folders_expires_idx")
+      .on(t.expiresAt)
+      .where(sql`${t.expiresAt} is not null`),
+  ],
+);
 
 export const core_files = camelCase.table.withRLS(
   "core_files",
@@ -19,6 +48,16 @@ export const core_files = camelCase.table.withRLS(
     }),
     pluginId: t.varchar({ length: 100 }),
     metadata: t.jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    mediaFolderId: t
+      .integer()
+      .references(() => core_media_folders.id, { onDelete: "set null" }),
+    mediaTags: t.jsonb().$type<string[]>().notNull().default([]),
+    mediaUpdatedAt: t.timestamp(),
+    mediaTrashedAt: t.timestamp(),
+    mediaExpiresAt: t.timestamp(),
+    mediaVersionOf: t
+      .integer()
+      .references((): AnyPgColumn => core_files.id, { onDelete: "set null" }),
     fingerprint: t.varchar({ length: 64 }),
     altPolicy: t
       .varchar({ enum: ["automatic", "manual", "disabled"], length: 16 })
@@ -34,6 +73,14 @@ export const core_files = camelCase.table.withRLS(
     createdAt: t.timestamp().notNull().defaultNow(),
   }),
   t => [
+    index("core_media_files_folder_idx").on(t.userId, t.mediaFolderId, t.id),
+    index("core_media_files_expiry_idx")
+      .on(t.mediaExpiresAt)
+      .where(sql`${t.mediaExpiresAt} is not null`),
+    index("core_media_files_version_idx")
+      .on(t.mediaVersionOf)
+      .where(sql`${t.mediaVersionOf} is not null`),
+    index("core_media_files_fingerprint_idx").on(t.userId, t.fingerprint),
     // A member's file list: filtered by owner, newest first by default.
     index("core_files_user_created_at_id_idx").on(t.userId, t.createdAt, t.id),
     index("core_files_created_at_id_idx").on(t.createdAt, t.id),
@@ -123,4 +170,19 @@ export const core_files_alt_state = camelCase.table.withRLS(
       .on(t.status)
       .where(sql`status <> 'completed'`),
   ],
+);
+
+export const core_media_favorites = camelCase.table.withRLS(
+  "core_media_favorites",
+  t => ({
+    fileId: t
+      .integer()
+      .notNull()
+      .references(() => core_files.id, { onDelete: "cascade" }),
+    userId: t
+      .integer()
+      .notNull()
+      .references((): AnyPgColumn => core_users.id, { onDelete: "cascade" }),
+  }),
+  t => [uniqueIndex("core_media_favorites_unique").on(t.userId, t.fileId)],
 );

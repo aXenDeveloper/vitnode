@@ -68,6 +68,26 @@ export const ReactionImageField = (props: ItemAutoFormComponentProps) => {
         value: value?.fileId ?? null,
       }}
       file={value ? toFileValue(value, t("image_current")) : null}
+      library={{
+        admin: true,
+        // A reaction needs the reaction pipeline's public image and, for
+        // animations, its matching poster. Never import an arbitrary upload.
+        accepts: file => !!file.url && file.reaction?.animated === false,
+        onPick: file => {
+          if (!file.url) return;
+          uploads.current.set(file.id, {
+            fileId: file.id,
+            image: {
+              animated: false,
+              height: file.dimensions?.height ?? null,
+              posterUrl: null,
+              url: file.url,
+              width: file.dimensions?.width ?? null,
+            },
+            posterFileId: null,
+          });
+        },
+      }}
       maxBytes={REACTIONS_LIMITS.imageMaxBytes}
       onUpload={async file => {
         const result = await uploadAdminReactionImage(file);

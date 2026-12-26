@@ -3,6 +3,7 @@ import React from "react";
 
 import type { DataTableNavigation } from "@/components/table/navigation";
 
+import { FilesWorkspace } from "@/components/media/finder";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { PageTitle } from "@/components/ui/page-title";
 import { MyFilesTableContent } from "@/views/files/my-files-table-content";
@@ -49,16 +50,18 @@ export const MyFilesRouteContent = ({
       <div className="container mx-auto flex flex-col gap-6 p-4">
         <PageTitle desc={description} h1={title} />
 
-        <DataTableNavigationProvider value={navigation}>
-          {/* Both deletes refetch only when something actually went: a `409`
+        <FilesWorkspace admin={false}>
+          <DataTableNavigationProvider value={navigation}>
+            {/* Both deletes refetch only when something actually went: a `409`
               keeps the dialog open, and a bulk run that deleted nothing keeps
               the selection that shows which rows were kept. */}
-          <MyFilesTableContent
-            data={data}
-            onDeleteFile={onDeleteFile}
-            onDeleteFiles={onDeleteFiles}
-          />
-        </DataTableNavigationProvider>
+            <MyFilesTableContent
+              data={data}
+              onDeleteFile={onDeleteFile}
+              onDeleteFiles={onDeleteFiles}
+            />
+          </DataTableNavigationProvider>
+        </FilesWorkspace>
       </div>
     </RouteMessages>
   );

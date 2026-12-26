@@ -1,0 +1,71 @@
+---
+title: Manage files and folders
+description: Organize personal uploads, pick an existing file in a form, edit a photo and restore deleted files.
+icon: FolderOpen
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import files from './media-files.webp'
+import picker from './media-picker.webp'
+import editor from './media-editor.webp'
+
+Open **Files** from your account menu. **All files** searches across your uploads. Open a folder to work in that location, or choose **Favorites**, **Recent** or **Trash**. Switching between grid, list and columns keeps you in the same folder.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={files} alt="My files showing the folder tree, grid of uploads and storage meter" />
+
+Search names and tags with one phrase, or separate alternatives with `|`. For a tagged image, choose **Find files with similar tags** to look for other images with any of its tags. If AI search is enabled, the sparkle button sends the typed phrase to the model to suggest related terms. Review or edit them in the search box. Matching happens against the names and tags you can access.
+
+## Organize files
+
+Use **New folder** to start a collection. Drag a selection onto a folder or choose **Move** from the context menu. Moving and renaming keep the file ID and storage path intact. Folders organize your own files. They do not change who can open an existing public link.
+
+Select several files with Shift or Ctrl (⌘ on Mac). Right-click or long-press an item for its available actions. Open the information panel to inspect metadata, usage and earlier versions. A ZIP download can contain up to 100 files totaling 64 MiB.
+
+| Shortcut | Action |
+| --- | --- |
+| Space or Enter | Preview a file or open a folder |
+| Left or right arrow in preview | Step through files |
+| F2 | Rename |
+| Ctrl/⌘ + Shift + N | Create a folder |
+| Ctrl/⌘ + A | Select visible items |
+| Ctrl/⌘ + C, X or V | Copy, cut or paste |
+| Ctrl/⌘ + Z | Undo the last reversible change |
+| Backspace | Go up one folder |
+| Delete | Move to Trash or request permanent deletion in Trash |
+| Escape | Close a dialog or clear selection |
+
+## Reuse a file
+
+Choose the library button in a [file field](/docs/ui/attachment) or the [editor](/docs/ui/editor). Select an eligible item and confirm. Multi-file fields enforce the remaining slots, accepted types and size limits. A cropped profile image is saved separately. A private content file can only be reused in a compatible context.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={picker} alt="Selecting two existing images from a form" />
+
+Uploading the same file can return a matching asset from your own library. Duplicating it deliberately creates a separate copy that uses storage. The transfer panel shows queued and active uploads. Pausing stops new work from starting. A transfer already in progress may finish.
+
+## Edit a photo
+
+Preview a public image and choose **Edit image**. Set the aspect ratio, move the crop, rotate or flip, then adjust the width, quality and output format. The preview shows the encoded dimensions and size. Format support, including AVIF, depends on the browser. Cross-origin images need a storage provider that allows the browser to read the image.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Previewing the output of the image editor before saving" />
+
+**Save a copy** creates another file. **Save new version** keeps the ID of an eligible library upload and requires the same MIME type. Review where that file appears first. To undo a replacement, open the information panel and restore an earlier version.
+
+With AI enabled, **Send to AI for suggestions** sends an image you own to the configured provider. Review the suggested name, tags, alternative text and folder. Applying the name and tags is a separate action. Open the editor after requesting suggestions to start at the suggested focal point.
+
+## Recover a deleted file
+
+Open **Trash** and choose **Restore**. Restore a deleted parent folder first. VitNode checks known references, including drafts and revisions, before removing files. Usage can show the kind of reference without disclosing a restricted page title. Check external links separately.
+
+Trash and previous versions count towards storage. The scheduled cleanup removes expired items. A role needs a separate permission to delete items permanently before then.
+
+## Configure access in AdminCP
+
+Open **Users → Roles**, edit a role and go to **Media**. Direct uploads and folder creation start off. Existing editor attachments keep their own settings. For a contributor who should organize new uploads, enable both direct uploads and folders, then grant rename and move. Enable directory imports on the same role as upload and folder creation.
+
+- Reuse, moving to Trash and restoring start enabled. Duplication, replacement, editing, permanent deletion, ZIP export and AI suggestions require additional grants.
+- Configure file count, file size, daily bytes, batch size, folder count and depth, image dimensions and trash retention. Extension and MIME allowlists are comma-separated, for example `.jpg, .png` and `image/jpeg, image/png`. Leaving a list empty keeps the built-in type checks.
+- Roles that allow direct upload supply the allowed file kinds and storage limits. The most generous applicable limit wins. For AI suggestions, also authorize the `media.describe` action and configure a model with image input and structured output. The optional search expansion uses the separate `media.search` action.
+
+Staff tools have separate permissions. **Files** in AdminCP includes the original file records, organization and ownership tools and a storage report. Transfer is limited to unused public library uploads. The report counts stored bytes, trash, versions and estimated duplicate bytes. It groups retained files by owner, primary role, plugin and MIME type, lists the largest items and shows uploads remaining from the last 30 days.
+
+For storage setup see [Storage](/docs/dev/storage) and [S3 or R2](/docs/dev/storage/s3-r2). To try this on a local install, run `bun run demo:seed --only media` and sign in as the [demo administrator](/docs/dev/demo-data).

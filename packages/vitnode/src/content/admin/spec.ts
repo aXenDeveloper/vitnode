@@ -88,7 +88,7 @@ export interface ContentFormFieldSpec {
    */
   uploads?: { files: boolean; videos: boolean };
   /**
-   * `richText` fields with `uploads`: the content type the uploads belong to,
+   * The content type for file and rich-text uploads,
    * so one with access rules stores them privately.
    */
   uploadsFor?: string;
@@ -342,7 +342,7 @@ export const buildContentFormSpec = ({
         labelField,
       );
 
-      return projected.uploads
+      return projected.uploads || projected.kind === "file"
         ? { ...projected, uploadsFor: definition.id }
         : projected;
     }),

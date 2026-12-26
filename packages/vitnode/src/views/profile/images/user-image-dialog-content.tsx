@@ -5,8 +5,13 @@ import {
   USER_IMAGE_MIME_TYPES,
   USER_IMAGE_OUTPUT,
 } from "@vitnode/api/lib/shared/user-images";
+import { manifest } from "@vitnode/api/manifest";
 import React from "react";
+import { useTranslations } from "use-intl";
 
+import type { AutoFormFileValue } from "@/components/form/fields/file-shared";
+
+import { FileLibrary } from "@/components/form/fields/file-library";
 import { FileError } from "@/components/form/fields/file-shared";
 import { ImageCropFields } from "@/components/image-crop/image-crop-fields";
 import { useImageCrop } from "@/components/image-crop/use-image-crop";
@@ -20,6 +25,7 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { fetcher } from "@/tanstack/fetcher";
 
 export type UserImageAction = "remove" | "upload";
 
@@ -39,6 +45,7 @@ export interface UserImageDialogLabels {
 }
 
 export interface UserImageDialogContentProps {
+  admin?: boolean;
   canUpload: boolean;
   hasImage: boolean;
   kind: UserImageKind;
@@ -78,6 +85,7 @@ const ActionOption = ({
 );
 
 export const UserImageDialogContent = ({
+  admin = false,
   canUpload,
   hasImage,
   kind,
@@ -103,6 +111,27 @@ export const UserImageDialogContent = ({
       setIsDirty?.(hasSource);
     },
     output: { height: output.height, width: output.width },
+  });
+
+  const tFile = useTranslations("core.global.file");
+  // A profile image is a derived crop. Its own endpoint retains control of
+  // dimensions and deletion without taking ownership of the original file.
+  const source = useMutation({
+    mutationFn: async (file: AutoFormFileValue) => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        module: admin ? "admin/files" : "users/files",
+        path: "/{id}/download",
+        method: "get",
+        args: { params: { id: String(file.id) }, query: {} },
+      });
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      return new File([blob], file.name, { type: file.mimeType ?? blob.type });
+    },
+    onSuccess: file => crop.pick([file]),
+    onError: () => crop.setError(tFile("load_failed")),
+    retry: false,
   });
 
   const submit = useMutation({
@@ -162,13 +191,25 @@ export const UserImageDialogContent = ({
           <FileError>{crop.error}</FileError>
         ) : null
       ) : (
-        <ImageCropFields
-          aspect={output.aspect}
-          constraints={constraints}
-          crop={crop}
-          disabled={!canUpload || submit.isPending}
-          shape={output.shape}
-        />
+        <>
+          <ImageCropFields
+            aspect={output.aspect}
+            constraints={constraints}
+            crop={crop}
+            disabled={!canUpload || submit.isPending || source.isPending}
+            shape={output.shape}
+          />
+          {canUpload && !submit.isPending && !source.isPending && (
+            <FileLibrary
+              {...constraints}
+              library={{ admin, accepts: file => file.visibility === "public" }}
+              onPick={([file]) => {
+                if (file) source.mutate(file);
+              }}
+              remaining={1}
+            />
+          )}
+        </>
       )}
 
       <DialogFooter>
@@ -176,7 +217,9 @@ export const UserImageDialogContent = ({
           render={<Button variant="ghost">{labels.cancel}</Button>}
         />
         <Button
-          disabled={!canSubmit || submit.isPending}
+          disabled={
+            !canSubmit || submit.isPending || source.isPending || crop.isLoading
+          }
           isLoading={submit.isPending}
           onClick={() => {
             submit.mutate();

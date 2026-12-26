@@ -11,6 +11,9 @@ const kept = [SESSION_QUERY_KEY, INTL_QUERY_SCOPE, MIDDLEWARE_QUERY_KEY];
 
 /** Clear all viewer-specific data in one pass, including the AdminCP session. */
 export const removeUserIdentityQueries = (queryClient: QueryClient): void => {
+  // Never send a queued file with a different member’s session.
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("vitnode:identity-reset"));
   queryClient.removeQueries({
     predicate: ({ queryKey }) =>
       !kept.some(prefix =>

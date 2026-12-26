@@ -97,7 +97,7 @@ const makeDeleteCtx = (
   const deleteReturning =
     "referenceError" in overrides
       ? vi.fn().mockRejectedValue(overrides.referenceError)
-      : vi.fn().mockResolvedValue(row ? [row] : []);
+      : vi.fn().mockResolvedValue(row ? [{ id: 1, ...row }] : []);
   const pinsReturning = vi.fn().mockResolvedValue(
     Array.from({ length: overrides.pins ?? 0 }, (_, index) => ({
       id: index + 1,
@@ -298,10 +298,11 @@ describe("StorageModel.deleteAccountFiles", () => {
         { files: [1, 2, 3, 4, 5] },
       );
       deleteReturning
-        .mockResolvedValueOnce([{ key: "a" }])
+        .mockResolvedValueOnce([{ id: 1, key: "a" }])
         .mockResolvedValueOnce([])
         .mockRejectedValueOnce(new HTTPException(409))
-        .mockResolvedValueOnce([{ key: "b" }]);
+        .mockResolvedValueOnce([{ id: 4, key: "b" }])
+        .mockResolvedValue([{ id: 5, key: "file" }]);
       if (interrupted)
         deleteReturning.mockRejectedValueOnce(new Error("interrupted"));
       const released: number[] = [];
@@ -321,6 +322,29 @@ describe("StorageModel.deleteAccountFiles", () => {
 });
 
 describe("StorageModel.deleteFile", () => {
+  it("purges the live file and each version in one transaction", async () => {
+    const { ctx, del, deleteReturning, dispatch } = makeDeleteCtx(undefined);
+    deleteReturning.mockResolvedValueOnce([
+      { id: 2, key: "backup" },
+      { id: 1, key: "live" },
+    ]);
+    await new StorageModel(ctx).deleteFile(1, { mediaTrashedAt: new Date() });
+    expect(deleteReturning).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(del).toHaveBeenCalledWith("backup");
+    expect(del).toHaveBeenCalledWith("live");
+  });
+
+  it("rolls history deletion back when the parent no longer matches", async () => {
+    const { ctx, del, deleteReturning, rolledBack } = makeDeleteCtx(undefined);
+    deleteReturning.mockResolvedValueOnce([{ id: 2, key: "backup" }]);
+    await expect(
+      new StorageModel(ctx).deleteFile(1, { mediaTrashedAt: new Date() }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(rolledBack()).toBe(true);
+    expect(del).not.toHaveBeenCalled();
+  });
+
   it("rolls the deletion back if recovery cannot be made durable", async () => {
     const { ctx, del, dispatch, rolledBack } = makeDeleteCtx({ key: "file" });
     dispatch.mockRejectedValueOnce(new Error("queue down"));
