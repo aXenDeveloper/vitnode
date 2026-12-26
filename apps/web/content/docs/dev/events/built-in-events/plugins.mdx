@@ -122,3 +122,14 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## Achievement events
+
+The optional [Achievements plugin](/docs/dev/plugins/achievements) exports its event definitions from `@vitnode/achievements/api/builders`.
+
+| Event | Definition | Payload | When |
+| --- | --- | --- | --- |
+| `achievements.earned` | `earnedEvent` | `{ id, userId }` | Once after a member completes a badge |
+| `achievements.settings_changed` | `settingsChangedEvent` | `{ id, enabled, icon }` | After an administrator saves a badge |
+
+Here `id` is the permanent rule name, for example `forum.pollster`.

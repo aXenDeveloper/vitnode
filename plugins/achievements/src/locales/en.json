@@ -1,0 +1,28 @@
+{
+  "@vitnode/achievements": {
+    "title": "Achievements",
+    "description": "Collect badges by taking part in the community.",
+    "total": "{earned} of {total} earned",
+    "earned": "Earned {date}",
+    "progress": "{count} of {goal}",
+    "empty": "There are no active badges yet.",
+    "admin": {
+      "nav": {"badges":"Badges"},
+      "title": "Badges",
+      "description":"Choose the artwork and decide which achievements members can earn.",
+      "enabled":"Enable badge",
+      "tip":"Turning this off hides the badge and pauses progress. Turning it back on restores previous progress and awards.",
+      "icon":"Badge artwork",
+      "save":"Save changes",
+      "saved":"Badge updated",
+      "failed":"Badge not updated",
+      "failed_desc":"Check your permissions and try again.",
+      "load_error":"Badges couldn’t be loaded",
+      "retry":"Try again",
+      "denied":"Ask an administrator for permission to manage badges.",
+      "icons":{"medal":"Medal","heart":"Heart","star":"Star","chart":"Chart","trophy":"Trophy","rocket":"Rocket","crown":"Crown","diamond":"Diamond"}
+    }
+  },
+  "@vitnode/achievements:badges":"Badges",
+  "@vitnode/achievements:badges:can_manage":"Manage badges"
+}

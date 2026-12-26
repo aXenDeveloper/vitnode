@@ -1,3 +1,6 @@
+import { achievementsApiPlugin } from '@vitnode/achievements/config.api'
+import { defineAchievement } from '@vitnode/achievements/rules'
+import { forumPollCreatedEvent } from '@vitnode/forum/api/event-definitions'
 import { FakePaymentAdapter } from '@vitnode/api/adapters/payments/fake'
 import {
   hyperdriveConnectionString,
@@ -40,7 +43,29 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [
+    blogApiPlugin(),
+    forumApiPlugin(),
+    achievementsApiPlugin({
+      rules: [
+        defineAchievement({
+          id: 'forum.pollster',
+          icon: 'chart',
+          title: { en: 'Pollster', pl: 'Ankieter' },
+          description: {
+            en: 'Create a forum poll.',
+            pl: 'Utwórz ankietę na forum.',
+          },
+          goal: 1,
+          event: forumPollCreatedEvent,
+          credit: ({ actorId, pollId }) => ({
+            userId: actorId,
+            key: String(pollId),
+          }),
+        }),
+      ],
+    }),
+  ],
   contentModules,
   frontendPlugins,
   storage: {
