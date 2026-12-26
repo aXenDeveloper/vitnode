@@ -314,11 +314,6 @@ const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
   }),
 });
 
-/**
- * The web workspace of a split deployment imports no API code of its own -
- * core does, as its dependency - but it runs the `vitnode` CLI, which ships in
- * `@vitnode/api`. A binary is only linked for a direct dependency.
- */
 const webDevDeps = (oxlint: boolean) => ({
   ...tanstackWebDevDeps,
   "class-variance-authority": versionsPackageJson.cva,
@@ -447,6 +442,8 @@ export const createPackageJSON = async ({
       scripts: webScripts(oxlint, runtime),
       dependencies: {
         ...tanstackWebDeps,
+        // The web app imports no API code of its own, but it runs the
+        // `vitnode` CLI, and a binary is only linked for a direct dependency.
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
         ...pluginDeps,
@@ -462,6 +459,10 @@ export const createPackageJSON = async ({
   }
 
   if (isOnlyApi) {
-    await writeJson(join(monorepo ? p.api : p.root, "package.json"), apiPkg);
+    await writeJson(
+      join(monorepo ? p.api : p.root, "package.json"),
+      // On its own, the API is the project root, which names the manager.
+      monorepo ? apiPkg : { ...apiPkg, packageManager: pmSpec },
+    );
   }
 };

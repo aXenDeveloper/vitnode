@@ -1,0 +1,203 @@
+---
+title: Project skills
+description: Give your coding agent step-by-step guides for upgrades, debugging, migrations and more, written for your VitNode project's own layout and commands.
+icon: Toolbox
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import updatePreview from "./project-skills-update.webp";
+
+Project skills are short guides a coding agent reads before a task, such as upgrading VitNode or writing a migration. They use your project's own package manager, folders and scripts. A new app from `create-vitnode-app` already has them.
+
+They are plain Markdown files in your repository. They need no AI provider, account or API key, and people can follow them too.
+
+## What you get
+
+| Skill                    | Use it to                                      | Projects                  |
+| ------------------------ | ---------------------------------------------- | ------------------------- |
+| `vitnode-upgrade`        | Upgrade VitNode and its plugins on a branch    | All                       |
+| `vitnode-debug`          | Find out why a plugin, route or page fails     | All                       |
+| `vitnode-testing`        | Choose, run and report the checks for a change | All                       |
+| `vitnode-create-plugin`  | Create a plugin or add API routes to one       | Workspaces                |
+| `vitnode-content-engine` | Add content types with drafts and public APIs  | Workspaces                |
+| `vitnode-admincp`        | Add AdminCP screens with permissions           | Workspaces with a web app |
+| `vitnode-database`       | Write, review and apply migrations             | With a database           |
+| `vitnode-i18n`           | Add a language or fix translations             | All                       |
+| `vitnode-security`       | Review access control and exposed fields       | All                       |
+| `vitnode-performance`    | Find slow queries, routes and pages            | All                       |
+| `vitnode-deploy`         | Prepare a release and its health checks        | All                       |
+| `vitnode-management`     | Check updates and health, and hand a site over | All                       |
+
+Each one names what the agent reads, which steps write files or data, when it has to stop and ask you, and what it reports.
+
+| Path                        | What it is                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `.agents/skills/`           | The skills for Codex, Cursor and other agents                                                   |
+| `.claude/skills/`           | The same files for Claude Code                                                                  |
+| `AGENTS.md`                 | A list of the skills between two `vitnode:skills` markers. Everything else in the file is yours |
+| `.vitnode/skills.lock.json` | What VitNode wrote, so it can tell your edits apart                                             |
+
+Commit all of them.
+
+## In a new app
+
+`create-vitnode-app` writes the skills for both folders. Two flags change that:
+
+| Flag                                                 | Result                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `--skills-target agents` or `--skills-target claude` | Writes one folder only                                      |
+| `--no-skills`                                        | Writes no skills. You still get `AGENTS.md` and `CLAUDE.md` |
+
+## Add them to an existing app
+
+These steps need a VitNode CLI with the `skills` command. If yours answers `unknown command`, use [an older VitNode](#an-older-vitnode) first.
+
+<Steps>
+
+<Step>
+
+### Preview the files
+
+In the app that holds `vitnode.api.config.ts`, such as `apps/web` or `apps/api`:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Preview the skills">
+
+```bash tab="bun"
+bun run vitnode skills install --target both --dry-run
+```
+
+```bash tab="pnpm"
+pnpm vitnode skills install --target both --dry-run
+```
+
+```bash tab="npm"
+npx vitnode skills install --target both --dry-run
+```
+
+</Tabs>
+
+It lists the new files and shows the section it adds to `AGENTS.md`. Nothing is written yet. Use `--target agents` or `--target claude` for one kind of agent.
+
+</Step>
+
+<Step>
+
+### Write them
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install the skills">
+
+```bash tab="bun"
+bun run vitnode skills install --target both
+```
+
+```bash tab="pnpm"
+pnpm vitnode skills install --target both
+```
+
+```bash tab="npm"
+npx vitnode skills install --target both
+```
+
+</Tabs>
+
+It asks before it writes. If you already have a file with the same name, it stops and leaves your file alone.
+
+</Step>
+
+</Steps>
+
+Then ask your agent for a task, such as "Use the vitnode-debug skill to find out why the notes page is missing". An agent that doesn't load skills finds the file through the list in `AGENTS.md`.
+
+## Update them
+
+After you upgrade VitNode, run `vitnode skills update --dry-run`, then `vitnode skills update`. Files you didn't touch are replaced. Files you edited stay as they are:
+
+<ImgDocs
+  alt="Terminal output of vitnode skills update with the dry run option. It shows a diff for the upgrade skill and lists the debug skill under your own changes, left as they are."
+  src={updatePreview}
+/>
+
+If you and VitNode changed the same file, the update stops before it writes anything. [Resolve a conflict](/docs/dev/cli/skills#resolve-a-conflict) explains both ways out.
+
+## An older VitNode
+
+A project without the `skills` command can borrow a newer CLI. Install one exact version in a temporary folder, then run it from your app. Your `package.json`, lockfile and `node_modules` stay as they are.
+
+<Steps>
+
+<Step>
+
+### Install a CLI outside the project
+
+Replace `<version>` with a release that has the command. Give an exact version, not a tag such as `canary`, so everyone gets the same one:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install a separate CLI">
+
+```bash tab="bun"
+VITNODE_TOOLS="$(mktemp -d)"
+cd "$VITNODE_TOOLS"
+echo '{ "private": true }' > package.json
+bun add --exact --ignore-scripts @vitnode/api@<version>
+```
+
+```bash tab="pnpm"
+VITNODE_TOOLS="$(mktemp -d)"
+cd "$VITNODE_TOOLS"
+echo '{ "private": true }' > package.json
+pnpm add --save-exact --ignore-scripts @vitnode/api@<version>
+```
+
+```bash tab="npm"
+VITNODE_TOOLS="$(mktemp -d)"
+cd "$VITNODE_TOOLS"
+echo '{ "private": true }' > package.json
+npm install --save-exact --ignore-scripts @vitnode/api@<version>
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Run it from your app
+
+Go back to the app that holds `vitnode.api.config.ts`. The CLI works on the folder you're in:
+
+```bash
+node "$VITNODE_TOOLS/node_modules/@vitnode/api/dist/scripts/scripts.js" skills install --target both --dry-run
+```
+
+Use it only for `skills` and `context`, which read files. Run commands such as `doctor` and `db` with the version your project has installed.
+
+</Step>
+
+<Step>
+
+### Remove it
+
+Once your project itself has a VitNode with the command, use that one and delete the folder:
+
+```bash
+rm -rf "$VITNODE_TOOLS"
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+`vitnode skills check` ends with "no update needed" and exit code `0`. The number of files depends on your project:
+
+```txt
+  ✓ 29 files checked, no update needed
+```
+
+## Related
+
+- [Skills command](/docs/dev/cli/skills)
+- [Project context](/docs/dev/cli/context)
+- [Create a plugin](/docs/dev/plugins/create)

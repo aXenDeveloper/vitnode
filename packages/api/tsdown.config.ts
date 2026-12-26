@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { defineConfig } from "tsdown";
 
 /**
@@ -9,6 +10,15 @@ import { defineConfig } from "tsdown";
  */
 export default defineConfig({
   clean: ["dist/scripts"],
+  // The project skills `vitnode skills` installs. `create-vitnode-app` owns
+  // them, and both packages ship the same files.
+  copy: {
+    from: join(
+      import.meta.dirname,
+      "../create-vitnode-app/copy-of-vitnode-app/agents/skills",
+    ),
+    to: "dist/scripts",
+  },
   deps: { neverBundle: ["jiti"] },
   dts: false,
   entry: ["scripts/scripts.ts", "scripts/package-watch.ts"],

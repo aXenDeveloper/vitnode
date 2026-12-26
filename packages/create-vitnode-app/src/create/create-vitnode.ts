@@ -19,6 +19,7 @@ import { createPackageJSON } from "./create-package-json.js";
 import { createReadme } from "./create-readme.js";
 import { addOfficialPlugins } from "./official-plugins.js";
 import { gateDevOnDatabase } from "./turbo-config.js";
+import { createSkills } from "./write-skills.js";
 
 const GIT_WARNINGS: Record<Exclude<InitGitResult, "created">, string> = {
   "already-in-repository":
@@ -70,6 +71,7 @@ export const createVitNode = async ({
   mode,
   monorepo: wantsMonorepo,
   plugins,
+  skills,
 }: CreateCliReturn & {
   appName: string;
   root: string;
@@ -237,6 +239,18 @@ export const createVitNode = async ({
     plugins,
   });
 
+  spinner.message("Writing project skills...");
+  await createSkills({
+    root,
+    templatePath,
+    deploy,
+    mode,
+    monorepo,
+    packageManager,
+    plugins,
+    skills,
+  });
+
   if (monorepo && packageManager === "pnpm") {
     spinner.message("Creating pnpm-workspace.yaml...");
     const pnpmWorkspaceContent = `packages:\n  - 'apps/*'\n  - 'plugins/*'\n`;
@@ -323,6 +337,7 @@ export const createVitNode = async ({
     docker,
     mode,
     packageManager,
+    skills,
   });
 
   let gitResult: InitGitResult | undefined;
