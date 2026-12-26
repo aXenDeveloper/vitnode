@@ -1,11 +1,11 @@
 import { BookOpenTextIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
-type RulesForum = {
+interface RulesForum {
   access: { canRead: boolean };
   id: number;
   metadata: { rules?: null | string };
-};
+}
 
 /** Match the selected forum only. Its parent may have different rules. */
 export const ForumRules = ({ forum }: { forum?: RulesForum }) => {
