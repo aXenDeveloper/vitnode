@@ -19,7 +19,7 @@ import { canActivate, canDownload } from "./policy";
 
 export const claim = async (c: Ctx, editionId: number) => {
   const userId = member(c);
-  const grantId = await c.get("db").transaction(async tx => {
+  const result = await c.get("db").transaction(async tx => {
     const [row] = await tx
       .select({ id: editions.id })
       .from(editions)
@@ -43,7 +43,8 @@ export const claim = async (c: Ctx, editionId: number) => {
       downloadDays: null,
     });
   });
-  return changed(c, "grant.claimed", grantId);
+  if (result.modified) await changed(c, "grant.claimed", result.id);
+  return { id: result.id };
 };
 
 export const activate = async (c: Ctx, grantId: number, label: string) => {

@@ -4,6 +4,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
+import { defaultStringifySearch, useLocation } from "@tanstack/react-router";
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
@@ -23,7 +24,16 @@ export const plugin = manifest.id;
 export const useText = () => useTranslations("@vitnode/downloads.ui");
 export const useManage = () => useTranslations("@vitnode/downloads.manage");
 export const adminKey = ["vitnode", "admin", plugin] as const;
-export const resourceHref = (id: number) => `/downloads/resource/${id}`;
+export const useCatalogFilter = () =>
+  useLocation({
+    select: ({ search }) =>
+      "q" in search && typeof search.q === "string" ? search.q : "",
+  });
+
+export const catalogSearch = (q: string) =>
+  q ? defaultStringifySearch({ q }) : "";
+export const resourceHref = (id: number, q = "") =>
+  `/downloads/resource/${id}${catalogSearch(q)}`;
 
 export class RequestFailure extends Error {
   readonly status: number;

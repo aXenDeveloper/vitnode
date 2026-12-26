@@ -11,7 +11,14 @@ import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 
 import { resourceOptions } from "./catalog-data";
 import { EditionCard } from "./edition";
-import { Placeholder, Results, shell, useText } from "./shared";
+import {
+  catalogSearch,
+  Placeholder,
+  Results,
+  shell,
+  useCatalogFilter,
+  useText,
+} from "./shared";
 
 export const route = defineRoute<string | null>({
   load: async ({ context: { queryClient }, params }) => {
@@ -32,11 +39,12 @@ const ResourcePage = ({ params }: PluginRoutePageProps<string | null>) => {
   const userId = useSessionQuery().data?.user?.id ?? null;
   const query = useQuery(resourceOptions(Number(params.id), userId));
   const t = useText();
+  const backHref = "/downloads" + catalogSearch(useCatalogFilter());
   const item = !query.error ? query.data?.item : null;
   return (
     <section className={shell}>
       <PageTitle
-        back={{ href: "/downloads", label: t("back") }}
+        back={{ href: backHref, label: t("back") }}
         desc={
           item && (
             <span className="wrap-anywhere whitespace-pre-wrap">

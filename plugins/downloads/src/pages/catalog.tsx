@@ -8,6 +8,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import { Input } from "@vitnode/core/components/ui/input";
@@ -27,7 +28,14 @@ import { catalogAction } from "./catalog-actions";
 import { catalogOptions } from "./catalog-data";
 import { ClaimButton, DownloadLink } from "./edition";
 import { filterResources } from "./filter";
-import { Placeholder, resourceHref, Results, shell, useText } from "./shared";
+import {
+  Placeholder,
+  resourceHref,
+  Results,
+  shell,
+  useCatalogFilter,
+  useText,
+} from "./shared";
 
 export const route = defineRoute<undefined>({
   load: async ({ context: { queryClient } }) => {
@@ -45,9 +53,11 @@ export const route = defineRoute<undefined>({
 
 const ResourceAction = ({
   item,
+  search,
   signedIn,
 }: {
   item: Resource;
+  search: string;
   signedIn: boolean;
 }) => {
   const t = useText();
@@ -60,7 +70,9 @@ const ResourceAction = ({
     return (
       <HrefLink
         className={buttonVariants()}
-        href={"/login?returnTo=" + encodeURIComponent(resourceHref(item.id))}
+        href={
+          "/login?returnTo=" + encodeURIComponent(resourceHref(item.id, search))
+        }
       >
         <DownloadSimpleIcon aria-hidden weight="duotone" />
         {t("download")}
@@ -79,7 +91,7 @@ const ResourceAction = ({
   return (
     <HrefLink
       className={buttonVariants({ variant: "outline" })}
-      href={resourceHref(item.id)}
+      href={resourceHref(item.id, search)}
     >
       <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
       {t(item.editions.length > 1 ? "editions" : "details")}
@@ -89,13 +101,15 @@ const ResourceAction = ({
 
 const ResourceRow = ({
   item,
+  search,
   signedIn,
 }: {
   item: Resource;
+  search: string;
   signedIn: boolean;
 }) => {
   const t = useText();
-  const href = resourceHref(item.id);
+  const href = resourceHref(item.id, search);
   const pdf = item.editions.some(e =>
     e.releases[0]?.filename.toLowerCase().endsWith(".pdf"),
   );
@@ -136,7 +150,7 @@ const ResourceRow = ({
           </div>
         </div>
       </HrefLink>
-      <ResourceAction item={item} signedIn={signedIn} />
+      <ResourceAction item={item} search={search} signedIn={signedIn} />
     </li>
   );
 };
@@ -149,7 +163,17 @@ const CatalogList = ({
   signedIn: boolean;
 }) => {
   const t = useText();
-  const [search, setSearch] = useState("");
+  const navigate = useNavigate();
+  const initialSearch = useCatalogFilter();
+  const [search, setSearch] = useState(initialSearch);
+  const filter = (value: string) => {
+    setSearch(value);
+    void navigate({
+      replace: true,
+      resetScroll: false,
+      search: previous => ({ ...previous, q: value || undefined }),
+    });
+  };
   if (!items.length) return <Placeholder title={t("empty")} />;
   const filtered = filterResources(items, search);
   return (
@@ -157,7 +181,7 @@ const CatalogList = ({
       <Input
         aria-label={t("search")}
         className="max-w-md"
-        onChange={event => setSearch(event.target.value)}
+        onChange={event => filter(event.target.value)}
         placeholder={t("search")}
         type="search"
         value={search}
@@ -165,12 +189,17 @@ const CatalogList = ({
       {filtered.length ? (
         <ul className="bg-card text-card-foreground divide-y overflow-hidden rounded-xl border">
           {filtered.map(item => (
-            <ResourceRow item={item} key={item.id} signedIn={signedIn} />
+            <ResourceRow
+              item={item}
+              key={item.id}
+              search={search}
+              signedIn={signedIn}
+            />
           ))}
         </ul>
       ) : (
         <Placeholder title={t("no_results")}>
-          <Button onClick={() => setSearch("")} variant="outline">
+          <Button onClick={() => filter("")} variant="outline">
             <XIcon aria-hidden />
             {t("clear")}
           </Button>

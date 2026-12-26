@@ -229,7 +229,7 @@ export const adminRoutes = (commerce?: CommerceOffers) =>
               .where(eq(core_users.id, userId))
               .for("key share");
             if (!user) throw new HTTPException(404);
-            return issueGrant(tx, {
+            const grant = await issueGrant(tx, {
               editionId,
               userId,
               activationLimit,
@@ -238,6 +238,7 @@ export const adminRoutes = (commerce?: CommerceOffers) =>
               downloadDays: downloadDays ?? days,
               updateDays: updateDays ?? days,
             });
+            return grant.id;
           }),
           200,
         ),
@@ -259,9 +260,9 @@ export const adminRoutes = (commerce?: CommerceOffers) =>
               .where(eq(grants.id, c.req.valid("json").grantId));
             if (!row) throw new HTTPException(404);
             if (!row.source.startsWith("manual:")) throw new HTTPException(409);
-            const grantId = await revokeGrant(tx, row.source);
-            if (!grantId) throw new HTTPException(409);
-            return grantId;
+            const grant = await revokeGrant(tx, row.source);
+            if (!grant) throw new HTTPException(409);
+            return grant.id;
           }),
           200,
         ),

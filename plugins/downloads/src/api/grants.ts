@@ -42,7 +42,7 @@ export const issueGrant = async (tx: Db, input: Issue) => {
   if (existing) {
     if (existing.userId !== userId || existing.editionId !== editionId)
       throw new HTTPException(409);
-    return existing.id;
+    return { id: existing.id, modified: false };
   }
   const chain = renewalKey
     ? await tx
@@ -64,7 +64,7 @@ export const issueGrant = async (tx: Db, input: Issue) => {
       ...periods(new Date(), input, chain.at(-1)),
     })
     .returning({ id: grants.id });
-  return row.id;
+  return { id: row.id, modified: true };
 };
 
 /** Reverse this purchase only. Earlier tranches with later renewals require review. */
@@ -75,7 +75,7 @@ export const revokeGrant = async (tx: Db, source: string) => {
     .where(eq(grants.source, source))
     .for("update");
   if (!row) return null;
-  if (row.revokedAt) return row.id;
+  if (row.revokedAt) return { id: row.id, modified: false };
   if (row.renewalKey) {
     const [later] = await tx
       .select({ id: grants.id })
@@ -88,5 +88,5 @@ export const revokeGrant = async (tx: Db, source: string) => {
     .update(grants)
     .set({ revokedAt: new Date(), refundPending: false })
     .where(eq(grants.id, row.id));
-  return row.id;
+  return { id: row.id, modified: true };
 };

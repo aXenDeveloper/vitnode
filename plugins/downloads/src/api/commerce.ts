@@ -21,6 +21,7 @@ import {
   type SaleOperation,
   terms,
 } from "./commerce-policy";
+import { changed } from "./common";
 import { issueGrant, revokeGrant } from "./grants";
 
 const available = async (db: Db, source: string) => {
@@ -142,23 +143,27 @@ export const downloadsCommerceHandler = (
     name: "license",
     schema: sale,
     available,
-    check: (db: Db, _userId: number, item: z.infer<typeof sale>) =>
+    check: async (db: Db, _userId: number, item: z.infer<typeof sale>) =>
       available(db, item.source),
     execute: async (c: Ctx, op: SaleOperation) => {
       const grant = purchasedGrant(op, policy.activationLimit);
-      const id = await c
+      const result = await c
         .get("db")
         .transaction(async tx => issueGrant(tx, grant));
-      return "#" + String(id);
+      if (result.modified) await changed(c, "grant.created", result.id);
+      return "#" + String(result.id);
     },
-    reverse: async (c: Ctx, op: SaleOperation) =>
-      c.get("db").transaction(async tx => {
+    reverse: async (c: Ctx, op: SaleOperation) => {
+      const result = await c.get("db").transaction(async tx => {
         const [row] = await tx
           .select({ source: grants.source })
           .from(grants)
           .where(owned(op));
-        return !!row && (await revokeGrant(tx, row.source)) !== null;
-      }),
+        return row ? revokeGrant(tx, row.source) : null;
+      });
+      if (result?.modified) await changed(c, "grant.revoked", result.id);
+      return result !== null;
+    },
     ...(policy.refundDays ? { autoRefund: memberRefunds(policy) } : {}),
   };
 };
