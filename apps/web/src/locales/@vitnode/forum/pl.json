@@ -1,0 +1,14 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "rules": "Regulamin działu (opcjonalnie)"
+        }
+      }
+    },
+    "forums": {
+      "rules": "Regulamin działu"
+    }
+  }
+}

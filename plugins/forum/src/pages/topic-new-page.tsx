@@ -62,6 +62,7 @@ import {
   invalidateForumTopics,
   refetchForums,
 } from "./forum-queries";
+import { ForumRules } from "./forum-rules";
 import { BackLink, forumPageCrumbs } from "./forum-ui";
 import {
   pollErrorKeyOf,
@@ -170,6 +171,7 @@ const LiveForumField = (
   props: ItemAutoFormComponentProps & { forums: TopicDestination[] },
 ) => {
   const t = useTranslations("@vitnode/forum.topics.new.no_access");
+  const { forum, title } = useDraft();
 
   return (
     <>
@@ -178,7 +180,10 @@ const LiveForumField = (
           <AlertDescription>{t("draft")}</AlertDescription>
         </Alert>
       ) : null}
-      <TopicForumField {...props} title={useDraft().title ?? ""} />
+      <TopicForumField {...props} title={title ?? ""} />
+      <ForumRules
+        forum={props.forums.find(item => String(item.id) === forum)}
+      />
     </>
   );
 };
