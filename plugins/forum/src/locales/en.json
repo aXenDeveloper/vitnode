@@ -12,7 +12,8 @@
           "color": "Color",
           "solutions": "Best answers",
           "polls": "Polls",
-          "pollResultsBeforeVote": "Show results before voting"
+          "pollResultsBeforeVote": "Show results before voting",
+          "countInProfile": "Count topics and replies toward members’ content totals"
         },
         "enums": {
           "solutions": {

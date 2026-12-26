@@ -9,6 +9,7 @@ export const forumContainers = defineContentContainer({
   localization: { defaultLocale: "en" },
 
   fields: {
+    countInProfile: field.boolean({ defaultValue: true }),
     description: field.textarea({
       localized: true,
       maxLength: 500,

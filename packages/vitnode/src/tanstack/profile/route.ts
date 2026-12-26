@@ -134,6 +134,7 @@ const warmProfileFields = async ({
     queryClient
       .query({
         ...searchFacetsQueryOptions({
+          profile: true,
           locale,
           params: { authorIds: String(user.id) },
         }),
