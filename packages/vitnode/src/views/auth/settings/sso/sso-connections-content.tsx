@@ -10,7 +10,7 @@ import type { SsoProfileSnapshot } from "./sso-fields-group";
 
 import { normalizeSSOProviders } from "../../sso/providers";
 import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
-import { SsoAccountsGroup } from "./sso-accounts-group";
+import { type RenderSsoAccess, SsoAccountsGroup } from "./sso-accounts-group";
 import { SsoFieldsGroup } from "./sso-fields-group";
 import { SsoSyncGroup } from "./sso-sync-group";
 
@@ -20,12 +20,14 @@ export const SsoConnectionsContent = ({
   onSavePreferences,
   onStart,
   profile,
+  renderAccess,
 }: {
   data: SsoConnectionsApi;
   onDisconnect: DisconnectSsoConnection;
   onSavePreferences: SaveSsoPreferences;
   onStart: StartSsoConnection;
   profile: SsoProfileSnapshot;
+  renderAccess?: RenderSsoAccess;
 }) => {
   const views = normalizeSSOProviders(
     data.providers.map(({ icon, id, name }) => ({ icon, id, name })),
@@ -37,6 +39,7 @@ export const SsoConnectionsContent = ({
         data={data}
         onDisconnect={onDisconnect}
         onStart={onStart}
+        renderAccess={renderAccess}
         views={views}
       />
       <SsoFieldsGroup

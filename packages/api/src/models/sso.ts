@@ -4,12 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 
+import type { IntegrationProvider } from "@/integrations/provider";
 import type { SsoAssertion } from "@/lib/shared/sso-assertion";
 import type { SsoProfileField } from "@/lib/shared/sso-profile";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { core_users, core_users_sso } from "@/database/users";
 import { userSsoLinkedEvent } from "@/events/users";
+import { saveSignInAccess, signInScopes } from "@/integrations/member-access";
 import {
   assertCanAuthenticate,
   assertProvenMemberCanAuthenticate,
@@ -102,6 +104,11 @@ export interface SSOAuthorizationRequest {
   codeChallengeMethod: "S256";
   /** A fresh OpenID Connect nonce. Send it when the provider echoes it in the ID token. */
   nonce: string;
+  /**
+   * Scopes to request on top of the sign-in ones: what installed plugins need.
+   * Only ever set for an adapter with an `integration`.
+   */
+  scopes?: readonly string[];
   /** Pass through unchanged. */
   state: string;
 }
@@ -159,6 +166,13 @@ interface SSOAdapterBase {
  * Server-only.
  */
 export interface SSOApiPlugin extends SSOAdapterBase {
+  /**
+   * Optional access to provider APIs for plugins. With it, `getUrl` has to
+   * request {@link SSOAuthorizationRequest.scopes} and `fetchToken` has to keep
+   * the provider's `scope`, `expires_in` and `refresh_token`, so signing in also
+   * updates the member's plugin permissions.
+   */
+  integration?: IntegrationProvider;
   /** Exchanges the authorization code for tokens. Throw an `HTTPException` to fail the sign-in. */
   fetchToken: (
     code: string,
@@ -396,21 +410,27 @@ export class SSOModel {
     identity: SsoProviderIdentity;
     provider: SSOAdapter;
     startedAt: Date;
+    token: SSOTokenResponse | undefined;
     trustedEmail: null | string;
     untrustedEmail: null | string;
   }> {
     const attempt = await this.consumeAttempt({ providerId, state });
     const provider = this.provider(providerId);
-    const { identity, user } = await fetchSsoIdentity(provider, response, {
-      codeVerifier: attempt.codeVerifier,
-      nonce: attempt.nonce,
-      state,
-    });
+    const { identity, token, user } = await fetchSsoIdentity(
+      provider,
+      response,
+      {
+        codeVerifier: attempt.codeVerifier,
+        nonce: attempt.nonce,
+        state,
+      },
+    );
 
     return {
       identity,
       provider,
       startedAt: attempt.createdAt,
+      token,
       trustedEmail: identity.email,
       untrustedEmail: identity.email ?? user.email?.slice(0, 255) ?? null,
     };
@@ -433,8 +453,22 @@ export class SSOModel {
       if (error instanceof SSOCancelledError) return { kind: "cancelled" };
       throw error;
     }
-    const { identity, provider, startedAt, trustedEmail, untrustedEmail } =
-      verified;
+    const {
+      identity,
+      provider,
+      startedAt,
+      token: providerToken,
+      trustedEmail,
+      untrustedEmail,
+    } = verified;
+    const saveAccess = async (userId: number) => {
+      await saveSignInAccess(this.c, {
+        accountId: identity.id,
+        provider: providerId,
+        token: providerToken,
+        userId,
+      });
+    };
 
     const linked = await this.findLinkedUser(providerId, identity.id);
     if (linked) {
@@ -464,17 +498,21 @@ export class SSOModel {
         providerId,
         userId: linked.userId,
       });
+      await saveAccess(linked.userId);
 
       return { kind: "signed_in", userId: linked.userId };
     }
 
     if (trustedEmail) {
-      return await this.signUpOrOfferLink({
+      const outcome = await this.signUpOrOfferLink({
         email: trustedEmail,
         identity,
         provider,
         startedAt,
       });
+      if (outcome.kind === "signed_in") await saveAccess(outcome.userId);
+
+      return outcome;
     }
 
     if (!isEmailVerificationRequired(this.c)) {
@@ -608,6 +646,7 @@ export class SSOModel {
     const state = randomSsoSecret();
     const codeVerifier = randomSsoSecret(48);
     const nonce = randomSsoSecret();
+    const scopes = signInScopes(this.c, providerId);
 
     await this.flowStore.saveAttempt(
       {
@@ -629,6 +668,7 @@ export class SSOModel {
       codeChallenge: pkceChallengeS256(codeVerifier),
       codeChallengeMethod: "S256",
       nonce,
+      ...(scopes.length > 0 ? { scopes } : {}),
       state,
     });
   }

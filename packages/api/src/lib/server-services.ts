@@ -26,6 +26,7 @@ import { ensureContentLocalizationLanguages } from "@/content/server/language-re
 import { createContentNotificationRegistry } from "@/content/server/notifications/registry";
 import { warnAboutContentPreviewConfig } from "@/content/server/preview-config";
 import { ensureContentPreviewSecret } from "@/content/server/preview-secret";
+import { collectIntegrations } from "@/integrations/registry";
 import { resolvePrivacySettings } from "@/lib/account-deletion/settings";
 import { assertAiModelPricing } from "@/lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "@/lib/ai/registry";
@@ -409,6 +410,10 @@ export const createServerServices = ({
     {
       ai,
       aiActions: aiActionsMetadata,
+      integrations: collectIntegrations(plugins, [
+        ...(authorization?.ssoAdapters ?? []),
+        ...(authorization?.integrationAdapters ?? []),
+      ]),
       auditActions: auditActionsMetadata,
       auditRetentionDays,
       roleSettings: plugins.flatMap(plugin =>

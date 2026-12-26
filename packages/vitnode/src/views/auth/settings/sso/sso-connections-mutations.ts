@@ -25,7 +25,6 @@ export type StartSsoConnectionFailure =
   | "nothing_to_sync"
   | "provider_already_connected"
   | "provider_not_found"
-  | "reauthentication_required"
   | "server_error";
 
 export type StartSsoConnectionResult =
@@ -44,7 +43,6 @@ const START_FAILURES: readonly StartSsoConnectionFailure[] = [
   "nothing_to_sync",
   "provider_already_connected",
   "provider_not_found",
-  "reauthentication_required",
 ];
 
 export const startSsoConnectionInBrowser: StartSsoConnection = async ({

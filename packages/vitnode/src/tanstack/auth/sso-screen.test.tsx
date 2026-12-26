@@ -225,3 +225,40 @@ it("connects an account started from settings, and never signs in", async () => 
   ]);
   expect(completeSso).not.toHaveBeenCalled();
 });
+
+it.each([
+  { answer: "code=authorization-code", code: "authorization-code" },
+  { answer: "error=access_denied", code: undefined },
+])(
+  "sends a permission update answered with $answer exactly once",
+  async ({ answer, code }) => {
+    const state = "iu_" + "1".repeat(64);
+    const completeSso = vi.fn<AuthTransport["completeSso"]>();
+    const calls: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input, init) => {
+        const request = new Request(input, init);
+        if (request.method === "POST") {
+          calls.push({
+            body: await request.json(),
+            path: new URL(request.url).pathname,
+          });
+        }
+        return Response.json({ success: Boolean(code) });
+      }),
+    );
+
+    mount(`/login/sso/steam?state=${state}&${answer}`, completeSso).show();
+
+    expect(await screen.findByText("Connected accounts")).toBeTruthy();
+    expect(calls).toEqual([
+      {
+        body: { provider: "steam", state, ...(code ? { code } : {}) },
+        path: expect.stringMatching(/\/core\/integrations\/callback$/),
+      },
+    ]);
+    expect(completeSso).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("");
+  },
+);

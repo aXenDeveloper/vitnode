@@ -15,7 +15,13 @@ describe("visibleSettingsNavItems", () => {
     ]);
   });
 
-  it("shows Connected accounts only while an SSO provider is configured", () => {
+  it("shows Connected accounts for integrations without SSO", () => {
+    expect(
+      visibleSettingsNavItems({ integrations: true }).map(item => item.key),
+    ).toContain("sso");
+  });
+
+  it("shows Connected accounts when an SSO provider is configured", () => {
     expect(
       visibleSettingsNavItems({
         sso: [{ id: "google", name: "Google" }],

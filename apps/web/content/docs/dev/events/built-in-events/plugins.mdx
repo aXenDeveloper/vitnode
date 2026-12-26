@@ -9,6 +9,12 @@ import actions from '../../../guides/forum/forum-actions.webp'
 
 The blog and forum plugins emit the [Content Engine events](/docs/dev/events/built-in-events/content-engine#content-engine-events) for their content types, plus the plugin events below.
 
+## Integration access
+
+Import `integrationAccessChangedEvent` from `@vitnode/api/events/integrations`. Core emits `integration.access.changed` when a member grants a plugin access to their account (`granted`) or removes it (`revoked`). Each permission gets its own event.
+
+The payload includes `action`, `plugin`, `provider`, `permission` and `userId`. Use the [integration client](/docs/dev/sso/integrations) to check current access. An event does not guarantee that the provider credential is still valid.
+
 ## Blog events
 
 ```ts
