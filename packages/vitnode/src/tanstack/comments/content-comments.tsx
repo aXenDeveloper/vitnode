@@ -1367,6 +1367,9 @@ const CommentsLoadError = () => {
 
 const CommentsEmpty = () => {
   const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+  // No invitation to write where this visitor can't, or may not be able to.
+  const isClosed = comments.closedToViewer || comments.closedPending;
 
   return (
     <Empty className="border">
@@ -1374,8 +1377,12 @@ const CommentsEmpty = () => {
         <EmptyMedia variant="icon">
           <ChatIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
-        <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
-        <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+        <EmptyTitle render={<h3 />}>
+          {t(isClosed ? "empty.closed_title" : "empty.title")}
+        </EmptyTitle>
+        {isClosed ? null : (
+          <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+        )}
       </EmptyHeader>
     </Empty>
   );
