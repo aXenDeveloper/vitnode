@@ -20,6 +20,7 @@
       }
     },
     "ui": {
+      "marketplace_orders": "Marketplace purchases and disputes",
       "refresh_error": "Refresh failed. The information shown may be out of date.",
       "load_error": {
         "title": "Could not load store data",

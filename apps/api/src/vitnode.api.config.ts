@@ -17,6 +17,9 @@ import { forumApiPlugin } from "@vitnode/forum/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 // import { S3StorageAdapter } from "@vitnode/s3";
+import { marketplaceApiPlugin } from "@vitnode/marketplace/config.api";
+import { marketplaceDownloads } from "@vitnode/marketplace/downloads";
+import { marketplaceCommerce } from "@vitnode/marketplace/commerce";
 import { StripePaymentAdapter } from "@vitnode/stripe";
 // import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
 import { config } from "dotenv";
@@ -39,7 +42,8 @@ export const vitNodeApiConfig = buildApiConfig({
         maxDownloads: 0,
         activationLimit: 1,
       }),
-    ]),
+    ], marketplaceCommerce),
+    marketplaceApiPlugin({ downloads: marketplaceDownloads }),
     downloadsApiPlugin({ commerce: commerceOffers }),
     forumApiPlugin(),
   ],
@@ -142,6 +146,7 @@ export const vitNodeApiConfig = buildApiConfig({
       ? [
           StripePaymentAdapter({
             id: "stripe-main",
+            connect: process.env.STRIPE_CONNECT === "true",
             secretKey: process.env.STRIPE_SECRET_KEY,
             webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
           }),

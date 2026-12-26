@@ -61,6 +61,7 @@ export const quoteSchema = selection.extend({
   version: z.literal(1),
   quantity: z.literal(1),
   seller: z.string(),
+  sellerName: z.string().optional(),
   store: z.string(),
   channel: z.string(),
   amount: z.int().nonnegative(),

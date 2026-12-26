@@ -28,6 +28,8 @@ import {
 import { PaymentError, PaymentProviderError } from "@/lib/payments/errors";
 import {
   type PaymentCheckoutState,
+  type PaymentDestination,
+  sameDestination,
   type PaymentProviderApiPlugin,
 } from "@/lib/payments/provider";
 import {
@@ -74,6 +76,8 @@ export interface PaymentCheckout {
 }
 
 export interface PaymentCreateCheckoutInput {
+  /** Server-selected connected account and application fee, pinned on the attempt. */
+  destination?: PaymentDestination;
   /** Positive integer in minor units (cents for `usd`, yen for `jpy`). Decide it on the server. */
   amount: number;
   /** Same-site path the provider sends a customer who cancels, e.g. `/shop/orders/42`. */
@@ -305,6 +309,12 @@ export class PaymentsModel {
     if (state.paymentId && state.paymentId !== payment.id) {
       return "the checkout metadata names another payment";
     }
+    if (!sameDestination(payment.destination, state.destination)) {
+      return "the destination or fee differs";
+    }
+    if (payment.destination && state.livemode !== false) {
+      return "connected payments require a confirmed sandbox checkout";
+    }
     if (state.amount !== null && state.amount !== payment.amount) {
       return "the amount differs";
     }
@@ -459,7 +469,10 @@ export class PaymentsModel {
     open: PaymentRow,
     input: PaymentCreateCheckoutInput,
   ): Promise<null | PaymentCheckout> {
-    if (open.userId !== input.userId) {
+    if (
+      open.userId !== input.userId ||
+      !sameDestination(open.destination, input.destination)
+    ) {
       throw new PaymentError("reference_in_use");
     }
     if (open.status === "processing") {
@@ -546,6 +559,7 @@ export class PaymentsModel {
         cancelUrl: resolvePaymentReturnUrl(cancelPath),
         currency: row.currency,
         description: row.description,
+        ...(row.destination ? { destination: row.destination } : {}),
         expiresAt: row.expiresAt,
         idempotencyKey: paymentIdempotencyKey(row.id),
         paymentId: row.id,
@@ -704,6 +718,18 @@ export class PaymentsModel {
     const provider = this.provider(input.providerId);
     const currency = normalizePaymentCurrency(input.currency);
     assertPaymentAmount(input.amount);
+    const destination = input.destination;
+    if (destination) {
+      if (!provider.connect || !provider.sandbox)
+        throw new PaymentError("provider_unavailable");
+      if (
+        !destination.accountId ||
+        !Number.isSafeInteger(destination.fee) ||
+        destination.fee < 0 ||
+        destination.fee > input.amount
+      )
+        throw new PaymentError("invalid_amount");
+    }
     try {
       provider.validateAmount?.({ amount: input.amount, currency });
     } catch (error) {
@@ -777,6 +803,7 @@ export class PaymentsModel {
             userId: input.userId,
             providerId: provider.id,
             providerType: provider.type,
+            destination,
             amount: input.amount,
             currency,
             description,

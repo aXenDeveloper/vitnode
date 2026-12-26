@@ -39,6 +39,7 @@
     "@vitnode/core": "workspace:*",
     "@vitnode/downloads": "workspace:*",
     "@vitnode/forum": "workspace:*",
+    "@vitnode/marketplace": "workspace:*",
     "@vitnode/stripe": "workspace:*",
     "@vitnode/supabase-storage": "workspace:*",
     "d3-shape": "^3.2.1",
