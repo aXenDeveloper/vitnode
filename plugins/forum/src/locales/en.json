@@ -306,7 +306,7 @@
           "body": "Message written",
           "done": "done",
           "todo": "to do",
-          "poll": "Poll with a question and 2 or more choices"
+          "poll": "Poll with 1 to 5 questions and at least 2 choices each"
         },
         "similar": {
           "label": "Similar topics",
@@ -587,6 +587,7 @@
     },
     "polls": {
       "title": "Poll",
+      "questions": "{count} questions",
       "refresh_error": "Poll updates paused. Try again to see the latest votes.",
       "rules": {
         "single": "Choose one",
@@ -605,6 +606,7 @@
       },
       "vote": {
         "legend": "Your answer",
+        "complete": "Answer every question",
         "hint_single": "Pick one choice.",
         "selected": "<n></n> of {count} selected",
         "limit": "Clear a choice to pick another.",
@@ -686,6 +688,10 @@
         "forum_off": "This forum doesn’t take polls. Choose another forum, or remove the poll."
       },
       "editor": {
+        "add_question": "Add question",
+        "question_number": "Question {index}",
+        "remove_question": "Remove question {index}",
+        "remove": "Remove question",
         "question": {
           "label": "Question",
           "placeholder": "What would you like to ask?"

@@ -76,15 +76,31 @@ export const checkPollTiming = (
  * option of this poll, no repeats, and as many as the poll allows.
  */
 export const ballotProblem = (
-  poll: Pick<PollRuleRow, "maxChoices" | "mode">,
+  poll: Pick<PollRuleRow, "maxChoices" | "mode"> & {
+    additionalQuestions?:
+      | null
+      | { mode: string; maxChoices: number; offset: number }[];
+  },
   optionIds: readonly number[],
   pollOptionIds: readonly number[],
 ): "ballot_duplicate" | "ballot_size" | "ballot_unknown_option" | null => {
   if (new Set(optionIds).size !== optionIds.length) return "ballot_duplicate";
   const known = new Set(pollOptionIds);
   if (optionIds.some(id => !known.has(id))) return "ballot_unknown_option";
-  const max = poll.mode === "single" ? 1 : poll.maxChoices;
-  if (optionIds.length < 1 || optionIds.length > max) return "ballot_size";
+  const groups = [
+    { mode: poll.mode, maxChoices: poll.maxChoices, offset: 0 },
+    ...(poll.additionalQuestions ?? []),
+  ];
+  const selected = new Set(optionIds);
+  for (const [index, group] of groups.entries()) {
+    const choices = pollOptionIds.slice(
+      group.offset,
+      groups[index + 1]?.offset,
+    );
+    const count = choices.filter(id => selected.has(id)).length;
+    if (!count || count > (group.mode === "single" ? 1 : group.maxChoices))
+      return "ballot_size";
+  }
 
   return null;
 };
@@ -203,12 +219,23 @@ export const planOptionEdit = (
 export const pollReviewText = (
   poll: Pick<
     ForumPollInput,
-    "allowVoteChange" | "closesAt" | "maxChoices" | "mode" | "results"
+    | "additionalQuestions"
+    | "allowVoteChange"
+    | "closesAt"
+    | "maxChoices"
+    | "mode"
+    | "results"
   > & { options: readonly { label: string }[]; question: string },
 ): string =>
   [
     poll.question,
     ...poll.options.map(option => `• ${option.label}`),
+    ...(poll.additionalQuestions ?? []).flatMap(extra => [
+      "",
+      extra.question,
+      ...extra.options.map(option => `• ${option.label}`),
+      `mode=${extra.mode} maxChoices=${extra.maxChoices}`,
+    ]),
     "",
     `mode=${poll.mode} maxChoices=${poll.maxChoices} results=${poll.results} allowVoteChange=${poll.allowVoteChange} closesAt=${poll.closesAt ?? "none"}`,
   ].join("\n");

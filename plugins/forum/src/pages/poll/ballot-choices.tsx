@@ -12,12 +12,13 @@ import { useLocale, useTranslations } from "use-intl";
 
 import {
   type ForumPollDescriptor,
+  type ForumPollQuestion,
   type ForumPollViewer,
   pollOptionShare,
 } from "@/polls/contract";
 
 /** Render the same choice order for a ballot, its results and a local preview. */
-export const BallotChoices = ({
+const QuestionChoices = ({
   poll,
   ballotIds,
   results,
@@ -169,4 +170,75 @@ export const BallotChoices = ({
       {rows}
     </div>
   );
+};
+
+/** Check all questions before enabling the one ballot action. */
+export const ballotReady = (
+  poll: ForumPollQuestion & Pick<ForumPollDescriptor, "additionalQuestions">,
+  selected: number[],
+): boolean => {
+  const remaining = new Set(selected);
+  return (
+    [poll, ...(poll.additionalQuestions ?? [])].every(group => {
+      const count = group.options.filter(option =>
+        remaining.delete(option.id),
+      ).length;
+      return count > 0 && count <= group.maxChoices;
+    }) && remaining.size === 0
+  );
+};
+
+/** Keep independent radio groups and per-question limits on one atomic ballot. */
+export const BallotChoices = ({
+  poll,
+  selected,
+  onSelect,
+  ...props
+}: Omit<React.ComponentProps<typeof QuestionChoices>, "poll"> & {
+  poll: ForumPollQuestion & Pick<ForumPollDescriptor, "additionalQuestions">;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls");
+  if (!poll.additionalQuestions?.length)
+    return (
+      <QuestionChoices
+        {...props}
+        poll={poll}
+        selected={selected}
+        onSelect={onSelect}
+      />
+    );
+  return [poll, ...poll.additionalQuestions].map((group, i) => {
+    const ids = new Set(group.options.map(option => option.id));
+    const picked = selected.filter(id => ids.has(id));
+    return (
+      <fieldset
+        key={group.options[0]?.id}
+        className="flex min-w-0 flex-col gap-2 border-t pt-3"
+      >
+        <legend className="float-start flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <span className="font-semibold wrap-anywhere">
+            {i + 1}. {group.question}
+          </span>
+          {onSelect ? (
+            <span className="text-muted-foreground text-sm">
+              {group.mode === "single"
+                ? t("rules.single")
+                : t("rules.multiple", { count: group.maxChoices })}
+            </span>
+          ) : null}
+        </legend>
+        <QuestionChoices
+          {...props}
+          poll={group}
+          selected={picked}
+          onSelect={
+            onSelect
+              ? next =>
+                  onSelect([...selected.filter(id => !ids.has(id)), ...next])
+              : undefined
+          }
+        />
+      </fieldset>
+    );
+  });
 };

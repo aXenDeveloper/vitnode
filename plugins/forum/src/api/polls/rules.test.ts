@@ -192,3 +192,26 @@ it("shows a moderator the poll as written, with its rules as identifiers", () =>
     "Pick two\n• A\n• B\n\nmode=multiple maxChoices=2 results=after_close allowVoteChange=false closesAt=none",
   );
 });
+
+describe("multi-question ballots", () => {
+  const rules = {
+    mode: "single",
+    maxChoices: 1,
+    additionalQuestions: [
+      { mode: "multiple", maxChoices: 2, offset: 2 },
+      { mode: "single", maxChoices: 1, offset: 5 },
+    ],
+  };
+  const problem = (selected: number[]) =>
+    ballotProblem(rules, selected, [90, 40, 8, 2, 1, 21, 22]);
+
+  it("applies every limit in display order, independent of option IDs", () => {
+    expect(problem([21, 1, 2, 40])).toBeNull();
+    expect(problem([90, 8, 22])).toBeNull();
+    expect(problem([90, 8, 2])).toBe("ballot_size");
+    expect(problem([90, 40, 8, 21])).toBe("ballot_size");
+    expect(problem([90, 8, 2, 1, 21])).toBe("ballot_size");
+    expect(problem([90, 21, 7])).toBe("ballot_unknown_option");
+    expect(problem([90, 8, 8, 21])).toBe("ballot_duplicate");
+  });
+});

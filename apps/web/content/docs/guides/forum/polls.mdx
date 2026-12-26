@@ -9,7 +9,7 @@ import roleSettings from '../../dev/working-with-users/role-settings-forum.webp'
 import composer from './poll-composer.webp'
 import results from './poll-results.webp'
 
-A forum poll asks readers one question inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
+A forum poll asks readers up to five questions inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
 
 ## Allow roles to use polls
 
@@ -40,14 +40,14 @@ While **Show results before voting** is off, polls already set to **Always** sho
 2. Choose **Add poll**. Enter a **Question** of up to 200 characters.
 3. Enter two to ten **Choices** of up to 100 characters each. Select **Add choice** or press Enter in the last choice to add another. Choices must differ by more than case or spacing.
 4. Drag a choice by its handle, or tap the handle and choose **Up** or **Down**. With the handle focused, press Space, move with the arrow keys and press Space again to drop. Escape cancels the move.
-5. Open **Voting settings** to change the defaults. **Single** allows one answer. For **Multiple**, set the **Choice limit**.
-6. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
+5. Choose **Single** for one answer or **Multiple** and a **Choice limit**. Choose **Add question** to ask about another detail, such as a date after a venue. Set the choices and limit for each question.
+6. Open **Voting settings**. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
 7. Optionally turn on **Allow vote changes** or **Set a deadline**. Enter **Closes at** in your time zone.
-8. Choose **Preview**, pick your answers and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
+8. Choose **Preview**, answer every question and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={composer} alt="Poll with three draggable choices and Voting settings open. Each voter can pick up to two activities for a meetup." />
 
-In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
+The deadline, result visibility and vote changes apply to the entire ballot. You need to answer every question before you can vote. In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={results} alt="Test vote in the poll preview. Board games and City walk each have one vote, and Cooking class has none." />
 

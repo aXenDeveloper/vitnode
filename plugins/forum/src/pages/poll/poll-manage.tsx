@@ -242,6 +242,7 @@ const ProposedPoll = ({
 }) => {
   const t = useTranslations("@vitnode/forum.polls.manage.proposal");
   const labelId = React.useId();
+  const rules = useTranslations("@vitnode/forum.polls.rules");
 
   return (
     <div className="flex flex-col gap-2 text-sm leading-relaxed">
@@ -256,6 +257,23 @@ const ProposedPoll = ({
           <li key={label}>{label}</li>
         ))}
       </ol>
+      {proposal.additionalQuestions?.map((extra, i) => (
+        // A proposal is immutable and the same question can appear twice.
+        // oxlint-disable-next-line react/no-array-index-key
+        <div key={i}>
+          <p className="font-medium wrap-anywhere">{extra.question}</p>
+          <p className="text-muted-foreground">
+            {extra.mode === "single"
+              ? rules("single")
+              : rules("multiple", { count: extra.maxChoices })}
+          </p>
+          <ol className="list-inside list-decimal wrap-anywhere">
+            {extra.options.map(choice => (
+              <li key={choice}>{choice}</li>
+            ))}
+          </ol>
+        </div>
+      ))}
       <PollRules
         allowVoteChange={proposal.allowVoteChange}
         closesAt={proposal.closesAt}

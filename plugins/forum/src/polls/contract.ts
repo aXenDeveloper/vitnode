@@ -13,6 +13,7 @@ export * from "./read-contract";
 
 /** The limits a poll is checked against, on the client and the server. */
 export const FORUM_POLL_LIMITS = {
+  questionsMax: 5,
   questionMax: 200,
   optionMax: 100,
   optionsMin: 2,
@@ -64,7 +65,7 @@ export const zodForumPollOptionInput = z.object({
  * `closesAt` is an absolute ISO instant, or `null` for no deadline; whether
  * it is in the future is checked by the server against its own clock.
  */
-export const zodForumPollInput = z
+const questionFields = z
   .object({
     question: zodQuestion,
     options: z
@@ -73,9 +74,6 @@ export const zodForumPollInput = z
       .max(FORUM_POLL_LIMITS.optionsMax, FORUM_POLL_ERRORS.optionsMax),
     mode: z.enum(FORUM_POLL_MODES),
     maxChoices: z.number().int().min(1).max(FORUM_POLL_LIMITS.optionsMax),
-    allowVoteChange: z.boolean().default(false),
-    results: z.enum(FORUM_POLL_RESULTS).default("after_vote"),
-    closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
   })
   .superRefine((poll, ctx) => {
     const seen = new Map<string, number>();
@@ -91,17 +89,6 @@ export const zodForumPollInput = z
       seen.set(key, index);
     });
 
-    const ids = poll.options.flatMap(option =>
-      option.id === undefined ? [] : [option.id],
-    );
-    if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({
-        code: "custom",
-        message: FORUM_POLL_ERRORS.duplicateOption,
-        path: ["options"],
-      });
-    }
-
     const valid =
       poll.mode === "single"
         ? poll.maxChoices === 1
@@ -115,6 +102,41 @@ export const zodForumPollInput = z
     }
   });
 
+/** The first question keeps the original wire format. Each subsequent
+ * question can have a different selection rule. IDs are unique poll-wide. */
+export const zodForumPollInput = questionFields
+  .safeExtend({
+    additionalQuestions: z
+      .array(questionFields)
+      .max(FORUM_POLL_LIMITS.questionsMax - 1)
+      .optional(),
+    allowVoteChange: z.boolean().default(false),
+    results: z.enum(FORUM_POLL_RESULTS).default("after_vote"),
+    closesAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  })
+  .superRefine((poll, ctx) => {
+    const ids = pollOptions(poll).flatMap(option =>
+      option.id === undefined ? [] : [option.id],
+    );
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: FORUM_POLL_ERRORS.duplicateOption,
+        path: ["options"],
+      });
+    }
+  });
+
+type QuestionInput = z.output<typeof questionFields>;
+
+/** Poll-wide positions keep option IDs stable and ballots flat. */
+export const pollOptions = (
+  poll: QuestionInput & { additionalQuestions?: QuestionInput[] },
+) =>
+  [poll, ...(poll.additionalQuestions ?? [])].flatMap(
+    question => question.options,
+  );
+
 export type ForumPollInput = z.output<typeof zodForumPollInput>;
 export type ForumPollInputDraft = z.input<typeof zodForumPollInput>;
 
@@ -127,7 +149,7 @@ export const zodForumPollVoteInput = z.object({
   optionIds: z
     .array(z.number().int().positive())
     .min(1)
-    .max(FORUM_POLL_LIMITS.optionsMax),
+    .max(FORUM_POLL_LIMITS.optionsMax * FORUM_POLL_LIMITS.questionsMax),
   expectedRevision: z.number().int().min(0),
 });
 

@@ -186,7 +186,9 @@ const res = await fetcher({
 
 The answer is the same `201` record as a plain topic, with `status: "draft"` and an `approval` when the forum reviews new topics. Errors use the [public write rejection](/docs/content-engine/public-write-api#rejection) body; poll issues name fields such as `poll.options.1.label`.
 
-Read the poll with the viewer's state, then vote with the complete set of chosen options:
+For a poll with more than one question, add `additionalQuestions` to `poll` in the same request. Each of the up to four additional questions has its own `question`, `options`, `mode` and `maxChoices`. The top-level question keeps its original fields. Visibility, vote changes and closing apply to the entire poll.
+
+Read the poll with the viewer's state, then send all chosen option IDs in a single request. The example picks the first option of every question. Missing an answer or exceeding one question's limit rejects the entire ballot.
 
 ```ts
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -209,7 +211,7 @@ const res = await fetcher({
   args: {
     params: { id: 42 },
     body: {
-      optionIds: [state.poll.options[0].id],
+      optionIds: [state.poll, ...(state.poll.additionalQuestions ?? [])].map(question => question.options[0].id),
       expectedRevision: state.viewer.ballot?.revision ?? 0,
       pollVersion: state.poll.version,
     },

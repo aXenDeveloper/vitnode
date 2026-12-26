@@ -76,6 +76,7 @@ import {
   zodForumPollDescriptor,
   zodForumPollEditResult,
   zodForumPollError,
+  pollOptions,
   zodForumPollInput,
   zodForumPollState,
   zodForumPollVoteInput,
@@ -104,28 +105,42 @@ const errorResponse = (description: string) =>
   json(zodForumPollError, description);
 
 /** The plain text of a poll the word filter checks, keyed by its field path. */
-const pollTexts = (poll: ForumPollInput): Record<string, string> => ({
-  "poll.question": poll.question,
-  ...Object.fromEntries(
-    poll.options.map((option, index) => [
-      `poll.options.${index}.label`,
-      option.label,
-    ]),
-  ),
-});
+const pollTexts = (poll: ForumPollInput): Record<string, string> =>
+  Object.fromEntries(
+    [poll, ...(poll.additionalQuestions ?? [])].flatMap((group, i) => {
+      const path = i === 0 ? "poll" : `poll.additionalQuestions.${i - 1}`;
+      return [
+        [`${path}.question`, group.question],
+        ...group.options.map((option, index) => [
+          `${path}.options.${index}.label`,
+          option.label,
+        ]),
+      ];
+    }),
+  );
 
 /** The poll with the word filter's replacements, checked again. */
 const applyPollTexts = (
   poll: ForumPollInput,
   texts: Record<string, unknown>,
 ): ForumPollInput => {
+  const replace = (
+    group: Pick<ForumPollInput, "question" | "options">,
+    path: string,
+  ) => ({
+    options: group.options.map((option, index) => ({
+      ...option,
+      label: texts[`${path}.options.${index}.label`] ?? option.label,
+    })),
+    question: texts[`${path}.question`] ?? group.question,
+  });
   const filtered = zodForumPollInput.safeParse({
     ...poll,
-    options: poll.options.map((option, index) => ({
-      ...option,
-      label: texts[`poll.options.${index}.label`] ?? option.label,
+    ...replace(poll, "poll"),
+    additionalQuestions: poll.additionalQuestions?.map((extra, i) => ({
+      ...extra,
+      ...replace(extra, `poll.additionalQuestions.${i}`),
     })),
-    question: texts["poll.question"] ?? poll.question,
   });
   if (!filtered.success) {
     // A replacement emptied a label or made two the same.
@@ -707,7 +722,7 @@ export const updateTopicPollRoute = buildRoute({
       }
       if (await hasBallots(tx, current.id)) throw pollError(409, "locked");
       const options = await loadPollOptions(tx, current.id);
-      const plan = planOptionEdit(options, poll.options);
+      const plan = planOptionEdit(options, pollOptions(poll));
       if (plan.error) throw pollError(400, plan.error, "poll.options");
 
       if (proposed) {
@@ -870,7 +885,7 @@ export const decideTopicPollProposalRoute = buildRoute({
         if (await hasBallots(tx, current.id)) throw pollError(409, "locked");
         const plan = planOptionEdit(
           await loadPollOptions(tx, current.id),
-          proposal.data.options,
+          pollOptions(proposal.data),
         );
         if (plan.error) throw pollError(409, "unknown_option");
         await applyPollEdit(tx, current, proposal.data, plan);
