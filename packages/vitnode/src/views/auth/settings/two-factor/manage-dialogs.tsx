@@ -123,6 +123,7 @@ export const TwoFactorDisableDialogContent = ({
                 autoFocus={chosenKind !== null}
                 kind={kind}
                 label={kind === "totp" ? t("code") : t("recovery_code")}
+                submitOnComplete={!hasPassword}
               />
             ),
           },

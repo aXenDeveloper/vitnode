@@ -12,23 +12,43 @@ import { REGEXP_ONLY_DIGITS } from "@/components/ui/input-otp";
 
 import type { MfaCodeKind } from "./mfa-code";
 
-type AuthenticatorCodeInputProps = React.ComponentProps<
-  typeof AutoFormInputOTP
->;
+type AuthenticatorCodeInputProps = Omit<
+  React.ComponentProps<typeof AutoFormInputOTP>,
+  "onComplete"
+> & {
+  /**
+   * Submits the form once the last digit is in. Turn it off when the form asks
+   * for more than the code. Defaults to `true`.
+   */
+  submitOnComplete?: boolean;
+};
 
-export const AuthenticatorCodeInput = (props: AuthenticatorCodeInputProps) => (
-  <AutoFormInputOTP
-    autoComplete="one-time-code"
-    containerClassName="justify-center"
-    inputMode="numeric"
-    maxLength={6}
-    pattern={REGEXP_ONLY_DIGITS}
-    {...props}
-  />
-);
+/** Six digits from an authenticator app; the last one submits the form. */
+export const AuthenticatorCodeInput = ({
+  submitOnComplete = true,
+  ...props
+}: AuthenticatorCodeInputProps) => {
+  const { form } = useFormApi();
 
-/** Submits its form on the last digit, and takes focus back once emptied. */
-const SelfSubmittingCodeInput = (props: AuthenticatorCodeInputProps) => {
+  return (
+    <AutoFormInputOTP
+      autoComplete="one-time-code"
+      containerClassName="justify-center"
+      inputMode="numeric"
+      maxLength={6}
+      onComplete={() => {
+        if (submitOnComplete && !form.state.isSubmitting) {
+          void form.handleSubmit({});
+        }
+      }}
+      pattern={REGEXP_ONLY_DIGITS}
+      {...props}
+    />
+  );
+};
+
+/** Locks while its code is checked, and takes focus back once emptied. */
+const LockingCodeInput = (props: AuthenticatorCodeInputProps) => {
   const { form } = useFormApi();
   const isSubmitting = useSelector(form.store, state => state.isSubmitting);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -48,9 +68,6 @@ const SelfSubmittingCodeInput = (props: AuthenticatorCodeInputProps) => {
     <AuthenticatorCodeInput
       {...props}
       isVerifying={isSubmitting}
-      onComplete={() => {
-        if (!form.state.isSubmitting) void form.handleSubmit({});
-      }}
       ref={inputRef}
     />
   );
@@ -65,7 +82,7 @@ export const MfaCodeInput = ({
   ...props
 }: Pick<
   AuthenticatorCodeInputProps,
-  "autoFocus" | "field" | "label" | "otherProps"
+  "autoFocus" | "field" | "label" | "otherProps" | "submitOnComplete"
 > & {
   kind: MfaCodeKind;
   /**
@@ -75,9 +92,7 @@ export const MfaCodeInput = ({
    */
   submitLabel?: string;
 }) => {
-  const CodeInput = submitLabel
-    ? SelfSubmittingCodeInput
-    : AuthenticatorCodeInput;
+  const CodeInput = submitLabel ? LockingCodeInput : AuthenticatorCodeInput;
 
   return (
     <StepSwap direction={kind === "totp" ? "back" : "forward"} step={kind}>

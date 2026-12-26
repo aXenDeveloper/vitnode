@@ -63,6 +63,7 @@ import {
   topicSolutionControlsQueryOptions,
   topicSolutionQueryOptions,
 } from "./topic-solution-data";
+import { topicStaffQueryOptions } from "./topic-staff";
 
 const DESCRIPTION_MAX_LENGTH = 160;
 
@@ -274,13 +275,25 @@ export const loadTopic = async (
             );
           })
           .then(async loaded => {
-            // A moderator's checkboxes and Select all, in the server HTML.
-            await queryTopicCommentPermissions(
-              queryClient,
-              topic.id,
-              loaded.pages,
-              controls,
-            );
+            // In the server HTML: a moderator's checkboxes and Select all, and
+            // the Staff badges. The browser retries badges that failed here.
+            await Promise.all([
+              queryTopicCommentPermissions(
+                queryClient,
+                topic.id,
+                loaded.pages,
+                controls,
+              ),
+              queryClient
+                .query(
+                  topicStaffQueryOptions(
+                    topic.id,
+                    contentCommentRecords(loaded.pages),
+                    read,
+                  ),
+                )
+                .catch(() => null),
+            ]);
 
             return loaded;
           })

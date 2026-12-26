@@ -9,6 +9,11 @@
     },
     "forums": {
       "redirect": "Przejdź do {destination}"
+    },
+    "topics": {
+      "detail": {
+        "staff_badge": "Zespół"
+      }
     }
   }
 }

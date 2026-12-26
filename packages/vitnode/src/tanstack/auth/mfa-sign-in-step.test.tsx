@@ -110,10 +110,11 @@ const mount = async (finishMfaRotation: AuthTransport["finishMfaRotation"]) => {
   return { ...on, client, finishMfaSignIn, unmount };
 };
 
+/** Types a whole code, which submits by itself. */
 const confirm = (code = "654321") => {
-  enter(code);
   const button = screen.getByRole("button", { name: `${TEXT}.scan.submit` });
-  fireEvent.click(button);
+  enter("");
+  enter(code);
 
   return button;
 };
