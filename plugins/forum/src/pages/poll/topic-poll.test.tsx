@@ -230,7 +230,7 @@ it("keeps answers separate and waits for every question", async () => {
     mode: "multiple" as const,
     maxChoices: 2,
   };
-  await mount(<TopicPoll initial={null} topicId={TOPIC_ID} />, {
+  const {client,queryKey} = await mount(<TopicPoll initial={null} topicId={TOPIC_ID} />, {
     state: { poll: { ...poll, additionalQuestions: [second] }, viewer },
   });
   await vi.waitFor(() =>
@@ -248,4 +248,11 @@ it("keeps answers separate and waits for every question", async () => {
   expect(
     container.querySelector('[role="radio"][aria-checked="true"]'),
   ).toBeTruthy();
+
+  // The author removes the second question while this ballot is open.
+  client.setQueryData(queryKey, {poll:{...poll,version:2},viewer});
+  await vi.waitFor(() => {
+    expect(container.querySelector('[role="checkbox"]')).toBeNull();
+    expect(button("Vote").disabled).toBe(false);
+  });
 });

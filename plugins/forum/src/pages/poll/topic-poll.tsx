@@ -85,7 +85,7 @@ const TopicPoll = ({
   const viewerOptions = pollViewerQueryOptions(topicId, userId);
   const query = useQuery({ ...viewerOptions, enabled: !session.isPending });
   const { refetch } = query;
-  const [selected, setSelected] = React.useState<number[]>([]);
+  const [draftIds, setSelected] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
   const ballotRef = React.useRef<HTMLFormElement>(null);
@@ -246,6 +246,12 @@ const TopicPoll = ({
     return state === undefined && query.errorUpdateCount > 0 ? loadError : null;
   }
 
+  // A live edit can remove an option or an entire question before the first vote.
+  // Render and submit the same ballot, constrained to the current option ids.
+  const draft = new Set(draftIds);
+  const selected = [poll, ...(poll.additionalQuestions ?? [])].flatMap(group =>
+    group.options.filter(option => draft.has(option.id)).slice(0,group.maxChoices).map(option=>option.id),
+  );
   const ready = ballotReady(poll, selected);
   const manages =
     viewer !== null &&
