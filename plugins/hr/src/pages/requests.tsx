@@ -1,13 +1,24 @@
+import {
+  PlusIcon,
+  CheckIcon,
+  XIcon,
+  ArrowsClockwiseIcon,
+  ArrowUUpLeftIcon,
+  PencilSimpleIcon,
+  PhoneIcon,
+  PhoneSlashIcon,
+  ArrowsLeftRightIcon,
+} from "@phosphor-icons/react/ssr";
 import { Badge } from "@vitnode/core/components/ui/badge";
-import {PlusIcon,CheckIcon,XIcon,ArrowsClockwiseIcon,ArrowUUpLeftIcon,PencilSimpleIcon,PhoneIcon,PhoneSlashIcon,ArrowsLeftRightIcon} from "@phosphor-icons/react/ssr";
-import {Button} from "@vitnode/core/components/ui/button";
+import { Button } from "@vitnode/core/components/ui/button";
 import { useState } from "react";
 
 import type { Leave, Shift, Command } from "../model";
 
 import { add, monthOf, lastDay } from "../calendar";
 import {
-  Section, Field,
+  Section,
+  Field,
   Form,
   PersonName,
   useClock,
@@ -26,11 +37,14 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
     [end, setEnd] = useState(start),
     [unit, setUnit] = useState<"days" | "hours">("days"),
     [hours, setHours] = useState(1);
-  const [filter,setFilter]=useState("all");
-  const pending=(l:Leave)=>["pending","second","cancel"].includes(l.status);
-  const waiting=s.leaves.filter(pending).length;
-  const visible=s.leaves.filter(l=>filter==="all"||pending(l)===(filter==="pending"));
-  const [open, setOpen] = useState(focus==="new"),
+  const [filter, setFilter] = useState("all");
+  const pending = (l: Leave) =>
+    ["pending", "second", "cancel"].includes(l.status);
+  const waiting = s.leaves.filter(pending).length;
+  const visible = s.leaves.filter(
+    l => filter === "all" || pending(l) === (filter === "pending"),
+  );
+  const [open, setOpen] = useState(focus === "new"),
     [preview, setPreview] = useState<Leave>(),
     [kind, setKind] = useState(""),
     [selected, setSelected] = useState<Leave>(),
@@ -73,14 +87,17 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
     <>
       <header>
         <h2>{t("Urlopy i nieobecności", "Leave & absences")}</h2>
-        <Button size="sm" variant="default"
+        <Button
+          size="sm"
+          variant="default"
           disabled={!person || !types.length}
-          
+
           onClick={() => {
             setPreview(undefined);
             setOpen(true);
           }}
-        ><PlusIcon aria-hidden/>
+        >
+          <PlusIcon aria-hidden />
           {manage
             ? t("Zarejestruj nieobecność", "Record absence")
             : t("Złóż wniosek", "Request leave")}
@@ -110,13 +127,34 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
             ))}
         </div>
       )}
-      {s.leaves.length>0&&<div className="hr-row" role="group" aria-label={t("Status wniosku","Request status")}>
-        {[
-          ["all",t("Wszystkie","All"),String(s.leaves.length)],
-          ["pending",t("Do decyzji","Pending"),String(waiting)],
-          ["closed",t("Rozpatrzone","Reviewed"),String(s.leaves.length-waiting)]
-        ].map(([value,label,total])=><Button size="sm" key={value} variant={filter===value?"secondary":"ghost"} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<Badge variant="outline">{total}</Badge></Button>)}
-      </div>}
+      {s.leaves.length > 0 && (
+        <div
+          className="hr-row"
+          role="group"
+          aria-label={t("Status wniosku", "Request status")}
+        >
+          {[
+            ["all", t("Wszystkie", "All"), String(s.leaves.length)],
+            ["pending", t("Do decyzji", "Pending"), String(waiting)],
+            [
+              "closed",
+              t("Rozpatrzone", "Reviewed"),
+              String(s.leaves.length - waiting),
+            ],
+          ].map(([value, label, total]) => (
+            <Button
+              size="sm"
+              key={value}
+              variant={filter === value ? "secondary" : "ghost"}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+              <Badge variant="outline">{total}</Badge>
+            </Button>
+          ))}
+        </div>
+      )}
       {!visible.length && (
         <Section>
           {t("Brak wniosków w tym widoku.", "No matching requests.")}
@@ -126,15 +164,31 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
         .sort(
           (a, b) =>
             Number(b.id === focus) - Number(a.id === focus) ||
-            Number(pending(b))-Number(pending(a)) || (pending(a)?a.due.localeCompare(b.due):a.start.localeCompare(b.start)),
+            Number(pending(b)) - Number(pending(a)) ||
+            (pending(a)
+              ? a.due.localeCompare(b.due)
+              : a.start.localeCompare(b.start)),
         )
         .map(l => (
-          <Section key={l.id} className={focus===l.id?"ring-2 ring-primary":undefined}>
+          <Section
+            key={l.id}
+            className={focus === l.id ? "ring-primary ring-2" : undefined}
+          >
             <header>
               <PersonName
                 name={s.people.find(p => p.id === l.person)?.name ?? "—"}
               />
-              <Badge variant={pending(l)?"warning":l.status==="approved"?"success":"secondary"}>{labels[l.status]}</Badge>
+              <Badge
+                variant={
+                  pending(l)
+                    ? "warning"
+                    : l.status === "approved"
+                      ? "success"
+                      : "secondary"
+                }
+              >
+                {labels[l.status]}
+              </Badge>
             </header>
             <div className="hr-line">
               <strong>{l.policy.name}</strong>
@@ -172,7 +226,9 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                 approvable.has(l.id) &&
                 ["second", "pending", "cancel"].includes(l.status) && (
                   <>
-                    <Button size="sm" variant="success"
+                    <Button
+                      size="sm"
+                      variant="success"
                       onClick={async () =>
                         run({
                           type: "decision",
@@ -181,23 +237,29 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                           reason: "",
                         })
                       }
-                    ><CheckIcon aria-hidden/>
+                    >
+                      <CheckIcon aria-hidden />
                       {l.status === "cancel"
                         ? t("Anuluj urlop", "Approve cancellation")
                         : t("Akceptuj wniosek", "Approve request")}
                     </Button>
-                    <Button size="sm" variant="destructive"
+                    <Button
+                      size="sm"
+                      variant="destructive"
                       onClick={() => {
                         setReason("");
                         setSelected(l);
                       }}
-                    ><XIcon aria-hidden/>
+                    >
+                      <XIcon aria-hidden />
                       {t("Odrzuć wniosek", "Decline request")}
                     </Button>
                   </>
                 )}
               {manage && l.estimate && approvable.has(l.id) && (
-                <Button size="sm" variant="outline"
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={async () =>
                     run({
                       type: "decision",
@@ -206,13 +268,16 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                       reason: "",
                     })
                   }
-                ><ArrowsClockwiseIcon aria-hidden weight="duotone"/>
+                >
+                  <ArrowsClockwiseIcon aria-hidden weight="duotone" />
                   {t("Przelicz z grafiku", "Recalculate")}
                 </Button>
               )}
               {me === l.person &&
                 ["second", "pending", "approved"].includes(l.status) && (
-                  <Button size="sm" variant="outline"
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={async () =>
                       run({
                         type: "decision",
@@ -221,7 +286,8 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                         reason: "",
                       })
                     }
-                  ><ArrowUUpLeftIcon aria-hidden weight="duotone"/>
+                  >
+                    <ArrowUUpLeftIcon aria-hidden weight="duotone" />
                     {l.status === "approved"
                       ? t("Poproś o anulowanie", "Request cancellation")
                       : t("Wycofaj wniosek", "Withdraw request")}
@@ -279,7 +345,13 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                 {t("Decyzja do", "Decision by")} {preview.due}
               </p>
               <p>{labels[preview.status]}</p>
-              <Button size="sm" variant="outline" type="button" onClick={() => setPreview(undefined)}><PencilSimpleIcon aria-hidden weight="duotone"/>
+              <Button
+                size="sm"
+                variant="outline"
+                type="button"
+                onClick={() => setPreview(undefined)}
+              >
+                <PencilSimpleIcon aria-hidden weight="duotone" />
                 {t("Zmień dane", "Edit details")}
               </Button>
             </>
@@ -421,10 +493,13 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
                   t("Wygasło", "Expired")
                 ) : o.status === "ready" ? (
                   manage ? (
-                    <Button size="sm" variant="default"
-                      
+                    <Button
+                      size="sm"
+                      variant="default"
+
                       onClick={async () => reply("confirm")}
-                    ><CheckIcon aria-hidden/>
+                    >
+                      <CheckIcon aria-hidden />
                       {t("Zatwierdź zamianę", "Confirm change")}
                     </Button>
                   ) : (
@@ -438,19 +513,39 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
                         "Offline employee. Record the reply after calling.",
                       )}
                     </span>
-                    <Button size="sm" variant="outline" onClick={async () => reply("phoneAccept")}><PhoneIcon aria-hidden weight="duotone"/>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => reply("phoneAccept")}
+                    >
+                      <PhoneIcon aria-hidden weight="duotone" />
                       {t("Potwierdzono telefonicznie", "Accepted by phone")}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={async () => reply("phoneDecline")}><PhoneSlashIcon aria-hidden weight="duotone"/>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => reply("phoneDecline")}
+                    >
+                      <PhoneSlashIcon aria-hidden weight="duotone" />
                       {t("Odmowa telefoniczna", "Declined by phone")}
                     </Button>
                   </>
                 ) : o.target === me ? (
                   <>
-                    <Button size="sm" variant="outline" onClick={async () => reply("accept")}><CheckIcon aria-hidden/>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => reply("accept")}
+                    >
+                      <CheckIcon aria-hidden />
                       {t("Przyjmij dyżur", "Accept shift")}
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={async () => reply("decline")}><XIcon aria-hidden/>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={async () => reply("decline")}
+                    >
+                      <XIcon aria-hidden />
                       {t("Odmów", "Decline")}
                     </Button>
                   </>
@@ -474,13 +569,16 @@ export const Swaps = ({ s, m, run, manage, focus }: Panel) => {
             >
               <strong>{details(a)}</strong>
               <span>{find(a.person)}</span>
-              <Button size="sm" variant="outline"
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   setSlot(a);
                   setTarget("");
                   setOther("");
                 }}
-              ><ArrowsLeftRightIcon aria-hidden weight="duotone"/>
+              >
+                <ArrowsLeftRightIcon aria-hidden weight="duotone" />
                 {blocked(a)
                   ? t("Znajdź zastępstwo", "Find cover")
                   : t("Zamień dyżur", "Exchange shift")}

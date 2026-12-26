@@ -26,7 +26,7 @@
   & :where(.hr-warn) {
     padding: 0.625rem 0.75rem;
     border-radius: var(--radius);
-    background: var(--warn-soft);
+    background: color-mix(in oklab, var(--warn) var(--status-tint, 12%), transparent);
     color: var(--warn);
   }
   & :where(.hr-pair, .hr-cards) {
@@ -103,7 +103,7 @@
     outline: 1px solid var(--primary);
   }
   & .hr-day {
-    background: var(--success-soft);
+    background: color-mix(in oklab, var(--success) var(--status-tint, 12%), transparent);
     color: var(--success);
   }
   & .hr-night {
@@ -111,7 +111,7 @@
     color: var(--primary);
   }
   & .hr-away {
-    background: var(--warn-soft);
+    background: color-mix(in oklab, var(--warn) var(--status-tint, 12%), transparent);
     color: var(--warn);
   }
 }
