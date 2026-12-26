@@ -34,6 +34,7 @@ const QuestionEditor = ({
   );
   const set = (patch: Partial<Question>) => change({ ...value, ...patch });
   const many = value.type === "multiple";
+  const correct = new Set(value.correct);
   return (
     <>
       <div className="grid gap-4 @lg:grid-cols-2">
@@ -104,7 +105,7 @@ const QuestionEditor = ({
               <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
                 <input
                   aria-label={`${t("correct")} ${i + 1}`}
-                  checked={value.correct.includes(option)}
+                  checked={correct.has(option)}
                   disabled={!option.trim()}
                   className="accent-primary size-5"
                   name={group}

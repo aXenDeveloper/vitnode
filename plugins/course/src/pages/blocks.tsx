@@ -117,6 +117,7 @@ export const Answer = ({
   const t = useTranslations("@vitnode/course.learn");
   const name = useId();
   const many = question.type === "multiple";
+  const checked = new Set(value);
   return (
     <fieldset className="flex min-w-0 flex-col gap-3" disabled={disabled}>
       <legend className="mb-4 w-full text-lg leading-relaxed font-medium whitespace-pre-wrap">
@@ -156,7 +157,7 @@ export const Answer = ({
           >
             <input
               type={many ? "checkbox" : "radio"}
-              checked={value.includes(option)}
+              checked={checked.has(option)}
               name={name}
               value={option}
               className="accent-primary size-4 shrink-0"

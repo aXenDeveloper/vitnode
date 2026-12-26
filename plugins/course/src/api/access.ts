@@ -20,12 +20,12 @@ export const accessTo = (
   viewer: Viewer,
   enrollment?: Pick<Enrollment, "assigned" | "revoked"> | null,
 ) => {
+  const roles = policy.access === "role" ? new Set(policy.roleIds) : undefined;
   const allowed =
     !!viewer &&
     !enrollment?.revoked &&
     (enrollment?.assigned === true ||
-      (policy.access === "role" &&
-        viewer.roles.some(id => policy.roleIds.includes(id))) ||
+      (roles !== undefined && viewer.roles.some(id => roles.has(id))) ||
       (policy.access === "self" && policy.visibility !== "private"));
   return {
     visible: policy.visibility !== "private" || allowed,

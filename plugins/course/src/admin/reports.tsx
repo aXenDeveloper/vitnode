@@ -14,9 +14,9 @@ import { Alert } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Input } from "@vitnode/core/components/ui/input";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { useLocale } from "use-intl";
+import { useFormatter } from "use-intl";
 
 import type {
   AdminAction,
@@ -114,7 +114,7 @@ const Learner = ({
   remove?: () => void;
 }) => {
   const t = useBuilder();
-  const locale = useLocale();
+  const format = useFormatter();
   const score = scores(student);
   return (
     <article className="bg-card text-card-foreground flex min-w-0 flex-col gap-3 rounded-xl border p-4">
@@ -132,7 +132,9 @@ const Learner = ({
         </span>
         <span>
           {t("lastActive")} ·{" "}
-          {new Date(student.lastActive).toLocaleDateString(locale)}
+          {format.dateTime(new Date(student.lastActive), {
+            dateStyle: "medium",
+          })}
         </span>
         {student.extraSeconds > 0 && <span>+{student.extraSeconds} s</span>}
         {allowHistory && (
@@ -161,7 +163,11 @@ const Learner = ({
                 {attempt.passed === null
                   ? t("pending")
                   : `${attempt.score}/${attempt.max}`}{" "}
-                · {new Date(attempt.finishedAt).toLocaleString(locale)}
+                ·{" "}
+                {format.dateTime(new Date(attempt.finishedAt), {
+                  dateStyle: "medium",
+                  timeStyle: "medium",
+                })}
               </summary>
               <ol className="flex flex-col divide-y">
                 {attempt.results.map(row => (
@@ -221,6 +227,7 @@ export const Reports = ({
 }) => {
   const t = useBuilder();
   const queryClient = useQueryClient();
+  const allowed = new Set(permissions);
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters>({
     version: "",
@@ -266,8 +273,10 @@ export const Reports = ({
         description: t(error.cause === 409 ? "conflict" : "errorDesc"),
       }),
   });
-  const csv = useMutation({
-    mutationFn: async () => {
+  // An export is a fresh read. Keep the CSV out of the query and mutation caches.
+  const [exporting, startExport] = useTransition();
+  const downloadCsv = async () => {
+    try {
       const result = await admin({ ...action, page: 1, csv: true });
       if (result.csv === undefined) throw new Error("Missing CSV");
       const link = document.createElement("a");
@@ -278,10 +287,10 @@ export const Reports = ({
       link.download = `course-${course.id}.csv`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    },
-    onError: () =>
-      toast.error(t("exportError"), { description: t("errorDesc") }),
-  });
+    } catch {
+      toast.error(t("exportError"), { description: t("errorDesc") });
+    }
+  };
   const students = query.data?.students ?? [];
   const questions = students.flatMap(student =>
     student.history.flatMap(attempt =>
@@ -292,7 +301,7 @@ export const Reports = ({
   );
   return (
     <div className="@container flex min-w-0 flex-col gap-5 wrap-anywhere">
-      {tab === "participants" && permissions.includes("enroll") && (
+      {tab === "participants" && allowed.has("enroll") && (
         <section className="grid items-end gap-3 rounded-xl border p-4 @xl:grid-cols-2">
           <Quantity
             label={t("userId")}
@@ -368,12 +377,12 @@ export const Reports = ({
           <FunnelIcon aria-hidden weight="duotone" />
           {t("filter")}
         </Button>
-        {tab === "reports" && permissions.includes("export") && (
+        {tab === "reports" && allowed.has("export") && (
           <Button
             variant="outline"
-            isLoading={csv.isPending}
+            isLoading={exporting}
             disabled={filters !== applied}
-            onClick={() => csv.mutate()}
+            onClick={() => startExport(downloadCsv)}
           >
             <DownloadSimpleIcon aria-hidden />
             {t("csv")}
@@ -446,7 +455,7 @@ export const Reports = ({
                   allowHistory={tab === "reports"}
                   remove={
                     tab === "participants" &&
-                    permissions.includes("enroll") &&
+                    allowed.has("enroll") &&
                     !update.isPending
                       ? () =>
                           update.mutate({

@@ -244,19 +244,19 @@ const grade = async (tx: ContentDatabase, action: Grade) => {
 };
 
 const grants = async (c: Context) => {
-  const permissions: string[] = [];
-  for (const ref of Object.values(staffPermissions.admin.courses)) {
-    if (
-      await checkStaffPermission(c, {
-        type: "admin",
-        plugin: ref.plugin,
-        module: ref.module,
-        permission: ref.permission,
-      })
-    )
-      permissions.push(ref.permission);
-  }
-  return permissions;
+  const refs = Object.values(staffPermissions.admin.courses);
+  const allowed = await Promise.all(
+    refs.map(
+      async ref =>
+        await checkStaffPermission(c, {
+          type: "admin",
+          plugin: ref.plugin,
+          module: ref.module,
+          permission: ref.permission,
+        }),
+    ),
+  );
+  return refs.flatMap((ref, index) => (allowed[index] ? [ref.permission] : []));
 };
 
 /** The route requires editorial access. Participant records, marking and export have additional gates. */

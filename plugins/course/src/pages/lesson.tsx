@@ -50,11 +50,12 @@ export const Lesson = ({
   const questions = new Map(
     item.practice.map(question => [question.id, question]),
   );
-  const required = item.blocks.filter(
-    block => block.required && block.type === "practice",
-  );
-  const remaining = required.filter(
-    block => !item.answered.includes(block.questionId),
+  const answered = new Set(item.answered);
+  const remaining = item.blocks.filter(
+    block =>
+      block.required &&
+      block.type === "practice" &&
+      !answered.has(block.questionId),
   );
   const items = course.sections.flatMap(section => section.items);
   const next = items
@@ -126,7 +127,7 @@ export const Lesson = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               {block.type === "practice" && (
                 <span className="text-muted-foreground text-sm">
-                  {item.answered.includes(block.questionId)
+                  {answered.has(block.questionId)
                     ? t("answered")
                     : block.required
                       ? t("required")

@@ -77,10 +77,11 @@ export const checkResponse = (q: Question, answer: string[]) => {
   if (answer.length === 0) return;
   if (q.type !== "multiple" && answer.length !== 1)
     throw new HTTPException(400);
+  if (q.type !== "single" && q.type !== "multiple") return;
+  const options = new Set(q.options);
   if (
-    (q.type === "single" || q.type === "multiple") &&
-    (new Set(answer).size !== answer.length ||
-      answer.some(value => !q.options.includes(value)))
+    new Set(answer).size !== answer.length ||
+    answer.some(value => !options.has(value))
   )
     throw new HTTPException(400);
 };
@@ -281,13 +282,16 @@ export const addReview = (
     progress.reviews.push({ questionId, skill });
 };
 
+export const nextRequiredIndex = (items: Item[], p: Progress) => {
+  const done = new Set(p.completed);
+  return items.findIndex(item => item.required && !done.has(item.id));
+};
+
 export const recordResult = (p: Progress, result: History, items: Item[]) => {
   if (result.passed) {
     complete(p, result.itemId);
     if (p.resumeId === result.itemId) {
-      p.resumeId = items.find(
-        i => i.required && !p.completed.includes(i.id),
-      )?.id;
+      p.resumeId = items[nextRequiredIndex(items, p)]?.id;
       p.blockId = undefined;
     }
   }
@@ -305,9 +309,7 @@ export const reviewsOf = (
 ): NonNullable<LearnerState["reviews"]> => {
   // A repeated skill can occur again later in a locked lesson. Do not expose
   // its exercises or hints through the review queue before prerequisites.
-  const boundary = draft.sequential
-    ? items.findIndex(i => i.required && !p.completed.includes(i.id))
-    : -1;
+  const boundary = draft.sequential ? nextRequiredIndex(items, p) : -1;
   const available = boundary < 0 ? items : items.slice(0, boundary + 1);
   const practice = available.flatMap(item =>
     item.type === "lesson"

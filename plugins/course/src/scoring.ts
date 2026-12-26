@@ -25,11 +25,12 @@ export const matches = (q: Question, answer: string[]) => {
           Number.EPSILON * Math.max(Math.abs(value), Math.abs(expected)))
     );
   }
+  const correct = new Set(q.correct);
   return (
     q.type !== "open" &&
     answer.length > 0 &&
     answer.length === q.correct.length &&
     new Set(answer).size === answer.length &&
-    answer.every(v => q.correct.includes(v))
+    answer.every(v => correct.has(v))
   );
 };

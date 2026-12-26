@@ -29,13 +29,14 @@ const validKey = (q: Question) => {
       Number.isFinite(Number(value))
     );
   }
+  const options = new Set(q.options);
   return (
     q.options.length >= 2 &&
     q.options.every(v => v.trim().length > 0) &&
     unique(q.options.map(v => v.trim())) &&
     q.correct.length > 0 &&
     unique(q.correct) &&
-    q.correct.every(v => q.options.includes(v)) &&
+    q.correct.every(v => options.has(v)) &&
     (q.type === "multiple" || q.correct.length === 1)
   );
 };

@@ -30,6 +30,7 @@ import {
   expire,
   historyOf,
   itemsOf,
+  nextRequiredIndex,
   recordResult,
   requiredProgress,
   reviewsOf,
@@ -264,9 +265,7 @@ const transact = async (
       case "complete":
         if (!p.completed.includes(selected.id)) {
           finishLesson(selected, p);
-          p.resumeId = items.find(
-            i => i.required && !p.completed.includes(i.id),
-          )?.id;
+          p.resumeId = items[nextRequiredIndex(items, p)]?.id;
           p.blockId = undefined;
           dirty = true;
         }
@@ -368,6 +367,7 @@ export const learn = async (
   const { state, changes, hint, locale } = await db.transaction(
     async tx => await transact(tx, viewer, action),
   );
+  // A submission must reach event listeners before its resulting completion.
   if (viewer)
     for (const change of changes)
       await c.get("events").emit(courseChangedEvent, {

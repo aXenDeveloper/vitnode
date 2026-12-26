@@ -95,12 +95,13 @@ const Attempt = ({
 }) => {
   const t = useTranslations("@vitnode/course.learn");
   const format = useFormatter();
-  const [shown, setShown] = useState(expanded);
+  const [userChoice, setUserChoice] = useState<boolean>();
+  const shown = userChoice ?? expanded;
   return (
     <details
       className="group rounded-xl border"
       open={shown}
-      onToggle={event => setShown(event.currentTarget.open)}
+      onToggle={event => setUserChoice(event.currentTarget.open)}
     >
       <summary className="flex cursor-pointer flex-wrap items-center gap-3 p-4">
         <div className="me-auto flex flex-col gap-1">
@@ -140,8 +141,7 @@ const Attempt = ({
       </summary>
       {shown && (
         <>
-          {" "}
-          <SkillScores attempt={attempt} />{" "}
+          <SkillScores attempt={attempt} />
           <ol className="divide-y border-t">
             {attempt.results.map(result => (
               <li

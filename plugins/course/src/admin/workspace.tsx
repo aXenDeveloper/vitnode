@@ -3,7 +3,7 @@ import {
   FloppyDiskIcon,
   PaperPlaneTiltIcon,
 } from "@phosphor-icons/react/ssr";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Alert } from "@vitnode/core/components/ui/alert";
@@ -49,7 +49,7 @@ const Overview = ({
 }) => {
   const t = useBuilder();
   const set = (patch: Partial<CourseDraft>) => change({ ...draft, ...patch });
-  const [roleText, editRoles] = useState(draft.roleIds.join(", "));
+  const [roleText, editRoles] = useState(() => draft.roleIds.join(", "));
   return (
     <section className="bg-card text-card-foreground @container flex min-w-0 flex-col gap-5 rounded-xl border p-4 sm:p-6">
       <Text
@@ -140,6 +140,7 @@ const Workspace = ({
 }) => {
   const t = useBuilder();
   const locale = useLocale();
+  const queryClient = useQueryClient();
   const [course, setCourse] = useState(initial);
   const [draft, change] = useState(course.draft);
   const [tab, setTab] = useState<Tab>("overview");
@@ -161,6 +162,17 @@ const Workspace = ({
     onSuccess: async (next, publish) => {
       setCourse(next);
       change(next.draft);
+      // The response already contains the new editor state. Only publications affect learners.
+      await queryClient.invalidateQueries({
+        queryKey: publish ? ["@vitnode/course"] : ["@vitnode/course", "admin"],
+        refetchType: "none",
+      });
+      if (course.id) {
+        queryClient.setQueryData<AdminState>(
+          ["@vitnode/course", "admin", next.id, locale],
+          previous => (previous ? { ...previous, course: next } : undefined),
+        );
+      }
       toast.success(t(publish ? "published" : "saved"), {
         description: next.draft.title,
       });

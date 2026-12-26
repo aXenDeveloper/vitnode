@@ -42,7 +42,7 @@ const useCountdown = (active: Active, now: string) => {
   const duration = active.deadline
     ? Date.parse(active.deadline) - Date.parse(now)
     : 0;
-  const [seconds, setSeconds] = useState(
+  const [seconds, setSeconds] = useState(() =>
     Math.max(0, Math.ceil(duration / 1000)),
   );
   useEffect(() => {
@@ -79,7 +79,9 @@ const Player = ({
       ),
     ),
   );
-  const [flags, setFlags] = useState<number[]>([]);
+  const [flags, setFlags] = useState(() => new Set<number>());
+  const flagged = flags.has(selected);
+  const flagLabel = flagged ? "flagged" : "flag";
   const question = active.questions[selected];
   const saved = active.answers[question.id] ?? [];
   const [draft, setDraft] = useState<string[]>();
@@ -223,7 +225,7 @@ const Player = ({
                     setError("");
                   }}
                 >
-                  {flags.includes(i) && (
+                  {flags.has(i) && (
                     <FlagIcon aria-label={t("flagged")} weight="duotone" />
                   )}
                   {i + 1}
@@ -254,24 +256,21 @@ const Player = ({
               <>
                 <Button
                   variant="outline"
-                  aria-pressed={flags.includes(selected)}
+                  aria-pressed={flagged}
                   onClick={() =>
-                    setFlags(prev =>
-                      prev.includes(selected)
-                        ? prev.filter(i => i !== selected)
-                        : [...prev, selected],
-                    )
+                    setFlags(prev => {
+                      const next = new Set(prev);
+                      if (next.has(selected)) next.delete(selected);
+                      else next.add(selected);
+                      return next;
+                    })
                   }
                 >
-                  <ActionSwapIcon
-                    value={flags.includes(selected) ? "flagged" : "flag"}
-                  >
+                  <ActionSwapIcon value={flagLabel}>
                     <FlagIcon weight="duotone" aria-hidden />
                   </ActionSwapIcon>
-                  <ActionSwapText
-                    value={flags.includes(selected) ? "flagged" : "flag"}
-                  >
-                    {flags.includes(selected) ? t("flagged") : t("flag")}
+                  <ActionSwapText value={flagLabel}>
+                    {t(flagLabel)}
                   </ActionSwapText>
                 </Button>
                 {selected < item.count - 1 && (
