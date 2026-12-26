@@ -56,7 +56,7 @@ const site = (enabled?: boolean) => {
         user: { id: 8, roleId: 1 },
       } as Context<EnvVitNode>["var"]["admin"]);
       rememberRequestStaffPermissions(
-        c,
+        c as Context<EnvVitNode>,
         { type: "admin", userId: 8 },
         {
           staff: true,
