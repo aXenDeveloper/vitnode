@@ -143,7 +143,7 @@ export const financeRoutes = [
               prior.currency !== input.currency
             )
               throw new HTTPException(409);
-            return prior.id;
+            return { replay: prior.id };
           }
           if ((await available(tx, seller.id, input.currency)) < input.amount)
             throw new HTTPException(409);

@@ -16,7 +16,7 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { toast } from "sonner";
-import { useTranslations, useLocale } from "use-intl";
+import { useFormatter, useTranslations } from "use-intl";
 
 import { manifest } from "../manifest.gen";
 
@@ -168,12 +168,12 @@ export const shell = "container mx-auto max-w-6xl px-4 py-8 md:py-12";
 export const useParam = (key: string) =>
   useLocation({ select: l => new URLSearchParams(l.searchStr).get(key) ?? "" });
 export const useMoney = () => {
-  const locale = useLocale();
+  const format = useFormatter();
   return (minor: number, currency: string) =>
-    new Intl.NumberFormat(locale, {
+    format.number(minor / 100, {
       style: "currency",
       currency: currency || "PLN",
-    }).format(minor / 100);
+    });
 };
 export const profileHref = (id: number) => "/marketplace/seller/" + String(id);
 export const panel =

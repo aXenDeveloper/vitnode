@@ -19,6 +19,7 @@ import {
   write,
   written,
 } from "./common";
+import { readySellers } from "./connect";
 import { setSellerVisibility } from "./offers";
 import {
   dashboardView,
@@ -74,9 +75,10 @@ const directory = async (c: Ctx) => {
       .orderBy(desc(listings.id)),
     readStore(db),
   ]);
+  const ready=await readySellers(c,offers.filter(o=>o.amount>0).map(o=>o.sellerId));
   return directoryView.parse({
     sellers: profiles,
-    listings: store?.enabled ? offers : [],
+    listings: store?.enabled ? offers.map(o=>o.amount && !ready.has(o.sellerId)?{...o,source:null}:o) : [],
     currency: store?.currency ?? "PLN",
     signedIn: !!c.get("user"),
   });

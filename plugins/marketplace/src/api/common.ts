@@ -14,6 +14,7 @@ export type Ctx = Context<EnvVitNode>;
 export type Db = Omit<Ctx["var"]["db"], "$client">;
 
 export const member = (c: Ctx) => {
+  c.header("Cache-Control", "private, no-store");
   const user = c.get("user");
   if (!user) throw new HTTPException(401);
   return user.id;
@@ -90,13 +91,15 @@ export const audit = async (
 export const write = async (
   c: Ctx,
   action: string,
-  update: (tx: Db) => Promise<number>,
+  update: (tx: Db) => Promise<number | { replay: number }>,
 ) => {
   const id = await c.get("db").transaction(async tx => {
     const target = await update(tx);
+    if (typeof target === "object") return target;
     await audit(c, tx, action, target);
     return target;
   });
+  if (typeof id === "object") return { id: id.replay };
   await changed(c, action, id);
   return { id };
 };

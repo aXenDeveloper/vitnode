@@ -168,7 +168,9 @@
       "load_error": {
         "title": "Nie udało się wczytać danych",
         "desc": "Sprawdź połączenie i spróbuj ponownie."
-      }
+      },
+      "setup_needed": "Aby zgłaszać i zatwierdzać produkty, administrator musi najpierw skonfigurować sklep w Commerce.",
+      "unavailable": "Zakup niedostępny"
     }
   },
   "@vitnode/marketplace:marketplace": "Weryfikacja marketplace",

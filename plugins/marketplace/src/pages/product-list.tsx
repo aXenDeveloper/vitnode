@@ -41,7 +41,8 @@ export const ProductList = ({
   const t = useText(),
     money = useMoney(),
     save = useSave();
-  const canEdit = seller.status === "verified" && seller.role !== "finance";
+  const canEdit =
+    data.configured && seller.status === "verified" && seller.role !== "finance";
   return (
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,6 +64,7 @@ export const ProductList = ({
           </Editor>
         )}
       </div>
+      {!data.configured && <p className={small}>{t("setup_needed")}</p>}
       {!data.listings.length ? (
         <Placeholder
           title={t("no_products")}

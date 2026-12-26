@@ -34,13 +34,13 @@ import {
   useParam,
   useText,
 } from "./shared";
-import { type DashboardData, SellerPicker, Status } from "./workspace";
+import { type DashboardData, type Seller, SellerPicker, Status } from "./workspace";
 
 const SellerForm = lazy(async () => ({
   default: (await import("./seller-forms")).SellerForm,
 }));
-const Team = lazy(() => import("./team"));
-const SellerFinance = lazy(() => import("./seller-finance"));
+const Team = lazy(async () => import("./team"));
+const SellerFinance = lazy(async () => import("./seller-finance"));
 const mine = (userId: number | null, seller: string) =>
   queryOptions({
     queryKey: [plugin, "mine", userId, seller],
@@ -68,6 +68,60 @@ export const route = defineAuthenticatedRoute<undefined>({
     robots: "noindex, nofollow",
   }),
 });
+
+const SellerHeader = ({ seller }: { seller: Seller }) => {
+  const t = useText();
+  const owner = seller.role === "owner";
+  return (
+    <>
+    <section className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+        <Monogram name={seller.name} />
+        <div className="grid min-w-0 gap-1">
+          <div className={actions}>
+            <h2 className="text-xl font-semibold wrap-anywhere">
+              {seller.name}
+            </h2>
+            <Status status={seller.status} />
+          </div>
+          <p className={small}>
+            {t(seller.role)} · {t("seller_id", { id: seller.id })}
+          </p>
+        </div>
+      </div>
+      <div className={actions}>
+        {seller.status === "verified" && (
+          <HrefLink
+            className={buttonVariants({ variant: "outline" })}
+            href={profileHref(seller.id)}
+          >
+            <ArrowUpRightIcon aria-hidden />
+            {t("public_profile")}
+          </HrefLink>
+        )}
+        {owner && seller.status !== "suspended" && (
+          <Editor
+            icon={<PencilSimpleIcon aria-hidden weight="duotone" />}
+            title={t("edit_profile")}
+            subtitle={t("profile_reset")}
+          >
+            {close => <SellerForm seller={seller} close={close} />}
+          </Editor>
+        )}
+      </div>
+    </section>
+    {(seller.note || seller.status !== "verified") && (
+      <Alert
+        variant={seller.status === "verified" ? "default" : "warning"}
+      >
+        <AlertDescription className="wrap-anywhere">
+          {seller.note || t("review_pending")}
+        </AlertDescription>
+      </Alert>
+    )}
+    </>
+  );
+};
 
 export const DashboardContent = ({
   data,
@@ -123,51 +177,7 @@ export const DashboardContent = ({
         </Placeholder>
       ) : (
         <>
-          <section className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-              <Monogram name={seller.name} />
-              <div className="grid min-w-0 gap-1">
-                <div className={actions}>
-                  <h2 className="text-xl font-semibold wrap-anywhere">
-                    {seller.name}
-                  </h2>
-                  <Status status={seller.status} />
-                </div>
-                <p className={small}>
-                  {t(seller.role)} · {t("seller_id", { id: seller.id })}
-                </p>
-              </div>
-            </div>
-            <div className={actions}>
-              {seller.status === "verified" && (
-                <HrefLink
-                  className={buttonVariants({ variant: "outline" })}
-                  href={profileHref(seller.id)}
-                >
-                  <ArrowUpRightIcon aria-hidden />
-                  {t("public_profile")}
-                </HrefLink>
-              )}
-              {owner && seller.status !== "suspended" && (
-                <Editor
-                  icon={<PencilSimpleIcon aria-hidden weight="duotone" />}
-                  title={t("edit_profile")}
-                  subtitle={t("profile_reset")}
-                >
-                  {close => <SellerForm seller={seller} close={close} />}
-                </Editor>
-              )}
-            </div>
-          </section>
-          {(seller.note || seller.status !== "verified") && (
-            <Alert
-              variant={seller.status === "verified" ? "default" : "warning"}
-            >
-              <AlertDescription className="wrap-anywhere">
-                {seller.note || t("review_pending")}
-              </AlertDescription>
-            </Alert>
-          )}
+          <SellerHeader seller={seller} />
           {financial && tab === "products" && (
             <Results query={finance}>
               {d => <Balances balances={d.balances} />}

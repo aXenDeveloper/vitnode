@@ -8,7 +8,7 @@ import { HTTPException } from "hono/http-exception";
 import type { Db } from "./api/common";
 
 import { commission } from "./api/commission";
-import { readConnect } from "./api/connect";
+import { readConnect, readySellers } from "./api/connect";
 import { commissions, splits } from "./database/finance";
 import { listings, sellers } from "./database/sellers";
 
@@ -27,6 +27,7 @@ export const rates = async (db: Db, sellerId: number) => {
 
 /** Pass as the second argument of commerceApiPlugin. Missing seller routes fail closed. */
 export const marketplaceCommerce: Marketplace = {
+  ready:readySellers,
   names: async (db, ids) => {
     const names = new Map<number, string>();
     if (!ids.length) return names;

@@ -130,6 +130,7 @@ export const ReviewContent = ({
       </section>
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">{t("products")}</h2>
+        {!data.configured && <p className={small}>{t("setup_needed")}</p>}
         {!data.listings.length ? (
           <Placeholder title={t("no_products")} />
         ) : (
@@ -172,7 +173,7 @@ export const ReviewContent = ({
                       {t("download")}
                     </a>
                   )}
-                  {p.status !== "archived" && (
+                  {data.configured && p.status !== "archived" && (
                     <Editor
                       title={t("review_product")}
                       subtitle={p.name}

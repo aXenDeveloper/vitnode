@@ -21,6 +21,7 @@ import { adminNav as adminNav0 } from '@vitnode/blog/admin/nav'
 import { adminNav as adminNav1 } from '@vitnode/commerce/admin/nav'
 import { adminNav as adminNav2 } from '@vitnode/downloads/admin/nav'
 import { adminNav as adminNav3 } from '@vitnode/forum/admin/nav'
+import { adminNav as adminNav4 } from '@vitnode/marketplace/admin/nav'
 
 
 export const pluginAdminNav = [
@@ -28,6 +29,7 @@ export const pluginAdminNav = [
   adminNav1, // @vitnode/commerce
   adminNav2, // @vitnode/downloads
   adminNav3, // @vitnode/forum
+  adminNav4, // @vitnode/marketplace
 ] satisfies AdminNavPluginSource[]
 
 export const adminNav = adminNavBundle({ plugins: pluginAdminNav })

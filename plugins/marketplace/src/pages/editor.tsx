@@ -1,14 +1,10 @@
+import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
 import { Button } from "@vitnode/core/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetTrigger,
-} from "@vitnode/core/components/ui/sheet";
-import { FormFieldsPendingSkeleton } from "@vitnode/core/tanstack/pending";
-import { Suspense, useState } from "react";
+import { useRef, useState } from "react";
+
+const { Drawer, prepare } = lazyDrawer(
+  async () => (await import("./editor-drawer")).EditorDrawer,
+);
 
 export const Editor = ({
   title,
@@ -23,29 +19,37 @@ export const Editor = ({
   children: (close: () => void) => React.ReactNode;
   primary?: boolean;
 }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | null>(null);
+  const finalFocus = useRef<HTMLElement>(null);
+
   return (
-    <Sheet onOpenChange={setOpen} open={open}>
-      <SheetTrigger
-        render={
-          <Button
-            className="h-auto min-h-10 max-w-full whitespace-normal"
-            variant={primary ? "default" : "outline"}
-          />
-        }
+    <>
+      <Button
+        aria-expanded={open === true}
+        aria-haspopup="dialog"
+        className="h-auto min-h-10 max-w-full whitespace-normal"
+        onClick={event => {
+          finalFocus.current = event.currentTarget;
+          setOpen(true);
+        }}
+        onFocus={prepare}
+        onPointerDown={prepare}
+        variant={primary ? "default" : "outline"}
       >
         {icon}
         {title}
-      </SheetTrigger>
-      <SheetContent className="gap-0 max-sm:data-[side=right]:w-full">
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          {subtitle && <SheetDescription>{subtitle}</SheetDescription>}
-        </SheetHeader>
-        <Suspense fallback={<FormFieldsPendingSkeleton rows={2} />}>
+      </Button>
+      {open !== null && (
+        <Drawer
+          finalFocus={finalFocus}
+          onOpenChange={setOpen}
+          open={open}
+          subtitle={subtitle}
+          title={title}
+        >
           {children(() => setOpen(false))}
-        </Suspense>
-      </SheetContent>
-    </Sheet>
+        </Drawer>
+      )}
+    </>
   );
 };

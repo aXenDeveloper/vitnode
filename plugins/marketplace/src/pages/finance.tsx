@@ -13,7 +13,7 @@ import { useFormatter } from "use-intl";
 
 import type { Finance } from "./financial-data";
 
-import { Balances } from "./balances";
+import { Balances, MoneyTotal } from "./balances";
 import { DisputeThread } from "./dispute";
 import { Editor } from "./editor";
 import {
@@ -158,7 +158,7 @@ export const FinanceContent = ({
                     {t(k === "pending" ? "reserved" : k)}
                   </dt>
                   <dd className="font-semibold wrap-anywhere tabular-nums">
-                    {money(b[k], b.currency)}
+                    <MoneyTotal amount={b[k]} currency={b.currency} />
                   </dd>
                 </div>
               ))}
@@ -245,13 +245,13 @@ export const FinanceContent = ({
               </div>
               <div>
                 <dt className={small}>{t("refunded")}</dt>
-                <dd>{money(s.refunded, s.currency)}</dd>
+                <dd><MoneyTotal amount={s.refunded} currency={s.currency} /></dd>
               </div>
               <div>
                 <dt className={small}>
                   {t("fees")} · {rate(s.bps)}
                 </dt>
-                <dd>{money(s.fee, s.currency)}</dd>
+                <dd><MoneyTotal amount={s.fee} currency={s.currency} /></dd>
               </div>
             </dl>
           </article>

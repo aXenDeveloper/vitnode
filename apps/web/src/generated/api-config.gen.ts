@@ -88,4 +88,17 @@ export const frontendPlugins: FrontendPluginInventory = [
       updates: null,
     },
   },
+  {
+    id: "@vitnode/marketplace",
+    manifest: {
+      id: "@vitnode/marketplace",
+      title: "Marketplace",
+      icon: "storefront",
+      description: "Seller storefronts, commissions and settlements for VitNode Commerce.",
+      author: null,
+      license: null,
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
 ]

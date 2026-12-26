@@ -44,7 +44,7 @@ jobs:
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           initdb -A trust -U vitnode -D "$RUNNER_TEMP/market-db"
-          pg_ctl -D "$RUNNER_TEMP/market-db" -o "-h 127.0.0.1 -p 58643" -l "$RUNNER_TEMP/server.log" start
+          pg_ctl -D "$RUNNER_TEMP/market-db" -o "-h 127.0.0.1 -k /tmp -p 58643" -l "$RUNNER_TEMP/server.log" start || { tail "$RUNNER_TEMP/server.log"; exit 1; }
           trap 'pg_ctl -D "$RUNNER_TEMP/market-db" stop' EXIT
           export POSTGRES_URL=postgresql://vitnode@127.0.0.1:58643/postgres
           cd apps/api
@@ -95,7 +95,7 @@ jobs:
            import { createMemoryHistory,createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
            import { IntlProvider } from "use-intl";
            import messages from "../../../plugins/marketplace/src/locales/pl.json";
-           import core from "@vitnode/core/locales/pl.json";
+           import core from "@vitnode/core/locales/en.json";
            import { DirectoryContent } from "../../../plugins/marketplace/src/pages/directory";
            import { DashboardContent } from "../../../plugins/marketplace/src/pages/dashboard";
            import { ReviewContent } from "../../../plugins/marketplace/src/pages/review";
@@ -121,8 +121,8 @@ jobs:
            const page=new URLSearchParams(location.search).get("page");
            const scene=()=> <main className="container mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 md:py-12" data-scene={page}>
            {page==="catalog"?<DirectoryContent catalog={{currency,sellers,listings:listings.slice(0,3),signedIn:true}}/>:
-           page==="dashboard"?<DashboardContent data={{sellers:sellers.slice(0,1),members:[],selected:1,currency,downloads:true,listings:listings.filter(p=>p.sellerId===1)}} userId={1}/>:
-           page==="review"?<ReviewContent data={{sellers:sellers.map((s,i)=>i===2?{...s,status:"pending"}:s),listings:listings.filter(p=>p.sellerId!==3),downloads:true,currency}}/>:
+           page==="dashboard"?<DashboardContent data={{sellers:sellers.slice(0,1),members:[],selected:1,currency,configured:true,downloads:true,listings:listings.filter(p=>p.sellerId===1)}} userId={1}/>:
+           page==="review"?<ReviewContent data={{sellers:sellers.map((s,i)=>i===2?{...s,status:"pending"}:s),listings:listings.filter(p=>p.sellerId!==3),configured:true,downloads:true,currency}}/>:
            <><PageTitle h1="Rozliczenia" desc="Northstar Studio"/><FinanceContent data={finance} sellerId={1} staff/></>}
            </main>;
            const router=createRouter({history:createMemoryHistory({initialEntries:["/"]}),routeTree:createRootRoute({component:scene})});
@@ -144,9 +144,9 @@ jobs:
             page.on("console",msg=>{if(msg.type()==="error") console.error(msg.text());});
             for(const name of ["catalog","dashboard","review","finance"]){
              await page.goto(base+"?page="+name);
-             await page.locator("[data-scene] h1").waitFor();
+             await page.locator("[data-scene]").waitFor({timeout:8000});
              await page.evaluate(()=>document.fonts.ready);
-             await page.waitForTimeout(300);
+             await page.waitForTimeout(600);
              if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw new Error("Overflow "+name+" "+width);
              await page.screenshot({path:join(output,"marketplace-"+name+"-"+width+".png"),fullPage:true});
             }

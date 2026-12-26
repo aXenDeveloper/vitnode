@@ -168,7 +168,9 @@
       "load_error": {
         "title": "Couldn’t load marketplace data",
         "desc": "Check your connection and try again."
-      }
+      },
+      "setup_needed": "An administrator needs to configure the Commerce store before products can be submitted or approved.",
+      "unavailable": "Checkout unavailable"
     }
   },
   "@vitnode/marketplace:marketplace": "Marketplace review",

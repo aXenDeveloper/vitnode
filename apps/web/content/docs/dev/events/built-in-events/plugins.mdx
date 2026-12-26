@@ -130,3 +130,22 @@ With Commerce installed, listen to `changeEvent` from `@vitnode/commerce/api/com
 ## Downloads events
 
 Import `changeEvent` from `@vitnode/downloads/api/common`. Each `downloads.changed` event contains a string `action` and a numeric `id`. Use a change such as `release.published` to refresh the resource list. Check the viewer’s access before displaying private data.
+
+## Marketplace events
+
+Import `changeEvent` from `@vitnode/marketplace/api/common`. The plugin emits
+`marketplace.changed` after a successful transaction. The payload contains two
+strings, `action` and `id`. Treat the event as an invalidation hint. Read the
+current record using the viewer's permissions before showing details.
+
+| Action | Meaning of `id` |
+| --- | --- |
+| `seller.submitted`, `seller.verified`, `seller.rejected`, `seller.suspended`, `seller.connect` | Seller |
+| `team.assigned`, `team.removed` | Seller whose membership changed |
+| `listing.submitted`, `listing.uploaded`, `listing.approved`, `listing.rejected`, `listing.archived` | Listing |
+| `commission.updated` | Seller, or `0` for the store default |
+| `payout.requested`, `payout.paid`, `payout.rejected` | Payout request |
+| `dispute.opened`, `dispute.replied`, `dispute.resolved` | Dispute |
+
+Use Commerce settlement records for financial reconciliation. Receiving a
+Marketplace event does not authorize a transfer.
