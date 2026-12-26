@@ -78,7 +78,7 @@ export const mediaStatsRoute = buildRoute({
         grouped(sql`coalesce(${files.mimeType},'—')`),
         db
           .select({
-            name: files.name,
+            name: sql<string>`'#' || ${files.id}::text || ' · ' || ${files.name}`,
             bytes: files.size,
             files: sql<number>`1`,
           })

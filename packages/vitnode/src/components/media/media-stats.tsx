@@ -84,8 +84,8 @@ export const MediaStats = ({ admin }: { admin: boolean }) => {
                   {pl ? "Brak plików" : "No files"}
                 </p>
               )}
-              {values.map((row, index) => (
-                <div key={row.name + index} className="grid gap-1">
+              {values.map(row => (
+                <div key={row.name} className="grid gap-1">
                   <div className="flex justify-between gap-3 text-sm">
                     <span className="truncate" title={row.name}>
                       {row.name}
@@ -97,7 +97,7 @@ export const MediaStats = ({ admin }: { admin: boolean }) => {
                   <div className="bg-muted h-1.5 overflow-hidden rounded-full">
                     <div
                       className="bg-primary h-full rounded-full"
-                      style={{ width: (100 * row.bytes) / high + "%" }}
+                      style={{ width: `${(100 * row.bytes) / high}%` }}
                     />
                   </div>
                 </div>

@@ -234,6 +234,7 @@ export const listMedia = async (
       url: url(file),
       dimensions: parseImageDimensions(file.metadata),
       favorite: star !== null,
+      replaceable: file.metadata.library === true && file.userId === id,
       tags: file.mediaTags,
       ...(file.visibility === "public" &&
       file.folder === "reactions" &&

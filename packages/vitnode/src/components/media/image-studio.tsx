@@ -6,6 +6,7 @@ import {
   FloppyDiskIcon,
   CopyIcon,
 } from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import React from "react";
 import { useLocale } from "use-intl";
@@ -29,6 +30,8 @@ export const ImageStudio = ({
   onDone: () => void;
 }) => {
   const pl = useLocale().startsWith("pl");
+  const client = useQueryClient();
+  const [custom, setCustom] = React.useState(false);
   const [settings, set] = React.useState<EditOptions>({
     aspect: 0,
     angle: 0,
@@ -41,7 +44,7 @@ export const ImageStudio = ({
     format: ["image/png", "image/jpeg", "image/webp", "image/avif"].includes(
       file.mimeType ?? "",
     )
-      ? file.mimeType!
+      ? (file.mimeType ?? "image/webp")
       : "image/webp",
   });
   const [image, load] = React.useState<HTMLImageElement>();
@@ -104,7 +107,12 @@ export const ImageStudio = ({
       file: new File([preview.blob], name, { type: settings.format }),
       folderId: file.folderId,
       replaceId: overwrite ? file.id : undefined,
-      onUploaded: onDone,
+      onUploaded: () => {
+        void client.invalidateQueries({ queryKey: ["media-library", admin] });
+        void client.invalidateQueries({
+          queryKey: admin ? ["admin", "files"] : ["files", "user"],
+        });
+      },
     });
     onDone();
   };
@@ -166,8 +174,12 @@ export const ImageStudio = ({
           {pl ? "Proporcje" : "Aspect ratio"}
           <select
             className="bg-background rounded-md border p-2"
-            value={settings.aspect}
-            onChange={e => set({ ...settings, aspect: Number(e.target.value) })}
+            value={custom ? "custom" : settings.aspect}
+            onChange={e => {
+              const value = e.target.value;
+              setCustom(value === "custom");
+              set({ ...settings, aspect: value === "custom" ? 1 : Number(value) });
+            }}
           >
             <option value={0}>{pl ? "Oryginał" : "Original"}</option>
             {["1:1", "4:3", "16:9", "3:4", "9:16"].map(r => (
@@ -178,8 +190,26 @@ export const ImageStudio = ({
                 {r}
               </option>
             ))}
+            <option value="custom">{pl ? "Własne" : "Custom"}</option>
           </select>
         </label>
+        {custom && (
+          <label className="flex items-center justify-between">
+            {pl ? "Szerokość / wysokość" : "Width / height"}
+            <input
+              type="number"
+              min={0.05}
+              max={20}
+              step={0.01}
+              defaultValue={1}
+              className="w-20 rounded-md border p-2"
+              onChange={event => {
+                const aspect = event.currentTarget.valueAsNumber;
+                if (aspect >= 0.05 && aspect <= 20) set({ ...settings, aspect });
+              }}
+            />
+          </label>
+        )}
         {sliders.map(([key, label, min, max, step]) => (
           <label key={key} className="flex flex-col gap-1">
             <span className="flex justify-between">

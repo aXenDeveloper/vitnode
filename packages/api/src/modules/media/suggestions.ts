@@ -60,19 +60,17 @@ export const mediaSuggestions = (admin: boolean) =>
       const { prepareImage } = await import("@/lib/ai/alt");
       const image = await prepareImage(c, file);
       if (!image) throw new HTTPException(404);
-      const result = await c
-        .get("ai")
-        .run({
-          action: DESCRIBE_MEDIA,
-          input: {
-            image: image.bytes,
-            mediaType: image.mediaType,
-            language,
-            actor: actor.id,
-          },
-          resource: { type: "file", id },
-          signal: c.req.raw.signal,
-        });
+      const result = await c.get("ai").run({
+        action: DESCRIBE_MEDIA,
+        input: {
+          image: image.bytes,
+          mediaType: image.mediaType,
+          language,
+          actor: actor.id,
+        },
+        resource: { type: "file", id },
+        signal: c.req.raw.signal,
+      });
       c.header("Cache-Control", "private, no-store");
       return c.json(result.output, 200);
     },

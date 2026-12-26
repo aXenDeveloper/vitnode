@@ -80,7 +80,7 @@ export const ChangeDialog = ({
   };
   const description =
     items.length > 1
-      ? t("selectedItems") + " (" + items.length + ")"
+      ? `${t("selectedItems")} (${items.length})`
       : first?.name;
   if (kind === "trash" || kind === "purge" || kind === "revert") {
     const label =
@@ -252,7 +252,8 @@ export const DetailsDialog = ({
     queryKey: ["media-library", admin, scope, "details", file.id],
     gcTime: 0,
     retry: false,
-    queryFn: ({ signal }) => mediaPage(admin, { detailId: file.id }, signal),
+    queryFn: async ({ signal }) =>
+      mediaPage(admin, { detailId: file.id }, signal),
   });
   const details = [
     [t("size"), formatBytes(file.size)],
@@ -260,7 +261,7 @@ export const DetailsDialog = ({
     [t("owner"), file.owner],
     [
       t("dimensions"),
-      file.dimensions && file.dimensions.width + " × " + file.dimensions.height,
+      file.dimensions && `${file.dimensions.width} × ${file.dimensions.height}`,
     ],
     [t("createdAt"), new Date(file.createdAt).toLocaleString(locale)],
     [t("updatedAt"), new Date(file.updatedAt).toLocaleString(locale)],

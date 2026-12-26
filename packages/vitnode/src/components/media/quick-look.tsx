@@ -30,7 +30,8 @@ const Studio = React.lazy(async () => ({
 }));
 
 const previewText = async (file: MediaFile, signal: AbortSignal) => {
-  const response = await fetch(file.url!, {
+  if (!file.url) throw new Error();
+  const response = await fetch(file.url, {
     signal,
     credentials: file.visibility === "private" ? "include" : "omit",
   });
@@ -62,7 +63,8 @@ const Waveform = ({ file }: { file: MediaFile }) => {
     retry: false,
     enabled: file.size <= 10 * 1024 * 1024,
     queryFn: async ({ signal }) => {
-      const response = await fetch(file.url!, {
+      if (!file.url) throw new Error();
+      const response = await fetch(file.url, {
         signal,
         credentials: file.visibility === "private" ? "include" : "omit",
       });
@@ -76,7 +78,7 @@ const Waveform = ({ file }: { file: MediaFile }) => {
         let peak = 0;
         for (let j = start; j < (channel.length * (i + 1)) / 80; j += 10)
           peak = Math.max(peak, Math.abs(channel[j]));
-        return 5 + 90 * peak;
+        return { position: i, height: 5 + 90 * peak };
       });
     },
   });
@@ -86,11 +88,11 @@ const Waveform = ({ file }: { file: MediaFile }) => {
         aria-hidden
         className="flex h-24 items-center justify-center gap-0.5"
       >
-        {samples.data?.map((height, index) => (
+        {samples.data?.map(({ height, position }) => (
           <span
-            key={index}
+            key={position}
             className="bg-primary flex-1 rounded-full"
-            style={{ height: height + "%" }}
+            style={{ height: `${height}%` }}
           />
         ))}
       </div>
@@ -116,7 +118,7 @@ const Preview = ({ file, pl }: { file: MediaFile; pl: boolean }) => {
     gcTime: 0,
     retry: false,
     enabled: isText,
-    queryFn: ({ signal }) => previewText(file, signal),
+    queryFn: async ({ signal }) => previewText(file, signal),
   });
   if (file.url) {
     if (mime.startsWith("image/"))
@@ -127,7 +129,7 @@ const Preview = ({ file, pl }: { file: MediaFile; pl: boolean }) => {
               src={file.url}
               alt={file.name}
               className="m-auto max-w-none object-contain"
-              style={{ width: zoom + "%", maxHeight: zoom * 0.58 + "dvh" }}
+              style={{ width: `${zoom}%`, maxHeight: `${zoom * 0.58}dvh` }}
             />
           </div>
           <input
@@ -223,7 +225,7 @@ export const QuickLook = ({
     mutationFn: async () => {
       const result = suggest.data;
       if (!result) return;
-      const extension = file.name.match(/\.[^.]+$/u)?.[0] ?? "";
+      const extension = /\.[^.]+$/u.exec(file.name)?.[0] ?? "";
       await mediaAction(admin, {
         action: "tags",
         id: file.id,
@@ -237,7 +239,7 @@ export const QuickLook = ({
       onChanged();
     },
   });
-  const download = useMutation({ mutationFn: () => downloadFile(admin, file) });
+  const download = useMutation({ mutationFn: async () => downloadFile(admin, file) });
   return (
     <Dialog
       open
@@ -263,7 +265,7 @@ export const QuickLook = ({
             file.mimeType,
             formatBytes(file.size),
             file.dimensions &&
-              file.dimensions.width + " × " + file.dimensions.height,
+              `${file.dimensions.width} × ${file.dimensions.height}`,
             file.owner,
           ]
             .filter(Boolean)
@@ -273,7 +275,7 @@ export const QuickLook = ({
           <React.Suspense fallback="…">
             <Studio
               file={file}
-              replace={policy.replace}
+              replace={policy.replace && !!file.replaceable}
               admin={admin}
               focal={suggest.data}
               onDone={onChanged}

@@ -115,7 +115,9 @@ export const resolveMediaPolicy = async (
       p.canReplace,
       p.canViewUsage,
       p.canTransfer,
-    ].map(grant => checkStaffPermission(c, { ...grant, type: "admin" })),
+    ].map(async grant =>
+      checkStaffPermission(c, { ...grant, type: "admin" }),
+    ),
   );
   return {
     ...mediaDefaults,

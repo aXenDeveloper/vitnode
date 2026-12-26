@@ -162,13 +162,10 @@ export const MediaFinder = ({
   const scope = React.useId();
   const client = useQueryClient();
   const root = React.useRef<HTMLDivElement>(null);
-  const replace = React.useRef<HTMLInputElement>(null);
-  const replacing = React.useRef<MediaFile | null>(null);
-  const chooseReplacement = React.useCallback((file: MediaFile) => {
-    replacing.current = file;
-    replace.current?.click();
-  }, []);
-  const clipboard = React.useRef<{ items: Item[]; cut: boolean } | null>(null);
+  const [clipboard, setClipboard] = React.useState<{
+    items: Item[];
+    cut: boolean;
+  } | null>(null);
   const dragged = React.useRef<Item[]>([]);
   const [layout, setLayout] = useLayout();
   const [zoom, setZoom] = React.useState(136);
@@ -193,7 +190,6 @@ export const MediaFinder = ({
   const [drawer, openDrawer] = React.useState(false);
   const [stats, showStats] = React.useState(false);
   const [undo, setUndo] = React.useState<MediaAction | null>(null);
-  const [pasteReady, setPasteReady] = React.useState(false);
   const [focused, focus] = React.useState("");
   const where = history.pages[history.index];
   const parentId = where.folderId ?? null;
@@ -216,7 +212,7 @@ export const MediaFinder = ({
   };
   const query = useQuery({
     queryKey: ["media-library", admin, scope, request],
-    queryFn: ({ signal }) => mediaPage(admin, request, signal),
+    queryFn: async ({ signal }) => mediaPage(admin, request, signal),
     gcTime: 0,
     retry: false,
     placeholderData: keepPreviousData,
@@ -236,7 +232,7 @@ export const MediaFinder = ({
   const trail = ancestors(data?.folders ?? [], parentId);
   const selectedKeys = new Set(selected.map(itemKey));
   const mutation = useMutation({
-    mutationFn: (action: MediaAction) => mediaAction(admin, action),
+    mutationFn: async (action: MediaAction) => mediaAction(admin, action),
     retry: false,
   });
   const busy = mutation.isPending || query.isPlaceholderData;
@@ -378,17 +374,15 @@ export const MediaFinder = ({
   });
   const fail = () => toast.error(t("failed"));
   const copy = (items: Item[], cut: boolean) => {
-    clipboard.current = { items, cut };
-    setPasteReady(true);
+    setClipboard({ items, cut });
   };
   const paste = () => {
-    const stored = clipboard.current;
+    const stored = clipboard;
     if (!stored || trash || picker) return;
     if (stored.cut) move(stored.items, parentId);
     else if (policy?.duplicate && policy.upload)
       void commit({ action: "duplicate", id: stored.items[0].id, parentId });
-    clipboard.current = null;
-    setPasteReady(false);
+    setClipboard(null);
   };
   const open = (item: Item) => {
     if (trash || busy) return;
@@ -410,6 +404,22 @@ export const MediaFinder = ({
     }
     if (item.url) preview({ file: item });
     else inspect(item);
+  };
+  const chooseReplacement = (row: MediaFile) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file)
+        queueMediaUpload({
+          admin,
+          file,
+          replaceId: row.id,
+          folderId: row.folderId,
+          onUploaded: reload,
+        });
+    };
+    input.click();
   };
   const menuFor = (items: Item[]) => {
     const list: FinderAction[] = [];
@@ -484,6 +494,7 @@ export const MediaFinder = ({
         if (
           policy.upload &&
           policy.edit &&
+          first.visibility === "public" &&
           first.url &&
           first.mimeType?.startsWith("image/")
         )
@@ -515,13 +526,13 @@ export const MediaFinder = ({
             run: () => copy(items, false),
           });
         }
-        if (policy.upload && policy.replace)
+        if (policy.upload && policy.replace && first.replaceable)
           action({
             name: "replace",
             icon: SwapIcon,
             run: () => chooseReplacement(first),
           });
-        if (policy.transfer && first.visibility === "public")
+        if (policy.transfer && first.replaceable)
           action({
             name: "transfer",
             icon: UserSwitchIcon,
@@ -534,7 +545,7 @@ export const MediaFinder = ({
           icon: FileArchiveIcon,
           run: () =>
             void import("./download-zip")
-              .then(module => module.downloadZip(rows))
+              .then(async module => module.downloadZip(rows))
               .catch(fail),
         });
     }
@@ -622,7 +633,7 @@ export const MediaFinder = ({
     else if (modified && key === "[") step(-1);
     else if (modified && key === "]") step(1);
     else if (modified && lower === "z" && undo) void commit(undo);
-    else if (modified && lower === "v" && pasteReady) paste();
+    else if (modified && lower === "v" && clipboard) paste();
     else if (
       modified &&
       lower === "n" &&
@@ -733,10 +744,10 @@ export const MediaFinder = ({
         bottom = Math.max(y, e.clientY);
       Object.assign(box.style, {
         display: "block",
-        left: left - start.left + "px",
-        top: top - start.top + "px",
-        width: right - left + "px",
-        height: bottom - top + "px",
+        left: `${left - start.left}px`,
+        top: `${top - start.top}px`,
+        width: `${right - left}px`,
+        height: `${bottom - top}px`,
       });
       const hits = visible.filter((item, index) => {
         const bounds = rows[index];
@@ -910,25 +921,6 @@ export const MediaFinder = ({
                 <RowsIcon aria-hidden weight="duotone" />
               </Button>
             )}
-            <input
-              type="file"
-              ref={replace}
-              hidden
-              onChange={event => {
-                const file = event.currentTarget.files?.[0],
-                  row = replacing.current;
-                if (file && row)
-                  queueMediaUpload({
-                    admin,
-                    file,
-                    replaceId: row.id,
-                    folderId: row.folderId,
-                    onUploaded: reload,
-                  });
-                event.currentTarget.value = "";
-                replacing.current = null;
-              }}
-            />
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-1 border-b px-2 py-2 @xl/media:px-3">
             <div className="flex gap-0.5">
@@ -1000,7 +992,7 @@ export const MediaFinder = ({
                 <ArrowUUpLeftIcon aria-hidden />
               </Button>
             )}
-            {pasteReady && !trash && (
+            {clipboard && !trash && (
               <Button
                 disabled={busy}
                 title={t("paste")}
@@ -1128,10 +1120,7 @@ export const MediaFinder = ({
                   style={
                     layout === "grid"
                       ? {
-                          gridTemplateColumns:
-                            "repeat(auto-fill, minmax(min(45%, clamp(92px, 27cqw, " +
-                            zoom +
-                            "px)), 1fr))",
+                          gridTemplateColumns: `repeat(auto-fill, minmax(min(45%, clamp(92px, 27cqw, ${zoom}px)), 1fr))`,
                         }
                       : undefined
                   }

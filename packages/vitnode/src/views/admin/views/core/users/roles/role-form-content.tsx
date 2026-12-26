@@ -452,7 +452,9 @@ export const AdminRoleFormContent = ({
                 .number()
                 .int()
                 .positive()
-                .refine(n => mediaSettingsSchema.shape[key].safeParse(n).success)
+                .refine(
+                  n => mediaSettingsSchema.shape[key].safeParse(n).success,
+                )
                 .default(value),
       ];
     }),

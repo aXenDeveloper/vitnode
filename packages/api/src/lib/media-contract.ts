@@ -22,6 +22,7 @@ export interface MediaFile {
   visibility: "public" | "private";
   dimensions: { width: number; height: number } | null;
   favorite: boolean;
+  replaceable?: boolean;
   reaction?: { animated: boolean };
   tags: string[];
   createdAt: string;

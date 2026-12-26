@@ -10,7 +10,7 @@ const item = (): MediaUpload => ({
 });
 
 it("keeps queued files until resumed and ignores completions after cancellation", async () => {
-  const send = vi.fn(async () => ({ duplicate: false }));
+  const send = vi.fn(async () => await Promise.resolve({ duplicate: false }));
   const queue = createMediaQueue(send);
   const a = item(),
     b = item();
@@ -28,9 +28,8 @@ it("keeps queued files until resumed and ignores completions after cancellation"
 
 it("waits for the owner's decision before writing a duplicate", async () => {
   const send = vi.fn(
-    async (_item: MediaUpload, _signal: AbortSignal, copy: boolean) => ({
-      duplicate: !copy,
-    }),
+    async (_item: MediaUpload, _signal: AbortSignal, copy: boolean) =>
+      await Promise.resolve({ duplicate: !copy }),
   );
   const queue = createMediaQueue(send);
   const a = item(),

@@ -20,7 +20,7 @@ const folder = (
   id,
   parentId,
   userId: 1,
-  name: "Directory " + id,
+  name: `Directory ${id}`,
   trashedAt,
 });
 const folders = [
@@ -52,7 +52,9 @@ const file: MediaFile = {
 
 describe("Media Finder", () => {
   it("uses a separate key space for folders and files", () => {
-    expect(itemKey(file)).not.toBe(itemKey(folders[0]));
+    const row = folders[0];
+    expect(itemKey(file)).not.toBe(itemKey(row));
+    expect(changeSelection([row], file, "range", [file], 3)).toEqual([file]);
   });
 
   it("orders the breadcrumb and handles incomplete or cyclic trees", () => {
@@ -82,7 +84,13 @@ describe("Media Finder", () => {
   });
 
   it("handles reverse ranges and allows deselecting at the cap", () => {
-    const range = changeSelection([folders[2]], folders[0], "range", folders, 3);
+    const range = changeSelection(
+      [folders[2]],
+      folders[0],
+      "range",
+      folders,
+      3,
+    );
     expect(range).toEqual(folders.slice(0, 3));
     const selected = folders.slice(0, 2);
     const add = (item: MediaFolder) =>
