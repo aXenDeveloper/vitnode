@@ -4,6 +4,9 @@ description: Review publishers, sell digital releases, set commissions and recon
 icon: Store
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import sellerDashboard from './marketplace-dashboard.webp'
+
 Marketplace lets multiple verified publishers use a single [Commerce store](/docs/dev/payments/commerce).
 The host can also enable [Downloads](/docs/dev/payments/downloads) to sell private releases.
 A buyer signs in and checks out with one seller at a time. The order records the
@@ -25,9 +28,10 @@ import { marketplaceApiPlugin } from "@vitnode/marketplace/config.api";
 import { marketplaceDownloads } from "@vitnode/marketplace/downloads";
 
 const plugins = [
-  commerceApiPlugin([
-    downloadsCommerceHandler({ refundDays: 14, maxDownloads: 0 }),
-  ], marketplaceCommerce),
+  commerceApiPlugin(
+    [downloadsCommerceHandler({ refundDays: 14, maxDownloads: 0 })],
+    marketplaceCommerce,
+  ),
   marketplaceApiPlugin({ downloads: marketplaceDownloads }),
   downloadsApiPlugin({
     commerce: async (c, sources) => commerceOffers(c, sources, marketplaceCommerce),
@@ -54,6 +58,15 @@ handler when selling only custom products.
 5. Submit a listing with its price in the store currency and license duration. Upload a private ZIP or PDF up to 25 MiB. The reviewer can inspect that revision and approve it, reject it with feedback or archive it. Treat uploaded files as untrusted. File type checks do not scan for malware.
 6. Approval creates or updates the linked Commerce offer and Downloads release. Existing Downloads editions must belong to the seller, be published and use the paid edition path. A zero-price Marketplace offer uses a free Commerce order.
 7. Enable test orders. Browse `/marketplace`, open the seller profile and buy a product. Check `/commerce` and `/downloads/library` after fulfillment. A replacement release preserves the existing source and earlier grants.
+
+The **Products** tab shows the review status of each submission. This is the
+Northstar Studio demo shop after both products have been approved.
+
+<ImgDocs
+  src={sellerDashboard}
+  alt="Northstar Studio seller dashboard showing Navigation Pro and Member Cards after approval"
+  withoutBackground
+/>
 
 ## Choose a test payment path
 
