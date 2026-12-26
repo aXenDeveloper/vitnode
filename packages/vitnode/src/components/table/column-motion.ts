@@ -1,7 +1,8 @@
 import type React from "react";
 
-import { useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const GLIDE_MS = 240;
 const GLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
@@ -22,8 +23,21 @@ export const glideColumnsDataTable = (
 ): Animation[] => {
   if (previous.length === 0 || previous.length !== next.length) return [];
 
+  if (!previous.some((left, index) => Math.abs(left - next[index]) >= 1)) {
+    return [];
+  }
+
+  // Finish geometry reads before starting any animations.
+  const height =
+    table.ownerDocument.documentElement.clientHeight ||
+    table.ownerDocument.defaultView?.innerHeight ||
+    0;
+  const rows = Array.from(table.querySelectorAll(":scope > * > tr")).filter(row => {
+    const { top, bottom } = row.getBoundingClientRect();
+    return bottom > 0 && top < height;
+  });
   const animations: Animation[] = [];
-  for (const row of table.querySelectorAll(":scope > * > tr")) {
+  for (const row of rows) {
     const cells = cellsOf(row);
     if (cells.length !== next.length) continue;
     for (const [index, cell] of cells.entries()) {

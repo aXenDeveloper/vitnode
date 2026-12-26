@@ -6,7 +6,7 @@ export const modalScrimClassName = `${modalScrimSurfaceClassName} transition-opa
 // Keep the panel and backdrop in sync. The gentler exit curve keeps the fade
 // visible through the short close, even when the opening is interrupted.
 const dialogFadeClassName =
-  "ease-fluid duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)]";
+  "ease-fluid duration-(--motion-dialog-enter) data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-ending-style:ease-(--motion-ease-exit)";
 
 export const dialogScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ${dialogFadeClassName}`;
 

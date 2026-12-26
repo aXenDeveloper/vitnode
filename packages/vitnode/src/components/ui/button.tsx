@@ -17,7 +17,7 @@ const coarsePointerHitHeight = (inset: string) =>
 // Button icons draw only the glyph: the Duotone back layer of icons like Plus
 // and X is a square that reads as a box inside the button.
 const buttonVariantClasses = cva(
-  "[&_svg_path[opacity]]:hidden group/button ease-fluid inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale,filter] duration-150 select-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 motion-safe:active:not-aria-disabled:not-aria-[haspopup]:not-in-data-[slot=button-group]:scale-97 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
+  "[&_svg_path[opacity]]:hidden group/button ease-fluid inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,scale,filter] duration-150 select-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 motion-safe:active:not-aria-disabled:not-aria-[haspopup]:not-in-data-[slot=button-group]:scale-97 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
   {
     variants: {
       variant: {
@@ -99,8 +99,8 @@ type ButtonProps = Omit<ButtonPrimitive.Props, "className"> &
  * A Base UI button. `variant` is `default`, `outline`, `secondary`, `ghost`,
  * `destructive`, `success`, `warning` or `link`; `size` is `default`, `xs`,
  * `sm`, `lg` or an icon size (`icon`, `icon-xs`, `icon-sm`, `icon-lg`), both
- * defaulting to `"default"`. `isLoading` disables it and swaps its content for
- * a spinner, with a translated "Loading..." label; `disabledTooltip` explains
+ * defaulting to `"default"`. `isLoading` disables it and announces loading
+ * immediately. Only longer waits show a spinner. `disabledTooltip` explains
  * why a disabled button is disabled and keeps it focusable. Every size gets
  * a 44px touch target on coarse pointers (text sizes grow only vertically).
  */

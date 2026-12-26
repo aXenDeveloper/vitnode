@@ -28,7 +28,7 @@ changed.
       default: 'word',
     },
     stagger: {
-      description: 'Delay between words or letters, in seconds.',
+      description: 'Delay in seconds, shortened so the final word or letter starts within 300 ms of the first.',
       type: 'number',
       default: '0.09',
     },
@@ -178,7 +178,7 @@ It plays the same motion as [Action Swap](/docs/ui/action-swap) with
 
 - Screen readers get the whole text at once, never single words, letters or
   scrambled glyphs.
-- With reduced motion, Reveal fades in without travel or blur, Sweep shows the
+- With reduced motion, Reveal fades in without travel, blur or stagger, Sweep shows the
   first word and stops, Scramble swaps the text instantly and Cascade
   crossfades.
 - Keep animated text short and use one animation per screen. A page where

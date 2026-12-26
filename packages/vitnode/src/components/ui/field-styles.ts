@@ -1,7 +1,7 @@
 // The tint lets the surrounding surface show through in dark mode.
 // Keep focus separate from the shadow so the field stays the same size.
 const fieldSurface =
-  "bg-card text-card-foreground dark:bg-input/30 border-input ease-fluid min-w-0 rounded-md border shadow-xs transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none";
+  "bg-card text-card-foreground dark:bg-input/30 border-input ease-fluid min-w-0 rounded-md border shadow-xs transition-[background-color] duration-150 motion-reduce:transition-none";
 
 /** Styles for a field where the interactive element owns its border. */
 export const fieldControlClassName = `${fieldSurface} focus-visible:border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive aria-invalid:bg-destructive-soft aria-invalid:outline-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:opacity-60`;

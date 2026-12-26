@@ -142,7 +142,7 @@ export const SiteOfflineStaffChip = ({
       <Popover>
         <PopoverTrigger
           aria-label={t("trigger_label")}
-          className="bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 aria-expanded:bg-muted flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium shadow-md ring-1 ring-black/5 transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-97 dark:ring-white/10"
+          className="bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 aria-expanded:bg-muted flex h-10 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium shadow-md ring-1 ring-black/5 transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-97 dark:ring-white/10"
         >
           <span aria-hidden="true" className="relative flex size-2 shrink-0">
             <span className="bg-warn absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />

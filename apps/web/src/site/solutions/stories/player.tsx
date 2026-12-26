@@ -6,10 +6,11 @@ import {
 } from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { VideoDialog } from '@/site/marketing/video-dialog'
+import { useInlinePlayback } from '@/site/solutions/use-inline-playback'
 
 import type { Tour } from './tours'
 
@@ -35,40 +36,14 @@ const STEPS = [0, 1, 2] as const
 export const Player = ({ tour }: { tour: Tour }) => {
   const t = useTranslations('site.solutions')
   const name = t(`names.${tour.slug}`)
-  const video = useRef<HTMLVideoElement>(null)
-  // The visitor paused it (or prefers reduced motion): scrolling back must
-  // not start it again.
-  const held = useRef(false)
   const description = useId()
   const [playing, setPlaying] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  useEffect(() => {
-    held.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  }, [])
-
-  useEffect(() => {
-    const node = video.current
-    if (!node || expanded) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Several notices can arrive at once; only the newest is current.
-        if (entries.at(-1)?.isIntersecting) {
-          if (!held.current) void node.play().catch(() => undefined)
-        } else {
-          node.pause()
-        }
-      },
-      { rootMargin: PLAY_BAND },
-    )
-
-    observer.observe(node)
-    return () => {
-      observer.disconnect()
-    }
-  }, [expanded])
+  const { video, togglePlayback } = useInlinePlayback(expanded, {
+    rootMargin: PLAY_BAND,
+  })
 
   return (
     <figure className="sx-player">
@@ -122,13 +97,7 @@ export const Player = ({ tour }: { tour: Tour }) => {
                 label: t('player.pause'),
               },
             ]}
-            onValueChange={(next) => {
-              const node = video.current
-              if (!node) return
-              held.current = next === 'play'
-              if (held.current) node.pause()
-              else void node.play().catch(() => undefined)
-            }}
+            onValueChange={togglePlayback}
             size="sm"
             value={playing ? 'pause' : 'play'}
             variant="ghost"

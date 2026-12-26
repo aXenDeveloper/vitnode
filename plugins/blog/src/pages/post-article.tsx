@@ -263,10 +263,10 @@ const PostTocCollapsible = ({
         </span>
         <CaretDownIcon
           aria-hidden="true"
-          className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+          className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-(--motion-collapse) group-data-panel-open:rotate-180 motion-reduce:transition-none"
         />
       </CollapsibleTrigger>
-      <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
+      <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-(--motion-collapse) data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
         <nav
           aria-label={t("on_this_page")}
           className="bg-popover text-popover-foreground rounded-lg p-3"
@@ -419,7 +419,7 @@ export const BlogArticle = ({
       >
         <ArrowLeftIcon
           aria-hidden="true"
-          className="size-4 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+          className="size-4 transition-transform duration-150 ease-out motion-safe:group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
         />
         {t("back")}
       </HrefLink>

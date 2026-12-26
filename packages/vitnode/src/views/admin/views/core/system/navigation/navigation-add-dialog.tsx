@@ -93,13 +93,12 @@ const PickCard = ({
       aria-pressed={isPicked}
       className={cn(
         "relative flex min-h-20 items-start gap-3 rounded-xl border p-3 text-start",
-        "transition-[background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out",
+        "transition-[background-color,border-color,scale] duration-150 ease-out",
         "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
         isPicked && "border-primary bg-primary/5 ring-primary ring-1",
-        !isPicked &&
-          (card.isCustom
-            ? "hover:bg-accent border-dashed"
-            : "bg-card hover:border-foreground/15"),
+        !isPicked && (card.isCustom ? "border-dashed" : "bg-card"),
+        !isPicked && !isDisabled &&
+          (card.isCustom ? "hover:bg-accent" : "hover:border-foreground/15"),
         isDisabled
           ? "cursor-not-allowed opacity-50"
           : "motion-safe:active:scale-97",

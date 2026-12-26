@@ -49,15 +49,18 @@ export function ClientButton({
         <div className="relative flex items-center justify-center gap-[inherit]">
           <div
             className={cn(
-              "ease-fluid flex items-center justify-center gap-[inherit] transition-[opacity,scale] duration-150 motion-reduce:transition-opacity",
-              isLoading ? "opacity-0 motion-safe:scale-95" : "opacity-100",
+              "ease-fluid flex items-center justify-center gap-[inherit] transition-[opacity,scale] duration-(--motion-swap) motion-reduce:transition-opacity",
+              // Both layers wait together. A fast request leaves the label in place.
+              isLoading
+                ? "opacity-0 delay-(--motion-feedback-delay) starting:opacity-100 motion-safe:scale-95 motion-safe:starting:scale-100"
+                : "opacity-100",
             )}
           >
             {children}
           </div>
 
           {isLoading ? (
-            <div className="ease-fluid absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-150 motion-reduce:transition-opacity starting:opacity-0 motion-safe:starting:scale-90">
+            <div className="ease-fluid absolute inset-0 flex items-center justify-center transition-[opacity,scale] delay-(--motion-feedback-delay) duration-(--motion-swap) motion-reduce:transition-opacity starting:opacity-0 motion-safe:starting:scale-90">
               <Spinner aria-hidden="true" />
             </div>
           ) : null}

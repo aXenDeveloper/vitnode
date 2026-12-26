@@ -218,7 +218,7 @@ function Sidebar({
     >
       <div
         className={cn(
-          "ease-fluid relative w-(--sidebar-width) bg-transparent transition-[width] duration-300 motion-reduce:transition-none",
+          "ease-fluid relative w-(--sidebar-width) bg-transparent transition-[width] duration-(--motion-sidebar) motion-reduce:transition-none",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -229,7 +229,7 @@ function Sidebar({
       />
       <div
         className={cn(
-          "ease-fluid fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-300 [view-transition-class:vitnode-sidebar] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] motion-reduce:transition-none md:flex",
+          "ease-fluid fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[translate,width] duration-(--motion-sidebar) [view-transition-class:vitnode-sidebar] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:-translate-x-full data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:translate-x-full motion-reduce:transition-none md:flex",
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-e group-data-[side=right]:border-s",
@@ -442,7 +442,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "text-muted-foreground ease-fluid focus-visible:outline-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium whitespace-nowrap outline-hidden transition-[margin,opacity] duration-300 group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none [&>svg]:size-4 [&>svg]:shrink-0",
+          "text-muted-foreground ease-fluid focus-visible:outline-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium whitespace-nowrap outline-hidden overflow-clip transition-[height,opacity] duration-(--motion-sidebar) group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },

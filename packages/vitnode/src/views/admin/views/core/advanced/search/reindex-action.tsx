@@ -48,7 +48,7 @@ export const ReindexCollectionAction = ({
     >
       <ArrowsClockwiseIcon
         aria-hidden
-        className={cn(isPending && "animate-spin")}
+        className={cn(isPending && "motion-safe:animate-spin")}
       />
       {t("admin.reindex")}
     </Button>

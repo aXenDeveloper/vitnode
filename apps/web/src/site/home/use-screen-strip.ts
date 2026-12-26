@@ -1,8 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-/** Caps one frame's step, so a tab coming back from the background does not skip ahead. */
-const MAX_FRAME_MS = 64
-
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 /** How long the visitor keeps an item after picking it themselves. */
@@ -46,8 +43,10 @@ const nearestSlide = (track: HTMLElement) => {
   let nearest = 0
   let smallest = Number.POSITIVE_INFINITY
 
+  const middle = track.getBoundingClientRect().left + track.clientWidth / 2
   for (const [index, item] of slidesOf(track).entries()) {
-    const distance = Math.abs(offCentre(track, item))
+    const { left, width } = item.getBoundingClientRect()
+    const distance = Math.abs(left + width / 2 - middle)
 
     if (distance < smallest) {
       smallest = distance
@@ -110,8 +109,10 @@ export const useScreenStrip = ({
   const [isPaused, setIsPaused] = useState(false)
   const pausedRef = useRef(false)
   const hoverRef = useRef(false)
+  const touchingRef = useRef(false)
   const focusRef = useRef(false)
   const takenUntilRef = useRef(0)
+  const scheduleRef = useRef<((settling?: boolean) => void) | null>(null)
   const dragRef = useRef<null | {
     from: number
     id: number
@@ -146,15 +147,12 @@ export const useScreenStrip = ({
 
     if (!track) return
 
-    const isReduced = window.matchMedia(REDUCED_MOTION).matches
-    // The strip waits until it has been seen, so it opens on `start`.
+    const motion = window.matchMedia(REDUCED_MOTION)
     let isVisible = false
     let front = count + start
-    let waited = 0
-    let lastScroll = track.scrollLeft
-    let lastMoved = performance.now()
-    let last = performance.now()
-    let frame = 0
+    let advance: number | undefined
+    let settle: number | undefined
+    let needsWrap = false
 
     /** Names the slide closest to the middle as the one in front. */
     const readCentre = () => {
@@ -181,70 +179,97 @@ export const useScreenStrip = ({
       if (jump === 0) return
 
       track.scrollLeft += jump
-      lastScroll = track.scrollLeft
       // The same screen is in front, but under another index.
       readCentre()
     }
 
-    const tick = (now: number) => {
-      const elapsed = Math.min(now - last, MAX_FRAME_MS)
-
-      last = now
-
-      if (track.scrollLeft !== lastScroll) {
-        lastScroll = track.scrollLeft
-        lastMoved = now
-        readCentre()
+    // No idle frame loop. Autoplay wakes once, and only while visible.
+    const schedule = () => {
+      window.clearTimeout(advance)
+      if (
+        !isVisible ||
+        document.hidden ||
+        dragRef.current ||
+        touchingRef.current
+      )
+        return
+      if (settle !== undefined) return
+      if (needsWrap) {
+        needsWrap = false
+        wrap()
       }
-
-      const isSettled = now - lastMoved > IDLE_MS
-
-      // Tidy up only between moves, so a jump never cuts a scroll short.
-      if (isSettled && !dragRef.current) wrap()
-
-      const isWaiting =
-        isReduced ||
-        dragRef.current !== null ||
+      if (
+        motion.matches ||
         pausedRef.current ||
         hoverRef.current ||
-        focusRef.current ||
-        !isVisible ||
-        now < takenUntilRef.current
+        focusRef.current
+      )
+        return
 
-      if (isWaiting) {
-        waited = 0
-      } else if (isSettled) {
-        waited += elapsed
+      const resumeIn = Math.max(0, takenUntilRef.current - performance.now())
+      advance = window.setTimeout(
+        () => scrollToSlide(track, front + 1),
+        resumeIn + AUTO_STEP_MS,
+      )
+    }
 
-        if (waited >= AUTO_STEP_MS) {
-          waited = 0
-          scrollToSlide(track, front + 1)
-        }
-      }
+    // A long drag can rest between scroll events. Give its release time to
+    // snap to the target before jumping to an equivalent copy.
+    const waitForSnap = () => {
+      window.clearTimeout(advance)
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => {
+        settle = undefined
+        needsWrap = true
+        schedule()
+      }, IDLE_MS)
+    }
 
-      frame = requestAnimationFrame(tick)
+    scheduleRef.current = (settling) => {
+      if (settling) waitForSnap()
+      else schedule()
+    }
+    const onScroll = () => {
+      readCentre()
+      waitForSnap()
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         // Several notices can arrive at once; only the newest is current.
-        isVisible = entries.at(-1)?.isIntersecting ?? false
+        isVisible = (entries.at(-1)?.intersectionRatio ?? 0) >= 0.5
+        schedule()
       },
       { threshold: 0.5 },
     )
-
+    const size = new ResizeObserver(onScroll)
+    size.observe(track)
     observer.observe(track)
-    frame = requestAnimationFrame(tick)
+    track.addEventListener('scroll', onScroll)
+    motion.addEventListener('change', schedule)
+    document.addEventListener('visibilitychange', schedule)
 
     return () => {
+      scheduleRef.current = null
+      size.disconnect()
       observer.disconnect()
-      cancelAnimationFrame(frame)
+      track.removeEventListener('scroll', onScroll)
+      motion.removeEventListener('change', schedule)
+      document.removeEventListener('visibilitychange', schedule)
+      window.clearTimeout(advance)
+      window.clearTimeout(settle)
     }
   }, [count, start])
 
   /** Hands the strip to the visitor: it waits before moving on by itself. */
-  const take = () => {
+  const take = (settling = false) => {
     takenUntilRef.current = performance.now() + RESUME_MS
+    scheduleRef.current?.(settling)
+  }
+
+  const trackTouches = (event: React.TouchEvent) => {
+    touchingRef.current = event.touches.length > 0
+    take(!touchingRef.current)
   }
 
   const endDrag = (event: React.PointerEvent) => {
@@ -254,9 +279,11 @@ export const useScreenStrip = ({
     if (!drag || drag.id !== event.pointerId) return
 
     dragRef.current = null
-    take()
 
-    if (!track || !drag.isMoving) return
+    if (!track || !drag.isMoving) {
+      take()
+      return
+    }
 
     hasDraggedRef.current = true
     // The click, if one follows, is dispatched before this runs.
@@ -273,6 +300,7 @@ export const useScreenStrip = ({
 
     scrollToSlide(track, target)
     restoreSnap(track)
+    take(true)
   }
 
   return {
@@ -289,10 +317,12 @@ export const useScreenStrip = ({
     togglePause: () => {
       pausedRef.current = !pausedRef.current
       setIsPaused(pausedRef.current)
+      scheduleRef.current?.()
     },
     trackProps: {
       onBlurCapture: () => {
         focusRef.current = false
+        scheduleRef.current?.()
       },
       onClickCapture: (event: React.MouseEvent) => {
         if (!hasDraggedRef.current) return
@@ -308,8 +338,9 @@ export const useScreenStrip = ({
       // Only the middle screen has a button, so moving on would drop the focus.
       onFocusCapture: (event: React.FocusEvent) => {
         focusRef.current = event.target.matches(':focus-visible')
+        scheduleRef.current?.()
       },
-      onKeyDown: take,
+      onKeyDown: () => take(),
       onPointerCancel: endDrag,
       onPointerDown: (event: React.PointerEvent) => {
         take()
@@ -332,6 +363,7 @@ export const useScreenStrip = ({
           scroll: track.scrollLeft,
           x: event.clientX,
         }
+        scheduleRef.current?.()
 
         // The track captures the pointer only once a press becomes a drag, so
         // a press let go outside the strip before that never reaches it. Left
@@ -357,11 +389,15 @@ export const useScreenStrip = ({
           signal: release.signal,
         })
       },
-      onPointerEnter: () => {
+      onPointerEnter: (event: React.PointerEvent) => {
+        if (event.pointerType !== 'mouse') return
         hoverRef.current = true
+        scheduleRef.current?.()
       },
-      onPointerLeave: () => {
+      onPointerLeave: (event: React.PointerEvent) => {
+        if (event.pointerType !== 'mouse') return
         hoverRef.current = false
+        scheduleRef.current?.()
       },
       onPointerMove: (event: React.PointerEvent) => {
         const drag = dragRef.current
@@ -383,8 +419,10 @@ export const useScreenStrip = ({
         track.scrollLeft = drag.scroll - distance
       },
       onPointerUp: endDrag,
-      onTouchStart: take,
-      onWheel: take,
+      onTouchCancel: trackTouches,
+      onTouchEnd: trackTouches,
+      onTouchStart: trackTouches,
+      onWheel: () => take(),
       ref: trackRef,
     },
   }

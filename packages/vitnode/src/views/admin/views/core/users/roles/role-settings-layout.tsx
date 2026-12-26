@@ -397,7 +397,7 @@ export const RoleSettingsLayout = ({
                   <button
                     aria-current={isActive ? "location" : undefined}
                     className={cn(
-                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/role-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97] pointer-coarse:py-3",
+                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/role-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-[0.97] pointer-coarse:py-3",
                       isActive &&
                         "text-foreground @max-xl/role-editor:bg-muted",
                     )}

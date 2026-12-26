@@ -1,10 +1,6 @@
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import { cn } from "cn";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
 import React from "react";
-
-import { MotionFeatures } from "@/components/motion-features";
 
 import {
   Tooltip,
@@ -106,16 +102,10 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const AVATAR_LIFT_TRANSITION = {
-  type: "spring",
-  duration: 0.3,
-  bounce: 0.15,
-} as const;
-
 /**
  * One avatar in an {@link AvatarGroup}. With a `label`, it becomes focusable
- * and shows the label as a tooltip; it lifts on hover and focus unless reduced
- * motion is on.
+ * and shows the label as a tooltip. Only pointer interactions lift the
+ * avatar, so the keyboard focus outline stays in place.
  */
 function AvatarGroupItem({
   children,
@@ -126,44 +116,33 @@ function AvatarGroupItem({
   className?: string;
   label?: React.ReactNode;
 }) {
-  const shouldReduceMotion = useReducedMotion();
   const isInTooltipGroup = useIsInTooltipGroup();
-  const lift = shouldReduceMotion ? undefined : { y: "-25%" };
 
   const item = (
-    <m.div
+    <div
       className={cn(
         "*:data-[slot=avatar]:ring-background focus-visible:outline-ring relative rounded-full hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 *:data-[slot=avatar]:ring-2",
+        "motion-safe:ease-fluid motion-safe:transition-[translate] motion-safe:duration-300 motion-safe:not-focus-visible:hover:-translate-y-1/4 motion-safe:not-focus-visible:active:-translate-y-1/4 focus-visible:transition-none!",
         className,
       )}
       data-slot="avatar-group-item"
       tabIndex={label ? 0 : undefined}
-      transition={AVATAR_LIFT_TRANSITION}
-      whileFocus={lift}
-      whileHover={lift}
-      whileTap={lift}
     >
       {children}
-    </m.div>
+    </div>
   );
 
-  if (!label) return <MotionFeatures>{item}</MotionFeatures>;
+  if (!label) return item;
 
   if (isInTooltipGroup) {
-    return (
-      <MotionFeatures>
-        <TooltipGroupTrigger content={label} render={item} />
-      </MotionFeatures>
-    );
+    return <TooltipGroupTrigger content={label} render={item} />;
   }
 
   return (
-    <MotionFeatures>
-      <Tooltip>
-        <TooltipTrigger render={item} />
-        <TooltipContent sideOffset={8}>{label}</TooltipContent>
-      </Tooltip>
-    </MotionFeatures>
+    <Tooltip>
+      <TooltipTrigger render={item} />
+      <TooltipContent sideOffset={8}>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

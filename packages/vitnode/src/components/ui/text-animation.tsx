@@ -14,6 +14,7 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { toGraphemes } from "@/lib/graphemes";
 
 import { ActionSwapText } from "./action-swap";
+import { textStagger } from "./text-stagger";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
@@ -34,6 +35,21 @@ const withKeys = (items: string[]) => {
   });
 };
 
+const toRevealGroups = (lines: string[], split: "char" | "word") => {
+  let unitCount = 0;
+  const groups = withKeys(lines).map(({ item: line, key: lineKey }) => ({
+    lineKey,
+    words: withKeys(toWordGroups(line)).map(({ item: word, key }) => {
+      const letters = split === "char" ? withKeys(toGraphemes(word)) : null;
+      unitCount += letters?.length ?? 1;
+
+      return { key, letters, word };
+    }),
+  }));
+
+  return { groups, unitCount };
+};
+
 // Slower and heavier than the UI springs on purpose: a headline drifts in over
 // a beat instead of snapping like a control. Still critically damped.
 const REVEAL_SPRING = { stiffness: 140, damping: 26, mass: 1.2 };
@@ -52,7 +68,7 @@ interface TextRevealProps {
   split?: "char" | "word";
   /** Overrides the rise spring. Defaults to `{ stiffness: 140, damping: 26, mass: 1.2 }`. */
   spring?: { damping?: number; mass?: number; stiffness?: number };
-  /** Delay between words or letters, in seconds. Defaults to `0.09`. */
+  /** Seconds between units, shortened to keep the total stagger within 300ms. Defaults to `0.09`. */
   stagger?: number;
   /** Wait until the text scrolls into view before playing. Defaults to `false`. */
   startOnView?: boolean;
@@ -64,8 +80,9 @@ interface TextRevealProps {
 
 /**
  * Reveals text word by word (or letter by letter): each piece rises into place
- * with a spring while its blur clears. Plays on mount, or with `startOnView`
- * when it scrolls into view; change its `key` to replay. Screen readers get the
+ * with a spring while its blur clears. Plays on client mount or on scroll
+ * with `startOnView`. Server-rendered headlines are visible by default.
+ * Change the `key` to replay. Screen readers get the
  * whole text at once. Reduced motion fades the pieces in without travel or blur.
  *
  * Long lines wrap between words, never inside one.
@@ -92,14 +109,16 @@ function TextReveal({
 }: TextRevealProps) {
   const ref = React.useRef<HTMLElement>(null);
   const isInView = useInView(ref, { once, amount: 0.4 });
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotion(true);
   const shouldPlay = !startOnView || isInView;
   const lines = Array.isArray(text) ? text : [text];
   const riseSpring = { ...REVEAL_SPRING, ...spring };
 
+  const { groups, unitCount } = toRevealGroups(lines, split);
+  const step = textStagger(unitCount, stagger);
   let unitIndex = 0;
   const renderUnit = (unit: string, key: string) => {
-    const unitDelay = delay + unitIndex * stagger;
+    const unitDelay = delay + unitIndex * step;
     unitIndex += 1;
 
     const hidden: TargetAndTransition = shouldReduceMotion
@@ -133,7 +152,7 @@ function TextReveal({
         // `whitespace-pre` keeps a unit's trailing space. Inside an
         // inline-block it would otherwise collapse and run the words together.
         className="inline-block whitespace-pre"
-        initial={hidden}
+        initial={shouldReduceMotion && !startOnView ? false : hidden}
         key={key}
         transition={transition}
       >
@@ -150,14 +169,12 @@ function TextReveal({
         ref={ref}
       >
         <span className="sr-only">{lines.join(" ")}</span>
-        {withKeys(lines).map(({ item: line, key: lineKey }) => (
+        {groups.map(({ lineKey, words }) => (
           <span aria-hidden="true" className="block" key={lineKey}>
-            {withKeys(toWordGroups(line)).map(({ item: word, key }) =>
-              split === "char" ? (
+            {words.map(({ word, key, letters }) =>
+              letters ? (
                 <span className="inline-block whitespace-pre" key={key}>
-                  {withKeys(toGraphemes(word)).map(letter =>
-                    renderUnit(letter.item, letter.key),
-                  )}
+                  {letters.map(letter => renderUnit(letter.item, letter.key))}
                 </span>
               ) : (
                 renderUnit(word, key)

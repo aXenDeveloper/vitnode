@@ -1,9 +1,10 @@
 import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
+import { useReducedMotion } from "@vitnode/core/hooks/use-reduced-motion";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -121,7 +122,7 @@ export const TopicSimilarDropdown = ({
 }) => {
   const t = useTranslations("@vitnode/forum.topics.new.similar");
   const { items } = useSimilarTopics(title);
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const [focused, setFocused] = React.useState(false);
   const [dismissedFor, setDismissedFor] = React.useState<null | string>(null);
   const open = focused && dismissedFor !== title && items.length > 0;
@@ -172,23 +173,14 @@ export const TopicSimilarDropdown = ({
                 </span>
               </h3>
               <ul className="flex flex-col gap-0.5">
-                {items.map((item, index) => {
+                {items.map(item => {
                   const forum =
                     item.forumId === null
                       ? undefined
                       : forumById.get(item.forumId);
 
                   return (
-                    <m.li
-                      animate={{ opacity: 1, y: 0 }}
-                      initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
-                      key={item.id}
-                      transition={{
-                        delay: 0.04 + index * 0.03,
-                        duration: 0.22,
-                        ease: EASE_OUT,
-                      }}
-                    >
+                    <li key={item.id}>
                       <HrefLink
                         className="hover:bg-muted/60 focus-visible:ring-ring/50 group flex min-h-12 items-start gap-3 rounded-md px-2.5 py-2 transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
                         href={item.url}
@@ -216,7 +208,7 @@ export const TopicSimilarDropdown = ({
                         />
                         <span className="sr-only">{t("new_tab")}</span>
                       </HrefLink>
-                    </m.li>
+                    </li>
                   );
                 })}
               </ul>

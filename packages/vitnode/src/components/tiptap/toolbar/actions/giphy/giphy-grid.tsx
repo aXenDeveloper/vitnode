@@ -1,6 +1,8 @@
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+
 import type { GiphyGif } from "../../../giphy/giphy-api";
 
 const LANES = 2;
@@ -69,6 +71,7 @@ export const GiphyGrid = ({
   ref?: React.Ref<HTMLDivElement>;
 }) => {
   const t = useTranslations("core.global.editor.giphy");
+  const prefersStill = useReducedMotion(true);
   const [active, setActive] = React.useState(0);
   const lanes = React.useMemo(() => lanesOf(gifs), [gifs]);
 
@@ -101,18 +104,25 @@ export const GiphyGrid = ({
               aria-label={gif.alt}
               className="bg-muted focus-visible:ring-ring block w-full cursor-pointer scroll-m-2 overflow-hidden rounded-md transition-opacity duration-150 outline-none hover:opacity-80 focus-visible:ring-3 active:opacity-70 motion-reduce:transition-none"
               key={`${gif.id}-${index}`}
-              onClick={() => onSelect(gif)}
+              onClick={() =>
+                onSelect(
+                  gif.still === null && gif.previewStill !== null
+                    ? { ...gif, still: gif.previewStill }
+                    : gif,
+                )
+              }
               onFocus={() => setActive(index)}
               tabIndex={index === active ? 0 : -1}
               type="button"
             >
-              <picture>
-                {gif.previewStill !== null && (
-                  <source
-                    media="(prefers-reduced-motion: reduce)"
-                    srcSet={gif.previewStill}
-                  />
-                )}
+              {prefersStill && gif.previewStill === null && gif.still === null ? (
+                <span
+                  className="grid place-items-center overflow-hidden p-2 text-sm"
+                  style={{ aspectRatio: `${gif.width}/${gif.height}` }}
+                >
+                  <span className="line-clamp-2">{gif.alt}</span>
+                </span>
+              ) : (
                 <img
                   alt=""
                   className="h-auto w-full"
@@ -120,10 +130,14 @@ export const GiphyGrid = ({
                   draggable={false}
                   height={gif.height}
                   loading="lazy"
-                  src={gif.preview}
+                  src={
+                    prefersStill
+                      ? (gif.previewStill ?? gif.still ?? undefined)
+                      : gif.preview
+                  }
                   width={gif.width}
                 />
-              </picture>
+              )}
             </button>
           ))}
         </div>

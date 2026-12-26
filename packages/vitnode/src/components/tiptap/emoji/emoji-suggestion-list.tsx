@@ -6,6 +6,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import {
+  fadePickedSuggestion,
   SUGGESTION_POPUP_CLASS,
   type SuggestionListRef,
   useSuggestionList,
@@ -62,7 +63,10 @@ export const EmojiSuggestionList = ({
           data-active={index === activeIndex}
           id={optionIdOf(index)}
           key={item.name}
-          onClick={() => select(item)}
+          onClick={event => {
+              fadePickedSuggestion(event);
+              select(item);
+            }}
           onMouseEnter={() => setActiveIndex(index)}
           role="option"
           type="button"

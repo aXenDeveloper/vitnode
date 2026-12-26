@@ -1,6 +1,19 @@
 # VitNode motion review
 
-Reviewed on 2026-12-26 against [canary at ab70e23](https://github.com/aXenDeveloper/vitnode/tree/ab70e23eba0f3fd85ac39f8fd9d1d0145d0f559a). This is a read-only review. The changes in this branch configure the development tools and leave the UI unchanged.
+Reviewed on 2026-12-26 against [canary at ab70e23](https://github.com/aXenDeveloper/vitnode/tree/ab70e23eba0f3fd85ac39f8fd9d1d0145d0f559a). The findings and line numbers below refer to that baseline.
+
+## Implementation and verification
+
+The follow-up changes cover the interactions below across Core, AdminCP, the site, Blog, Forum and the starter. The API is out of scope.
+
+| Isolated Chromium check | Baseline | Updated |
+| --- | --- | --- |
+| Forum, Top then Views after 60 ms | Views then Top | Views only |
+| Carousel index after enabling reduced motion, 3.5 s later | 5 → 6 | 5 → 5 |
+| Offscreen track and slide rectangle reads in one idle second | 240 | 0 |
+| Table animations in a 100-row fixture | 500 including 405 below the viewport | 95 visible |
+
+These checks use the fixtures described below. Full application navigation and native touch gestures still need an end-to-end pass.
 
 ## Reproduced in Chromium
 
@@ -15,7 +28,7 @@ Three isolated checks used the source functions from this revision with a small 
 
 ## Findings from source review
 
-Paths in the Core tables are relative to [packages/vitnode/src](../packages/vitnode/src). These are follow-up candidates. Verify them in the complete application before changing the interaction.
+Paths in the Core tables are relative to [packages/vitnode/src](../packages/vitnode/src). The recommendations document the behavior targeted by this change.
 
 ### Keyboard and accessibility
 

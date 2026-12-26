@@ -113,7 +113,7 @@ const SuggestedForumChip = ({
   <button
     aria-pressed={isSelected}
     className={cn(
-      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset active:scale-[0.97] pointer-coarse:h-11",
+      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset motion-safe:active:scale-97 pointer-coarse:h-11",
       isSelected && "border-primary bg-primary/8 hover:bg-primary/10",
     )}
     onClick={onSelect}
@@ -125,12 +125,13 @@ const SuggestedForumChip = ({
       icon={forum.metadata.icon}
     />
     <span className="truncate">{forum.name}</span>
-    {isSelected ? (
-      <CheckIcon
-        aria-hidden="true"
-        className="text-primary size-3.5 shrink-0"
-      />
-    ) : null}
+    <CheckIcon
+      aria-hidden="true"
+      className={cn(
+        "text-primary size-3.5 shrink-0 transition-opacity duration-(--motion-swap)",
+        !isSelected && "opacity-0",
+      )}
+    />
   </button>
 );
 

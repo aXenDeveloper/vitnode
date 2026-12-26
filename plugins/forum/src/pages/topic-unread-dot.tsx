@@ -18,7 +18,7 @@ export const UnreadDot = ({ onPress }: { onPress: () => void }) => {
     >
       <span
         aria-hidden="true"
-        className="bg-primary size-2 rounded-full transition-[scale] duration-150 ease-out group-active/dot:scale-90"
+        className="bg-primary size-2 rounded-full transition-[scale] duration-150 ease-out motion-safe:group-active/dot:scale-95"
       />
     </button>
   );

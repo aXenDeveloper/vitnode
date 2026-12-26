@@ -95,6 +95,7 @@ import {
   useTopicLive,
 } from "./feed-live";
 import { FeedMedia } from "./feed-media";
+import { createFeedNavigation } from "./feed-navigation";
 import { useFeedReads } from "./feed-reads";
 import {
   feedReplyFields,
@@ -160,18 +161,18 @@ const RANGE_CLOSE_MS = 150;
  */
 const useSwitchFeed = () => {
   const router = useRouter();
+  const [navigation] = React.useState(createFeedNavigation);
+  React.useLayoutEffect(() => navigation.cancel, [navigation]);
 
   return (href: string, direction: number, wait = 0) => {
-    feedSwitch.direction = direction;
     if (wait > 0) {
       // Its types require `to`; `href`, when given, takes its place.
       void router.preloadRoute({ href, to: href });
     }
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        void router.navigate({ href, resetScroll: false });
-      }, wait);
-    });
+    navigation.schedule(() => {
+      feedSwitch.direction = direction;
+      void router.navigate({ href, resetScroll: false });
+    }, wait);
   };
 };
 

@@ -1,9 +1,10 @@
 import { ArrowsOutIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { VideoDialog } from '@/site/marketing/video-dialog'
+import { useInlinePlayback } from '@/site/solutions/use-inline-playback'
 
 import type { Recording } from './chapters'
 
@@ -15,42 +16,16 @@ const assets = import.meta.glob<string>('./films/*.{webm,jpg}', {
 
 export const Film = ({ scene, label }: { label: string; scene: Recording }) => {
   const t = useTranslations('site.solutions.story.film')
-  const ref = useRef<HTMLVideoElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const held = useRef(false)
   const [playing, setPlaying] = useState(false)
   const [failed, setFailed] = useState(false)
   const base = './films/' + scene
   const src = assets[base + '.webm']
   const poster = assets[base + '.jpg']
 
-  useEffect(() => {
-    const node = ref.current
-    if (!node || expanded) return
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let visible = false
-    const sync = () => {
-      if (!visible || document.hidden || held.current || motion.matches)
-        node.pause()
-      else void node.play().catch(() => undefined)
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        visible = (entries.at(-1)?.intersectionRatio ?? 0) >= 0.25
-        sync()
-      },
-      { threshold: 0.25 },
-    )
-    observer.observe(node)
-    document.addEventListener('visibilitychange', sync)
-    motion.addEventListener('change', sync)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', sync)
-      motion.removeEventListener('change', sync)
-      node.pause()
-    }
-  }, [expanded])
+  const { video, togglePlayback } = useInlinePlayback(expanded, {
+    threshold: 0.25,
+  })
 
   return (
     <figure className="sp-film">
@@ -66,7 +41,7 @@ export const Film = ({ scene, label }: { label: string; scene: Recording }) => {
         playsInline
         poster={poster}
         preload="none"
-        ref={ref}
+        ref={video}
         src={src}
         width={1152}
       />
@@ -89,13 +64,7 @@ export const Film = ({ scene, label }: { label: string; scene: Recording }) => {
             <button
               aria-label={t(playing ? 'pause' : 'play', { label })}
               className="sp-play"
-              onClick={() => {
-                const node = ref.current
-                if (!node) return
-                held.current = !node.paused
-                if (held.current) node.pause()
-                else void node.play().catch(() => undefined)
-              }}
+              onClick={togglePlayback}
               type="button"
             >
               <ActionSwapIcon value={playing ? 'pause' : 'play'}>
@@ -110,7 +79,7 @@ export const Film = ({ scene, label }: { label: string; scene: Recording }) => {
               <VideoDialog
                 closeLabel={t('close')}
                 onDismiss={() => setExpanded(false)}
-                preview={ref}
+                preview={video}
                 title={label}
               >
                 <video

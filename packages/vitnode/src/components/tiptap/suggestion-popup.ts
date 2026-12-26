@@ -13,6 +13,42 @@ export const SUGGESTION_POPUP_CLASS =
 /** The gap kept between the popup and the edges of the window. */
 const WINDOW_EDGE = 8;
 
+/**
+ * A pointer selection dismisses the live list immediately. Fade only its
+ * inert copy so the editor can accept new input during the exit.
+ */
+export const fadePickedSuggestion = (
+  event: React.MouseEvent<HTMLButtonElement>,
+) => {
+  if (
+    event.detail === 0 ||
+    typeof Element.prototype.animate !== "function" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+
+  const list = event.currentTarget.closest<HTMLElement>('[role="listbox"]');
+  const wrapper = list?.parentElement;
+  if (!list || !wrapper) return;
+
+  const copy = wrapper.cloneNode(true) as HTMLElement;
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  copy.style.pointerEvents = "none";
+  for (const child of copy.querySelectorAll("[id]"))
+    child.removeAttribute("id");
+  const content = copy.firstElementChild;
+  if (!(content instanceof HTMLElement)) return;
+  content.style.animation = "none";
+  wrapper.after(copy);
+  content.scrollTop = list.scrollTop;
+
+  const remove = () => copy.remove();
+  void copy
+    .animate({ opacity: [1, 0] }, { duration: 100, easing: "ease-out" })
+    .finished.then(remove, remove);
+};
+
 export const mountSuggestionPopup = (
   mount: SuggestionProps["mount"],
   element: HTMLElement,
