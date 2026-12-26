@@ -1,0 +1,4 @@
+interface:
+  display_name: "Breadcrumb trails"
+  short_description: "Breadcrumbs that fold in the middle, never the parent"
+  default_prompt: "Use $breadcrumb-trails to show the path to this page and fold it on small screens."

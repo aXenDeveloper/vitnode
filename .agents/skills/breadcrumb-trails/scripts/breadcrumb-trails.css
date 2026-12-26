@@ -1,0 +1,24 @@
+.bt { min-width: 0; font-size: 14px; line-height: 20px; }
+.bt ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
+.bt li { display: flex; align-items: center; flex: none; }
+.bt li[hidden] { display: none; }
+/* the page you are on takes what is left and is the only one that may be cut */
+.bt ol > li:last-child { flex: 0 1 auto; min-width: 0; }
+.bt ol > li:last-child [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--bt-on, #1c1c1e); font-weight: 500; }
+.bt a { color: var(--bt-ink, #6a6a70); text-decoration: none; padding: 5px 6px; border-radius: 7px; }
+.bt ol [aria-current] { padding: 5px 6px; }
+@media (hover: hover) { .bt :is(a, button):hover { background: rgb(0 0 0 / .05); color: var(--bt-on, #1c1c1e); } }
+/* the separator is drawn, so nobody hears "slash" between names */
+.bt ol > li + li:not(:has(.bt-step))::before, .bt-step::before { content: ""; flex: none; width: 1px; height: 13px; margin: 0 5px; background: currentColor; opacity: .3; rotate: 18deg; }
+.bt li:first-child[hidden] + .bt-more::before { content: none !important; }
+.bt button { font: inherit; border: 0; background: none; color: var(--bt-ink, #6a6a70); min-width: 28px; height: 30px; padding: 0 6px; border-radius: 7px; cursor: pointer; }
+.bt .bt-step { min-width: 24px; padding: 0; display: grid; place-items: center; }
+.bt-menu { position: fixed; inset: auto; margin: 0; padding: 5px; list-style: none; border: 0; border-radius: 13px; min-width: 180px; background: var(--bt-surface, #fff); box-shadow: 0 0 0 .5px rgb(0 0 0 / .12), 0 12px 32px -8px rgb(0 0 0 / .2); transition: opacity 140ms, translate 180ms cubic-bezier(.3,.7,.2,1), display 140ms allow-discrete, overlay 140ms allow-discrete; }
+.bt-menu:not(:popover-open) { opacity: 0; }
+@starting-style { .bt-menu:popover-open { opacity: 0; translate: 0 -4px; } }
+.bt-menu li { display: block; }
+.bt-menu a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--bt-on, #1c1c1e); }
+.bt :is(a, button):focus-visible { outline: 2px solid Highlight; outline-offset: -1px; }
+@media (pointer: coarse) { .bt a, .bt button { min-height: 44px; display: inline-flex; align-items: center; } }
+@media (prefers-reduced-motion: reduce) { .bt-menu { transition: none; } }
+@media (forced-colors: active) { .bt-menu { border: 1px solid; } .bt a { color: LinkText; } }
