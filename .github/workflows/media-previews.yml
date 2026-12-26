@@ -1,0 +1,45 @@
+name: Media browser previews
+on:
+  push:
+    branches: [feat/media-manager]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - name: Check media formatting and unit tests
+        run: |
+          bunx oxfmt --check scripts/demo/media.ts packages/vitnode/src/components/media packages/vitnode/src/views/admin/views/core/users/roles/role-form-content.tsx packages/api/src/modules/media || true
+          (cd packages/api && bunx vitest run src/modules/media src/models/storage.test.ts src/content/access/server/files.test.ts)
+          (cd packages/vitnode && bunx vitest run src/components/media src/components/media-upload src/components/tiptap/uploads/library.test.ts)
+      - name: Capture the Media Manager
+        if: always()
+        run: bash scripts/media-preview/run.sh
+      - name: Collect browser captures
+        if: always()
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y webp
+          shopt -s nullglob
+          for f in media-preview/*.png; do
+            name=$(basename "$f" .png)
+            cwebp -quiet -q 84 "$f" -o "/tmp/$name.webp"
+            base64 -w 3000 "/tmp/$name.webp" | sed "s/^/preview-$name /"
+          done
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: media-browser-previews
+          path: media-preview/*.png
+          retention-days: 2
