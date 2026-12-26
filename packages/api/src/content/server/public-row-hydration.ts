@@ -27,7 +27,7 @@ export const isContentPublicPeopleList = (
  * be merged onto rows another step is still building. A field with
  * `historicalAttribution` brings its `<field>Attribution` along.
  *
- * One query for the whole page, whatever number of people fields and rows, and
+ * Two queries for the whole page, whatever number of people fields and rows, and
  * one more when some of its records have no account but may have an attribution.
  */
 const loadContentPublicPeopleOverlay = async (
@@ -72,7 +72,7 @@ const loadContentPublicPeopleOverlay = async (
  * and each to-many people field's ids for their summaries. The rows must
  * already carry a to-many field's ids, as a revision snapshot does.
  *
- * One query for the whole page, whatever number of people fields and rows.
+ * Two queries for the whole page, whatever number of people fields and rows.
  */
 export const resolveContentPublicRowPeople = async (
   c: Context,

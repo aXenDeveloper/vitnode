@@ -8,11 +8,13 @@ import {
   CheckCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
+  SealCheckIcon,
   XCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthorAttributionName } from "@vitnode/core/components/author-attribution";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { Badge } from "@vitnode/core/components/ui/badge";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
@@ -42,7 +44,9 @@ import {
   invalidateForumCounts,
   topicLastReadQueryOptions,
 } from "./forum-queries";
+import { PersonRole } from "./forum-ui";
 import { useSolutionComments } from "./topic-solution";
+import { useTopicStaff } from "./topic-staff";
 
 export { zodRelationId };
 
@@ -355,6 +359,11 @@ export const TopicComments = ({
   });
 
   const activity = useTopicActivity(comments.items);
+  const t = useTranslations("@vitnode/forum.topics.detail");
+  const isStaff = useTopicStaff(
+    topicId,
+    comments.items.map(item => item.record),
+  );
 
   return (
     <>
@@ -365,6 +374,8 @@ export const TopicComments = ({
         authorIds={starterId === null ? [] : [starterId]}
         cardVariant="default"
         comments={comments}
+        // The lock by the title and the timeline already say it is closed.
+        hideClosedNotice
         // The rail and the Details line already show how many replies there are.
         hideTitle
         // The topic page's wrapper carries `id="comments"`.
@@ -375,6 +386,21 @@ export const TopicComments = ({
         points
         render={{
           leading: solution.actions,
+          authorMeta: comment => (
+            <>
+              <PersonRole person={comment.author} />
+              {isStaff(comment.author) ? (
+                <Badge variant="info">
+                  <SealCheckIcon
+                    aria-hidden="true"
+                    data-icon="inline-start"
+                    weight="duotone"
+                  />
+                  {t("staff_badge")}
+                </Badge>
+              ) : null}
+            </>
+          ),
           body: comment => <TranslatedCommentBody comment={comment} />,
           meta: solution.meta,
         }}

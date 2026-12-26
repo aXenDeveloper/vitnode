@@ -389,6 +389,7 @@
         "move": "Move topic",
         "replies": "{count, plural, one {# reply} other {# replies}}",
         "edited": "edited",
+        "staff_badge": "Staff",
         "report": "Report topic",
         "report_type": "topic",
         "pinned_label": "Pinned:",

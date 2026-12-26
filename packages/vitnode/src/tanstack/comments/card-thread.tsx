@@ -127,6 +127,8 @@ export interface ContentCommentsDisplay<TRecord> {
     ) => React.ReactNode;
     /** The author's name; defaults to the `author` field's person. */
     author?: (record: TRecord) => React.ReactNode;
+    /** First of the badges after the author's name, such as their role. */
+    authorMeta?: (record: TRecord) => React.ReactNode;
     /** The text; defaults to the rich-text `field`. */
     body?: (record: TRecord) => React.ReactNode;
     /**
@@ -137,7 +139,7 @@ export interface ContentCommentsDisplay<TRecord> {
       record: TRecord,
       state: ContentCommentRenderState,
     ) => React.ReactNode;
-    /** Extra details after the date and edit marker, such as a badge. */
+    /** Last of the badges after the author's name. */
     meta?: (
       record: TRecord,
       state: ContentCommentRenderState,
@@ -299,19 +301,33 @@ const anchorProps = (entry: Entry, className?: string) => ({
   tabIndex: entry.anchorId ? -1 : undefined,
 });
 
-export const CommentAvatar = ({ author }: Pick<Entry, "author">) =>
+export const CommentAvatar = ({
+  author,
+  large = false,
+}: Pick<Entry, "author"> & {
+  /** As tall as the name and the date under it, for a card's header. */
+  large?: boolean;
+}) =>
   author ? (
     <UserPreview
       className="shrink-0 rounded-full"
       decorative
       nameCode={author.nameCode}
     >
-      <Avatar alt="" className="size-8" size={32} user={author} />
+      <Avatar
+        alt=""
+        className={large ? "size-10" : "size-8"}
+        size={large ? 40 : 32}
+        user={author}
+      />
     </UserPreview>
   ) : (
     <span
       aria-hidden="true"
-      className="bg-muted size-8 shrink-0 rounded-full"
+      className={cn(
+        "bg-muted shrink-0 rounded-full",
+        large ? "size-10" : "size-8",
+      )}
     />
   );
 
@@ -458,12 +474,16 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
   const { render } = entry.thread.display;
 
   return (
-    <div className="flex min-h-8 min-w-0 items-center gap-2">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-sm">
-        {/* A flex row, so the name's own ellipsis shows instead of a clip. */}
-        <span className="flex min-w-0" id={entry.authorId}>
-          <CommentAuthor entry={entry} />
-        </span>
+    // One column on phones, with the badges and the date at full width under the
+    // buttons. From `sm` the badges follow the name, over the date.
+    <div className="grid min-h-8 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-sm sm:grid-cols-[minmax(0,auto)_minmax(min-content,1fr)_auto] sm:gap-y-0.5">
+      {/* A flex row, so the name's own ellipsis shows instead of a clip. */}
+      <span className="flex min-w-0" id={entry.authorId}>
+        <CommentAuthor entry={entry} />
+      </span>
+      {/* Who they are here; gone when there is nothing to say. */}
+      <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 empty:hidden sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        {render?.authorMeta?.(record)}
         {entry.isRecordAuthor ? (
           <Badge
             className="text-muted-foreground font-medium"
@@ -472,6 +492,9 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             {t("author_badge")}
           </Badge>
         ) : null}
+        {render?.meta?.(record, { hidden: entry.node.hidden })}
+      </div>
+      <div className="col-span-2 row-start-3 flex min-w-0 flex-wrap items-center gap-x-2 sm:row-start-2">
         {date && entry.anchorId ? (
           <a
             className="text-muted-foreground hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
@@ -506,9 +529,8 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             {t("visibility.hidden_label")}
           </span>
         ) : null}
-        {render?.meta?.(record, { hidden: entry.node.hidden })}
       </div>
-      <div className="-me-2 flex shrink-0 items-center gap-1">
+      <div className="col-start-2 row-start-1 -me-2 flex shrink-0 items-center gap-1 sm:col-start-3 sm:row-span-2">
         {/* How the comment landed, beside who wrote it - kept out of the
           footer, where it would read as one more reaction button. */}
         {entry.thread.display.points &&
@@ -995,14 +1017,15 @@ const ThreadHead = ({
     >
       <div
         className={cn(
-          "py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
-          entry.thread.display.cardVariant
-            ? "px-3"
-            : ["border-b px-4", !entry.isSelected && "bg-muted/40"],
+          "px-4 py-3 transition-colors duration-150 ease-out motion-reduce:transition-none",
+          !entry.thread.display.cardVariant && [
+            "border-b",
+            !entry.isSelected && "bg-muted/40",
+          ],
         )}
       >
         <div className="flex items-center gap-3">
-          <CommentAvatar author={entry.author} />
+          <CommentAvatar author={entry.author} large />
           <div className="min-w-0 flex-1">
             <CommentHeader entry={entry} />
           </div>

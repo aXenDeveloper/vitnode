@@ -253,6 +253,7 @@ export const ContentCommentItem = <TRecord,>({
                   />
                 )}
               </span>
+              {options.render?.authorMeta?.(record)}
               <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
                 {date ? (
                   <>
@@ -552,17 +553,23 @@ export const ContentCommentsLiveStatus = ({
 /**
  * The new-comment card: the composer for a visitor who may comment (with a
  * "closed" line when they comment under a closed record as a moderator), a
- * "closed" note when the record is closed to them, the access notice when
- * commenting is locked, or nothing for a guest or when the thread has no
- * `create`.
+ * "closed" note when the record is closed to them (nothing with
+ * `hideClosedNotice`), the access notice when commenting is locked, or nothing
+ * for a guest or when the thread has no `create`.
  */
 export const ContentCommentsComposer = ({
   className,
+  hideClosedNotice = false,
   hideLabel = false,
   onOpenChange,
   showTitle = true,
 }: {
   className?: string;
+  /**
+   * Shows nothing instead of the "Comments are closed" note to visitors the
+   * record is closed to. For pages that already mark it as closed.
+   */
+  hideClosedNotice?: boolean;
   hideLabel?: boolean;
   /** Called when the form opens and closes, also when it unmounts open. */
   onOpenChange?: (open: boolean) => void;
@@ -587,6 +594,11 @@ export const ContentCommentsComposer = ({
   }, [isOpen, onOpenChange]);
 
   if (!comments.features.create) return null;
+  // Also while the permissions load: for most visitors nothing follows, so a
+  // skeleton would only appear and vanish.
+  if (hideClosedNotice && (comments.closedToViewer || comments.closedPending)) {
+    return null;
+  }
   if (comments.closedToViewer) {
     return (
       <div
@@ -1405,12 +1417,14 @@ const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
 const ContentCommentsSection = ({
   className,
   display,
+  hideClosedNotice,
   hideTitle,
   id,
   title,
 }: {
   className?: string;
   display: AnyCommentsDisplay;
+  hideClosedNotice?: boolean;
   hideTitle?: boolean;
   id: null | string;
   title?: React.ReactNode;
@@ -1439,6 +1453,7 @@ const ContentCommentsSection = ({
       data-sort-composer={composerOnTop ? "" : undefined}
     >
       <ContentCommentsComposer
+        hideClosedNotice={hideClosedNotice}
         hideLabel
         onOpenChange={setIsComposing}
         showTitle={false}
@@ -1569,6 +1584,7 @@ const ContentCommentsSection = ({
 export const ContentComments = <TRecord, TId extends ContentId>({
   className,
   comments,
+  hideClosedNotice,
   hideTitle,
   id = "comments",
   title,
@@ -1577,6 +1593,11 @@ export const ContentComments = <TRecord, TId extends ContentId>({
   className?: string;
   /** From `useContentComments`. */
   comments: ContentCommentsController<TRecord, TId>;
+  /**
+   * Shows nothing instead of the "Comments are closed" note to visitors the
+   * record is closed to. For pages that already mark it as closed.
+   */
+  hideClosedNotice?: boolean;
   /**
    * Hides the "N comments" heading on screen; screen readers still get it as
    * the section's name. For pages that already show the count elsewhere.
@@ -1602,6 +1623,7 @@ export const ContentComments = <TRecord, TId extends ContentId>({
       <ContentCommentsSection
         className={className}
         display={display as AnyCommentsDisplay}
+        hideClosedNotice={hideClosedNotice}
         hideTitle={hideTitle}
         id={id}
         title={title}

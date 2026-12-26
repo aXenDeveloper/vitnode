@@ -87,6 +87,7 @@ export const FirstCodeForm = ({
               {...props}
               autoFocus={autoFocus}
               label={label ?? t("code")}
+              submitOnComplete={!disabled}
             />
           ),
         },

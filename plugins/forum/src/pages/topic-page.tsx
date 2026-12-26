@@ -159,7 +159,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const closed = topic.closedAt !== null;
   // A closed topic stays open to moderators with `can_comment_closed`, which
   // only the permissions route knows. The loader asks it on the server; on a
-  // page shared by every visitor the composer waits in a skeleton instead.
+  // page shared by every visitor the composer appears once they are known.
   const permissions = useTopicPermissions([topic.id]);
   const topicPermissions = permissions.of(topic.id);
   const created = search.created === true;

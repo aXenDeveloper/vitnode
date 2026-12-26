@@ -7,6 +7,7 @@ import type { ContentPublicPerson } from "@/content/public-person";
 import { core_files } from "@/database/files";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
+import { resolveRoleNames } from "@/lib/resolve-role-names";
 import { storageUrlOf } from "@/lib/storage-url";
 import { publicFullNameOf } from "@/lib/user-personal-information";
 
@@ -15,7 +16,10 @@ export { zodContentPublicPerson as zodPublicPerson } from "@/content/public-pers
 
 export type PublicPerson = ContentPublicPerson;
 
-/** One query for every person a page names, keyed by user id. */
+/**
+ * Every person a page names, keyed by user id: one query for the people and one
+ * for the names of their roles.
+ */
 export const loadPublicPeople = async (
   c: Context,
   ids: readonly unknown[],
@@ -40,6 +44,7 @@ export const loadPublicPeople = async (
       name: core_users.name,
       nameCode: core_users.nameCode,
       roleColor: core_roles.color,
+      roleId: core_users.roleId,
       rolePrefix: core_roles.prefix,
       reputation: core_users.reputation,
       showRealName: core_users.showRealName,
@@ -48,6 +53,11 @@ export const loadPublicPeople = async (
     .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
     .leftJoin(core_files, eq(core_files.id, core_users.avatarId))
     .where(inArray(core_users.id, unique));
+
+  const roleNames = await resolveRoleNames(
+    c,
+    rows.map(row => row.roleId),
+  );
 
   return new Map(
     rows.map(row => [
@@ -60,7 +70,11 @@ export const loadPublicPeople = async (
         name: row.name,
         nameCode: row.nameCode,
         reputation: row.reputation,
-        role: { color: row.roleColor ?? null, prefix: row.rolePrefix ?? null },
+        role: {
+          color: row.roleColor ?? null,
+          name: roleNames.get(row.roleId) ?? [],
+          prefix: row.rolePrefix ?? null,
+        },
       },
     ]),
   );
