@@ -1,0 +1,29 @@
+{
+  "names": [
+    "AdminCP",
+    "ModCP",
+    "VitNode",
+    "Cloudflare Workers",
+    "Google Calendar",
+    "Google Analytics",
+    "GitHub",
+    "OpenAI",
+    "Stripe Connect",
+    "Content Engine",
+    "Quick Ask",
+    "Debug Panel",
+    "Terms of Service"
+  ],
+  "ignore": [
+    "api/**",
+    "**/api/**",
+    "**/api-*",
+    "**/api-*/**",
+    "**/*-api.*",
+    "**/*-api-*",
+    "**/*.api.*",
+    "**/api.*",
+    "**/*.gen.*",
+    "**/generated/**"
+  ]
+}

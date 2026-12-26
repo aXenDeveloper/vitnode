@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "ux-writing": {
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github",
+      "commit": "d8a6fce388d52d30c88a4e5844d225111c826bb8",
+      "skillPath": "skills/ux-writing/SKILL.md",
+      "computedHash": "850d593273f692a98289384b115e07adb898ae2b38cd5a3478efaa0fc999c6d7"
+    }
+  }
+}
