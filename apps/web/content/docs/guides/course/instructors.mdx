@@ -1,0 +1,41 @@
+---
+title: Teach with others
+description: Assign instructors to one course and open their teaching dashboard with a regular member account.
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import dashboard from './instructors.webp'
+import editor from './author.webp'
+
+The [Course plugin](/docs/dev/plugins/course) gives instructors a **Teaching dashboard** at `/courses/me/teaching`. Each member sees only the courses assigned to their account. An instructor can work here without an AdminCP session.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={dashboard} alt="The instructor dashboard lists three assigned courses and the actions available to this teacher" />
+
+## Let members create courses
+
+Open **AdminCP → Users → Roles**, edit the role and enable course creation in the Course settings. Creation is off by default. This setting allows new courses. Existing assignments are managed separately.
+
+Sign in as a member of that role, open the **Teaching dashboard** and choose **New course** or **Start from “Percentages”**. Enter a title and select **Save draft**. The creator becomes the course owner. [Prepare and publish a course](/docs/guides/course) when the lessons are ready.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="A teacher editing an assigned course from a member account" />
+
+## Add an instructor
+
+Open a saved course and select **Teaching team**. The owner can do this from the dashboard. For a course created in AdminCP, use **AdminCP → Courses**. The administrator needs access to that course and permissions to manage courses, enroll participants, grade and read reports.
+
+1. Enter at least two characters from the start of the member’s name and select **Find member**.
+2. Check the name and member ID. Choose the most limited role that covers the work.
+3. Select **Assign role** beside that member. Repeat to add another instructor to the same course.
+
+| Role | Access to this course |
+| --- | --- |
+| Owner | All teaching tools, team management and CSV export |
+| Teacher | Edit, publish, enroll participants, grade work and read reports |
+| Editor | Edit and preview drafts, including question keys |
+| Grader | Review pending written answers and save grades |
+
+Changing a role in the team list applies immediately. **Remove instructor** ends that teaching assignment without deleting coursework. The owner cannot be replaced from the team list. Only grant editorial access to people trusted with the test questions and keys.
+
+## Check the assignment
+
+Sign in with the second account and open `/courses/me/teaching`. The dashboard lists assignments and shows enrollment and grading totals where that role permits them. Select **Open course** to work on a course, or **Mark submissions** to go straight to pending work. A grader sees the marking queue without access to the course editor. Instructors cannot grade their own submissions.

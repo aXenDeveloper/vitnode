@@ -33,7 +33,7 @@ Every run creates the twelve members and their roles first, then each module's c
 | :------ | :------------------------------------------------------------------------- |
 | `forum` | Forums, topics and replies with formatted text, photos, [GIFs](/docs/ui/editor#gifs) and YouTube videos, plus reactions, follows, edits, reports and warnings. Two topics are written in Polish |
 | `blog`  | Categories, articles and comments, some of them in Polish too              |
-| `course` | A Polish percentages course and a learner partway through the second lesson |
+| `course` | Three [sample courses](#try-the-course-catalog) with categories, enrollment, teaching assignments and learner reviews |
 | `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)     |
 | `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them |
 
@@ -59,6 +59,18 @@ Every member signs in with `<handle>@demo.example.com` and the password `Demo123
   creates accounts and content. Pass `--allow-remote` only for an install you
   own and can reset.
 </Callout>
+
+## Try the course catalog
+
+Run `bun run demo:seed --only course` with the Course plugin installed and its migrations applied. Use the seeded administrator for the full demo. Category creation requires access to all courses. Teaching assignments require permission to manage courses, enroll participants, grade and read reports.
+
+Open `/courses` to compare **Procenty w praktyce**, **Ułamki i potęgi** and **English at the coffee shop**. Filter by category or language and open a course to read the reviews.
+
+- Sign in as `maya@demo.example.com` to resume the second percentages lesson. The first lesson has a protected percentage grid. The English lesson already shows a completed exercise.
+- Sign in as `tomasz@demo.example.com` to check the [teaching dashboard](/docs/guides/course/instructors) and open the participant list for each course.
+- Sign in as `ines@demo.example.com` to edit the second review in the percentages or English course.
+
+The module skips existing course titles. Database cleanup removes unchanged sample courses by recorded ID and title. It leaves existing categories and any newly created category still in use.
 
 ## Options
 

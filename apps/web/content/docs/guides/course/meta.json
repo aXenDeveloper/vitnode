@@ -1,5 +1,5 @@
 {
   "title": "Courses",
   "icon": "GraduationCap",
-  "pages": ["index", "questions", "assessment", "results"]
+  "pages": ["index", "catalog", "instructors", "materials", "questions", "math", "assessment", "results"]
 }

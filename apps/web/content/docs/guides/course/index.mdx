@@ -10,6 +10,8 @@ import phone from './editor-mobile.webp'
 
 You need the [Course plugin](/docs/dev/plugins/course) and **Manage courses**. Open **AdminCP → Courses** and choose **Start from “Percentages”**. This creates a working copy in your browser. Select **Save draft** to keep it.
 
+To add instructors, see [Teaching dashboard](/docs/guides/course/instructors). Set a [category and cover](/docs/guides/course/catalog) before publishing.
+
 ## Choose who can join
 
 On **Overview**, change the title and description. The Polish sample uses public self-enrollment. For a single learner, choose **Private** and **By invitation** before publishing.
@@ -24,7 +26,7 @@ A link alone does not grant access to restricted lessons. **By role** takes nume
 
 ## Arrange the lessons
 
-Open **Curriculum**. Drag lessons into place or use the arrow buttons. Select a lesson to edit the text, a formula, a worked example or a practice block. A formula displays the characters you enter. Write expressions such as `96 ÷ 0.8 = 120` directly. For a worked example, put each step on a separate line.
+Open **Curriculum**. Drag lessons into place or use the arrow buttons. Select a lesson to edit the text, a formula, a worked example or a practice block. Use plain symbols or the supported [math notation](/docs/guides/course/math). For a worked example, put each step on a separate line.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="The percentages curriculum with a section, a required lesson and the text editor" />
 
@@ -32,7 +34,7 @@ On a phone, use **Edit course** to switch sections.
 
 <ImgDocs withoutBackground className="*:max-w-xs" src={phone} alt="Curriculum controls on a phone" />
 
-Use only image URLs that the learner can open. A public image URL can be shared outside a private course. Put private explanations in the lesson itself.
+Use only image URLs that the learner can open. A public image URL can be shared outside a private course. For protected documents, audio or video, [attach a lesson resource](/docs/guides/course/materials).
 
 ## Check and publish
 

@@ -135,7 +135,7 @@ function Controls({
   const selected = meta.categories.find(c => c.id === filters.category);
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:[&>button]:px-2">
         <Button
           aria-pressed={!filters.category}
           variant={!filters.category ? "default" : "outline"}
@@ -158,9 +158,9 @@ function Controls({
       {selected?.description && (
         <p className="text-muted-foreground">{selected.description}</p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      <div className="grid grid-cols-2 items-center gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <form
-          className="flex min-w-0 gap-2"
+          className="col-span-2 flex min-w-0 gap-2 lg:col-span-1"
           onSubmit={event => {
             event.preventDefault();
             const q = new FormData(event.currentTarget).get("q");
@@ -212,28 +212,28 @@ function Controls({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span role="status" className="text-muted-foreground text-sm">
-          {t("total", { n: meta.total })}
-        </span>
-        {[filters.q, filters.category, filters.language, filters.level].some(
-          Boolean,
-        ) && (
-          <Button
-            variant="ghost"
-            onClick={() =>
-              update({
-                level: undefined,
-                category: undefined,
-                language: undefined,
-                q: undefined,
-              })
-            }
-          >
-            {t("clear")}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-1 max-lg:col-start-1 max-lg:row-start-3 lg:col-span-full">
+          <span role="status" className="text-muted-foreground text-sm">
+            {t("total", { n: meta.total })}
+          </span>
+          {[filters.q, filters.category, filters.language, filters.level].some(
+            Boolean,
+          ) && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                update({
+                  level: undefined,
+                  category: undefined,
+                  language: undefined,
+                  q: undefined,
+                })
+              }
+            >
+              {t("clear")}
+            </Button>
+          )}
+        </div>
       </div>
     </>
   );

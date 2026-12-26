@@ -142,7 +142,14 @@ const Player = ({
   const refresh = useEffectEvent(() => {
     if (!busy) void sync();
   });
-  const save = useEffectEvent(() => void submit("save"));
+  // Reserve part of the shared 60 writes/minute for submitting, locking and syncing.
+  // Leave the first selection responsive, then coalesce edits into the latest draft.
+  const nextSave = useRef(0);
+  const lastSecond = seconds === 1;
+  const save = useEffectEvent(() => {
+    nextSave.current = performance.now() + 1500;
+    void submit("save");
+  });
   useEffect(() => {
     window.addEventListener("online", refresh);
     return () => window.removeEventListener("online", refresh);
@@ -154,12 +161,25 @@ const Player = ({
       return () => window.clearTimeout(id);
     }
     if (!dirty) return;
-    const id = window.setTimeout(
-      save,
-      ["number", "open", "gaps", "formula"].includes(question.type) ? 280 : 0,
+    const typing = ["number", "open", "gaps", "formula"].includes(
+      question.type,
     );
+    // Keep a short debounce in the last second so the throttle cannot run out the clock.
+    const delay = lastSecond
+      ? 120
+      : Math.max(typing ? 280 : 0, nextSave.current - performance.now());
+    const id = window.setTimeout(save, delay);
     return () => window.clearTimeout(id);
-  }, [busy, error, active.waiting, expired, dirty, draft, question.type]);
+  }, [
+    busy,
+    error,
+    active.waiting,
+    expired,
+    dirty,
+    draft,
+    question.type,
+    lastSecond,
+  ]);
 
   const number = exam ? selected + 1 : active.index + 1;
   const answered = Object.values(active.answers).filter(a =>

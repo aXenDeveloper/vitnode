@@ -199,3 +199,29 @@ it("uses the complete attempt count and best score even when older answers are o
     en["@vitnode/course"].learn.repeat,
   );
 });
+
+it("coalesces repeated edits into the latest answer without consuming the submit quota", async () => {
+  const send = await mount(active);
+  send.mockImplementation(async action => ({
+    courses: [],
+    now,
+    active: {
+      ...active,
+      answers: { q1: action.type === "save" ? action.answer : [] },
+    },
+  }));
+  const choose = async (index: number) => {
+    await act(async () => container.querySelectorAll("input")[index].click());
+    await advance(300);
+  };
+  await choose(0);
+  await choose(1);
+  await choose(0);
+  await choose(1);
+  expect(send).toHaveBeenCalledTimes(1);
+  await advance(301);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: "save", answer: ["40"] }),
+  );
+});
