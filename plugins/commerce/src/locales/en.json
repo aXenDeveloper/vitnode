@@ -1,0 +1,111 @@
+{
+  "@vitnode/commerce": {
+    "admin": {
+      "nav": {
+        "settings": "Store settings",
+        "products": "Products",
+        "orders": "Orders",
+        "customers": "Customers"
+      }
+    },
+    "title": "Commerce",
+    "role_settings": {
+      "sales": {
+        "title": "Sales",
+        "edit": "Edit product and prices",
+        "enabled": {
+          "label": "Offer as a temporary secondary role",
+          "desc": "Save before activating the product in Commerce. Staff, guest and default roles are excluded."
+        }
+      }
+    },
+    "ui": {
+      "refresh_error": "Refresh failed. The information shown may be out of date.",
+      "load_error": {
+        "title": "Could not load store data",
+        "desc": "Check your connection and try again."
+      },
+      "name": "Store name",
+      "currency": "Default currency",
+      "timezone": "Time zone",
+      "enabled": "Accept new orders",
+      "save": "Save",
+      "saved": "Saved",
+      "savedDesc": "The changes have been applied.",
+      "failed": "Could not complete the request",
+      "retry": "Try again",
+      "provider": "Payment providers",
+      "none": "No providers configured. Only free orders are available.",
+      "denied": "Access denied",
+      "product": "Product name",
+      "category": "Category",
+      "source": "Source (owner:type:id)",
+      "state": "Status",
+      "variants": "Variants",
+      "days": "Days",
+      "price": "Price in minor units",
+      "variant": "Variant name",
+      "add": "Add variant",
+      "create": "New product",
+      "filter": "Filter by product, status or category",
+      "history": "Effective prices",
+      "absent": "Unavailable",
+      "access": "Open purchase",
+      "purchases": "Purchases",
+      "accept": "Confirm order",
+      "choose": "Review offer",
+      "empty": "No purchases yet",
+      "waiting": "Awaiting payment",
+      "free": "No payment required",
+      "paid": "Payment received",
+      "unavailable": "No offers available",
+      "pay": "Pay or resume checkout",
+      "sync": "Refresh status",
+      "pending": "Pending",
+      "running": "In progress",
+      "done": "Delivered",
+      "retryable": "Retry scheduled",
+      "review": "Needs attention",
+      "reversed": "Reversed",
+      "attempts": "Attempts",
+      "until": "Estimated expiration",
+      "refund": "Issue refund",
+      "refunds": "Refunds",
+      "refundAmount": "Refund in minor units",
+      "impact": "A full refund may revoke access. Partial refunds and used role periods require review.",
+      "succeeded": "Refunded",
+      "external": "External refund",
+      "net": "Net collected",
+      "sales": "Payments",
+      "customer": "Customer",
+      "detached": "Unlinked customer",
+      "attention": "Needs action",
+      "all": "All orders",
+      "overpaid": "Overpayment",
+      "accepted": "Accepted",
+      "confirmation": "Confirmation",
+      "closed": "New purchases are disabled",
+      "receipt": "Order confirmation",
+      "request": "Request a full refund",
+      "request_title": "Request a refund for “{name}”?",
+      "request_desc": "If your order qualifies, access pauses during processing and ends when the refund succeeds.",
+      "request_sent": "Refund requested",
+      "request_wait": "You can track its status in Purchases.",
+      "request_manual": "This refund needs review",
+      "request_contact": "Contact the seller with order number {id}."
+    },
+    "notifications": {
+      "label": "Purchases",
+      "desc": "Order confirmations, payments and refunds.",
+      "created": "Order confirmed · {name}",
+      "paid": "Payment received · {name}",
+      "refunded": "Refund confirmed · {name}"
+    }
+  },
+  "@vitnode/commerce:store": "Commerce",
+  "@vitnode/commerce:store:can_view": "View store settings",
+  "@vitnode/commerce:store:can_edit": "Edit store settings",
+  "@vitnode/commerce:store:can_catalog": "Manage catalog",
+  "@vitnode/commerce:store:can_orders": "View orders and retry fulfillment",
+  "@vitnode/commerce:store:can_refund": "Refund payments"
+}

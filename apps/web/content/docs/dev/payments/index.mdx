@@ -16,8 +16,8 @@ VitNode payments let a plugin charge a signed-in member a fixed, server-decided 
 
 Set up a provider with [Stripe](/docs/dev/payments/stripe) or a [custom provider](/docs/dev/payments/custom-provider), then [charge from your plugin](/docs/dev/payments/plugin).
 
-<Callout type="warn" title="A foundation, not a shop">
-  Payments cover one-time, positive amounts only. There's no catalog, cart, tax, invoice, refund, subscription, saved card or AdminCP screen for providers.
+<Callout type="info" title="Selling a membership?">
+  Core handles one-time payments and exposes refund operations for providers that support them. The optional [Commerce pilot](/docs/dev/payments/commerce) adds offers, orders, receipts and a test checkout. Recurring billing is outside this pilot.
 </Callout>
 
 ## How a payment flows

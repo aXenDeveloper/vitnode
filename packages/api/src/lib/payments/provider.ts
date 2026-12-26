@@ -109,12 +109,15 @@ export interface PaymentProviderApiPlugin {
   id: string;
   /** Display name, e.g. `"Stripe"`. Safe to show in the browser. */
   name: string;
+  refunds?: RefundAdapter;
   /**
    * Reads a checkout's current state from the provider. Core uses it to recover
    * from missed webhooks and to refresh a status the customer is waiting on.
    * Optional, but without it a missed webhook is only fixed by a redelivery.
    */
   retrieveCheckout?: (checkoutId: string) => Promise<PaymentCheckoutState>;
+  /** True only when checkout cannot move real money. */
+  sandbox?: boolean;
   /** The adapter kind, e.g. `"stripe"`. Several instances may share a type. */
   type: string;
   /**
@@ -169,3 +172,19 @@ export const validatePaymentProviders = (
 
   return [...providers];
 };
+
+export interface ProviderRefund {
+  amount: number;
+  currency: string;
+  id: string;
+  key: string | null;
+  status: "failed" | "pending" | "succeeded";
+}
+export interface RefundAdapter {
+  create: (input: {
+    amount: number;
+    checkoutId: string;
+    key: string;
+  }) => Promise<ProviderRefund>;
+  list: (checkoutId: string) => Promise<ProviderRefund[]>;
+}

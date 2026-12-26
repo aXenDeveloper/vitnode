@@ -1,0 +1,30 @@
+---
+title: Sell a membership
+description: Test a fixed-term role purchase, extend it and refund an unused renewal with the optional Commerce plugin.
+icon: ShoppingBag
+---
+
+Use a development site with a working queue and cron runner. Commerce accepts free orders and payment providers marked as sandbox instances. It never renews a purchase automatically.
+
+## Enable Commerce
+
+In the VitNode workspace, include `commerceApiPlugin()` from `@vitnode/commerce/config.api` in the API plugins and `commercePlugin()` from `@vitnode/commerce/config` in the web plugins. The example apps already register them. Use matching plugin versions on both hosts. Build the plugins and apply the database migrations before opening AdminCP.
+
+1. Configure [Stripe in test mode](/docs/dev/payments/stripe) and its webhook. Keep the keys in the API environment.
+2. Open **AdminCP → Commerce → Store settings**. Check the provider name and save the name, currency and time zone. Leave new orders off while editing.
+3. Edit a regular role such as VIP. Enable **Sales** in its Commerce section and save. Staff, guest and default roles are excluded.
+4. In **Products**, set the source to `core:role:42`, replacing `42` with that role’s ID. Create two variants of 30 and 90 days. For PLN, enter `4900` for 49 zł and `11900` for 119 zł. A zero amount makes a variant free. An unavailable variant is hidden.
+5. Activate the product and enable orders in **Store settings**.
+
+## Verify the purchase
+
+Sign in with an ordinary member account and open `/commerce`. Choose a variant, confirm the quote and finish checkout. Wait for the worker to deliver the role. Check **Settings → Memberships** and the order receipt. The redirect alone cannot grant access.
+
+Buy the second variant while the first is active. The new period starts at the end of the first one. In **AdminCP → Commerce → Orders**, refund the unused renewal in full. Refresh the refund status and check that the original expiry returns.
+
+Partial or already used periods need staff review. Store, catalog, order and refund permissions are separate. Turning off new purchases keeps the order history and recovery actions available. Keep the workers and handlers running until pending orders and refunds settle.
+
+## Related
+
+- [Plugin checkout](/docs/dev/payments/plugin)
+- [Provider configuration](/docs/dev/payments/custom-provider)

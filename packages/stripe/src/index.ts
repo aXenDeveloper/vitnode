@@ -1,6 +1,7 @@
 import type {
   PaymentCheckoutState,
   PaymentProviderApiPlugin,
+  ProviderRefund,
 } from "@vitnode/api/lib/payments/provider";
 import type Stripe from "stripe";
 
@@ -197,6 +198,34 @@ export const StripePaymentAdapter = ({
     return client;
   };
 
+  const intentFor = async (checkoutId: string) => {
+    const { default: sdk } = await import("stripe");
+    const api = stripe(sdk);
+    const session = await api.checkout.sessions.retrieve(checkoutId);
+    const intent =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id;
+    if (
+      !intent ||
+      session.livemode !== livemode ||
+      session.metadata?.[METADATA_PROVIDER_ID] !== id
+    )
+      throw new Error("Unmatched Stripe checkout");
+    return { api, intent };
+  };
+  const normalized = (refund: Stripe.Refund): ProviderRefund => ({
+    id: refund.id,
+    key: refund.metadata?.vitnode_refund ?? null,
+    amount: refund.amount,
+    currency: refund.currency,
+    status:
+      refund.status === "succeeded"
+        ? "succeeded"
+        : refund.status === "failed" || refund.status === "canceled"
+          ? "failed"
+          : "pending",
+  });
   const retrieveCheckout = async (checkoutId: string) => {
     const { default: sdk } = await import("stripe");
     try {
@@ -218,6 +247,27 @@ export const StripePaymentAdapter = ({
     id,
     name,
     type: "stripe",
+    sandbox: !livemode,
+    refunds: {
+      create: async ({ checkoutId, key, amount }) => {
+        const { api, intent } = await intentFor(checkoutId);
+        const result = await api.refunds.create(
+          { amount, payment_intent: intent, metadata: { vitnode_refund: key } },
+          { idempotencyKey: key },
+        );
+        return normalized(result);
+      },
+      list: async checkoutId => {
+        const { api, intent } = await intentFor(checkoutId);
+        const results: ProviderRefund[] = [];
+        for await (const row of api.refunds.list({
+          payment_intent: intent,
+          limit: 100,
+        }))
+          results.push(normalized(row));
+        return results;
+      },
+    },
 
     validateAmount: ({ amount, currency }) => {
       if (amount > MAX_AMOUNT) {

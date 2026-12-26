@@ -1,0 +1,2138 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "551b77d0-f523-4ca9-9d19-d50526db7242",
+  "prevIds": [
+    "a4e84586-4930-40e1-86de-5fe431fcbd06"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_payment_refunds"
+      ],
+      "writes": [
+        "s|tbl|public.core_payment_refunds",
+        "n|tbl|public.core_payment_refunds",
+        "e|tbl|public.core_payment_refunds",
+        "n|rel|public.core_payment_refunds",
+        "n|type|public.core_payment_refunds",
+        "n|rel|public.core_payment_refunds_pkey",
+        "n|rel|public.core_payment_refunds_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_contributions"
+      ],
+      "writes": [
+        "s|tbl|public.core_role_contributions",
+        "n|tbl|public.core_role_contributions",
+        "e|tbl|public.core_role_contributions",
+        "n|rel|public.core_role_contributions",
+        "n|type|public.core_role_contributions",
+        "n|rel|public.core_role_contributions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_prices"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_prices",
+        "n|tbl|public.commerce_prices",
+        "e|tbl|public.commerce_prices",
+        "n|rel|public.commerce_prices",
+        "n|type|public.commerce_prices",
+        "n|rel|public.commerce_prices_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_products"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_products",
+        "n|tbl|public.commerce_products",
+        "e|tbl|public.commerce_products",
+        "n|rel|public.commerce_products",
+        "n|type|public.commerce_products",
+        "n|rel|public.commerce_products_pkey",
+        "n|rel|public.commerce_products_source_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_customers"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_customers",
+        "n|tbl|public.commerce_customers",
+        "e|tbl|public.commerce_customers",
+        "n|rel|public.commerce_customers",
+        "n|type|public.commerce_customers",
+        "n|rel|public.commerce_customers_pkey",
+        "n|rel|public.commerce_customers_userId_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_fulfillments"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_fulfillments",
+        "n|tbl|public.commerce_fulfillments",
+        "e|tbl|public.commerce_fulfillments",
+        "n|rel|public.commerce_fulfillments",
+        "n|type|public.commerce_fulfillments",
+        "n|rel|public.commerce_fulfillments_pkey",
+        "n|rel|public.commerce_fulfillments_orderId_position_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_order_settlements"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_order_settlements",
+        "n|tbl|public.commerce_order_settlements",
+        "e|tbl|public.commerce_order_settlements",
+        "n|rel|public.commerce_order_settlements",
+        "n|type|public.commerce_order_settlements",
+        "n|rel|public.commerce_order_settlements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_orders"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_orders",
+        "n|tbl|public.commerce_orders",
+        "e|tbl|public.commerce_orders",
+        "n|rel|public.commerce_orders",
+        "n|type|public.commerce_orders",
+        "n|rel|public.commerce_orders_pkey",
+        "n|rel|public.commerce_orders_customerId_key_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_refunds"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_refunds",
+        "n|tbl|public.commerce_refunds",
+        "e|tbl|public.commerce_refunds",
+        "n|rel|public.commerce_refunds",
+        "n|type|public.commerce_refunds",
+        "n|rel|public.commerce_refunds_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_store"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_store",
+        "n|tbl|public.commerce_store",
+        "e|tbl|public.commerce_store",
+        "n|rel|public.commerce_store",
+        "n|type|public.commerce_store",
+        "n|rel|public.commerce_store_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_payment_refunds",
+        "core_refund_provider"
+      ],
+      "writes": [
+        "s|idx|public.core_refund_provider",
+        "n|idx|public.core_refund_provider",
+        "e|idx|public.core_refund_provider",
+        "n|rel|public.core_refund_provider"
+      ],
+      "reads": [
+        "n|tbl|public.core_payment_refunds",
+        "n|sch|public",
+        "n|col|public.core_payment_refunds.paymentId",
+        "n|col|public.core_payment_refunds.providerRefundId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_contributions",
+        "core_role_contributions_grant_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_contributions_grant_idx",
+        "n|idx|public.core_role_contributions_grant_idx",
+        "e|idx|public.core_role_contributions_grant_idx",
+        "n|rel|public.core_role_contributions_grant_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_contributions",
+        "n|sch|public",
+        "n|col|public.core_role_contributions.grantId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_payment_refunds"
+      ],
+      "writes": [
+        "s|fk|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey",
+        "n|fk|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey",
+        "e|fk|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey",
+        "n|con|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_payment_refunds",
+        "n|sch|public",
+        "n|tbl|public.core_payments",
+        "n|sch|public",
+        "n|col|public.core_payment_refunds.paymentId",
+        "n|col|public.core_payments.id",
+        "e|uniqueness|public.core_payments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_prices"
+      ],
+      "writes": [
+        "s|fk|public.commerce_prices.commerce_prices_productId_commerce_products_id_fkey",
+        "n|fk|public.commerce_prices.commerce_prices_productId_commerce_products_id_fkey",
+        "e|fk|public.commerce_prices.commerce_prices_productId_commerce_products_id_fkey",
+        "n|con|public.commerce_prices.commerce_prices_productId_commerce_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_prices",
+        "n|sch|public",
+        "n|tbl|public.commerce_products",
+        "n|sch|public",
+        "n|col|public.commerce_prices.productId",
+        "n|col|public.commerce_products.id",
+        "e|uniqueness|public.commerce_products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_products"
+      ],
+      "writes": [
+        "s|fk|public.commerce_products.commerce_products_storeId_commerce_store_id_fkey",
+        "n|fk|public.commerce_products.commerce_products_storeId_commerce_store_id_fkey",
+        "e|fk|public.commerce_products.commerce_products_storeId_commerce_store_id_fkey",
+        "n|con|public.commerce_products.commerce_products_storeId_commerce_store_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_products",
+        "n|sch|public",
+        "n|tbl|public.commerce_store",
+        "n|sch|public",
+        "n|col|public.commerce_products.storeId",
+        "n|col|public.commerce_store.id",
+        "e|uniqueness|public.commerce_store.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_customers"
+      ],
+      "writes": [
+        "s|fk|public.commerce_customers.commerce_customers_userId_core_users_id_fkey",
+        "n|fk|public.commerce_customers.commerce_customers_userId_core_users_id_fkey",
+        "e|fk|public.commerce_customers.commerce_customers_userId_core_users_id_fkey",
+        "n|con|public.commerce_customers.commerce_customers_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_customers",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.commerce_customers.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_fulfillments"
+      ],
+      "writes": [
+        "s|fk|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "n|fk|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "e|fk|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "n|con|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_fulfillments",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.commerce_fulfillments.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_order_settlements"
+      ],
+      "writes": [
+        "s|fk|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "n|fk|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "e|fk|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "n|con|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_order_settlements",
+        "n|sch|public",
+        "n|tbl|public.core_payments",
+        "n|sch|public",
+        "n|col|public.commerce_order_settlements.paymentId",
+        "n|col|public.core_payments.id",
+        "e|uniqueness|public.core_payments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_order_settlements"
+      ],
+      "writes": [
+        "s|fk|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "n|fk|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "e|fk|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "n|con|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_order_settlements",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.commerce_order_settlements.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_orders"
+      ],
+      "writes": [
+        "s|fk|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey",
+        "n|fk|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey",
+        "e|fk|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey",
+        "n|con|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|tbl|public.commerce_customers",
+        "n|sch|public",
+        "n|col|public.commerce_orders.customerId",
+        "n|col|public.commerce_customers.id",
+        "e|uniqueness|public.commerce_customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_refunds"
+      ],
+      "writes": [
+        "s|fk|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "n|fk|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "e|fk|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "n|con|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_refunds",
+        "n|sch|public",
+        "n|tbl|public.core_payment_refunds",
+        "n|sch|public",
+        "n|col|public.commerce_refunds.refundId",
+        "n|col|public.core_payment_refunds.id",
+        "e|uniqueness|public.core_payment_refunds.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_refunds"
+      ],
+      "writes": [
+        "s|fk|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey",
+        "n|fk|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey",
+        "e|fk|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey",
+        "n|con|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_refunds",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.commerce_refunds.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_payment_refunds",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_role_contributions",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_prices",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_products",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_customers",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_fulfillments",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_order_settlements",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_orders",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_refunds",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_store",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "paymentId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "providerRefundId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "external",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "grantId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "previousEnd",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "startsAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "endsAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "reversedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "productId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "variant",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "startsAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "endsAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "storeId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "variants",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "attempts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "receipt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "updatedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "paymentId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "customerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "key",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "actions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "item",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "providerId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "providerType",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "refundId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "correction",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "seller",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'owner'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "channel",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'direct'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "timezone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_refund_provider",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "paymentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "providerRefundId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "core_role_contributions_grant_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "grantId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_payment_refunds_paymentId_core_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "paymentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "commerce_prices_productId_commerce_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "productId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "commerce_products_storeId_commerce_store_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "storeId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_store",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "commerce_customers_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "paymentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "commerce_orders_customerId_commerce_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "refundId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_payment_refunds",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "commerce_refunds_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_payment_refunds_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_contributions",
+        "name": "core_role_contributions_pkey",
+        "columns": [
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_prices",
+        "name": "commerce_prices_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "commerce_products_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "commerce_customers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "commerce_fulfillments_pkey",
+        "columns": [
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "commerce_order_settlements_pkey",
+        "columns": [
+          "paymentId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "commerce_orders_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "commerce_refunds_pkey",
+        "columns": [
+          "refundId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_store",
+        "name": "commerce_store_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "commerce_fulfillments_orderId_position_unique",
+        "nameExplicit": false,
+        "columns": [
+          "orderId",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "commerce_orders_customerId_key_unique",
+        "nameExplicit": false,
+        "columns": [
+          "customerId",
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_payment_refunds_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "commerce_products_source_key",
+        "nameExplicit": false,
+        "columns": [
+          "source"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "commerce_customers_userId_key",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_refund_amount_positive",
+        "value": "\"amount\">0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
