@@ -39,6 +39,7 @@ describe("vitnode", () => {
         plugin list        List plugins
         plugin validate    Validate plugins
         doctor             Check plugins for configuration problems
+        context            Show what this project is made of
         inspect <what>     Show what plugins register: routes, jobs or events
         db generate        Generate a migration
         db migrate         Run pending migrations
@@ -51,6 +52,7 @@ describe("vitnode", () => {
         vitnode build --analyze
         vitnode g route notes/list --dry-run
         vitnode doctor
+        vitnode context --json
         vitnode db migrate --yes
 
       Run vitnode <command> --help for a command's options.

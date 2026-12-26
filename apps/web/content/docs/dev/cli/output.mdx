@@ -11,9 +11,12 @@ Every `vitnode` command accepts the same output options and uses the same exit c
 | Option          | Effect                                                                                                                                           |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--plain`       | Line-based output without colors, symbols or animation. Status lines start with `[OK]`, `[WARN]`, `[FAIL]`, `[ERROR]`, `[INFO]` or `[SKIP]`.     |
+| `--json`        | Print one JSON object on stdout instead of text, on [the commands that support it](/docs/dev/cli/context#commands-with-json-output)              |
 | `--verbose`     | Show the underlying tool output (Vite, compilers), every file and change, and full stack traces. `VITNODE_DEBUG=1` turns it on for every command |
 | `-h, --help`    | Show the command and its options                                                                                                                 |
 | `-v, --version` | Print the installed `@vitnode/api` version                                                                                                       |
+
+`--json` wins over `--plain`, which then changes nothing. `--help` and `--version` win over `--json` and print text. With `--json --verbose`, the details go to stderr, so stdout stays one JSON object.
 
 Without `--verbose`, messages Vite and its plugins print during a build are held back. The CLI says how many it hid, and prints the last 60 lines of captured output if the command fails.
 
@@ -48,6 +51,7 @@ Exit code `2` means one of:
 
 - an unknown command or option (the CLI suggests the closest match)
 - an invalid value, such as a port outside 1-65535 or an unknown plugin name
+- `--json` on a command that has no JSON output
 - a missing `--yes` or `--accept-data-loss` in a non-interactive terminal
 - a drizzle-kit rename question in a non-interactive terminal
 - `vitnode db push` with `NODE_ENV=production` and no `--force`

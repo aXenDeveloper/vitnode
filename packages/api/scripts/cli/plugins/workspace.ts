@@ -70,10 +70,15 @@ export const workspacePackageDirs = (workspaceRoot: string): string[] =>
       const base = join(workspaceRoot, glob.slice(0, wildcard));
       if (!existsSync(base)) return [];
 
-      return readdirSync(base)
-        .filter(entry => !entry.startsWith("."))
-        .map(entry => join(base, entry))
-        .filter(dir => statSync(dir).isDirectory());
+      return (
+        readdirSync(base)
+          .filter(entry => !entry.startsWith("."))
+          .map(entry => join(base, entry))
+          // A dangling link in the folder is no package, and no reason to fail.
+          .filter(dir =>
+            statSync(dir, { throwIfNoEntry: false })?.isDirectory(),
+          )
+      );
     })
     .filter(dir => existsSync(join(dir, "package.json")))
     .sort();

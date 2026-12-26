@@ -39,6 +39,21 @@ jobs:
 
 Build plugins first: validation and the app build both read their `dist` output. To compare bundle sizes between runs, cache `node_modules/.cache/vitnode`.
 
+## Annotate a pull request with doctor's findings
+
+`vitnode doctor --strict --json` prints [one JSON object](/docs/dev/cli/context#the-result) and still exits with code `1` when a check fails. Save the result first, report its errors, then fail the job:
+
+```yaml title=".github/workflows/build.yml (extra step)"
+- name: Check plugins
+  run: |
+    status=0
+    pnpm --silent --filter web exec vitnode doctor --strict --json > doctor.json || status=$?
+    jq -r '(.errors + .warnings)[] | "::error::\(.code) \(.plugin // ""): \(.message)"' doctor.json
+    exit "$status"
+```
+
+Run it after `build:plugins`. An exit code of `2` means the command line was wrong and nothing was checked.
+
 ## Migrate during deployment
 
 ```bash

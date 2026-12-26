@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -46,6 +52,7 @@ describe("workspace discovery", () => {
       writeFileSync(join(root, dir, "package.json"), "{}");
     }
     mkdirSync(join(root, "apps", "not-a-package"));
+    symlinkSync(join(root, "gone"), join(root, "apps", "old-app"));
     mkdirSync(join(root, "apps", "web", "src"), { recursive: true });
 
     expect(findWorkspaceRoot(join(root, "apps", "web", "src"))).toBe(root);
