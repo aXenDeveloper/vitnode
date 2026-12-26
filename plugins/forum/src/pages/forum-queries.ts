@@ -111,6 +111,7 @@ export const fetchFeedPage = async (
           : { forumId: request.forumId, children: "1" as const }),
         ...(latestOnly ? { latestOnly: "1" as const } : {}),
         page,
+        prefix: request.prefix,
         solution: request.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,
         sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
         t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
@@ -145,6 +146,7 @@ export const feedInfiniteQueryOptions = (request: FeedRequest) => {
       ? { t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW }
       : {}),
     // Part of the key, like the sort: each subset is its own feed.
+    ...(request.prefix ? { prefix: request.prefix } : {}),
     ...(request.solution ? { solution: request.solution } : {}),
   };
 

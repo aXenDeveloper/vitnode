@@ -93,6 +93,7 @@ import {
   NewTopicPollSection,
   pollSettingsOfForum,
 } from "./topic-new-poll";
+import { TopicPrefixChoice } from "./topic-prefix-choice";
 import { TopicSimilarDropdown } from "./topic-similar";
 import { loadTopicTagsMax } from "./topic-tag-limit";
 
@@ -405,6 +406,12 @@ const TopicNewPage = ({
         <AutoForm
           aria-busy={isLeaving}
           fields={[
+            {
+              id: "prefix",
+              component: props => (
+                <TopicPrefixChoice {...props} forums={forums} />
+              ),
+            },
             { id: "title", component: props => <TitleField {...props} /> },
             {
               id: "forum",
@@ -450,6 +457,7 @@ const TopicNewPage = ({
                     panelClassName="gap-6 p-4 sm:p-6"
                     title={t("new.frames.topic")}
                   >
+                    {fields.prefix}
                     <TitleWithSimilar forums={forums}>
                       {fields.title}
                     </TitleWithSimilar>

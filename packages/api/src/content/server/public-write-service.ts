@@ -28,6 +28,7 @@ import type { AnyContentModel, ContentModel } from "./model";
 import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
+import { core_content_containers } from "../../database/content-containers";
 import { core_files } from "../../database/files";
 import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
 import { formatBytes } from "../../lib/format-bytes";
@@ -58,6 +59,7 @@ import {
   CONTENT_PERMISSIONS,
   CONTENT_PUBLIC_WRITE_ISSUE_CODES,
 } from "../const";
+import { containerChoices } from "../container-choices";
 import {
   ContentContainerAssignmentError,
   contentContainerSourceOf,
@@ -280,6 +282,52 @@ export const createContentPublicWriteService = <
   const table: PgTableWithColumns<TableConfig> = model.table;
   const columns = model.columns as Record<string, PgColumn>;
   const containerSource = contentContainerSourceOf(definition);
+
+  // Check only changed choices. A retired label on a published post can
+  // stay untouched, even when its author edits the rest of the post.
+  const choices = Object.entries(definition.fields).flatMap(([name, field]) =>
+    field.kind === "text" && field.publicChoicesFromContainer
+      ? [
+          {
+            name,
+            source: field.publicChoicesFromContainer,
+            limit: field.maxLength ?? 255,
+          },
+        ]
+      : [],
+  );
+  const assertContainerChoices = async (
+    tx: ContentDatabase,
+    container: ContentRecordContainer | null,
+    values: Record<string, unknown>,
+    current?: Record<string, unknown>,
+  ) => {
+    const changed = choices.filter(
+      ({ name }) => values[name] != null && values[name] !== current?.[name],
+    );
+    if (!changed.length) return;
+    const [row] = container
+      ? await tx
+          .select({ metadata: core_content_containers.metadata })
+          .from(core_content_containers)
+          .where(eq(core_content_containers.id, container.container.id))
+          .limit(1)
+          .for("share")
+      : [];
+    for (const { name, source, limit } of changed) {
+      const value = values[name];
+      if (
+        typeof value !== "string" ||
+        !containerChoices(row?.metadata[source], limit).has(value)
+      ) {
+        throw new ContentPublicWriteInputError({
+          contentTypeId,
+          field: name,
+          message: "Choose an option available in this container.",
+        });
+      }
+    }
+  };
 
   const readable = contentPublicWriteFields(definition);
   // Tags travel with the values like a collection, submissions included.
@@ -701,6 +749,7 @@ export const createContentPublicWriteService = <
   };
 
   const lockSelection = (): Record<string, PgColumn> => ({
+    ...Object.fromEntries(choices.map(({ name }) => [name, columns[name]])),
     createdAt: columns.createdAt,
     id: columns.id,
     publishedAt: columns.publishedAt,
@@ -977,6 +1026,7 @@ export const createContentPublicWriteService = <
           async () =>
             await resolveContentWriteContainer(c, tx, definition, parsed),
         );
+        await assertContainerChoices(tx, container, parsed);
         const resolved = await resolveContentPublicationPolicy({
           actor,
           c,
@@ -1263,6 +1313,7 @@ export const createContentPublicWriteService = <
         };
         await assertPublicRelationTargets(tx, values);
         await assertTagChoices(tx, values, id);
+        await assertContainerChoices(tx, access.container, values, access.row);
         await assertRichTextFileOrigins(tx, values, {
           itemId: id,
           userId: actor.userId,

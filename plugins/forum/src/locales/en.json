@@ -12,7 +12,8 @@
           "color": "Color",
           "solutions": "Best answers",
           "polls": "Polls",
-          "pollResultsBeforeVote": "Show results before voting"
+          "pollResultsBeforeVote": "Show results before voting",
+          "prefixes": "Topic prefixes (one per line, up to 32 characters each)"
         },
         "enums": {
           "solutions": {
@@ -37,7 +38,8 @@
           "publishedAt": "Published",
           "updatedAt": "Updated",
           "createdAt": "Created",
-          "poll": "Poll"
+          "poll": "Poll",
+          "prefix": "Prefix"
         }
       },
       "comment": {
@@ -114,7 +116,8 @@
           "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
           "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
           "approval_required": "Someone else has to publish this for you. Ask a moderator.",
-          "too_many_tags": "Too many tags. Use up to {words}, then post again."
+          "too_many_tags": "Too many tags. Use up to {words}, then post again.",
+          "prefix_unavailable": "This prefix is no longer available. Choose another prefix or remove it."
         },
         "filtered": "Some of what you wrote isn’t allowed here. Change it and try again."
       },
@@ -178,7 +181,11 @@
           "title": "No unsolved topics",
           "desc": "Forums that take answers have no open questions. Show all topics, or ask something new."
         },
-        "show_all": "Show all topics"
+        "show_all": "Show all topics",
+        "prefix": {
+          "label": "Filter by prefix",
+          "all": "All prefixes"
+        }
       },
       "replies": {
         "view_more": "{count, plural, one {View # more reply} other {View # more replies}}",
@@ -277,6 +284,10 @@
         },
         "tags": {
           "max": "Use up to {max, plural, one {# tag} other {# tags}}."
+        },
+        "prefix": {
+          "label": "Topic prefix",
+          "none": "No prefix"
         }
       },
       "new": {

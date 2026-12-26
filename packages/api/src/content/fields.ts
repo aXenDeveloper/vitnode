@@ -91,6 +91,9 @@ const text = <
 >(
   args: LocalizableArgs<TLocalized> &
     SharedArgs<TRequired, TNullable> & {
+      /** On public writes, a changed non-null value must match a line from
+       * this shared metadata field on the destination container. */
+      publicChoicesFromContainer?: string;
       /** Lets an AI action suggest a value from other fields in the AdminCP. */
       ai?: ContentFieldAiAssist;
       /** Column default, used when a create payload leaves the field out. */

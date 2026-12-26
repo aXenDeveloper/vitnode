@@ -78,12 +78,14 @@ import {
   TOPIC_FORM_FIELDS,
   type TopicFormSchema,
 } from "./topic-form";
+import { TopicPrefixChoice } from "./topic-prefix-choice";
 import { ForumCard } from "./topic-rail";
 import { loadTopicTagsMax } from "./topic-tag-limit";
 
 const zodProposedValues = z
   .object({
     body: zodRichTextDocument.optional(),
+    prefix: z.string().nullable().optional(),
     tags: z.array(zodContentTagChoice).optional(),
     title: z.string().optional(),
   })
@@ -207,6 +209,10 @@ const formValuesOf = (record: EditableTopic): TopicFormValues => {
 
   return {
     body: proposed.body ?? record.values.body,
+    prefix:
+      proposed.prefix === undefined
+        ? (record.values.prefix ?? null)
+        : proposed.prefix,
     // A pending edit shows the tags it proposes, like its title and body.
     tags: proposed.tags ?? record.values.tags,
     title: proposed.title ?? record.values.title,
@@ -413,6 +419,17 @@ const TopicEditForm = ({
     <div className="container mx-auto flex max-w-6xl flex-col px-4 py-8 md:py-10">
       <AutoForm
         fields={[
+          {
+            id: "prefix",
+            component: props => (
+              <TopicPrefixChoice
+                {...props}
+                forumId={forumId}
+                forums={forums}
+                saved={defaults.prefix}
+              />
+            ),
+          },
           { id: "title", component: props => <TitleField {...props} /> },
           { id: "body", component: props => <BodyField {...props} /> },
           {
@@ -466,6 +483,7 @@ const TopicEditForm = ({
                   panelClassName="gap-6 p-4 sm:p-6"
                   title={t("new.frames.topic")}
                 >
+                  {fields.prefix}
                   {fields.title}
                   {fields.body}
                   {fields.tags}

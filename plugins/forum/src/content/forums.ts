@@ -14,6 +14,7 @@ export const forumContainers = defineContentContainer({
       maxLength: 500,
       nullable: true,
     }),
+    prefixes: field.textarea({ maxLength: 1000, nullable: true }),
     icon: field.icon({ nullable: true }),
     // Tints the forum's icon tile on the public pages.
     color: field.color({ nullable: true }),
@@ -58,7 +59,14 @@ export const forumContainers = defineContentContainer({
 
   publicApi: {
     path: "forums",
-    fields: ["description", "icon", "color", "polls", "pollResultsBeforeVote"],
+    fields: [
+      "description",
+      "prefixes",
+      "icon",
+      "color",
+      "polls",
+      "pollResultsBeforeVote",
+    ],
   },
 
   // The page `routes.ts` serves; the AdminCP previews it beside the slug.

@@ -1,0 +1,39 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "prefixes": "Prefiksy tematów (jeden w wierszu, do 32 znaków każdy)"
+        }
+      }
+    },
+    "content": {
+      "topic": {
+        "fields": {
+          "prefix": "Prefiks"
+        }
+      }
+    },
+    "topics": {
+      "form": {
+        "prefix": {
+          "label": "Prefiks tematu",
+          "none": "Bez prefiksu"
+        }
+      }
+    },
+    "forums": {
+      "feed": {
+        "prefix": {
+          "label": "Filtruj według prefiksu",
+          "all": "Wszystkie prefiksy"
+        }
+      },
+      "errors": {
+        "issues": {
+          "prefix_unavailable": "Ten prefiks nie jest już dostępny. Wybierz inny lub usuń go."
+        }
+      }
+    }
+  }
+}

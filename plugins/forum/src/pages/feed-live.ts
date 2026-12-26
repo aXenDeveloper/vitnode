@@ -232,16 +232,17 @@ export const useNewTopics = (
 ) => {
   const socket = useOptionalVitNodeWebSocketContext();
   const visible = usePageVisible();
-  const { forumId, solution } = request;
+  const { forumId, prefix, solution } = request;
   // The newest topics of the same subset: a Solved feed never offers a topic
   // nobody has answered yet.
   const scope = React.useMemo<FeedRequest>(
     () => ({
       ...(forumId === undefined ? {} : { forumId }),
+      ...(prefix ? { prefix } : {}),
       ...(solution ? { solution } : {}),
       sort: "new",
     }),
-    [forumId, solution],
+    [forumId, prefix, solution],
   );
   const scopeKey = JSON.stringify(scope);
   // Tagged with the scope they were found for, so another sort or forum

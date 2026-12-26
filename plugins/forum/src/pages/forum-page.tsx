@@ -39,6 +39,7 @@ import { cn } from "cn";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 
+import { topicPrefixes } from "@/content/prefix";
 import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 
 import type { ForumTreeStats } from "./forum-data";
@@ -294,6 +295,7 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
               <div className="min-w-0 max-sm:w-full sm:pt-1">
                 <FeedSortNav
                   hrefFor={hrefFor}
+                  prefixes={topicPrefixes(container.metadata.prefixes)}
                   search={search}
                   solutions={feed.solutions}
                 />

@@ -78,6 +78,7 @@ const zodTopic = z.object({
   publishedAt: z.string().nullable(),
   slug: z.string(),
   /** The topic's active tags; empty for an untagged topic. */
+  prefix: z.string().nullable().optional(),
   tags: z.array(zodContentTagSummary).catch([]),
   title: z.string(),
   updatedAt: z.string(),

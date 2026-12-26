@@ -139,6 +139,7 @@ export const zodFeedTopic = z.object({
   slug: z.string(),
   /** Has a public solution. */
   solved: z.boolean().catch(false),
+  prefix: z.string().nullable().optional(),
   tags: z.array(zodContentTagSummary).catch([]),
   title: z.string(),
   viewCount: z.number(),

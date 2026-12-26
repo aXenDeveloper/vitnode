@@ -10,10 +10,19 @@ import {
 } from "@vitnode/core/content";
 import { z } from "zod";
 
-export const TOPIC_FORM_FIELDS = ["title", "body", "forum", "tags"] as const;
+import { TOPIC_PREFIX_MAX } from "@/content/prefix";
+
+export const TOPIC_FORM_FIELDS = [
+  "title",
+  "body",
+  "forum",
+  "tags",
+  "prefix",
+] as const;
 
 export interface TopicFormValues {
   body: RichTextDocument;
+  prefix?: string | null;
   tags: ContentTagChoice[];
   title: string;
 }
@@ -34,6 +43,11 @@ export const createTopicFormSchema = (
   { current = [], max }: TopicTagLimit,
 ) =>
   z.object({
+    prefix: z
+      .string()
+      .max(TOPIC_PREFIX_MAX)
+      .nullable()
+      .default(defaults.prefix ?? null),
     title: z
       .string()
       .trim()
