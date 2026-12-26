@@ -1,12 +1,15 @@
 import { core_users } from "@vitnode/api/database/users";
 import { camelCase, primaryKey } from "drizzle-orm/pg-core";
 
+import { DEFAULT_XP } from "@/contract";
+
 export const achievement_settings = camelCase.table.withRLS(
   "achievement_settings",
   t => ({
     ruleId: t.varchar({ length: 100 }).primaryKey(),
     enabled: t.boolean().notNull().default(true),
     icon: t.varchar({ length: 32 }),
+    xp: t.integer().notNull().default(DEFAULT_XP),
   }),
 );
 

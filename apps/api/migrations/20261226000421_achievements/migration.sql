@@ -10,7 +10,8 @@ ALTER TABLE "achievement_progress" ENABLE ROW LEVEL SECURITY;--> statement-break
 CREATE TABLE "achievement_settings" (
 	"ruleId" varchar(100) PRIMARY KEY,
 	"enabled" boolean DEFAULT true NOT NULL,
-	"icon" varchar(32)
+	"icon" varchar(32),
+	"xp" integer DEFAULT 100 NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "achievement_settings" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

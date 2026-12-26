@@ -130,6 +130,6 @@ The optional [Achievements plugin](/docs/dev/plugins/achievements) exports its e
 | Event | Definition | Payload | When |
 | --- | --- | --- | --- |
 | `achievements.earned` | `earnedEvent` | `{ id, userId }` | Once after a member completes a badge |
-| `achievements.settings_changed` | `settingsChangedEvent` | `{ id, enabled, icon }` | After an administrator saves a badge |
+| `achievements.settings_changed` | `settingsChangedEvent` | `{ id, enabled, icon, xp }` | After an administrator saves a badge |
 
 Here `id` is the permanent rule name, for example `forum.pollster`.

@@ -204,6 +204,22 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "achievement_settings",
+        "name": "xp",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "100",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "achievement_progress",
         "name": "achievement_progress_userId_core_users_id_fkey",
         "nameExplicit": false,

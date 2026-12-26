@@ -6,7 +6,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { userAvatarUpdatedEvent } from "@vitnode/api/events/users";
 import { describe, expect, it } from "vitest";
 
-import { achievementRoutes, catalog } from "./api/routes";
+import { achievementRoutes, catalog, levelProgress } from "./api/routes";
 import {
   achievement_progress as progress,
   achievement_settings as settings,
@@ -68,11 +68,18 @@ const site = (enabled?: boolean) => {
     });
     return c.json({ ok: true });
   });
-  const { mine } = achievementRoutes([rule]);
+  const { mine, edit } = achievementRoutes([rule]);
+  app.openapi(edit.route, edit.handler);
   app.openapi(mine.route, mine.handler);
   return {
     memory,
     emitted,
+    update: async (xp: number, enabled = true) =>
+      app.request("/badges", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: rule.id, icon: "diamond", enabled, xp }),
+      }),
     credit: async (fileId: number | null) => {
       const res = await app.request("/credit", {
         method: "POST",
@@ -101,24 +108,94 @@ describe("Member achievements", () => {
     expect((await instance.mine()).status).toBe(401);
     const response = await instance.mine("2");
     expect(response.headers.get("cache-control")).toContain("no-store");
-    expect(await response.json()).toEqual([
-      { ...rule, icon: "diamond", enabled: true, count: 1, earnedAt: null },
-    ]);
+    expect(await response.json()).toEqual({
+      ...levelProgress(0),
+      badges: [
+        {
+          ...rule,
+          icon: "diamond",
+          enabled: true,
+          xp: 100,
+          count: 1,
+          earnedAt: null,
+        },
+      ],
+    });
     await instance.credit(57);
     await instance.credit(58);
     expect(instance.emitted).toEqual([{ userId: 2, id: rule.id }]);
     expect(instance.memory.rows(progress)).toEqual([
       expect.objectContaining({ earnedAt: expect.any(Date), evidence: [] }),
     ]);
-    expect(await (await instance.mine("3")).json()).toEqual([
-      expect.objectContaining({ count: 0, earnedAt: null }),
-    ]);
+    expect(await (await instance.mine("3")).json()).toMatchObject({
+      xp: 0,
+      level: 1,
+      badges: [{ count: 0, earnedAt: null }],
+    });
   });
   it("does not track disabled achievements or expose them to the collection", async () => {
     const instance = site(false);
     await instance.credit(1);
     expect(instance.memory.rows(progress)).toEqual([]);
-    expect(await (await instance.mine("2")).json()).toEqual([]);
+    expect(await (await instance.mine("2")).json()).toEqual({
+      badges: [],
+      ...levelProgress(0),
+    });
+  });
+  it("starts all registered badges at 100 XP and all members at level one", async () => {
+    const definitions = collectRules([custom]).map(item => item.definition);
+    expect(catalog(definitions, []).every(b => b.xp === 100)).toBe(true);
+    expect(await (await site().mine("2")).json()).toMatchObject({
+      xp: 0,
+      level: 1,
+      levelXp: 0,
+      nextLevelXp: 300,
+    });
+    expect(levelProgress(299)).toMatchObject({
+      level: 1,
+      levelXp: 299,
+      nextLevelXp: 1,
+    });
+    expect(levelProgress(300)).toMatchObject({
+      level: 2,
+      levelXp: 0,
+      nextLevelXp: 300,
+    });
+    expect(levelProgress(945)).toMatchObject({
+      level: 4,
+      levelXp: 45,
+      nextLevelXp: 255,
+    });
+  });
+  it("updates earned XP without replaying an award and preserves points while paused", async () => {
+    const instance = site();
+    await instance.credit(41);
+    await instance.credit(42);
+    await instance.credit(42);
+    const mine = async () => await (await instance.mine("2")).json();
+    expect(await mine()).toMatchObject({ xp: 100, level: 1 });
+    expect((await instance.update(350)).status).toBe(200);
+    expect(await mine()).toMatchObject({
+      xp: 350,
+      level: 2,
+      levelXp: 50,
+      nextLevelXp: 250,
+      badges: [{ xp: 350 }],
+    });
+    expect((await instance.update(350, false)).status).toBe(200);
+    expect(await mine()).toMatchObject({ xp: 350, level: 2, badges: [] });
+    expect((await instance.update(0)).status).toBe(200);
+    expect(await mine()).toMatchObject({
+      xp: 0,
+      level: 1,
+      badges: [{ xp: 0 }],
+    });
+  });
+  it("rejects invalid XP amounts before writing settings", async () => {
+    const instance = site();
+    for (const value of [-1, 0.5, 10001])
+      expect((await instance.update(value)).status).toBe(400);
+    expect(instance.memory.rows(settings)).toEqual([]);
   });
   it("rejects duplicate rules", () => {
     expect(() => collectRules([custom, custom])).toThrow(
@@ -127,7 +204,10 @@ describe("Member achievements", () => {
   });
   it("never renders arbitrary graphics from stale overrides", () => {
     expect(
-      catalog([rule], [{ ruleId: rule.id, icon: "removed", enabled: true }]),
-    ).toEqual([{ ...rule, enabled: true }]);
+      catalog(
+        [rule],
+        [{ ruleId: rule.id, icon: "removed", enabled: true, xp: 100 }],
+      ),
+    ).toEqual([{ ...rule, enabled: true, xp: 100 }]);
   });
 });

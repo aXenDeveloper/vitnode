@@ -5,6 +5,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AutoForm } from "@vitnode/core/components/form/auto-form";
+import { AutoFormNumber } from "@vitnode/core/components/form/fields/number";
 import { AutoFormSelect } from "@vitnode/core/components/form/fields/select";
 import { AutoFormSwitch } from "@vitnode/core/components/form/fields/switch";
 import { Button } from "@vitnode/core/components/ui/button";
@@ -23,13 +24,17 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
-import { type Badge, badgeIcons, settingsSchema } from "@/contract";
+import { type Badge, badgeIcons, MAX_XP, settingsSchema } from "@/contract";
 import { manifest } from "@/manifest.gen";
 
 import { BadgeArtwork, label } from "./badge";
 
 const queryKey = [manifest.id, "manage"];
-const EditBadge = ({ badge }: { badge: Badge & { enabled: boolean } }) => {
+const EditBadge = ({
+  badge,
+}: {
+  badge: Badge & { enabled: boolean; xp: number };
+}) => {
   const locale = useLocale();
   const t = useTranslations("@vitnode/achievements.admin");
   const client = useQueryClient();
@@ -55,12 +60,27 @@ const EditBadge = ({ badge }: { badge: Badge & { enabled: boolean } }) => {
         formSchema={z.object({
           enabled: settingsSchema.shape.enabled.default(badge.enabled),
           icon: settingsSchema.shape.icon.default(badge.icon),
+          xp: settingsSchema.shape.xp.default(badge.xp),
         })}
         fields={[
           {
             id: "enabled",
             component: props => (
               <AutoFormSwitch {...props} label={t("enabled")} tip={t("tip")} />
+            ),
+          },
+          {
+            id: "xp",
+            component: props => (
+              <AutoFormNumber
+                {...props}
+                label={t("xp")}
+                tip={t("xpTip")}
+                min={0}
+                max={MAX_XP}
+                step={1}
+                unitLabel="XP"
+              />
             ),
           },
           {

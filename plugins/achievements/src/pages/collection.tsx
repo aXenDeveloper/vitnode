@@ -8,13 +8,13 @@ import { useLocale } from "@vitnode/core/tanstack/i18n";
 import { defineAuthenticatedRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { useTranslations } from "use-intl";
 
-import type { MemberBadge } from "@/contract";
+import type { CollectionData } from "@/contract";
 
 import { manifest } from "@/manifest.gen";
 
 import { BadgeArtwork, label } from "./badge";
 
-export const route = defineAuthenticatedRoute<MemberBadge[]>({
+export const route = defineAuthenticatedRoute<CollectionData>({
   load: async ({ context: { auth, queryClient } }) =>
     await queryClient.query(
       queryOptions({
@@ -40,8 +40,8 @@ export const route = defineAuthenticatedRoute<MemberBadge[]>({
 });
 
 const Collection = ({
-  loaderData: badges,
-}: PluginRoutePageProps<MemberBadge[]>) => {
+  loaderData: { badges, xp, level, levelXp, nextLevelXp },
+}: PluginRoutePageProps<CollectionData>) => {
   const locale = useLocale();
   const t = useTranslations("@vitnode/achievements");
   const date = new Intl.DateTimeFormat(locale, {
@@ -66,6 +66,24 @@ const Collection = ({
           })}
         </p>
       </header>
+      <section
+        className="bg-card flex flex-col gap-3 rounded-2xl border p-5"
+        aria-label={t("level", { level })}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">{t("level", { level })}</h2>
+          <span className="font-semibold tabular-nums">{t("xp", { xp })}</span>
+        </div>
+        <progress
+          className="accent-primary h-2 w-full"
+          aria-label={t("levelProgress", { level: level + 1 })}
+          value={levelXp}
+          max={levelXp + nextLevelXp}
+        />
+        <p className="text-muted-foreground text-sm">
+          {t("remaining", { xp: nextLevelXp, level: level + 1 })}
+        </p>
+      </section>
       {badges.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
@@ -77,14 +95,19 @@ const Collection = ({
                 className="bg-card flex flex-col items-start gap-4 rounded-2xl border p-5"
                 key={b.id}
               >
-                <div
-                  className={
-                    b.earnedAt
-                      ? "bg-primary text-primary-foreground rounded-2xl p-3"
-                      : "bg-muted text-muted-foreground rounded-2xl p-3"
-                  }
-                >
-                  <BadgeArtwork name={b.icon} size={38} />
+                <div className="flex w-full items-center justify-between gap-3">
+                  <div
+                    className={
+                      b.earnedAt
+                        ? "bg-primary text-primary-foreground rounded-2xl p-3"
+                        : "bg-muted text-muted-foreground rounded-2xl p-3"
+                    }
+                  >
+                    <BadgeArtwork name={b.icon} size={38} />
+                  </div>
+                  <span className="bg-muted rounded-full px-3 py-1 text-sm font-medium tabular-nums">
+                    {t("xp", { xp: b.xp })}
+                  </span>
                 </div>
                 <div className="flex flex-1 flex-col gap-1">
                   <h2 className="text-lg font-semibold text-balance">

@@ -6,7 +6,9 @@ import {
   type Badge,
   badgeSchema,
   settingsSchema,
-  progressSchema,
+  collectionSchema,
+  DEFAULT_XP,
+  XP_PER_LEVEL,
 } from "@/contract";
 import {
   achievement_progress as progress,
@@ -34,10 +36,20 @@ export const catalog = (
     return {
       ...definition,
       enabled: row?.enabled ?? true,
+      xp: row?.xp ?? DEFAULT_XP,
       icon: icon.success ? icon.data : definition.icon,
     };
   });
 };
+
+// Only completed rules contribute. Settings apply to previous awards too.
+// Disabling a rule pauses future awards without taking earned XP away.
+export const levelProgress = (xp: number) => ({
+  xp,
+  level: 1 + Math.floor(xp / XP_PER_LEVEL),
+  levelXp: xp % XP_PER_LEVEL,
+  nextLevelXp: XP_PER_LEVEL - (xp % XP_PER_LEVEL),
+});
 
 export const achievementRoutes = (definitions: Badge[]) => ({
   mine: buildRoute({
@@ -45,10 +57,7 @@ export const achievementRoutes = (definitions: Badge[]) => ({
       method: "get",
       path: "/mine",
       responses: {
-        200: json(
-          z.array(progressSchema),
-          "Your active achievements and progress",
-        ),
+        200: json(collectionSchema, "Your level, XP and active achievements"),
         401: { description: "Sign in first" },
       },
     },
@@ -61,7 +70,12 @@ export const achievementRoutes = (definitions: Badge[]) => ({
         db.select().from(progress).where(eq(progress.userId, user.id)),
       ]);
       const byId = new Map(rows.map(row => [row.ruleId, row]));
-      const badges = catalog(definitions, overrides)
+      const rewards = catalog(definitions, overrides);
+      const xp = rewards.reduce(
+        (sum, badge) => (byId.get(badge.id)?.earnedAt ? sum + badge.xp : sum),
+        0,
+      );
+      const badges = rewards
         .filter(b => b.enabled)
         .map(b => {
           const row = byId.get(b.id);
@@ -71,7 +85,7 @@ export const achievementRoutes = (definitions: Badge[]) => ({
             count: row?.earnedAt ? b.goal : (row?.evidence.length ?? 0),
           };
         });
-      return c.json(badges, 200, privateHeaders);
+      return c.json({ badges, ...levelProgress(xp) }, 200, privateHeaders);
     },
   }),
   list: buildRoute({
@@ -109,16 +123,16 @@ export const achievementRoutes = (definitions: Badge[]) => ({
     },
     handler: async c => {
       const values = c.req.valid("json");
-      const { id: ruleId, icon, enabled } = values;
+      const { id: ruleId, icon, enabled, xp } = values;
       if (!definitions.some(rule => rule.id === ruleId))
         throw new HTTPException(404);
       await c
         .get("db")
         .insert(settings)
-        .values({ ruleId, icon, enabled })
+        .values({ ruleId, icon, enabled, xp })
         .onConflictDoUpdate({
           target: settings.ruleId,
-          set: { icon, enabled },
+          set: { icon, enabled, xp },
         });
       await c.get("events").emit(settingsChangedEvent, values);
       return c.json(values, 200, privateHeaders);

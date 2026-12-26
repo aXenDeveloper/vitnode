@@ -48,6 +48,14 @@ const achievements = achievementsApiPlugin({ rules: [pollster] })
 - Return `null` to skip an event. Otherwise return the member who earned credit and a stable, non-sensitive key of at most 256 characters. A repeated key counts once for this member and rule.
 - Only new events count. Awards are permanent. Removing a reaction or deleting a poll won't revoke an award. Completing the goal clears the stored action keys.
 
+## XP and levels
+
+Every member starts at level 1 with 0 XP. Each badge, including a plugin-defined badge, is worth 100 XP by default. Completing it adds its value once. A member with 350 XP is at level 2 and needs 250 XP to reach level 3. Each subsequent level takes another 300 XP.
+
+Open **AdminCP → Achievements → Badges**, set **Experience points** to a whole number from 0 to 10,000 and save. Use 0 for a purely decorative badge. The new value applies to everyone who has earned that badge, so lowering it can lower a member’s level. Disabling a badge pauses progress and hides it while preserving earned XP. Unregistering the rule removes its contribution until you register it again with the same ID.
+
+The authenticated `GET` route `badges/mine` returns the visible `badges`, total `xp`, `level`, progress in the current level (`levelXp`) and points remaining (`nextLevelXp`). These totals come from stored awards and the current catalog. No background recalculation is needed.
+
 ## Check the result
 
 1. Sign in, upload an avatar and open **/achievements**. The first badge shows the date you earned it.
