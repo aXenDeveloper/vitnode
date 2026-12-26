@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "49b2e665-85c0-48db-bbef-2ccffcb4c043",
+  "prevIds": [
+    "a4e84586-4930-40e1-86de-5fe431fcbd06"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "prefix"
+      ],
+      "writes": [
+        "s|col|public.forum_topics.prefix",
+        "n|col|public.forum_topics.prefix",
+        "e|col|public.forum_topics.prefix"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "prefix",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

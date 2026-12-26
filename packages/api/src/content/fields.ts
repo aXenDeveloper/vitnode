@@ -92,6 +92,9 @@ const text = <
   args: LocalizableArgs<TLocalized> &
     SharedArgs<TRequired, TNullable> & {
       /** Lets an AI action suggest a value from other fields in the AdminCP. */
+      /** On public writes, a changed non-null value must match a line from
+       * this shared metadata field on the destination container. */
+      publicChoicesFromContainer?: string;
       ai?: ContentFieldAiAssist;
       /** Column default, used when a create payload leaves the field out. */
       defaultValue?: TDefault;

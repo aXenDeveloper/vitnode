@@ -108,6 +108,9 @@ export interface ContentTextField<
   TDefault extends string | undefined = string | undefined,
   TLocalized extends boolean = boolean,
 > extends ContentFieldShared<TRequired, TNullable> {
+  /** On public writes, a changed non-null value must match a line from
+   * this shared metadata field on the destination container. */
+  publicChoicesFromContainer?: string;
   ai?: ContentFieldAiAssist;
   // Not optional: `undefined` in the type would hide "no default" from
   // `HasColumnDefault`.

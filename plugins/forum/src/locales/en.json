@@ -12,7 +12,8 @@
           "color": "Color",
           "solutions": "Best answers",
           "polls": "Polls",
-          "pollResultsBeforeVote": "Show results before voting"
+          "pollResultsBeforeVote": "Show results before voting",
+          "prefixes": "Topic prefixes (one per line, up to 32 characters each)"
         },
         "enums": {
           "solutions": {
@@ -37,7 +38,8 @@
           "publishedAt": "Published",
           "updatedAt": "Updated",
           "createdAt": "Created",
-          "poll": "Poll"
+          "poll": "Poll",
+          "prefix": "Prefix"
         }
       },
       "comment": {
@@ -178,7 +180,11 @@
           "title": "No unsolved topics",
           "desc": "Forums that take answers have no open questions. Show all topics, or ask something new."
         },
-        "show_all": "Show all topics"
+        "show_all": "Show all topics",
+        "prefix": {
+          "label": "Filter by prefix",
+          "all": "All prefixes"
+        }
       },
       "replies": {
         "view_more": "{count, plural, one {View # more reply} other {View # more replies}}",
@@ -277,6 +283,10 @@
         },
         "tags": {
           "max": "Use up to {max, plural, one {# tag} other {# tags}}."
+        },
+        "prefix": {
+          "label": "Topic prefix",
+          "none": "No prefix"
         }
       },
       "new": {

@@ -12,6 +12,7 @@ import { FORUM_HREF, forumHref } from "./forum-links";
 import { BackLink, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicActionsMenu } from "./topic-actions-menu";
 import { TopicLabels } from "./topic-labels";
+import { TopicPrefix } from "./topic-prefix";
 import { TopicSolutionBadge } from "./topic-solution";
 
 /** Links the post's `<article>` to the page's heading. */
@@ -72,6 +73,7 @@ export const TopicHeader = ({
               id={TOPIC_TITLE_ID}
               {...sharedPagePart("title")}
             >
+              <TopicPrefix value={topic.prefix} />
               {title}
             </h1>
           </div>

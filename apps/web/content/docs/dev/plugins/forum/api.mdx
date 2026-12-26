@@ -36,6 +36,12 @@ const feed = await res.json()
 
 Each topic has its first public comment in `replies.first` and its two latest in `replies.latest`. Fetch a single topic for the full body.
 
+## Filter by prefix
+
+Pass `prefix: 'Guide'` in the feed query for an exact match before ranking and pagination. Feed rows and public topics expose `prefix` as a string or `null`. Include `prefix` in topic create and edit values, omit it to leave it untouched on edit, or send `null` to clear it. Public writes check changed labels against the destination forum’s `metadata.prefixes`, including edits sent for approval.
+
+After updating Forum and the API, apply the database migration for the nullable `forum_topics.prefix` column. Existing topics start without a prefix. An importer can set the field separately from `tags` and preserve historical labels. No tag is automatically promoted to a prefix.
+
 ## Pin a topic
 
 Call this from a moderator action with the selected topic ID. The moderator needs **Edit topics** in that forum.

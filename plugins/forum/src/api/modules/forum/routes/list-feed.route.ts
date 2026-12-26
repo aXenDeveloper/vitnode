@@ -14,6 +14,7 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
 import { loadPollTopicIds } from "@/api/polls/service";
+import { TOPIC_PREFIX_MAX } from "@/content/prefix";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import { TOPIC_EXCERPT_LENGTH } from "@/feed-excerpts";
@@ -82,6 +83,7 @@ export const forumFeedRoute = buildRoute({
           .min(1)
           .max(FORUM_FEED_MAX_PAGES)
           .default(1),
+        prefix: z.string().trim().min(1).max(TOPIC_PREFIX_MAX).optional(),
         solution: z
           .enum(FORUM_FEED_SOLUTION_FILTERS)
           .default(FORUM_FEED_DEFAULT_SOLUTION_FILTER)
@@ -118,6 +120,7 @@ export const forumFeedRoute = buildRoute({
               /** Has a poll its readers see. */
               poll: z.boolean(),
               points: z.number(),
+              prefix: z.string().nullable(),
               publishedAt: z.string().nullable(),
               /** The first reply, and the newest ones (newest last). */
               replies: zodTopicReplies,
@@ -146,7 +149,7 @@ export const forumFeedRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { children, forumId, latestOnly, page, solution, sort, t } =
+    const { children, forumId, latestOnly, page, prefix, solution, sort, t } =
       c.req.valid("query");
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
@@ -184,6 +187,7 @@ export const forumFeedRoute = buildRoute({
             .where(
               and(
                 publicTopic(),
+                prefix ? eq(topics.prefix, prefix) : undefined,
                 feedSolutionCondition(c.get("db"), solution, solutionForums),
                 forumIds ? inArray(topics.forum, forumIds) : undefined,
                 allowed ? inArray(topics.forum, [...allowed]) : undefined,
@@ -216,6 +220,7 @@ export const forumFeedRoute = buildRoute({
       const ranked = await loadFeedRanking(c, {
         forumIds,
         limit: feedRankingLimit(page, forumIds, allowed),
+        prefix,
         solution,
         solutionForumIds: solutionForums,
         sort,
@@ -255,7 +260,12 @@ export const forumFeedRoute = buildRoute({
           : {}),
         items: slice.flatMap(item => {
           const row = rows.get(item.id);
-          if (!row || row.forum !== item.forum) return [];
+          if (
+            !row ||
+            row.forum !== item.forum ||
+            (prefix && row.prefix !== prefix)
+          )
+            return [];
 
           return [
             {
@@ -271,6 +281,7 @@ export const forumFeedRoute = buildRoute({
               pinned: item.pinned,
               poll: polls.has(row.id),
               points: item.points,
+              prefix: row.prefix ?? null,
               publishedAt: iso(row.publishedAt),
               replies: replies.get(row.id) ?? { first: null, latest: [] },
               slug: row.slug,

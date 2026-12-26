@@ -4,6 +4,7 @@ import type {
   ForumFeedTopWindow,
 } from "@/feed-sorts";
 
+import { TOPIC_PREFIX_MAX } from "@/content/prefix";
 import {
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
@@ -38,6 +39,7 @@ const isTrue = (raw: unknown): boolean =>
  */
 export interface ForumSearch {
   page?: number;
+  prefix?: string;
   /** Only solved or unsolved topics; see `ForumFeedSolutionFilter`. */
   solution?: Exclude<ForumFeedSolutionFilter, "all">;
   sort?: ForumFeedSort;
@@ -46,6 +48,12 @@ export interface ForumSearch {
 
 export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
   const search: ForumSearch = {};
+  if (
+    typeof input.prefix === "string" &&
+    input.prefix.trim() &&
+    input.prefix.length <= TOPIC_PREFIX_MAX
+  )
+    search.prefix = input.prefix.trim();
   const sort = isForumFeedSort(input.sort) ? input.sort : undefined;
   if (sort && sort !== FORUM_FEED_DEFAULT_SORT) search.sort = sort;
   if (
@@ -66,7 +74,13 @@ export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
   return search;
 };
 
-const feedQueryString = ({ page, solution, sort, t }: ForumSearch): string => {
+const feedQueryString = ({
+  page,
+  prefix,
+  solution,
+  sort,
+  t,
+}: ForumSearch): string => {
   const params = new URLSearchParams();
   if (sort && sort !== FORUM_FEED_DEFAULT_SORT) params.set("sort", sort);
   if (
@@ -76,6 +90,7 @@ const feedQueryString = ({ page, solution, sort, t }: ForumSearch): string => {
   ) {
     params.set("t", t);
   }
+  if (prefix) params.set("prefix", prefix);
   if (solution) params.set("solution", solution);
   if (page && page > 1) params.set("page", String(page));
   const query = params.toString();

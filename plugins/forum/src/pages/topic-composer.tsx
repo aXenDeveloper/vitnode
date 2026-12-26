@@ -39,6 +39,7 @@ import type { Forum } from "./forum-data";
 
 import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
 import { ForumLabel } from "./topic-forum-picker";
+import { TopicPrefix } from "./topic-prefix";
 
 const ListChecksLineIcon = lineIcon(ListChecksIcon);
 
@@ -49,6 +50,7 @@ export const TITLE_MAX = 200;
 interface TopicDraft {
   body?: RichTextDocument;
   forum?: string;
+  prefix?: string | null;
   tags?: ContentTagChoice[];
   title?: string;
 }
@@ -262,7 +264,7 @@ export const PreviewDialog = ({
   forums: Forum[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.new.preview");
-  const { body, forum, tags, title } = useDraft();
+  const { body, forum, prefix, tags, title } = useDraft();
   const shownTags = (tags ?? []).filter(tag => !tag.pending);
   const selectedId = forumId === undefined ? forum : String(forumId);
   const selected = React.useMemo(
@@ -283,6 +285,7 @@ export const PreviewDialog = ({
             {selected ? <ForumLabel forum={selected} /> : t("no_forum")}
           </DialogDescription>
           <DialogTitle className="text-2xl font-semibold tracking-tight text-balance break-words">
+            <TopicPrefix value={prefix} />
             {shownTitle === "" ? t("untitled") : shownTitle}
           </DialogTitle>
           {shownTags.length > 0 ? (

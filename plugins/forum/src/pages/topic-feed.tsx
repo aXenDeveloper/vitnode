@@ -108,6 +108,7 @@ import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicPoints } from "./topic-points";
+import { PrefixSelect, TopicPrefix } from "./topic-prefix";
 import { UnreadDot } from "./topic-unread-dot";
 
 const FunnelSimpleLineIcon = lineIcon(FunnelSimpleIcon);
@@ -290,10 +291,12 @@ const FeedPicker = <T extends string>({
 export const FeedSortNav = ({
   hrefFor,
   search,
+  prefixes = [],
   solutions = false,
 }: {
   hrefFor: FeedHref;
   search: ForumSearch;
+  prefixes?: string[];
   /** Whether a forum of this feed takes solutions: shows All, Solved and Unsolved. */
   solutions?: boolean;
 }) => {
@@ -309,7 +312,10 @@ export const FeedSortNav = ({
     search.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   );
   // The filter survives a new sort or range; the sort survives a new filter.
-  const kept = solution === "all" ? {} : { solution };
+  const kept = {
+    prefix: search.prefix,
+    ...(solution === "all" ? {} : { solution }),
+  };
 
   const isTop = isWindowedForumFeedSort(sort);
   const showSolution = solutions || solution !== "all";
@@ -343,6 +349,7 @@ export const FeedSortNav = ({
       hrefFor({
         sort,
         ...(isTop ? { t: range } : {}),
+        prefix: search.prefix,
         ...(next === "all" ? {} : { solution: next }),
       }),
       Math.sign(
@@ -354,6 +361,20 @@ export const FeedSortNav = ({
 
   return (
     <>
+      {prefixes.length || search.prefix ? (
+        <PrefixSelect
+          label={t("prefix.label")}
+          none={t("prefix.all")}
+          options={prefixes}
+          value={search.prefix ?? ""}
+          onChange={prefix => {
+            switchFeed(
+              hrefFor({ ...kept, sort, t: range, prefix: prefix || undefined }),
+              0,
+            );
+          }}
+        />
+      ) : null}
       <div className="@container -mx-1.5 flex flex-wrap items-center gap-1 sm:hidden">
         <FeedPicker
           caption={sort === "views" ? t("sort.views_short") : undefined}
@@ -511,12 +532,13 @@ export const useTopicFeed = (request: FeedRequest) => {
     key: string;
     topics: FeedTopic[];
   }>({ key: requestKey, topics: [] });
-  const { solution } = request;
+  const { prefix, solution } = request;
   const { fresh, pages, shownIds, topics } = React.useMemo(() => {
     // A live update can solve or unsolve a card after it loaded: in a
     // Solved or Unsolved feed it then leaves, as a reload would drop it.
     const belongs = (topic: FeedTopic) =>
-      !solution || topic.solved === (solution === "solved");
+      (!prefix || topic.prefix === prefix) &&
+      (!solution || topic.solved === (solution === "solved"));
     const fresh = (revealed.key === requestKey ? revealed.topics : []).filter(
       belongs,
     );
@@ -524,7 +546,7 @@ export const useTopicFeed = (request: FeedRequest) => {
     for (const topic of fresh) shownIds.add(topic.id);
     // Filter only revealed topics. Copies across ordinary pages stay in place.
     const pages = feed.data.pages.map(page =>
-      shownIds.size || solution
+      shownIds.size || prefix || solution
         ? page.topics.filter(topic => !shownIds.has(topic.id) && belongs(topic))
         : page.topics,
     );
@@ -532,7 +554,7 @@ export const useTopicFeed = (request: FeedRequest) => {
     for (const topic of topics) shownIds.add(topic.id);
 
     return { fresh, pages, shownIds, topics };
-  }, [feed.data.pages, revealed, requestKey, solution]);
+  }, [feed.data.pages, revealed, requestKey, solution, prefix]);
   const newTopics = useNewTopics(
     request,
     shownIds,
@@ -943,6 +965,7 @@ const FeedCard = ({
               >
                 {/* Part of the title's first line, so a long title wraps under it. */}
                 {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
+                <TopicPrefix value={topic.prefix} />
                 <HrefLink
                   className="underline-offset-4 group-hover:underline focus-visible:outline-none"
                   data-card-link=""

@@ -2,6 +2,7 @@ import { defineContentType, field } from "@vitnode/api/content";
 
 import { forumContainers } from "@/content/forums";
 
+import { TOPIC_PREFIX_MAX } from "./prefix";
 import { topicRef } from "./refs";
 import { TOPIC_TAGS_MAX } from "./tags";
 
@@ -10,6 +11,11 @@ export const topicContentType = defineContentType({
   tableName: "forum_topics",
 
   fields: {
+    prefix: field.text({
+      publicChoicesFromContainer: "prefixes",
+      maxLength: TOPIC_PREFIX_MAX,
+      nullable: true,
+    }),
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
     // `42-hello-world`: titles may repeat, and an edited title keeps old links.
     slug: field.slug({ source: "title", idPrefix: true }),
@@ -47,6 +53,7 @@ export const topicContentType = defineContentType({
     fields: [
       "id",
       "title",
+      "prefix",
       "slug",
       "body",
       "forum",
@@ -59,6 +66,7 @@ export const topicContentType = defineContentType({
     listFields: [
       "id",
       "title",
+      "prefix",
       "slug",
       "forum",
       "publishedAt",
@@ -66,15 +74,18 @@ export const topicContentType = defineContentType({
       "createdAt",
       "updatedAt",
     ],
-    filterableFields: ["forum"],
+    filterableFields: ["forum", "prefix"],
     orderableFields: ["publishedAt", "updatedAt"],
     people: ["author"],
   },
 
   publicWrite: {
     ownership: { field: "author" },
-    create: { fields: ["title", "body", "forum"], status: "published" },
-    update: { fields: ["title", "body"] },
+    create: {
+      fields: ["title", "body", "forum", "prefix"],
+      status: "published",
+    },
+    update: { fields: ["title", "body", "prefix"] },
   },
 
   delivery: {
