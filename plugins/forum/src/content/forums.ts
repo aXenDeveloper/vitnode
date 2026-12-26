@@ -9,6 +9,10 @@ export const forumContainers = defineContentContainer({
   localization: { defaultLocale: "en" },
 
   fields: {
+    richDescription: {
+      ...field.textarea({ localized: true, maxLength: 32000, nullable: true }),
+      editor: "document" as const,
+    },
     description: field.textarea({
       localized: true,
       maxLength: 500,
@@ -58,7 +62,14 @@ export const forumContainers = defineContentContainer({
 
   publicApi: {
     path: "forums",
-    fields: ["description", "icon", "color", "polls", "pollResultsBeforeVote"],
+    fields: [
+      "description",
+      "icon",
+      "color",
+      "polls",
+      "pollResultsBeforeVote",
+      "richDescription",
+    ],
   },
 
   // The page `routes.ts` serves; the AdminCP previews it beside the slug.

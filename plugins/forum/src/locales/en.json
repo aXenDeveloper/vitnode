@@ -12,7 +12,8 @@
           "color": "Color",
           "solutions": "Best answers",
           "polls": "Polls",
-          "pollResultsBeforeVote": "Show results before voting"
+          "pollResultsBeforeVote": "Show results before voting",
+          "richDescription": "Formatted description on the forum page"
         },
         "enums": {
           "solutions": {

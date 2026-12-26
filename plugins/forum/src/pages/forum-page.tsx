@@ -54,6 +54,7 @@ import {
 } from "./forum-cover";
 import { forumTreeStats, indexBy } from "./forum-data";
 import { ForumFollowButton } from "./forum-follow-button";
+import { ForumIntroduction } from "./forum-introduction";
 import { FORUM_HREF, forumHref, topicNewHref } from "./forum-links";
 import { ForumModeration } from "./forum-moderation";
 import {
@@ -238,11 +239,12 @@ const ForumHeader = ({
               >
                 {container.name}
               </h1>
-              {container.metadata.description ? (
-                <p className="text-muted-foreground leading-relaxed text-pretty">
-                  {container.metadata.description}
-                </p>
-              ) : null}
+              <ForumIntroduction
+                description={container.metadata.description}
+                richDescription={
+                  canRead ? container.metadata.richDescription : null
+                }
+              />
               {canRead ? (
                 <ForumCounts
                   comments={summary.comments}

@@ -107,6 +107,10 @@ const SLUG_ERRORS: ReadonlySet<string> = new Set(["slugEmpty", "slugTaken"]);
 
 const noOptions = async () => await Promise.resolve([]);
 
+const ContainerDocumentEditor = React.lazy(
+  async () => await import("./container-document-editor"),
+);
+
 const metadataSpec = (
   definition: AnyContentContainerDefinition,
   labels: ContentContainerFormProps["labels"],
@@ -594,9 +598,28 @@ export const ContentContainerFormContent = ({
   };
 
   const metadataFields = spec.fields.map(fieldSpec => ({
-    component: (props: ItemAutoFormComponentProps) => (
-      <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />
-    ),
+    component: (props: ItemAutoFormComponentProps) => {
+      const field = definition.fields[fieldSpec.name];
+      if (
+        field?.kind === "textarea" &&
+        field.localized &&
+        "editor" in field &&
+        field.editor === "document"
+      ) {
+        return (
+          <React.Suspense
+            fallback={
+              <div aria-busy="true" className="h-36 rounded-lg border" />
+            }
+          >
+            <ContainerDocumentEditor {...props} label={fieldSpec.label} />
+          </React.Suspense>
+        );
+      }
+      return (
+        <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />
+      );
+    },
     id: fieldSpec.name,
   }));
 
