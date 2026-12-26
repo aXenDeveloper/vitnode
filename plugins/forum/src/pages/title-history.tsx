@@ -1,5 +1,7 @@
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
+import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useState } from "react";
@@ -79,21 +81,39 @@ const Changes = ({
       return (await res.json()).changes;
     },
   });
-  if (query.isPending) return <p role="status">{t("loading")}</p>;
-  if (query.isError)
+  if (query.isPending)
     return (
-      <p role="alert">
-        {t("failed")}{" "}
-        <button
-          className="underline"
-          onClick={() => void query.refetch()}
-          type="button"
-        >
-          {t("retry")}
-        </button>
-      </p>
+      <div role="status" className="space-y-5 py-3">
+        <span className="sr-only">{t("loading")}</span>
+        {["first", "second"].map(row => (
+          <div key={row} className="space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-5 w-2/3" />
+          </div>
+        ))}
+      </div>
     );
-  return <TitleChanges changes={query.data} />;
+  return (
+    <>
+      {query.isError ? (
+        <Alert role="alert" variant="warning">
+          <AlertDescription>
+            {t("failed")}{" "}
+            <button
+              type="button"
+              className="underline"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              {t("retry")}
+            </button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {query.data ? <TitleChanges changes={query.data} /> : null}
+    </>
+  );
 };
 
 export const TitleHistory = ({
@@ -109,18 +129,20 @@ export const TitleHistory = ({
   if (!userId) return null;
   return (
     <details
-      className="text-sm"
+      className="vn-area-disclosure text-sm"
       onToggle={event => setOpen(event.currentTarget.open)}
     >
       <summary className="text-muted-foreground hover:text-foreground flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
         <ClockCounterClockwiseIcon aria-hidden className="size-4" />
         {t("label")}
       </summary>
-      {open ? (
-        <div className="bg-card max-h-80 overflow-y-auto rounded-xl border px-4 py-3">
-          <Changes topicId={topicId} updatedAt={updatedAt} userId={userId} />
+      <div>
+        <div className="bg-card h-60 overflow-y-auto rounded-xl border px-4 py-3">
+          {open ? (
+            <Changes topicId={topicId} updatedAt={updatedAt} userId={userId} />
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </details>
   );
 };
