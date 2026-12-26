@@ -17,7 +17,7 @@ import {
 import { Switch } from "@vitnode/core/components/ui/switch";
 import { Textarea } from "@vitnode/core/components/ui/textarea";
 import { cn } from "cn";
-import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
+import { AnimatePresence, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -174,18 +174,23 @@ const QuestionEditor = ({
 
 const QuestionReveal = ({ children }: { children: React.ReactNode }) => {
   const present = useIsPresent();
-  const reduced = useReducedMotion();
-  const folded = reduced ? { opacity: 0 } : { height: 0, opacity: 0 };
   return (
     <m.div
-      className="overflow-clip"
+      className={cn(
+        "grid overflow-clip motion-safe:transition-[grid-template-rows] motion-safe:starting:grid-rows-[0fr]",
+        present
+          ? "grid-rows-[1fr] duration-200 ease-out"
+          : "grid-rows-[0fr] duration-150 ease-in-out",
+      )}
       inert={!present}
-      initial={folded}
-      animate={{ height: "auto", opacity: 1 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
-      exit={{ ...folded, transition: { duration: 0.15, ease: "easeInOut" } }}
+      exit={{ opacity: 0, transition: { duration: 0.16, ease: "easeInOut" } }}
     >
-      <div className="pt-5">{children}</div>
+      <div className="min-h-0 overflow-clip">
+        <div className="pt-5">{children}</div>
+      </div>
     </m.div>
   );
 };
