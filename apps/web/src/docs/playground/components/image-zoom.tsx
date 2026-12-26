@@ -96,7 +96,7 @@ export default definePlayground<Values>({
             onCheckedChange={(size) => set({ size })}
           />
           <label className="text-sm" htmlFor={id}>
-            Pass the 800 × 433 size
+            Pass the 800×433 size
           </label>
         </div>
       ),

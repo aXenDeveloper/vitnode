@@ -41,7 +41,7 @@ export default function MarkerExample() {
           <MarkerIcon>
             <Search aria-hidden weight="duotone" />
           </MarkerIcon>
-          <MarkerContent>Explored 4 files</MarkerContent>
+          <MarkerContent>Explored 4&nbsp;files</MarkerContent>
         </Marker>
         <Marker variant="border">
           <MarkerIcon>
@@ -53,7 +53,7 @@ export default function MarkerExample() {
 
       <Bubble variant="muted">
         <BubbleContent>
-          Done - two routes were older than my coffee. Both are gone.
+          Done – two routes were older than my coffee. Both are gone.
         </BubbleContent>
       </Bubble>
 

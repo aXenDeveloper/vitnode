@@ -175,7 +175,7 @@ const EventsPage = ({
         <div className="flex flex-col gap-3 rounded-xl border p-3">
           <div className="flex items-start gap-3">
             <span className="bg-primary/10 text-primary flex size-12 shrink-0 flex-col items-center justify-center rounded-lg leading-none">
-              <span className="text-xs font-semibold uppercase">
+              <span className="text-xs font-semibold tracking-wider uppercase">
                 {t('events.month')}
               </span>
               <span className="text-lg font-semibold tabular-nums">14</span>

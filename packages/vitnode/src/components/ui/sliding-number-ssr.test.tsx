@@ -17,7 +17,7 @@ it("renders only the visible digits and an accessible label before hydration", (
     root.querySelector("[data-slot=sliding-number-value]")?.textContent,
   ).toBe("-$1,234.50");
   expect(root.querySelector('[aria-hidden="true"]')?.textContent).toBe(
-    "-$1,234.50",
+    "−$1,234.50",
   );
 });
 

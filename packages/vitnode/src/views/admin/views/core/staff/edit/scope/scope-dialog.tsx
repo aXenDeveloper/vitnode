@@ -164,7 +164,7 @@ export const StaffScopeDialogContent = ({
               aria-label={t("selection_title", { count: selected.length })}
               className="flex h-16 flex-col gap-2"
             >
-              <h3 className="text-muted-foreground text-xs font-semibold uppercase">
+              <h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase tabular-nums">
                 {t("selection_title", { count: selected.length })}
               </h3>
               <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto overscroll-contain">

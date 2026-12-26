@@ -19,7 +19,7 @@ export default definePlayground<Values>({
     description: 'Share Popover docs',
     heading: '',
     side: 'bottom',
-    title: 'Share Popover - VitNode',
+    title: 'Share Popover – VitNode',
     url: '/docs/ui/share-popover',
   },
   controls: {

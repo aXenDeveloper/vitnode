@@ -252,7 +252,7 @@
       },
       "range": {
         "all": "Any time",
-        "day": "Past 24 hours",
+        "day": "Past 24 hours",
         "week": "Past week",
         "month": "Past month",
         "year": "Past year",
@@ -461,7 +461,7 @@
         },
         "video": {
           "label": "Video",
-          "hint": "MP4 or WebM, up to 20 MB",
+          "hint": "MP4 or WebM, up to 20 MB",
           "uploading": "Uploading video…",
           "remove": "Remove video"
         },
@@ -562,7 +562,7 @@
           },
           "table": {
             "title": "Table",
-            "hint": "3 × 3 grid with a header row"
+            "hint": "3×3 grid with a header row"
           },
           "divider": {
             "title": "Divider",
@@ -944,9 +944,9 @@
         "pick_range": "Pick a start and an end date",
         "range_days": "{count, plural, one {# day} other {# days}}",
         "yesterday": "Yesterday",
-        "last_7_days": "Last 7 days",
-        "last_30_days": "Last 30 days",
-        "last_90_days": "Last 90 days",
+        "last_7_days": "Last 7 days",
+        "last_30_days": "Last 30 days",
+        "last_90_days": "Last 90 days",
         "this_month": "This month",
         "last_month": "Last month",
         "this_quarter": "This quarter",
@@ -1254,7 +1254,7 @@
         "errors": {
           "cannot_block_self": "You can’t ignore or block yourself.",
           "cannot_block_staff": "Staff members can’t be ignored or blocked, so moderators can always reach you.",
-          "limit_reached": "You already ignore or block 1,000 members. Remove some in Settings → Privacy first.",
+          "limit_reached": "You already ignore or block 1,000 members. Remove some in Settings → Privacy first.",
           "not_found": "This member no longer exists."
         },
         "you_blocked": {
@@ -1381,7 +1381,7 @@
             },
             "invalid_token": {
               "title": "This request has expired",
-              "desc": "Start the sign-in again and connect the account within 10 minutes."
+              "desc": "Start the sign-in again and connect the account within 10 minutes."
             }
           }
         },
@@ -1403,17 +1403,17 @@
             "resend": "Send a new link",
             "resent": "New link sent",
             "change_email": "Edit email",
-            "hint": "Open the link in this browser within 30 minutes to finish signing in.",
+            "hint": "Open the link in this browser within 30 minutes to finish signing in.",
             "resent_desc": "Check your inbox at {email}."
           },
           "errors": {
             "too_many_emails": {
               "title": "Wait before the next link",
-              "desc": "You can ask for another link in 30 seconds. In the meantime, check your spam folder."
+              "desc": "You can ask for another link in 30 seconds. In the meantime, check your spam folder."
             },
             "invalid_pending": {
               "title": "This sign-in has expired",
-              "desc": "Sign in with <provider></provider> again to start over. Each attempt works once, for 30 minutes."
+              "desc": "Sign in with <provider></provider> again to start over. Each attempt works once, for 30 minutes."
             }
           },
           "start_again": "Back to sign in"
@@ -1425,7 +1425,7 @@
         "email_confirm": {
           "other_browser": {
             "title": "Open the link where you signed in",
-            "desc": "This link only works in the browser where you started signing in with <provider></provider>, and only for 30 minutes. Open it there, or sign in again to get a new one."
+            "desc": "This link only works in the browser where you started signing in with <provider></provider>, and only for 30 minutes. Open it there, or sign in again to get a new one."
           },
           "invalid": {
             "title": "This link doesn’t work anymore",
@@ -1438,7 +1438,7 @@
         },
         "expired": {
           "title": "This request has expired",
-          "desc": "Start the sign-in with <provider></provider> again. Each request works once, within 10 minutes."
+          "desc": "Start the sign-in with <provider></provider> again. Each request works once, within 10 minutes."
         },
         "provider_error": {
           "title": "<provider></provider> didn’t answer",
@@ -1596,7 +1596,7 @@
           "back": "Back to sign in",
           "expired": {
             "title": "This confirmation expired",
-            "desc": "You had 10 minutes to confirm. Sign in again to get a new one."
+            "desc": "You had 10 minutes to confirm. Sign in again to get a new one."
           },
           "success": {
             "title": "Deletion cancelled",
@@ -1623,7 +1623,7 @@
           "errors": {
             "invalid": {
               "title": "That code didn’t work",
-              "desc": "Check the code and try again. After several wrong codes, or after 5 minutes, go back and sign in again."
+              "desc": "Check the code and try again. After several wrong codes, or after 5 minutes, go back and sign in again."
             },
             "rate_limited": {
               "title": "Too many attempts",
@@ -1693,7 +1693,7 @@
           },
           "scan": {
             "title": "Scan a QR code",
-            "desc": "The app then shows a new 6-digit code every 30 seconds."
+            "desc": "The app then shows a new 6-digit code every 30 seconds."
           },
           "codes": {
             "title": "Save your recovery codes",
@@ -2037,7 +2037,7 @@
             },
             "invalid_state": {
               "title": "This request has expired",
-              "desc": "Start again from Connected accounts. Each request works once, within 10 minutes."
+              "desc": "Start again from Connected accounts. Each request works once, within 10 minutes."
             },
             "provider_error": {
               "title": "{provider} didn’t answer",
@@ -2340,7 +2340,7 @@
             "confirm_name_invalid": "That doesn’t match your name. Type it exactly as shown.",
             "confirm": "Delete account",
             "reauth_title": "Sign in again",
-            "reauth_desc": "Your account has no password. Sign out, sign back in and return here within 15 minutes.",
+            "reauth_desc": "Your account has no password. Sign out, sign back in and return here within 15 minutes.",
             "success": "Your account is scheduled for deletion",
             "done_desc": "You’re signed out on every device, and the cancel link is in your inbox.",
             "done_hint": "Sign in before then to keep your account.",
@@ -2387,7 +2387,7 @@
           "errors": {
             "cannot_block_self": "You can’t ignore or block yourself.",
             "cannot_block_staff": "You can’t ignore or block a staff member.",
-            "limit_reached": "You can ignore or block up to 1,000 members. Remove someone from the list first.",
+            "limit_reached": "You can ignore or block up to 1,000 members. Remove someone from the list first.",
             "not_found": "This member no longer exists."
           },
           "save_error": "Couldn’t save this setting"
@@ -2449,7 +2449,7 @@
             "already_enabled": "Reload the page to continue.",
             "reauthentication": {
               "title": "Sign in again",
-              "desc": "Sign out, sign back in and set up the app within 10 minutes."
+              "desc": "Sign out, sign back in and set up the app within 10 minutes."
             },
             "expired": {
               "title": "App setup expired",
@@ -3058,7 +3058,7 @@
         "cancel": "Cancel schedule",
         "cancelled": "Schedule cancelled",
         "success": "{name} scheduled",
-        "overdue": "Overdue - it hasn’t run",
+        "overdue": "Overdue – it hasn’t run",
         "precision": "Schedules run once a minute, so expect up to a minute of delay. What’s published is the record as it is at that time, not as it is now.",
         "actions": {
           "publish": "Publish",
@@ -4105,7 +4105,7 @@
           "content_not_found": "That content no longer exists, so the warning can’t refer to it.",
           "expiration_override_forbidden": "You don’t have permission to change when points expire. Set it to “As the reason says”.",
           "idempotency_conflict": "This form was already used for another member. Close it and open it again.",
-          "invalid_expiration": "Choose an expiry in the future, at most 5 years away.",
+          "invalid_expiration": "Choose an expiry in the future, at most 5 years away.",
           "invalid_points": "Points must be a whole number from 0 to 100.",
           "override_note_required": "Explain why you changed the points or the expiry.",
           "points_override_forbidden": "You don’t have permission to change the points. Use the number the reason sets.",
@@ -4116,7 +4116,7 @@
           "report_mismatch": "The report is about different content. Open this form from the right report.",
           "self": "You can’t do this to your own account.",
           "user_not_found": "That member no longer exists.",
-          "invalid_end": "Choose an end in the future, at most 5 years away."
+          "invalid_end": "Choose an end in the future, at most 5 years away."
         },
         "duration": {
           "days": "{count, plural, one {# day} other {# days}}",
@@ -4471,10 +4471,10 @@
         "custom_range": "Custom range",
         "ranges": {
           "today": "Today",
-          "7d": "Last 7 days",
-          "30d": "Last 30 days",
-          "90d": "Last 90 days",
-          "180d": "Last 180 days",
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "90d": "Last 90 days",
+          "180d": "Last 180 days",
           "this_month": "This month",
           "last_month": "Last month",
           "this_year": "This year",
@@ -4776,7 +4776,7 @@
         "actions": {
           "view": {
             "label": "View",
-            "desc": "See that it exists - its name and description in lists and breadcrumbs."
+            "desc": "See that it exists – its name and description in lists and breadcrumbs."
           },
           "read": {
             "label": "Read",
@@ -5555,7 +5555,7 @@
             },
             "running": {
               "title": "{count, plural, one {Working on # job} other {Working on # jobs}}",
-              "desc": "{waiting} more waiting, {done} done in the last 24 hours."
+              "desc": "{waiting} more waiting, {done} done in the last 24 hours."
             },
             "first_run": {
               "title": "Waiting for the first run",
@@ -5563,7 +5563,7 @@
             },
             "idle": {
               "title": "All caught up",
-              "desc": "{count, plural, =0 {Nothing waiting.} one {Nothing waiting. # job done in the last 24 hours.} other {Nothing waiting. # jobs done in the last 24 hours.}}",
+              "desc": "{count, plural, =0 {Nothing waiting.} one {Nothing waiting. # job done in the last 24 hours.} other {Nothing waiting. # jobs done in the last 24 hours.}}",
               "desc_no_queue": "The scheduler runs on time."
             }
           },
@@ -6290,7 +6290,7 @@
           "visibility": "Presence visibility",
           "visible": "Visible to members",
           "hiddenFromPublic": "Hidden from members",
-          "unknown": "Hidden - you need permission to see it"
+          "unknown": "Hidden – you need permission to see it"
         },
         "delete": {
           "title": "Delete account",
@@ -6407,7 +6407,7 @@
       "ai": {
         "title": "AI access",
         "desc": "This member’s own rule, ahead of their roles.",
-        "follows_roles": "No exception - their roles decide.",
+        "follows_roles": "No exception – their roles decide.",
         "blocked": "Blocked",
         "unlimited": "Unlimited",
         "points_month": "{points} points / month",
@@ -6584,11 +6584,11 @@
         },
         "editor_uploads": {
           "image": "Upload images in editors",
-          "image_desc": "PNG, JPEG, WebP, GIF or AVIF, up to 10 MB each.",
+          "image_desc": "PNG, JPEG, WebP, GIF or AVIF, up to 10 MB each.",
           "video": "Upload videos in editors",
-          "video_desc": "MP4 or WebM, up to 20 MB each.",
+          "video_desc": "MP4 or WebM, up to 20 MB each.",
           "attachment": "Attach documents in editors",
-          "attachment_desc": "PDF, Word, PowerPoint or ZIP, up to 20 MB each."
+          "attachment_desc": "PDF, Word, PowerPoint or ZIP, up to 20 MB each."
         },
         "edit_own_content": {
           "allow": "Allow editing own content",
@@ -6826,7 +6826,7 @@
           "guest_role": "The guest role can’t be restricted.",
           "own_role": "You have this role, so another administrator has to change this.",
           "root_role": "A root role can’t be restricted.",
-          "invalid_end": "Choose an end in the future, at most 5 years away.",
+          "invalid_end": "Choose an end in the future, at most 5 years away.",
           "forbidden": "You don’t have permission to restrict this role. Some of its members may be staff you can’t edit.",
           "generic": "Try again in a moment."
         }
@@ -7134,7 +7134,7 @@
             "hours": "hours",
             "days": "days"
           },
-          "duration_too_long": "Choose a suspension of 5 years or less.",
+          "duration_too_long": "Choose a suspension of 5 years or less.",
           "enabled": "Enabled",
           "enabled_desc": "When it’s off, it never runs.",
           "submit_create": "Add action",
@@ -7694,7 +7694,7 @@
           "logo": {
             "label": "Header logo",
             "desc": "Shown 32px high in the site header.",
-            "tip": "PNG, JPEG, WebP, GIF or SVG, up to 5 MB.",
+            "tip": "PNG, JPEG, WebP, GIF or SVG, up to 5 MB.",
             "inherited": "The logo from the config"
           },
           "logo_dark": {
@@ -8176,7 +8176,7 @@
             "invalid_url": "the update source URL isn’t allowed ({detail}).",
             "network": "VitNode couldn’t reach the update source.",
             "timeout": "the update source didn’t answer in time.",
-            "too_large": "the update manifest is larger than 1 MB.",
+            "too_large": "the update manifest is larger than 1 MB.",
             "too_many_redirects": "the update source redirected too many times.",
             "unsupported_schema": "the update manifest uses a format this VitNode doesn’t support ({detail})."
           },
@@ -8711,7 +8711,7 @@
         "scheduled": "Scheduled",
         "overdue_note": "{count} past the grace period",
         "next_note": "Next {when}",
-        "erased": "Erased, last 30 days",
+        "erased": "Erased, last 30 days",
         "job_ran": "Job ran {when}",
         "job_never": "Job hasn’t run yet",
         "of_deadline": "of {deadline} days"
@@ -8777,9 +8777,9 @@
           "label": "Date range",
           "this-month": "This month",
           "last-month": "Last month",
-          "7d": "Last 7 days",
-          "30d": "Last 30 days",
-          "90d": "Last 90 days"
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "90d": "Last 90 days"
         },
         "compare": {
           "month": "vs {month}",
@@ -8789,9 +8789,9 @@
         "basis": {
           "this-month": "this month so far",
           "last-month": "last month",
-          "7d": "the last 7 days",
-          "30d": "the last 30 days",
-          "90d": "the last 90 days",
+          "7d": "the last 7 days",
+          "30d": "the last 30 days",
+          "90d": "the last 90 days",
           "custom": "{range}"
         },
         "budget": {
@@ -9200,7 +9200,7 @@
         "enabled": "Enabled",
         "enabled_desc": "Turn off to hide it from members. Its counts and reputation stay, and come back when you turn it on.",
         "points": "Reputation points",
-        "points_desc": "What one reaction is worth to the author, from -100 to 100. Changing it applies to past reactions too.",
+        "points_desc": "What one reaction is worth to the author, from −100 to 100. Changing it applies to past reactions too.",
         "all_roles": "All roles can use it",
         "all_roles_desc": "Turn off to pick the roles. Either way, you can set a daily limit per role.",
         "roles": "Roles",
@@ -9273,7 +9273,7 @@
           "status": "Status",
           "statuses": {
             "active": "Running",
-            "expiring": "Ending within 7 days",
+            "expiring": "Ending within 7 days",
             "ended": "Ended"
           }
         },

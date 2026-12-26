@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "typography-details": {
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github",
+      "commit": "d8a6fce388d52d30c88a4e5844d225111c826bb8",
+      "skillPath": "skills/typography-details/SKILL.md",
+      "computedHash": "41bc960e20ac2866301fd3f9c210f9b97de5491887269734210fd61082ddb100"
+    }
+  }
+}

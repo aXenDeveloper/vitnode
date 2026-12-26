@@ -61,7 +61,7 @@ export const DeliveryPanel = ({
               className="text-muted-foreground size-4 shrink-0"
               weight="duotone"
             />
-            <code className="break-all">{canonicalPath}</code>
+            <code className="wrap-anywhere">{canonicalPath}</code>
           </p>
         )}
 
@@ -90,7 +90,7 @@ export const DeliveryPanel = ({
                 key={`${entry.slug}-${entry.createdAt.toISOString()}`}
               >
                 <span className="flex flex-wrap items-center gap-2">
-                  <code className="break-all">{entry.path}</code>
+                  <code className="wrap-anywhere">{entry.path}</code>
                   <span aria-hidden className="text-muted-foreground">
                     →
                   </span>

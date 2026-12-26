@@ -59,7 +59,7 @@ const Lane = ({
         </PopoverHeader>
       </PopoverContent>
     </Popover>
-    <figcaption className="text-muted-foreground text-center font-mono text-xs break-all">
+    <figcaption className="text-muted-foreground text-center font-mono text-xs wrap-anywhere">
       {label}
     </figcaption>
   </figure>

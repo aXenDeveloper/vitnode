@@ -191,6 +191,27 @@
 }
 
 @layer base {
+  :where(html) {
+    font-kerning: normal;
+  }
+
+  /* Keep nowrap intact and leave editable text alone while typing. */
+  :where(caption, legend, h1, h2, h3, h4, h5, h6):where(:read-only) {
+    text-wrap-style: balance;
+  }
+
+  :where(p, li, dd, td, figcaption, blockquote):where(:read-only) {
+    text-wrap-style: pretty;
+  }
+
+  :where(table, time, output) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(code, pre, kbd, samp) {
+    font-variant-ligatures: none;
+  }
+
   /* Native links and controls. Components with their own focus treatment take precedence. */
   :focus-visible {
     outline: 2px solid var(--ring);

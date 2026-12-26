@@ -134,7 +134,7 @@ export default definePlayground<Values>({
               .toLocaleString('en-US')}
           </p>
         </div>
-        <span className="text-muted-foreground text-xs">Jan – Jun 2026</span>
+        <span className="text-muted-foreground text-xs">Jan–Jun&nbsp;2026</span>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>

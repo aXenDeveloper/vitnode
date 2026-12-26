@@ -12,7 +12,7 @@ const plainPlaces = (value: number) => {
     scaled: plain.scaled,
     segments: [
       ...(value < 0 && plain.scaled > 0
-        ? [{ key: "minus", kind: "text" as const, text: "-" }]
+        ? [{ key: "minus", kind: "text" as const, text: "−" }]
         : []),
       ...plain.exponents.flatMap(exponent => [
         ...(exponent === -1

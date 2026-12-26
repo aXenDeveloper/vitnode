@@ -144,7 +144,7 @@ const PageRow = ({
               className="text-muted-foreground flex min-w-0 shrink items-baseline gap-1 text-xs"
               lang={altTitle.locale}
             >
-              <span className="bg-muted rounded-sm px-1 font-medium uppercase">
+              <span className="bg-muted rounded-sm px-1 font-medium tracking-wider uppercase">
                 {altTitle.locale}
               </span>
               <span className="truncate">

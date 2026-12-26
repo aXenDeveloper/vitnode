@@ -44,7 +44,7 @@ const Fact = ({
   label: string;
 }) => (
   <div className="flex min-w-0 flex-col gap-1">
-    <dt className="text-muted-foreground text-xs font-medium uppercase">
+    <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
       {label}
     </dt>
     <dd className="min-w-0 text-sm leading-relaxed">{children}</dd>
@@ -172,7 +172,7 @@ export const ActivityDetailContent = ({
             ) : null}
             {entry.correlationId ? (
               <Fact label={t("correlation_id")}>
-                <span className="font-mono text-xs break-all">
+                <span className="font-mono text-xs wrap-anywhere">
                   {entry.correlationId}
                 </span>
               </Fact>

@@ -382,7 +382,7 @@
             },
             "running": {
               "title": "{count, plural, one {W toku: # zadanie} few {W toku: # zadania} many {W toku: # zadań} other {W toku: # zadań}}",
-              "desc": "Oczekuje jeszcze: {waiting}, wykonano w ostatnich 24 godzinach: {done}."
+              "desc": "Oczekuje jeszcze: {waiting}, wykonano w ostatnich 24 godzinach: {done}."
             },
             "first_run": {
               "title": "Oczekiwanie na pierwsze uruchomienie",
@@ -390,7 +390,7 @@
             },
             "idle": {
               "title": "Wszystko na bieżąco",
-              "desc": "{count, plural, =0 {Nic nie czeka.} one {Nic nie czeka. # zadanie wykonane w ciągu ostatnich 24 godzin.} few {Nic nie czeka. # zadania wykonane w ciągu ostatnich 24 godzin.} many {Nic nie czeka. # zadań wykonanych w ciągu ostatnich 24 godzin.} other {Nic nie czeka. # zadań wykonanych w ciągu ostatnich 24 godzin.}}",
+              "desc": "{count, plural, =0 {Nic nie czeka.} one {Nic nie czeka. # zadanie wykonane w ciągu ostatnich 24 godzin.} few {Nic nie czeka. # zadania wykonane w ciągu ostatnich 24 godzin.} many {Nic nie czeka. # zadań wykonanych w ciągu ostatnich 24 godzin.} other {Nic nie czeka. # zadań wykonanych w ciągu ostatnich 24 godzin.}}",
               "desc_no_queue": "Harmonogram działa zgodnie z planem."
             }
           },
@@ -681,7 +681,7 @@
         "scheduled": "Zaplanowane",
         "overdue_note": "{count} po okresie karencji",
         "next_note": "Następne {when}",
-        "erased": "Usunięte, ostatnie 30 dni",
+        "erased": "Usunięte, ostatnie 30 dni",
         "job_ran": "Zadanie uruchomiło się {when}",
         "job_never": "Zadanie jeszcze się nie uruchomiło",
         "of_deadline": "z {deadline} dni"
@@ -1029,11 +1029,11 @@
         },
         "editor_uploads": {
           "image": "Przesyłanie obrazów w edytorach",
-          "image_desc": "PNG, JPEG, WebP, GIF lub AVIF, do 10 MB każdy.",
+          "image_desc": "PNG, JPEG, WebP, GIF lub AVIF, do 10 MB każdy.",
           "video": "Przesyłanie filmów w edytorach",
-          "video_desc": "MP4 lub WebM, do 20 MB każdy.",
+          "video_desc": "MP4 lub WebM, do 20 MB każdy.",
           "attachment": "Załączanie dokumentów w edytorach",
-          "attachment_desc": "PDF, Word, PowerPoint lub ZIP, do 20 MB każdy."
+          "attachment_desc": "PDF, Word, PowerPoint lub ZIP, do 20 MB każdy."
         },
         "edit_own_content": {
           "allow": "Zezwól na edycję własnych treści",
@@ -1254,7 +1254,7 @@
           "guest_role": "Roli gościa nie można ograniczyć.",
           "own_role": "Masz tę rolę, więc musi to zmienić inny administrator.",
           "root_role": "Roli root nie można ograniczyć.",
-          "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat.",
+          "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat.",
           "forbidden": "Nie masz uprawnień do ograniczenia tej roli. Mogą ją mieć osoby z zespołu, których nie możesz edytować.",
           "generic": "Spróbuj ponownie za chwilę."
         }
@@ -1410,7 +1410,7 @@
     "moderation": {
       "report_reasons": {
         "title": "Powody zgłoszeń",
-        "desc": "Powody, spośród których użytkownicy wybierają, gdy coś zgłaszają - maksymalnie 10. Przeciągnij, aby zmienić ich kolejność.",
+        "desc": "Powody, spośród których użytkownicy wybierają, gdy coś zgłaszają – maksymalnie 10. Przeciągnij, aby zmienić ich kolejność.",
         "create": "Dodaj powód",
         "limit": "Możesz mieć maksymalnie {max} powodów. Usuń jeden, aby dodać kolejny.",
         "columns": {
@@ -1562,7 +1562,7 @@
             "hours": "godziny",
             "days": "dni"
           },
-          "duration_too_long": "Wybierz zawieszenie na maksymalnie 5 lat.",
+          "duration_too_long": "Wybierz zawieszenie na maksymalnie 5 lat.",
           "enabled": "Włączona",
           "enabled_desc": "Gdy jest wyłączona, nigdy się nie uruchamia.",
           "submit_create": "Dodaj akcję",
@@ -1882,9 +1882,9 @@
           },
           "logo": {
             "label": "Logo w nagłówku",
-            "desc": "Wyświetlane w nagłówku strony w wysokości 32 px.",
+            "desc": "Wyświetlane w nagłówku strony w wysokości 32 px.",
             "inherited": "Logo z konfiguracji",
-            "tip": "PNG, JPEG, WebP, GIF lub SVG, do 5 MB."
+            "tip": "PNG, JPEG, WebP, GIF lub SVG, do 5 MB."
           },
           "logo_dark": {
             "label": "Logo w trybie ciemnym",
@@ -1939,7 +1939,7 @@
           "app_icon": {
             "label": "Ikona aplikacji",
             "desc": "Ikona Twojej strony na ekranach głównych i pulpitach.",
-            "custom": "Własna ikona, 192 i 512 px",
+            "custom": "Własna ikona, 192 i 512 px",
             "inherited": "Ikony z konfiguracji",
             "choose": "Wybierz obraz",
             "upload": "Prześlij obraz",
@@ -2448,7 +2448,7 @@
             "invalid_url": "adres źródła aktualizacji jest niedozwolony ({detail}).",
             "network": "nie udało się połączyć ze źródłem aktualizacji.",
             "timeout": "źródło aktualizacji nie odpowiedziało na czas.",
-            "too_large": "manifest aktualizacji jest większy niż 1 MB.",
+            "too_large": "manifest aktualizacji jest większy niż 1 MB.",
             "too_many_redirects": "źródło aktualizacji przekierowało zbyt wiele razy.",
             "unsupported_schema": "manifest aktualizacji używa formatu nieobsługiwanego przez tę wersję VitNode ({detail})."
           },
@@ -3258,7 +3258,7 @@
           "visibility": "Widoczność obecności",
           "visible": "Widoczna dla użytkowników",
           "hiddenFromPublic": "Ukryta przed użytkownikami",
-          "unknown": "Ukryta - potrzebujesz uprawnienia, aby ją zobaczyć"
+          "unknown": "Ukryta – potrzebujesz uprawnienia, aby ją zobaczyć"
         },
         "delete": {
           "title": "Usuń konto",
@@ -3353,7 +3353,7 @@
       "ai": {
         "title": "Dostęp do AI",
         "desc": "Własna reguła tego użytkownika, ważniejsza niż jego role.",
-        "follows_roles": "Brak wyjątku - decydują role.",
+        "follows_roles": "Brak wyjątku – decydują role.",
         "blocked": "Zablokowany",
         "unlimited": "Bez limitu",
         "points_month": "{points} pkt / miesiąc",
@@ -3519,9 +3519,9 @@
           "label": "Zakres dat",
           "this-month": "Ten miesiąc",
           "last-month": "Poprzedni miesiąc",
-          "7d": "Ostatnie 7 dni",
-          "30d": "Ostatnie 30 dni",
-          "90d": "Ostatnie 90 dni"
+          "7d": "Ostatnie 7 dni",
+          "30d": "Ostatnie 30 dni",
+          "90d": "Ostatnie 90 dni"
         },
         "compare": {
           "month": "vs {month}",
@@ -3531,9 +3531,9 @@
         "basis": {
           "this-month": "tego miesiąca",
           "last-month": "poprzedniego miesiąca",
-          "7d": "ostatnich 7 dni",
-          "30d": "ostatnich 30 dni",
-          "90d": "ostatnich 90 dni",
+          "7d": "ostatnich 7 dni",
+          "30d": "ostatnich 30 dni",
+          "90d": "ostatnich 90 dni",
           "custom": "okresu {range}"
         },
         "budget": {
@@ -3942,7 +3942,7 @@
         "enabled": "Włączona",
         "enabled_desc": "Wyłącz, aby ukryć ją przed użytkownikami. Jej liczniki i reputacja zostają i wracają po ponownym włączeniu.",
         "points": "Punkty reputacji",
-        "points_desc": "Ile jedna reakcja jest warta dla autora, od -100 do 100. Zmiana obejmuje także dotychczasowe reakcje.",
+        "points_desc": "Ile jedna reakcja jest warta dla autora, od −100 do 100. Zmiana obejmuje także dotychczasowe reakcje.",
         "all_roles": "Wszystkie role mogą jej używać",
         "all_roles_desc": "Wyłącz, aby wybrać role. W obu przypadkach możesz ustawić dzienny limit dla roli.",
         "roles": "Role",
@@ -4412,7 +4412,7 @@
           },
           "scan": {
             "title": "Zeskanuj kod QR",
-            "desc": "Aplikacja będzie pokazywać nowy 6-cyfrowy kod co 30 sekund."
+            "desc": "Aplikacja będzie pokazywać nowy 6-cyfrowy kod co 30 sekund."
           },
           "codes": {
             "title": "Zapisz kody odzyskiwania",
@@ -4436,7 +4436,7 @@
           "expire_time": "Ten link wygaśnie {date}.",
           "greeting": "Witaj, {name}",
           "help": "Przycisk nie działa? Skopiuj ten link do przeglądarki:",
-          "instructions": "Użyj przycisku powyżej, aby ustawić nowe hasło. Ze względów bezpieczeństwa link działa przez 30 minut.",
+          "instructions": "Użyj przycisku powyżej, aby ustawić nowe hasło. Ze względów bezpieczeństwa link działa przez 30 minut.",
           "intro": "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta.",
           "no_action": "Jeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło pozostanie bez zmian.",
           "security_note": "To żądanie wysłano z adresu IP {ip}.",
@@ -4711,7 +4711,7 @@
             },
             "invalid_state": {
               "title": "To żądanie wygasło",
-              "desc": "Zacznij od nowa w Połączonych kontach. Każde żądanie działa raz, przez 10 minut."
+              "desc": "Zacznij od nowa w Połączonych kontach. Każde żądanie działa raz, przez 10 minut."
             },
             "provider_error": {
               "title": "{provider} nie odpowiada",
@@ -4983,7 +4983,7 @@
             "confirm_name_invalid": "To nie pasuje do Twojej nazwy. Wpisz ją dokładnie tak, jak jest pokazana.",
             "confirm": "Usuń konto",
             "reauth_title": "Zaloguj się ponownie",
-            "reauth_desc": "Twoje konto nie ma hasła. Wyloguj się, zaloguj ponownie i wróć tutaj w ciągu 15 minut.",
+            "reauth_desc": "Twoje konto nie ma hasła. Wyloguj się, zaloguj ponownie i wróć tutaj w ciągu 15 minut.",
             "success": "Usunięcie konta zaplanowane",
             "done_desc": "Wylogowaliśmy Cię na wszystkich urządzeniach, a link do anulowania czeka w Twojej skrzynce.",
             "done_hint": "Zaloguj się przed tą datą, aby zachować konto.",
@@ -5104,7 +5104,7 @@
             "already_enabled": "Odśwież stronę, aby kontynuować.",
             "reauthentication": {
               "title": "Zaloguj się ponownie",
-              "desc": "Wyloguj się, zaloguj ponownie i skonfiguruj aplikację w ciągu 10 minut."
+              "desc": "Wyloguj się, zaloguj ponownie i skonfiguruj aplikację w ciągu 10 minut."
             },
             "expired": {
               "title": "Konfiguracja aplikacji wygasła",
@@ -5262,7 +5262,7 @@
           "errors": {
             "invalid": {
               "title": "Ten kod nie działa",
-              "desc": "Sprawdź kod i spróbuj ponownie. Po kilku błędnych kodach lub po 5 minutach wróć i zaloguj się od nowa."
+              "desc": "Sprawdź kod i spróbuj ponownie. Po kilku błędnych kodach lub po 5 minutach wróć i zaloguj się od nowa."
             },
             "rate_limited": {
               "title": "Za dużo prób",
@@ -5307,7 +5307,7 @@
           "back": "Wróć do logowania",
           "expired": {
             "title": "Potwierdzenie wygasło",
-            "desc": "Na potwierdzenie było 10 minut. Zaloguj się ponownie, aby dostać nowe."
+            "desc": "Na potwierdzenie było 10 minut. Zaloguj się ponownie, aby dostać nowe."
           },
           "success": {
             "title": "Anulowano usunięcie konta",
@@ -5382,7 +5382,7 @@
               "title": "Hasło się nie zgadza"
             },
             "invalid_token": {
-              "desc": "Rozpocznij logowanie ponownie i połącz konto w ciągu 10 minut.",
+              "desc": "Rozpocznij logowanie ponownie i połącz konto w ciągu 10 minut.",
               "title": "Ta prośba wygasła"
             }
           },
@@ -5419,17 +5419,17 @@
             "resend": "Wyślij nowy link",
             "resent": "Wysłano nowy link",
             "change_email": "Zmień e-mail",
-            "hint": "Otwórz link w tej przeglądarce w ciągu 30 minut, aby dokończyć logowanie.",
+            "hint": "Otwórz link w tej przeglądarce w ciągu 30 minut, aby dokończyć logowanie.",
             "resent_desc": "Sprawdź skrzynkę {email}."
           },
           "errors": {
             "too_many_emails": {
               "title": "Poczekaj na kolejny link",
-              "desc": "O kolejny link możesz poprosić za 30 sekund. W międzyczasie sprawdź folder spam."
+              "desc": "O kolejny link możesz poprosić za 30 sekund. W międzyczasie sprawdź folder spam."
             },
             "invalid_pending": {
               "title": "To logowanie wygasło",
-              "desc": "Zaloguj się ponownie przez <provider></provider>, aby zacząć od nowa. Każda próba działa raz, przez 30 minut."
+              "desc": "Zaloguj się ponownie przez <provider></provider>, aby zacząć od nowa. Każda próba działa raz, przez 30 minut."
             }
           },
           "start_again": "Wróć do logowania"
@@ -5441,7 +5441,7 @@
         "email_confirm": {
           "other_browser": {
             "title": "Otwórz link tam, gdzie się logujesz",
-            "desc": "Ten link działa tylko w przeglądarce, w której rozpoczęto logowanie przez <provider></provider>, i tylko przez 30 minut. Otwórz go tam lub zaloguj się ponownie, aby otrzymać nowy."
+            "desc": "Ten link działa tylko w przeglądarce, w której rozpoczęto logowanie przez <provider></provider>, i tylko przez 30 minut. Otwórz go tam lub zaloguj się ponownie, aby otrzymać nowy."
           },
           "invalid": {
             "title": "Ten link już nie działa",
@@ -5454,7 +5454,7 @@
         },
         "expired": {
           "title": "To żądanie wygasło",
-          "desc": "Zacznij logowanie przez <provider></provider> od nowa. Każde żądanie działa raz, przez 10 minut."
+          "desc": "Zacznij logowanie przez <provider></provider> od nowa. Każde żądanie działa raz, przez 10 minut."
         },
         "provider_error": {
           "title": "<provider></provider> nie odpowiada",
@@ -5987,7 +5987,7 @@
         },
         "video": {
           "label": "Film",
-          "hint": "MP4 lub WebM, do 20 MB",
+          "hint": "MP4 lub WebM, do 20 MB",
           "uploading": "Przesyłanie filmu…",
           "remove": "Usuń film"
         },
@@ -6090,7 +6090,7 @@
             "title": "Cytat"
           },
           "table": {
-            "hint": "Siatka 3 × 3 z wierszem nagłówka",
+            "hint": "Siatka 3×3 z wierszem nagłówka",
             "title": "Tabela"
           },
           "task_list": {
@@ -6472,9 +6472,9 @@
         "pick_range": "Wybierz datę początkową i końcową",
         "range_days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
         "yesterday": "Wczoraj",
-        "last_7_days": "Ostatnie 7 dni",
-        "last_30_days": "Ostatnie 30 dni",
-        "last_90_days": "Ostatnie 90 dni",
+        "last_7_days": "Ostatnie 7 dni",
+        "last_30_days": "Ostatnie 30 dni",
+        "last_90_days": "Ostatnie 90 dni",
         "this_month": "Ten miesiąc",
         "last_month": "Poprzedni miesiąc",
         "this_quarter": "Ten kwartał",
@@ -6961,7 +6961,7 @@
       },
       "range": {
         "all": "Kiedykolwiek",
-        "day": "Ostatnie 24 godziny",
+        "day": "Ostatnie 24 godziny",
         "week": "Ostatni tydzień",
         "month": "Ostatni miesiąc",
         "year": "Ostatni rok",
@@ -7468,7 +7468,7 @@
         "cancel": "Anuluj harmonogram",
         "cancelled": "Anulowano harmonogram",
         "success": "Zaplanowano: {name}",
-        "overdue": "Zaległe - nie zostało wykonane",
+        "overdue": "Zaległe – nie zostało wykonane",
         "precision": "Zaplanowane zadania są uruchamiane co minutę, więc licz się z opóźnieniem do minuty. Publikowana jest treść rekordu z tamtej chwili, a nie obecna.",
         "actions": {
           "publish": "Opublikuj",
@@ -7795,7 +7795,7 @@
         "duplicate": "Duplikat"
       },
       "resolution_descs": {
-        "no_violation": "Sprawdzono - treść może zostać.",
+        "no_violation": "Sprawdzono – treść może zostać.",
         "action_taken": "Treść łamała zasady i podjęto działania.",
         "duplicate": "Inne zgłoszenie już tego dotyczy."
       },
@@ -8309,7 +8309,7 @@
           "content_not_found": "Ta treść już nie istnieje, więc ostrzeżenie nie może się do niej odnosić.",
           "expiration_override_forbidden": "Nie masz uprawnień, aby zmieniać wygaśnięcie punktów. Ustaw „Zgodnie z powodem”.",
           "idempotency_conflict": "Ten formularz wykorzystano już dla innego użytkownika. Zamknij go i otwórz ponownie.",
-          "invalid_expiration": "Wybierz termin wygaśnięcia w przyszłości, najwyżej za 5 lat.",
+          "invalid_expiration": "Wybierz termin wygaśnięcia w przyszłości, najwyżej za 5 lat.",
           "invalid_points": "Punkty muszą być liczbą całkowitą od 0 do 100.",
           "override_note_required": "Wyjaśnij, dlaczego zmieniono punkty lub termin wygaśnięcia.",
           "points_override_forbidden": "Nie masz uprawnień, aby zmieniać punkty. Użyj liczby ustawionej w powodzie.",
@@ -8320,7 +8320,7 @@
           "report_mismatch": "Zgłoszenie dotyczy innej treści. Otwórz ten formularz z właściwego zgłoszenia.",
           "self": "Nie możesz tego zrobić na własnym koncie.",
           "user_not_found": "Ten użytkownik już nie istnieje.",
-          "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat."
+          "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat."
         },
         "duration": {
           "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
@@ -8675,10 +8675,10 @@
         "custom_range": "Własny zakres",
         "ranges": {
           "today": "Dzisiaj",
-          "7d": "Ostatnie 7 dni",
-          "30d": "Ostatnie 30 dni",
-          "90d": "Ostatnie 90 dni",
-          "180d": "Ostatnie 180 dni",
+          "7d": "Ostatnie 7 dni",
+          "30d": "Ostatnie 30 dni",
+          "90d": "Ostatnie 90 dni",
+          "180d": "Ostatnie 180 dni",
           "this_month": "Ten miesiąc",
           "last_month": "Poprzedni miesiąc",
           "this_year": "Ten rok",
@@ -8969,7 +8969,7 @@
         "actions": {
           "view": {
             "label": "Wyświetlanie",
-            "desc": "Widoczność samego istnienia - nazwy i opisu na listach i w ścieżce nawigacji."
+            "desc": "Widoczność samego istnienia – nazwy i opisu na listach i w ścieżce nawigacji."
           },
           "read": {
             "label": "Czytanie",
@@ -9343,7 +9343,7 @@
           "label": "Za dużo błędnych kodów",
           "description": "Gdy wstrzymamy kody z aplikacji po zbyt wielu błędnych próbach.",
           "title": "Za dużo błędnych kodów z aplikacji",
-          "body": "Wstrzymaliśmy kody z aplikacji na Twoim koncie na 15 minut. Kody odzyskiwania i klucze dostępu nadal działają. Jeśli to nie Ty, ktoś może znać Twoje hasło, więc je zresetuj."
+          "body": "Wstrzymaliśmy kody z aplikacji na Twoim koncie na 15 minut. Kody odzyskiwania i klucze dostępu nadal działają. Jeśli to nie Ty, ktoś może znać Twoje hasło, więc je zresetuj."
         },
         "passkey_added": {
           "label": "Dodanie klucza dostępu",

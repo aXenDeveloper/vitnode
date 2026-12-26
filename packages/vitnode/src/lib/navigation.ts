@@ -105,7 +105,7 @@ export class NavigationConfigError extends Error implements DevErrorWithHints {
 const HREF_HINTS: DevErrorHint[] = [
   {
     description:
-      'Start an href with "/" for a page on this site or "https://" for another site.',
+      "Start an href with “/” for a page on this site or “https://” for another site.",
     snippet: "{ href: '/docs', title: 'site.menu.docs' }",
     title: "Use a local or https link",
   },
@@ -114,7 +114,7 @@ const HREF_HINTS: DevErrorHint[] = [
 const MESSAGE_KEY_HINTS: DevErrorHint[] = [
   {
     description:
-      'Titles and descriptions are i18n keys such as "site.menu.docs", never text or objects.',
+      "Titles and descriptions are i18n keys such as “site.menu.docs”, never text or objects.",
     snippet: "{ href: '/docs',\n  title: 'site.menu.docs' }",
     title: "Use a message key",
   },
@@ -131,7 +131,7 @@ const ITEM_HINTS: DevErrorHint[] = [
     description:
       "Point at an item a plugin declares with defineNavItem: its plugin id and its own id.",
     snippet: "{ item: { pluginId: '@vitnode/core', itemId: 'search' } }",
-    title: "Use the item's plugin and id",
+    title: "Use the item’s plugin and id",
   },
 ];
 
@@ -147,7 +147,7 @@ const BOTTOM_BAR_HINTS: DevErrorHint[] = [
 const NAMESPACE_HINTS: DevErrorHint[] = [
   {
     description:
-      "Put every menu key under one namespace, then add the keys to that namespace's locale file.",
+      "Put every menu key under one namespace, then add the keys to that namespace’s locale file.",
     snippet: "title: 'site.menu.docs'\ntitle: 'site.menu.plugins'",
     title: "Share one namespace",
   },

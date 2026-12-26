@@ -112,7 +112,7 @@ export default function ChartAreaExample() {
               .toLocaleString('en-US')}
           </p>
         </div>
-        <span className="text-muted-foreground text-xs">Jan – Jun</span>
+        <span className="text-muted-foreground text-xs">Jan–Jun</span>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>

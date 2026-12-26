@@ -200,20 +200,20 @@ const AgentOverview = () => (
       <ToolActivity
         action={
           <Details
-            description="Calls by tool from June 14 to 27."
+            description="Calls by tool from June&nbsp;14 to 27."
             rows={tools.map((tool) => [tool.name, total(tool.calls)])}
             title="Tool calls"
           />
         }
         days={Array.from({ length: 14 }, (_, day) => String(day + 14))}
-        summary="14 days · 5 tools"
+        summary="14&nbsp;days · 5 tools"
         title="Tool calls"
         today="Today"
         tools={tools}
         unit="calls"
       />
       <Metric
-        description="The agent logged 45 hours this week, including time spent waiting for approval."
+        description="The agent logged 45&nbsp;hours this week, including time spent waiting for approval."
         icon={
           <TimerIcon aria-hidden className="text-chart-1" weight="duotone" />
         }
@@ -246,19 +246,19 @@ const AgentOverview = () => (
       </Metric>
       <Budget />
       <Metric
-        description="Time to the first response in each hourly sample. The target is 1.5 seconds."
+        description="Time to the first response in each hourly sample. The target is 1.5&nbsp;seconds."
         icon={<PulseIcon aria-hidden className="text-chart-5" />}
         rows={[
-          ['Fastest', '0.9 s'],
-          ['Slowest', '2.4 s'],
+          ['Fastest', '0.9\u00a0s'],
+          ['Slowest', '2.4\u00a0s'],
           ['Above target', '6 of 16 samples'],
         ]}
         title="Response time"
       >
         <div className="grid grid-cols-[auto_1fr] items-center gap-3">
           <div className="flex flex-col gap-1">
-            <span className="text-muted-foreground text-xs">Now · 1.3 s</span>
-            <strong className="font-semibold">0.9 – 2.4 s</strong>
+            <span className="text-muted-foreground text-xs">Now · 1.3&nbsp;s</span>
+            <strong className="font-semibold">0.9–2.4&nbsp;s</strong>
           </div>
           <div aria-hidden className="border-s ps-3">
             <div className="relative flex h-20 items-end justify-between">
@@ -307,7 +307,7 @@ const AgentOverview = () => (
               Postgres
               <div className="text-muted-foreground text-xs">articles</div>
             </div>
-            <span className="text-muted-foreground text-xs">8 min left</span>
+            <span className="text-muted-foreground text-xs">8&nbsp;min left</span>
             <div className="text-end font-medium">
               Elastic<div className="text-muted-foreground text-xs">search</div>
             </div>
@@ -350,7 +350,7 @@ const AgentOverview = () => (
           </div>
           <div className="flex flex-wrap justify-between gap-1">
             <span>09:00 UTC · 1h</span>
-            <span className="text-muted-foreground">Starts in 2 min</span>
+            <span className="text-muted-foreground">Starts in 2&nbsp;min</span>
           </div>
         </div>
       </Metric>

@@ -37,7 +37,7 @@
             "first": "The weekend meetup was amazing. Thanks for coming!",
             "second": "Weekendowy meetup był świetny. Dzięki, że byliście!"
           },
-          "time": "2 godz. temu",
+          "time": "2 godz. temu",
           "show_original": "Pokaż oryginał",
           "show_translation": "Pokaż tłumaczenie"
         },
@@ -48,15 +48,15 @@
           "results": {
             "recap": {
               "title": "Meetup: relacja",
-              "date": "12 paź"
+              "date": "12 paź"
             },
             "library": {
               "title": "Media i pliki",
-              "date": "9 paź"
+              "date": "9 paź"
             },
             "photos": {
               "title": "Meetup: zdjęcia",
-              "date": "4 paź"
+              "date": "4 paź"
             }
           },
           "sample": "meet",
@@ -291,7 +291,7 @@
       "shelf": {
         "title": "Wtyczki gotowe do instalacji.",
         "explore": "Poznaj {name}",
-        "watch": "Odtwórz podgląd wtyczki {name} (9 sekund)",
+        "watch": "Odtwórz podgląd wtyczki {name} (9 sekund)",
         "close": "Zamknij podgląd",
         "fallback": "Nie udało się odtworzyć filmu. Zobacz zrzut ekranu wtyczki.",
         "plugins": {
@@ -386,15 +386,15 @@
         "description": "VitNode to framework open source z obsługą kont i płatności. Poproś agenta AI o wtyczkę, dzięki której uczniowie zarezerwują lekcje gry na gitarze."
       },
       "plugins": {
-        "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",
+        "title": "Wtyczki – blog, forum, AI i funkcje Twojego autorstwa",
         "description": "Jedna wtyczka to cała funkcja. Blog i forum mają własne strony, ekrany w panelu administracyjnym i funkcje AI. Możesz też zbudować własną wtyczkę."
       },
       "plugin_forum": {
-        "title": "Wtyczka forum - tematy, odpowiedzi, reakcje i punkty",
+        "title": "Wtyczka forum – tematy, odpowiedzi, reakcje i punkty",
         "description": "Wtyczka forum VitNode: lista tematów, odpowiedzi z reakcjami i punktami oraz drzewo forów, które układasz w panelu administracyjnym. Zobacz jej prawdziwe ekrany."
       },
       "plugin_blog": {
-        "title": "Wtyczka bloga - szkice, planowanie i tłumaczenia",
+        "title": "Wtyczka bloga – szkice, planowanie i tłumaczenia",
         "description": "Wtyczka bloga VitNode: artykuły z kategoriami, kilkoma autorami, szkicami, planowaniem publikacji i tłumaczeniem każdego pola. Zobacz jej prawdziwe ekrany."
       },
       "solutions": {
@@ -446,7 +446,7 @@
       "adminArticles": "Lista artykułów wtyczki bloga w AdminCP: wyszukiwarka, filtry statusu i widoczności oraz wiersze z autorami, statusem i datami.",
       "adminForums": "Ekran Fora w AdminCP: drzewo forów i podforów, każde z uchwytem do przeciągania i adresem, oraz przycisk tworzenia forum.",
       "blogIndex": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, 2 mniejszymi kartami i etykietami kategorii na zdjęciach.",
-      "blogPost": "Artykuł na blogu o sezonie na cold brew: 2 kategorie, autor, data, 1 minuta czytania, okładka i spis treści.",
+      "blogPost": "Artykuł na blogu o sezonie na cold brew: 2 kategorie, autor, data, 1 minuta czytania, okładka i spis treści.",
       "contentEditor": "Ekran tworzenia artykułu wygenerowany przez Content Engine: tytuł, przyjazny adres i treść z wyborem języka przy każdym polu oraz panele okładki i ustawień.",
       "dashboard": "Pulpit AdminCP z paskiem bocznym z sekcjami Core, Blog i Example plugin, widżetem prywatnych notatek i widżetem wysyłania powiadomień.",
       "forumFeed": "Lista tematów forum posortowana według najlepszych w tygodniu, z tematem o paleniu kawy ze zdjęciami i 10 punktami, obok drzewa forów i podforów.",
@@ -621,7 +621,7 @@
           }
         },
         "cuts": {
-          "header": "Góra strony artykułu: kategorie, tytuł o sezonie na cold brew, autor, data i 1 minuta czytania.",
+          "header": "Góra strony artykułu: kategorie, tytuł o sezonie na cold brew, autor, data i 1 minuta czytania.",
           "table": "6 wierszy listy artykułów w AdminCP: okładka, tytuł, autorzy i status.",
           "card": "Karta artykułu na blogu: zdjęcie latte, kategoria, tytuł, 2 autorów i data.",
           "form": "Karta edytora artykułu z polami tytułu, przyjaznego adresu i treści. Każde pole ma własny wybór języka.",
@@ -1044,9 +1044,9 @@
             "in": "Idziesz",
             "going": "Wezmę udział",
             "workshop": "Warsztaty latte art",
-            "workshop_date": "2 cze",
+            "workshop_date": "2 cze",
             "roasting": "Noc palenia kawy",
-            "roasting_date": "19 cze",
+            "roasting_date": "19 cze",
             "note": "Wybierz „Wezmę udział” i przełącz na AdminCP. Liczba miejsc zmieni się od razu."
           },
           "jobs": {
@@ -1073,7 +1073,7 @@
             }
           },
           "changelog": {
-            "date": "12 maja",
+            "date": "12 maja",
             "title": "Szkice offline i szybsza wyszukiwarka",
             "drafts": "Gdy zniknie internet, szkice zapisują się na urządzeniu.",
             "search": "Wyszukiwarka odpowiada dwa razy szybciej.",
@@ -1081,9 +1081,9 @@
             "follow": "Obserwuj",
             "following": "Obserwujesz",
             "fixes": "Poprawki błędów",
-            "fixes_date": "28 kwi",
+            "fixes_date": "28 kwi",
             "polls": "Ankiety w tematach",
-            "polls_date": "9 kwi",
+            "polls_date": "9 kwi",
             "note": "Obserwujący dostają powiadomienie o każdym nowym wydaniu."
           }
         },
@@ -1136,7 +1136,7 @@
         },
         "languages": {
           "show_original": "Pokaż oryginał",
-          "time": "2 godziny temu",
+          "time": "2 godziny temu",
           "written": "Język oryginału: {language}",
           "translated": "Przetłumaczone automatycznie z języka: {language}",
           "original": "Oryginał, język: {language}",
@@ -1193,13 +1193,13 @@
               "title": "Automatyczny dostęp do podforum VIP po płatności w Stripe",
               "forum": "Płatności i Stripe",
               "keywords": "stripe webhook rola vip płatność checkout prowizja",
-              "solved": "Rozwiązano 2 tygodnie temu"
+              "solved": "Rozwiązano 2 tygodnie temu"
             },
             "cold_brew": {
               "title": "Mrożony przelew czy cold brew: jakie mielenie i proporcje?",
               "forum": "Cold brew",
               "keywords": "cold brew proporcje mielenie filtr mrożona kawa",
-              "solved": "Odpowiedź sprzed 3 tygodni"
+              "solved": "Odpowiedź sprzed 3 tygodni"
             },
             "sso": {
               "title": "Logowanie przez Microsoft, Slack i Discord obok kluczy dostępu",
@@ -1230,7 +1230,7 @@
             "applied": "Zastosowano",
             "suggestion": "Sugestia",
             "before": "„W celu przygotowania cold brew konieczne jest pozostawienie kawy w lodówce na okres dwunastu godzin.”",
-            "after": "„Na cold brew zostaw kawę w lodówce na 12 godzin.”",
+            "after": "„Na cold brew zostaw kawę w lodówce na 12 godzin.”",
             "note": "Twój szkic, Twoja decyzja.",
             "apply": "Zastosuj poprawkę",
             "undo": "Cofnij poprawkę"
@@ -1288,7 +1288,7 @@
           "multilingual-magazine": "Prowadź wielojęzyczny magazyn na VitNode: tłumaczenie każdego pola, role redakcyjne, planowanie publikacji, hreflang, mapy strony i wyszukiwarka w każdym języku.",
           "open-source-hub": "Zbuduj dom dla projektu open source na VitNode: informacje o wydaniach, poradniki, role współtwórców, logowanie Discordem i dokumentacja czytelna dla agentów."
         },
-        "title": "{name} - Rozwiązania"
+        "title": "{name} – Rozwiązania"
       },
       "tours": {
         "help-center": {
@@ -1996,7 +1996,7 @@
             "1": {
               "label": "Recenzja",
               "headline": "Zobacz, co zmieniło się od wczoraj.",
-              "body": "Pracuj na szkicu, gdy obecna wersja pozostaje publiczna. Gdy poprawka wpada 5 minut przed publikacją, zajrzyj do historii wersji.",
+              "body": "Pracuj na szkicu, gdy obecna wersja pozostaje publiczna. Gdy poprawka wpada 5 minut przed publikacją, zajrzyj do historii wersji.",
               "link": "Przejrzyj szkice i wersje"
             },
             "2": {
