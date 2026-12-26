@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "transitions-dev": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "e305ce269cd8463d75195dcb15cb5c82258f6d462284213fd1a213532b24eb2d",
+      "skillPath": "skills/transitions-dev/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    },
+    "transitions-ds": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "3601981155492f62eb9fe9aa56a5591b8c18bba02850ab2f209683dfb1bf8d80",
+      "skillPath": "skills/transitions-ds/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    },
+    "transitions-polish": {
+      "commit": "fbd2aee22cc504cd8e33a604e1d05efa34719b1b",
+      "computedHash": "37a0842bfb0d9778b9a01fdd83947749476a9549addc60b31c9b8bfe2b2d9aae",
+      "skillPath": "skills/transitions-polish/SKILL.md",
+      "source": "Jakubantalik/transitions.dev",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

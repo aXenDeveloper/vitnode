@@ -134,7 +134,15 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - People with an account are members and the site is run by administrators and moderators. The panels are AdminCP and ModCP.
 - Change the English and the Polish text together when the meaning changes. Update docs that quote a label you renamed.
 
-The `responsive-strategy` and `page-transitions` skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your transitions with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
+### Motion reviews
+
+Restore the three project motion skills from `skills-lock.json` with `npx --yes skills@1.12.2 install --frozen-lockfile -a codex claude-code`. Run these prompts in the coding agent from the repository root.
+
+- `transitions review` uses `transitions-dev` to match interactions to patterns and `transitions-polish` to check duration, easing, travel, scale and blur. Use `transitions refine` for timing and token suggestions.
+- `transitions ds audit` uses `transitions-ds` to check component states, keyboard focus, interrupted transitions and reduced motion. Trace shared classes and Base UI state attributes before reporting missing motion.
+- Keep reviews read-only. Follow [VitNode’s motion rules](apps/web/content/docs/ui/motion.mdx) for timings and `ease-fluid`. For a frontend audit, include the app, shared components, plugin UIs and project templates. Skip API code, generated files and test fixtures.
+
+The `responsive-strategy` and `page-transitions` skills are separate from this lockfile. With `page-transitions` installed, check route motion with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
 
 ### Docs and JSDoc
 
