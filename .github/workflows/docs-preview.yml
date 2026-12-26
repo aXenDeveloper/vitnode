@@ -82,6 +82,10 @@ jobs:
                   const res=await page.goto(url,{timeout:60000,waitUntil:'domcontentloaded'})
                   await page.waitForFunction(label=>document.body?.innerText.includes(label),label,{timeout:8500})
                   await page.evaluate(()=>document.fonts.ready)
+                  if (name === 'editor') {
+                    await page.locator('[contenteditable="true"]').first().waitFor({timeout:20000})
+                    await page.setViewportSize({width:1440,height:1250})
+                  }
                   await page.waitForTimeout(1400)
                   console.log('SCREEN',name,res.status(),(await page.locator('body').innerText()).slice(0,450))
                   await page.screenshot({path:'/tmp/'+name+'.jpg',type:'jpeg',quality:88})
@@ -95,6 +99,9 @@ jobs:
               const auth = await ctx.request.post('/api/@vitnode/core/users/sign_in',{headers:{Origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Local-demo-195R!',isAdmin:true}})
               console.log('Admin sign-in',auth.status())
               await visit('editor','/admin/docs/pages?item=1','Choose which updates to receive')
+              await page.getByText('Preview',{exact:true}).first().click({timeout:4000}).catch(()=>{})
+              await page.waitForTimeout(1200)
+              console.log('PREVIEW', (await page.locator('body').innerText()).slice(-400))
               await visit('sources','/admin/docs/sources','Configuration')
             } finally {await browser.close()}
           })()
