@@ -11,7 +11,11 @@ if (!url)
 
 const db = postgresDatabase({ url, driver: 'postgres-js', max: 1 })
 try {
-  await checkDocsDeployment(db, { source: 'hybrid', manifest })
+  await checkDocsDeployment(
+    db,
+    { source: 'hybrid', manifest },
+    { activate: process.argv.includes('--activate') },
+  )
 } finally {
   await db.$client.end()
 }

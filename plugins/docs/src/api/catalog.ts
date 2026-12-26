@@ -3,7 +3,11 @@ import type { ContentDatabase } from "@vitnode/api/content/server";
 import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
-import { docs_publications, docs_redirects } from "@/database/pages";
+import {
+  docs_deployment,
+  docs_publications,
+  docs_redirects,
+} from "@/database/pages";
 
 import type { DocsApiOptions, DocItem } from "./types";
 
@@ -75,12 +79,14 @@ export function deploymentConflicts(
 
 /**
  * Run before switching a hybrid deployment to the new manifest. No live
- * content is mutated. The deployment fails if an address has changed hands.
+ * content is mutated. Pass activate at cutover to reject stale writers.
+ * The deployment fails if an address has changed hands.
  * @throws Error listing the relative addresses that must be resolved first.
  */
 export async function checkDocsDeployment(
   db: ContentDatabase,
   options: DocsApiOptions,
+  { activate = false } = {},
 ) {
   const catalog = createCatalog(options);
   if (catalog.source !== "hybrid") return;
@@ -99,5 +105,13 @@ export async function checkDocsDeployment(
     );
     if (conflicts.length)
       throw new Error("Documentation URL conflicts: " + conflicts.join(", "));
+    if (activate) {
+      const { version } = catalog.manifest;
+      if (!version) throw new Error("Missing documentation manifest version.");
+      await tx
+        .insert(docs_deployment)
+        .values({ id: 1, version })
+        .onConflictDoUpdate({ target: docs_deployment.id, set: { version } });
+    }
   });
 }

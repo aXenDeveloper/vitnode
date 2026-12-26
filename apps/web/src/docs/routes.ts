@@ -6,11 +6,12 @@ import { DOCS_STALE_TIME } from './shared'
 import { getDocsPage } from './transport'
 
 export const docsRoutes = fileDocsRoutes({
-  collection: () => import('./source'),
+  collection: async () => await import('./source'),
   index: 'dev',
   moved: movedDocsPath,
-  page: (slug) => getDocsPage({ data: slug }),
-  preload: ({ docs }, path) => docs.client().getPage(path)?.preload(),
+  page: async (slug) => await getDocsPage({ data: slug }),
+  preload: async ({ docs }, path) =>
+    await docs.client().getPage(path)?.preload(),
   redirect: (slug) => {
     // oxlint-disable-next-line typescript/only-throw-error
     throw redirect({

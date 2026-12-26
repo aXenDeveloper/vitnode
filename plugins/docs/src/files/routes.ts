@@ -13,7 +13,7 @@ export function fileDocsRoutes<Page extends FilePage, Collection>(options: {
   redirect: (slug: string) => never;
   page: (slug: string) => Promise<Page>;
   collection: () => Promise<Collection>;
-  preload: (collection: Collection, path: string) => Promise<unknown> | void;
+  preload: (collection: Collection, path: string) => Promise<unknown>;
   staleTime: number;
 }) {
   return {

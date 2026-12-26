@@ -141,6 +141,8 @@ A folder without a `pages` list accepts new pages. To keep installation first an
 
 Only commit trusted MDX. Repository pages can import React components, while editor pages store structured rich text. A deployment must preserve existing public addresses. Call `checkDocsDeployment(db, { source: 'hybrid', manifest })` from `@vitnode/docs/config.api` with the target database before switching releases. Resolve any reported path conflicts, then deploy the web app and API with the same manifest.
 
+For rolling deployments, call the same check with `{ activate: true }` as its third argument at cutover. It checks again under the editorial write lock and pins the new manifest version. Older instances return a conflict on writes. Once you enable this guard, activate the target manifest on every rollout and rollback. In the example app, run `bun run check:docs --activate` from `apps/web` to do this.
+
 ## Connect search and exports
 
 Register `docsSearchSource` from `@vitnode/docs/public/search-source` alongside the existing sources in `configureSearchSources` in your router. To serve Markdown in your server entry, register a request middleware in the web project. Add the middleware to the `requestMiddleware` array in `createVitNodeStart`.

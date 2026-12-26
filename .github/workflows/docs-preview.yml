@@ -53,7 +53,10 @@ jobs:
               if(typeof x.url==="string" && urls.includes(x.url)) links.push(x.url)
               Object.values(x).forEach(walk)
             }
-            walk(tree.pageTree)
+            const serialized=JSON.stringify(tree.pageTree)
+            console.log("TREE", serialized.slice(0,200))
+            for (const match of serialized.matchAll(/\/docs\/[a-zA-Z0-9_\/-]+/g)) if(urls.includes(match[0]))links.push(match[0])
+            console.log("PAGE_ORDER",hash(urls))
             console.log("URLS",urls.length,hash([...urls].sort()),"ORDER",links.length,hash(links))
             console.log("REDIRECTS",["dev/content-engine","dev/plugins","dev/data-loading"].map(movedDocsPath))
             const queries=["configure","admincp","plugins","caching","install","content engine","theme","API","files","translations"]
@@ -70,7 +73,7 @@ jobs:
             console.log("MEDIAN_MS",times.sort((a,b)=>a-b)[4])
           '
           du -sb .output/public .output/server
-          curl --version | head -1
+
   capture:
     if: github.head_ref == 'feat/docs-fumadocs' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -113,7 +116,6 @@ jobs:
           VITNODE_DEV_DEVTOOLS: '0'
         run: |
           docker run --rm -d -e POSTGRES_USER=root -e POSTGRES_PASSWORD=root -e POSTGRES_DB=vitnode -p 127.0.0.1:5432:5432 postgres:17-alpine
-          npm i --prefix /tmp/docs-browser --no-fund --no-audit playwright@1.56.1
           # Local, disposable DB and fixture without an external captcha provider.
           sed -i '/^  captcha: {$/,/^  },$/d' apps/web/src/vitnode.api.config.ts
           (cd apps/api && bun run db:prepare)
@@ -135,51 +137,32 @@ jobs:
             await admin.send("/api/@vitnode/core/users/sign_in",{method:"POST",body:{email:"test@test.com",password:"Local-demo-195R!",isAdmin:true}});
             await docsDemo.seed({admin,log:console.log,save:async()=>{}},docsDemo.initialState());
           ' || echo "Check seed"
-          node <<'JS'
-          const { chromium } = require('/tmp/docs-browser/node_modules/playwright')
-          ;(async()=>{
-            const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']})
-            try {
-              const ctx = await browser.newContext({viewport:{width:1440,height:950},baseURL:'http://localhost:3000'})
-              const page = await ctx.newPage()
-              page.on('pageerror', e => console.log('Browser:',e.message.slice(0,350)))
-              const visit = async (name,url,label) => {
-                try {
-                  const res=await page.goto(url,{timeout:60000,waitUntil:'domcontentloaded'})
-                  await page.waitForFunction(label=>document.body?.innerText.includes(label),label,{timeout:8500})
-                  await page.evaluate(()=>document.fonts.ready)
-                  if (name === 'editor') {
-                    await page.locator('[contenteditable="true"]').first().waitFor({timeout:20000})
-                    await page.setViewportSize({width:1440,height:1250})
-                  }
-                  await page.waitForTimeout(1400)
-                  console.log('SCREEN',name,res.status(),(await page.locator('body').innerText()).slice(0,450))
-                  await page.screenshot({path:'/tmp/'+name+'.jpg',type:'jpeg',quality:88})
-                } catch(e) {console.log(name,e.message.slice(0,250),(await page.locator('body').innerText()).slice(0,700))}
-              }
-              await visit('existing','/docs/dev/plugins/docs','Install Docs')
-              await page.keyboard.press('Tab')
-              console.log('Keyboard focus',await page.evaluate(()=>document.activeElement?.tagName))
-              await visit('repository','/help/guides/welcome','Write a welcome post')
-              await visit('reader','/help/guides/notifications','Choose which updates to receive')
-              await page.setViewportSize({width:390,height:844})
-              await visit('mobile','/help/guides/welcome','Write a welcome post')
-              await page.setViewportSize({width:1440,height:950})
-              await page.goto('/admin')
-              await page.locator('input[type=email]').first().fill("test@test.com",{timeout:12000})
-              await page.locator('input[type=password]').first().fill('Local-demo-195R!')
-              await page.waitForTimeout(1000)
-              await page.getByRole('button',{name:'Sign in',exact:true}).last().click()
-              await page.waitForTimeout(3500)
-              console.log('After sign in',page.url(),(await page.locator('body').innerText()).slice(0,180))
-              await visit('editor','/admin/docs/pages?item=1','Choose which updates to receive')
-              await page.getByText('Preview',{exact:true}).first().click({timeout:4000}).catch(()=>{})
-              await page.waitForTimeout(1200)
-              console.log('PREVIEW', (await page.locator('body').innerText()).slice(-400))
-              await visit('sources','/admin/docs/sources','Configuration')
-            } finally {await browser.close()}
-          })()
-          JS
+          (cd apps/web && bun run check:docs --activate)
+          cd apps/web
+          bun -e '
+            import { Client, api } from "../../scripts/demo/lib/client.ts";
+            import { richText } from "../../scripts/demo/lib/rich-text.ts";
+            import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
+            import { checkDocsDeployment } from "@vitnode/docs/config.api";
+            import manifest from "./src/generated/docs-manifest.json";
+            import assert from "node:assert/strict";
+            const db=postgresDatabase({url:process.env.POSTGRES_URL,driver:"postgres-js",max:1});
+            const admin=new Client(new URL("http://localhost:3000"),"docs");
+            await admin.send("/api/@vitnode/core/users/sign_in",{method:"POST",body:{email:"test@test.com",password:"Local-demo-195R!",isAdmin:true}});
+            const activate=manifest=>checkDocsDeployment(db,{source:"hybrid",manifest},{activate:true});
+            const save=()=>admin.request(api("@vitnode/docs","/admin/save"),{method:"POST",body:{kind:"page",path:"guides/probe",locale:"en",position:4,title:"Draft",description:"",href:"",icon:"Book",content:richText("test")}});
+            await assert.rejects(activate({...manifest,paths:[...manifest.paths,"guides/notifications"]}),/URL conflicts/);
+            await activate({...manifest,version:"new-version"});
+            const stale=await save();
+            console.log("STALE",stale.status);
+            assert.equal(stale.status,409);
+            await activate(manifest);
+            const current=await save();
+            console.log("ACTIVE",current.status);
+            assert.ok(current.status>=200 && current.status<300);
+            await db.$client.end();
+          '
+          cd ../..
           curl -sS -w 'Draft %{http_code}\\n' http://localhost:3000/help/guides/trusted-devices -o /dev/null
           for path in docs docs/dev/data-loading pl/docs/dev docs/dev/plugins/docs.md docs/guides/docs.md docs/search?query=configure; do
             echo "$path $(curl -s -w '%{http_code} %{redirect_url}' http://localhost:3000/$path -o /dev/null)"
@@ -188,6 +171,3 @@ jobs:
           curl -sS -w 'Admin markdown %{http_code}\\n' http://localhost:3000/help/guides/notifications.md | head -c 700 || true
           curl -sS -w 'Index %{http_code}\\n' http://localhost:3000/help/llms.txt | head -c 700 || true
           git restore apps/web/src/vitnode.api.config.ts
-          for f in /tmp/{repository,reader,mobile,editor,sources}.jpg; do
-            if test -f "$f"; then base64 -w 3000 "$f" | sed "s/^/DOCSHOT $(basename "$f") /"; fi
-          done

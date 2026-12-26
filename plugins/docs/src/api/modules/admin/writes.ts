@@ -25,6 +25,7 @@ import type { DocItem, DocSaveInput, DocSaveResult } from "@/api/types";
 
 import { key, lockCatalog, parent } from "@/api/catalog";
 import {
+  docs_deployment,
   docs_pages as drafts,
   docs_publications as live,
   docs_redirects as aliases,
@@ -66,6 +67,12 @@ async function transaction<T>(
   try {
     result = await c.get("db").transaction(async tx => {
       await lockCatalog(tx);
+      // A rolling deployment may still route a request to an older instance.
+      if (catalog.source === "hybrid") {
+        const [active] = await tx.select().from(docs_deployment).limit(1);
+        if (active && active.version !== catalog.manifest.version)
+          throw conflict();
+      }
       return await operation(tx, outcomes);
     });
   } catch (error) {

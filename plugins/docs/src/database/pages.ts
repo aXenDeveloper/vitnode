@@ -73,3 +73,12 @@ export const docs_redirects = camelCase.table.withRLS(
   }),
   table => [uniqueIndex("docs_redirects_url").on(table.locale, table.path)],
 );
+
+/** A release pins this singleton only when the deployment check activates it. */
+export const docs_deployment = camelCase.table.withRLS(
+  "docs_deployment",
+  t => ({
+    id: t.integer().primaryKey(),
+    version: t.text().notNull(),
+  }),
+);
