@@ -34,9 +34,14 @@ const custom = defineAchievement({
     fileId === null ? null : { userId, key: String(fileId) },
 });
 const rule = custom.definition;
-const site = (enabled: boolean) => {
+const site = (enabled?: boolean) => {
   const memory = createMemoryDb([
-    [settings, [{ ruleId: rule.id, enabled, icon: "diamond" }]],
+    [
+      settings,
+      enabled === undefined
+        ? []
+        : [{ ruleId: rule.id, enabled, icon: "diamond" }],
+    ],
   ]);
   const emitted: unknown[] = [];
   const app = new OpenAPIHono<EnvVitNode>();
@@ -81,6 +86,12 @@ const site = (enabled: boolean) => {
 };
 
 describe("Member achievements", () => {
+  it("credits a newly installed rule before its first configuration change", async () => {
+    const instance = site();
+    await instance.credit(41);
+    await instance.credit(42);
+    expect(instance.emitted).toEqual([{ userId: 2, id: rule.id }]);
+  });
   it("counts unique qualifying actions, awards once and keeps progress private", async () => {
     const instance = site(true);
     await instance.credit(null);

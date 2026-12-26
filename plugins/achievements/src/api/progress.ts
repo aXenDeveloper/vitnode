@@ -47,7 +47,7 @@ export const recordAction = async (
       .from(settings)
       .where(eq(settings.ruleId, ruleId))
       .for("share");
-    if (!config?.enabled) return false;
+    if (config && !config.enabled) return false;
     const match = and(eq(progress.userId, userId), eq(progress.ruleId, ruleId));
     await tx.insert(progress).values({ userId, ruleId }).onConflictDoNothing();
     const [row] = await tx.select().from(progress).where(match).for("update");
