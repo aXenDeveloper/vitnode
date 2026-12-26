@@ -16,6 +16,7 @@
     "plugins/admin/index",
     "---VitNode plugins---",
     "plugins/blog",
+    "plugins/course",
     "plugins/forum",
     "---Framework---",
     "architecture",

@@ -1,0 +1,37 @@
+---
+title: Browse courses and collect reviews
+description: Create a category, add a cover and publish a learner review.
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import catalog from './catalog.webp'
+import mobile from './catalog-mobile.webp'
+import reviews from './reviews.webp'
+
+Open **Courses** at `/courses`. Search for a title, a phrase from the description, a category or an author. A search for `ulamki` also finds `Ułamki`. Combine a category with a language and level, then sort by rating, popularity, duration or publication date. **My courses** limits the results to your own enrollments.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={catalog} alt="The Course catalog with three illustrated covers and search filters" />
+
+On a phone, the filters stay above the first card. Scroll down to browse the covers one at a time.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={mobile} alt="Course catalog on a phone" />
+
+## Organize the catalog
+
+In **AdminCP → Courses**, expand **Categories**. You need permission to manage courses by other authors. Create a top-level category such as Mathematics and a child such as Fractions. Selecting Mathematics also finds its children.
+
+Leave the role list empty to allow all visitors. When a list is present, a learner must have a listed role. A child also inherits its parent's restriction. Direct links and individual course grants do not bypass the category. Changing a category's role list affects existing members immediately.
+
+Move a child before removing its parent. You cannot remove a category referenced by a draft or a published edition.
+
+## Choose a cover
+
+Open the course overview in the editor. Choose a category, then try the built-in illustrations or select a JPEG, PNG or WebP. Review the 2:1 crop before applying it. The editor converts the image to a small WebP. Save the draft, then publish. Use a cover suitable for everyone who can see the course listing.
+
+## Moderate reviews
+
+Choose open reviews, approval before publication or disabled reviews in the editor. Publish the change. Enrolled learners can leave one rating from one to five stars and optional comments. They can edit or remove their review. Authors and members of the teaching team cannot rate their own course.
+
+In **AdminCP → Courses**, open the course and expand the review queue. Approve a pending review or remove it. Only published ratings count toward the average. Changing a review in approval mode sends it back to the queue.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={reviews} alt="Learner feedback with a breakdown by rating and a review form" />
