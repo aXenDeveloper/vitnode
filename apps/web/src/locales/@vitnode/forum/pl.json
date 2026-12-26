@@ -1,0 +1,20 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "autoClose": "Zamknij nieprzypięte tematy po okresie bezczynności"
+        },
+        "enums": {
+          "autoClose": {
+            "off": "Wyłączone",
+            "week": "7 dni",
+            "month": "30 dni",
+            "quarter": "90 dni",
+            "year": "365 dni"
+          }
+        }
+      }
+    }
+  }
+}
