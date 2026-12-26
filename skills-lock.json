@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "breadcrumb-trails": {
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github",
+      "commit": "d8a6fce388d52d30c88a4e5844d225111c826bb8",
+      "skillPath": "skills/breadcrumb-trails/SKILL.md",
+      "computedHash": "8a6becabf01feddc6e66dc735417db63d6e03a9ebde584394566750477c49b7b"
+    },
+    "icon-morphs": {
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github",
+      "commit": "d8a6fce388d52d30c88a4e5844d225111c826bb8",
+      "skillPath": "skills/icon-morphs/SKILL.md",
+      "computedHash": "c36f9a30124e92190b2b92a130b5a93d7865aa9f581653bd1ab889331fb0c6a9"
+    }
+  }
+}
