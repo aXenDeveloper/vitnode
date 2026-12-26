@@ -44,7 +44,10 @@ const messages = {
   up: ["Parent folder", "Folder nadrzędny"],
   root: ["Top level", "Poziom główny"],
   search: ["Search files and tags", "Szukaj plików i tagów"],
-  expand: ["Send phrase to AI for related terms", "Wyślij frazę do AI, aby znaleźć podobne słowa"],
+  expand: [
+    "Send phrase to AI for related terms",
+    "Wyślij frazę do AI, aby znaleźć podobne słowa",
+  ],
   similar: ["Find files with similar tags", "Znajdź pliki z podobnymi tagami"],
   clear: ["Clear search", "Wyczyść wyszukiwanie"],
   grid: ["Grid", "Siatka"],

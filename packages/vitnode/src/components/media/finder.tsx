@@ -86,7 +86,13 @@ import {
   itemKey,
   visibleFolders,
 } from "./model";
-import { downloadFile, expandSearch, mediaAction, MediaError, mediaPage } from "./requests";
+import {
+  downloadFile,
+  expandSearch,
+  mediaAction,
+  MediaError,
+  mediaPage,
+} from "./requests";
 import { FolderColumns, Sidebar } from "./sidebar";
 import { MediaTile } from "./tile";
 
@@ -519,7 +525,12 @@ export const MediaFinder = ({
             name: "similar",
             icon: MagnifyingGlassIcon,
             run: () => {
-              browse({ view: "all", kind: first.mimeType?.startsWith("image/") ? "image" : undefined });
+              browse({
+                view: "all",
+                kind: first.mimeType?.startsWith("image/")
+                  ? "image"
+                  : undefined,
+              });
               setText(first.tags.slice(0, 8).join(" | ").slice(0, 255));
             },
           });
@@ -552,7 +563,11 @@ export const MediaFinder = ({
             icon: SwapIcon,
             run: () => chooseReplacement(first),
           });
-        if (policy.transfer && first.visibility === "public" && first.replaceable)
+        if (
+          policy.transfer &&
+          first.visibility === "public" &&
+          first.replaceable
+        )
           action({
             name: "transfer",
             icon: UserSwitchIcon,
