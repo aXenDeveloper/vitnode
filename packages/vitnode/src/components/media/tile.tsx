@@ -128,7 +128,7 @@ export const MediaTile = ({
       className={cn(
         "group hover:bg-muted/70 active:bg-muted relative flex min-w-0 cursor-default items-center gap-2 rounded-xl border border-transparent text-sm motion-safe:transition-colors",
         grid ? "flex-col p-2 text-center" : "px-2 py-1.5 text-start",
-        selected && "border-primary/40 bg-primary/10 hover:bg-primary/15",
+        (selected || open) && "border-primary/40 bg-primary/10 hover:bg-primary/15",
         "data-[drag=true]:border-primary data-[drag=true]:bg-primary/15",
       )}
       data-media-item={itemKey(item)}

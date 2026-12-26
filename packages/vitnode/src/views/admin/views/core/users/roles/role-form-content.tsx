@@ -446,7 +446,14 @@ export const AdminRoleFormContent = ({
                     .success,
               )
               .default(value.join(", "))
-          : mediaSettingsSchema.shape[key].default(value as never),
+          : typeof value === "boolean"
+            ? z.boolean().default(value)
+            : z
+                .number()
+                .int()
+                .positive()
+                .refine(n => mediaSettingsSchema.shape[key].safeParse(n).success)
+                .default(value),
       ];
     }),
   );

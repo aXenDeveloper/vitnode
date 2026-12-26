@@ -33,7 +33,7 @@ import {
   lockLibrary,
   swapVersion,
 } from "./upload";
-import { usageOf } from "./usage";
+import { expireMediaReads, usageOf } from "./usage";
 
 const unused = async (c: MediaContext, db: ContentDatabase, ids: number[]) => {
   requireMedia((await usageOf(c, ids, db)).length === 0, 409);
@@ -47,24 +47,6 @@ const guardPurge = async (
   c: MediaContext,
   selection: { id: number; mediaTrashedAt: Date | null }[],
 ) => {
-  const ids = selection.map(row => row.id);
-  if (!ids.length) return;
-  const history = await c
-    .get("db")
-    .select({ id: files.id, versionOf: files.mediaVersionOf })
-    .from(files)
-    .where(inArray(files.mediaVersionOf, ids));
-  await runWithConcurrency(
-    history,
-    2,
-    async row => {
-      if (row.versionOf !== null)
-        await c
-          .get("storage")
-          .deleteFile(row.id, { mediaVersionOf: row.versionOf });
-    },
-    "stop-on-error",
-  );
   await runWithConcurrency(
     selection,
     2,
@@ -371,6 +353,7 @@ const applyMediaChange = async (
     }
     return [];
   });
+  if (op.action === "revert") await expireMediaReads(c, op.id);
   await guardPurge(c, selection);
   return ids[0];
 };

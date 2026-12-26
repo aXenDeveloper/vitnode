@@ -38,7 +38,7 @@ export const FileLibrary = ({
   library,
   multiple,
   remaining,
-  purpose = { purpose },
+  purpose = "field",
   onPick,
   excludeIds,
   ...constraints

@@ -27,6 +27,7 @@ import { isEditorAttachment } from "@/lib/shared/editor-uploads";
 import type { Actor, MediaContext } from "./list";
 
 import { mediaName, requireMedia, type mediaUpload } from "./rules";
+import { expireMediaReads } from "./usage";
 
 type Row = typeof files.$inferSelect;
 type Upload = z.infer<typeof mediaUpload>;
@@ -175,6 +176,10 @@ export const storeMedia = async (
 ) => {
   const { file, folderId, replaceId } = input;
   const { policy, id } = actor;
+  const maxBytes = Math.min(
+    policy.maxBytes,
+    policy.maxSubmissionBytes ?? policy.maxBytes,
+  );
   requireMedia(policy.upload && (!replaceId || policy.replace));
   requireMedia(mediaName.safeParse(file.name).success && file.size > 0, 400);
   const kind =
@@ -184,7 +189,7 @@ export const storeMedia = async (
       policy.kinds.includes(kind) &&
       !validateFile(
         {
-          maxBytes: policy.maxBytes,
+          maxBytes,
           allowedExtensions: policy.extensions.length
             ? policy.extensions
             : undefined,
@@ -270,7 +275,7 @@ export const storeMedia = async (
   const stored = await c.get("storage").upload({
     file,
     folder: "editor",
-    maxBytes: policy.maxBytes,
+    maxBytes,
     userId: id,
     visibility,
     keepFormat: true,
@@ -309,15 +314,14 @@ export const storeMedia = async (
     await c.get("storage").deleteFile(stored.id, { ownerId: id });
     throw error;
   }
+  if (target) await expireMediaReads(c, target.id);
   if (!duplicateCopy)
-    await c
-      .get("events")
-      .emit(mediaChangedEvent, {
-        action: target ? "replace" : "upload",
-        ids: [target?.id ?? stored.id],
-        folder: false,
-        userId: id,
-      });
+    await c.get("events").emit(mediaChangedEvent, {
+      action: target ? "replace" : "upload",
+      ids: [target?.id ?? stored.id],
+      folder: false,
+      userId: id,
+    });
   return { id: target?.id ?? stored.id, duplicate: false };
 };
 

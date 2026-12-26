@@ -3,6 +3,7 @@ import { useLocale } from "use-intl";
 // Keep the picker vocabulary with the on-demand chunk, even on routes
 // without the Files namespace (custom forms, comments and plugins).
 const messages = {
+  files: ["Files", "Pliki"],
   library: ["Media library", "Biblioteka mediów"],
   table: ["File records", "Rejestr plików"],
   all: ["All files", "Wszystkie pliki"],

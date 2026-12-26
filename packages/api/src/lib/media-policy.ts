@@ -21,6 +21,7 @@ export interface MediaPolicy extends MediaSettings {
 
 type MediaRole = Pick<
   RoleRow,
+  | "allowUploadFiles"
   | "mediaSettings"
   | "editorUploadKinds"
   | "maxStorageForSubmit"
@@ -37,7 +38,10 @@ export const memberMediaPolicy = (roles: readonly MediaRole[]): MediaPolicy => {
       ? Math.max(...source.map(s => Number(s[key])))
       : Number(mediaDefaults[key]);
   const quota = (field: "totalMaxStorage" | "maxStorageForSubmit") => {
-    const kb = mostGenerousLimit(uploaders.map(r => r[field]));
+    const source = uploaders.length
+      ? uploaders
+      : roles.filter(role => role.allowUploadFiles);
+    const kb = mostGenerousLimit(source.map(r => r[field]));
     return kb === null ? null : kb * 1024;
   };
   const allowed = (key: "extensions" | "mimeTypes") =>

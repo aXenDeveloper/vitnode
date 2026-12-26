@@ -99,7 +99,7 @@ export const ChangeDialog = ({
         onSubmit={async () => {
           if (
             await onChange(
-              prompt.kind === "revert"
+              kind === "revert"
                 ? {
                     action: "revert",
                     versionId: prompt.versionId,

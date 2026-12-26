@@ -80,6 +80,7 @@ import {
   canSelect,
   changeSelection,
   idsOf,
+  isFile,
   isFolder,
   itemKey,
   visibleFolders,
@@ -198,9 +199,7 @@ export const MediaFinder = ({
   const parentId = where.folderId ?? null;
   const trash = where.view === "trash";
   const limit = picker
-    ? picker.multiple
-      ? Math.min(picker.maxFiles ?? 100, 100)
-      : 1
+    ? Math.max(0, Math.min(picker.maxFiles ?? 100, picker.multiple ? 100 : 1))
     : 100;
   const request: MediaQuery = {
     ...where,
@@ -337,6 +336,7 @@ export const MediaFinder = ({
     if (
       !items.length ||
       !policy?.move ||
+      (isFolder(items[0]) && !policy.folders) ||
       trash ||
       picker ||
       busy ||
@@ -385,7 +385,7 @@ export const MediaFinder = ({
     const stored = clipboard.current;
     if (!stored || trash || picker) return;
     if (stored.cut) move(stored.items, parentId);
-    else if (policy?.duplicate)
+    else if (policy?.duplicate && policy.upload)
       void commit({ action: "duplicate", id: stored.items[0].id, parentId });
     clipboard.current = null;
     setPasteReady(false);
@@ -403,7 +403,7 @@ export const MediaFinder = ({
           ? (selectedKeys.has(itemKey(item))
               ? selected
               : changeSelection(selected, item, "add", files, limit)
-            ).filter(v => !isFolder(v))
+            ).filter(isFile)
           : [item],
       );
       return;
@@ -420,6 +420,7 @@ export const MediaFinder = ({
     const ids = idsOf(items);
     const action = (item: FinderAction) => list.push(item);
     if (trash) {
+      if (folder && !policy.folders) return list;
       if (policy.restore)
         action({
           name: "restore",
@@ -437,6 +438,7 @@ export const MediaFinder = ({
     }
     if (one && folder)
       action({ name: "open", icon: FolderOpenIcon, run: () => open(first) });
+    if (folder && !policy.folders) return list;
     if (one && !folder && first.url)
       action({
         name: "preview",
@@ -448,12 +450,12 @@ export const MediaFinder = ({
         action({
           name: "add",
           icon: CheckIcon,
-          run: () => picker.onSelect(items.filter(v => !isFolder(v))),
+          run: () => picker.onSelect(items.filter(isFile)),
         });
       return list;
     }
     if (!folder) {
-      const rows = items.filter(v => !isFolder(v));
+      const rows = items.filter(isFile);
       const value = rows.some(file => !file.favorite);
       action({
         name: value ? "favorite" : "unfavorite",
@@ -479,7 +481,12 @@ export const MediaFinder = ({
                 .then(() => toast.success(t("copied")))
                 .catch(fail),
           });
-        if (policy.edit && first.url && first.mimeType?.startsWith("image/"))
+        if (
+          policy.upload &&
+          policy.edit &&
+          first.url &&
+          first.mimeType?.startsWith("image/")
+        )
           action({
             name: "edit",
             icon: CropIcon,
@@ -491,7 +498,7 @@ export const MediaFinder = ({
             icon: TagIcon,
             run: () => ask({ kind: "tags", items }),
           });
-        if (policy.duplicate) {
+        if (policy.duplicate && policy.upload) {
           action({
             name: "duplicate",
             icon: CopyIcon,
@@ -508,7 +515,7 @@ export const MediaFinder = ({
             run: () => copy(items, false),
           });
         }
-        if (policy.replace)
+        if (policy.upload && policy.replace)
           action({
             name: "replace",
             icon: SwapIcon,
@@ -1122,9 +1129,9 @@ export const MediaFinder = ({
                     layout === "grid"
                       ? {
                           gridTemplateColumns:
-                            "repeat(auto-fill, minmax(min(100%, " +
+                            "repeat(auto-fill, minmax(min(45%, clamp(92px, 27cqw, " +
                             zoom +
-                            "px), 1fr))",
+                            "px)), 1fr))",
                         }
                       : undefined
                   }
@@ -1147,7 +1154,11 @@ export const MediaFinder = ({
                         onOpen={() => open(item)}
                         dropProps={dropProps}
                         onDrag={
-                          policy.move && !picker && !trash && !busy
+                          policy.move &&
+                          (!isFolder(item) || policy.folders) &&
+                          !picker &&
+                          !trash &&
+                          !busy
                             ? event => {
                                 dragged.current = subset;
                                 event.dataTransfer.setData(dndType, key);
@@ -1218,7 +1229,8 @@ export const MediaFinder = ({
               </div>
             ) : (
               <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                <SlidingNumber value={data.total} /> · {t("library")}
+                {t("files")} ·{" "}
+                <SlidingNumber value={picker ? files.length : data.total} />
               </span>
             )}
             {!!visible.length && limit > 1 && !selected.length && (
@@ -1226,6 +1238,7 @@ export const MediaFinder = ({
                 type="button"
                 variant="link"
                 size="sm"
+                className={picker ? "hidden @lg/media:flex" : undefined}
                 onClick={selectAll}
               >
                 <CheckIcon aria-hidden />
@@ -1276,10 +1289,13 @@ export const MediaFinder = ({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={!selected.length || busy || !policy.reuse}
-                  onClick={() =>
-                    picker.onSelect(selected.filter(item => !isFolder(item)))
+                  disabled={
+                    !selected.length ||
+                    selected.length > limit ||
+                    busy ||
+                    !policy.reuse
                   }
+                  onClick={() => picker.onSelect(selected.filter(isFile))}
                 >
                   <CheckIcon aria-hidden />
                   {t("add")}

@@ -28,6 +28,7 @@ export interface MediaPickerOptions {
 export type Item = MediaFile | MediaFolder;
 export type Layout = "grid" | "list" | "columns";
 export const isFolder = (item: Item): item is MediaFolder => "parentId" in item;
+export const isFile = (item: Item): item is MediaFile => !isFolder(item);
 export const itemKey = (item: Item) =>
   isFolder(item) ? "folder-" + item.id : "file-" + item.id;
 export const idsOf = (items: Item[]) => items.map(item => item.id);
@@ -116,6 +117,7 @@ export const changeSelection = (
   visible: Item[],
   limit: number,
 ) => {
+  if (limit < 1) return [];
   const key = itemKey(item);
   if (mode === "only" || limit === 1 || !selected.length) return [item];
   if (mode === "range") {

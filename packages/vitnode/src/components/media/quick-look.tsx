@@ -202,6 +202,7 @@ export const QuickLook = ({
   const canEdit =
     policy.upload &&
     policy.edit &&
+    file.visibility === "public" &&
     file.mimeType?.startsWith("image/") &&
     file.url &&
     !file.trashedAt;

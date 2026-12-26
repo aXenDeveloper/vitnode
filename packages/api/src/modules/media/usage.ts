@@ -10,6 +10,7 @@ import {
   referencesFile,
 } from "@/content/server/file-documents";
 import { contentDefinitionOf } from "@/content/server/model";
+import { expireContentReads } from "@/content/server/page-cache";
 import {
   core_content_file_refs,
   core_content_revisions,
@@ -19,6 +20,38 @@ import { core_content_drafts } from "@/database/content-drafts";
 import { core_users } from "@/database/users";
 
 import type { MediaContext } from "./list";
+
+const matchesSource = (
+  source: ReturnType<typeof fileSources>[number],
+  ids: number[],
+) =>
+  or(
+    ...(source.files ?? []).map(column => inArray(column, ids)),
+    ...jsonbColumnsOf(source.table).map(column => referencesFile(column, ids)),
+  );
+
+/** Refresh only content pages that refer to the replaced object. */
+export const expireMediaReads = async (c: MediaContext, id: number) => {
+  for (const { model } of c.get("core").contentModels ?? []) {
+    const records = new Set<string>();
+    for (const source of fileSources(model, true)) {
+      const match = matchesSource(source, [id]);
+      if (!match || !source.itemId) continue;
+      const rows = await c
+        .get("db")
+        .select({ id: sql<string>`${source.itemId}::text` })
+        .from(source.table)
+        .where(match);
+      for (const row of rows) records.add(row.id);
+    }
+    if (records.size)
+      await expireContentReads(c, contentDefinitionOf(model), {
+        ids: [...records],
+        mode: "hard",
+        reason: "media replacement",
+      });
+  }
+};
 
 /** One round trip per selection, never one per asset. Deliberately omit titles and IDs of potentially restricted records. */
 export const usageOf = async (
@@ -64,12 +97,7 @@ export const usageOf = async (
       add(
         contentDefinitionOf(model).id,
         source.table,
-        or(
-          ...(source.files ?? []).map(column => inArray(column, ids)),
-          ...jsonbColumnsOf(source.table).map(column =>
-            referencesFile(column, ids),
-          ),
-        ),
+        matchesSource(source, ids),
       );
     }
   }
