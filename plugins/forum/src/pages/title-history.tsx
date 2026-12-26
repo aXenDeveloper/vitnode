@@ -40,7 +40,7 @@ export const TitleChanges = ({ changes }: { changes: TitleChange[] }) => {
             className="flex flex-col gap-1 py-3 wrap-anywhere"
             key={change.id}
           >
-            <div className="text-muted-foreground text-xs">
+            <div className="text-muted-foreground text-sm">
               {change.editor ? (
                 <>
                   <bdi>{change.editor}</bdi> ·{" "}
@@ -60,7 +60,7 @@ export const TitleChanges = ({ changes }: { changes: TitleChange[] }) => {
           </li>
         ))}
       </ol>
-      <p className="text-muted-foreground text-xs">{t("note")}</p>
+      <p className="text-muted-foreground text-sm">{t("note")}</p>
     </>
   );
 };
@@ -94,10 +94,10 @@ const Changes = ({
   });
   if (query.isPending)
     return (
-      <div role="status" className="space-y-5 py-3">
+      <div role="status" className="flex flex-col gap-5">
         <span className="sr-only">{t("loading")}</span>
         {["first", "second"].map(row => (
-          <div key={row} className="space-y-2">
+          <div key={row} className="flex flex-col gap-2">
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-5 w-3/4" />
             <Skeleton className="h-5 w-2/3" />
@@ -160,15 +160,19 @@ export const TitleHistory = ({
   if (!userId) return null;
   return (
     <details
-      className="vn-area-disclosure text-sm"
+      className="vn-area-disclosure text-sm leading-relaxed"
       onToggle={event => setOpen(event.currentTarget.open)}
     >
       <summary className="text-muted-foreground hover:text-foreground flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
-        <ClockCounterClockwiseIcon aria-hidden className="size-4" />
+        <ClockCounterClockwiseIcon
+          weight="duotone"
+          aria-hidden
+          className="size-4"
+        />
         {t("label")}
       </summary>
       <div>
-        <div className="bg-card h-60 overflow-y-auto rounded-xl border px-4 py-3">
+        <div className="bg-card text-card-foreground h-60 overflow-y-auto rounded-xl border px-4 py-3">
           {open ? (
             <Changes topicId={topicId} updatedAt={updatedAt} userId={userId} />
           ) : null}
