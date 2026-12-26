@@ -62,4 +62,21 @@ export const frontendPlugins: FrontendPluginInventory = [
       updates: null,
     },
   },
+  {
+    id: "@vitnode/hr",
+    manifest: {
+      id: "@vitnode/hr",
+      title: "HR",
+      icon: "calendar-check",
+      description: "Team scheduling, leave, benefits and parking for VitNode.",
+      author: {
+        name: "VitNode",
+        email: "contact@vitnode.com",
+        url: "https://vitnode.com",
+      },
+      license: "MIT",
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
 ]

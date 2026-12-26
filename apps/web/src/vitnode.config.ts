@@ -10,6 +10,7 @@ import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
+import { hrPlugin } from '@vitnode/hr/config'
 
 export const vitNodeConfig = buildConfig({
   documentSecurity: {
@@ -90,7 +91,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), forumPlugin()],
+  plugins: [blogPlugin(), forumPlugin(), hrPlugin()],
   theme: {
     defaultTheme: 'system',
   },

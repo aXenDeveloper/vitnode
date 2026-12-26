@@ -1,6 +1,6 @@
 ---
 title: Plugins
-description: Events the first-party blog and forum plugins emit on top of their Content Engine events.
+description: Events the first-party plugins emit on top of their Content Engine events.
 icon: PuzzlePiece
 ---
 
@@ -122,3 +122,7 @@ import {
 [Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## HR events
+
+Import `changed` from `@vitnode/hr/api/operation`. The plugin emits `hr.changed` after a committed change, including an audited export or a monthly benefit closure. Its payload contains the action name and the new installation revision. It omits employee details. Previews do not emit events.

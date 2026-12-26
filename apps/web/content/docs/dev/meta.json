@@ -17,6 +17,7 @@
     "---VitNode plugins---",
     "plugins/blog",
     "plugins/forum",
+    "plugins/hr",
     "---Framework---",
     "architecture",
     "configuration",
