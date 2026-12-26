@@ -2438,7 +2438,11 @@
             "alternative": "<version></version> działa z Twoim rdzeniem."
           },
           "stale": "Jeszcze nie sprawdzono dla tego wdrożenia. Te wyniki pochodzą z danych wydawcy pobranych <date></date>.",
-          "failed": "Ostatnie sprawdzanie nie powiodło się: {reason}",
+          "load_error": {
+            "title": "Nie udało się wczytać uprawnień",
+            "denied": "Nie masz już dostępu do uprawnień tego użytkownika.",
+            "desc": "Odśwież listę lub wybierz inny dział."
+          },
           "failed_with_previous": "Ostatnie sprawdzanie nie powiodło się: {reason} Widoczny jest ostatni udany wynik z <date></date>.",
           "error": {
             "blocked_address": "źródło aktualizacji wskazuje na adres prywatny lub lokalny.",
@@ -2999,7 +3003,45 @@
           "unverified": "Niezweryfikowany",
           "held": "Zablokowane"
         },
+        "inspector": {
+          "title": "Inspektor uprawnień",
+          "description": "Wybierz forum lub inny dział, aby sprawdzić dostęp. Rozwiń czynność, aby zobaczyć reguły. Limity publikacji, blokady konta i ustawienia poszczególnych treści mogą dodatkowo ograniczać dostęp.",
+          "scope": "Dział",
+          "global": "Tylko uprawnienia globalne",
+          "more": "Wczytaj więcej działów",
+          "refresh": "Odśwież",
+          "failed": "Nie udało się wczytać uprawnień. Odśwież listę lub wybierz inny dział.",
+          "roles": "Aktywne role",
+          "content": "Dostęp do działu",
+          "member": "Użytkownik",
+          "guest": "Gość",
+          "allowed": "Dozwolone",
+          "denied": "Brak dostępu",
+          "everyone": "Wszyscy",
+          "members": "Zalogowani użytkownicy",
+          "nobody": "Nikt",
+          "source": "Źródło · {source}",
+          "match": "Pasujące role · {roles}",
+          "default": "Reguła domyślna",
+          "fallback": "Brak reguły",
+          "action": {
+            "view": "Widoczność działu",
+            "read": "Czytanie treści",
+            "create": "Rozpoczynanie dyskusji",
+            "comment": "Odpowiadanie",
+            "downloadAttachments": "Pobieranie załączników"
+          },
+          "staff": "Uprawnienia zespołu",
+          "direct": "Nadane bezpośrednio",
+          "filter": "Szukaj uprawnień",
+          "showDenied": "Pokaż też odmowy",
+          "admin": "Administrator",
+          "moderator": "Moderator",
+          "empty": "Brak pasujących uprawnień.",
+          "restricted": "Do podglądu uprawnień zespołu potrzebujesz uprawnienia do edycji administratorów lub moderatorów."
+        },
         "tabs": {
+          "permissions": "Uprawnienia",
           "profileLabel": "Profil użytkownika",
           "detailsLabel": "Szczegóły użytkownika",
           "activity": "Aktywność",
@@ -9662,6 +9704,7 @@
   "@vitnode/core:tags:can_edit": "Zmiana nazw tagów",
   "@vitnode/core:tags:can_merge": "Scalanie tagów",
   "@vitnode/core:tags:can_view": "Wyświetlanie tagów",
+  "@vitnode/core:users:can_inspect_permissions": "Sprawdzanie skutecznych uprawnień użytkowników",
   "@vitnode/core:users:can_view_profile_fields": "Odczyt odpowiedzi użytkowników w polach profilu, także prywatnych i tylko dla zespołu",
   "@vitnode/core:users:can_edit_profile_fields": "Zmiana odpowiedzi użytkowników w polach profilu",
   "@vitnode/core:profile_fields": "Pola profilu",

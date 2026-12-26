@@ -35,3 +35,11 @@ Choose **Save roles**. Confirm your identity if prompted.
 ## Check the result
 
 The **Roles** card now lists **Member** and **Regular**. Both roles count toward staff permissions. If a role should expire, [give a temporary role](/docs/guides/users/temporary-roles) instead.
+
+## Find out why a member can’t reply
+
+Open **Permissions** on the member’s profile in AdminCP. Choose the forum under **Section** and expand **Reply**. Compare the member with a guest. A member can have permission to reply in a forum and still lack permission to see its parent. Look for the denied rule and its source before changing a role.
+
+The inspector reads the member’s current roles without signing in as them. Use **Refresh** after changing a role. A closed topic, an account hold or a posting limit can still prevent a reply.
+
+You need permission to view members and inspect their permissions. Only sections you can view in AdminCP appear. The administrator and moderator lists each require permission to edit that kind of staff entry. Choose **Include denied** to find missing grants.
