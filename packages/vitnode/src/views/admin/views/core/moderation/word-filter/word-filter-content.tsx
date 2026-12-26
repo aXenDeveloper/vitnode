@@ -449,7 +449,7 @@ export const WordFilterContent = ({
             <span className="flex min-w-0 items-center gap-2">
               <span
                 className={cn(
-                  "font-mono text-sm break-all underline-offset-4",
+                  "font-mono text-sm wrap-anywhere underline-offset-4",
                   canManage && "group-hover/pattern:underline",
                   row.enabled
                     ? "text-foreground"
@@ -470,7 +470,7 @@ export const WordFilterContent = ({
               ) : null}
             </span>
             {row.action === "replace" ? (
-              <span className="text-muted-foreground font-mono text-xs break-all">
+              <span className="text-muted-foreground font-mono text-xs wrap-anywhere">
                 → {row.replacement ?? t("mask_default")}
               </span>
             ) : null}

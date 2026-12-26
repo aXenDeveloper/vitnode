@@ -96,7 +96,7 @@ export const MARKETING_PAGES = {
     description:
       'The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens.',
     path: '/plugins/blog',
-    title: 'Blog plugin - drafts, scheduling and translations',
+    title: 'Blog plugin – drafts, scheduling and translations',
   },
   plugin_forum: {
     breadcrumbs: ['/plugins', '/plugins/forum'],
@@ -104,7 +104,7 @@ export const MARKETING_PAGES = {
     description:
       'The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens.',
     path: '/plugins/forum',
-    title: 'Forum plugin - topics, replies, reactions and points',
+    title: 'Forum plugin – topics, replies, reactions and points',
   },
   plugins: {
     breadcrumbs: ['/plugins'],
@@ -112,7 +112,7 @@ export const MARKETING_PAGES = {
     description:
       'One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own.',
     path: '/plugins',
-    title: 'Plugins - blog, forum, AI and features of your own',
+    title: 'Plugins – blog, forum, AI and features of your own',
   },
   solutions: {
     breadcrumbs: ['/solutions'],

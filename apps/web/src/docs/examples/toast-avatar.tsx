@@ -41,7 +41,7 @@ export default function ToastAvatarExample() {
                   },
                 ]}
                 avatar={{ alt: 'Alex Johnson', fallback: 'AJ' }}
-                description="Hey! I've finished the design review. Free to chat later?"
+                description="Hey! I’ve finished the design review. Free to chat later?"
                 time="2m ago"
                 title="Alex Johnson"
               />

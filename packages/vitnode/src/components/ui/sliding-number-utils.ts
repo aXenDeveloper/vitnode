@@ -84,6 +84,7 @@ export const formattedPlaces = (
   let integer = "";
   let fraction = "";
   for (const part of parts) {
+    if (part.type === "minusSign" && part.value === "-") part.value = "−";
     if (part.type === "integer") integer += part.value;
     if (part.type === "fraction") fraction += part.value;
   }
@@ -92,7 +93,9 @@ export const formattedPlaces = (
     return {
       fractionDigits: 0,
       scaled: 0,
-      segments: [{ key: "value", kind: "text", text: formatter.format(value) }],
+      segments: [
+        { key: "value", kind: "text", text: parts.map(p => p.value).join("") },
+      ],
     };
   }
 

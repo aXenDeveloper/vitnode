@@ -18,7 +18,7 @@ export default function NumberFieldAutoFormExample() {
           component: (props) => (
             <AutoFormNumber
               {...props}
-              description="Up to 12 - the table only has so many chairs."
+              description="Up to 12 – the table only has so many chairs."
               label="Guests"
               max={12}
               min={1}

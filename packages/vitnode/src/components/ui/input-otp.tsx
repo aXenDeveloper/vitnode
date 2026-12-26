@@ -169,7 +169,7 @@ function InputOTPSlot({
     <div
       aria-hidden="true"
       className={cn(
-        "bg-card text-card-foreground border-border ease-fluid data-filled:border-input group-has-aria-invalid/input-otp:border-destructive group-has-aria-invalid/input-otp:bg-destructive-soft relative flex h-14 w-12 min-w-0 items-center justify-center rounded-md border text-xl font-medium tabular-nums shadow-xs transition-[background-color,border-color] duration-200 data-active:z-10 motion-reduce:transition-none",
+        "bg-card text-card-foreground border-border ease-fluid data-filled:border-input group-has-aria-invalid/input-otp:border-destructive group-has-aria-invalid/input-otp:bg-destructive-soft relative flex h-14 w-12 min-w-0 items-center justify-center rounded-md border text-xl font-medium tabular-nums slashed-zero shadow-xs transition-[background-color,border-color] duration-200 data-active:z-10 motion-reduce:transition-none",
         className,
       )}
       data-active={isActive ? "" : undefined}

@@ -29,7 +29,7 @@ const shareLink = 'https://vitnode.com/docs/ui/dialog'
 export default definePlayground<Values>({
   initial: {
     description:
-      'Anyone with the link can read it - no account needed. Spread the word!',
+      'Anyone with the link can read it – no account needed. Spread the word!',
     footerCloseButton: false,
     showCloseButton: true,
     title: 'Share this page',

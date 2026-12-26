@@ -124,7 +124,7 @@ const Facts = ({ className, row }: { className?: string; row: PluginRow }) => {
       {
         label: t("facts.source"),
         value: (
-          <span className="font-mono text-xs break-all">
+          <span className="font-mono text-xs wrap-anywhere">
             {hostOf(update.sourceUrl)}
           </span>
         ),
@@ -236,7 +236,7 @@ const PluginListRow = ({
                 ) : null}
               </span>
               {row.kind === "plugin" && row.title !== row.id ? (
-                <span className="text-muted-foreground font-mono text-xs break-all">
+                <span className="text-muted-foreground font-mono text-xs wrap-anywhere">
                   {row.id}
                 </span>
               ) : null}

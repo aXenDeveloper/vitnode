@@ -431,7 +431,7 @@ const TypeItem = ({
               />
             )}
           </div>
-          <code className="text-muted-foreground text-xs break-all">
+          <code className="text-muted-foreground text-xs wrap-anywhere">
             {type.id}
           </code>
         </div>
