@@ -1,0 +1,82 @@
+{
+  "@vitnode/invitations": {
+    "title": "Invitations",
+    "admin": {
+      "nav": { "invitations": "Invitations" },
+      "title": "Invitations",
+      "intro": "Share a limited-use link or invite one person by email.",
+      "create": "New invitation",
+      "generate": "Create invitation",
+      "email": "Recipient email",
+      "email_tip": "Leave blank for a shareable link. Email invitations are single-use and require the same verified address.",
+      "email_off": "Configure an email provider to send invitations to a specific address.",
+      "single": "Set the use limit to 1 when inviting by email.",
+      "days": "Expires after",
+      "unit": "days",
+      "uses": "Use limit",
+      "role": "Secondary role",
+      "none": "No extra role",
+      "role_tip": "Anyone who accepts this link receives the selected role. Expiry and revocation only prevent new claims.",
+      "created": "Invitation created",
+      "sent": "The invitation was submitted for email delivery.",
+      "copy": "Copy this link now. It won’t be shown again.",
+      "copy_action": "Copy link",
+      "previous": "Newer",
+      "next": "Older",
+      "history": "Invitation history",
+      "empty": "No invitations yet. Create one to start inviting members.",
+      "targeted": "Email",
+      "shared": "Shared link",
+      "count": "{used} of {total} used",
+      "expires": "Expires {date}",
+      "revoke": "Revoke link",
+      "confirm": "Revoke invitation #{id}?",
+      "consequence": "This blocks future claims. Members who already accepted keep their roles.",
+      "revoked": "Invitation revoked",
+      "ref": "Nobody else can use invitation #{id}.",
+      "failed": "Couldn’t update invitations",
+      "retry": "Try again",
+      "denied": "You need the Manage invitations permission to open this page.",
+      "error": "Check the invitation settings and your access, then try again.",
+      "delivery": "The email couldn’t be sent. Check the email provider and create a new invitation.",
+      "load_error": "Couldn’t load invitations",
+      "status": {
+        "open": "Active",
+        "expired": "Expired",
+        "full": "Used up",
+        "revoked": "Revoked"
+      }
+    },
+    "claim": {
+      "title": "You’re invited",
+      "guest": "Create an account or sign in. If you need to verify your email or sign in with another service, open this invitation again afterwards.",
+      "register": "Create account",
+      "login": "Sign in",
+      "member": "Accept as {name}? This invitation can also add a secondary role to your account.",
+      "accept": "Accept invitation",
+      "success": "Invitation accepted",
+      "done": "You’re all set. Visit the community to get started.",
+      "home": "Go to homepage",
+      "unavailable": "This invitation isn’t available. Check which account you’re using or ask for a new link.",
+      "existing": "You already have this role. The invitation hasn’t been used.",
+      "retry": "Couldn’t accept the invitation. Try again."
+    },
+    "email": {
+      "subject": "You’re invited to join the community",
+      "explanation": "Use this address when you sign in or create your account. After verifying it, open this email again and accept the invitation.",
+      "open": "Open invitation",
+      "expiry": "This link expires on"
+    },
+    "audit": {
+      "actions": {
+        "invitation": {
+          "created": "Created an invitation",
+          "accepted": "Accepted an invitation",
+          "revoked": "Revoked an invitation"
+        }
+      }
+    }
+  },
+  "@vitnode/invitations:invitations": "Invitations",
+  "@vitnode/invitations:invitations:can_manage": "Manage invitations"
+}

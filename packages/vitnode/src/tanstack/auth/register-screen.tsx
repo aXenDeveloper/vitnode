@@ -15,7 +15,9 @@ import { authMethodsOf, useMiddlewareConfigQuery } from "./middleware-config";
 import { REGISTER_NAMESPACES } from "./namespaces";
 import { postAuthDestination } from "./redirects";
 
-export const RegisterRouteContent = () => {
+export const RegisterRouteContent = ({
+  returnTo,
+}: { returnTo?: string } = {}) => {
   const locale = useLocale();
   const queryClient = useQueryClient();
   // Not suspending: a failed legal read leaves the host's own links in place.
@@ -26,7 +28,7 @@ export const RegisterRouteContent = () => {
   const { data: config } = useMiddlewareConfigQuery();
   const methods = authMethodsOf(config);
   const signUp = useSignUpAction({
-    destination: () => postAuthDestination(undefined),
+    destination: () => postAuthDestination(returnTo),
   });
 
   return (
