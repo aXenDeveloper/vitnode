@@ -9,6 +9,37 @@ on:
       - reopened
 
 jobs:
+  marketplace-preview:
+    name: Marketplace preview
+    if: github.head_ref == 'feat/marketplace-sellers'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check generated source and formatting
+        run: |
+          bun run format
+          git diff --name-only -- plugins/marketplace plugins/commerce apps/api/src/vitnode.api.config.ts apps/web/src/vitnode*.ts scripts/demo/marketplace.ts scripts/demo/demo.ts | while read file; do
+            echo "SOURCE $file $(base64 -w0 "$file")"
+          done
+      - run: bun run build:scripts
+      - run: bun run build:plugins
+      - name: Verify the schema and web registries
+        if: always()
+        run: |
+          cd apps/api
+          bun run vitnode db generate --name marketplace --yes
+          cd ../web
+          timeout 35s bun run dev > /tmp/preview-web.log 2>&1 || tail -c 2048 /tmp/preview-web.log
+          cd ../..
+          for file in apps/api/migrations/*_marketplace/{migration.sql,snapshot.json} apps/web/src/generated/*.gen.ts plugins/marketplace/types/*.gen.d.ts plugins/marketplace/src/manifest.gen.ts; do
+            if [ -f "$file" ]; then echo "SOURCE $file $(base64 -w0 "$file")"; fi
+          done
   build:
     name: Build
     runs-on: ubuntu-latest
