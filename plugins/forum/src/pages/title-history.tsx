@@ -1,4 +1,7 @@
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowClockwiseIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
@@ -110,6 +113,7 @@ const Changes = ({
       isLoading={query.isFetching}
       onClick={() => void query.refetch()}
     >
+      <ArrowClockwiseIcon aria-hidden />
       {t("retry")}
     </Button>
   );
@@ -159,7 +163,7 @@ export const TitleHistory = ({
       className="vn-area-disclosure text-sm"
       onToggle={event => setOpen(event.currentTarget.open)}
     >
-      <summary className="text-muted-foreground hover:text-foreground flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground hover:text-foreground flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
         <ClockCounterClockwiseIcon aria-hidden className="size-4" />
         {t("label")}
       </summary>
