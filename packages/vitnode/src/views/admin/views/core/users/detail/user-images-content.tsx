@@ -66,6 +66,7 @@ export const AdminUserImageDialog = ({
 
   return (
     <UserImageDialog
+      admin
       canUpload
       hasImage={hasImage}
       kind={kind}

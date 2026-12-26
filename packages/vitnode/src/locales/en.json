@@ -769,6 +769,23 @@
         "remove": "Remove icon"
       },
       "file": {
+        "library": "Choose from library",
+        "transfers": "Uploads",
+        "upload_files": "Upload files",
+        "upload_folder": "Upload a folder",
+        "folder_refused": "Check your folder permissions. Choose up to {count} files in folders at most {depth} levels deep.",
+        "queued": "Waiting to upload",
+        "speed": "{speed}/s · {seconds} s left",
+        "denied": "Check your file permissions and remaining space.",
+        "upload_size": "Choose a smaller file.",
+        "slow_down": "Too many requests. Try again in a moment.",
+        "duplicate_found": "This file is already in your library.",
+        "keep_existing": "Keep existing file",
+        "save_copy": "Save a copy",
+        "pause": "Pause waiting uploads",
+        "resume": "Resume uploads",
+        "dismiss_queue": "Close uploads",
+        "load_failed": "The file could not be opened. Choose another image.",
         "any_format": "Any file type",
         "max_size": "Maximum file size: {size}",
         "count": "<number>{used}</number> of {max} files",
@@ -6732,6 +6749,34 @@
           "own_content": "Their own content",
           "own_content_desc": "What they can do with posts and topics they already published.",
           "in_editors": "In editors",
+            "library": {
+            "upload": "Upload files directly to the library",
+            "folders": "Create folders",
+            "rename": "Rename and tag files",
+            "move": "Move files",
+            "duplicate": "Duplicate files",
+            "reuse": "Choose existing files in forms",
+            "remove": "Move unused files to trash",
+            "restore": "Restore from trash",
+            "purge": "Permanently delete trashed files",
+            "edit": "Edit images",
+            "replace": "Replace and restore file versions",
+            "uploadFolders": "Upload entire folders",
+            "zip": "Download a ZIP archive",
+            "ai": "Use AI suggestions for images",
+            "maxBytes": "Maximum file size (bytes)",
+            "maxFiles": "Maximum files",
+            "maxFolders": "Maximum folders",
+            "maxDepth": "Maximum folder depth",
+            "maxBatch": "Files per upload",
+            "maxDailyBytes": "Daily upload (bytes)",
+            "maxDimension": "Longest image edge (px)",
+            "trashDays": "Days in trash",
+            "extensions": "Extensions, separated by commas (.jpg, .png)",
+            "mimeTypes": "MIME types, separated by commas",
+            "title": "Media library",
+            "desc": "Direct uploads and folders are off by default. Storage quotas and file types also apply to library uploads. Leave extension and MIME lists empty to keep the allowed types."
+          },
           "in_editors_desc": "What they can add to posts and other rich text.",
           "profile": "Profile",
           "privacy": "Privacy",
@@ -9945,9 +9990,17 @@
       }
     }
   },
+    "@vitnode/core:files:can_organize": "Organize files and folders",
+  "@vitnode/core:files:can_replace": "Replace files and restore versions",
+  "@vitnode/core:files:can_view_usage": "View file usage and storage reports",
+  "@vitnode/core:files:can_transfer": "Transfer file ownership",
   "@vitnode/core:files:can_edit_alt": "Edit image alt text",
   "ai_actions": {
     "@vitnode/core": {
+        "media_describe": {
+        "title": "Describe library images",
+        "description": "Suggest names, tags and crops for an image."
+      },
       "alt_generate": {
         "title": "Generate image alt text",
         "description": "Describes an uploaded image and saves it as the base alt text."

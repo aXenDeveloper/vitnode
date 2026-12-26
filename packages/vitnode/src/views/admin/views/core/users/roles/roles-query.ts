@@ -61,6 +61,7 @@ export interface AdminRoleRow {
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
+  mediaSettings?: import("@vitnode/api/lib/media-settings").MediaSettings;
   bypassWordFilter: boolean;
   color: null | string;
   createdAt: Date | string;

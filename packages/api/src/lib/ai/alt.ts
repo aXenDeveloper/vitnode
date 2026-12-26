@@ -213,7 +213,7 @@ export const detectMissingAlt = async (
   return { enqueued, scanned: files.length };
 };
 
-const prepareImage = async (
+export const prepareImage = async (
   c: Context,
   file: { key: string; mimeType: null | string },
 ): Promise<null | {

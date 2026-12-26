@@ -27,8 +27,35 @@ export const filesAltUpdatedEvent = defineEvent({
   }),
 });
 
+/** A library change. Never emits names, keys, URLs or document bodies. */
+export const mediaChangedEvent = defineEvent({
+  pluginId,
+  name: "files.media.changed",
+  payload: z.object({
+    action: z.enum([
+      "createFolder",
+      "rename",
+      "move",
+      "favorite",
+      "tags",
+      "duplicate",
+      "trash",
+      "restore",
+      "purge",
+      "transfer",
+      "revert",
+      "upload",
+      "replace",
+    ]),
+    folder: z.boolean(),
+    ids: z.array(z.number().int().positive()).min(1).max(100),
+    userId: z.number().int().positive(),
+  }),
+});
+
 /** Every file event core defines. */
 export const fileEventDefinitions = [
   fileEditorUploadedEvent,
   filesAltUpdatedEvent,
+  mediaChangedEvent,
 ];

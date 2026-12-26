@@ -1,4 +1,8 @@
 import { buildModule } from "@/builders";
+import { mediaRetention } from "@/modules/media/change";
+import { mediaMultipartRoutes } from "@/modules/media/multipart";
+import { mediaRoutes } from "@/modules/media/routes";
+import { mediaSuggestions } from "@/modules/media/suggestions";
 
 import { deleteUserFileRoute } from "./routes/delete.route";
 import { downloadUserFileRoute } from "./routes/download.route";
@@ -7,7 +11,11 @@ import { listUserFilesRoute } from "./routes/list.route";
 
 export const userFilesModule = buildModule({
   name: "files",
+  cronJobs: [mediaRetention],
   routes: [
+    mediaSuggestions(false),
+    ...mediaRoutes(false),
+    ...mediaMultipartRoutes(false),
     listUserFilesRoute,
     downloadUserFileRoute,
     deleteUserFileRoute,

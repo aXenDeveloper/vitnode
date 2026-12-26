@@ -349,6 +349,10 @@ The document stores a `youtube` node with the link as `src`. `RichTextContent` r
 
 Every `Editor` keeps a document's existing images, but accepts new ones only with `uploads`. Turn it on where pictures belong (an article, a forum topic), not where they don't (a moderator note). Uploads are stored in `core_files`, like avatars and Content Engine files.
 
+### Choose from the library
+
+With uploads enabled, select **+ Insert → Choose from library** to reuse existing media. Select one or more files, confirm the selection, then save the document. The editor inserts the stored ids in selection order. The picker limits the choices to the kinds this editor and the member's roles accept.
+
 ### Allow uploads
 
 Add `uploads` to `Editor` or `AutoFormEditor`:

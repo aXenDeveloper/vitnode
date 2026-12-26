@@ -1160,6 +1160,34 @@
           "own_content": "Własne treści",
           "own_content_desc": "Co mogą zrobić z postami i tematami, które już opublikowali.",
           "in_editors": "W edytorach",
+            "library": {
+            "upload": "Przesyłanie plików do biblioteki",
+            "folders": "Tworzenie folderów",
+            "rename": "Zmiana nazw i tagowanie plików",
+            "move": "Przenoszenie plików",
+            "duplicate": "Duplikowanie plików",
+            "reuse": "Wybieranie istniejących plików w formularzach",
+            "remove": "Przenoszenie nieużywanych plików do kosza",
+            "restore": "Przywracanie z kosza",
+            "purge": "Trwałe usuwanie plików z kosza",
+            "edit": "Edycja obrazów",
+            "replace": "Zastępowanie i przywracanie wersji",
+            "uploadFolders": "Przesyłanie całych folderów",
+            "zip": "Pobieranie archiwum ZIP",
+            "ai": "Sugestie AI dla obrazów",
+            "maxBytes": "Maksymalny rozmiar pliku (bajty)",
+            "maxFiles": "Maksymalna liczba plików",
+            "maxFolders": "Maksymalna liczba folderów",
+            "maxDepth": "Maksymalna głębokość folderów",
+            "maxBatch": "Pliki w jednej partii",
+            "maxDailyBytes": "Dzienny limit przesyłania (bajty)",
+            "maxDimension": "Dłuższy bok obrazu (px)",
+            "trashDays": "Dni w koszu",
+            "extensions": "Rozszerzenia oddzielone przecinkami (.jpg, .png)",
+            "mimeTypes": "Typy MIME oddzielone przecinkami",
+            "title": "Biblioteka mediów",
+            "desc": "Przesyłanie do biblioteki i tworzenie folderów są domyślnie wyłączone. Obowiązują też limity miejsca i dozwolone typy plików. Zostaw puste listy rozszerzeń i MIME, aby ich dodatkowo nie ograniczać."
+          },
           "in_editors_desc": "Co mogą dodawać do postów i innych tekstów.",
           "profile": "Profil",
           "privacy": "Prywatność",
@@ -6233,6 +6261,23 @@
         "try_again": "Spróbuj ponownie"
       },
       "file": {
+        "library": "Wybierz z biblioteki",
+        "transfers": "Przesyłanie",
+        "upload_files": "Prześlij pliki",
+        "upload_folder": "Prześlij folder",
+        "folder_refused": "Sprawdź uprawnienia do folderów. Wybierz maksymalnie {count} plików w folderach o głębokości do {depth} poziomów.",
+        "queued": "W kolejce",
+        "speed": "{speed}/s · pozostało {seconds} s",
+        "denied": "Sprawdź uprawnienia do plików i wolne miejsce.",
+        "upload_size": "Wybierz mniejszy plik.",
+        "slow_down": "Zbyt wiele żądań. Spróbuj ponownie za chwilę.",
+        "duplicate_found": "Ten plik jest już w Twojej bibliotece.",
+        "keep_existing": "Zachowaj istniejący plik",
+        "save_copy": "Zapisz kopię",
+        "pause": "Wstrzymaj oczekujące pliki",
+        "resume": "Wznów przesyłanie",
+        "dismiss_queue": "Zamknij listę",
+        "load_failed": "Nie udało się otworzyć pliku. Wybierz inny obraz.",
         "any_format": "Dowolny typ pliku",
         "drop": "Upuść plik tutaj lub <browse>wybierz go z urządzenia</browse>",
         "errors": {
@@ -9593,9 +9638,17 @@
       }
     }
   },
+    "@vitnode/core:files:can_organize": "Zarządzanie plikami i folderami",
+  "@vitnode/core:files:can_replace": "Zastępowanie plików i przywracanie wersji",
+  "@vitnode/core:files:can_view_usage": "Podgląd użycia plików i raportów przestrzeni",
+  "@vitnode/core:files:can_transfer": "Przekazywanie własności plików",
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
   "ai_actions": {
     "@vitnode/core": {
+        "media_describe": {
+        "title": "Opisywanie obrazów w bibliotece",
+        "description": "Proponuj nazwy, tagi i kadrowanie obrazu."
+      },
       "alt_generate": {
         "title": "Wygeneruj tekst ALT obrazu",
         "description": "Opisuje przesłany obraz i zapisuje opis jako bazowy tekst ALT."

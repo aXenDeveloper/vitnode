@@ -108,6 +108,10 @@ export type { StorageFileInUseBody } from "@/lib/files/in-use";
 export { STORAGE_FILE_IN_USE } from "@/lib/files/in-use";
 
 export interface StorageDeleteFileOptions {
+  /** Purge only if this exact trash entry is still current. */
+  mediaTrashedAt?: Date;
+  /** Remove a backup only if still attached to this file. */
+  mediaVersionOf?: number;
   /** Also drop pins held by retained content revisions. A live reference still refuses. */
   force?: boolean;
   /** Scopes the delete to one user's own uploads. */
@@ -153,6 +157,24 @@ export interface StorageListedObject {
   size?: number;
 }
 
+/** Short-lived signed parts for private staging. The server verifies the completed object before publishing. */
+export interface StorageMultipart {
+  /** Return one HTTPS upload URL per exact part size in bytes, in part order. */
+  start: (
+    key: string,
+    sizes: readonly number[],
+    expiresIn: number,
+  ) => Promise<{ uploadId: string; urls: string[] }>;
+  /** Commit the ordered provider ETags to the private key only. */
+  complete: (
+    key: string,
+    uploadId: string,
+    tags: readonly string[],
+  ) => Promise<void>;
+  /** Discard part data from an interrupted upload. */
+  abort: (key: string, uploadId: string) => Promise<void>;
+}
+
 /**
  * A place for objects no public URL reaches: a separate private bucket, or a
  * folder outside every static mount. VitNode serves them only through routes
@@ -164,6 +186,8 @@ export interface StorageListedObject {
  * restricted, and the AdminCP says so.
  */
 export interface StoragePrivateStore {
+  /** Optional direct uploads. Private staging objects must expire automatically. */
+  multipart?: StorageMultipart;
   delete: (key: string) => Promise<void>;
   /**
    * One page of the objects under `prefix`, which always ends with `/`. Those
@@ -395,13 +419,24 @@ export class StorageModel {
 
   private async deleteStoredFile(
     id: number,
-    { force = false, ownerId }: StorageDeleteFileOptions,
+    {
+      force = false,
+      ownerId,
+      mediaTrashedAt,
+      mediaVersionOf,
+    }: StorageDeleteFileOptions,
   ): Promise<CommittedDeletion> {
     const db = this.c.get("db");
-    const where =
-      ownerId === undefined
-        ? eq(core_files.id, id)
-        : and(eq(core_files.id, id), eq(core_files.userId, ownerId));
+    const where = and(
+      eq(core_files.id, id),
+      ownerId === undefined ? undefined : eq(core_files.userId, ownerId),
+      mediaTrashedAt
+        ? eq(core_files.mediaTrashedAt, mediaTrashedAt)
+        : undefined,
+      mediaVersionOf
+        ? eq(core_files.mediaVersionOf, mediaVersionOf)
+        : undefined,
+    );
 
     // One transaction, whichever way it ends. The pins come out first *even when
     // `force` is false*, because that is what makes the answer exact: with them

@@ -31,6 +31,7 @@ import type { ContentDatabase } from "./service";
 import { core_files } from "../../database/files";
 import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
 import { formatBytes } from "../../lib/format-bytes";
+import { restrictedMediaIds } from "../../lib/media-eligibility";
 import {
   contentAuthorStanding,
   lockContentAuthorStanding,
@@ -599,7 +600,13 @@ export const createContentPublicWriteService = <
     const ids = [...origins.keys()];
     for (let start = 0; start < ids.length; start += 1000) {
       const owned = await tx
-        .select({ id: core_files.id })
+        .select({
+          id: core_files.id,
+          mediaTrashedAt: core_files.mediaTrashedAt,
+          mediaVersionOf: core_files.mediaVersionOf,
+          metadata: core_files.metadata,
+          visibility: core_files.visibility,
+        })
         .from(core_files)
         .where(
           and(
@@ -607,7 +614,8 @@ export const createContentPublicWriteService = <
             eq(core_files.userId, userId),
           ),
         );
-      for (const { id } of owned) origins.delete(id);
+      const blocked = await restrictedMediaIds(c, owned, contentTypeId, false);
+      for (const { id } of owned) if (!blocked.has(id)) origins.delete(id);
     }
     for (const [fileId, field] of origins) {
       if (

@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import {
   EDITOR_IMAGE_MAX_ALT_LENGTH,
+  EDITOR_IMAGE_MAX_BYTES,
   EDITOR_IMAGE_MIME_TYPES,
   EDITOR_IMAGE_MIN_WIDTH,
   EDITOR_IMAGE_WRAPS,
@@ -16,6 +17,7 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { FileLibrary } from "@/components/form/fields/file-library";
 import {
   themeIndicatorClassName,
   themeSegmentClassName,
@@ -274,7 +276,7 @@ export const EditorImageSettings = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-          {runtime ? (
+          {runtime?.kinds.has("image") ? (
             <>
               <Button
                 onClick={() => fileInputRef.current?.click()}
@@ -284,6 +286,35 @@ export const EditorImageSettings = ({
                 <ImageIcon aria-hidden weight="duotone" />
                 {t("replace")}
               </Button>
+              <FileLibrary
+                allowedMimeTypes={EDITOR_IMAGE_MIME_TYPES}
+                maxBytes={EDITOR_IMAGE_MAX_BYTES}
+                library={{
+                  admin: runtime.admin,
+                  contentTypeId: runtime.contentTypeId,
+                  accepts: file => !!file.url,
+                }}
+                onPick={([file]) => {
+                  if (
+                    !file ||
+                    editor.isDestroyed ||
+                    !editor.isEditable ||
+                    getPos() === undefined
+                  )
+                    return;
+                  updateAttributes({
+                    fileId: file.id,
+                    src: file.url,
+                    naturalWidth: file.width ?? null,
+                    naturalHeight: file.height ?? null,
+                    uploadId: null,
+                    deleted: false,
+                  });
+                  onOpenChange(false);
+                }}
+                remaining={1}
+                purpose="editor"
+              />
               <input
                 accept={EDITOR_IMAGE_MIME_TYPES.join(",")}
                 aria-label={t("replace")}

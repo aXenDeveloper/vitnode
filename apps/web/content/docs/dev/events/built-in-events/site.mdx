@@ -116,6 +116,16 @@ Use it to post "Terms of Service v3 take effect on 1 March" to an announcement c
 
 Use it to sync the acceptance to a CRM that keeps consent records.
 
+## Media events
+
+Import `mediaChangedEvent` from `@vitnode/api/events/files` to refresh a library view after a member or administrator changes it.
+
+| Event | Payload | When it fires |
+| --- | --- | --- |
+| `files.media.changed` | `{ action, folder, ids, userId }` | A Media Manager command completes, including an upload, replacement or restore. |
+
+`userId` identifies the person who made the change. When `folder` is true, `ids` contains folder IDs. Otherwise it contains file IDs. For a folder operation, refresh its descendants too. A duplicate upload that returns an existing match leaves the library unchanged and emits nothing.
+
 ## Queue events
 
 ```ts

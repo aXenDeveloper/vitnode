@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import z from "zod";
 
 import { buildRoute } from "@/builders";
@@ -60,6 +60,10 @@ export const listFilesAdminRoute = buildRoute({
       c,
       primaryCursor: core_files.id,
       search: [core_files.name],
+      where: and(
+        isNull(core_files.mediaTrashedAt),
+        isNull(core_files.mediaVersionOf),
+      ),
       query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
         await c
           .get("db")

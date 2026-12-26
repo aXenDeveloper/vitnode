@@ -109,7 +109,7 @@ const signaturesFor = (mimeType: string): readonly (readonly number[])[] => {
   return SIGNATURES.archive;
 };
 
-const hasAttachmentSignature = async (file: File): Promise<boolean> => {
+export const hasAttachmentSignature = async (file: File): Promise<boolean> => {
   const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
 
   return signaturesFor(file.type).some(signature =>
@@ -122,7 +122,7 @@ const FTYP = [0x66, 0x74, 0x79, 0x70];
 const WEBM_EBML = [0x1a, 0x45, 0xdf, 0xa3];
 
 /** MP4 opens with a box whose type, at byte 4, is `ftyp`; WebM with EBML. */
-const hasVideoSignature = async (file: File): Promise<boolean> => {
+export const hasVideoSignature = async (file: File): Promise<boolean> => {
   const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
 
   return file.type === "video/webm"
@@ -130,7 +130,7 @@ const hasVideoSignature = async (file: File): Promise<boolean> => {
     : FTYP.every((byte, index) => head[index + 4] === byte);
 };
 
-const kindOf = (file: File): EditorUploadKind | null => {
+export const kindOf = (file: File): EditorUploadKind | null => {
   if (isEditorImageMimeType(file.type)) return "image";
   if (isEditorVideoMimeType(file.type)) return "video";
   if (editorAttachmentKindOf(file.type) !== null) return "attachment";

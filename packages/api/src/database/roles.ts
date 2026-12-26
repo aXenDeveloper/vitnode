@@ -1,8 +1,10 @@
 import { camelCase, index } from "drizzle-orm/pg-core";
 
+import type { MediaSettings } from "@/lib/media-settings";
 import type { NewMemberLinkPolicy } from "@/lib/moderation/spam/const";
 import type { EditorUploadKind } from "@/lib/shared/editor-uploads";
 
+import { mediaDefaults } from "@/lib/media-settings";
 import { ROLE_DEFAULT_MAX_FOLLOWING } from "@/lib/member-follows/limits";
 import { ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
 
@@ -25,6 +27,11 @@ export const core_roles = camelCase.table.withRLS(
      * Whether this role lets its members upload files into editors at all. Off,
      * its `editorUploadKinds` and both limits below count for nothing.
      */
+    mediaSettings: t
+      .jsonb()
+      .$type<MediaSettings>()
+      .notNull()
+      .default(mediaDefaults),
     allowUploadFiles: t.boolean().notNull().default(true),
     // Everything a member keeps in their uploads, in kB; null = unlimited.
     totalMaxStorage: t.integer(),
