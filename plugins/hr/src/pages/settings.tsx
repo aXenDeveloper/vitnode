@@ -1,3 +1,8 @@
+import { Badge } from "@vitnode/core/components/ui/badge";
+import { Input } from "@vitnode/core/components/ui/input";
+import { Label } from "@vitnode/core/components/ui/label";
+import {BuildingsIcon,PlusIcon,PencilSimpleIcon,SlidersHorizontalIcon,GearSixIcon,UploadSimpleIcon,UserPlusIcon,WalletIcon,TrashIcon} from "@phosphor-icons/react/ssr";
+import {Button} from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -5,7 +10,7 @@ import { toast } from "sonner";
 import type { Person, Ward, Policy } from "../model";
 
 import { person, newWard, policy } from "../defaults";
-import { type Panel, Field, Form, Toggle, PersonName, useText } from "./shared";
+import { Section,type Panel, Field, Form, Toggle, PersonName, useText } from "./shared";
 const words = (s: string) =>
   s
     .split(",")
@@ -32,6 +37,9 @@ const Settings = ({
   run,
 }: Panel & { people: boolean }) => {
   const t = useText();
+  const [query,setQuery]=useState("");
+  const term=query.trim().toLocaleLowerCase();
+  const matches=s.people.filter(x=>[x.name,x.position,x.number].join(" ").toLocaleLowerCase().includes(term));
   const [p, edit] = useState<ReturnType<typeof editPerson>>(),
     [ward, setWard] = useState<ReturnType<typeof editTeam>>(),
     [policyValue, setPolicy] = useState<ReturnType<typeof editPolicy>>(),
@@ -98,16 +106,16 @@ const Settings = ({
     <>
       {!people ? (
         <>
-          <section>
+          <Section>
             <header>
               <h2>{t("Oddziały i zmiany", "Teams & shifts")}</h2>
               <div className="hr-row">
-                <button onClick={() => newTeam(true)}>
+                <Button size="sm" variant="outline" onClick={() => newTeam(true)}><BuildingsIcon aria-hidden weight="duotone"/>
                   {t("Dodaj biuro", "Add office")}
-                </button>
-                <button className="hr-primary" onClick={() => newTeam(false)}>
+                </Button>
+                <Button size="sm" variant="default"  onClick={() => newTeam(false)}><PlusIcon aria-hidden/>
                   {t("Dodaj oddział", "Add ward")}
-                </button>
+                </Button>
               </div>
             </header>
             {s.wards.map(x => (
@@ -118,26 +126,26 @@ const Settings = ({
                     .map(k => k.code + " · " + k.start + "–" + k.end)
                     .join(" / ")}
                 </span>
-                <button onClick={() => setWard(editTeam(x))}>
+                <Button size="sm" variant="outline" onClick={() => setWard(editTeam(x))}><PencilSimpleIcon aria-hidden weight="duotone"/>
                   {t("Edytuj oddział", "Edit team")}
-                </button>
+                </Button>
               </div>
             ))}
-          </section>
+          </Section>
           {w && (
             <>
-              <section>
+              <Section>
                 <header>
                   <h2>{t("Zasady nieobecności", "Absence policies")}</h2>
-                  <button
+                  <Button size="sm" variant="outline"
                     onClick={() =>
                       setPolicy(
                         editPolicy(policy(crypto.randomUUID(), "", "days", 0)),
                       )
                     }
-                  >
+                  ><PlusIcon aria-hidden/>
                     {t("Dodaj rodzaj", "Add policy")}
-                  </button>
+                  </Button>
                 </header>
                 {s.policies.map(x => (
                   <div key={x.id} className="hr-line">
@@ -146,24 +154,24 @@ const Settings = ({
                       {x.limit} · {x.unit} · {t("Reguły", "Rules")}{" "}
                       {x.rules.length}
                     </span>
-                    <button onClick={() => setPolicy(editPolicy(x))}>
+                    <Button size="sm" variant="outline" onClick={() => setPolicy(editPolicy(x))}><SlidersHorizontalIcon aria-hidden weight="duotone"/>
                       {t("Edytuj zasady", "Edit rules")}
-                    </button>
+                    </Button>
                   </div>
                 ))}
-              </section>
-              <section>
+              </Section>
+              <Section>
                 <header>
                   <h2>{t("Usługi i terminy", "Services & deadlines")}</h2>
-                  <button onClick={() => open("services")}>
+                  <Button size="sm" variant="outline" onClick={() => open("services")}><GearSixIcon aria-hidden weight="duotone"/>
                     {t("Skonfiguruj usługi", "Configure services")}
-                  </button>
+                  </Button>
                 </header>
                 <p>
                   {settings.zone} · {settings.benefit} · Parking (
                   {settings.spots})
                 </p>
-              </section>
+              </Section>
               <details>
                 <summary>{t("Historia zmian", "Audit history")}</summary>
                 {s.history.map(x => (
@@ -183,46 +191,48 @@ const Settings = ({
               {t("Pracownicy", "Employees")} · {s.people.length}
             </h2>
             <div className="hr-row">
-              <button
+              <Button size="sm" variant="outline"
                 onClick={() => {
                   setCsv([]);
                   open("csv");
                 }}
-              >
+              ><UploadSimpleIcon aria-hidden weight="duotone"/>
                 Import CSV
-              </button>
-              <button
-                className="hr-primary"
+              </Button>
+              <Button size="sm" variant="default"
+                
                 onClick={() => employee(person(w.id, month + "-01"))}
-              >
+              ><PlusIcon aria-hidden/>
                 {t("Dodaj pracownika", "Add employee")}
-              </button>
+              </Button>
             </div>
           </header>
-          <section>
-            {s.people.map(x => (
+          <Section>
+            <Input type="search" aria-label={t("Szukaj pracownika","Search employees")} placeholder={t("Imię i nazwisko, numer lub stanowisko","Name, number or position")} value={query} onChange={e=>setQuery(e.target.value)}/>
+            {!matches.length&&<p className="text-muted-foreground">{t("Brak pracowników do wyświetlenia","No matching employees")}</p>}
+            {matches.map(x => (
               <div className="hr-line" key={x.id}>
                 <PersonName name={x.name} />
                 <span>
                   {x.number} · {x.position} · {x.fte}%
                 </span>
-                <small>
+                <Badge variant={x.user?"secondary":"outline"}>
                   {x.user ? "#" + String(x.user) : t("Bez konta", "No account")}
-                </small>
+                </Badge>
                 {!x.user && (
-                  <button onClick={() => employee(x, "account")}>
+                  <Button size="sm" variant="outline" onClick={() => employee(x, "account")}><UserPlusIcon aria-hidden weight="duotone"/>
                     {t("Utwórz konto", "Create account")}
-                  </button>
+                  </Button>
                 )}
-                <button onClick={() => employee(x, "balance")}>
+                <Button size="sm" variant="outline" onClick={() => employee(x, "balance")}><WalletIcon aria-hidden weight="duotone"/>
                   {t("Saldo", "Balance")}
-                </button>
-                <button onClick={() => employee(x)}>
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => employee(x)}><PencilSimpleIcon aria-hidden weight="duotone"/>
                   {t("Edytuj", "Edit")}
-                </button>
+                </Button>
               </div>
             ))}
-          </section>
+          </Section>
         </>
       )}
       {mode === "account" && p && (
@@ -301,12 +311,12 @@ const Settings = ({
           close={close}
           save={async () => csv.length && run({ type: "people", values: csv })}
         >
-          <label>
+          <Label className="flex-col items-stretch gap-2">
             {t(
               "Numer;Imię i nazwisko;Stanowisko (bez nagłówka)",
               "Number;Full name;Position (no header)",
             )}
-            <input
+            <Input
               type="file"
               accept=".csv"
               onChange={async e => {
@@ -328,7 +338,7 @@ const Settings = ({
                 );
               }}
             />
-          </label>
+          </Label>
           {csv.map(x => (
             <p key={x.id}>
               {x.number} · {x.name} · {x.position}
@@ -475,7 +485,7 @@ const Settings = ({
                   })
                 }
               />
-              <button
+              <Button size="sm" variant="destructive"
                 type="button"
                 onClick={() =>
                   edit({ ...p, skills: p.skills.filter((_, j) => i !== j) })
@@ -483,12 +493,12 @@ const Settings = ({
                 aria-label={
                   t("Usuń kwalifikację", "Remove skill") + " " + skill.name
                 }
-              >
-                ×
-              </button>
+              ><TrashIcon aria-hidden weight="duotone"/>
+                
+              </Button>
             </div>
           ))}
-          <button
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() =>
               edit({
@@ -496,9 +506,9 @@ const Settings = ({
                 skills: [...p.skills, editable({ name: "", until: null })],
               })
             }
-          >
+          ><PlusIcon aria-hidden/>
             {t("Dodaj kwalifikację", "Add skill")}
-          </button>
+          </Button>
         </Form>
       )}
       {ward && (
@@ -560,7 +570,7 @@ const Settings = ({
                 ),
               });
             return (
-              <section key={a[editorKey]}>
+              <Section key={a[editorKey]}>
                 <div className="hr-pair">
                   <Field
                     label={t("Kod", "Code")}
@@ -613,7 +623,7 @@ const Settings = ({
                   checked={a.remote}
                   on={remote => update({ remote })}
                 />
-                <button
+                <Button size="sm" variant="destructive"
                   type="button"
                   disabled={ward.shifts.length === 1}
                   onClick={() =>
@@ -622,13 +632,13 @@ const Settings = ({
                       shifts: ward.shifts.filter((_, j) => i !== j),
                     })
                   }
-                >
+                ><TrashIcon aria-hidden weight="duotone"/>
                   {t("Usuń zmianę", "Remove shift")}
-                </button>
-              </section>
+                </Button>
+              </Section>
             );
           })}
-          <button
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() =>
               setWard({
@@ -639,9 +649,9 @@ const Settings = ({
                 ],
               })
             }
-          >
+          ><PlusIcon aria-hidden/>
             {t("Dodaj zmianę", "Add shift")}
-          </button>
+          </Button>
         </Form>
       )}
       {k && (
@@ -725,7 +735,7 @@ const Settings = ({
                 rules: k.rules.map((x, j) => (i === j ? { ...x, ...d } : x)),
               });
             return (
-              <section key={r[editorKey]}>
+              <Section key={r[editorKey]}>
                 <div className="hr-pair">
                   <Field
                     label={t("Od (włącznie)", "Minimum length")}
@@ -783,7 +793,7 @@ const Settings = ({
                     />
                   )}
                 {i > 0 && (
-                  <button
+                  <Button size="sm" variant="destructive"
                     type="button"
                     onClick={() =>
                       setPolicy({
@@ -791,14 +801,14 @@ const Settings = ({
                         rules: k.rules.filter((_, j) => j !== i),
                       })
                     }
-                  >
+                  ><TrashIcon aria-hidden weight="duotone"/>
                     {t("Usuń próg", "Remove threshold")}
-                  </button>
+                  </Button>
                 )}
-              </section>
+              </Section>
             );
           })}
-          <button
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() =>
               setPolicy({
@@ -812,9 +822,9 @@ const Settings = ({
                 ],
               })
             }
-          >
+          ><PlusIcon aria-hidden/>
             {t("Dodaj próg", "Add threshold")}
-          </button>
+          </Button>
         </Form>
       )}
       {mode === "services" && (
@@ -894,9 +904,9 @@ const List = ({
   value: string;
   on: (v: string) => void;
 }) => (
-  <label>
+  <Label className="flex-col items-stretch gap-2">
     {label}
-    <input defaultValue={value} onChange={e => on(e.target.value)} />
-  </label>
+    <Input defaultValue={value} onChange={e => on(e.target.value)} />
+  </Label>
 );
 export default Settings;

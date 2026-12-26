@@ -1,552 +1,126 @@
-.hr-app {
-  --hr-muted: var(--muted-foreground, #606d7a);
-  --hr-base: var(--background, #fff);
-  --hr-fg: var(--foreground, #152332);
-  --hr-border: var(--border, #dfe4e9);
-  --hr-panel: var(--card, #fff);
-  --hr-soft: var(--muted, #f2f5f7);
-  --hr-teal: light-dark(#08795c, #66dbb6);
-  --hr-mint: light-dark(#e2f6ef, #123c31);
-  --hr-gold: light-dark(#935211, #ffce83);
-  --hr-cream: light-dark(#fff5e3, #422e18);
-  --hr-blue: light-dark(#2955b3, #99bbff);
-  --hr-sky: light-dark(#e9f0ff, #192c54);
-  color: var(--hr-fg);
-  background: var(--hr-base);
-  width: 100%;
-  margin-inline: auto;
-  max-width: 1340px;
-  padding: clamp(16px, 3vw, 40px);
-  font-size: 14px;
-  line-height: 1.55;
-  min-width: 0;
-  box-sizing: border-box;
-  font-variant-numeric: tabular-nums;
-  & * {
-    box-sizing: border-box;
-  }
-  & h1,
-  & h2,
-  & h3,
-  & p {
-    margin: 0;
-  }
-  & h1 {
-    font-size: clamp(24px, 3vw, 33px);
-    letter-spacing: -0.04em;
-    font-weight: 650;
-    line-height: 1.25;
-  }
-  & h2 {
-    font-size: 18px;
-    font-weight: 620;
-    letter-spacing: -0.025em;
-  }
-  & h3 {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  & strong {
-    font-weight: 550;
-  }
-  & small,
-  & header > span,
-  & p {
-    color: var(--hr-muted);
-    font-size: 13px;
-  }
-  & header,
-  & footer,
-  & .hr-row,
-  & .hr-line,
-  & .hr-kicker,
-  & .hr-symbol,
-  & .hr-person,
-  & .hr-picker,
-  & nav {
+/* Controls, surfaces and typography come from Core. Only HR layouts and
+   the compact monthly roster need plugin-specific rules. */
+:where(.hr-page, .hr-form) {
+  & :where(header:not([data-slot]), .hr-line, .hr-row) {
     display: flex;
     align-items: center;
-    gap: 12px;
     flex-wrap: wrap;
+    gap: 0.625rem;
   }
-  & header {
+  & :where(header:not([data-slot]), .hr-line) {
     justify-content: space-between;
   }
-  & .hr-kicker {
-    font-size: 13px;
-    color: var(--hr-teal);
-    gap: 7px;
-    margin-bottom: 6px;
-    font-weight: 550;
+  & :where(.hr-line + .hr-line) {
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
   }
-  & svg {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
+  & :where(h2:not([data-slot])) {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
-  & .hr-symbol {
-    color: var(--hr-fg);
-    font-weight: 550;
-    gap: 7px;
+  & :where(small:not(button small)) {
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
   }
-  & .hr-symbol svg {
-    width: 21px;
-    height: 21px;
+  & :where(.hr-warn) {
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--warn-soft);
+    color: var(--warn);
   }
-  & .hr-person {
-    gap: 9px;
-    white-space: nowrap;
-    flex-wrap: nowrap;
-    font-weight: 550;
-  }
-  & .hr-person span {
-    display: inline-grid;
-    place-items: center;
-    background: var(--hr-mint);
-    color: var(--hr-teal);
-    font-size: 11px;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    font-weight: 650;
-  }
-  & .hr-primary,
-  & button,
-  & input,
-  & select,
-  & a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 37px;
-    padding: 7px 13px;
-    border-radius: 9px;
-    background: var(--hr-panel);
-    color: var(--hr-fg);
-    border: 1px solid var(--hr-border);
-    font: inherit;
-    font-weight: 510;
-    font-size: 13px;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  & button:hover:not(:disabled),
-  & a:hover {
-    background: var(--hr-soft);
-  }
-  & button:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-  & button.hr-primary,
-  & button.hr-primary:hover:not(:disabled) {
-    background: var(--primary, #143e37);
-    color: var(--primary-foreground, white);
-    border-color: transparent;
-  }
-  & button.hr-link {
-    color: var(--hr-teal);
-    background: none;
-    border: none;
-    padding: 0;
-    min-height: 28px;
-  }
-  & button:focus-visible,
-  & input:focus-visible,
-  & select:focus-visible {
-    outline: 2px solid var(--hr-teal);
-    outline-offset: 2px;
-  }
-  & .hr-picker {
-    border: 1px solid var(--hr-border);
-    border-radius: 10px;
-    gap: 0;
-    flex-wrap: nowrap;
-    overflow: hidden;
-  }
-  & .hr-picker button {
-    border: none;
-    border-radius: 0;
-    padding: 7px 10px;
-  }
-  & .hr-picker label {
-    position: relative;
-    font-size: 14px;
-    min-width: 126px;
-    text-align: center;
-    display: block;
-    color: var(--hr-fg);
-    text-transform: capitalize;
-  }
-  & .hr-picker input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    width: 100%;
-    min-height: 100%;
-  }
-  & nav {
-    margin: 24px 0;
-    gap: 22px;
-    border-bottom: 1px solid var(--hr-border);
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  & nav button {
-    border: none;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
-    white-space: nowrap;
-    padding: 11px 1px;
-    color: var(--hr-muted);
-    font-size: 14px;
-    background: none;
-  }
-  & nav button[aria-current] {
-    color: var(--hr-fg);
-    font-weight: 620;
-    border-color: var(--hr-teal);
-  }
-  & fieldset,
-  & form,
-  & section,
-  & details {
+  & :where(.hr-pair, .hr-cards) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 16px;
-    min-width: 0;
-    margin: 0;
+    gap: 0.875rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   }
-  & fieldset {
-    border: none;
-    padding: 0;
-  }
-  & section,
-  & details,
-  & .hr-scroll {
-    background: var(--hr-panel);
-    border: 1px solid var(--hr-border);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 2px 3px #16283805;
-  }
-  & section {
-    gap: 12px;
-  }
-  & section:has(.hr-line) {
-    gap: 0;
-    padding-block: 6px;
-  }
-  & section:has(.hr-line) > header,
-  & section:has(.hr-line) > h2 {
-    padding-block: 12px;
-  }
-  & .hr-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-    gap: 16px;
-  }
-  & .hr-cards section {
-    gap: 5px;
-  }
-  & .hr-cards section:first-child:not(.hr-attention) {
-    background: linear-gradient(
-      112deg,
-      var(--hr-panel),
-      color-mix(in srgb, var(--hr-mint) 62%, var(--hr-panel))
-    );
-  }
-  & .hr-cards section header > svg {
-    color: var(--hr-teal);
-    width: 22px;
-    height: 22px;
-  }
-  & .hr-cards b {
-    font-size: 29px;
-    font-weight: 620;
-    letter-spacing: -0.04em;
-    margin-top: 6px;
-  }
-  & .hr-cards b small {
-    font-size: 20px;
-    font-weight: 450;
-  }
-  & .hr-cards .hr-link {
-    justify-self: start;
-  }
-  & .hr-cards .hr-attention header > svg,
-  & .hr-attention small,
-  & .hr-attention b {
-    color: var(--hr-gold);
-  }
-  & .hr-attention,
-  & .hr-warn {
-    background: var(--hr-cream);
-    border-color: color-mix(in srgb, var(--hr-gold) 22%, var(--hr-cream));
-    color: var(--hr-gold);
-  }
-  & .hr-warn {
-    padding: 12px 15px;
-    border-radius: 10px;
-  }
-  & .hr-line {
-    padding: 14px 0;
-    border-top: 1px solid var(--hr-border);
-    gap: 14px;
-  }
-  & .hr-line:first-child {
-    border-top: none;
-  }
-  & .hr-line.hr-warn {
-    padding-inline: 12px;
-  }
-  & .hr-line > strong,
-  & .hr-line > .hr-person {
-    flex: 1;
-  }
-  & .hr-time,
-  & .hr-pill {
-    border-radius: 7px;
-    background: var(--hr-soft);
-    padding: 4px 9px;
-    color: var(--hr-muted);
-    font-size: 13px;
-  }
-  & .hr-time {
-    flex: 0 0 64px;
-    text-align: center;
-  }
-  & .hr-scroll {
-    overflow: auto;
-    max-height: 70vh;
-    padding: 0;
-    max-width: 100%;
-  }
-  & table {
+  & :where(.hr-cards b) {
+    font-size: 1.5rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    width: 100%;
-    border-spacing: 0;
-    border-collapse: separate;
-    font-size: 13px;
   }
-  & td,
-  & th {
+}
+
+.hr-scroll {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl, var(--radius));
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-variant-numeric: tabular-nums;
+  & [data-slot="table-container"] {
+    max-height: 65dvh;
+    overflow: auto;
+  }
+}
+.hr-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  & :is(td, th) {
     text-align: center;
-    border-bottom: 1px solid var(--hr-border);
-    padding: 9px 10px;
-    font-weight: 480;
-  }
-  & th {
-    background: var(--hr-soft);
-    color: var(--hr-muted);
-  }
-  & th:first-child,
-  & td:first-child {
-    text-align: left;
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--hr-panel);
-    color: var(--hr-fg);
-    padding-inline: 15px;
-    border-right: 1px solid var(--hr-border);
+    padding: 0.2rem;
+    font-size: 0.8125rem;
+    border-bottom: 1px solid var(--border);
   }
   & thead th {
     position: sticky;
-    top: 0;
+    inset-block-start: 0;
     z-index: 2;
+    background: var(--card);
+  }
+  & th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    text-align: start;
+    white-space: normal;
+    min-width: clamp(7rem, 19vw, 12rem);
+    padding-inline: 0.75rem;
+    border-inline-end: 1px solid var(--border);
+    background: var(--card);
+    z-index: 1;
   }
   & thead th:first-child {
     z-index: 3;
   }
-  & .hr-grid td {
-    padding: 5px 3px;
+  & [data-weekend="true"] {
+    background: var(--muted);
   }
-  & .hr-grid td[data-weekend="true"] {
-    background: var(--hr-soft);
+  & [data-selected-day="true"] {
+    background: color-mix(in oklab, var(--primary) 9%, var(--card));
   }
-  & .hr-grid td button {
-    border: 0;
-    background: transparent;
-    color: var(--hr-muted);
-    width: 33px;
-    padding: 0;
-    min-height: 33px;
-    border-radius: 7px;
-    opacity: 1;
+  & td button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
-  & .hr-grid td button.hr-day {
-    background: var(--hr-mint);
-    color: var(--hr-teal);
+  & td button:disabled {
+    opacity: 1;
   }
-  & .hr-grid td button.hr-night {
-    background: var(--hr-sky);
-    color: var(--hr-blue);
+  & td button:enabled:hover {
+    outline: 1px solid var(--primary);
   }
-  & .hr-grid td button.hr-away,
-  & .hr-grid td.hr-away {
-    background: var(--hr-cream);
-    color: var(--hr-gold);
+  & .hr-day {
+    background: var(--success-soft);
+    color: var(--success);
   }
-  & .hr-grid td button:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 2px var(--hr-teal);
+  & .hr-night {
+    background: color-mix(in oklab, var(--primary) 12%, var(--card));
+    color: var(--primary);
   }
-  & dialog {
-    margin: auto;
-    padding: 0;
-    border: 1px solid var(--hr-border);
-    border-radius: 18px;
-    background: var(--hr-panel);
-    color: var(--hr-fg);
-    width: min(540px, 95vw);
-    max-height: 90dvh;
-    overflow: auto;
-    box-shadow: 0 14px 90px #0002;
-  }
-  & dialog::backdrop {
-    background: #0b152d55;
-    backdrop-filter: blur(3px);
-  }
-  & form {
-    padding: 22px;
-    gap: 14px;
-  }
-  & form header,
-  & footer {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--hr-panel);
-    padding-block: 12px;
-  }
-  & footer {
-    top: auto;
-    bottom: 0;
-    justify-content: flex-end;
-  }
-  & .hr-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  & label {
-    font-size: 13px;
-    color: var(--hr-muted);
-    display: grid;
-    gap: 5px;
-    min-width: 0;
-  }
-  & input,
-  & select {
-    width: 100%;
-    min-width: 0;
-    justify-content: start;
-    min-height: 39px;
-  }
-  & select {
-    width: auto;
-    max-width: 100%;
-  }
-  & input {
-    cursor: text;
-  }
-  & .hr-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  & .hr-check input {
-    width: 16px;
-    min-height: 16px;
-    cursor: pointer;
-  }
-  & .hr-row {
-    align-items: center;
-    gap: 8px;
-  }
-  & summary {
-    cursor: pointer;
-  }
-  & .hr-skeleton {
-    height: 240px;
-    background: var(--hr-soft);
-    border-radius: 15px;
+  & .hr-away {
+    background: var(--warn-soft);
+    color: var(--warn);
   }
 }
-.dark .hr-app {
-  color-scheme: dark;
-}
-@media (max-width: 640px) {
-  .hr-app {
-    padding: 14px;
-    font-size: 13px;
-    & .hr-line {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 9px;
-    }
-    & .hr-line button {
-      justify-self: start;
-      grid-column: 1/-1;
-    }
-    & .hr-line .hr-person {
-      white-space: normal;
-    }
-    & .hr-line > strong {
-      overflow-wrap: anywhere;
-    }
-    & section {
-      padding: 15px;
-    }
-    & nav {
-      gap: 18px;
-      margin-block: 16px;
-    }
-    & input,
-    & select {
-      font-size: 16px;
-    }
-    & .hr-cards {
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-    & .hr-cards section {
-      padding: 12px;
-    }
-    & .hr-cards section:last-child:nth-child(odd) {
-      grid-column: span 2;
-    }
-    & .hr-cards b {
-      font-size: 20px;
-    }
-    & .hr-symbol {
-      font-size: 12px;
-    }
-    & .hr-top {
-      gap: 15px;
-    }
-    & button {
-      min-height: 42px;
-    }
-    & .hr-pair {
-      grid-template-columns: 1fr;
-    }
-    & .hr-grid .hr-person span {
-      display: none;
-    }
-    & .hr-grid th:first-child {
-      max-width: 122px;
-      white-space: normal;
-      padding-inline: 8px;
-    }
-    & .hr-grid .hr-person {
-      white-space: normal;
-    }
+@media (width < 40rem) {
+  .hr-grid [data-slot="avatar"] {
+    display: none;
+  }
+  .hr-form .hr-pair {
+    grid-template-columns: 1fr;
   }
 }
 @media print {
@@ -567,32 +141,31 @@
     inset: 0;
     max-width: none;
     padding: 0;
-    & .hr-scroll {
+    container-type: normal;
+    & .hr-scroll,
+    & [data-slot="table-container"] {
       overflow: visible;
       max-height: none;
     }
-    & nav,
     & .hr-row,
-    & button:not(td button),
-    & details,
-    & .hr-person span {
+    & [data-slot="avatar"],
+    & button:not(.hr-grid button),
+    & details {
       display: none !important;
     }
-    & .hr-grid td button {
-      height: 17px;
-      width: 17px;
+    & .hr-grid button {
+      height: auto;
+      width: auto;
       min-height: 0;
+      min-width: 0;
+      padding: 1px;
       font-size: 9px;
     }
-    & td,
-    & th,
-    & .hr-grid td {
+    & .hr-grid :is(td, th) {
       padding: 2px;
       font-size: 9px;
       position: static;
-    }
-    & th:first-child {
-      padding-inline: 3px;
+      min-width: 0;
     }
     & tr {
       break-inside: avoid;

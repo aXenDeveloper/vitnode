@@ -1,0 +1,26 @@
+name: HR preview
+on:
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event.number == 1051 && github.head_ref == 'feat/hr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Show formatted UI sources for review
+        run: |
+          bunx oxfmt plugins/hr/src/pages/{home,portal,roster,settings,extras,requests,shared}.tsx
+          for name in home portal roster settings extras requests shared; do
+            echo "HR-source $name $(base64 -w0 plugins/hr/src/pages/$name.tsx)"
+          done
+      - run: bun run build:scripts
+      - run: bun run build:plugins
+      - run: cd plugins/hr && bun run typecheck
+      - run: cd plugins/hr && bun run lint

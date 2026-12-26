@@ -1,4 +1,8 @@
-import {
+import { Button } from "@vitnode/core/components/ui/button";
+import {Table,TableHeader,TableBody,TableRow,TableHead,TableCell} from "@vitnode/core/components/ui/table";
+import { Badge } from "@vitnode/core/components/ui/badge";
+import { NativeSelect } from "@vitnode/core/components/ui/native-select";
+import {EyeIcon,PlusIcon,CopyIcon,ClockCounterClockwiseIcon,ArrowUUpLeftIcon,XIcon,CheckIcon,
   PrinterIcon,
   MagicWandIcon,
   PaperPlaneTiltIcon,
@@ -12,18 +16,19 @@ import { range, weekDay, night, monthOffset } from "../calendar";
 import { summary, gaps, coverage } from "../schedule";
 import {
   type Panel,
-  Field,
+  Section, Field, displayDate,
   Form,
   PersonName,
   duration,
   useText,
 } from "./shared";
 
-export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
+export const Roster = ({ s, w, m, month, manage, run, focus }: Panel) => {
   const t = useText(),
     locale = useLocale(),
     days = range(month),
     zone = s.settings.zone;
+  const [selectedDay,setSelectedDay]=useState(focus&&days.includes(focus)?focus:days.includes(s.today)?s.today:days[0]);
   const [showLive, setShowLive] = useState(false),
     [modal, setModal] = useState(""),
     [date, setDate] = useState(days[0]),
@@ -46,11 +51,14 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
   const cells = new Map(items.map(a => [a.person + a.date, a]));
   const wishes = new Map(m.preferences.map(a => [a.person + a.date, a]));
   const shown = items.filter(x => !blocked.has(x.id));
+  const byId=new Map(s.people.map(p=>[p.id,p.name]));
+  const assignments=shown.filter(a=>a.date===selectedDay).sort((a,b)=>a.start.localeCompare(b.start));
   const vacant = gaps(w, month, s.people, shown, zone);
   const [undo, setUndo] = useState<Shift[]>();
   const choose = (p: string, d: string) => {
     if (!manage || !draft) return;
     const item = cells.get(p + d);
+    setSelectedDay(d);
     setPerson(p);
     setDate(d);
     setUntil(days[days.length - 1]);
@@ -129,68 +137,68 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
         </div>
         <div className="hr-row">
           {manage ? (
-            <button
+            <Button size="sm" variant="outline"
               onClick={() => {
                 setPreview(undefined);
                 setShowLive(draft);
               }}
-            >
+            ><EyeIcon aria-hidden weight="duotone"/>
               {draft
                 ? t("Pokaż opublikowany", "Show published")
                 : t("Edytuj szkic", "Edit draft")}
-            </button>
+            </Button>
           ) : (
-            <button className="hr-primary" onClick={() => setModal("wish")}>
+            <Button size="sm" variant="default"  onClick={() => setModal("wish")}><PlusIcon aria-hidden/>
               {t("Dodaj preferencję", "Add preference")}
-            </button>
+            </Button>
           )}
-          <button onClick={print}>
-            <PrinterIcon weight="duotone" />
+          <Button size="sm" variant="outline" onClick={print}>
+            <PrinterIcon weight="duotone" aria-hidden />
             {t("Drukuj", "Print")}
-          </button>
+          </Button>
         </div>
       </header>
       {manage && draft && (
         <div className="hr-row">
           {!preview ? (
             <>
-              <button onClick={() => choose(person, date)} disabled={!person}>
+              <Button size="sm" variant="outline" onClick={() => choose(person, selectedDay)} disabled={!person}><PlusIcon aria-hidden/>
                 {t("Dodaj zmiany", "Assign shifts")}
-              </button>
-              <button onClick={() => setModal("copy")}>
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setModal("copy")}><CopyIcon aria-hidden weight="duotone"/>
                 {t("Kopiuj poprzedni miesiąc", "Copy last month")}
-              </button>
-              <button onClick={() => setModal("restore")}>
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setModal("restore")}><ClockCounterClockwiseIcon aria-hidden weight="duotone"/>
                 {t("Przywróć wersję", "Restore published")}
-              </button>
-              {undo && <button onClick={restore}>{t("Cofnij", "Undo")}</button>}
-              <button onClick={() => setModal("generate")}>
-                <MagicWandIcon weight="duotone" />
+              </Button>
+              {undo && <Button size="sm" variant="outline" onClick={restore}><ArrowUUpLeftIcon aria-hidden weight="duotone"/>{t("Cofnij", "Undo")}</Button>}
+              <Button size="sm" variant="outline" onClick={() => setModal("generate")}>
+                <MagicWandIcon weight="duotone" aria-hidden />
                 {t("Zaproponuj grafik", "Suggest shifts")}
-              </button>
-              <button
-                className="hr-primary"
+              </Button>
+              <Button size="sm" variant="default"
+                
                 onClick={() => setModal("publish")}
               >
-                <PaperPlaneTiltIcon weight="duotone" />
+                <PaperPlaneTiltIcon weight="duotone" aria-hidden />
                 {t("Opublikuj grafik", "Publish roster")}
-              </button>
+              </Button>
             </>
           ) : (
             <>
               <strong>{t("Podgląd propozycji", "Proposed roster")}</strong>
-              <button onClick={() => setPreview(undefined)}>
+              <Button size="sm" variant="destructive" onClick={() => setPreview(undefined)}><XIcon aria-hidden/>
                 {t("Odrzuć propozycję", "Discard suggestion")}
-              </button>
-              <button
-                className="hr-primary"
+              </Button>
+              <Button size="sm" variant="default"
+                
                 onClick={async () => {
                   if (await run({ type: "generate", preview: false, strategy }))
                     setPreview(undefined);
                 }}
-              >
+              ><CheckIcon aria-hidden/>
                 {t("Zastosuj w szkicu", "Apply to draft")}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -208,7 +216,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
         </details>
       )}
       {!manage && (
-        <section>
+        <Section>
           <h2>{t("Moje zmiany", "My shifts")}</h2>
           {mine.map(a => (
             <div key={a.id} className="hr-line">
@@ -228,47 +236,63 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
                 />
               )}
               {!a.ack && (
-                <button onClick={async () => run({ type: "ack", id: a.id })}>
+                <Button size="sm" variant="outline" onClick={async () => run({ type: "ack", id: a.id })}><CheckIcon aria-hidden/>
                   {t("Potwierdź odczyt", "Acknowledge")}
-                </button>
+                </Button>
               )}
             </div>
           ))}
-        </section>
+        </Section>
       )}
+      <Section className="print:hidden">
+        <header>
+          <h2>{manage?t("Obsada dnia","Day coverage"):t("Mój dzień","My day")}</h2>
+          <NativeSelect aria-label={t("Wybrany dzień","Selected day")} value={selectedDay} onChange={e=>setSelectedDay(e.target.value)}>
+            {days.map(d=><option key={d} value={d}>{displayDate(d,locale)}</option>)}
+          </NativeSelect>
+        </header>
+        {manage&&vacant.filter(g=>g.date===selectedDay).map(g=><p className="hr-warn" key={g.code}>{t("Braki w obsadzie","Coverage gap")} · {g.code}</p>)}
+        {assignments.length?<div className="grid gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
+          {assignments.map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2">
+           <PersonName name={byId.get(a.person)??"—"}/>
+           <Badge variant={night(a)?"secondary":"info"}>{a.code} · {a.start}–{a.end}</Badge>
+          </div>)}
+        </div>:<p className="text-muted-foreground">{t("Brak dyżurów na ten dzień","No shifts on this day")}</p>}
+      </Section>
       <div className="hr-scroll">
-        <table className="hr-grid">
-          <thead>
-            <tr>
-              <th>{t("Zespół", "Team")}</th>
+        <Table className="hr-grid">
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("Zespół", "Team")}</TableHead>
               {days.map(d => (
-                <th key={d} data-weekend={[0, 6].includes(weekDay(d))}>
+                <TableHead key={d} data-weekend={[0, 6].includes(weekDay(d))}>
+                  <Button size="sm" variant={d===selectedDay?"default":"ghost"} aria-label={displayDate(d,locale)} aria-pressed={d===selectedDay} className="h-auto min-w-9 flex-col gap-0 px-1 py-1" onClick={()=>setSelectedDay(d)}>
                   <small>
                     {new Date(d).toLocaleDateString(locale, {
                       weekday: "short",
                       timeZone: "UTC",
                     })}
                   </small>
-                  <br />
                   {+d.slice(-2)}
-                </th>
+                  </Button>
+                </TableHead>
               ))}
-              <th>{t("Godziny", "Hours")}</th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead>{t("Godziny", "Hours")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {s.people.map(p => (
-              <tr key={p.id}>
-                <th>
+              <TableRow key={p.id}>
+                <TableHead>
                   <PersonName name={p.name} />
-                </th>
+                </TableHead>
                 {days.map(d => {
                   const a = cells.get(p.id + d),
                     off = a && blocked.has(a.id);
                   const wish = wishes.get(p.id + d);
                   return (
-                    <td key={d} data-weekend={[0, 6].includes(weekDay(d))}>
-                      <button
+                    <TableCell key={d} data-selected-day={d===selectedDay} data-weekend={[0, 6].includes(weekDay(d))}>
+                      <Button variant="ghost" size="sm"
                         disabled={!draft || !!preview}
                         aria-label={p.name + " " + d + " " + (a?.code ?? "")}
                         title={a ? a.start + " – " + a.end : wish?.value}
@@ -284,19 +308,19 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
                         onClick={() => choose(p.id, d)}
                       >
                         {off ? "×" : (a?.code ?? (wish ? "☆" : "·"))}
-                      </button>
-                    </td>
+                      </Button>
+                    </TableCell>
                   );
                 })}
-                <td>{duration(summary(p, shown, zone).planned)}</td>
-              </tr>
+                <TableCell>{duration(summary(p, shown, zone).planned)}</TableCell>
+              </TableRow>
             ))}
             {manage &&
               w.shifts.map(x => (
-                <tr key={x.code}>
-                  <th>
+                <TableRow key={x.code}>
+                  <TableHead>
                     {t("Obsada", "Coverage")} · {x.code}
-                  </th>
+                  </TableHead>
                   {days.map(d => {
                     const c = coverage(
                       { ...x, ward: w.id, date: d, id: "", person: "" },
@@ -305,7 +329,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
                       zone,
                     );
                     return (
-                      <td
+                      <TableCell
                         key={d}
                         className={
                           vacant.some(g => g.date === d && g.code === x.code)
@@ -315,17 +339,17 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
                       >
                         {c.total}/
                         {x.weekdays.includes(weekDay(d)) ? x.minimum : 0}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                  <td />
-                </tr>
+                  <TableCell />
+                </TableRow>
               ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {!!m.preferences.length && (
-        <section>
+        <Section>
           <h2>{t("Preferencje", "Preferences")}</h2>
           {m.preferences.map(x => (
             <p key={x.person + x.date}>
@@ -333,7 +357,7 @@ export const Roster = ({ s, w, m, month, manage, run }: Panel) => {
               {x.value}
             </p>
           ))}
-        </section>
+        </Section>
       )}
       {modal === "assign" && (
         <Form

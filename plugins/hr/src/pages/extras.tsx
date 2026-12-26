@@ -1,10 +1,14 @@
+import { Badge } from "@vitnode/core/components/ui/badge";
+import {Table,TableHeader,TableBody,TableRow,TableHead,TableCell} from "@vitnode/core/components/ui/table";
+import {DownloadSimpleIcon,CheckIcon,FileCsvIcon,CarIcon,XIcon,FileXlsIcon,LockKeyIcon,ClockIcon} from "@phosphor-icons/react/ssr";
+import {Button} from "@vitnode/core/components/ui/button";
 import { useState } from "react";
 
 import { monthOf, range, weekDay, local, lastDay, lengthOf } from "../calendar";
 import { summary } from "../schedule";
 import { calendar, download, exportRows } from "./files";
 import {
-  Field,
+  Section, Field,
   Form,
   Toggle,
   PersonName,
@@ -29,10 +33,10 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
     <>
       <h2>{t("Usługi pracownicze", "Employee services")}</h2>
       {me && (
-        <section>
+        <Section>
           <header>
             <h2>{t("Mój kalendarz", "My calendar")}</h2>
-            <button
+            <Button size="sm" variant="outline"
               onClick={async () => {
                 if (await run({ type: "export", format: "ics" }))
                   download(
@@ -43,22 +47,22 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                     ),
                   );
               }}
-            >
+            ><DownloadSimpleIcon aria-hidden weight="duotone"/>
               {t("Pobierz dyżury", "Download shifts")} · ICS
-            </button>
+            </Button>
           </header>
-        </section>
+        </Section>
       )}
       {!!settings.options.length && (s.benefitAllowed || s.actor.admin) && (
-        <section>
+        <Section>
           <header>
             <h2>{settings.benefit}</h2>
-            <span className="hr-pill">
+            <Badge variant={sealed?"secondary":"info"}>
               {sealed
                 ? t("Zapisy zamknięte", "Enrolment closed")
                 : t("Zapisy do", "Closes at")}{" "}
               · {s.cutoff.replace("T", " ")}
-            </span>
+            </Badge>
           </header>
           {me && s.benefitAllowed && (
             <div className="hr-row">
@@ -71,12 +75,12 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                 ]}
                 on={setOption}
               />
-              <button
+              <Button size="sm" variant="outline"
                 disabled={sealed}
                 onClick={async () => run({ type: "benefit", value: option })}
-              >
+              ><CheckIcon aria-hidden/>
                 {t("Zapisz wybór", "Save choice")}
-              </button>
+              </Button>
             </div>
           )}
           {s.actor.admin && (
@@ -85,7 +89,7 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                 {t("Deklaracje", "Declarations")} ·{" "}
                 {m.benefits.filter(x => x.value).length}
               </p>
-              <button
+              <Button size="sm" variant="outline"
                 onClick={async () => {
                   if (await run({ type: "export", format: "csv" }))
                     await exportRows(
@@ -97,15 +101,15 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                       }),
                     );
                 }}
-              >
+              ><FileCsvIcon aria-hidden weight="duotone"/>
                 {w.name} · CSV
-              </button>
+              </Button>
             </>
           )}
-        </section>
+        </Section>
       )}
       {!!settings.spots && (
-        <section>
+        <Section>
           <header>
             <h2>Parking</h2>
             <span>
@@ -127,14 +131,14 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                 checked={night}
                 on={setNight}
               />
-              <button
-                className="hr-primary"
+              <Button size="sm" variant="default"
+                
                 onClick={async () =>
                   run({ type: "parking", date, night, release: false })
                 }
-              >
+              ><CarIcon aria-hidden weight="duotone"/>
                 {t("Zarezerwuj miejsce", "Reserve space")}
-              </button>
+              </Button>
             </div>
           )}
           {m.parking.map(r => (
@@ -149,7 +153,7 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                   : t("Lista oczekujących", "Waiting list")}
               </span>
               {r.person === me && (
-                <button
+                <Button size="sm" variant="destructive"
                   onClick={async () =>
                     run({
                       type: "parking",
@@ -158,13 +162,13 @@ export const Extras = ({ s, w, m, month, run }: Panel) => {
                       release: true,
                     })
                   }
-                >
+                ><XIcon aria-hidden/>
                   {t("Zwolnij miejsce", "Release space")}
-                </button>
+                </Button>
               )}
             </div>
           ))}
-        </section>
+        </Section>
       )}
     </>
   );
@@ -225,38 +229,38 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
       <header>
         <h2>{t("Rozliczenie w minutach", "Timesheet in minutes")}</h2>
         <div className="hr-row">
-          <button onClick={async () => save("csv")}>CSV</button>
-          <button onClick={async () => save("xlsx")}>XLSX</button>
+          <Button size="sm" variant="outline" onClick={async () => save("csv")}><FileCsvIcon aria-hidden weight="duotone"/>CSV</Button>
+          <Button size="sm" variant="outline" onClick={async () => save("xlsx")}><FileXlsIcon aria-hidden weight="duotone"/>XLSX</Button>
           {(!closed || s.actor.admin) && (
-            <button onClick={() => setClose(true)}>
+            <Button size="sm" variant="outline" onClick={() => setClose(true)}><LockKeyIcon aria-hidden weight="duotone"/>
               {closed
                 ? t("Otwórz ponownie", "Reopen period")
                 : t("Zamknij okres", "Close period")}
-            </button>
+            </Button>
           )}
         </div>
       </header>
       <div className="hr-scroll">
-        <table>
-          <thead>
-            <tr>
+        <Table>
+          <TableHeader>
+            <TableRow>
               {columns.map(x => (
-                <th key={x}>{x}</th>
+                <TableHead key={x}>{x}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r, i) => (
-              <tr key={s.people[i].id}>
+              <TableRow key={s.people[i].id}>
                 {r.map((v, j) => (
-                  <td key={columns[j]}>{v}</td>
+                  <TableCell key={columns[j]}>{v}</TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-      <section>
+      <Section>
         {list.map(a => (
           <div key={a.id} className="hr-line">
             <strong>
@@ -269,18 +273,18 @@ export const Reports = ({ s, m, month, w, run }: Panel) => {
               {duration(lengthOf(a, zone))} →{" "}
               {a.actual === undefined ? "—" : duration(a.actual)}
             </span>
-            <button
+            <Button size="sm" variant="outline"
               disabled={closed}
               onClick={() => {
                 setEditing(a.id);
                 setActual(a.actual ?? lengthOf(a, zone));
               }}
-            >
+            ><ClockIcon aria-hidden weight="duotone"/>
               {t("Wpisz czas", "Record time")}
-            </button>
+            </Button>
           </div>
         ))}
-      </section>
+      </Section>
       {editing && (
         <Form
           title={t("Czas pracy", "Working time")}
