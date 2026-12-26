@@ -13,7 +13,8 @@
           "solutions": "Best answers",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
-          "redirectUrl": "Redirect URL (https://… or /path)"
+          "redirectUrl": "Redirect URL (https://… or /path)",
+          "rules": "Forum rules (optional)"
         },
         "enums": {
           "solutions": {
@@ -251,7 +252,8 @@
           "delete": "{count, plural, one {Delete topic} other {Delete topics}}"
         }
       },
-      "redirect": "Go to {destination}"
+      "redirect": "Go to {destination}",
+      "rules": "Forum rules"
     },
     "topics": {
       "form": {

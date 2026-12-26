@@ -10,6 +10,7 @@ export const forumContainers = defineContentContainer({
 
   fields: {
     redirectUrl: field.text({ maxLength: 2048, nullable: true }),
+    rules: field.textarea({ localized: true, maxLength: 8000, nullable: true }),
     description: field.textarea({
       localized: true,
       maxLength: 500,
@@ -67,6 +68,7 @@ export const forumContainers = defineContentContainer({
       "polls",
       "pollResultsBeforeVote",
       "redirectUrl",
+      "rules",
     ],
   },
 

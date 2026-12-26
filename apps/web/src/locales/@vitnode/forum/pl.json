@@ -3,12 +3,14 @@
     "containers": {
       "forums": {
         "fields": {
-          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "rules": "Regulamin działu (opcjonalnie)"
         }
       }
     },
     "forums": {
-      "redirect": "Przejdź do {destination}"
+      "redirect": "Przejdź do {destination}",
+      "rules": "Regulamin działu"
     },
     "topics": {
       "detail": {
