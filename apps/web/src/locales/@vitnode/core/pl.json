@@ -2438,7 +2438,11 @@
             "alternative": "<version></version> działa z Twoim rdzeniem."
           },
           "stale": "Jeszcze nie sprawdzono dla tego wdrożenia. Te wyniki pochodzą z danych wydawcy pobranych <date></date>.",
-          "failed": "Ostatnie sprawdzanie nie powiodło się: {reason}",
+          "load_error": {
+            "title": "Nie udało się wczytać uprawnień",
+            "denied": "Nie masz już dostępu do uprawnień tego użytkownika.",
+            "desc": "Odśwież listę lub wybierz inny dział."
+          },
           "failed_with_previous": "Ostatnie sprawdzanie nie powiodło się: {reason} Widoczny jest ostatni udany wynik z <date></date>.",
           "error": {
             "blocked_address": "źródło aktualizacji wskazuje na adres prywatny lub lokalny.",

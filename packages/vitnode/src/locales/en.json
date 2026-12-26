@@ -6037,7 +6037,11 @@
           "global": "Global permissions only",
           "more": "Load more sections",
           "refresh": "Refresh",
-          "failed": "Couldn’t load permissions. Refresh the list or choose another section.",
+          "load_error": {
+            "title": "Couldn’t load permissions",
+            "denied": "You no longer have permission to inspect this member.",
+            "desc": "Refresh the list or choose another section."
+          },
           "roles": "Active roles",
           "content": "Section access",
           "member": "Member",

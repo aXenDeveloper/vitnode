@@ -1,4 +1,9 @@
-import { ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import {
+  ShieldCheckIcon,
+  ArrowClockwiseIcon,
+  PlusIcon,
+  EyeSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   useInfiniteQuery,
   useQuery,
@@ -18,11 +23,14 @@ import {
 } from "@/components/ui/field-styles";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { loadStaffPermissionLabels } from "@/tanstack/admin/staff/edit-route";
 import { fetcher } from "@/tanstack/fetcher";
+import { isAdminRequestError } from "@/views/admin/admin-request";
 import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 import { staffLabelLookupFrom } from "@/views/admin/views/core/staff/staff-model";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import { adminUserQueryKey, type AdminUserDetail } from "./user-query";
 
@@ -36,7 +44,10 @@ const fetchDecisions = async (
     method: "get",
     module: "admin/users",
     path: "/{id}/permissions",
-    args: { params: { id }, query: container ? { container } : {} },
+    args: {
+      params: { id: Number(id) },
+      query: container ? { container: Number(container) } : {},
+    },
     options: { signal },
   });
   return await readAdminJson(response, "member permissions");
@@ -76,7 +87,7 @@ const ContentAccess = ({
               {t("guest")} <Decision allowed={guest} />
             </span>
           </summary>
-          <ul className="bg-muted mb-3 space-y-3 rounded-lg p-3">
+          <ul className="bg-muted mb-3 flex flex-col gap-3 rounded-lg p-3">
             {requirements.map(rule => {
               const audience =
                 rule.audience.mode === "roles"
@@ -91,7 +102,7 @@ const ContentAccess = ({
                   key={`${rule.scopeId}:${rule.action}`}
                   className="flex items-start justify-between gap-2"
                 >
-                  <div className="space-y-1">
+                  <div className="flex flex-col gap-1">
                     <p>
                       {t(`action.${rule.action}`)} · {audience}
                     </p>
@@ -147,7 +158,7 @@ const StaffAccess = ({
   });
   const label = staffLabelLookupFrom(labels.data ?? {});
   return (
-    <section className="space-y-3">
+    <section className="flex flex-col gap-3">
       <h3 className="font-semibold">{t("staff")}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -165,6 +176,7 @@ const StaffAccess = ({
           variant={all ? "secondary" : "outline"}
           onClick={() => setAll(value => !value)}
         >
+          <EyeSlashIcon aria-hidden weight="duotone" />
           {t("showDenied")}
         </Button>
       </div>
@@ -188,7 +200,7 @@ const StaffAccess = ({
               key={key}
               className="flex items-start justify-between gap-3 py-3"
             >
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 <p className="text-muted-foreground text-xs">
                   {check.plugin} · {check.module}
                 </p>
@@ -206,7 +218,7 @@ const StaffAccess = ({
         return (
           <div key={type}>
             <h4 className="bg-muted rounded-md px-2 py-1 font-medium">
-              {t(type)} · {matches.length}
+              {t(type)} · <SlidingNumber value={matches.length} />
             </h4>
             {matches.length ? (
               <ul className="divide-border max-h-96 divide-y overflow-auto pe-1">
@@ -237,7 +249,6 @@ const UserPermissionInspector = ({
   const scopes = useInfiniteQuery({
     queryKey: [...queryKey, "scopes"],
     initialPageParam: 0,
-    getNextPageParam: page => page.next ?? undefined,
     retry: false,
     gcTime: 0,
     queryFn: async ({ pageParam, signal }) => {
@@ -246,11 +257,12 @@ const UserPermissionInspector = ({
         method: "get",
         module: "admin/users",
         path: "/{id}/permission-scopes",
-        args: { params: { id }, query: { after: String(pageParam) } },
+        args: { params: { id: Number(id) }, query: { after: pageParam } },
         options: { signal },
       });
       return await readAdminJson(response, "permission scopes");
     },
+    getNextPageParam: page => page.next ?? undefined,
   });
   const roles = [user.role, ...user.secondaryRoles];
   const decisions = useQuery({
@@ -271,26 +283,34 @@ const UserPermissionInspector = ({
   const scope = (value: string) =>
     options.find(item => String(item.id) === value)?.name ?? `#${value}`;
   const error = scopes.isError || decisions.isError;
+  const forbidden = [scopes.error, decisions.error].some(
+    reason => isAdminRequestError(reason) && reason.status === 403,
+  );
+  const refresh = () => {
+    void scopes.refetch();
+    void decisions.refetch();
+  };
+  const loading = decisions.isFetching || scopes.isFetching;
   const data = decisions.data;
   return (
     <DetailFrame
       icon={ShieldCheckIcon}
       title={t("title")}
       description={t("description")}
-      contentClassName="space-y-5 text-sm wrap-anywhere"
+      contentClassName="flex flex-col gap-5 text-sm wrap-anywhere"
       action={
-        <Button
-          variant="outline"
-          type="button"
-          size="sm"
-          disabled={decisions.isFetching || scopes.isFetching}
-          onClick={() => {
-            void scopes.refetch();
-            void decisions.refetch();
-          }}
-        >
-          {t("refresh")}
-        </Button>
+        error ? null : (
+          <Button
+            variant="outline"
+            type="button"
+            size="sm"
+            isLoading={loading}
+            onClick={refresh}
+          >
+            <ArrowClockwiseIcon aria-hidden />
+            {t("refresh")}
+          </Button>
+        )
       }
     >
       <label className="flex flex-col gap-1">
@@ -313,16 +333,32 @@ const UserPermissionInspector = ({
           size="sm"
           variant="outline"
           type="button"
-          disabled={scopes.isFetching}
+          disabled={loading}
+          isLoading={scopes.isFetchingNextPage}
           onClick={() => {
             void scopes.fetchNextPage();
           }}
         >
+          <PlusIcon aria-hidden />
           {t("more")}
         </Button>
       ) : null}
       {error ? (
-        <p role="alert">{t("failed")}</p>
+        <LoadErrorEmpty
+          title={t("load_error.title")}
+          description={t(forbidden ? "load_error.denied" : "load_error.desc")}
+          icon={<ShieldCheckIcon aria-hidden weight="duotone" />}
+          retry={
+            forbidden
+              ? undefined
+              : {
+                  label: t("refresh"),
+                  isLoading: loading,
+                  onClick: refresh,
+                  size: "sm",
+                }
+          }
+        />
       ) : data ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
