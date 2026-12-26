@@ -6,6 +6,8 @@ import { forumAuditActions } from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
   forumPollEventDefinitions,
+  forumTopicsMergedEvent,
+  forumTopicSplitEvent,
   forumTopicPinnedEvent,
   forumTopicSolutionClearedEvent,
   forumTopicSolutionSelectedEvent,
@@ -81,6 +83,8 @@ export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
     ],
     eventDefinitions: [
       forumTopicPinnedEvent,
+      forumTopicsMergedEvent,
+      forumTopicSplitEvent,
       forumTopicUnpinnedEvent,
       forumTopicSolutionSelectedEvent,
       forumTopicSolutionClearedEvent,

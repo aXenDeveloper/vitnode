@@ -2,6 +2,8 @@ import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 import type { CSSProperties } from "react";
 
 import {
+  ArrowsMergeIcon,
+  ArrowsSplitIcon,
   DotsThreeOutlineIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -45,6 +47,10 @@ import { FORUM_HREF, forumHref, topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { topicTarget } from "./topic-data";
 import { useTopicActions } from "./use-topic-actions";
+
+const RestructureDialog = lazy(
+  async () => await import("./restructure-dialog"),
+);
 
 const TopicMoveDialog = lazy(async () => ({
   default: (await import("./topic-move-dialog")).TopicMoveDialog,
@@ -127,6 +133,7 @@ const Menu = ({
     width: number;
   }>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [change, setChange] = useState<"merge" | "split" | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -209,6 +216,28 @@ const Menu = ({
                 {t("move")}
               </DropdownMenuItem>
             ) : null}
+            {canMove && !hidden ? (
+              <>
+                {canClose && !closed ? (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setChange("merge");
+                    }}
+                  >
+                    <ArrowsMergeIcon aria-hidden weight="duotone" />
+                    {t("merge")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  onClick={() => {
+                    setChange("split");
+                  }}
+                >
+                  <ArrowsSplitIcon aria-hidden weight="duotone" />
+                  {t("split")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
             {canReport ? (
               <>
                 {canManage ? <DropdownMenuSeparator /> : null}
@@ -267,6 +296,17 @@ const Menu = ({
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
+      ) : null}
+      {change && canMove && !hidden ? (
+        <Suspense fallback={null}>
+          <RestructureDialog
+            topicId={topicId}
+            action={change}
+            close={() => {
+              setChange(null);
+            }}
+          />
+        </Suspense>
       ) : null}
       {canMove ? (
         <Suspense fallback={null}>

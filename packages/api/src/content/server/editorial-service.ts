@@ -1530,6 +1530,13 @@ export const createContentEditorialService = <
           revision.snapshot,
         );
 
+        // The moderator may have moved this branch since the revision. A
+        // text restore must never put one reply back in a different thread.
+        if (definition.thread.enabled) {
+          delete projected[definition.thread.rootField];
+          delete projected[definition.thread.parentField];
+        }
+
         const parsed = schemas.update.safeParse(projected);
         if (!parsed.success) {
           throw new ContentRevisionNotRestorable({

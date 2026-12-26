@@ -21,6 +21,7 @@ import {
   topicLastReadRoute,
   topicReadsRoute,
 } from "./routes/reads.route";
+import { restructureRoutes } from "./routes/restructure.route";
 import { topicSlugRoute } from "./routes/show-topic-slug.route";
 import { similarTopicsRoute } from "./routes/similar-topics.route";
 import {
@@ -54,6 +55,7 @@ export const forumModule = buildModule({
     markTopicsReadRoute,
     markAllReadRoute,
     ...pollRoutes,
+    ...restructureRoutes,
   ],
   events: [
     ...forumStatsEventListeners,

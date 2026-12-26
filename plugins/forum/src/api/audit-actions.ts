@@ -6,6 +6,8 @@ import { defineAuditActions } from "@vitnode/api/lib/audit/actions";
  * topic starter's own choices are not logged.
  */
 export const forumAuditActions = defineAuditActions([
+  { action: "topic.merged", targetType: "topic" },
+  { action: "topic.split", targetType: "topic" },
   { action: "solution.selected", targetType: "topic" },
   { action: "solution.replaced", targetType: "topic" },
   { action: "solution.cleared", targetType: "topic" },
