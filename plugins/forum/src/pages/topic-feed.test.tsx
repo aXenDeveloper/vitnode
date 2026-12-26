@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { createRoot, type Root } from "react-dom/client";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
