@@ -9,6 +9,9 @@ import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
 import { commerceApiPlugin } from "@vitnode/commerce/config.api";
+import { commerceOffers } from "@vitnode/commerce/fulfillment";
+import { downloadsCommerceHandler } from "@vitnode/downloads/commerce";
+import { downloadsApiPlugin } from "@vitnode/downloads/config.api";
 import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
@@ -28,7 +31,18 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), commerceApiPlugin(), forumApiPlugin()],
+  plugins: [
+    blogApiPlugin(),
+    commerceApiPlugin([
+      downloadsCommerceHandler({
+        refundDays: 14,
+        maxDownloads: 0,
+        activationLimit: 1,
+      }),
+    ]),
+    downloadsApiPlugin({ commerce: commerceOffers }),
+    forumApiPlugin(),
+  ],
   ai: {
     models: [
       {

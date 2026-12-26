@@ -41,6 +41,7 @@
         "@vitnode/blog": "workspace:*",
         "@vitnode/commerce": "workspace:*",
         "@vitnode/config": "workspace:*",
+        "@vitnode/downloads": "workspace:*",
         "@vitnode/forum": "workspace:*",
         "@vitnode/nodemailer": "workspace:*",
         "dotenv": "^18.0.10",
@@ -69,6 +70,7 @@
         "@vitnode/blog": "workspace:*",
         "@vitnode/commerce": "workspace:*",
         "@vitnode/core": "workspace:*",
+        "@vitnode/downloads": "workspace:*",
         "@vitnode/forum": "workspace:*",
         "@vitnode/stripe": "workspace:*",
         "@vitnode/supabase-storage": "workspace:*",
@@ -493,6 +495,38 @@
     },
     "plugins/commerce": {
       "name": "@vitnode/commerce",
+      "version": "2.0.0-canary.19",
+      "dependencies": {
+        "@hono/zod-openapi": "^1.6.4",
+        "@phosphor-icons/react": "^2.1.10",
+        "@tanstack/react-query": "^5.108.8",
+        "@tanstack/react-router": "^1.171.0",
+        "@vitnode/api": "workspace:*",
+        "@vitnode/core": "workspace:*",
+        "drizzle-kit": "1.0.0-rc.6",
+        "drizzle-orm": "1.0.0-rc.6",
+        "hono": "^5.0.3",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "sonner": "^2.0.8",
+        "use-intl": "^4.16.2",
+        "zod": "^4.6.6",
+      },
+      "devDependencies": {
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitnode/config": "workspace:*",
+        "cn": "^0.5.2",
+        "oxlint": "^1.98.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "postgres": "^4.3.0",
+        "tsdown": "^0.23.10",
+        "typescript": "^7.1.2",
+        "vitest": "^5.1.2",
+      },
+    },
+    "plugins/downloads": {
+      "name": "@vitnode/downloads",
       "version": "2.0.0-canary.19",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
@@ -1540,6 +1574,8 @@
     "@vitnode/config": ["@vitnode/config@workspace:packages/config"],
 
     "@vitnode/core": ["@vitnode/core@workspace:packages/vitnode"],
+
+    "@vitnode/downloads": ["@vitnode/downloads@workspace:plugins/downloads"],
 
     "@vitnode/elasticsearch": ["@vitnode/elasticsearch@workspace:packages/elasticsearch"],
 

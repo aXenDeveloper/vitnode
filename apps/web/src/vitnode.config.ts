@@ -10,6 +10,7 @@ import { blogPlugin } from '@vitnode/blog/config'
 import { commercePlugin } from '@vitnode/commerce/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
+import { downloadsPlugin } from '@vitnode/downloads/config'
 import { forumPlugin } from '@vitnode/forum/config'
 
 export const vitNodeConfig = buildConfig({
@@ -91,7 +92,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), commercePlugin(), forumPlugin()],
+  plugins: [blogPlugin(), commercePlugin(), downloadsPlugin(), forumPlugin()],
   theme: {
     defaultTheme: 'system',
   },
