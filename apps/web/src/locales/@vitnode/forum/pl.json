@@ -30,6 +30,11 @@
         "failed": "Sprawdź uprawnienia i spróbuj ponownie.",
         "retry": "Wczytaj szablony ponownie",
         "unavailable": "Edytor jest niedostępny",
+        "load_error": {
+          "title": "Nie udało się wczytać szablonów odpowiedzi",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
+        "refresh_error": "Nie udało się odświeżyć szablonów. Wyświetlamy ostatnio zapisaną listę.",
         "retry_insert": "Poczekaj na załadowanie edytora i spróbuj ponownie."
       }
     }

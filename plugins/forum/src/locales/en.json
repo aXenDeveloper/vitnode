@@ -562,6 +562,11 @@
         "failed": "Check your permissions and try again.",
         "retry": "Reload templates",
         "unavailable": "Editor unavailable",
+        "load_error": {
+          "title": "Couldn’t load reply templates",
+          "desc": "Check your connection and try again."
+        },
+        "refresh_error": "Couldn’t refresh templates. You’re seeing the last saved list.",
         "retry_insert": "Wait for the reply editor to load and try again."
       }
     },
