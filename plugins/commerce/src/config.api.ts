@@ -20,7 +20,10 @@ import messages from "./locales";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
 /** Register Commerce in the API host. Sales stay off until configured by staff. */
-export const commerceApiPlugin = (handlers: Handler[] = [], marketplace?: Marketplace) => {
+export const commerceApiPlugin = (
+  handlers: Handler[] = [],
+  marketplace?: Marketplace,
+) => {
   const engine = fulfillment([roleHandler, ...handlers]);
   const refund = refundModule(engine.entries);
   return buildApiPlugin({
@@ -37,7 +40,7 @@ export const commerceApiPlugin = (handlers: Handler[] = [], marketplace?: Market
         cronJobs: [refund.cron, engine.repair],
         routes: [
           refund.memberRoute,
-          checkoutRoute(engine.allowed,marketplace?.destination),
+          checkoutRoute(engine.allowed, marketplace?.destination),
           ...orderRoutes(
             engine.allowed,
             engine.plan,

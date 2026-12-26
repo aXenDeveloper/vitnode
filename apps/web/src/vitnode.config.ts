@@ -94,7 +94,13 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), commercePlugin(), downloadsPlugin(), forumPlugin(), marketplacePlugin()],
+  plugins: [
+    blogPlugin(),
+    commercePlugin(),
+    downloadsPlugin(),
+    forumPlugin(),
+    marketplacePlugin(),
+  ],
   theme: {
     defaultTheme: 'system',
   },

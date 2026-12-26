@@ -165,13 +165,21 @@ export const Results = <T,>({
 
 export const shell = "container mx-auto max-w-6xl px-4 py-8 md:py-12";
 
-export const useParam = (key:string)=>useLocation({select:l=>new URLSearchParams(l.searchStr).get(key)??""});
-export const useMoney = ()=>{
- const locale=useLocale();
- return (minor:number,currency:string)=>new Intl.NumberFormat(locale,{style:"currency",currency:currency||"PLN"}).format(minor/100);
+export const useParam = (key: string) =>
+  useLocation({ select: l => new URLSearchParams(l.searchStr).get(key) ?? "" });
+export const useMoney = () => {
+  const locale = useLocale();
+  return (minor: number, currency: string) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: currency || "PLN",
+    }).format(minor / 100);
 };
-export const profileHref=(id:number)=>"/marketplace/seller/"+String(id);
-export const panel="bg-card text-card-foreground min-w-0 divide-y rounded-xl border shadow-xs";
-export const row="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4 sm:px-5";
-export const small="text-muted-foreground text-sm leading-relaxed wrap-anywhere";
-export const actions="flex min-w-0 flex-wrap items-center gap-2";
+export const profileHref = (id: number) => "/marketplace/seller/" + String(id);
+export const panel =
+  "bg-card text-card-foreground min-w-0 divide-y rounded-xl border shadow-xs";
+export const row =
+  "flex min-w-0 flex-wrap items-center justify-between gap-3 p-4 sm:px-5";
+export const small =
+  "text-muted-foreground text-sm leading-relaxed wrap-anywhere";
+export const actions = "flex min-w-0 flex-wrap items-center gap-2";

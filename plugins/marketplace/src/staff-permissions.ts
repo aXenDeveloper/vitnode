@@ -1,4 +1,5 @@
 import { defineStaffPermissions } from "@vitnode/api/lib/staff-permissions";
+
 import { manifest } from "./manifest.gen";
 /** Seller verification is separate from settlement and dispute administration. */
 export const staffPermissions = defineStaffPermissions(manifest, {

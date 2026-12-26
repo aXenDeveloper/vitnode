@@ -173,14 +173,26 @@ const removeShop = async (sql: DemoSql, shop: Shop, marker: string) => {
     );
     if (!owned) return;
   }
-  await sql('delete from marketplace_listings where "sellerId" = $1', [shop.id]);
+  await sql('delete from marketplace_listings where "sellerId" = $1', [
+    shop.id,
+  ]);
   for (const file of packages) {
     if (file.productId) {
-      await sql('delete from commerce_prices where "productId" = $1', [file.productId]);
-      await sql("delete from commerce_products where id = $1", [file.productId]);
-      await sql('delete from downloads_releases where "fileId" = $1', [file.fileId]);
-      await sql("delete from downloads_editions where id = $1", [file.editionId]);
-      await sql("delete from downloads_resources where id = $1", [file.resourceId]);
+      await sql('delete from commerce_prices where "productId" = $1', [
+        file.productId,
+      ]);
+      await sql("delete from commerce_products where id = $1", [
+        file.productId,
+      ]);
+      await sql('delete from downloads_releases where "fileId" = $1', [
+        file.fileId,
+      ]);
+      await sql("delete from downloads_editions where id = $1", [
+        file.editionId,
+      ]);
+      await sql("delete from downloads_resources where id = $1", [
+        file.resourceId,
+      ]);
     }
     // Delete bytes through Core's retryable private storage job after commit.
     await sql(
@@ -206,7 +218,9 @@ export const marketplaceDemo = defineDemoModule<Setup>({
   seed: async ({ member, admin, log, save }, state) => {
     const review = await admin.request<Review>(ADMIN + "/review");
     if (!review.ok || !review.data?.downloads) {
-      log("Skipping Marketplace. Check staff permissions and the Downloads adapter.");
+      log(
+        "Skipping Marketplace. Check staff permissions and the Downloads adapter.",
+      );
       return;
     }
     if (!review.data.configured) {
@@ -221,19 +235,33 @@ export const marketplaceDemo = defineDemoModule<Setup>({
       });
       state.createdStore = true;
       await save();
-      log("A disabled demo store was created. Enable test orders in Commerce to show offers.");
+      log(
+        "A disabled demo store was created. Enable test orders in Commerce to show offers.",
+      );
     }
     for (const example of examples) {
       const owner = member(example.handle);
-      if (review.data.sellers.some(s => s.ownerId === owner.id || s.name === example.name)) {
+      if (
+        review.data.sellers.some(
+          s => s.ownerId === owner.id || s.name === example.name,
+        )
+      ) {
         log("Skipping existing seller " + example.name);
         continue;
       }
-      const { id } = await owner.client.send<{ id: number }>(MARKET + "/seller", {
-        method: "POST",
-        body: { name: example.name, description: example.description },
-      });
-      const shop: Shop = { id, ownerId: owner.id, name: example.name, listings: [] };
+      const { id } = await owner.client.send<{ id: number }>(
+        MARKET + "/seller",
+        {
+          method: "POST",
+          body: { name: example.name, description: example.description },
+        },
+      );
+      const shop: Shop = {
+        id,
+        ownerId: owner.id,
+        name: example.name,
+        listings: [],
+      };
       state.shops.push(shop);
       await save();
       await admin.send(ADMIN + "/verify", {
@@ -241,10 +269,13 @@ export const marketplaceDemo = defineDemoModule<Setup>({
         body: { id, status: "verified", revision: 1, note: state.marker },
       });
       for (const product of example.products) {
-        const listing = await owner.client.send<{ id: number }>(MARKET + "/listing", {
-          method: "POST",
-          body: { ...product, sellerId: id, days: 365 },
-        });
+        const listing = await owner.client.send<{ id: number }>(
+          MARKET + "/listing",
+          {
+            method: "POST",
+            body: { ...product, sellerId: id, days: 365 },
+          },
+        );
         shop.listings.push(listing.id);
         await save();
         const form = new FormData();
@@ -258,20 +289,34 @@ export const marketplaceDemo = defineDemoModule<Setup>({
           form,
         });
         if (!upload.ok) {
-          log("Could not stage a demo PDF. Check private storage before approving listings.");
+          log(
+            "Could not stage a demo PDF. Check private storage before approving listings.",
+          );
           return;
         }
         await admin.send(ADMIN + "/moderate", {
           method: "POST",
-          body: { id: listing.id, revision: 2, status: "approved", note: state.marker },
+          body: {
+            id: listing.id,
+            revision: 2,
+            status: "approved",
+            note: state.marker,
+          },
         });
       }
-      log(example.name + " published " + String(shop.listings.length) + " listings.");
+      log(
+        example.name +
+          " published " +
+          String(shop.listings.length) +
+          " listings.",
+      );
     }
   },
   cleanup: async (_admin, state, log) => {
     if (state.shops.length || state.createdStore)
-      log("Marketplace cleanup needs POSTGRES_URL. Modified sellers and purchases are retained.");
+      log(
+        "Marketplace cleanup needs POSTGRES_URL. Modified sellers and purchases are retained.",
+      );
   },
   cleanupDatabase: async (sql, state) => {
     if (!state.shops.length && !state.createdStore) return;

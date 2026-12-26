@@ -1,9 +1,17 @@
-import { type ApiPluginContract, buildApiPlugin } from "@vitnode/api/lib/plugin";
+import {
+  type ApiPluginContract,
+  buildApiPlugin,
+} from "@vitnode/api/lib/plugin";
+
 import { buildModule } from "./api/builders";
 import { changeEvent } from "./api/common";
 import { connectRoutes } from "./api/connect";
 import { adminFinanceRoutes, financeRoutes } from "./api/finance";
-import { type PublicationOptions, productRoutes, reviewRoutes } from "./api/products";
+import {
+  type PublicationOptions,
+  productRoutes,
+  reviewRoutes,
+} from "./api/products";
 import { sellerRoutes, verificationRoutes } from "./api/sellers";
 import messages from "./locales";
 import { manifest } from "./manifest.gen";
@@ -16,17 +24,34 @@ import { staffPermissions } from "./staff-permissions";
  * @example
  * marketplaceApiPlugin({ downloads: marketplaceDownloads })
  */
-export const marketplaceApiPlugin = (options:PublicationOptions={}) =>
+export const marketplaceApiPlugin = (options: PublicationOptions = {}) =>
   buildApiPlugin({
     manifest,
     messages,
     permissionStaff: staffPermissions,
-    eventDefinitions:[changeEvent],
-    modules:[
-      buildModule({name:"market",routes:[...sellerRoutes(!!options.downloads),...productRoutes(options),...financeRoutes,...connectRoutes]}),
-      buildModule({name:"admin",routes:[...verificationRoutes(!!options.downloads),...reviewRoutes(options),...adminFinanceRoutes]}),
-    ]
+    eventDefinitions: [changeEvent],
+    modules: [
+      buildModule({
+        name: "market",
+        routes: [
+          ...sellerRoutes(!!options.downloads),
+          ...productRoutes(options),
+          ...financeRoutes,
+          ...connectRoutes,
+        ],
+      }),
+      buildModule({
+        name: "admin",
+        routes: [
+          ...verificationRoutes(!!options.downloads),
+          ...reviewRoutes(options),
+          ...adminFinanceRoutes,
+        ],
+      }),
+    ],
   });
 
 /** Generated route registry type for the host and the browser fetcher. */
-export type VitNodeApiPlugin = ApiPluginContract<ReturnType<typeof marketplaceApiPlugin>>;
+export type VitNodeApiPlugin = ApiPluginContract<
+  ReturnType<typeof marketplaceApiPlugin>
+>;

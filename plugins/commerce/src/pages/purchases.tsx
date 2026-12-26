@@ -123,7 +123,14 @@ const Purchases = () => {
     <section className="mx-auto max-w-4xl space-y-5 p-5 wrap-anywhere">
       <RefreshWarning query={query} />
       <h1 className="text-3xl font-semibold">{t("purchases")}</h1>
-      {orders.some(o=>o.item.sellerName) && <HrefLink className="underline-offset-4 hover:underline" href="/marketplace/purchases">{t("marketplace_orders")}</HrefLink>}
+      {orders.some(o => o.item.sellerName) && (
+        <HrefLink
+          className="underline-offset-4 hover:underline"
+          href="/marketplace/purchases"
+        >
+          {t("marketplace_orders")}
+        </HrefLink>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         {!offers.length && <p>{t(enabled ? "unavailable" : "closed")}</p>}
         {offers.map(item => {
