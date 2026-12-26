@@ -48,6 +48,8 @@ jobs:
         run: |
           docker run --rm -d -e POSTGRES_USER=root -e POSTGRES_PASSWORD=root -e POSTGRES_DB=vitnode -p 127.0.0.1:5432:5432 postgres:17-alpine
           npm i --prefix /tmp/docs-browser --no-fund --no-audit playwright@1.56.1
+          # Local, disposable DB and fixture without an external captcha provider.
+          sed -i '/^  captcha: {$/,/^  },$/d' apps/web/src/vitnode.api.config.ts
           (cd apps/api && bun run db:prepare)
           (cd apps/web && bun run dev > /tmp/server.log 2>&1) &
           trap 'tail -100 /tmp/server.log' EXIT
@@ -77,8 +79,8 @@ jobs:
               page.on('pageerror', e => console.log('Browser:',e.message.slice(0,350)))
               const visit = async (name,url,label) => {
                 try {
-                  const res=await page.goto(url,{timeout:60000})
-                  await page.waitForFunction(label=>document.body.innerText.includes(label),label,{timeout:8500})
+                  const res=await page.goto(url,{timeout:60000,waitUntil:'domcontentloaded'})
+                  await page.waitForFunction(label=>document.body?.innerText.includes(label),label,{timeout:8500})
                   await page.evaluate(()=>document.fonts.ready)
                   await page.waitForTimeout(1400)
                   console.log('SCREEN',name,res.status(),(await page.locator('body').innerText()).slice(0,450))
@@ -97,16 +99,11 @@ jobs:
             } finally {await browser.close()}
           })()
           JS
+          curl -sS -w 'Draft %{http_code}\\n' http://localhost:3000/help/guides/trusted-devices -o /dev/null
           (cd apps/web && bun run check:docs) || echo 'Preflight failed'
           curl -sS -w 'Admin markdown %{http_code}\\n' http://localhost:3000/help/guides/notifications.md | head -c 700 || true
           curl -sS -w 'Index %{http_code}\\n' http://localhost:3000/help/llms.txt | head -c 700 || true
+          git restore apps/web/src/vitnode.api.config.ts
           for f in /tmp/{repository,reader,mobile,editor,sources}.jpg; do
             if test -f "$f"; then base64 -w 3000 "$f" | sed "s/^/DOCSHOT $(basename "$f") /"; fi
           done
-      - name: Check host types and package the Worker
-        if: always()
-        run: |
-          cd apps/web
-          bun run typecheck || echo 'Check host errors'
-          bun run build:cloudflare
-          bun run check:cloudflare

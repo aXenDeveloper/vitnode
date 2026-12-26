@@ -38,10 +38,7 @@ export const createRoutes = (baseUrl: string) => {
     component: lazy(async () => await import("./public/page")),
     messages: ["@vitnode/docs.reader"],
   };
-  return definePluginRoutes([
-    ...adminRoutes,
-    page(`${baseUrl}/*`, options),
-  ]);
+  return definePluginRoutes([...adminRoutes, page(`${baseUrl}/*`, options)]);
 };
 
 export const routes = createRoutes("/docs");

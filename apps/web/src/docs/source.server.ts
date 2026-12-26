@@ -19,5 +19,5 @@ export type DocsPage = InferPageType<typeof source>
 export const getLLMText = async (page: DocsPage): Promise<string> => {
   const processed = await page.data.getText('processed')
 
-  return `# ${page.data.title} (${page.url})\n\n${readableMarkdown(processed, CONFIG.web)}`
+  return `# ${page.data.title} (${page.url})\n\n${readableMarkdown(processed, CONFIG.web.href)}`
 }

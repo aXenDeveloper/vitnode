@@ -139,11 +139,21 @@ Only commit trusted MDX. Repository pages can import React components, while edi
 
 ## Connect search and exports
 
-Register `docsSearchSource` from `@vitnode/docs/public/search-source` alongside the existing sources in `configureSearchSources` in your router. To serve Markdown in your server entry, import `documentationResponse` from `@vitnode/docs/server` and use the following inside the request handler before returning the application response.
+Register `docsSearchSource` from `@vitnode/docs/public/search-source` alongside the existing sources in `configureSearchSources` in your router. To serve Markdown in your server entry, register a request middleware in the web project. Add the middleware to the `requestMiddleware` array in `createVitNodeStart`.
 
-```ts title="src/server.ts"
-const exported = await documentationResponse(request, '/docs', 'en')
-if (exported) return exported
+```ts title="src/start.ts"
+import { createMiddleware } from '@tanstack/react-start'
+
+const exportsMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const { documentationResponse } = await import('@vitnode/docs/server')
+  const exported = await documentationResponse(request, '/docs', 'en')
+  if (exported) return exported
+  return await next()
+})
 ```
 
 Use the requested language and the localized prefix for multilingual sites. Open `/docs/start/install.md`, `/docs/llms.txt` and `/docs/llms-full.txt` to verify the exports. Keep these responses and the sidebar dynamic when editors can publish without a deployment.
+
+## Try the repository demo
+
+After [setting up the repository](/docs/dev/contribution), run `bun run demo:seed --only docs`. Visit `/help/guides/welcome` for the MDX example and `/help/guides/notifications` for the page from AdminCP. The draft at `/help/guides/trusted-devices` should return 404. Run `bun run check:docs` in `apps/web` with the target `POSTGRES_URL` before releasing a new handbook manifest.
