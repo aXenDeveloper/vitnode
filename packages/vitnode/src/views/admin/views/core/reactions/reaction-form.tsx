@@ -94,7 +94,7 @@ const reactionFormSchema = (
       maxLength: REACTIONS_LIMITS.titleMaxLength,
       minLength: 1,
     })
-      .min(1, { message: requiredMessage })
+      .min(1, { error: requiredMessage })
       .default(reaction?.title ?? []),
     code: z
       .string()

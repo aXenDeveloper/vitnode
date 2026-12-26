@@ -39,7 +39,7 @@ export const zodSignUpSchema = z.object({
     .min(3)
     .max(USER_NAME_MAX_LENGTH)
     .refine(val => USER_NAME_PATTERN.test(val), {
-      message: "Invalid name",
+      error: "Invalid name",
     }),
   password: zodNewPassword,
   newsletter: z.boolean().default(false).optional(),

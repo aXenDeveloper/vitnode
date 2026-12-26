@@ -11,7 +11,7 @@ const CODE_PATTERNS: Record<MfaCodeKind, RegExp> = {
 };
 
 export const mfaCodeSchema = (kind: MfaCodeKind, message: string) =>
-  z.string().trim().regex(CODE_PATTERNS[kind], { message }).default("");
+  z.string().trim().regex(CODE_PATTERNS[kind], { error: message }).default("");
 
 /** Formats when refused authenticator codes work again, on the member's own clock. */
 export const useRetryTimeFormat = () => {

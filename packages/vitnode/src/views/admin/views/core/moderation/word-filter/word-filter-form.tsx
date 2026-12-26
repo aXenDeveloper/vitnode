@@ -56,10 +56,10 @@ export const WordFilterForm = ({
     pattern: z
       .string()
       .trim()
-      .min(1, { message: tErrors("field_required") })
+      .min(1, { error: tErrors("field_required") })
       .max(WORD_FILTER_LIMITS.patternMaxLength)
       .refine(value => wordFilterPatternIssue(value) === null, {
-        message: t("form.pattern_invalid", {
+        error: t("form.pattern_invalid", {
           max: WORD_FILTER_LIMITS.maxWildcards,
         }),
       })

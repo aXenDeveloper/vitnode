@@ -242,7 +242,7 @@ const multiLang = (max: number, min = 0) =>
 
 const nonEmptyMultiLang = (max: number) =>
   multiLang(max, 1).refine(items => items.length > 0, {
-    message: "required",
+    error: "required",
   });
 
 /** Translated name supplied when creating or editing a category. */
@@ -271,7 +271,7 @@ export type ProfileFieldOptionInput = z.input<
 
 const dateOrNull = z
   .string()
-  .refine(isProfileFieldDate, { message: "invalid_date" })
+  .refine(isProfileFieldDate, { error: "invalid_date" })
   .nullable();
 
 const intOrNull = z
@@ -421,7 +421,7 @@ export const profileFieldsWriteSchema = z.object({
     )
     .refine(
       values => Object.keys(values).length <= PROFILE_FIELD_LIMITS.maxFields,
-      { message: "too_many_fields" },
+      { error: "too_many_fields" },
     ),
   /**
    * Fields whose audience was widened after the member answered: listed here,

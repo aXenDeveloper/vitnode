@@ -5,12 +5,6 @@ import type { InProcessApiHandler } from "./fetcher/in-process-api.server";
 import { CONTENT_HIDDEN_HEADER } from "../content/const";
 import { IN_PROCESS_REQUEST_SCOPE, requestScopeOf } from "./request-scope";
 
-declare module "hono" {
-  interface ContextVariableMap {
-    pageDataHandler?: InProcessApiHandler;
-  }
-}
-
 const childRead = Symbol.for("vitnode.page-data.child");
 
 /** Bind each API instance to its own page reads. Nested batches are disabled. */

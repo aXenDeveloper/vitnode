@@ -236,14 +236,14 @@ const buildEditorSchema = ({
         maxLength: PROFILE_FIELD_LIMITS.labelMaxLength,
         minLength: 1,
       })
-        .min(1, { message: requiredMessage })
+        .min(1, { error: requiredMessage })
         .default(field?.label ?? []),
       key: z
         .string()
         .default("")
         .refine(
           value => field !== undefined || !profileFieldKeyProblem(value),
-          { message: t("key_invalid") },
+          { error: t("key_invalid") },
         ),
       type: z
         .enum(types as [ProfileFieldType, ...ProfileFieldType[]])

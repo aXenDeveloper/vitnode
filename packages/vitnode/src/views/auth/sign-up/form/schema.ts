@@ -25,7 +25,7 @@ export const createPasswordZodSchema = ({
   invalidPassword,
 }: PasswordFieldMessages) =>
   z
-    .string({ message: fieldRequired })
+    .string({ error: fieldRequired })
     .refine(acceptsNewPassword, invalidPassword)
     .default("");
 
@@ -38,9 +38,9 @@ export const createSignUpFormSchema = ({
   termsRequired,
 }: SignUpFormMessages) =>
   z.object({
-    email: z.email({ message: invalidEmail }),
+    email: z.email({ error: invalidEmail }),
     name: z
-      .string({ message: fieldRequired })
+      .string({ error: fieldRequired })
       .min(3, nameMinLength)
       .max(32, nameMaxLength)
       .default(""),

@@ -9,7 +9,6 @@ import type {
   ContentLocalizedUpdateValues,
   ContentLocalizedValues,
   ContentSelect,
-  ContentUpdateInput,
 } from "../types";
 import type { ContentEditorialOutcome } from "./editorial-service";
 import type { ContentModel } from "./model";
@@ -136,9 +135,7 @@ export const buildContentLocalizedAdminRoutes = <
      * story: a Polish-only edit must not bump the base version, write a base
      * revision, or expire the English cache.
      */
-    values: (
-      schemas.update as z.ZodType<ContentUpdateInput<TDefinition>>
-    ).optional(),
+    values: schemas.update.optional(),
   });
 
   const sameLocale = (left: string, right: string): boolean =>

@@ -17,7 +17,7 @@ export const YoutubeForm = () => {
       .string()
       .trim()
       .refine(value => youtubeVideoIdOf(value) !== null, {
-        message: t("src.invalid"),
+        error: t("src.invalid"),
       }),
   });
 

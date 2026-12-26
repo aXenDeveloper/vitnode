@@ -10,7 +10,7 @@ export const createPasswordResetFormSchema = (
   { defaultEmail = "" }: { defaultEmail?: string } = {},
 ) =>
   z.object({
-    email: z.email({ message: invalidEmail }).default(defaultEmail),
+    email: z.email({ error: invalidEmail }).default(defaultEmail),
   });
 
 export type PasswordResetFormSchema = ReturnType<

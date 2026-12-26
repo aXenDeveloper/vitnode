@@ -43,7 +43,7 @@ export const PasswordForm = ({
       confirm: z.string().default(""),
     })
     .refine(values => values.password === values.confirm, {
-      message: t("passwordMismatch"),
+      error: t("passwordMismatch"),
       path: ["confirm"],
     });
 

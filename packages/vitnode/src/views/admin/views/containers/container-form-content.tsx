@@ -334,7 +334,7 @@ const colorSchemaShape = (
               value === ""
                 ? !descriptor.required
                 : parseContentContainerColor(value) !== undefined,
-            { message: invalidMessage },
+            { error: invalidMessage },
           )
           .default(typeof current === "string" ? current : ""),
       ];

@@ -1,3 +1,4 @@
+/// <reference types="hono/secure-headers" preserve="true" />
 import type { Context, Env, Next } from "hono";
 
 import { HTTPException } from "hono/http-exception";
@@ -49,6 +50,7 @@ import type { BuildCronReturn } from "../lib/cron";
 import type { RegisteredEditablePage } from "../lib/editable-pages";
 import type { EventDefinition } from "../lib/event-definition";
 import type { EventListenerConfig } from "../lib/events";
+import type { InProcessApiHandler } from "../lib/fetcher/in-process-api.server";
 import type { InstalledPluginRegistry } from "../lib/installed-plugins";
 import type { LoggerMiddlewareType } from "../lib/logger-middleware";
 import type { MentionsRegistry } from "../lib/mentions/targets";
@@ -76,6 +78,13 @@ import type { SSOAdapter } from "../models/sso";
 import { resolveClientIp } from "../lib/client-ip";
 import { loggerMiddleware } from "../lib/logger-middleware";
 
+/**
+ * The only `declare module "hono"` in this package: add new variables to
+ * {@link EnvVariablesVitNode}. From Hono 5.0.4 its middleware extend the same
+ * interface at its source, and TypeScript drops this block, leaving every
+ * `c.get(...)` as `any`, unless one of theirs loads first. The reference at the
+ * top of the file does that, here and in the published declarations.
+ */
 declare module "hono" {
   // oxlint-disable-next-line typescript/no-empty-object-type
   interface ContextVariableMap extends EnvVariablesVitNode {}
@@ -289,6 +298,8 @@ export interface EnvVariablesVitNode {
   log: LoggerMiddlewareType;
   /** Creates and delivers user notifications. */
   notifications: NotificationsModel;
+  /** Answers the reads of one page in-process. Set on `GET` requests, for core's page-data route only. */
+  pageDataHandler?: InProcessApiHandler;
   /** Hosted-checkout payments through the configured providers: see {@link PaymentsModel}. */
   payments: PaymentsModel;
   /**

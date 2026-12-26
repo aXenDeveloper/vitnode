@@ -28,7 +28,7 @@ const formSchema = z.object({
   role: z.enum(['member', 'moderator', 'admin']),
   bio: z.string().max(160).optional(),
   acceptRules: z.boolean().refine((value) => value, {
-    message: 'Accept the community rules to continue.',
+    error: 'Accept the community rules to continue.',
   }),
 })
 

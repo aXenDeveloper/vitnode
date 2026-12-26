@@ -405,7 +405,7 @@ const buildSchemas = (
             .refine(
               value => value === "" || containerRedirectUrl(value) !== null,
               {
-                message:
+                error:
                   "Use a site path or an HTTP or HTTPS address without credentials.",
               },
             )
@@ -493,7 +493,7 @@ const buildSchemas = (
         ...translations,
       })
       .refine(value => Object.keys(value).length > 0, {
-        message: "Provide at least one value to update.",
+        error: "Provide at least one value to update.",
       }),
   };
 };

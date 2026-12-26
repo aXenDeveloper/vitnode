@@ -34,7 +34,7 @@ There is no `warning` color or `info` color. Alert handles `info` with primary. 
 
 ## Type
 
-Inherit the host sans face. VitNode uses Geist, with Inter in the web AdminCP. Use `font-mono` for code, keys and identifiers. Keep the built-in tracking for each size.
+Inherit the host sans face. VitNode uses Geist. Use `font-mono` for code, keys and identifiers. Keep the built-in tracking for each size.
 
 | Role | Style |
 | --- | --- |

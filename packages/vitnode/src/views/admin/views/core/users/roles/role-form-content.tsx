@@ -400,7 +400,7 @@ export const AdminRoleFormContent = ({
 
   const imageSizeSchema = (fallback: number) =>
     z
-      .number({ message: tCore("field_required") })
+      .number({ error: tCore("field_required") })
       .int()
       .min(1)
       .max(ROLE_IMAGE_SIZE_MAX_KB)
@@ -481,7 +481,7 @@ export const AdminRoleFormContent = ({
       .default(data?.prefix ?? "")
       .describe(t("form.prefix_desc")),
     name: multiLangValueSchema({ maxLength: 255, minLength: 1 })
-      .min(1, { message: tCore("field_required") })
+      .min(1, { error: tCore("field_required") })
       .default(
         data?.name.map(item => ({
           languageCode: item.languageCode,

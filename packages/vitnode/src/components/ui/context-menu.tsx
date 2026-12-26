@@ -112,9 +112,9 @@ function ContextMenuSub({
 }
 
 /** Groups mutually exclusive choices by value. */
-function ContextMenuRadioGroup({
+function ContextMenuRadioGroup<Value>({
   ...props
-}: React.ComponentProps<typeof ContextMenuPrimitive.RadioGroup>) {
+}: ContextMenuPrimitive.RadioGroup.Props<Value>) {
   return (
     <ContextMenuPrimitive.RadioGroup
       data-slot="context-menu-radio-group"

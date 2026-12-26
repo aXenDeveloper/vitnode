@@ -50,7 +50,7 @@ export const SSOEmailCompletion = ({
 
   const emailSchema = z.object({
     email: z
-      .email({ message: t("email.invalid") })
+      .email({ error: t("email.invalid") })
       .max(255)
       .default(address),
   });

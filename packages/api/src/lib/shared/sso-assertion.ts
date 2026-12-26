@@ -28,7 +28,7 @@ const isWithinLimits = (assertion: SsoAssertion): boolean => {
 
 export const zodSsoAssertion = z
   .record(z.string().regex(FIELD), z.string().max(MAX_VALUE_LENGTH))
-  .refine(isWithinLimits, { message: "Too many or too long fields" });
+  .refine(isWithinLimits, { error: "Too many or too long fields" });
 
 /** Whether an address carries an OpenID 2.0 answer. */
 export const hasSsoAssertion = (params: URLSearchParams): boolean =>

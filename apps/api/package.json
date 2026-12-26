@@ -21,9 +21,9 @@
     "i18n:update:ai": "vitnode i18n update-ai"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.139",
-    "@hono/bun": "^1.0.2",
-    "@hono/zod-openapi": "^1.6.4",
+    "@ai-sdk/google": "^4.0.149",
+    "@hono/bun": "^1.0.3",
+    "@hono/zod-openapi": "^1.7.0",
     "@vitnode/api": "workspace:*",
     "@vitnode/elasticsearch": "workspace:*",
     "@vitnode/node-cron": "workspace:*",
@@ -31,14 +31,14 @@
     "@vitnode/supabase-storage": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^5.0.3",
+    "hono": "^5.0.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "use-intl": "^4.16.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -47,8 +47,8 @@
     "@vitnode/forum": "workspace:*",
     "@vitnode/nodemailer": "workspace:*",
     "dotenv": "^18.0.10",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.0.2009",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^7.1.2"
   },
   "vitnode": {

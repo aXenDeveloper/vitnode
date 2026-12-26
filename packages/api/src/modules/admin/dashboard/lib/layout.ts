@@ -15,7 +15,7 @@ export const zodWidgetId = z
   .string()
   .min(3)
   .max(132)
-  .regex(widgetIdRegex, { message: "Invalid widget id" })
+  .regex(widgetIdRegex, { error: "Invalid widget id" })
   .openapi({ example: "@vitnode/core:notes" });
 
 export const zodDashboardWidgetSettings = z

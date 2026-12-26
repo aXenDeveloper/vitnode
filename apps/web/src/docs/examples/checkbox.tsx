@@ -6,7 +6,7 @@ import { z } from 'zod'
 export default function CheckboxExample() {
   const formSchema = z.object({
     acceptRules: z.boolean().refine((value) => value, {
-      message: 'Accept the rules to join.',
+      error: 'Accept the rules to join.',
     }),
   })
 

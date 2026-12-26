@@ -73,7 +73,7 @@ export const PersonalForm = ({
       .string()
       .max(USER_PHONE_MAX_LENGTH)
       .refine(value => value === "" || USER_PHONE_PATTERN.test(value), {
-        message: tError("field_invalid_phone"),
+        error: tError("field_invalid_phone"),
       })
       .default(user.phone ?? ""),
     birthday: z.string().default(toDateInput(user.birthday)),

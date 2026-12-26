@@ -15,7 +15,7 @@ export const zodContentTagIds = (max: number) =>
     .array(z.number().int().positive())
     .max(max, `Add at most ${max} tags.`)
     .refine(ids => new Set(ids).size === ids.length, {
-      message: CONTENT_TAG_DUPLICATE_MESSAGE,
+      error: CONTENT_TAG_DUPLICATE_MESSAGE,
     });
 
 /** One tag as readers see it on a record and in search. */

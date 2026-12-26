@@ -24,7 +24,7 @@ export const thresholdBody = z
       value.action === "suspend_temporary"
         ? value.durationMinutes !== null
         : value.durationMinutes === null,
-    { message: "duration_mismatch", path: ["durationMinutes"] },
+    { error: "duration_mismatch", path: ["durationMinutes"] },
   );
 
 export const idParams = z.object({

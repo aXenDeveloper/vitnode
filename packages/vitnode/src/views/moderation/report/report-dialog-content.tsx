@@ -393,7 +393,7 @@ const DetailsStep = ({
           .string()
           .trim()
           .min(MODERATION_LIMITS.requiredDescriptionMinLength, {
-            message: t("errors.details_required", {
+            error: t("errors.details_required", {
               min: MODERATION_LIMITS.requiredDescriptionMinLength,
             }),
           })

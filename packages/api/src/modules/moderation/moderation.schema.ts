@@ -119,7 +119,7 @@ export const warningStaffNoteInputSchema = warningDocumentSchema
     value =>
       !value ||
       richTextToPlainText(value).length <= WARNING_LIMITS.noteMaxLength,
-    { message: "note_length" },
+    { error: "note_length" },
   );
 
 export const warningMessageSchema = z.array(
