@@ -17,10 +17,10 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Review formatting
         run: |
-          git diff --name-only HEAD^ HEAD -- '*.ts' '*.tsx' > /tmp/paths || true
+          git diff --name-only --diff-filter=AM HEAD^ HEAD -- '*.ts' '*.tsx' '*.mjs' > /tmp/paths || true
           git ls-files 'plugins/docs/*.ts' 'plugins/docs/*.tsx' 'scripts/demo/docs.ts' > /tmp/docs
           cat /tmp/paths /tmp/docs | sort -u | xargs -r bunx oxfmt
-          git diff --name-only -- '*.ts' '*.tsx' | while read path; do
+          git diff --name-only -- '*.ts' '*.tsx' '*.mjs' | while read path; do
             echo "DOCFMT $path $(base64 -w0 "$path")"
           done
       - run: bun run build:scripts
@@ -52,6 +52,9 @@ jobs:
           (cd apps/web && bun run dev > /tmp/server.log 2>&1) &
           trap 'tail -100 /tmp/server.log' EXIT
           for i in {1..25}; do if grep -q 'Build failed\|could not\|Error:' /tmp/server.log; then tail -40 /tmp/server.log; fi; if curl -s --max-time 25 http://localhost:3000/help -o /dev/null; then break; fi; sleep 2; done
+          git diff --name-only -- apps/web/src/generated apps/api/src/generated | while read f; do
+            base64 -w 3000 "$f" | sed "s@^@DOCGEN $f @"
+          done
           for f in apps/web/src/generated/docs-manifest.json; do
             echo "DOCFMT $f $(base64 -w0 "$f")"
           done
@@ -60,7 +63,8 @@ jobs:
             import { Client } from "./scripts/demo/lib/client.ts";
             import { docsDemo } from "./scripts/demo/docs.ts";
             const admin=new Client(new URL("http://localhost:3000"),"docs");
-            await admin.send("/api/@vitnode/core/users/sign_in",{method:"POST",body:{email:"test@test.com",password:"Test123!",isAdmin:true}});
+            await admin.send("/api/@vitnode/core/users/sign_up",{method:"POST",body:{name:"Handbook",email:"test@test.com",password:"Local-demo-195R!"}});
+            await admin.send("/api/@vitnode/core/users/sign_in",{method:"POST",body:{email:"test@test.com",password:"Local-demo-195R!",isAdmin:true}});
             await docsDemo.seed({admin,log:console.log,save:async()=>{}},docsDemo.initialState());
           ' || echo "Check seed"
           node <<'JS'
@@ -74,7 +78,7 @@ jobs:
               const visit = async (name,url,label) => {
                 try {
                   const res=await page.goto(url,{timeout:60000})
-                  await page.getByText(label,{exact:false}).first().waitFor({timeout:18000})
+                  await page.waitForFunction(label=>document.body.innerText.includes(label),label,{timeout:8500})
                   await page.evaluate(()=>document.fonts.ready)
                   await page.waitForTimeout(1400)
                   console.log('SCREEN',name,res.status(),(await page.locator('body').innerText()).slice(0,450))
@@ -86,13 +90,23 @@ jobs:
               await page.setViewportSize({width:390,height:844})
               await visit('mobile','/help/guides/welcome','Write a welcome post')
               await page.setViewportSize({width:1440,height:950})
-              const auth = await ctx.request.post('/api/@vitnode/core/users/sign_in',{headers:{Origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',isAdmin:true}})
+              const auth = await ctx.request.post('/api/@vitnode/core/users/sign_in',{headers:{Origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Local-demo-195R!',isAdmin:true}})
               console.log('Admin sign-in',auth.status())
               await visit('editor','/admin/docs/pages?item=1','Choose which updates to receive')
               await visit('sources','/admin/docs/sources','Configuration')
             } finally {await browser.close()}
           })()
           JS
+          (cd apps/web && bun run check:docs) || echo 'Preflight failed'
+          curl -sS -w 'Admin markdown %{http_code}\\n' http://localhost:3000/help/guides/notifications.md | head -c 700 || true
+          curl -sS -w 'Index %{http_code}\\n' http://localhost:3000/help/llms.txt | head -c 700 || true
           for f in /tmp/{repository,reader,mobile,editor,sources}.jpg; do
             if test -f "$f"; then base64 -w 3000 "$f" | sed "s/^/DOCSHOT $(basename "$f") /"; fi
           done
+      - name: Check host types and package the Worker
+        if: always()
+        run: |
+          cd apps/web
+          bun run typecheck || echo 'Check host errors'
+          bun run build:cloudflare
+          bun run check:cloudflare

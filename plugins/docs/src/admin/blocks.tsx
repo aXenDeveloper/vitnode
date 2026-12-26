@@ -120,19 +120,36 @@ export const Blocks = ({
   ];
   const slash = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const current = editor.current;
-    if (!current?.isFocused || event.key !== "Enter" || event.nativeEvent.isComposing ||
-        event.shiftKey || event.metaKey || event.ctrlKey) return;
+    if (
+      !current?.isFocused ||
+      event.key !== "Enter" ||
+      event.nativeEvent.isComposing ||
+      event.shiftKey ||
+      event.metaKey ||
+      event.ctrlKey
+    )
+      return;
     const { $from, empty } = current.state.selection;
-    if (!empty || $from.parent.type.name !== "paragraph" ||
-        $from.parentOffset !== $from.parent.content.size) return;
+    if (
+      !empty ||
+      $from.parent.type.name !== "paragraph" ||
+      $from.parentOffset !== $from.parent.content.size
+    )
+      return;
     const command = $from.parent.textContent;
     const template = blocks.find(block => command === "/" + block.key);
-    const picker = command === "/card" || command === "/cards" ? "card"
-      : command === "/link" ? "link" : undefined;
+    const picker =
+      command === "/card" || command === "/cards"
+        ? "card"
+        : command === "/link"
+          ? "link"
+          : undefined;
     if (!template && !picker) return;
     event.preventDefault();
     event.stopPropagation();
-    const chain = current.chain().deleteRange({ from: $from.start(), to: $from.end() });
+    const chain = current
+      .chain()
+      .deleteRange({ from: $from.start(), to: $from.end() });
     if (template) {
       chain.insertContent(template.node).run();
     } else if (picker) {
@@ -144,10 +161,17 @@ export const Blocks = ({
 
   const paste = (event: React.ClipboardEvent<HTMLDivElement>) => {
     const current = editor.current;
-    if (!current?.isFocused || current.isActive("codeBlock") || event.clipboardData.files.length) return;
+    if (
+      !current?.isFocused ||
+      current.isActive("codeBlock") ||
+      event.clipboardData.files.length
+    )
+      return;
     const markdown = event.clipboardData.getData("text/markdown");
     if (!markdown && event.clipboardData.getData("text/html")) return;
-    const nodes = markdownBlocks(markdown || event.clipboardData.getData("text/plain"));
+    const nodes = markdownBlocks(
+      markdown || event.clipboardData.getData("text/plain"),
+    );
     if (!nodes || !current.commands.insertContent(nodes)) return;
     event.preventDefault();
     event.stopPropagation();

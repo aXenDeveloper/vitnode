@@ -154,17 +154,16 @@ export const PageEditor = ({
 
   // Adopt a newer revision only while the local copy is clean.
   if (
-      !busy &&
-      !dirty &&
-      initial.id &&
-      (initial.version ?? 0) > (saved.version ?? 0)
-    ) {
-      setValue(initial);
-      setSaved(initial);
-      setPublication(status);
-      resetEditor();
-    }
-
+    !busy &&
+    !dirty &&
+    initial.id &&
+    (initial.version ?? 0) > (saved.version ?? 0)
+  ) {
+    setValue(initial);
+    setSaved(initial);
+    setPublication(status);
+    resetEditor();
+  }
 
   const patch = (change: Partial<DocSaveInput>) => {
     setError("");

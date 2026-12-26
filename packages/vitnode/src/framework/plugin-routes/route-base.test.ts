@@ -12,9 +12,9 @@ describe("plugin route mount points", () => {
 
   it("uses the same custom base when validating and importing routes", () => {
     const specifier = "@vitnode/docs/routes";
-    expect(routeDeclarationsFromRoutesModule(plugin, specifier, "/help")).toEqual([
-      { path: "/help" },
-    ]);
+    expect(
+      routeDeclarationsFromRoutesModule(plugin, specifier, "/help"),
+    ).toEqual([{ path: "/help" }]);
     const source = generatePluginRoutesSource([
       { pluginId: "@vitnode/docs", specifier, routeBase: "/help" },
     ]);
@@ -23,7 +23,9 @@ describe("plugin route mount points", () => {
   });
 
   it("leaves static declarations intact and rejects unsupported mounts", () => {
-    expect(routeDeclarationsFromRoutesModule(plugin, "plugin/routes")).toBe(routes);
+    expect(routeDeclarationsFromRoutesModule(plugin, "plugin/routes")).toBe(
+      routes,
+    );
     expect(() =>
       routeDeclarationsFromRoutesModule({ routes }, "plugin/routes", "/help"),
     ).toThrow("createRoutes");

@@ -86,13 +86,17 @@ export const docsLlms = async ({
   }
   const list = [...pages];
   const body = full
-    ? await collectDocsText(list, async ([path, page]) =>
-        `${await documentText(page)}\n<${absolute(origin, path)}>`,
+    ? await collectDocsText(
+        list,
+        async ([path, page]) =>
+          `${await documentText(page)}\n<${absolute(origin, path)}>`,
       )
-    : list.map(([path, page]) => {
-        const title = page.title.replace(/[\n\r[\]]/g, " ");
-        const description = page.description?.replace(/[\r\n]/g, " ");
-        return `- [${title}](${absolute(origin, path)})${description ? `: ${description}` : ""}`;
-      }).join("\n");
+    : list
+        .map(([path, page]) => {
+          const title = page.title.replace(/[\n\r[\]]/g, " ");
+          const description = page.description?.replace(/[\r\n]/g, " ");
+          return `- [${title}](${absolute(origin, path)})${description ? `: ${description}` : ""}`;
+        })
+        .join("\n");
   return response(`# Documentation\n\n${body}\n`, "text/plain");
 };

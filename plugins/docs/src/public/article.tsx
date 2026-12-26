@@ -74,27 +74,29 @@ const Outline = createContext<{
   steps: Set<RichTextNode>;
 }>({ ids: new Map(), steps: new Set() });
 
-    const ListItem: RichTextNodeRenderer = ({ children, node }) =>
-      use(Outline).steps.has(node) ? <>{children}</> : <li>{children}</li>;
-    const Heading: RichTextNodeRenderer = ({ node, children }) => {
-      const id = use(Outline).ids.get(node);
-      return createElement(
-        `h${headingLevel(node)}`,
-        { id, className: "scroll-mt-24" },
-        id ? (
-          <a
-            className="text-inherit no-underline hover:underline"
-            href={`#${id}`}
-          >
-            {children}
-          </a>
-        ) : (
-          children
-        ),
-      );
-    };
+const ListItem: RichTextNodeRenderer = ({ children, node }) =>
+  use(Outline).steps.has(node) ? <>{children}</> : <li>{children}</li>;
+const Heading: RichTextNodeRenderer = ({ node, children }) => {
+  const id = use(Outline).ids.get(node);
+  return createElement(
+    `h${headingLevel(node)}`,
+    { id, className: "scroll-mt-24" },
+    id ? (
+      <a className="text-inherit no-underline hover:underline" href={`#${id}`}>
+        {children}
+      </a>
+    ) : (
+      children
+    ),
+  );
+};
 
-const nodes = { heading: Heading, blockquote: Quote, orderedList: NumberedSteps, listItem: ListItem };
+const nodes = {
+  heading: Heading,
+  blockquote: Quote,
+  orderedList: NumberedSteps,
+  listItem: ListItem,
+};
 
 /** Shared renderer for preview and published AdminCP content. */
 export const DocsArticle = ({ content }: { content: RichTextDocument }) => {
@@ -109,5 +111,9 @@ export const DocsArticle = ({ content }: { content: RichTextDocument }) => {
     visit(content);
     return { ids, steps };
   }, [content]);
-  return <Outline value={outline}><RichTextContent content={content} nodes={nodes} /></Outline>;
+  return (
+    <Outline value={outline}>
+      <RichTextContent content={content} nodes={nodes} />
+    </Outline>
+  );
 };

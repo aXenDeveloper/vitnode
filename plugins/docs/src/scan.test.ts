@@ -55,3 +55,13 @@ it("allows a new hybrid install, rejects missing explicit paths and invalid moun
   expect(() => scanDocs(root, { dir: "../private" })).toThrow("inside");
   expect(() => resolveDocsOptions({ baseUrl: "//example.com" })).toThrow();
 });
+
+it("gives a localized file the same path as its neutral page", () => {
+  const root = fixture({
+    "faq.mdx": page,
+    "faq.pl.mdx": "---\ntitle: Pytania\nlocale: pl\n---\n## Start",
+  });
+  const result = scanDocs(root);
+  expect(result.manifest.paths).toEqual(["faq"]);
+  expect(result.files.map(file => file.locale)).toEqual([undefined, "pl"]);
+});

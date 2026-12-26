@@ -31,7 +31,6 @@ const adminRoutes = [
   }),
 ];
 
-
 /** The public docs index and arbitrarily nested guides. Keep MDX out of the config graph. */
 export const createRoutes = (baseUrl: string) => {
   const options = {
@@ -41,10 +40,8 @@ export const createRoutes = (baseUrl: string) => {
   };
   return definePluginRoutes([
     ...adminRoutes,
-    page(baseUrl, options),
     page(`${baseUrl}/*`, options),
   ]);
 };
-
 
 export const routes = createRoutes("/docs");

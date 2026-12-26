@@ -35,7 +35,10 @@ const site = withSiteManifest(
           id: 'help',
           urls: async () => {
             const { handbookSitemap } = await import('./handbook.server')
-            return handbookSitemap(help.baseUrl, vitNodeConfig.i18n.defaultLocale)
+            return handbookSitemap(
+              help.baseUrl,
+              vitNodeConfig.i18n.defaultLocale,
+            )
           },
         },
       ],

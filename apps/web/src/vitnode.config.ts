@@ -12,7 +12,7 @@ import { buildConfig } from '@vitnode/core/vitnode.config'
 import { docsPlugin } from '@vitnode/docs/config'
 import { forumPlugin } from '@vitnode/forum/config'
 
-import { help } from './help.config'
+import { help } from './help.config.ts'
 
 export const vitNodeConfig = buildConfig({
   documentSecurity: {

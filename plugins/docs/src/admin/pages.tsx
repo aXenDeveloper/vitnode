@@ -28,8 +28,8 @@ import type { AdminDocItem, DocSaveInput } from "@/api/types";
 import { docsHeadings } from "@/public/rich-text";
 import { staffPermissions } from "@/staff-permissions";
 
-import type { DocsRouteData } from "./queries";
 import type { Selection } from "../routes";
+import type { DocsRouteData } from "./queries";
 import type { TreeRow } from "./tree";
 
 import { Failed, Loading, pageUrl, repoUrl, Source, Status } from "./common";
@@ -167,7 +167,8 @@ const Workspace = ({
         ? "folder:" + initial.path
         : "item:" + String(initial.id)
       : selection.file !== undefined
-        ? "file:" + (files.find(file => file.path === selection.file)?.file ?? "")
+        ? "file:" +
+          (files.find(file => file.path === selection.file)?.file ?? "")
         : "",
   );
   const [term, setTerm] = React.useState("");
@@ -335,11 +336,13 @@ const Workspace = ({
                 value={status}
               >
                 <option value="">{t("statuses")}</option>
-                {(["published", "draft", "changed", "deployed"] as const).map(name => (
-                  <option key={name} value={name}>
-                    {t(`status.${name}`)}
-                  </option>
-                ))}
+                {(["published", "draft", "changed", "deployed"] as const).map(
+                  name => (
+                    <option key={name} value={name}>
+                      {t(`status.${name}`)}
+                    </option>
+                  ),
+                )}
               </NativeSelect>
             </div>
             {filtered.length ? (
@@ -467,7 +470,11 @@ const Pages = ({
       closed={query.data.manifest.closedFolders}
       filesOnly={query.data.source === "files"}
       items={query.data.items}
-      key={String(loaderData.adminId) + ":" + String(search.item ?? search.file ?? "")}
+      key={
+        String(loaderData.adminId) +
+        ":" +
+        String(search.item ?? search.file ?? "")
+      }
       selection={search}
     />
   );

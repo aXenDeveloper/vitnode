@@ -6,8 +6,6 @@ import { HTTPException } from "hono/http-exception";
 import type { Catalog } from "@/api/catalog";
 import type { DocItem } from "@/api/types";
 
-import { adminSearchRecord } from "@/public/search-record";
-import { searchDocsPages } from "@/public/search-pages";
 import { buildModule, buildRoute } from "@/api/builders";
 import {
   detail,
@@ -20,6 +18,8 @@ import {
   docs_publications as live,
   docs_redirects as aliases,
 } from "@/database/pages";
+import { searchDocsPages } from "@/public/search-pages";
+import { adminSearchRecord } from "@/public/search-record";
 
 const languages = (locale: string) =>
   locale === "en" ? ["en"] : [locale, "en"];
@@ -139,8 +139,11 @@ export function docsModule(catalog: Catalog) {
     route: {
       method: "get",
       path: "/search",
-      description: "At most ten matching published documents for the site search.",
-      request: { query: localeQuery.extend({ term: z.string().trim().min(1).max(100) }) },
+      description:
+        "At most ten matching published documents for the site search.",
+      request: {
+        query: localeQuery.extend({ term: z.string().trim().min(1).max(100) }),
+      },
       responses: {
         200: json(z.object({ items: z.array(detail) }), "Matching documents"),
       },
@@ -148,13 +151,17 @@ export function docsModule(catalog: Catalog) {
     handler: async c => {
       const { locale: requested, term } = c.req.valid("query");
       const locale = (requested ?? "en").toLowerCase();
-      const rows = catalog.source === "files" ? [] : await c
-        .get("db")
-        .select({ item: live.metadata, content: live.content })
-        .from(live)
-        .where(inArray(live.locale, languages(locale)));
+      const rows =
+        catalog.source === "files"
+          ? []
+          : await c
+              .get("db")
+              .select({ item: live.metadata, content: live.content })
+              .from(live)
+              .where(inArray(live.locale, languages(locale)));
       const items = visibleItems(
-        catalog, locale,
+        catalog,
+        locale,
         rows.map(row => ({ ...row.item, content: row.content })),
       ).filter(item => item.kind === "page" || item.kind === "folder");
       const matches = new Set(
@@ -162,7 +169,11 @@ export function docsModule(catalog: Catalog) {
           .filter(hit => hit.type === "page")
           .map(hit => hit.url),
       );
-      return c.json({ items: items.filter(item => matches.has(item.path)) }, 200, fresh);
+      return c.json(
+        { items: items.filter(item => matches.has(item.path)) },
+        200,
+        fresh,
+      );
     },
   });
   const download = buildRoute({

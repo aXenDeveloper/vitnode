@@ -12,8 +12,8 @@ import type { DocsSearchPage } from "./search-pages";
 
 import { docsUrl } from "./catalog";
 import { filesFor } from "./data";
-import { adminSearchRecord } from "./search-record";
 import { searchDocsPages } from "./search-pages";
+import { adminSearchRecord } from "./search-record";
 
 const metadata = (page: DocDetail | FilePage) => ({
   breadcrumbs: page.path.split("/").slice(0, -1),
@@ -28,7 +28,11 @@ const fromAdmin = (page: DocDetail): DocsSearchPage => ({
   url: docsUrl(docsOptions.baseUrl, page.path),
 });
 
-const queryAdmin = async (term: string, locale: string, signal: AbortSignal) => {
+const queryAdmin = async (
+  term: string,
+  locale: string,
+  signal: AbortSignal,
+) => {
   if (docsOptions.source === "files" || !term.trim()) return [];
   const response = await fetcher({
     plugin: "@vitnode/docs",

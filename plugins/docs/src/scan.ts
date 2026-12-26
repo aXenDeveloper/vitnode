@@ -62,7 +62,10 @@ export function scanDocs(appRoot: string, input: DocsOptions = {}) {
       const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(raw);
       if (!header) throw new Error(`[Docs] Missing frontmatter in ${file}.`);
       const data = frontmatter.parse(parse(header[1]));
-      const slug = entry.name.replace(/\.mdx?$/, "");
+      const stem = entry.name.replace(/\.mdx?$/, "");
+      const slug = data.locale && stem.endsWith("." + data.locale)
+        ? stem.slice(0, -data.locale.length - 1)
+        : stem;
       const url = slug === "index" ? path : route([...parts, slug]);
       if (
         /^(?:llms(?:-full)?\.txt|search|search-data\.json|page-tree\.json)$/i.test(

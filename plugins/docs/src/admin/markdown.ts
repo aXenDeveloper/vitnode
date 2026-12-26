@@ -23,7 +23,8 @@ export const markdownBlocks = (text: string): RichTextNode[] | null => {
       if (/^```\s*$/.test(line)) {
         const value = code.lines.join("\n");
         nodes.push({
-          type: "codeBlock", attrs: { language: code.language },
+          type: "codeBlock",
+          attrs: { language: code.language },
           content: value ? [{ type: "text", text: value }] : [],
         });
         code = undefined;
@@ -39,7 +40,10 @@ export const markdownBlocks = (text: string): RichTextNode[] | null => {
         list = { type, content: [] };
         nodes.push(list);
       }
-      list.content?.push({ type: "listItem", content: [paragraph(bullet[2] ?? "")] });
+      list.content?.push({
+        type: "listItem",
+        content: [paragraph(bullet[2] ?? "")],
+      });
       recognized = true;
       continue;
     }
@@ -51,7 +55,8 @@ export const markdownBlocks = (text: string): RichTextNode[] | null => {
     } else if (heading) {
       nodes.push({
         ...paragraph(heading[2] ?? ""),
-        type: "heading", attrs: { level: heading[1]?.length ?? 2 },
+        type: "heading",
+        attrs: { level: heading[1]?.length ?? 2 },
       });
     } else if (line.startsWith("> ")) {
       nodes.push({ type: "blockquote", content: [paragraph(line.slice(2))] });
