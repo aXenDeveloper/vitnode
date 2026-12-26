@@ -4,6 +4,10 @@ description: Publish a handbook from MDX files and AdminCP at the same address.
 icon: BookOpen
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import repositoryView from '../../guides/docs-repository.jpg'
+import phoneView from '../../guides/docs-mobile.jpg'
+
 Install Docs in an existing VitNode application. A developer can keep installation instructions in Git while an editor publishes troubleshooting guides in AdminCP.
 
 ## Before you begin
@@ -157,3 +161,9 @@ Use the requested language and the localized prefix for multilingual sites. Open
 ## Try the repository demo
 
 After [setting up the repository](/docs/dev/contribution), run `bun run demo:seed --only docs`. Visit `/help/guides/welcome` for the MDX example and `/help/guides/notifications` for the page from AdminCP. The draft at `/help/guides/trusted-devices` should return 404. Run `bun run check:docs` in `apps/web` with the target `POSTGRES_URL` before releasing a new handbook manifest.
+
+<ImgDocs src={repositoryView} alt="The welcome guide has a Repository label and a link to its MDX source." />
+
+On a phone, open **Documentation** to browse the same tree. Use the page title to open the list of headings.
+
+<ImgDocs src={phoneView} alt="The mobile guide shows the documentation menu, heading selector and source link." imgClassName="max-w-64" />

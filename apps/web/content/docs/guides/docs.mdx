@@ -4,6 +4,11 @@ description: Add a page next to a repository guide and preview your changes befo
 icon: BookOpen
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import editorView from './docs-editor.jpg'
+import sourcesView from './docs-sources.jpg'
+import readerView from './docs-reader.jpg'
+
 Use **AdminCP → Documentation → Pages** to create a guide without deploying the site. Your administrator must [install Docs](/docs/dev/plugins/docs) in hybrid or AdminCP mode and grant you permission to view, edit and publish documentation.
 
 ## Choose a folder
@@ -11,6 +16,10 @@ Use **AdminCP → Documentation → Pages** to create a guide without deploying 
 Look at the source label in the tree. **Repository** pages come from files. Open the file to change it in the repository. **AdminCP** pages can be edited in the panel. **Mixed** folders contain both.
 
 If a folder has a fixed list, choose an open folder or ask a developer to add `"..."` to the folder’s `meta.json` file.
+
+Open **Documentation → Sources** to check the active directory, URL prefix and issues with the deployed files.
+
+<ImgDocs src={sourcesView} alt="Sources shows a hybrid handbook with two repository pages and four AdminCP entries." />
 
 ## Publish the page
 
@@ -26,7 +35,11 @@ Choose the content language and select **Add item**. Choose **Page**, enter **Tr
 
 ### Write and preview
 
-Add a heading and a short answer. Use **Insert a block** to add a callout, steps or a code example. Select **Save draft**, then **Preview**. Readers can still see the previous published version.
+Add a heading and a short answer. Choose **Steps** in the toolbar or type `/steps` in an empty paragraph and press **Enter**. You can also paste Markdown or use `/callout`, `/code`, `/tabs`, `/card` and `/link`.
+
+<ImgDocs src={editorView} alt="The editor shows the page title, path, formatting controls and a tree with the source and status of each guide." />
+
+Select **Save draft**, then **Preview**. Readers can still see the previous published version.
 
 </Step>
 <Step>
@@ -41,5 +54,7 @@ Choose **Publish changes**. Open **View page** and check the new entry in the si
 ## Check the result
 
 Open the published address in a private window. The guide should be readable without signing in. Save a draft change and refresh the private window to check that the public version stays unchanged.
+
+<ImgDocs src={readerView} alt="The published notifications guide appears beside the welcome guide in the same folder." />
 
 To undo a change, open **Version history**, choose **Restore as draft**, preview the result and publish it. To remove the guide from public view while keeping its history, select **Unpublish**.

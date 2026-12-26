@@ -8,6 +8,72 @@ jobs:
   preview:
     if: github.head_ref == 'feat/docs-fumadocs' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [canary, docs]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.version == 'canary' && 'ab70e23eba0f3fd85ac39f8fd9d1d0145d0f559a' || github.event.pull_request.head.sha }}
+      - uses: ./.github/actions/setup
+      - run: bun run build:scripts
+      - run: bun run build:plugins --continue
+      - if: matrix.version == 'docs'
+        run: |
+          bunx oxfmt plugins/docs/src/files apps/web/src/docs/routes.ts 'apps/web/src/routes/_docs/docs.$.tsx' 'apps/web/src/routes/_docs/docs.index.tsx' apps/web/src/routes/docs.search.ts
+          git diff --name-only -- '*.ts' '*.tsx' | while read path; do
+            echo "DOCFMT $path $(base64 -w0 "$path")"
+          done
+          cd plugins/docs
+          bun run test
+      - name: Build and verify Worker
+        run: |
+          cd apps/web
+          bun run build:cloudflare
+          bun run check:cloudflare
+      - name: Check public paths and profile local searches
+        run: |
+          cd apps/web
+          bun -e '
+            import {readFileSync} from "node:fs"
+            import {createHash} from "node:crypto"
+            import {searchDocsPages} from "./src/docs/search-pages.ts"
+            import {movedDocsPath} from "./src/docs/redirects.ts"
+            const hash = data => createHash("sha256").update(JSON.stringify(data)).digest("hex")
+            const input = s => JSON.parse(readFileSync(".output/public/docs/"+s+".json","utf8"))
+            const pages=input("search-data").filter(p=>!["/docs/dev/plugins/docs","/docs/guides/docs","/docs/dev/demo-data"].includes(p.url))
+            const urls = pages.map(p=>p.url)
+            const tree = input("page-tree")
+            const links = []
+            const walk = x => {
+              if(!x || typeof x!=="object") return
+              if(typeof x.url==="string" && urls.includes(x.url)) links.push(x.url)
+              Object.values(x).forEach(walk)
+            }
+            walk(tree.pageTree)
+            console.log("URLS",urls.length,hash([...urls].sort()),"ORDER",links.length,hash(links))
+            console.log("REDIRECTS",["dev/content-engine","dev/plugins","dev/data-loading"].map(movedDocsPath))
+            const queries=["configure","admincp","plugins","caching","install","content engine","theme","API","files","translations"]
+            const search=()=>queries.map(q=>searchDocsPages(pages,q).map(r=>r.url))
+            console.log("RESULTS",hash(search()))
+            for(let i=0;i<4;i++)search()
+            const times=[]
+            for(let i=0;i<9;i++){
+              const start=process.cpuUsage()
+              for(let j=0;j<4;j++)search()
+              const used=process.cpuUsage(start)
+              times.push((used.user+used.system)/40000)
+            }
+            console.log("MEDIAN_MS",times.sort((a,b)=>a-b)[4])
+          '
+          du -sb .output/public .output/server
+          curl --version | head -1
+  capture:
+    if: github.head_ref == 'feat/docs-fumadocs' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
@@ -91,13 +157,21 @@ jobs:
                   await page.screenshot({path:'/tmp/'+name+'.jpg',type:'jpeg',quality:88})
                 } catch(e) {console.log(name,e.message.slice(0,250),(await page.locator('body').innerText()).slice(0,700))}
               }
+              await visit('existing','/docs/dev/plugins/docs','Install Docs')
+              await page.keyboard.press('Tab')
+              console.log('Keyboard focus',await page.evaluate(()=>document.activeElement?.tagName))
               await visit('repository','/help/guides/welcome','Write a welcome post')
               await visit('reader','/help/guides/notifications','Choose which updates to receive')
               await page.setViewportSize({width:390,height:844})
               await visit('mobile','/help/guides/welcome','Write a welcome post')
               await page.setViewportSize({width:1440,height:950})
-              const auth = await ctx.request.post('/api/@vitnode/core/users/sign_in',{headers:{Origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Local-demo-195R!',isAdmin:true}})
-              console.log('Admin sign-in',auth.status())
+              await page.goto('/admin')
+              await page.locator('input[type=email]').first().fill("test@test.com",{timeout:12000})
+              await page.locator('input[type=password]').first().fill('Local-demo-195R!')
+              await page.waitForTimeout(1000)
+              await page.getByRole('button',{name:'Sign in',exact:true}).last().click()
+              await page.waitForTimeout(3500)
+              console.log('After sign in',page.url(),(await page.locator('body').innerText()).slice(0,180))
               await visit('editor','/admin/docs/pages?item=1','Choose which updates to receive')
               await page.getByText('Preview',{exact:true}).first().click({timeout:4000}).catch(()=>{})
               await page.waitForTimeout(1200)
@@ -107,6 +181,9 @@ jobs:
           })()
           JS
           curl -sS -w 'Draft %{http_code}\\n' http://localhost:3000/help/guides/trusted-devices -o /dev/null
+          for path in docs docs/dev/data-loading pl/docs/dev docs/dev/plugins/docs.md docs/guides/docs.md docs/search?query=configure; do
+            echo "$path $(curl -s -w '%{http_code} %{redirect_url}' http://localhost:3000/$path -o /dev/null)"
+          done
           (cd apps/web && bun run check:docs) || echo 'Preflight failed'
           curl -sS -w 'Admin markdown %{http_code}\\n' http://localhost:3000/help/guides/notifications.md | head -c 700 || true
           curl -sS -w 'Index %{http_code}\\n' http://localhost:3000/help/llms.txt | head -c 700 || true
