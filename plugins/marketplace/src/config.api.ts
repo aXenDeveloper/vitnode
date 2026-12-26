@@ -5,9 +5,9 @@ import {
 
 import { buildModule } from "./api/builders";
 import { changeEvent } from "./api/common";
-import { marketplacePersonalData } from "./api/personal-data";
 import { connectRoutes } from "./api/connect";
 import { adminFinanceRoutes, financeRoutes } from "./api/finance";
+import { marketplacePersonalData } from "./api/personal-data";
 import {
   type PublicationOptions,
   productRoutes,

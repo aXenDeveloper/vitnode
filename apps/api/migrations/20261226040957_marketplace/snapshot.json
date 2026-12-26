@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "9c74d956-2fea-40bd-a7f6-f9f33c9e6c5e",
+  "id": "df191716-b83d-4abb-993f-21912e3e7211",
   "prevIds": [
     "35b09025-8885-48d5-8779-4bab672163b6"
   ],
@@ -1668,7 +1668,7 @@
         "name": "ownerId",
         "type": "integer",
         "typeSchema": null,
-        "notNull": true,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,
@@ -2187,7 +2187,7 @@
           "id"
         ],
         "onUpdate": "NO ACTION",
-        "onDelete": "NO ACTION",
+        "onDelete": "SET NULL",
         "entityType": "fks"
       }
     },

@@ -91,7 +91,7 @@ CREATE TABLE "marketplace_members" (
 ALTER TABLE "marketplace_members" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "marketplace_sellers" (
 	"id" serial PRIMARY KEY,
-	"ownerId" integer NOT NULL UNIQUE,
+	"ownerId" integer UNIQUE,
 	"name" text NOT NULL,
 	"description" text NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
@@ -121,4 +121,4 @@ ALTER TABLE "marketplace_listings" ADD CONSTRAINT "marketplace_listings_productI
 ALTER TABLE "marketplace_listings" ADD CONSTRAINT "marketplace_listings_fileId_core_files_id_fkey" FOREIGN KEY ("fileId") REFERENCES "core_files"("id");--> statement-breakpoint
 ALTER TABLE "marketplace_members" ADD CONSTRAINT "marketplace_members_sellerId_marketplace_sellers_id_fkey" FOREIGN KEY ("sellerId") REFERENCES "marketplace_sellers"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "marketplace_members" ADD CONSTRAINT "marketplace_members_userId_core_users_id_fkey" FOREIGN KEY ("userId") REFERENCES "core_users"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "marketplace_sellers" ADD CONSTRAINT "marketplace_sellers_ownerId_core_users_id_fkey" FOREIGN KEY ("ownerId") REFERENCES "core_users"("id");
+ALTER TABLE "marketplace_sellers" ADD CONSTRAINT "marketplace_sellers_ownerId_core_users_id_fkey" FOREIGN KEY ("ownerId") REFERENCES "core_users"("id") ON DELETE SET NULL;

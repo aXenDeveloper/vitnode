@@ -34,7 +34,12 @@ import {
   useParam,
   useText,
 } from "./shared";
-import { type DashboardData, type Seller, SellerPicker, Status } from "./workspace";
+import {
+  type DashboardData,
+  type Seller,
+  SellerPicker,
+  Status,
+} from "./workspace";
 
 const SellerForm = lazy(async () => ({
   default: (await import("./seller-forms")).SellerForm,
@@ -74,56 +79,62 @@ const SellerHeader = ({ seller }: { seller: Seller }) => {
   const owner = seller.role === "owner";
   return (
     <>
-    <section className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-        <Monogram name={seller.name} />
-        <div className="grid min-w-0 gap-1">
-          <div className={actions}>
-            <h2 className="text-xl font-semibold wrap-anywhere">
-              {seller.name}
-            </h2>
-            <Status status={seller.status} />
+      <section className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+          <Monogram name={seller.name} />
+          <div className="grid min-w-0 gap-1">
+            <div className={actions}>
+              <h2 className="text-xl font-semibold wrap-anywhere">
+                {seller.name}
+              </h2>
+              <Status status={seller.status} />
+            </div>
+            <p className={small}>
+              {t(seller.role)} · {t("seller_id", { id: seller.id })}
+            </p>
           </div>
-          <p className={small}>
-            {t(seller.role)} · {t("seller_id", { id: seller.id })}
-          </p>
         </div>
-      </div>
-      <div className={actions}>
-        {seller.status === "verified" && (
-          <HrefLink
-            className={buttonVariants({ variant: "outline" })}
-            href={profileHref(seller.id)}
-          >
-            <ArrowUpRightIcon aria-hidden />
-            {t("public_profile")}
-          </HrefLink>
-        )}
-        {owner && seller.status !== "suspended" && (
-          <Editor
-            icon={<PencilSimpleIcon aria-hidden weight="duotone" />}
-            title={t("edit_profile")}
-            subtitle={t("profile_reset")}
-          >
-            {close => <SellerForm seller={seller} close={close} />}
-          </Editor>
-        )}
-      </div>
-    </section>
-    {(seller.note || seller.status !== "verified") && (
-      <Alert
-        variant={seller.status === "verified" ? "default" : "warning"}
-      >
-        <AlertDescription className="wrap-anywhere">
-          {seller.note || t("review_pending")}
-        </AlertDescription>
-      </Alert>
-    )}
+        <div className={actions}>
+          {seller.status === "verified" && (
+            <HrefLink
+              className={buttonVariants({ variant: "outline" })}
+              href={profileHref(seller.id)}
+            >
+              <ArrowUpRightIcon aria-hidden />
+              {t("public_profile")}
+            </HrefLink>
+          )}
+          {owner && seller.status !== "suspended" && (
+            <Editor
+              icon={<PencilSimpleIcon aria-hidden weight="duotone" />}
+              title={t("edit_profile")}
+              subtitle={t("profile_reset")}
+            >
+              {close => <SellerForm seller={seller} close={close} />}
+            </Editor>
+          )}
+        </div>
+      </section>
+      {(seller.note || seller.status !== "verified") && (
+        <Alert variant={seller.status === "verified" ? "default" : "warning"}>
+          <AlertDescription className="wrap-anywhere">
+            {seller.note || t("review_pending")}
+          </AlertDescription>
+        </Alert>
+      )}
     </>
   );
 };
 
-const SellerWorkspace = ({seller,data,userId}:{seller:Seller;data:DashboardData;userId:number|null}) => {
+const SellerWorkspace = ({
+  seller,
+  data,
+  userId,
+}: {
+  seller: Seller;
+  data: DashboardData;
+  userId: number | null;
+}) => {
   const t = useText();
   const base = "/marketplace/dashboard";
   const requested = useParam("tab");
@@ -163,9 +174,7 @@ const SellerWorkspace = ({seller,data,userId}:{seller:Seller;data:DashboardData;
                 className={buttonVariants({
                   variant: tab === name ? "secondary" : "ghost",
                 })}
-                href={
-                  base + "?seller=" + String(seller.id) + "&tab=" + name
-                }
+                href={base + "?seller=" + String(seller.id) + "&tab=" + name}
               >
                 <Icon aria-hidden weight="duotone" />
                 {t(name)}
@@ -178,9 +187,7 @@ const SellerWorkspace = ({seller,data,userId}:{seller:Seller;data:DashboardData;
           <Team members={data.members} seller={seller} />
         ) : tab === "finance" ? (
           <Results query={finance}>
-            {d => (
-              <SellerFinance data={d} seller={seller} userId={userId} />
-            )}
+            {d => <SellerFinance data={d} seller={seller} userId={userId} />}
           </Results>
         ) : (
           <ProductList data={data} seller={seller} />
@@ -233,7 +240,12 @@ export const DashboardContent = ({
           {register}
         </Placeholder>
       ) : (
-        <SellerWorkspace key={seller.id} seller={seller} data={data} userId={userId} />
+        <SellerWorkspace
+          key={seller.id}
+          seller={seller}
+          data={data}
+          userId={userId}
+        />
       )}
     </>
   );

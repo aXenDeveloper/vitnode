@@ -36,7 +36,8 @@ export const marketplaceCommerce: Marketplace = {
       .from(sellers)
       .where(
         and(
-          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId),
+          eq(sellers.status, "verified"),
           inArray(sellers.id, [...new Set(ids)]),
         ),
       );
@@ -56,7 +57,8 @@ export const marketplaceCommerce: Marketplace = {
           eq(listings.source, item.source),
           eq(listings.amount, item.amount),
           eq(listings.days, item.days),
-          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId),
+          eq(sellers.status, "verified"),
         ),
       )
       .for("share");
@@ -106,7 +108,8 @@ export const marketplaceCommerce: Marketplace = {
       .where(
         and(
           eq(splits.orderId, orderId),
-          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId),
+          eq(sellers.status, "verified"),
           eq(products.status, "active"),
           sql`${products.id} = (${orders.item}->>'productId')::integer`,
         ),

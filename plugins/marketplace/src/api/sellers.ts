@@ -67,7 +67,8 @@ const directory = async (c: Ctx) => {
       )
       .where(
         and(
-          isNotNull(sellers.ownerId), eq(sellers.status, "verified"),
+          isNotNull(sellers.ownerId),
+          eq(sellers.status, "verified"),
           eq(listings.status, "approved"),
           eq(products.status, "active"),
         ),
@@ -118,7 +119,12 @@ const dashboard = async (
         members,
         and(eq(members.sellerId, sellers.id), eq(members.userId, userId)),
       )
-      .where(and(isNotNull(sellers.ownerId),or(eq(sellers.ownerId, userId), eq(members.userId, userId))))
+      .where(
+        and(
+          isNotNull(sellers.ownerId),
+          or(eq(sellers.ownerId, userId), eq(members.userId, userId)),
+        ),
+      )
       .orderBy(asc(sellers.id)),
     readStore(db),
   ]);
@@ -278,7 +284,11 @@ export const verificationRoutes = (downloads: boolean) =>
         c.header("Cache-Control", "private, no-store");
         const db = c.get("db");
         const [profiles, items, store] = await Promise.all([
-          db.select().from(sellers).where(isNotNull(sellers.ownerId)).orderBy(desc(sellers.id)),
+          db
+            .select()
+            .from(sellers)
+            .where(isNotNull(sellers.ownerId))
+            .orderBy(desc(sellers.id)),
           db.select().from(listings).orderBy(desc(listings.id)),
           readStore(db),
         ]);
@@ -311,7 +321,13 @@ export const verificationRoutes = (downloads: boolean) =>
             const [row] = await tx
               .update(sellers)
               .set({ status, note, revision: sql`${sellers.revision}+1` })
-              .where(and(eq(sellers.id, id), isNotNull(sellers.ownerId), eq(sellers.revision, revision)))
+              .where(
+                and(
+                  eq(sellers.id, id),
+                  isNotNull(sellers.ownerId),
+                  eq(sellers.revision, revision),
+                ),
+              )
               .returning();
             if (!row) throw new HTTPException(409);
             await setSellerVisibility(tx, store, id, status === "verified");

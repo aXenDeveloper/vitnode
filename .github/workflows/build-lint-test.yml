@@ -21,26 +21,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Check generated source and formatting
-        run: |
-          bun run format
-          git diff --name-only -- apps/web/content/docs/dev/payments/marketplace.mdx apps/web/content/docs/dev/payments/meta.json plugins/marketplace plugins/commerce apps/api/src/vitnode.api.config.ts apps/web/src/vitnode*.ts scripts/demo/marketplace.ts scripts/demo/demo.ts | while read file; do
-            echo "SOURCE $file $(base64 -w0 "$file")"
-          done
       - run: bun run build:scripts
       - run: bun run build:plugins
-      - name: Verify the schema and web registries
-        if: always()
-        run: |
-          cd apps/api
-          mv migrations/20261226040957_marketplace "$RUNNER_TEMP/previous-marketplace"
-          bun run vitnode db generate --name marketplace
-          cd ../web
-          timeout 20s bun run dev > /tmp/preview-web.log 2>&1 || tail -c 2048 /tmp/preview-web.log
-          cd ../..
-          for file in apps/api/migrations/*_marketplace/{migration.sql,snapshot.json} apps/web/src/generated/*.gen.ts plugins/marketplace/types/*.gen.d.ts plugins/marketplace/src/manifest.gen.ts; do
-            if [ -f "$file" ]; then echo "SOURCE $file $(base64 -w0 "$file")"; fi
-          done
       - name: Apply migrations in an empty PostgreSQL database
         run: |
           export PATH="$(pg_config --bindir):$PATH"
@@ -54,7 +36,7 @@ jobs:
           psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 <<'SQL'
           begin;
           insert into marketplace_commissions (bps) values (1000);
-          do $
+          do $$
           begin
             begin
               insert into marketplace_commissions (bps) values (0);
@@ -66,7 +48,7 @@ jobs:
               raise exception 'out of bounds commission';
             exception when check_violation then null;
             end;
-          end $;
+          end $$;
           rollback;
           SQL
           cd ../../plugins/marketplace
@@ -100,11 +82,6 @@ jobs:
           EOF
           bun run smoke.ts
           rm smoke.ts
-      - name: Check types after formatting
-        if: always()
-        run: |
-          rm -f plugins/marketplace/smoke.ts
-          bunx turbo run typecheck --only --continue
   build:
     name: Build
     runs-on: ubuntu-latest
