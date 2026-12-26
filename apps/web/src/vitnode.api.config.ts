@@ -8,6 +8,9 @@ import { VITNODE_LOGO_SVG } from '@vitnode/api/lib/og-image/vitnode-logo'
 import { postgresDatabase } from '@vitnode/api/lib/postgres-database'
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 import { blogApiPlugin } from '@vitnode/blog/config.api'
+import { commerceOffers } from '@vitnode/commerce/fulfillment'
+import { downloadsCommerceHandler } from '@vitnode/downloads/commerce'
+import { downloadsApiPlugin } from '@vitnode/downloads/config.api'
 import { commerceApiPlugin } from '@vitnode/commerce/config.api'
 import { forumApiPlugin } from '@vitnode/forum/config.api'
 import { StripePaymentAdapter } from '@vitnode/stripe'
@@ -41,7 +44,18 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), commerceApiPlugin(), forumApiPlugin()],
+  plugins: [
+    blogApiPlugin(),
+    commerceApiPlugin([
+      downloadsCommerceHandler({
+        refundDays: 14,
+        maxDownloads: 0,
+        activationLimit: 1,
+      }),
+    ]),
+    downloadsApiPlugin({ commerce: commerceOffers }),
+    forumApiPlugin(),
+  ],
   contentModules,
   frontendPlugins,
   storage: {

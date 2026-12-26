@@ -1,0 +1,47 @@
+---
+title: Publish downloads
+description: Publish a free ZIP or PDF, grant licenses and optionally sell an edition using VitNode Commerce.
+icon: Download
+---
+
+Downloads stores release files privately. Members can claim a free edition and return to it from **My library**. A paid edition can share the same resource page.
+
+## Publish a free edition
+
+Use the workspace packages at matching versions. Register `downloadsPlugin()` from `@vitnode/downloads/config` on the web host and `downloadsApiPlugin()` from `@vitnode/downloads/config.api` on the API host. Configure private file storage, build the plugins and apply the database migrations. The example apps already register the plugin.
+
+1. Give the administrator the Downloads permission to manage resources. Open **AdminCP → Downloads → Resources and licenses**.
+2. Create a resource with a name and description. Add a free edition called **Lite**.
+3. Publish a release with a unique version, release notes and one ZIP or PDF up to 25 MiB. Publish the resource.
+4. Sign in as a member and visit `/downloads`. Add Lite to the library and download it. Open `/downloads/library` to check the available versions.
+
+Withdraw a release to stop new downloads of that version. A manual grant can have separate periods for use, downloading and updates. The update cutoff determines which releases qualify. A member can manage named activations within the grant limit.
+
+## Sell a second edition
+
+This step requires [Commerce](/docs/dev/payments/commerce). For an API host with both packages, use these entries in the existing plugin list.
+
+```ts
+import { commerceApiPlugin } from '@vitnode/commerce/config.api'
+import { commerceOffers } from '@vitnode/commerce/fulfillment'
+import { downloadsCommerceHandler } from '@vitnode/downloads/commerce'
+import { downloadsApiPlugin } from '@vitnode/downloads/config.api'
+
+const plugins = [
+  commerceApiPlugin([
+    downloadsCommerceHandler({ activationLimit: 1, refundDays: 14, maxDownloads: 0 }),
+  ]),
+  downloadsApiPlugin({ commerce: commerceOffers }),
+]
+```
+
+Add a licensed **Pro** edition and publish its first release. In Commerce create a product with source `downloads:edition:42`, replacing `42` with the edition ID. Set the term in days and the price in minor units. Publish the product and enable orders. Check that the **Buy** action appears and that a confirmed test order grants access in the library.
+
+Buying the same variant again extends its term. Each purchase keeps its own record. The example enables full refund requests for the latest eligible purchase before 14 days have elapsed since fulfillment, with no downloads or activations. A download records the start of file delivery. It cannot prove the browser saved every byte. A pending refund suspends access under that grant. An ineligible request needs staff review.
+
+Omit the handler options to disable automatic refund requests. Keep the handler installed while purchases or refunds are pending. To run Downloads alone, register only its web and API plugins without passing a Commerce lookup.
+
+## Related
+
+- [Sell a membership](/docs/dev/payments/commerce)
+- [Plugin checkout](/docs/dev/payments/plugin)

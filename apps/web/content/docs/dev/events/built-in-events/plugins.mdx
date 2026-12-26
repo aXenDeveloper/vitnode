@@ -126,3 +126,7 @@ Use them to count participation or announce a closed poll. Read totals from `GET
 ## Commerce events
 
 With Commerce installed, listen to `changeEvent` from `@vitnode/commerce/api/common`. The `commerce.changed` payload contains the action and the affected id as strings. A store settings change emits `store.updated` after commit. Use this event to refresh a view. Keep durable work in the queue.
+
+## Downloads events
+
+Import `changeEvent` from `@vitnode/downloads/api/common`. Each `downloads.changed` event contains a string `action` and a numeric `id`. Use a change such as `release.published` to refresh the resource list. Check the viewer’s access before displaying private data.

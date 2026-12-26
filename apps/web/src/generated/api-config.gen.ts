@@ -59,6 +59,19 @@ export const frontendPlugins: FrontendPluginInventory = [
     },
   },
   {
+    id: "@vitnode/downloads",
+    manifest: {
+      id: "@vitnode/downloads",
+      title: "Downloads",
+      icon: "download-simple",
+      description: "Private releases, member libraries and software licenses for VitNode.",
+      author: null,
+      license: null,
+      version: "2.0.0-canary.19",
+      updates: null,
+    },
+  },
+  {
     id: "@vitnode/forum",
     manifest: {
       id: "@vitnode/forum",

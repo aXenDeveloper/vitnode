@@ -37,6 +37,7 @@
     "@vitnode/blog": "workspace:*",
     "@vitnode/commerce": "workspace:*",
     "@vitnode/core": "workspace:*",
+    "@vitnode/downloads": "workspace:*",
     "@vitnode/forum": "workspace:*",
     "@vitnode/stripe": "workspace:*",
     "@vitnode/supabase-storage": "workspace:*",
