@@ -102,9 +102,6 @@ const mount = async (finishMfaRotation: AuthTransport["finishMfaRotation"]) => {
   );
   await screen.findByText("core.auth.sign_in.mfa.desc_current_app");
   enter("123456");
-  fireEvent.click(
-    screen.getByRole("button", { name: "core.auth.sign_in.mfa.submit" }),
-  );
   await screen.findByText(`${TEXT}.scan.title`);
   await waitFor(() => {
     expect(screen.getAllByRole("textbox")).toHaveLength(1);

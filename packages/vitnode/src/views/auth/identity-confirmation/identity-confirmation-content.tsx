@@ -9,7 +9,6 @@ import type { IdentityConfirmationRequest } from "@/lib/fetcher/identity-confirm
 import {
   AutoForm,
   type AutoFormOnSubmit,
-  AutoFormSubmitButton,
   type ItemAutoFormComponentProps,
 } from "@/components/form/auto-form";
 import { GlidingStepText } from "@/components/step-transition";
@@ -52,7 +51,6 @@ const CodeField = ({
   ...props
 }: ItemAutoFormComponentProps & { kind: MfaCodeKind }) => {
   const t = useTranslations("core.auth.confirm_identity");
-  const { form } = useFormApi();
 
   return (
     <MfaCodeInput
@@ -60,9 +58,7 @@ const CodeField = ({
       autoFocus
       kind={kind}
       label={t(kind === "totp" ? "code.label" : "recovery.label")}
-      onComplete={() => {
-        if (!form.state.isSubmitting) void form.handleSubmit({});
-      }}
+      submitLabel={t("submit")}
     />
   );
 };
@@ -223,28 +219,19 @@ export const IdentityConfirmationContent = ({
                   {confirmationCode}
                 </fieldset>
               </div>
-              <div className="flex flex-col gap-3">
-                <AutoFormSubmitButton
+              {methods.includes("passkey") && isPasskeySupported ? (
+                <Button
                   className="w-full"
-                  disabled={isPasskeyPending}
+                  disabled={isCodePending}
+                  isLoading={isPasskeyPending}
+                  onClick={onUsePasskey}
+                  type="button"
+                  variant="outline"
                 >
-                  <ShieldCheckIcon aria-hidden weight="duotone" />
-                  {t("submit")}
-                </AutoFormSubmitButton>
-                {methods.includes("passkey") && isPasskeySupported ? (
-                  <Button
-                    className="w-full"
-                    disabled={isCodePending}
-                    isLoading={isPasskeyPending}
-                    onClick={onUsePasskey}
-                    type="button"
-                    variant="outline"
-                  >
-                    <KeyIcon aria-hidden="true" weight="duotone" />
-                    {t("use_passkey")}
-                  </Button>
-                ) : null}
-              </div>
+                  <KeyIcon aria-hidden="true" weight="duotone" />
+                  {t("use_passkey")}
+                </Button>
+              ) : null}
             </>
           }
         />

@@ -164,7 +164,7 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums, conversations over weeks with nested replies, photos, GIFs, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, topics written in Polish and in English with saved translations into the other language, and posts the word filters mask, hold for approval or refuse",
+    "Forum tree with subforums and forums that link to the blog and another site, conversations over weeks with nested replies, photos, GIFs, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, topics written in Polish and in English with saved translations into the other language, and posts the word filters mask, hold for approval or refuse",
   initialState: () => ({
     forums: [],
     pollGrants: null,
@@ -226,6 +226,7 @@ export const forumDemo = defineDemoModule<ForumState>({
               color: forum.color,
               description: forum.description,
               icon: forum.icon,
+              ...(forum.redirectUrl ? { redirectUrl: forum.redirectUrl } : {}),
               ...(forum.solutions ? { solutions: forum.solutions } : {}),
             },
             translations: {

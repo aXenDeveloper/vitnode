@@ -1,9 +1,13 @@
-import type React from "react";
+import { ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import { useSelector } from "@tanstack/react-form";
+import React from "react";
 
+import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormInputOTP } from "@/components/form/fields/input-otp";
 import { StepSwap } from "@/components/step-transition";
 import { ActionSwapText } from "@/components/ui/action-swap";
+import { useFormApi } from "@/components/ui/form";
 import { REGEXP_ONLY_DIGITS } from "@/components/ui/input-otp";
 
 import type { MfaCodeKind } from "./mfa-code";
@@ -23,42 +27,90 @@ export const AuthenticatorCodeInput = (props: AuthenticatorCodeInputProps) => (
   />
 );
 
+/** Submits its form on the last digit, and takes focus back once emptied. */
+const SelfSubmittingCodeInput = (props: AuthenticatorCodeInputProps) => {
+  const { form } = useFormApi();
+  const isSubmitting = useSelector(form.store, state => state.isSubmitting);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const wasSubmitting = React.useRef(false);
+  const isEmpty = !props.field.value;
+
+  // The field is locked while the code is checked, which drops its focus. A
+  // refused code is emptied; an accepted one stays, and focus moves on.
+  React.useEffect(() => {
+    if (wasSubmitting.current && !isSubmitting && isEmpty) {
+      inputRef.current?.focus();
+    }
+    wasSubmitting.current = isSubmitting;
+  }, [isEmpty, isSubmitting]);
+
+  return (
+    <AuthenticatorCodeInput
+      {...props}
+      isVerifying={isSubmitting}
+      onComplete={() => {
+        if (!form.state.isSubmitting) void form.handleSubmit({});
+      }}
+      ref={inputRef}
+    />
+  );
+};
+
 /** An authenticator or recovery code field that slides to the other kind. */
 export const MfaCodeInput = ({
   autoFocus,
   kind,
   label,
-  onComplete,
+  submitLabel,
   ...props
 }: Pick<
   AuthenticatorCodeInputProps,
-  "autoFocus" | "field" | "label" | "onComplete" | "otherProps"
-> & { kind: MfaCodeKind }) => (
-  <StepSwap direction={kind === "totp" ? "back" : "forward"} step={kind}>
-    <div className="flex flex-col gap-3">
+  "autoFocus" | "field" | "label" | "otherProps"
+> & {
+  kind: MfaCodeKind;
+  /**
+   * For a form that asks for nothing else: a full authenticator code submits
+   * by itself, and only a recovery code gets a button, with this label. Reset
+   * the form when a code is refused, so the next one can be typed.
+   */
+  submitLabel?: string;
+}) => {
+  const CodeInput = submitLabel
+    ? SelfSubmittingCodeInput
+    : AuthenticatorCodeInput;
+
+  return (
+    <StepSwap direction={kind === "totp" ? "back" : "forward"} step={kind}>
       {kind === "totp" ? (
-        <AuthenticatorCodeInput
-          {...props}
-          autoFocus={autoFocus}
-          label={label}
-          onComplete={onComplete}
-        />
+        <div className="flex flex-col gap-3">
+          <CodeInput {...props} autoFocus={autoFocus} label={label} />
+        </div>
       ) : (
-        <AutoFormInput
-          {...props}
-          autoCapitalize="none"
-          autoComplete="off"
-          autoFocus
-          // As tall as the code boxes, so switching moves nothing.
-          className="h-14"
-          label={label}
-          placeholder="xxxxx-xxxxx"
-          spellCheck={false}
-        />
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <AutoFormInput
+              {...props}
+              autoCapitalize="none"
+              autoComplete="off"
+              autoFocus
+              // As tall as the code boxes, so switching doesn't move the field.
+              className="h-14"
+              label={label}
+              placeholder="xxxxx-xxxxx"
+              spellCheck={false}
+            />
+          </div>
+          {submitLabel ? (
+            <AutoFormSubmitButton className="w-full">
+              <ShieldCheckIcon aria-hidden weight="duotone" />
+              {submitLabel}
+            </AutoFormSubmitButton>
+          ) : null}
+        </div>
       )}
-    </div>
-  </StepSwap>
-);
+    </StepSwap>
+  );
+};
 
 /** Switches {@link MfaCodeInput}; empty the field too, as the kinds don't mix. */
 export const MfaCodeKindToggle = ({
