@@ -1,6 +1,14 @@
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
+import { Button } from "@vitnode/core/components/ui/button";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from "@vitnode/core/components/ui/empty";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -94,24 +102,43 @@ const Changes = ({
         ))}
       </div>
     );
+  const retry = (
+    <Button
+      size="sm"
+      type="button"
+      variant="outline"
+      isLoading={query.isFetching}
+      onClick={() => void query.refetch()}
+    >
+      {t("retry")}
+    </Button>
+  );
+  if (query.isLoadingError) {
+    return (
+      <Empty role="alert" className="p-3">
+        <EmptyHeader>
+          <ClockCounterClockwiseIcon
+            aria-hidden
+            weight="duotone"
+            className="size-6"
+          />
+          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
+          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>{retry}</EmptyContent>
+      </Empty>
+    );
+  }
   return (
     <>
-      {query.isError ? (
+      {query.isRefetchError ? (
         <Alert role="alert" variant="warning">
           <AlertDescription>
-            {t("failed")}{" "}
-            <button
-              type="button"
-              className="underline"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              {t("retry")}
-            </button>
+            {t("failed")} {retry}
           </AlertDescription>
         </Alert>
       ) : null}
-      {query.data ? <TitleChanges changes={query.data} /> : null}
+      <TitleChanges changes={query.data} />
     </>
   );
 };

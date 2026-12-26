@@ -470,6 +470,10 @@
           "loading": "Loading title changes…",
           "empty": "No title changes in the saved revisions.",
           "retry": "Try again",
+          "load_error": {
+            "title": "Couldn’t load the title history",
+            "desc": "Try again to see the recent title changes."
+          },
           "failed": "Couldn’t load the title history.",
           "note": "Only retained public revisions in this forum are shown."
         }

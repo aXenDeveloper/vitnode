@@ -7,6 +7,10 @@
           "loading": "Wczytywanie zmian tytułu…",
           "empty": "Brak zmian tytułu w zapisanych wersjach.",
           "retry": "Spróbuj ponownie",
+          "load_error": {
+            "title": "Nie udało się wczytać historii tytułu",
+            "desc": "Spróbuj ponownie, aby zobaczyć ostatnie zmiany."
+          },
           "failed": "Nie udało się wczytać historii tytułu.",
           "note": "Widoczne są tylko zachowane publiczne wersje z tego działu."
         }
