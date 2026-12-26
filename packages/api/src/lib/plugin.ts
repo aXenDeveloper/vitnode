@@ -109,7 +109,7 @@ export interface BuildPluginApiReturn<
   aiActions?: AnyAiActionDefinition[];
   /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
   integrations?: readonly IntegrationPermission[];
-  /** Content the plugin adds to Advanced Analytics. */
+  /** Sources and reports the plugin adds to Advanced Analytics. */
   analytics?: AnalyticsPluginConfig;
   /** The audit actions the plugin records, for the Activity Logs filters. */
   auditActions?: readonly AuditActionDefinition[];
@@ -244,8 +244,8 @@ export function buildApiPlugin<
   /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
   integrations?: readonly IntegrationPermission[];
   /**
-   * Content Advanced Analytics counts, each built with
-   * `defineAnalyticsSource`. Without it the plugin's content is in no report.
+   * Optional Advanced Analytics sources and reports built with
+   * `defineAnalyticsSource` and `defineAnalyticsReport`.
    */
   analytics?: AnalyticsPluginConfig;
   /**

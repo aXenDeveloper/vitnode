@@ -43,10 +43,12 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
+import { ANALYTICS_PATH } from "@/tanstack/admin/analytics/route-search";
 import {
   ANALYTICS_ROUTE_PARAMS,
   sharedAnalyticsSearch,
 } from "@/tanstack/admin/analytics/route-search";
+import { useAdminNav } from "@/tanstack/admin/nav-context";
 import { OptionChip } from "@/views/activity-logs/activity-filters-drawer";
 
 import {
@@ -139,19 +141,47 @@ const useAnalyticsFilters = ({
 }: AnalyticsToolbarProps) => {
   const t = useTranslations("admin.analytics.toolbar");
   const labels = useAnalyticsSourceLabels(capabilities.sources);
-  const takes = ANALYTICS_ROUTE_PARAMS[report];
-  // A plugin's own report reads that plugin's content only: `forum.topic` in
-  // the `forum` report.
-  const sources = capabilities.sources.filter(
-    source =>
-      report === "content" || source.contentTypeId.startsWith(`${report}.`),
+  const plugin = capabilities.pluginReports.find(info => info.id === report);
+  const takes = plugin?.filters ?? ANALYTICS_ROUTE_PARAMS[report];
+  const sources = plugin
+    ? capabilities.sources.filter(source =>
+        plugin.sourceKeys.includes(source.key),
+      )
+    : capabilities.sources;
+  const summaries = capabilities.pluginReports.filter(
+    info => info.overview.length,
   );
+  const links = useAdminNav()
+    .find(group => group.id === "core")
+    ?.items.find(item => item.href === ANALYTICS_PATH)?.items;
   const sections = analyticsSectionOptions(
     sources.filter(({ key }) => !search.type || key === search.type),
     labels,
   );
 
   return [
+    ...(report === "overview" && summaries.length
+      ? [
+          {
+            id: "summary",
+            isActive: !!search.summary,
+            label: t("summary"),
+            onSelect: (value: string) =>
+              onChange({ ...search, summary: value || undefined }),
+            options: [
+              { label: t("summary"), value: "" },
+              ...summaries.map(info => ({
+                label:
+                  links?.find(
+                    link => link.href === `${ANALYTICS_PATH}/${info.id}`,
+                  )?.title ?? info.id,
+                value: info.id,
+              })),
+            ],
+            value: search.summary ?? "",
+          },
+        ]
+      : []),
     ...(takes.grain
       ? [
           {

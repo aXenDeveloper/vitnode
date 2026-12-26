@@ -1,4 +1,5 @@
 import type {
+  AnalyticsPluginReport,
   AnalyticsCapabilities,
   AnalyticsMetricId,
   AnalyticsReportId,
@@ -41,6 +42,7 @@ export interface AnalyticsSearch {
   page?: number;
   range?: AnalyticsPreset;
   section?: string;
+  summary?: string;
   sort?: AnalyticsMetricId;
   to?: string;
   type?: string;
@@ -66,12 +68,6 @@ export const ANALYTICS_ROUTE_PARAMS: Record<
     section: true,
     sorts: ["views", "reactions"],
     type: true,
-  },
-  forum: {
-    grain: true,
-    section: true,
-    sorts: ["topics", "unanswered_24h", "first_reply_median", "solved_rate"],
-    type: false,
   },
   members: { grain: true, section: false, sorts: [], type: false },
   moderation: { grain: true, section: false, sorts: [], type: false },
@@ -111,29 +107,48 @@ const readRange = (
 
 /** The search params of one report, with everything unknown to it dropped. */
 export const normalizeAnalyticsSearch =
-  (report: AnalyticsReportId) =>
+  (report: AnalyticsReportId, plugin?: AnalyticsPluginReport) =>
   (input: AnalyticsSearch | Record<string, unknown>): AnalyticsSearch => {
     const raw = input as Record<string, unknown>;
-    const takes = ANALYTICS_ROUTE_PARAMS[report];
+    // Route validation precedes capabilities. The loader then checks the exact columns.
+    const dynamic = !Object.hasOwn(ANALYTICS_ROUTE_PARAMS, report);
+    const takes =
+      plugin?.filters ??
+      (dynamic
+        ? { grain: true, section: true, type: true, sorts: [] }
+        : ANALYTICS_ROUTE_PARAMS[report]);
     const range = readRange(raw);
     const grain = asSearchValue(raw.grain);
     const type = takes.type ? readFilterKey(raw.type) : undefined;
     const section = takes.section ? readFilterKey(raw.section) : undefined;
-    const sort = takes.sorts.find(metric => metric === raw.sort);
+    const pending = dynamic && !plugin;
+    const sort =
+      pending &&
+      typeof raw.sort === "string" &&
+      /^[a-z][a-z0-9_-]{0,119}$/.test(raw.sort)
+        ? raw.sort
+        : takes.sorts.find(metric => metric === raw.sort);
     const page = Number(asSearchValue(raw.page));
     const metric = ANALYTICS_OVERVIEW_CHARTS.find(id => id === raw.metric);
 
     return {
       ...range,
+      ...(report === "overview" &&
+      typeof raw.summary === "string" &&
+      /^[a-z][a-z0-9_-]{0,119}$/.test(raw.summary)
+        ? { summary: raw.summary }
+        : {}),
       ...(raw.compare === "none" ? { compare: "none" as const } : {}),
       ...(takes.grain && isAnalyticsGrain(grain) ? { grain } : {}),
       ...(type ? { type } : {}),
       ...(section ? { section } : {}),
       ...(sort && sort !== takes.sorts[0] ? { sort } : {}),
-      ...(takes.sorts.length > 0 && raw.order === "asc"
+      ...((pending || takes.sorts.length > 0) && raw.order === "asc"
         ? { order: "asc" as const }
         : {}),
-      ...(takes.sorts.length > 0 && Number.isSafeInteger(page) && page > 1
+      ...((pending || takes.sorts.length > 0) &&
+      Number.isSafeInteger(page) &&
+      page > 1
         ? { page }
         : {}),
       ...(report === "overview" &&
@@ -154,6 +169,7 @@ const PARAMS = [
   "range",
   "section",
   "sort",
+  "summary",
   "to",
   "type",
 ] as const satisfies (keyof AnalyticsSearch)[];

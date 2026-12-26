@@ -27,11 +27,13 @@ import { isAdminRequestError } from "@/views/admin/admin-request";
 /** A report in outline: its cards, its chart and the two panels below. */
 export const AnalyticsReportSkeleton = ({
   report,
+  count,
 }: {
+  count?: number;
   report: AnalyticsReportId;
 }) => {
   const t = useTranslations("admin.analytics.states");
-  const cards = { forum: 5, retention: 3 }[report as string] ?? 4;
+  const cards = count ?? (report === "retention" ? 3 : 4);
 
   return (
     <div

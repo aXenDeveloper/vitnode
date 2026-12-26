@@ -31,7 +31,7 @@ export interface AnalyticsReportContext {
   ranking?: () => Promise<ItemRanking>;
   /** Some of what the filters ask for is left out for this admin. */
   restricted: boolean;
-  /** Rows of the forum report's sections on one page. */
+  /** Rows per page of a plugin report. */
   sectionsPageSize: number;
   /** The authorized sources the filters keep. */
   sources: FilteredAnalyticsSource[];
@@ -61,17 +61,19 @@ export type AnalyticsReportBuilder = (
  * filter names nothing this admin may see - unknown and forbidden look alike.
  */
 export const filterAnalyticsSources = (
-  access: Pick<AnalyticsAccess, "restricted" | "sources">,
+  access: Pick<AnalyticsAccess, "restricted" | "sources" | "reports">,
   {
     report,
     section,
     type,
   }: { report: AnalyticsReportId; section: null | string; type: null | string },
 ): Pick<AnalyticsReportContext, "restricted" | "sources"> | null => {
-  const eligible =
-    report === "forum"
-      ? access.sources.filter(source => source.read.questions)
-      : access.sources;
+  const plugin = access.reports.find(({ info }) => info.id === report);
+  const eligible = plugin
+    ? access.sources.filter(source =>
+        plugin.info.sourceKeys.includes(source.key),
+      )
+    : access.sources;
   const sources = eligible.flatMap((source): FilteredAnalyticsSource[] => {
     if (type !== null && source.key !== type) return [];
     if (section === null) return [{ ...source, sectionId: null }];
@@ -86,7 +88,7 @@ export const filterAnalyticsSources = (
   return {
     restricted:
       section === null &&
-      ((type === null && report !== "forum" && access.restricted) ||
+      ((type === null && !plugin && access.restricted) ||
         sources.some(source => source.read.restricted)),
     sources,
   };
@@ -106,6 +108,8 @@ export const readAnalyticsRows = async <T extends Record<string, unknown>>(
   name: string,
   query: SQL,
 ): Promise<T[]> => {
+  if (!/^[a-zA-Z0-9_-]+$/.test(name))
+    throw new Error("Invalid analytics statement name.");
   const rows = await c.get("db").transaction(async tx => {
     await tx.execute(sql`set local jit = off`);
 

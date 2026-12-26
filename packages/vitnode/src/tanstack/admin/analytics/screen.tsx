@@ -34,7 +34,10 @@ import {
   AnalyticsReportSkeleton,
   AnalyticsReportUnavailable,
 } from "@/views/admin/views/core/analytics/report-states";
-import { ANALYTICS_REPORT_VIEWS } from "@/views/admin/views/core/analytics/reports";
+import {
+  ANALYTICS_REPORT_VIEWS,
+  PluginReport,
+} from "@/views/admin/views/core/analytics/reports";
 import {
   AnalyticsFilters,
   AnalyticsFiltersDrawer,
@@ -45,8 +48,7 @@ import type { AdminAnalyticsRouteData } from "./route";
 import type { AnalyticsSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
-import { ADMIN_ANALYTICS_NAMESPACES } from "../namespaces";
-import { analyticsSourceNamespaces } from "./route";
+import { analyticsNamespaces } from "./route";
 import { normalizeAnalyticsSearch } from "./route-search";
 
 export interface AdminAnalyticsRouteProps extends AdminAnalyticsRouteData {
@@ -80,18 +82,19 @@ const AnalyticsReportScreen = ({
   // Moderation is the one report no plugin adds, so only the role can hide it.
   const isRestricted =
     (!isAvailable && report === "moderation") ||
-    (!data && isAdminRequestError(error) && error.status === 403);
+    (isAdminRequestError(error) && error.status === 403);
   const hasToolbar = isAvailable && !isRestricted;
-  const View = ANALYTICS_REPORT_VIEWS[report];
+  const plugin = capabilities.pluginReports.find(info => info.id === report);
+  const View = plugin ? PluginReport : ANALYTICS_REPORT_VIEWS[report];
 
   const change = React.useCallback(
     (next: AnalyticsSearch) => {
       void navigate({
         resetScroll: false,
-        search: normalizeAnalyticsSearch(report)(next),
+        search: normalizeAnalyticsSearch(report, plugin)(next),
       });
     },
-    [navigate, report],
+    [navigate, report, plugin],
   );
   const refresh = React.useCallback(async () => {
     const result = await refetch();
@@ -123,6 +126,7 @@ const AnalyticsReportScreen = ({
                     </span>
                   ) : null}
                   <AnalyticsHelpSheet
+                    plugin={plugin}
                     report={report}
                     sources={capabilities.sources}
                   />
@@ -198,7 +202,12 @@ const AnalyticsReportScreen = ({
             onRetry={refreshTable}
           />
         ) : (
-          <AnalyticsReportSkeleton report={report} />
+          <AnalyticsReportSkeleton
+            report={report}
+            count={
+              plugin?.panels.find(panel => panel.type === "kpi")?.metrics.length
+            }
+          />
         )
       ) : (
         <AnalyticsReportProvider capabilities={capabilities} data={data}>
@@ -250,16 +259,17 @@ export const AdminAnalyticsRouteContent = (props: AdminAnalyticsRouteProps) => {
     }),
   );
   const namespaces = React.useMemo(
-    () => [
-      ...ADMIN_ANALYTICS_NAMESPACES,
-      ...analyticsSourceNamespaces(capabilities.sources),
-    ],
-    [capabilities.sources],
+    () => analyticsNamespaces(capabilities, props.report, props.search.summary),
+    [capabilities, props.report, props.search.summary],
   );
 
   return (
     <RouteMessages namespaces={namespaces}>
-      <AnalyticsReportScreen {...props} capabilities={capabilities} />
+      <AnalyticsReportScreen
+        key={props.report}
+        {...props}
+        capabilities={capabilities}
+      />
     </RouteMessages>
   );
 };

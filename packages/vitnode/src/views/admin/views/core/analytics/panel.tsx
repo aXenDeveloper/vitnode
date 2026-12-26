@@ -1,8 +1,3 @@
-import type {
-  AnalyticsChartId,
-  AnalyticsDistributionId,
-} from "@vitnode/api/lib/analytics/contract";
-
 import {
   ChartLineIcon,
   DownloadSimpleIcon,
@@ -34,10 +29,7 @@ import { analyticsFileName } from "./analytics-query";
 import { useAnalyticsFormat } from "./format";
 import { useAnalyticsReport } from "./report-context";
 
-export type AnalyticsPanelId =
-  | AnalyticsChartId
-  | AnalyticsDistributionId
-  | "cohorts";
+export type AnalyticsPanelId = string;
 
 const DownloadImageButton = ({
   buildImage,

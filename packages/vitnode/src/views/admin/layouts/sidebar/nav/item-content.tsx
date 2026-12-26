@@ -65,7 +65,12 @@ export const ItemNavAdminContent = ({
   const badges = useAdminNavBadges();
   const search = useRouterState({
     select: ({ location }) =>
-      keptNavSearch({ href, keepSearch, pathname, search: location.searchStr }),
+      keptNavSearch({
+        folder: items.length ? href : href.slice(0, href.lastIndexOf("/")),
+        keepSearch,
+        pathname,
+        search: location.searchStr,
+      }),
   });
 
   const [open, setOpen] = useState(hasActiveChild);
@@ -159,7 +164,7 @@ export const ItemNavAdminContent = ({
                 render={
                   <HrefLink
                     activeOptions={{ exact: item.href !== activeChild }}
-                    href={item.href}
+                    href={`${item.href}${search}`}
                     {...externalProps(item.isOpenInNewTab)}
                   />
                 }
@@ -206,7 +211,7 @@ export const ItemNavAdminContent = ({
                 render={
                   <HrefLink
                     activeOptions={{ exact: item.href !== activeChild }}
-                    href={item.href}
+                    href={`${item.href}${search}`}
                     onClick={closeOnMobile}
                     {...externalProps(item.isOpenInNewTab)}
                   />

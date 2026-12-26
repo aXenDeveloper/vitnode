@@ -11,6 +11,11 @@ import type { AnalyticsSourceDefinition } from "@/lib/analytics/sources";
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
 import {
+  defineAnalyticsReport,
+  defineAnalyticsMetric,
+  knownValue,
+} from "@/analytics";
+import {
   core_analytics_active_days,
   core_analytics_coverage,
   core_analytics_state,
@@ -18,6 +23,10 @@ import {
 import { core_audit_logs } from "@/database/audit";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
+import {
+  registerAnalyticsReports,
+  type AnalyticsReportDefinition,
+} from "@/lib/analytics/plugin-report";
 import { createTestCache } from "@/tests/cache";
 import {
   testCategoryContentType,
@@ -58,6 +67,7 @@ const viewer = [
 
 const STAFF = {
   analyst: viewer,
+  exportOnly: [analytics("can_export")],
   contentless: [analytics("can_view"), analytics("can_export")],
   exporter: [...viewer, analytics("can_export")],
   moderation: [...viewer, analytics("can_view_moderation")],
@@ -117,7 +127,9 @@ const harness = async ({
   describe,
   read,
   rows = {},
+  reports = [],
 }: {
+  reports?: AnalyticsReportDefinition[];
   describe?: AnalyticsSourceDefinition["describe"];
   read?: AnalyticsSourceDefinition["read"];
   rows?: typeof ROWS;
@@ -175,6 +187,13 @@ const harness = async ({
     },
   };
 
+  const sources = [
+    source("open", testCategoryContentType.id, {
+      ...(describe && { describe }),
+      ...(read && { read }),
+    }),
+    source("guarded", testLocalizedCategoryContentType.id),
+  ].map(definition => ({ definition, pluginId: PLUGIN }));
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
     const name = c.req.header("x-admin") as Staff;
@@ -190,13 +209,11 @@ const harness = async ({
     c.set("db", db as unknown as Context["var"]["db"]);
     c.set("core", {
       analytics: {
-        sources: [
-          source("open", testCategoryContentType.id, {
-            ...(describe && { describe }),
-            ...(read && { read }),
-          }),
-          source("guarded", testLocalizedCategoryContentType.id),
-        ].map(definition => ({ definition, pluginId: PLUGIN })),
+        sources,
+        reports: registerAnalyticsReports(
+          reports.map(definition => ({ definition, pluginId: PLUGIN })),
+          sources,
+        ),
       },
       contentModels: [],
       contentTypes: [
@@ -276,6 +293,7 @@ describe("Advanced Analytics admin routes", () => {
     ["/overview", "publicModerator", 403],
     ["/overview", "guest", 403],
     ["/members", "contentless", 200],
+    ["/members/export", "exportOnly", 403],
     ["/content", "contentless", 403],
     ["/content/breakdown", "analyst", 200],
     ["/content/breakdown", "contentless", 403],
@@ -294,6 +312,52 @@ describe("Advanced Analytics admin routes", () => {
     const h = await harness();
 
     expect((await h.get(admin, path)).status).toBe(status);
+  });
+
+  it("only opens a registered plugin report for staff with its source and reuses a metric across panels", async () => {
+    let reads = 0;
+    const report = defineAnalyticsReport({
+      id: "sales",
+      sources: ["guarded"],
+      filters: { section: true },
+      metrics: {
+        orders: defineAnalyticsMetric({
+          unit: "count",
+          read: async ({ sources }) => {
+            reads++;
+            expect(sources.map(source => source.key)).toEqual([
+              `${PLUGIN}:guarded`,
+            ]);
+            return await Promise.resolve(() => knownValue(7));
+          },
+        }),
+      },
+      panels: [
+        { type: "kpi", metrics: ["orders"] },
+        { type: "trend", id: "orders", metrics: ["orders"] },
+      ],
+    });
+    const path = "/p-vitnode--example--sales";
+    const h = await harness({ reports: [report] });
+    for (const suffix of ["", "/breakdown", "/export"]) {
+      expect((await h.get("partial", path + suffix)).status).toBe(403);
+      expect((await (await harness()).get("root", path + suffix)).status).toBe(
+        403,
+      );
+    }
+    expect((await h.get("analyst", path + "/export")).status).toBe(403);
+    expect(
+      (await h.get("analyst", path + "?section=" + PLUGIN + ":open.1")).status,
+    ).toBe(400);
+    expect((await h.get("analyst", "/capabilities")).status).toBe(200);
+    expect(reads).toBe(0);
+    const data = (await (
+      await h.get("analyst", path)
+    ).json()) as AnalyticsReport;
+    expect(data.kpis[0].current.value).toBe(7);
+    expect(data.charts[0].series[0].points[0].value).toBe(7);
+    expect(reads).toBe(1);
+    expect((await h.get("exporter", path + "/export")).status).toBe(200);
   });
 
   it("keeps reports out of every cache", async () => {

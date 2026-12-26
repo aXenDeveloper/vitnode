@@ -1,5 +1,6 @@
 import type {
   AnalyticsCapabilities,
+  AnalyticsPluginReport,
   AnalyticsReport,
   AnalyticsSeries,
 } from "@vitnode/api/lib/analytics/contract";
@@ -8,8 +9,27 @@ import { contentNouns } from "@vitnode/api/content/admin/labels";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+type ReportTranslator = (
+  key: string,
+  values?: Record<string, number | string>,
+) => string;
+
+/** Report-owned labels use the selected plugin's namespace, never another report's messages. */
+export const useReportTranslator = (plugin?: AnalyticsPluginReport) => {
+  const t = useTranslations() as unknown as ReportTranslator;
+  const prefix = plugin?.namespace ?? "admin.analytics";
+  return React.useCallback<ReportTranslator>(
+    (key, values) => t(`${prefix}.${key}`, values),
+    [prefix, t],
+  );
+};
+
 export interface AnalyticsReportContextValue {
   canExport: boolean;
+  capabilities: AnalyticsCapabilities;
+  plugin?: AnalyticsPluginReport;
+  label: ReportTranslator;
+
   data: AnalyticsReport;
   /** Replies share the hue of what they answer, so they are striped as well. */
   isStriped: (series: Pick<AnalyticsSeries, "source">) => boolean;
@@ -202,6 +222,10 @@ export const AnalyticsReportProvider = ({
   children: React.ReactNode;
   data: AnalyticsReport;
 }) => {
+  const plugin = capabilities.pluginReports.find(
+    info => info.id === data.report,
+  );
+  const label = useReportTranslator(plugin);
   const t = useTranslations("admin.analytics.metrics");
   const labels = useAnalyticsSourceLabels(capabilities.sources);
 
@@ -215,6 +239,9 @@ export const AnalyticsReportProvider = ({
     const sourceLabel = (key: string) => labels.get(key)?.title ?? key;
 
     return {
+      capabilities,
+      plugin,
+      label,
       canExport: capabilities.canExport,
       data,
       isStriped: ({ source }) => source !== null && replies.has(source),
@@ -223,12 +250,17 @@ export const AnalyticsReportProvider = ({
       seriesColor: ({ id, source }) =>
         source
           ? (colors.get(source) ?? OTHER_COLOR)
-          : (METRIC_COLORS[id] ?? "var(--chart-1)"),
-      seriesLabel: ({ id, source }) => (source ? sourceLabel(source) : t(id)),
+          : plugin
+            ? (SOURCE_COLORS[
+                plugin.metrics.indexOf(id) % SOURCE_COLORS.length
+              ] ?? OTHER_COLOR)
+            : (METRIC_COLORS[id] ?? "var(--chart-1)"),
+      seriesLabel: ({ id, source }) =>
+        source ? sourceLabel(source) : label(`metrics.${id}`),
       sourceLabel,
       sourceNoun: key => labels.get(key)?.singular ?? key,
     };
-  }, [capabilities, data, labels, t]);
+  }, [capabilities, data, labels, t, plugin, label]);
 
   return (
     <AnalyticsReportContext value={value}>{children}</AnalyticsReportContext>

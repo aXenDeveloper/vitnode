@@ -451,12 +451,12 @@ export const routes = defineRoutes([
     search: normalizeAnalyticsSearch("content"),
   }),
 
-  page("/admin/core/analytics/forum", {
+  page("/admin/core/analytics/:report", {
     area: "admin",
-    component: lazy(() => import("./pages/admin/analytics/forum")),
+    component: lazy(() => import("./pages/admin/analytics/plugin")),
     messages: ADMIN_ANALYTICS_NAMESPACES,
     pendingComponent: CardsPendingSkeleton,
-    search: normalizeAnalyticsSearch("forum"),
+    search: normalizeAnalyticsSearch(""),
   }),
 
   page("/admin/core/analytics/moderation", {

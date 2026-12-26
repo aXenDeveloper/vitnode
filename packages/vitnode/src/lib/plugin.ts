@@ -5,7 +5,6 @@ import type {
   ContentSelect,
   ContentSystemField,
 } from "@vitnode/api/content/types";
-import type { AnalyticsReportId } from "@vitnode/api/lib/analytics/contract";
 import type {
   AdminDashboardWidgetRows,
   AdminDashboardWidgetSettings,
@@ -131,17 +130,20 @@ export interface AdminAnalyticsDeclaration {
    * The content types the plugin's analytics sources count. The Content report
    * is listed for admins who hold the AdminCP `can_view` of at least one.
    */
-  contentTypes: AdminAnalyticsContentType[];
-  /**
-   * The report built from this plugin's own content, named after the plugin
-   * (`{pluginId}.title`) and listed for admins who may view `contentType`.
-   */
-  report?: {
-    contentType: AdminAnalyticsContentType;
+  contentTypes?: AdminAnalyticsContentType[];
+  /** Report links in registration order. Mirror the API's sources and extra permission. */
+  reports?: readonly {
+    /** Local id matching defineAnalyticsReport. */
+    id: string;
+    /** Optional existing URL segment, shared with the server. */
+    path?: string;
+    /** Content types the report requires, all checked before showing the link. */
+    contentTypes?: readonly AdminAnalyticsContentType[];
+    /** Additional AdminCP permission, required for reports without sources. */
+    permission?: AdminStaffPermissionRef;
+    /** Icon next to the report title. */
     icon: React.ReactNode;
-    /** The API's report id. */
-    id: Extract<AnalyticsReportId, "forum">;
-  };
+  }[];
 }
 
 /**

@@ -2,6 +2,7 @@ import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
 import { ListBulletsIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 
+import { blogReport } from "@/analytics";
 import { blogCategoryContentType } from "@/content/category";
 import { blogCommentContentType } from "@/content/comment";
 import { blogPostContentType } from "@/content/post";
@@ -19,12 +20,19 @@ export const blogCategoryNav = {
   icon: <ListBulletsIcon aria-hidden />,
 };
 
+const analyticsContent = [blogPostContentType, blogCommentContentType];
+
 /**
  * The blog's AdminCP sidebar entries, loaded from `@vitnode/blog/admin/nav`
  * into the app's generated `src/generated/admin-nav.gen.ts`.
  */
 export const adminNav = {
   pluginId: manifest.id,
-  analytics: { contentTypes: [blogPostContentType, blogCommentContentType] },
+  analytics: {
+    contentTypes: analyticsContent,
+    reports: [
+      { ...blogReport, contentTypes: analyticsContent, icon: blogPostNav.icon },
+    ],
+  },
   contentTypes: [blogPostNav, blogCategoryNav],
 } satisfies AdminNavPluginSource;

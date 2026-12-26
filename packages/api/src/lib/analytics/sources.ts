@@ -3,6 +3,11 @@ import type { Context } from "hono";
 
 import type { ContentAccessActor } from "@/content/access/policy";
 
+import type {
+  AnalyticsReportDefinition,
+  RegisteredAnalyticsReport,
+} from "./plugin-report";
+
 /** Thrown at startup when an analytics source is misconfigured. */
 export class AnalyticsRegistryError extends Error {
   constructor(message: string) {
@@ -48,17 +53,6 @@ export interface AnalyticsSourceRead {
    * `group by` or `limit`), so Postgres pushes the report's date filter into it.
    */
   items: SQL;
-  /**
-   * For a root source whose items are questions people answer: the same rows
-   * and pushdown rule as `items`, with
-   *
-   * - `"itemId"`, `"publishedAt"` and `"sectionIds"` as in `items`;
-   * - `"firstReplyAt"` timestamp or null - the earliest visible reply by
-   *   somebody other than the author, whenever it came;
-   * - `"answerable"` boolean - filed where answers can be accepted;
-   * - `"solved"` boolean - has a live, visible accepted answer now.
-   */
-  questions?: SQL;
   /** Something of this source is left out because `viewer` may not see it. */
   restricted: boolean;
   /** The sections `viewer` may see, in display order. */
@@ -115,11 +109,15 @@ export interface RegisteredAnalyticsSource {
 
 /** The `analytics` option of `buildApiPlugin`. */
 export interface AnalyticsPluginConfig {
+  /** Reports registered under this plugin's identity. */
+  reports?: readonly AnalyticsReportDefinition[];
+  /** Published records included in the shared content reports. */
   sources?: readonly AnalyticsSourceDefinition[];
 }
 
 /** Every source of the installed plugins, in registration order. */
 export interface AnalyticsRegistry {
+  reports: RegisteredAnalyticsReport[];
   sources: RegisteredAnalyticsSource[];
 }
 
@@ -190,7 +188,7 @@ export const analyticsSectionKey = (
 export const validateAnalyticsRegistry = (
   sources: readonly RegisteredAnalyticsSource[],
   contentTypeIds: ReadonlySet<string>,
-): AnalyticsRegistry => {
+): Pick<AnalyticsRegistry, "sources"> => {
   const keys = new Set<string>();
   const counted = new Map<string, string>();
   for (const source of sources) {

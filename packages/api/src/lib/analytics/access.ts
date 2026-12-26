@@ -21,6 +21,7 @@ import { hasStaffPermission } from "@/lib/staff-permission";
 import { manifest } from "@/manifest";
 
 import type { AnalyticsReportId } from "./contract";
+import type { RegisteredAnalyticsReport } from "./plugin-report";
 import type {
   AnalyticsItemLabel,
   AnalyticsSourceRead,
@@ -49,6 +50,7 @@ export interface AuthorizedAnalyticsSource {
 }
 
 export interface AnalyticsAccess {
+  reports: RegisteredAnalyticsReport[];
   canExport: boolean;
   canViewModeration: boolean;
   /** A whole content type is left out. */
@@ -145,13 +147,25 @@ export const loadAnalyticsAccess = async (
     }),
   );
 
-  const { canExport, canViewModeration } = coreStaffPermissions.admin.analytics;
+  const { canView, canExport, canViewModeration } =
+    coreStaffPermissions.admin.analytics;
 
+  const visible = sources.filter(source => source !== null);
+  const keys = new Set(visible.map(source => source.key));
+  const reports = (analytics.reports ?? []).filter(
+    ({ definition, info }) =>
+      (!definition.permission ||
+        hasStaffPermission(set, definition.permission)) &&
+      info.sourceKeys.every(key => keys.has(key)),
+  );
   return {
-    canExport: hasStaffPermission(set, staffRefArgs(canExport)),
+    reports,
+    canExport:
+      hasStaffPermission(set, staffRefArgs(canView)) &&
+      hasStaffPermission(set, staffRefArgs(canExport)),
     canViewModeration: hasStaffPermission(set, staffRefArgs(canViewModeration)),
     restricted,
-    sources: sources.filter(source => source !== null),
+    sources: visible,
     viewer,
   };
 };
@@ -159,18 +173,17 @@ export const loadAnalyticsAccess = async (
 /** The reports the admin may open, in menu order. */
 export const analyticsReportsOf = ({
   canViewModeration,
+  reports,
   sources,
 }: Pick<
   AnalyticsAccess,
-  "canViewModeration" | "sources"
+  "canViewModeration" | "sources" | "reports"
 >): AnalyticsReportId[] => [
   "overview",
   "members",
   "retention",
   ...(sources.length > 0 ? (["content"] as const) : []),
-  ...(sources.some(source => source.read.questions)
-    ? (["forum"] as const)
-    : []),
+  ...reports.map(({ info }) => info.id),
   ...(canViewModeration ? (["moderation"] as const) : []),
 ];
 

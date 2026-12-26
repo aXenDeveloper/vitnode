@@ -830,6 +830,72 @@
           "desc": "Vote in polls of topics they can read."
         }
       }
+    },
+    "analytics": {
+      "forum": {
+        "title": "Forum analytics",
+        "desc": "Whether topics get replies, and how fast.",
+        "nav": {
+          "title": "Forum",
+          "desc": "New topics, reply times and solved questions.",
+          "keywords": "topics, unanswered, first reply, response time, solved, questions, answers"
+        },
+        "metrics": {
+          "topics": "New topics",
+          "unanswered_24h": "No reply after 24 hours",
+          "first_reply_median": "Median first reply",
+          "solved_rate": "Solved",
+          "unanswered_now": "Unanswered now",
+          "first_reply_time": "Time to first reply"
+        },
+        "definitions": {
+          "topics": "Topics started in the period that are public now.",
+          "unanswered_24h": "Topics from the period that got no reply from another member within 24 hours. Newer topics aren’t counted yet.",
+          "first_reply_median": "Half of the answered topics got their first reply faster than this. The author’s own replies don’t count.",
+          "solved_rate": "Topics from the period with a best answer now, out of those in forums where answers can be marked.",
+          "unanswered_now": "Every public topic nobody else has replied to, whenever it was started."
+        },
+        "bins": {
+          "lt_1h": "Under 1 hour",
+          "lt_4h": "1 to 4 hours",
+          "lt_24h": "4 to 24 hours",
+          "lt_3d": "1 to 3 days",
+          "gte_3d": "3 days or more",
+          "none": "No reply yet"
+        },
+        "charts": {
+          "topics": "New topics",
+          "first_reply": "Time to first reply"
+        },
+        "units": {
+          "topics": "Topics",
+          "first_reply": "Topics"
+        },
+        "table": {
+          "first_reply": "First reply"
+        },
+        "distribution": {
+          "first_reply": "Topics started in this period, by how long the first reply took."
+        },
+        "empty": {
+          "first_reply": "No topics were started in this period.",
+          "topics": "No topics were started in this period."
+        },
+        "captions": {
+          "unanswered_24h": "{numerator} of {denominator} topics older than 24 hours ({share})",
+          "first_reply_median": "Median of {count, plural, one {# answered topic} other {# answered topics}}",
+          "solved_rate": "{numerator} of {denominator} topics",
+          "unanswered_now": "All public topics without a reply, whenever started"
+        },
+        "breakdowns": {
+          "sections": {
+            "title": "Sections",
+            "column": "Section",
+            "desc": "Which forums get replies, and which need attention.",
+            "empty": "There are no sections to compare."
+          }
+        }
+      }
     }
   },
   "@vitnode/forum:topic": "Topics",

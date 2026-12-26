@@ -3,6 +3,7 @@ import type { ApiPluginContract } from "@vitnode/api/lib/plugin";
 import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
 import { blogAiActions } from "@/api/ai/actions";
+import { blogAnalyticsReport } from "@/api/analytics/report";
 import { blogAnalyticsSources } from "@/api/analytics/sources";
 import { buildContentPublicModule } from "@/api/builders";
 import { blogEventDefinitions } from "@/api/event-definitions";
@@ -62,7 +63,10 @@ export const blogApiPlugin = () =>
   buildApiPlugin({
     manifest,
     aiActions: blogAiActions,
-    analytics: { sources: blogAnalyticsSources },
+    analytics: {
+      sources: blogAnalyticsSources,
+      reports: [blogAnalyticsReport],
+    },
     contentNotifications: [commentNotifications, postNotifications],
     editablePages: [blogArticlePage],
     eventDefinitions: blogEventDefinitions,

@@ -38,6 +38,7 @@ export const analyticsCapabilitiesAdminRoute = buildRoute({
       {
         canExport: access.canExport,
         reports: analyticsReportsOf(access),
+        pluginReports: access.reports.map(({ info }) => info),
         sources: access.sources.map(
           ({ contentTypeId, key, kind, pluginId, read, registered }) => ({
             contentTypeId,

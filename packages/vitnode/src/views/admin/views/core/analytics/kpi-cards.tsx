@@ -59,15 +59,32 @@ const useKpiCaption = () => {
   const t = useTranslations("admin.analytics.kpi");
   const format = useAnalyticsFormat();
   const text = useAnalyticsText();
-  const { data } = useAnalyticsReport();
+  const { has } = useTranslations() as unknown as {
+    has: (key: string) => boolean;
+  };
+  const { data, plugin, label } = useAnalyticsReport();
 
-  return ({ current, id, scope, unit }: AnalyticsKpi): string[] => {
-    const day = RETENTION_DAYS[id];
+  return ({ current, id, unit }: AnalyticsKpi): string[] => {
+    const day = !plugin && RETENTION_DAYS[id];
     if (current.value === null) {
       return [
         day && current.reason === "immature"
           ? t("not_reached", { day })
           : text.reason(current.reason),
+      ];
+    }
+    if (plugin) {
+      const { numerator, denominator } = current;
+      if (!has(`${plugin.namespace}.captions.${id}`)) return [];
+      return [
+        label(`captions.${id}`, {
+          count: denominator ?? 0,
+          numerator: format.count(numerator ?? 0),
+          denominator: format.count(denominator ?? 0),
+          share: format.percent(
+            denominator ? (numerator ?? 0) / denominator : 0,
+          ),
+        }),
       ];
     }
     if (id === "reports_backlog") {
@@ -80,33 +97,17 @@ const useKpiCaption = () => {
         t("now_reports"),
       ];
     }
-    if (scope === "now") return [t("now_topics")];
-
     const { denominator, numerator } = current;
     if (denominator === null) return [];
-    if (unit === "seconds") {
-      return [
-        t(id === "resolution_median" ? "reports" : "topics", {
-          count: denominator,
-        }),
-      ];
-    }
-    if (numerator === null) return [];
-
-    return [
-      unit === "ratio"
-        ? t(id === "solved_rate" ? "ratio_topics" : "ratio", {
+    if (unit === "seconds") return [t("reports", { count: denominator })];
+    return numerator === null
+      ? []
+      : [
+          t("ratio", {
             denominator: format.count(denominator),
             numerator: format.count(numerator),
-          })
-        : t("of_topics", {
-            numerator: format.count(numerator),
-            share: format.percent(
-              denominator > 0 ? numerator / denominator : 0,
-            ),
-            total: format.count(denominator),
           }),
-    ];
+        ];
   };
 };
 
@@ -126,13 +127,13 @@ export const AnalyticsKpiBody = ({ kpi }: { kpi: AnalyticsKpi }) => {
   const format = useAnalyticsFormat();
   const text = useAnalyticsText();
   const caption = useKpiCaption();
-  const { data } = useAnalyticsReport();
+  const { data, plugin } = useAnalyticsReport();
   const days = countAnalyticsDays(data.range);
   const { current, id, previous, unit } = kpi;
-  const isLastDay = id === "dau_mau";
+  const isLastDay = !plugin && id === "dau_mau";
   const scope = isLastDay
     ? t("on_date", { date: format.day(data.range.end) })
-    : DISTINCT_METRICS.has(id)
+    : !plugin && DISTINCT_METRICS.has(id)
       ? t("in_days", { days })
       : null;
 
@@ -171,8 +172,7 @@ export const AnalyticsKpiBody = ({ kpi }: { kpi: AnalyticsKpi }) => {
 
 /** The report's headline numbers. */
 export const AnalyticsKpiCards = () => {
-  const t = useTranslations("admin.analytics");
-  const { data } = useAnalyticsReport();
+  const { data, label } = useAnalyticsReport();
 
   return (
     <ul
@@ -189,7 +189,7 @@ export const AnalyticsKpiCards = () => {
       {data.kpis.map(kpi => (
         <Card key={kpi.id} render={<li />} size="sm">
           <CardHeader>
-            <CardTitle render={<h2 />}>{t(`metrics.${kpi.id}`)}</CardTitle>
+            <CardTitle render={<h2 />}>{label(`metrics.${kpi.id}`)}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-1">
             <AnalyticsKpiBody kpi={kpi} />

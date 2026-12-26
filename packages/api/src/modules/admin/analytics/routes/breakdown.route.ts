@@ -2,7 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import {
-  ANALYTICS_REPORTS,
+  zodAnalyticsId,
   zodAnalyticsBreakdown,
   zodAnalyticsBreakdownQuery,
 } from "@/lib/analytics/contract";
@@ -23,9 +23,9 @@ export const analyticsBreakdownAdminRoute = buildRoute({
     method: "get",
     path: "/{report}/breakdown",
     description:
-      "One page of a report's ranked table (items, or forum sections), read at the report's cutoff",
+      "One page of a report's ranked table (items or plugin rows), read at the report's cutoff",
     request: {
-      params: z.object({ report: z.enum(ANALYTICS_REPORTS) }),
+      params: z.object({ report: zodAnalyticsId }),
       query: zodAnalyticsBreakdownQuery,
     },
     responses: {

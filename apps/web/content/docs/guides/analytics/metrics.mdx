@@ -5,6 +5,7 @@ icon: Ruler
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
+import blog from './analytics-blog.webp'
 import forum from './analytics-forum.webp'
 import limitedHistory from './analytics-limited-history.webp'
 import retention from './analytics-retention.webp'
@@ -85,6 +86,21 @@ While no one has reached the day, you see a dash and **Nobody who joined in thes
 - **Content views** count opened pages, guests included. The same reader opening the same page again within 30 minutes counts once. After that it counts again, so **views are not visitors**.
 - **Reactions** are those still in place, on the day the member last chose them.
 - **Top content** ranks everything that was viewed or reacted to in the range, whenever it was published.
+
+## Blog discussions
+
+**New articles** counts first publications. **Articles with comments** counts articles that received a public comment or reply during the selected period, even if they were published earlier.
+
+For example, readers might comment on 7 articles in a month when you published only 6. **Comments per article** groups those 7 articles by how many comments they received that month.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={blog}
+  alt="Blog analytics showing 6 new articles, 30 comments and 7 articles with comments, including 4 with 5 to 9 comments each"
+/>
+
+**Reactions** includes reactions to articles and comments. An article in several categories contributes to each category, but counts only once in the report totals.
 
 ## Forum answers
 

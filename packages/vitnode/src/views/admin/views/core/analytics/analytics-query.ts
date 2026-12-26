@@ -159,11 +159,14 @@ export const analyticsFileName = ({
   range: { end: string; start: string };
   report: AnalyticsReportId;
 }): string =>
-  ["vitnode-analytics", report, chart, `${range.start}_${range.end}`]
+  [
+    "vitnode-analytics",
+    report,
+    chart?.replaceAll("_", "-"),
+    `${range.start}_${range.end}`,
+  ]
     .filter(Boolean)
-    .join("-")
-    .replaceAll("first_reply", "first-reply")
-    .replaceAll("report_age", "report-age");
+    .join("-");
 
 /**
  * Saves the report as CSV, in the order the table shows. The API checks

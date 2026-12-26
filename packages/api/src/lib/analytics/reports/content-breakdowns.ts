@@ -124,7 +124,7 @@ export const typesBreakdown = (
 
 /** One row per section something happened in; sources that share it add up. */
 export const sectionsBreakdown = (
-  context: AnalyticsReportContext,
+  context: Pick<AnalyticsReportContext, "coverage" | "plan" | "sources">,
   counts: {
     publications: ContentCounts;
     reactions: ContentCounts;

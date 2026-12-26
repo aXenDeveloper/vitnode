@@ -2,7 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import {
-  ANALYTICS_REPORTS,
+  zodAnalyticsId,
   zodAnalyticsExportQuery,
 } from "@/lib/analytics/contract";
 import { analyticsCsvFilename } from "@/lib/analytics/csv";
@@ -25,7 +25,7 @@ export const analyticsExportAdminRoute = buildRoute({
     description:
       "Download a report as CSV with every row the admin may see, from the same queries and cutoff as the report. Send its `cutoff` and `revision` to be told when the numbers changed since; for today, whose numbers never stand still, only a change of access, filters or coverage counts. The moderation report also needs can_view_moderation",
     request: {
-      params: z.object({ report: z.enum(ANALYTICS_REPORTS) }),
+      params: z.object({ report: zodAnalyticsId }),
       query: zodAnalyticsExportQuery,
     },
     responses: {

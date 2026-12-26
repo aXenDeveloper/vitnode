@@ -1,4 +1,5 @@
 import type { AnalyticsKpi, AnalyticsMetricId } from "../contract";
+import type { AnalyticsPluginContext } from "../plugin-report";
 import type { ContentCounts } from "./content-counts";
 import type { AnalyticsReportBuilder, AnalyticsReportContext } from "./context";
 import type { RangeValue } from "./values";
@@ -26,11 +27,14 @@ import {
 } from "./values";
 
 /** Every source's counts of a day added up. */
-export const totalByDay = ({
-  sources,
-}: Pick<ContentCounts, "sources">): Map<string, number> => {
+export const totalByDay = (
+  { sources }: Pick<ContentCounts, "sources">,
+  keys: Iterable<string> = sources.keys(),
+): Map<string, number> => {
   const total = new Map<string, number>();
-  for (const days of sources.values()) {
+  for (const key of keys) {
+    const days = sources.get(key);
+    if (!days) continue;
     for (const [day, count] of days) {
       total.set(day, (total.get(day) ?? 0) + count);
     }
@@ -56,16 +60,71 @@ export const contributorsKpi = (
   );
 };
 
+type ContentContext = Pick<
+  AnalyticsPluginContext,
+  "c" | "coverage" | "plan" | "sources"
+>;
+
+const readContentCounts = async (context: ContentContext) => {
+  const [publications, views, reactions] = await Promise.all([
+    readPublications(context, { sections: true }),
+    readViews(context, { sections: true }),
+    readReactions(context, { sections: true }),
+  ]);
+  return { publications, views, reactions };
+};
+
+const contentNotices = ({
+  publications,
+  views,
+  reactions,
+}: Awaited<ReturnType<typeof readContentCounts>>) =>
+  publications.multipleSections ||
+  views.multipleSections ||
+  reactions.multipleSections
+    ? (["multiple_sections"] as const)
+    : ([] as const);
+
+/**
+ * Read the Content report's counts for the plugin's filtered sources.
+ * Returns period metrics and section rows keyed by roots, replies, views and
+ * reactions. Views retain collection gaps. Include the returned notices and
+ * collected series when displaying these numbers.
+ */
+export const readAnalyticsContent = async (context: AnalyticsPluginContext) => {
+  const counts = await readContentCounts(context);
+  const published = (kind: "root" | "reply") =>
+    recordedSum(
+      totalByDay(
+        counts.publications,
+        context.sources
+          .filter(source => source.kind === kind)
+          .map(source => source.key),
+      ),
+    );
+  return {
+    values: {
+      roots: published("root"),
+      replies: published("reply"),
+      reactions: recordedSum(totalByDay(counts.reactions)),
+      views: viewsValue(context, counts.views),
+    },
+    rows: sectionsBreakdown(context, counts).rows,
+    notices: contentNotices(counts),
+    collected: context.sources.some(source => source.views)
+      ? (["content_views"] as const)
+      : ([] as const),
+  };
+};
+
 export const buildContentReport: AnalyticsReportBuilder = async context => {
   const { plan, sources } = context;
-  const [publications, views, reactions, contributors, items] =
-    await Promise.all([
-      readPublications(context, { sections: true }),
-      readViews(context, { sections: true }),
-      readReactions(context, { sections: true }),
-      readContributors(context),
-      itemsBreakdown(context, 1),
-    ]);
+  const [counts, contributors, items] = await Promise.all([
+    readContentCounts(context),
+    readContributors(context),
+    itemsBreakdown(context, 1),
+  ]);
+  const { publications, views, reactions } = counts;
   const hasViews = sources.some(source => source.views);
   const hasReactions = sources.some(source => source.reactions);
   const published = recordedSum(totalByDay(publications));
@@ -77,7 +136,7 @@ export const buildContentReport: AnalyticsReportBuilder = async context => {
   return {
     breakdowns: [
       typesBreakdown(context, { publications, reactions, views }),
-      sectionsBreakdown(context, { publications, reactions, views }),
+      sectionsBreakdown(context, counts),
       ...(sources.some(source => source.kind === "root") ? [items] : []),
     ],
     charts: [
@@ -118,11 +177,6 @@ export const buildContentReport: AnalyticsReportBuilder = async context => {
       ...(hasReactions ? [kpi("reactions", reacted)] : []),
       contributorsKpi(context, contributors),
     ],
-    notices:
-      publications.multipleSections ||
-      views.multipleSections ||
-      reactions.multipleSections
-        ? ["multiple_sections"]
-        : [],
+    notices: contentNotices(counts),
   };
 };

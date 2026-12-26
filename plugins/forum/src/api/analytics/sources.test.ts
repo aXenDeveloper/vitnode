@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { forumApiPlugin } from "@/config.api";
 
-import { forumAnalyticsSources } from "./sources";
+import { forumAnalyticsSources, topicQuestions } from "./sources";
 
 const plugin = forumApiPlugin();
 const STAFF_ROLE = 7;
@@ -157,10 +157,9 @@ describe("forum analytics sources", () => {
   });
 
   it("count a reply under a removed one, but not as a solution", async () => {
-    const read = await topics.read(context().c, ROOT);
-    if (!read?.questions) throw new Error("Topics can be answered.");
+    const questions = await topicQuestions(context().c, ROOT);
     const [firstReply, solved] = new PgDialect()
-      .sqlToQuery(read.questions)
+      .sqlToQuery(questions)
       .sql.split('as "firstReplyAt"');
 
     // Only a query that joins the comments above a reply can rule it out.

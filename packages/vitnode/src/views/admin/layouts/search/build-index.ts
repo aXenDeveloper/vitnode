@@ -29,23 +29,35 @@ const localeItems = ({
   declarations: AdminNavGroupDeclaration[];
   permissions: StaffPermissionSet;
   t: AdminNavTranslator;
-}): AdminSearchNavItem[] => [
-  ...flattenAdminNav(resolveAdminNav({ declarations, permissions, t })).map(
-    item => {
-      const details = adminSearchPageDetails(
-        t,
-        ADMIN_SEARCH_PAGE_SLUGS[normalizeUrl(item.href)],
-      );
+}): AdminSearchNavItem[] => {
+  const namespaces = new Map(
+    declarations.flatMap(group =>
+      group.items.flatMap(item =>
+        (item.items ?? []).flatMap(sub =>
+          sub.searchNamespace ? [[sub.href, sub.searchNamespace] as const] : [],
+        ),
+      ),
+    ),
+  );
+  return [
+    ...flattenAdminNav(resolveAdminNav({ declarations, permissions, t })).map(
+      item => {
+        const details = adminSearchPageDetails(
+          t,
+          ADMIN_SEARCH_PAGE_SLUGS[normalizeUrl(item.href)],
+          namespaces.get(item.href),
+        );
 
-      return {
-        ...item,
-        ...details,
-        descriptionText: details.description?.toLowerCase(),
-      };
-    },
-  ),
-  ...adminSearchOnlyItems({ permissions, t }),
-];
+        return {
+          ...item,
+          ...details,
+          descriptionText: details.description?.toLowerCase(),
+        };
+      },
+    ),
+    ...adminSearchOnlyItems({ permissions, t }),
+  ];
+};
 
 const join = (...parts: (string | undefined)[]): string | undefined => {
   const text = buildSearchText(parts);

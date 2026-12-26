@@ -95,6 +95,48 @@ const topicIdsOf = (ids: readonly string[]): number[] =>
 const commentIdsOf = (ids: readonly string[]): number[] =>
   ids.flatMap(id => parseContentIdOf(commentContent.definition, id) ?? []);
 
+/** Public topics enriched only when opening the forum quality report. */
+export const topicQuestions = async (c: Context, viewer: AnalyticsViewer) => {
+  const db = c.get("db");
+  const [where, answerForums] = await Promise.all([
+    topicCondition(c, viewer),
+    solutionForumIds(c),
+  ]);
+  const sectionIds = sql`array[${topics.forum}::text]`;
+  // A public reply counts even under a removed one: the thread still shows it.
+  // The index on (topic, publishedAt, id) ends the search at the first match.
+  const firstReplyAt = db
+    .select({ publishedAt: comments.publishedAt })
+    .from(comments)
+    .where(
+      and(
+        eq(comments.topic, topics.id),
+        publicComment(),
+        // An erased author and an erased replier may be one person.
+        sql`${comments.author} is distinct from ${topics.author}`,
+      ),
+    )
+    .orderBy(asc(comments.publishedAt), asc(comments.id))
+    .limit(1);
+  const answerable = inArray(topics.forum, [...answerForums]);
+  const solved = exists(
+    eligibleAnswersQuery(db, reply =>
+      and(
+        eq(reply.topic, topics.id),
+        eq(
+          reply.id,
+          db
+            .select({ commentId: forum_topic_solutions.commentId })
+            .from(forum_topic_solutions)
+            .where(eq(forum_topic_solutions.topicId, topics.id)),
+        ),
+      ),
+    ),
+  );
+
+  return sql`(select ${topics.id} as "itemId", ${topics.publishedAt} as "publishedAt", ${sectionIds} as "sectionIds", ${firstReplyAt} as "firstReplyAt", ${answerable} as "answerable", (${answerable} and ${solved}) as "solved" from ${topics} where ${where})`;
+};
+
 const topicsSource = defineAnalyticsSource({
   id: "topics",
   contentTypeId: topicContent.definition.id,
@@ -102,49 +144,14 @@ const topicsSource = defineAnalyticsSource({
   sectionsKey: "forums",
 
   read: async (c, viewer) => {
-    const db = c.get("db");
-    const [where, answerForums, forums] = await Promise.all([
+    const [where, forums] = await Promise.all([
       topicCondition(c, viewer),
-      solutionForumIds(c),
       readForums(c, viewer),
     ]);
     const sectionIds = sql`array[${topics.forum}::text]`;
-
-    // A public reply counts even under a removed one: the thread still shows it.
-    // The index on (topic, publishedAt, id) ends the search at the first match.
-    const firstReplyAt = db
-      .select({ publishedAt: comments.publishedAt })
-      .from(comments)
-      .where(
-        and(
-          eq(comments.topic, topics.id),
-          publicComment(),
-          // An erased author and an erased replier may be one person.
-          sql`${comments.author} is distinct from ${topics.author}`,
-        ),
-      )
-      .orderBy(asc(comments.publishedAt), asc(comments.id))
-      .limit(1);
-    const answerable = inArray(topics.forum, [...answerForums]);
-    const solved = exists(
-      eligibleAnswersQuery(db, reply =>
-        and(
-          eq(reply.topic, topics.id),
-          eq(
-            reply.id,
-            db
-              .select({ commentId: forum_topic_solutions.commentId })
-              .from(forum_topic_solutions)
-              .where(eq(forum_topic_solutions.topicId, topics.id)),
-          ),
-        ),
-      ),
-    );
-
     return {
       ...forums,
       items: sql`(select ${topics.id} as "itemId", ${topics.publishedAt} as "publishedAt", array_remove(array[${topics.author}], null) as "authorIds", ${sectionIds} as "sectionIds" from ${topics} where ${where})`,
-      questions: sql`(select ${topics.id} as "itemId", ${topics.publishedAt} as "publishedAt", ${sectionIds} as "sectionIds", ${firstReplyAt} as "firstReplyAt", ${answerable} as "answerable", (${answerable} and ${solved}) as "solved" from ${topics} where ${where})`,
     };
   },
 

@@ -1,44 +1,40 @@
-/** How well questions are answered, from the sources that have `questions`. */
+import type {
+  AnalyticsBreakdown,
+  AnalyticsPluginContext,
+  FilteredAnalyticsSource,
+  RangeValue,
+} from "@vitnode/api/analytics";
 import type { SQL } from "drizzle-orm";
 
-import { sql } from "drizzle-orm";
-
-import type { AnalyticsBreakdown, AnalyticsKpi } from "../contract";
-import type {
-  AnalyticsReportBuilder,
-  AnalyticsReportContext,
-  FilteredAnalyticsSource,
-} from "./context";
-
-import { ANALYTICS_BINS } from "../contract";
-import { analyticsSectionKey } from "../sources";
 import {
+  defineAnalyticsMetric,
+  defineAnalyticsReport,
+  analyticsSectionKey,
   cutoffInstant,
   inFilteredSection,
   isCurrent,
   readAnalyticsRows,
   untilCutoff,
   withinPlan,
-} from "./context";
-import {
-  analyticsMetric,
-  bucketSeries,
   knownValue,
   medianValue,
-  nowKpi,
-  periodKpi,
   ratioValue,
   recordedSum,
-  reportChart,
-  sortBreakdownRows,
   unknownValue,
-} from "./values";
+} from "@vitnode/api/analytics";
+import { sql } from "drizzle-orm";
+
+import { forumReport } from "@/analytics";
+
+import { topicQuestions } from "./sources";
+const BINS = ["lt_1h", "lt_4h", "lt_24h", "lt_3d", "gte_3d", "none"] as const;
+type AnalyticsReportContext = AnalyticsPluginContext & { questions: SQL };
 
 /** Counts of the topics published in one period, as they stand at the cutoff. */
 export interface QuestionStats {
   answerable: number;
   answered: number;
-  /** One count per `ANALYTICS_BINS.first_reply`. */
+  /** One count per `BINS`. */
   bins: number[];
   /** Median seconds to the first reply among answered topics. */
   median: null | number;
@@ -53,7 +49,7 @@ export interface QuestionStats {
 const NO_QUESTIONS: QuestionStats = {
   answerable: 0,
   answered: 0,
-  bins: ANALYTICS_BINS.first_reply.map(() => 0),
+  bins: BINS.map(() => 0),
   median: null,
   old: 0,
   solved: 0,
@@ -102,9 +98,7 @@ const HOUR = 3600;
 const BIN_EDGES = [HOUR, 4 * HOUR, 24 * HOUR, 72 * HOUR];
 
 const questionSources = (context: AnalyticsReportContext) =>
-  context.sources.flatMap(source =>
-    source.read.questions ? [{ questions: source.read.questions, source }] : [],
-  );
+  context.sources.map(source => ({ questions: context.questions, source }));
 
 /**
  * The topics of a source that pass `condition`. `offset 0` keeps Postgres from
@@ -241,12 +235,12 @@ const allSections = (
     ),
   );
 
-/** Every section with a topic in either period, sorted; the caller pages it. */
+/** Every section with a topic in either period. Core sorts and pages these rows. */
 export const forumSectionRows = (
   { plan, sources }: Pick<AnalyticsReportContext, "plan" | "sources">,
   stats: QuestionStatsByPeriod,
 ): AnalyticsBreakdown["rows"] => {
-  const rows = [...allSections(sources)].flatMap(([key, { href, label }]) => {
+  return [...allSections(sources)].flatMap(([key, { href, label }]) => {
     const current = stats.current.get(key);
     const previous = stats.previous.get(key);
     if (!current && !previous) return [];
@@ -272,76 +266,76 @@ export const forumSectionRows = (
       },
     ];
   });
-
-  return sortBreakdownRows(rows, plan.sort ?? "topics", plan.order);
 };
 
-export const forumBreakdown = (
-  context: Pick<
-    AnalyticsReportContext,
-    "plan" | "sectionsPageSize" | "sources"
-  >,
-  stats: QuestionStatsByPeriod,
-  page: number,
-): AnalyticsBreakdown => {
-  const rows = forumSectionRows(context, stats);
-  const pageSize = context.sectionsPageSize;
-
-  return {
-    columns: METRICS.map(analyticsMetric),
-    id: "sections",
-    order: context.plan.order,
-    page,
-    pageSize,
-    rows: rows.slice((page - 1) * pageSize, page * pageSize),
-    sort: context.plan.sort ?? "topics",
-    total: rows.length,
-  };
-};
-
-export const readForumSections = async (
-  context: AnalyticsReportContext,
-): Promise<QuestionStatsByPeriod> => (await readQuestions(context)).stats;
-
-export const buildForumReport: AnalyticsReportBuilder = async context => {
-  const { plan } = context;
-  const [{ days, multipleSections, stats }, unanswered] = await Promise.all([
-    readQuestions(context),
-    readUnansweredNow(context),
-  ]);
-  const current = stats.current.get(null) ?? NO_QUESTIONS;
-  const now = questionMetrics(current);
-  const before = questionMetrics(stats.previous.get(null) ?? NO_QUESTIONS);
-  const kpi = (id: (typeof METRICS)[number]): AnalyticsKpi =>
-    periodKpi(plan, id, ({ start }) =>
-      start === plan.range.start ? now[id] : before[id],
-    );
-
-  return {
-    breakdowns: [forumBreakdown(context, stats, 1)],
-    charts: [
-      reportChart(plan, "topics", "sum", [
-        bucketSeries(plan, "topics", recordedSum(days)),
-      ]),
-    ],
-    cohorts: null,
-    collected: [],
-    distributions: [
-      {
-        bins: ANALYTICS_BINS.first_reply.map((id, index) => ({
-          count: current.bins[index],
-          id,
-        })),
-        id: "first_reply",
-        metric: "first_reply_time",
-        scope: "period",
-        total: current.topics,
+/** Forum quality, calculated from visible topics and replies at the report cutoff. */
+export const forumAnalyticsReport = defineAnalyticsReport({
+  ...forumReport,
+  sources: ["topics"],
+  filters: { section: true },
+  metrics: {
+    topics: defineAnalyticsMetric({ unit: "count" }),
+    unanswered_24h: defineAnalyticsMetric({ unit: "count", polarity: "down" }),
+    first_reply_median: defineAnalyticsMetric({
+      unit: "seconds",
+      polarity: "down",
+    }),
+    solved_rate: defineAnalyticsMetric({ unit: "ratio" }),
+    unanswered_now: defineAnalyticsMetric({
+      unit: "count",
+      polarity: "down",
+      scope: "now",
+    }),
+  },
+  panels: [
+    { type: "kpi", metrics: [...METRICS, "unanswered_now"] },
+    { type: "trend", id: "topics", metrics: ["topics"] },
+    { type: "distribution", id: "first_reply", metric: "first_reply_time" },
+    {
+      type: "breakdown",
+      id: "sections",
+      metrics: [...METRICS],
+      marksWorse: true,
+    },
+  ],
+  overview: ["topics", "unanswered_24h", "first_reply_median", "solved_rate"],
+  read: async ctx => {
+    const context = {
+      ...ctx,
+      questions: await topicQuestions(ctx.c, ctx.viewer),
+    };
+    const { plan } = ctx;
+    if (ctx.tableOnly)
+      return {
+        rows: forumSectionRows(context, (await readQuestions(context)).stats),
+      };
+    const [{ days, multipleSections, stats }, unanswered] = await Promise.all([
+      readQuestions(context),
+      readUnansweredNow(context),
+    ]);
+    const current = stats.current.get(null) ?? NO_QUESTIONS;
+    const now = questionMetrics(current);
+    const before = questionMetrics(stats.previous.get(null) ?? NO_QUESTIONS);
+    const period =
+      (id: keyof QuestionMetrics): RangeValue =>
+      ({ start }) =>
+        start === plan.range.start ? now[id] : before[id];
+    return {
+      values: {
+        topics: recordedSum(days),
+        unanswered_24h: period("unanswered_24h"),
+        first_reply_median: period("first_reply_median"),
+        solved_rate: period("solved_rate"),
+        unanswered_now: () => knownValue(unanswered),
       },
-    ],
-    kpis: [
-      ...METRICS.map(kpi),
-      nowKpi("unanswered_now", knownValue(unanswered)),
-    ],
-    notices: multipleSections ? ["multiple_sections"] : [],
-  };
-};
+      distributions: {
+        first_reply: BINS.map((id, index) => ({
+          id,
+          count: current.bins[index],
+        })),
+      },
+      rows: forumSectionRows(context, stats),
+      notices: multipleSections ? ["multiple_sections"] : [],
+    };
+  },
+});

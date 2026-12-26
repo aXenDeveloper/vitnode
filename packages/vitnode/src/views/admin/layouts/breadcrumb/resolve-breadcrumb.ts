@@ -34,8 +34,7 @@ export const resolveBreadcrumb = (
 ): BreadcrumbCrumb[] => {
   const labels = flattenNav(nav);
   const path = `/admin/${segments.join("/")}/`;
-  // A group with an address of its own ("Advanced Analytics" below
-  // `/admin/core`) starts its own trail instead of hanging off "Core".
+  // A group with an explicit address starts its own breadcrumb trail.
   const ownGroup = nav.find(({ href }) => href && path.startsWith(`${href}/`));
   const start = ownGroup?.href
     ? ownGroup.href.split("/").filter(Boolean).length - 2

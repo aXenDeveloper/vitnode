@@ -21,7 +21,8 @@ const contextWith = ({
   locale: "en",
   queryClient: {
     getQueriesData: () => [],
-    query: async () => await Promise.resolve({ reports, sources: [] }),
+    query: async () =>
+      await Promise.resolve({ reports, sources: [], pluginReports: [] }),
   } as unknown as QueryClient,
   search,
   t: ((key: string) => key) as never,

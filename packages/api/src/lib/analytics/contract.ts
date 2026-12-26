@@ -15,11 +15,14 @@ export const ANALYTICS_REPORTS = [
   "members",
   "retention",
   "content",
-  "forum",
   "moderation",
 ] as const;
 
-export type AnalyticsReportId = (typeof ANALYTICS_REPORTS)[number];
+export type CoreAnalyticsReportId = (typeof ANALYTICS_REPORTS)[number];
+export type AnalyticsReportId = string;
+
+/** Report paths are single safe URL segments, including in file names. */
+export const zodAnalyticsId = z.string().regex(/^[a-z][a-z0-9_-]{0,119}$/);
 
 export const ANALYTICS_METRICS = [
   "registrations",
@@ -38,12 +41,6 @@ export const ANALYTICS_METRICS = [
   "replies",
   "views",
   "reactions",
-  "topics",
-  "unanswered_24h",
-  "unanswered_now",
-  "first_reply_median",
-  "first_reply_time",
-  "solved_rate",
   "reports_opened",
   "reports_resolved",
   "reports_backlog",
@@ -51,7 +48,7 @@ export const ANALYTICS_METRICS = [
   "resolution_median",
 ] as const;
 
-export type AnalyticsMetricId = (typeof ANALYTICS_METRICS)[number];
+export type AnalyticsMetricId = string;
 
 export const ANALYTICS_UNITS = ["count", "ratio", "seconds"] as const;
 
@@ -77,13 +74,18 @@ export const ANALYTICS_REASONS = [
 
 export type AnalyticsReason = (typeof ANALYTICS_REASONS)[number];
 
-export const zodAnalyticsValue = z.object({
-  denominator: z.number().nullable(),
-  numerator: z.number().nullable(),
-  /** Set exactly when `value` is `null`. */
-  reason: z.enum(ANALYTICS_REASONS).nullable(),
-  value: z.number().nullable(),
-});
+export const zodAnalyticsValue = z
+  .object({
+    denominator: z.number().nullable(),
+    numerator: z.number().nullable(),
+    /** Set exactly when `value` is `null`. */
+    reason: z.enum(ANALYTICS_REASONS).nullable(),
+    value: z.number().nullable(),
+  })
+  .refine(
+    entry => (entry.value === null) === (entry.reason !== null),
+    "Unknown values need a reason.",
+  );
 
 export type AnalyticsValue = z.infer<typeof zodAnalyticsValue>;
 
@@ -93,7 +95,7 @@ export const ANALYTICS_POLARITIES = ["up", "down", "neutral"] as const;
 export type AnalyticsPolarity = (typeof ANALYTICS_POLARITIES)[number];
 
 const zodMetric = z.object({
-  id: z.enum(ANALYTICS_METRICS),
+  id: zodAnalyticsId,
   polarity: z.enum(ANALYTICS_POLARITIES),
   unit: z.enum(ANALYTICS_UNITS),
 });
@@ -131,15 +133,14 @@ export const ANALYTICS_CHARTS = [
   "publications",
   "views",
   "reactions",
-  "topics",
   "flow",
 ] as const;
 
-export type AnalyticsChartId = (typeof ANALYTICS_CHARTS)[number];
+export type AnalyticsChartId = string;
 
 export const zodAnalyticsChart = z.object({
   buckets: z.array(zodAnalyticsBucket),
-  id: z.enum(ANALYTICS_CHARTS),
+  id: zodAnalyticsId,
   /**
    * `off` without a comparison, `misaligned` when the period before does not
    * line up bucket for bucket (its totals still compare), else `aligned`.
@@ -156,19 +157,20 @@ export const zodAnalyticsChart = z.object({
 
 export type AnalyticsChart = z.infer<typeof zodAnalyticsChart>;
 
-export const ANALYTICS_DISTRIBUTIONS = ["first_reply", "report_age"] as const;
+export const ANALYTICS_DISTRIBUTIONS = ["report_age"] as const;
 
 export const ANALYTICS_BINS = {
-  first_reply: ["lt_1h", "lt_4h", "lt_24h", "lt_3d", "gte_3d", "none"],
   report_age: ["lt_1d", "lt_3d", "lt_7d", "lt_30d", "gte_30d"],
 } as const;
 
-export type AnalyticsDistributionId = (typeof ANALYTICS_DISTRIBUTIONS)[number];
+export type AnalyticsDistributionId = string;
 
 export const zodAnalyticsDistribution = z.object({
-  bins: z.array(z.object({ count: z.number(), id: z.string() })),
-  id: z.enum(ANALYTICS_DISTRIBUTIONS),
-  metric: z.enum(ANALYTICS_METRICS),
+  bins: z.array(
+    z.object({ count: z.number().int().nonnegative(), id: zodAnalyticsId }),
+  ),
+  id: zodAnalyticsId,
+  metric: zodAnalyticsId,
   scope: z.enum(["now", "period"]),
   total: z.number(),
 });
@@ -194,14 +196,14 @@ export type AnalyticsCohorts = z.infer<typeof zodAnalyticsCohorts>;
 
 export const ANALYTICS_BREAKDOWNS = ["types", "sections", "items"] as const;
 
-export type AnalyticsBreakdownId = (typeof ANALYTICS_BREAKDOWNS)[number];
+export type AnalyticsBreakdownId = string;
 
 export const ANALYTICS_PAGE_SIZE = 10;
 
 export const zodAnalyticsBreakdown = z.object({
   /** The metrics each row carries, in column order; every one is sortable. */
   columns: z.array(zodMetric),
-  id: z.enum(ANALYTICS_BREAKDOWNS),
+  id: zodAnalyticsId,
   order: z.enum(["asc", "desc"]),
   page: z.number().int(),
   pageSize: z.number().int(),
@@ -225,7 +227,7 @@ export const zodAnalyticsBreakdown = z.object({
       source: z.string().nullable(),
     }),
   ),
-  sort: z.enum(ANALYTICS_METRICS),
+  sort: zodAnalyticsId,
   total: z.number().int(),
 });
 
@@ -294,7 +296,7 @@ export const zodAnalyticsReport = z.object({
     preset: z.enum(ANALYTICS_PRESETS).nullable(),
     provisional: z.boolean(),
   }),
-  report: z.enum(ANALYTICS_REPORTS),
+  report: zodAnalyticsId,
   /**
    * Fingerprint of the report's numbers, whatever the language and the sorting
    * of its ranked table. An export sends it back. While the range is
@@ -321,10 +323,51 @@ export const zodAnalyticsSource = z.object({
 
 export type AnalyticsSourceInfo = z.infer<typeof zodAnalyticsSource>;
 
+const panelMetrics = z.array(zodAnalyticsId).min(1);
+export const zodAnalyticsPanel = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("kpi"), metrics: panelMetrics }),
+  z.object({
+    type: z.literal("trend"),
+    id: zodAnalyticsId,
+    metrics: panelMetrics,
+    sampling: z.enum(["sum", "last", "distinct"]).optional(),
+  }),
+  z.object({
+    type: z.literal("distribution"),
+    id: zodAnalyticsId,
+    metric: zodAnalyticsId,
+  }),
+  z.object({
+    type: z.literal("breakdown"),
+    id: zodAnalyticsId,
+    metrics: panelMetrics,
+    marksWorse: z.boolean().optional(),
+  }),
+]);
+
+export type AnalyticsPanelDefinition = z.infer<typeof zodAnalyticsPanel>;
+
+export const zodAnalyticsPluginReport = z.object({
+  id: zodAnalyticsId,
+  namespace: z.string(),
+  sourceKeys: z.array(z.string()),
+  panels: z.array(zodAnalyticsPanel).min(1),
+  overview: z.array(zodAnalyticsId),
+  metrics: z.array(zodAnalyticsId),
+  filters: z.object({
+    grain: z.boolean(),
+    section: z.boolean(),
+    type: z.boolean(),
+    sorts: z.array(zodAnalyticsId),
+  }),
+});
+export type AnalyticsPluginReport = z.infer<typeof zodAnalyticsPluginReport>;
+
 export const zodAnalyticsCapabilities = z.object({
+  pluginReports: z.array(zodAnalyticsPluginReport),
   canExport: z.boolean(),
   /** Reports this admin may open, in menu order. */
-  reports: z.array(z.enum(ANALYTICS_REPORTS)),
+  reports: z.array(zodAnalyticsId),
   sources: z.array(zodAnalyticsSource),
   status: zodAnalyticsStatus,
   /** The current UTC day; the newest finished day is the one before. */
@@ -340,7 +383,6 @@ export const ANALYTICS_REPORT_FILTERS: Record<
   { grain: boolean; section: boolean; type: boolean }
 > = {
   content: { grain: true, section: true, type: true },
-  forum: { grain: true, section: true, type: false },
   members: { grain: true, section: false, type: false },
   moderation: { grain: true, section: false, type: false },
   overview: { grain: true, section: false, type: false },
@@ -367,7 +409,7 @@ export const zodAnalyticsQuery = z.object({
   range: z.enum(ANALYTICS_PRESETS).optional(),
   section: KEY.optional(),
   /** Column of the report's paged breakdown. */
-  sort: z.enum(ANALYTICS_METRICS).optional(),
+  sort: zodAnalyticsId.optional(),
   to: z.string().max(10).optional(),
   type: KEY.optional(),
 });
@@ -418,9 +460,5 @@ export const ANALYTICS_PAGED_BREAKDOWN: Partial<
   >
 > = {
   content: { id: "items", sorts: ["views", "reactions"] },
-  forum: {
-    id: "sections",
-    sorts: ["topics", "unanswered_24h", "first_reply_median", "solved_rate"],
-  },
   overview: { id: "items", sorts: ["views", "reactions"] },
 };

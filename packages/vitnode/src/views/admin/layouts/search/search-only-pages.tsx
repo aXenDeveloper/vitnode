@@ -154,7 +154,6 @@ export const ADMIN_SEARCH_PAGE_SLUGS: Record<string, string> = {
   "/admin/core/ai": "ai_overview",
   "/admin/core/ai/actions": "ai_actions",
   "/admin/core/analytics/content": "analytics_content",
-  "/admin/core/analytics/forum": "analytics_forum",
   "/admin/core/analytics/members": "analytics_members",
   "/admin/core/analytics/moderation": "analytics_moderation",
   "/admin/core/analytics/overview": "analytics_overview",
@@ -186,17 +185,13 @@ export const optionalMessage = (
 export const adminSearchPageDetails = (
   t: AdminNavTranslator,
   slug: string | undefined,
+  namespace?: string,
 ): Pick<AdminSearchNavItem, "description" | "keywordText"> => {
-  if (!slug) return {};
+  if (!slug && !namespace) return {};
+  const prefix = namespace ?? `admin.global.search.pages.${slug}`;
 
-  const description = optionalMessage(
-    t,
-    `admin.global.search.pages.${slug}.desc`,
-  );
-  const keywords = optionalMessage(
-    t,
-    `admin.global.search.pages.${slug}.keywords`,
-  );
+  const description = optionalMessage(t, `${prefix}.desc`);
+  const keywords = optionalMessage(t, `${prefix}.keywords`);
 
   return {
     description,

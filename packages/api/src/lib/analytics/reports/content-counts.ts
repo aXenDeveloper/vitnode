@@ -27,6 +27,8 @@ import {
   withinPlan,
 } from "./context";
 
+type CountContext = Pick<AnalyticsReportContext, "c" | "plan" | "sources">;
+
 export interface PeriodCount {
   current: number;
   previous: number;
@@ -89,7 +91,7 @@ export const toContentCounts = (
  * groups to hash instead of every fact to sort.
  */
 const countContent = async (
-  { c, plan }: AnalyticsReportContext,
+  { c, plan }: CountContext,
   name: string,
   sources: readonly FilteredAnalyticsSource[],
   facts: (source: FilteredAnalyticsSource) => SQL,
@@ -111,7 +113,7 @@ const countContent = async (
 };
 
 export const readPublications = async (
-  context: AnalyticsReportContext,
+  context: CountContext,
   options: { sections: boolean },
 ): Promise<ContentCounts> =>
   await countContent(
@@ -149,7 +151,7 @@ const reactionFacts = (
  * id of every row.
  */
 export const readViews = async (
-  context: AnalyticsReportContext,
+  context: CountContext,
   options: { sections: boolean },
 ): Promise<ContentCounts> =>
   await countContent(
@@ -162,7 +164,7 @@ export const readViews = async (
   );
 
 export const readReactions = async (
-  context: AnalyticsReportContext,
+  context: CountContext,
   options: { sections: boolean },
 ): Promise<ContentCounts> =>
   await countContent(

@@ -4,14 +4,20 @@ import { describe, expect, it } from "vitest";
 
 import type { AdminNavConfig } from "./nav-model";
 
-import { adminNavDeclarations, resolveAdminNav } from "./nav-model";
+import {
+  ADMIN_ANALYTICS_HREF,
+  adminNavDeclarations,
+  resolveAdminNav,
+} from "./nav-model";
 
 const topics = { id: "topics", permissionModule: "topics" };
 const comments = { id: "comments", permissionModule: "comments" };
 const forum = {
   analytics: {
     contentTypes: [topics, comments],
-    report: { contentType: topics, icon: null, id: "forum" as const },
+    reports: [
+      { contentTypes: [topics], icon: null, id: "forum", path: "forum" },
+    ],
   },
   pluginId: "@acme/forum",
 };
@@ -28,11 +34,12 @@ const analyticsReports = (
     permissions: { permissions: [], root: false, ...permissions },
     t: Object.assign((key: string) => key, { has: () => true }),
   })
-    .find(({ id }) => id === "analytics")
-    ?.items.map(({ href }) => href.split("/").at(-1));
+    .find(({ id }) => id === "core")
+    ?.items.find(({ href }) => href === ADMIN_ANALYTICS_HREF)
+    ?.items?.map(({ href }) => href.split("/").at(-1));
 
 describe("the Advanced Analytics menu", () => {
-  it("lists every report for a root admin, right after Core", () => {
+  it("lists every report under Core for a root admin", () => {
     expect(analyticsReports({ root: true })).toEqual([
       "overview",
       "members",
@@ -43,7 +50,7 @@ describe("the Advanced Analytics menu", () => {
     ]);
     expect(
       adminNavDeclarations({ plugins: [forum] }).map(({ id }) => id),
-    ).toEqual(["core", "analytics", "@acme/forum"]);
+    ).toEqual(["core", "@acme/forum"]);
   });
 
   it("is gone without the view permission, whatever else is held", () => {

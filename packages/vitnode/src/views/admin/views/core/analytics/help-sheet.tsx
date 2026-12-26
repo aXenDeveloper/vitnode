@@ -1,4 +1,5 @@
 import type {
+  AnalyticsPluginReport,
   AnalyticsCapabilities,
   AnalyticsMetricId,
   AnalyticsReportId,
@@ -20,12 +21,10 @@ import {
 import {
   analyticsRepliesNoun,
   useAnalyticsSourceLabels,
+  useReportTranslator,
 } from "./report-context";
 
-type DefinedMetric = Exclude<
-  AnalyticsMetricId,
-  "first_reply_time" | "report_age"
->;
+type DefinedMetric = Exclude<AnalyticsMetricId, "report_age">;
 
 const REPORT_DEFINITIONS: Record<AnalyticsReportId, readonly DefinedMetric[]> =
   {
@@ -36,13 +35,6 @@ const REPORT_DEFINITIONS: Record<AnalyticsReportId, readonly DefinedMetric[]> =
       "views",
       "reactions",
       "contributors",
-    ],
-    forum: [
-      "topics",
-      "unanswered_24h",
-      "first_reply_median",
-      "solved_rate",
-      "unanswered_now",
     ],
     members: [
       "registrations",
@@ -92,12 +84,15 @@ const Definition = ({
 /** What every number in the report means, one click away from it. */
 export const AnalyticsHelpSheet = ({
   report,
+  plugin,
   sources,
 }: {
+  plugin?: AnalyticsPluginReport;
   report: AnalyticsReportId;
   sources: AnalyticsCapabilities["sources"];
 }) => {
   const t = useTranslations("admin.analytics");
+  const label = useReportTranslator(plugin);
   const labels = useAnalyticsSourceLabels(sources);
   const replies = analyticsRepliesNoun(sources, labels);
   const general: ("changing" | "ranked" | "readers" | "unknown" | "utc")[] = [
@@ -135,15 +130,15 @@ export const AnalyticsHelpSheet = ({
           <section className="flex flex-col gap-4">
             <h3 className="text-base font-semibold">{t("help.metrics")}</h3>
             <dl className="flex flex-col gap-4">
-              {REPORT_DEFINITIONS[report].map(metric => (
+              {(plugin?.metrics ?? REPORT_DEFINITIONS[report]).map(metric => (
                 <Definition
                   key={metric}
                   term={
-                    (metric === "replies" ? replies : null) ??
-                    t(`metrics.${metric}`)
+                    (!plugin && metric === "replies" ? replies : null) ??
+                    label(`metrics.${metric}`)
                   }
                 >
-                  {t(`definitions.${metric}`)}
+                  {label(`definitions.${metric}`)}
                 </Definition>
               ))}
             </dl>

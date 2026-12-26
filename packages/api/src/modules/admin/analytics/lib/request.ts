@@ -70,7 +70,12 @@ export const openAnalyticsReport = async (
   const now = new Date();
   const instant = cutoff ? new Date(cutoff) : now;
   if (!isUsableCutoff(instant, now)) return { stale: true };
-  const planned = planAnalyticsReport(report, query, instant);
+  const planned = planAnalyticsReport(
+    report,
+    query,
+    instant,
+    access.reports.find(({ info }) => info.id === report)?.info,
+  );
   if ("issue" in planned) return planned;
 
   const context = await loadAnalyticsReportContext(c, access, planned.plan);

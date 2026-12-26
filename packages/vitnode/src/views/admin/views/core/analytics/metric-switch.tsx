@@ -1,6 +1,6 @@
 import type {
   AnalyticsKpi,
-  AnalyticsReportId,
+  CoreAnalyticsReportId,
 } from "@vitnode/api/lib/analytics/contract";
 
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
@@ -18,6 +18,7 @@ import {
 } from "@/tanstack/admin/analytics/route-search";
 
 import { AnalyticsKpiBody } from "./kpi-cards";
+import { useAnalyticsReport } from "./report-context";
 
 /**
  * Headline numbers that choose what the chart below them draws: a radio group,
@@ -30,7 +31,7 @@ export const AnalyticsMetricSwitch = <TId extends string>({
   search,
   selected,
 }: {
-  items: { id: TId; kpi: AnalyticsKpi; report: AnalyticsReportId }[];
+  items: { id: TId; kpi: AnalyticsKpi; report: CoreAnalyticsReportId }[];
   /** Names the group for a screen reader. */
   label: string;
   onSelect: (id: TId) => void;
@@ -39,6 +40,7 @@ export const AnalyticsMetricSwitch = <TId extends string>({
 }) => {
   const t = useTranslations("admin.analytics");
   const name = React.useId();
+  const { label: metricLabel } = useAnalyticsReport();
 
   return (
     <div
@@ -79,14 +81,14 @@ export const AnalyticsMetricSwitch = <TId extends string>({
                   !isSelected && "text-muted-foreground",
                 )}
               >
-                {t(`metrics.${kpi.id}`)}
+                {metricLabel(`metrics.${kpi.id}`)}
               </span>
               <AnalyticsKpiBody kpi={kpi} />
             </label>
             <TooltipWithContent text={reportLabel}>
               <Link
                 aria-label={t("kpi.open_report", {
-                  metric: t(`metrics.${kpi.id}`),
+                  metric: metricLabel(`metrics.${kpi.id}`),
                   report: reportLabel,
                 })}
                 className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring absolute end-1.5 top-1.5 grid size-8 place-items-center rounded-md transition-colors duration-150 focus-visible:outline-2 motion-reduce:transition-none pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"

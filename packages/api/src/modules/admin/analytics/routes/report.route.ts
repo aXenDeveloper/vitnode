@@ -2,7 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import {
-  ANALYTICS_REPORTS,
+  zodAnalyticsId,
   zodAnalyticsQuery,
   zodAnalyticsReport,
 } from "@/lib/analytics/contract";
@@ -25,7 +25,7 @@ export const analyticsReportAdminRoute = buildRoute({
     description:
       "One Advanced Analytics report: headline numbers, charts and tables read at one instant, limited to the content the admin may see. The moderation report also needs can_view_moderation",
     request: {
-      params: z.object({ report: z.enum(ANALYTICS_REPORTS) }),
+      params: z.object({ report: zodAnalyticsId }),
       query: zodAnalyticsQuery,
     },
     responses: {

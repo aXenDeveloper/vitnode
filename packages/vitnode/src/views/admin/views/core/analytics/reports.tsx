@@ -20,6 +20,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ANALYTICS_OVERVIEW_CHARTS,
   ANALYTICS_PATH,
@@ -28,14 +29,21 @@ import {
 } from "@/tanstack/admin/analytics/route-search";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 
-import { analyticsBreakdownQueryOptions } from "./analytics-query";
+import {
+  analyticsBreakdownQueryOptions,
+  analyticsReportQueryOptions,
+} from "./analytics-query";
 import { AnalyticsBreakdownTable } from "./breakdown-table";
 import { AnalyticsCohortPanel } from "./cohort-panel";
 import { AnalyticsDistributionPanel } from "./distribution-panel";
 import { useAnalyticsFormat } from "./format";
 import { AnalyticsKpiCards } from "./kpi-cards";
 import { AnalyticsMetricSwitch } from "./metric-switch";
-import { useAnalyticsReport } from "./report-context";
+import { useAnalyticsReport, AnalyticsReportProvider } from "./report-context";
+import {
+  AnalyticsReportRestricted,
+  AnalyticsReportError,
+} from "./report-states";
 import { AnalyticsTrendPanel } from "./trend-panel";
 
 export interface AnalyticsReportViewProps {
@@ -89,8 +97,10 @@ const PagedBreakdown = ({
   const tErrors = useTranslations("core.global.errors");
   const locale = useLocale();
   const { data } = useAnalyticsReport();
+  const { plugin } = useAnalyticsReport();
   const first = breakdownOf(data, id);
-  const [defaultSort] = ANALYTICS_ROUTE_PARAMS[report].sorts;
+  const [defaultSort] =
+    plugin?.filters.sorts ?? ANALYTICS_ROUTE_PARAMS[report].sorts;
   const isFirst = !search.page && !search.sort && !search.order;
   const page = useQuery({
     ...analyticsBreakdownQueryOptions({
@@ -194,7 +204,91 @@ const ReportLink = ({
   </Button>
 );
 
-const OverviewReport = ({ onChange, search }: AnalyticsReportViewProps) => {
+/** Optional summaries have their own request. A failing plugin cannot hide the Overview. */
+const OverviewSummary = ({
+  adminUserId,
+  search,
+  onChange,
+  report,
+}: Pick<AnalyticsReportViewProps, "adminUserId" | "search" | "onChange"> & {
+  report: string;
+}) => {
+  const locale = useLocale();
+  const t = useTranslations("admin.analytics.states.refetch");
+  const { capabilities } = useAnalyticsReport();
+  const info = capabilities.pluginReports.find(entry => entry.id === report);
+  const query = useQuery({
+    ...analyticsReportQueryOptions({
+      adminUserId,
+      locale,
+      report,
+      search: sharedAnalyticsSearch(search),
+    }),
+    enabled: !!info?.overview.length,
+    placeholderData: keepPreviousData,
+  });
+  if (!info?.overview.length) return null;
+  if (isAdminRequestError(query.error) && query.error.status === 403)
+    return <AnalyticsReportRestricted />;
+  if (!query.data)
+    return query.isError ? (
+      <AnalyticsReportError
+        error={query.error}
+        isRetrying={query.isFetching}
+        onReset={() => onChange({ ...search, summary: undefined })}
+        onRetry={() => void query.refetch()}
+      />
+    ) : (
+      <Skeleton className="h-56 rounded-xl" />
+    );
+  const cards = query.data.kpis;
+  const data = {
+    ...query.data,
+    kpis: info.overview.flatMap(id => cards.find(card => card.id === id) ?? []),
+  };
+  return (
+    <AnalyticsReportProvider data={data} capabilities={capabilities}>
+      <section aria-busy={query.isFetching} className="flex flex-col gap-3">
+        {query.isError ? (
+          <Alert variant="warning">
+            <AlertTitle>{t("title")}</AlertTitle>
+            <AlertDescription>{t("desc")}</AlertDescription>
+          </Alert>
+        ) : null}
+        <SummaryTitle
+          namespace={info.namespace}
+          report={report}
+          search={search}
+        />
+        <AnalyticsKpiCards />
+      </section>
+    </AnalyticsReportProvider>
+  );
+};
+const SummaryTitle = ({
+  namespace,
+  report,
+  search,
+}: {
+  namespace: string;
+  report: string;
+  search: AnalyticsSearch;
+}) => {
+  const t = useTranslations() as unknown as (key: string) => string;
+  return (
+    <h2>
+      <ReportLink report={report} search={search}>
+        {t(`${namespace}.title`)}
+      </ReportLink>
+    </h2>
+  );
+};
+
+const OverviewReport = ({
+  adminUserId,
+  onChange,
+  search,
+}: AnalyticsReportViewProps) => {
   const t = useTranslations("admin.analytics");
   const { data } = useAnalyticsReport();
   const viewsNote = useViewsNote();
@@ -237,6 +331,15 @@ const OverviewReport = ({ onChange, search }: AnalyticsReportViewProps) => {
               </ReportLink>
             ) : null
           }
+        />
+      ) : null}
+      {search.summary ? (
+        <OverviewSummary
+          key={search.summary}
+          report={search.summary}
+          adminUserId={adminUserId}
+          search={search}
+          onChange={onChange}
         />
       ) : null}
       {types || items ? (
@@ -369,26 +472,64 @@ const ContentReport = (props: AnalyticsReportViewProps) => {
   );
 };
 
-const ForumReport = (props: AnalyticsReportViewProps) => {
-  const t = useTranslations("admin.analytics");
-  const { data } = useAnalyticsReport();
-  const topics = chartOf(data, "topics");
-  const [replies] = data.distributions;
-
+/** Render the registered panels using the same controls and exports as core. */
+const PluginPanels = (props: AnalyticsReportViewProps) => {
+  const { data, plugin, label } = useAnalyticsReport();
+  if (!plugin) return null;
+  const panels = plugin.panels.map(panel => {
+    switch (panel.type) {
+      case "kpi":
+        return <AnalyticsKpiCards key="kpi" />;
+      case "trend": {
+        const chart = chartOf(data, panel.id);
+        return chart ? (
+          <AnalyticsTrendPanel key={panel.id} chart={chart} />
+        ) : null;
+      }
+      case "distribution": {
+        const distribution = data.distributions.find(
+          entry => entry.id === panel.id,
+        );
+        return distribution ? (
+          <AnalyticsDistributionPanel
+            key={panel.id}
+            distribution={distribution}
+          />
+        ) : null;
+      }
+      case "breakdown":
+        return (
+          <PagedBreakdown
+            {...props}
+            key={panel.id}
+            id={panel.id}
+            report={data.report}
+            marksWorse={panel.marksWorse}
+            description={label(`breakdowns.${panel.id}.desc`)}
+          />
+        );
+    }
+  });
   return (
     <>
-      <AnalyticsKpiCards />
-      <div className={TWO_COLUMNS}>
-        {topics ? <AnalyticsTrendPanel chart={topics} /> : null}
-        {replies ? <AnalyticsDistributionPanel distribution={replies} /> : null}
-      </div>
-      <PagedBreakdown
-        {...props}
-        description={t("breakdowns.sections.desc.forum")}
-        id="sections"
-        marksWorse
-        report="forum"
-      />
+      {plugin.panels.map((panel, index) => {
+        if (
+          panel.type === "distribution" &&
+          plugin.panels[index - 1]?.type === "trend"
+        )
+          return null;
+        if (
+          panel.type === "trend" &&
+          plugin.panels[index + 1]?.type === "distribution"
+        )
+          return (
+            <div className={TWO_COLUMNS} key={panel.id}>
+              {panels[index]}
+              {panels[index + 1]}
+            </div>
+          );
+        return panels[index];
+      })}
     </>
   );
 };
@@ -409,14 +550,43 @@ const ModerationReport = () => {
   );
 };
 
+// BEGIN analytics prototype mount
+const Prototype =
+  import.meta.env.DEV && !import.meta.env.SSR
+    ? React.lazy(async () => import("./proto/index"))
+    : null;
+const slots = { PagedBreakdown, OverviewSummary, ReportLink, useViewsNote };
+export type PrototypeSlots = typeof slots;
+const subscribeNever = () => () => undefined;
+const preview = (Original: React.ComponentType<AnalyticsReportViewProps>) => {
+  if (!Prototype) return Original;
+  return function Preview(props: AnalyticsReportViewProps) {
+    const hydrated = React.useSyncExternalStore(
+      subscribeNever,
+      () => true,
+      () => false,
+    );
+    const original = <Original {...props} />;
+    if (!hydrated) return original;
+    return (
+      <React.Suspense fallback={original}>
+        <Prototype slots={slots} {...props}>
+          {original}
+        </Prototype>
+      </React.Suspense>
+    );
+  };
+};
+export const PluginReport = preview(PluginPanels);
+
 export const ANALYTICS_REPORT_VIEWS: Record<
   AnalyticsReportId,
   React.ComponentType<AnalyticsReportViewProps>
 > = {
-  content: ContentReport,
-  forum: ForumReport,
-  members: MembersReport,
-  moderation: ModerationReport,
-  overview: OverviewReport,
-  retention: RetentionReport,
+  content: preview(ContentReport),
+  members: preview(MembersReport),
+  moderation: preview(ModerationReport),
+  overview: preview(OverviewReport),
+  retention: preview(RetentionReport),
 };
+// END analytics prototype mount

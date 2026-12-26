@@ -30,6 +30,7 @@ import { collectIntegrations } from "@/integrations/registry";
 import { resolvePrivacySettings } from "@/lib/account-deletion/settings";
 import { assertAiModelPricing } from "@/lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "@/lib/ai/registry";
+import { registerAnalyticsReports } from "@/lib/analytics/plugin-report";
 import { resolveAnalyticsSettings } from "@/lib/analytics/settings";
 import { validateAnalyticsRegistry } from "@/lib/analytics/sources";
 import { collectAuditActions } from "@/lib/audit/registry";
@@ -408,11 +409,16 @@ export const createServerServices = ({
     definitionsOf(plugin => plugin.reactions?.targets),
   );
 
+  const { sources } = validateAnalyticsRegistry(
+    definitionsOf(plugin => plugin.analytics?.sources),
+    new Set(contentTypesMetadata.map(entry => entry.definition.id)),
+  );
   const analyticsMetadata = {
     ...resolveAnalyticsSettings(analytics),
-    ...validateAnalyticsRegistry(
-      definitionsOf(plugin => plugin.analytics?.sources),
-      new Set(contentTypesMetadata.map(entry => entry.definition.id)),
+    sources,
+    reports: registerAnalyticsReports(
+      definitionsOf(plugin => plugin.analytics?.reports),
+      sources,
     ),
   };
 

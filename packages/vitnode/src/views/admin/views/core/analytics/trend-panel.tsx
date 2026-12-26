@@ -123,15 +123,22 @@ export const AnalyticsTrendPanel = ({
   const t = useTranslations("admin.analytics");
   const format = useAnalyticsFormat();
   const text = useAnalyticsText();
-  const { data, isStriped, seriesColor, seriesLabel } = useAnalyticsReport();
+  const {
+    data,
+    plugin,
+    label: panelLabel,
+    isStriped,
+    seriesColor,
+    seriesLabel,
+  } = useAnalyticsReport();
   const { grain } = data.filters;
   const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set());
   const title =
-    chart.id === "stickiness"
+    !plugin && chart.id === "stickiness"
       ? t("charts.stickiness")
-      : chart.id === "active"
+      : !plugin && chart.id === "active"
         ? t(chart.series.length > 1 ? "chart.active_all" : "chart.active_daily")
-        : t(`chart.per.${grain}`, { name: t(`charts.${chart.id}`) });
+        : t(`chart.per.${grain}`, { name: panelLabel(`charts.${chart.id}`) });
 
   const rows = React.useMemo(() => analyticsChartRows(chart), [chart]);
   const series = React.useMemo(
@@ -225,7 +232,7 @@ export const AnalyticsTrendPanel = ({
             : []),
         ],
       },
-      unit: t(`units.${chart.id}`),
+      unit: panelLabel(`units.${chart.id}`),
     };
   };
 
@@ -307,7 +314,7 @@ export const AnalyticsTrendPanel = ({
     grain !== "day" && chart.sampling === "last"
       ? t(`notes.last.${grain}`)
       : null,
-    chart.sampling === "distinct" || chart.id === "active"
+    chart.sampling === "distinct" || (!plugin && chart.id === "active")
       ? t("notes.distinct")
       : null,
     hasPrevious && !showPrevious ? t("notes.one_line") : null,
@@ -319,7 +326,9 @@ export const AnalyticsTrendPanel = ({
       className={className}
       description={
         description ??
-        (chart.id === "stickiness" ? t("chart.stickiness") : undefined)
+        (!plugin && chart.id === "stickiness"
+          ? t("chart.stickiness")
+          : undefined)
       }
       id={chart.id}
       lead={lead}
@@ -371,7 +380,7 @@ export const AnalyticsTrendPanel = ({
       ) : (
         <AnalyticsPanelMessage height={height}>
           {state === "empty"
-            ? t(`empty.${chart.id}`)
+            ? panelLabel(`empty.${chart.id}`)
             : text.reason(analyticsMissingReason(series))}
         </AnalyticsPanelMessage>
       )}

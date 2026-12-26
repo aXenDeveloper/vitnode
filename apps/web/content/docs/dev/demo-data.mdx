@@ -4,6 +4,9 @@ description: Fill a local VitNode install with a demo community of members, role
 icon: Sparkle
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import overview from '../guides/analytics/analytics-overview.webp'
+
 `bun run demo:seed` fills a running VitNode install with a believable community: members with roles, a forum tree and six weeks of posts, reactions and reports. Use it in the VitNode repository to check pages against real data, take screenshots or test a change on a busy forum.
 
 The script in `scripts/demo` goes through the same HTTP APIs as the site, so events, notifications, search and caches behave as for real members. It verifies every account's email and waits out rate limits. When `VITNODE_API_URL` in `apps/web/.env` names a separate API server, such as `apps/api` on port 8000, the script sends everything there.
@@ -238,4 +241,11 @@ Clean up before seeding again. A second run reuses the members and roles, but cr
 - `http://localhost:3000/forum` shows topics spread over the last weeks, with member names in their role colours.
 - Maya's profile shows the **Barista** role with its ☕ prefix and the secondary roles.
 - **AdminCP → Core → Members → Roles** lists the fourteen demo roles with their member counts.
-- **AdminCP → Advanced Analytics → Overview** shows active members and views for the seeded days.
+- **AdminCP → Core → Advanced Analytics → Overview** shows active members and views for the seeded days.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={overview}
+  alt="Published items per day in the Analytics overview of a demo community"
+/>

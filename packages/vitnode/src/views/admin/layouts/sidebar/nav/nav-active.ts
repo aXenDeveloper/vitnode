@@ -61,17 +61,16 @@ export const navItemActivity = (
  * same param can mean something different there.
  */
 export const keptNavSearch = ({
-  href,
+  folder,
   keepSearch,
   pathname,
   search,
 }: {
-  href: string;
+  folder: string;
   keepSearch: readonly string[] | undefined;
   pathname: string;
   search: string;
 }): string => {
-  const folder = href.slice(0, href.lastIndexOf("/"));
   if (!keepSearch || !search || !isPathnameUnderHref(pathname, folder)) {
     return "";
   }

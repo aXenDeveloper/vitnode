@@ -244,9 +244,9 @@ export const AnalyticsBreakdownTable = ({
   shareOf?: AnalyticsMetricId;
 }) => {
   const t = useTranslations("admin.analytics");
-  const { repliesLabel } = useAnalyticsReport();
+  const { repliesLabel, plugin, label: panelLabel } = useAnalyticsReport();
   const { columns, id, order, page, pageSize, rows, sort, total } = breakdown;
-  const title = t(`breakdowns.${id}.title`);
+  const title = panelLabel(`breakdowns.${id}.title`);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const sum = shareOf
     ? rows.reduce(
@@ -257,11 +257,13 @@ export const AnalyticsBreakdownTable = ({
   const shownNotes = notes.filter(note => note !== null);
   // The title says these are content, so its two columns can be short.
   const columnLabel = (metric: AnalyticsMetricId) =>
-    metric === "publications" || metric === "views"
-      ? t(`breakdowns.columns.${metric}`)
-      : metric === "replies"
-        ? repliesLabel
-        : t(`metrics.${metric}`);
+    plugin
+      ? panelLabel(`metrics.${metric}`)
+      : metric === "publications" || metric === "views"
+        ? t(`breakdowns.columns.${metric}`)
+        : metric === "replies"
+          ? repliesLabel
+          : panelLabel(`metrics.${metric}`);
   const shown = rows.slice(0, limit).map(row => ({
     row,
     title: (
@@ -300,7 +302,7 @@ export const AnalyticsBreakdownTable = ({
                 <TableHeader>
                   <TableRow>
                     <TableHead scope="col">
-                      {t(`breakdowns.${id}.column`)}
+                      {panelLabel(`breakdowns.${id}.column`)}
                     </TableHead>
                     {columns.map(column => {
                       const isActive = column.id === sort;
@@ -403,7 +405,7 @@ export const AnalyticsBreakdownTable = ({
           </>
         ) : (
           <AnalyticsPanelMessage>
-            {t(`breakdowns.${id}.empty`)}
+            {panelLabel(`breakdowns.${id}.empty`)}
           </AnalyticsPanelMessage>
         )}
       </CardContent>

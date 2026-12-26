@@ -1,7 +1,4 @@
-import type {
-  ANALYTICS_BINS,
-  AnalyticsDistribution,
-} from "@vitnode/api/lib/analytics/contract";
+import type { AnalyticsDistribution } from "@vitnode/api/lib/analytics/contract";
 
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
@@ -13,8 +10,6 @@ import { useAnalyticsFormat } from "./format";
 import { AnalyticsPanel } from "./panel";
 import { useAnalyticsReport } from "./report-context";
 import { AnalyticsPanelMessage } from "./trend-panel";
-
-type BinId = (typeof ANALYTICS_BINS)[keyof typeof ANALYTICS_BINS][number];
 
 /** The bin that is not a duration: nobody answered at all. */
 const NO_VALUE_BIN = "none";
@@ -39,14 +34,14 @@ export const AnalyticsDistributionPanel = ({
 }) => {
   const t = useTranslations("admin.analytics");
   const format = useAnalyticsFormat();
-  const { data } = useAnalyticsReport();
+  const { data, label: panelLabel } = useAnalyticsReport();
   const { bins, id, scope, total } = distribution;
-  const title = t(`charts.${id}`);
+  const title = panelLabel(`charts.${id}`);
   const highest = Math.max(1, ...bins.map(({ count }) => count));
   const rows = bins.map(bin => ({
     ...bin,
     color: binColor(bin.id),
-    label: t(`bins.${bin.id as BinId}`),
+    label: panelLabel(`bins.${bin.id}`),
     share: total > 0 ? format.percent(bin.count / total) : null,
   }));
 
@@ -64,7 +59,7 @@ export const AnalyticsDistributionPanel = ({
     unit:
       scope === "now"
         ? t("distribution.now", { cutoff: format.instant(data.cutoff) })
-        : t(`units.${id}`),
+        : panelLabel(`units.${id}`),
   });
 
   return (
@@ -74,13 +69,17 @@ export const AnalyticsDistributionPanel = ({
       description={
         scope === "now"
           ? t("distribution.now", { cutoff: format.instant(data.cutoff) })
-          : t("distribution.first_reply")
+          : panelLabel(`distribution.${id}`)
       }
       id={id}
       table={
         total > 0 ? (
           <AnalyticsDataTable
-            columns={[t(`table.${id}`), t(`units.${id}`), t("table.share")]}
+            columns={[
+              panelLabel(`table.${id}`),
+              panelLabel(`units.${id}`),
+              t("table.share"),
+            ]}
             label={t("table.label", { title })}
             rows={rows.map(({ count, id: key, label, share }) => ({
               cells: [format.count(count), share ?? "—"],
@@ -133,7 +132,9 @@ export const AnalyticsDistributionPanel = ({
           ))}
         </ul>
       ) : (
-        <AnalyticsPanelMessage>{t(`empty.${id}`)}</AnalyticsPanelMessage>
+        <AnalyticsPanelMessage>
+          {panelLabel(`empty.${id}`)}
+        </AnalyticsPanelMessage>
       )}
     </AnalyticsPanel>
   );

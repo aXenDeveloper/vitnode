@@ -19,12 +19,12 @@ import {
   ANALYTICS_VERSION,
 } from "../contract";
 import { coveredSince, coverageOf, loadAnalyticsCoverage } from "../coverage";
+import { buildPluginReport, pluginBreakdown } from "../plugin-report";
 import { loadAnalyticsStatus } from "../refresh";
 import { analyticsSectionKey } from "../sources";
 import { buildContentReport } from "./content";
 import { itemsBreakdown } from "./content-breakdowns";
 import { filterAnalyticsSources } from "./context";
-import { buildForumReport, forumBreakdown, readForumSections } from "./forum";
 import { buildMembersReport } from "./members";
 import { buildModerationReport } from "./moderation";
 import { buildOverviewReport } from "./overview";
@@ -32,7 +32,6 @@ import { buildRetentionReport } from "./retention";
 
 const BUILDERS: Record<AnalyticsReportId, AnalyticsReportBuilder> = {
   content: buildContentReport,
-  forum: buildForumReport,
   members: buildMembersReport,
   moderation: buildModerationReport,
   overview: buildOverviewReport,
@@ -86,7 +85,11 @@ export const analyticsRevision = (
       scope: [...scope].sort(),
     });
   }
-  const paged = ANALYTICS_PAGED_BREAKDOWN[report.report]?.id;
+  const paged =
+    ANALYTICS_PAGED_BREAKDOWN[report.report]?.id ??
+    (!Object.hasOwn(BUILDERS, report.report)
+      ? report.breakdowns[0]?.id
+      : undefined);
   const breakdowns = report.breakdowns.map(({ id, rows, total }) => ({
     id,
     rows:
@@ -114,8 +117,13 @@ export const buildAnalyticsReport = async (
   context: AnalyticsReportContext,
 ): Promise<AnalyticsReport> => {
   const { c, coverage, plan } = context;
+  const plugin = context.access.reports.find(
+    ({ info }) => info.id === plan.report,
+  );
   const [body, status] = await Promise.all([
-    BUILDERS[plan.report](context),
+    plugin
+      ? buildPluginReport(context, plugin)
+      : BUILDERS[plan.report](context),
     loadAnalyticsStatus(c.get("db")),
   ]);
   const { collected, notices, ...panels } = body;
@@ -166,11 +174,13 @@ export const buildAnalyticsBreakdown = async (
   context: AnalyticsReportContext,
   page: number,
 ): Promise<AnalyticsBreakdown | null> => {
+  const plugin = context.access.reports.find(
+    ({ info }) => info.id === context.plan.report,
+  );
+  if (plugin) return await pluginBreakdown(context, plugin, page);
   switch (ANALYTICS_PAGED_BREAKDOWN[context.plan.report]?.id) {
     case "items":
       return await itemsBreakdown(context, page);
-    case "sections":
-      return forumBreakdown(context, await readForumSections(context), page);
     default:
       return null;
   }

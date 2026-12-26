@@ -130,7 +130,7 @@ describe("navItemActivity", () => {
 
 describe("keptNavSearch", () => {
   const link = {
-    href: "/admin/core/analytics/members",
+    folder: "/admin/core/analytics",
     keepSearch: ["range", "from", "to"],
   };
 

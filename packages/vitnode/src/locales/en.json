@@ -5893,10 +5893,6 @@
             "desc": "What gets published, read and reacted to.",
             "keywords": "publications, views, reactions, popular, top content, articles, topics, replies"
           },
-          "analytics_forum": {
-            "desc": "New topics, reply times and solved questions.",
-            "keywords": "topics, unanswered, first reply, response time, solved, questions, answers"
-          },
           "analytics_moderation": {
             "desc": "Reports opened and resolved, and the backlog.",
             "keywords": "reports, backlog, resolution time, moderators, queue"
@@ -10032,10 +10028,6 @@
           "title": "Content analytics",
           "desc": "What gets published, read and reacted to."
         },
-        "forum": {
-          "title": "Forum analytics",
-          "desc": "Whether topics get replies, and how fast."
-        },
         "moderation": {
           "title": "Moderation analytics",
           "desc": "Whether the team keeps up with reports."
@@ -10058,12 +10050,6 @@
         "replies": "Replies",
         "views": "Content views",
         "reactions": "Reactions",
-        "topics": "New topics",
-        "unanswered_24h": "No reply after 24 hours",
-        "unanswered_now": "Unanswered now",
-        "first_reply_median": "Median first reply",
-        "first_reply_time": "Time to first reply",
-        "solved_rate": "Solved",
         "reports_opened": "Reports opened",
         "reports_resolved": "Reports resolved",
         "reports_backlog": "Open reports now",
@@ -10078,9 +10064,7 @@
         "publications": "Published items",
         "views": "Content views",
         "reactions": "Reactions",
-        "topics": "New topics",
         "flow": "Reports opened and resolved",
-        "first_reply": "Time to first reply",
         "report_age": "Age of open reports",
         "cohorts": "Weekly cohorts"
       },
@@ -10092,9 +10076,7 @@
         "publications": "Published items",
         "views": "Views",
         "reactions": "Reactions",
-        "topics": "Topics",
         "flow": "Reports",
-        "first_reply": "Topics",
         "report_age": "Reports",
         "cohorts": "Share of the cohort that came back"
       },
@@ -10170,9 +10152,7 @@
         "publications": "Nothing was published in this period.",
         "views": "Nothing was viewed in this period.",
         "reactions": "Nobody reacted to anything in this period.",
-        "topics": "No topics were started in this period.",
         "flow": "No reports were opened or resolved in this period.",
-        "first_reply": "No topics were started in this period.",
         "report_age": "No reports are waiting. The queue is clear.",
         "cohorts": "Nobody signed up in this period, so there are no cohorts to follow."
       },
@@ -10188,20 +10168,13 @@
         "compared_with": "Compared with",
         "label": "{title}: data",
         "share": "Share",
-        "first_reply": "First reply",
         "report_age": "Open for"
       },
       "distribution": {
-        "now": "Open right now, as of {cutoff}. Not limited to the dates above.",
-        "first_reply": "Topics started in this period, by how long the first reply took."
+        "now": "Open right now, as of {cutoff}. Not limited to the dates above."
       },
       "bins": {
-        "lt_1h": "Under 1 hour",
-        "lt_4h": "1 to 4 hours",
-        "lt_24h": "4 to 24 hours",
         "lt_3d": "1 to 3 days",
-        "gte_3d": "3 days or more",
-        "none": "No reply yet",
         "lt_1d": "Under 1 day",
         "lt_7d": "3 to 7 days",
         "lt_30d": "7 to 30 days",
@@ -10226,8 +10199,6 @@
       },
       "kpi": {
         "ratio": "{numerator} of {denominator} members",
-        "ratio_topics": "{numerator} of {denominator} topics",
-        "of_topics": "{numerator} of {total} topics older than 24 hours ({share})",
         "previous": "{value} in the previous {days, plural, one {day} other {# days}}",
         "previous_last": "{value} on {date}",
         "in_days": "in {days, plural, one {# day} other {# days}}",
@@ -10235,9 +10206,7 @@
         "not_reached": "Nobody who joined in these days has reached day {day} yet",
         "overdue": "{count} open for 30 days or more",
         "open_report": "{metric}: open {report}",
-        "topics": "Median of {count, plural, one {# answered topic} other {# answered topics}}",
         "reports": "Median of {count, plural, one {# report} other {# reports}}",
-        "now_topics": "All public topics without a reply, whenever started",
         "now_reports": "Every report still open, whenever opened"
       },
       "cohorts": {
@@ -10269,8 +10238,7 @@
           "title": "Sections",
           "column": "Section",
           "desc": {
-            "content": "Where content is published and read.",
-            "forum": "Which forums get replies, and which need attention."
+            "content": "Where content is published and read."
           },
           "empty": "There are no sections to compare."
         },
@@ -10331,7 +10299,8 @@
         "provisional": {
           "title": "Today isn’t over yet",
           "desc": "These numbers change until midnight UTC, so they aren’t compared with another day."
-        }
+        },
+        "summary": "Plugin summary"
       },
       "export": {
         "label": "Export",
@@ -10456,11 +10425,6 @@
         "replies": "Comments under topics and articles.",
         "views": "Times a page was opened, guests included. The same person can count more than once, so these aren’t visitors.",
         "reactions": "Reactions that are still there, on the day the member last chose them.",
-        "topics": "Topics started in the period that are public now.",
-        "unanswered_24h": "Topics from the period that got no reply from another member within 24 hours. Newer topics aren’t counted yet.",
-        "unanswered_now": "Every public topic nobody else has replied to, whenever it was started.",
-        "first_reply_median": "Half of the answered topics got their first reply faster than this. The author’s own replies don’t count.",
-        "solved_rate": "Topics from the period with a best answer now, out of those in forums where answers can be marked.",
         "reports_opened": "Reports created in the period.",
         "reports_resolved": "Times a report was resolved in the period, reopened reports included.",
         "reports_backlog": "Reports that are open right now, whatever dates you pick.",

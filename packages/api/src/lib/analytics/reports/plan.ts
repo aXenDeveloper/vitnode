@@ -6,6 +6,7 @@ import type { z } from "@hono/zod-openapi";
 
 import type {
   AnalyticsMetricId,
+  AnalyticsPluginReport,
   AnalyticsQueryIssue,
   AnalyticsReportId,
   zodAnalyticsQuery,
@@ -67,12 +68,13 @@ export const planAnalyticsReport = (
   report: AnalyticsReportId,
   query: z.output<typeof zodAnalyticsQuery>,
   cutoff: Date,
+  plugin?: AnalyticsPluginReport,
 ): { issue: AnalyticsQueryIssue } | { plan: AnalyticsPlan } => {
-  const filters = ANALYTICS_REPORT_FILTERS[report];
+  const filters = plugin?.filters ?? ANALYTICS_REPORT_FILTERS[report];
   if ((query.type && !filters.type) || (query.section && !filters.section)) {
     return { issue: "invalid_filter" };
   }
-  const paged = ANALYTICS_PAGED_BREAKDOWN[report];
+  const paged = plugin?.filters ?? ANALYTICS_PAGED_BREAKDOWN[report];
   if (query.sort && !paged?.sorts.includes(query.sort)) {
     return { issue: "invalid_sort" };
   }

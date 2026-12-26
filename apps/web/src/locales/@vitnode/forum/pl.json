@@ -27,6 +27,72 @@
         "label": "{count, plural, one {Komentarz} few {Komentarze} many {Komentarzy} other {Komentarza}}",
         "title": "Komentarze"
       }
+    },
+    "analytics": {
+      "forum": {
+        "title": "Analityka forum",
+        "desc": "Czy tematy dostają odpowiedzi i jak szybko.",
+        "nav": {
+          "title": "Forum",
+          "desc": "Nowe tematy, czas odpowiedzi i rozwiązane pytania.",
+          "keywords": "tematy, bez odpowiedzi, pierwsza odpowiedź, czas odpowiedzi, rozwiązane, pytania"
+        },
+        "metrics": {
+          "topics": "Nowe tematy",
+          "unanswered_24h": "Bez odpowiedzi po 24 godzinach",
+          "first_reply_median": "Mediana pierwszej odpowiedzi",
+          "solved_rate": "Rozwiązane",
+          "unanswered_now": "Teraz bez odpowiedzi",
+          "first_reply_time": "Czas do pierwszej odpowiedzi"
+        },
+        "definitions": {
+          "topics": "Tematy rozpoczęte w tym okresie, które są teraz publiczne.",
+          "unanswered_24h": "Tematy z tego okresu, które w ciągu 24 godzin nie dostały odpowiedzi od innego użytkownika. Nowszych tematów jeszcze nie liczymy.",
+          "first_reply_median": "Połowa tematów z odpowiedzią dostała pierwszą odpowiedź szybciej. Odpowiedzi autora tematu się nie liczą.",
+          "solved_rate": "Tematy z tego okresu, które mają teraz najlepszą odpowiedź, spośród tematów na forach, gdzie można ją oznaczyć.",
+          "unanswered_now": "Wszystkie publiczne tematy, na które nikt inny nie odpowiedział, niezależnie od daty rozpoczęcia."
+        },
+        "bins": {
+          "lt_1h": "Poniżej 1 godziny",
+          "lt_4h": "Od 1 do 4 godzin",
+          "lt_24h": "Od 4 do 24 godzin",
+          "lt_3d": "Od 1 do 3 dni",
+          "gte_3d": "3 dni lub dłużej",
+          "none": "Bez odpowiedzi"
+        },
+        "charts": {
+          "topics": "Nowe tematy",
+          "first_reply": "Czas do pierwszej odpowiedzi"
+        },
+        "units": {
+          "topics": "Tematy",
+          "first_reply": "Tematy"
+        },
+        "table": {
+          "first_reply": "Pierwsza odpowiedź"
+        },
+        "distribution": {
+          "first_reply": "Tematy rozpoczęte w tym okresie według czasu do pierwszej odpowiedzi."
+        },
+        "empty": {
+          "first_reply": "W tym okresie nie rozpoczęto żadnego tematu.",
+          "topics": "W tym okresie nie rozpoczęto żadnego tematu."
+        },
+        "captions": {
+          "unanswered_24h": "{numerator} z {denominator} tematów starszych niż 24 godziny ({share})",
+          "first_reply_median": "Mediana z {count, plural, one {# tematu z odpowiedzią} few {# tematów z odpowiedzią} many {# tematów z odpowiedzią} other {# tematu z odpowiedzią}}",
+          "solved_rate": "{numerator} z {denominator} tematów",
+          "unanswered_now": "Wszystkie publiczne tematy bez odpowiedzi, niezależnie od daty"
+        },
+        "breakdowns": {
+          "sections": {
+            "title": "Działy",
+            "column": "Dział",
+            "desc": "Które fora dostają odpowiedzi, a które wymagają uwagi.",
+            "empty": "Nie ma działów do porównania."
+          }
+        }
+      }
     }
   }
 }

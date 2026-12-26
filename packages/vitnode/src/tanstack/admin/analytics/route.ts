@@ -3,12 +3,17 @@ import type {
   AnalyticsReportId,
 } from "@vitnode/api/lib/analytics/contract";
 
-import { redirect } from "@tanstack/react-router";
+import { redirect, notFound } from "@tanstack/react-router";
 import { contentI18nKeys } from "@vitnode/api/content/admin/labels";
+import { createTranslator } from "use-intl";
 
-import type { PluginRouteTranslator } from "@/routing";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
+import {
+  fitNamespaceList,
+  MAX_NAMESPACES,
+  type PluginRouteTranslator,
+} from "@/routing";
 import { ADMIN_ANALYTICS_PERMISSIONS } from "@/views/admin/views/core/analytics/analytics-permissions";
 import {
   analyticsCapabilitiesQueryOptions,
@@ -25,6 +30,7 @@ import { ADMIN_ANALYTICS_NAMESPACES } from "../namespaces";
 import { requireAdminPermission } from "../screen";
 import {
   ANALYTICS_PATH,
+  ANALYTICS_ROUTE_PARAMS,
   dropStaleAnalyticsFilters,
   isSameAnalyticsSearch,
   normalizeAnalyticsSearch,
@@ -61,6 +67,23 @@ export const analyticsSourceNamespaces = (
     ]),
   ),
 ];
+
+/** Load only the chosen plugin's report labels along with the source names. */
+export const analyticsNamespaces = (
+  capabilities: AnalyticsCapabilities,
+  report: string,
+  summary?: string,
+) =>
+  fitNamespaceList(
+    [
+      ...ADMIN_ANALYTICS_NAMESPACES,
+      ...analyticsSourceNamespaces(capabilities.sources),
+      ...capabilities.pluginReports
+        .filter(info => info.id === report || info.id === summary)
+        .map(info => info.namespace),
+    ],
+    MAX_NAMESPACES,
+  );
 
 const loadCapabilities = async ({
   adminAccess,
@@ -106,12 +129,31 @@ export const loadAnalyticsReport = async (
 ): Promise<AdminAnalyticsRouteData> => {
   const { locale, queryClient, report, t } = context;
   const { adminUserId, capabilities } = await loadCapabilities(context);
+  const plugin = capabilities.pluginReports.find(info => info.id === report);
+  const known = Object.hasOwn(ANALYTICS_ROUTE_PARAMS, report);
+  if (!known && !plugin) {
+    // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router control flow
+    throw notFound();
+  }
   // The router lays the validated params over the raw ones, so a param that
   // was dropped as invalid is still here. The URL is put right instead.
   const search = dropStaleAnalyticsFilters(
-    normalizeAnalyticsSearch(report)(context.search),
-    capabilities,
+    normalizeAnalyticsSearch(report, plugin)(context.search),
+    plugin
+      ? {
+          sources: capabilities.sources.filter(source =>
+            plugin.sourceKeys.includes(source.key),
+          ),
+        }
+      : capabilities,
   );
+  if (
+    search.summary &&
+    !capabilities.pluginReports.some(
+      info => info.id === search.summary && info.overview.length,
+    )
+  )
+    delete search.summary;
   if (!isSameAnalyticsSearch(search, context.search)) {
     // oxlint-disable-next-line typescript/only-throw-error -- the router's own control-flow signal
     throw redirect({
@@ -124,10 +166,7 @@ export const loadAnalyticsReport = async (
   const labels = queryClient.query({
     ...intlQueryOptions({
       locale,
-      namespaces: [
-        ...ADMIN_ANALYTICS_NAMESPACES,
-        ...analyticsSourceNamespaces(capabilities.sources),
-      ],
+      namespaces: analyticsNamespaces(capabilities, report, search.summary),
     }),
     ...STATIC,
   });
@@ -148,13 +187,22 @@ export const loadAnalyticsReport = async (
         .catch(() => undefined)
     : undefined;
 
-  await Promise.all([labels, isShowing ? undefined : numbers]);
+  const [messages] = await Promise.all([
+    labels,
+    isShowing ? undefined : numbers,
+  ]);
+  const translate = plugin
+    ? (createTranslator({ locale, messages: messages.messages }) as unknown as (
+        key: string,
+      ) => string)
+    : t;
+  const prefix = plugin?.namespace ?? `admin.analytics.reports.${report}`;
 
   return {
     adminUserId,
-    description: t(`admin.analytics.reports.${report}.desc`),
+    description: translate(`${prefix}.desc`),
     report,
     search,
-    title: t(`admin.analytics.reports.${report}.title`),
+    title: translate(`${prefix}.title`),
   };
 };

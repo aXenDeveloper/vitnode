@@ -24,26 +24,19 @@ import { listAnalyticsDays } from "../range";
 
 const UNITS: Partial<Record<AnalyticsMetricId, AnalyticsUnit>> = {
   dau_mau: "ratio",
-  first_reply_median: "seconds",
-  first_reply_time: "seconds",
   report_age: "seconds",
   resolution_median: "seconds",
   retention_d1: "ratio",
   retention_d30: "ratio",
   retention_d7: "ratio",
   retention_week: "ratio",
-  solved_rate: "ratio",
 };
 
 const POLARITIES: Partial<Record<AnalyticsMetricId, AnalyticsPolarity>> = {
-  first_reply_median: "down",
-  first_reply_time: "down",
   report_age: "down",
   reports_backlog: "down",
   reports_opened: "neutral",
   resolution_median: "down",
-  unanswered_24h: "down",
-  unanswered_now: "down",
 };
 
 export const analyticsMetric = (

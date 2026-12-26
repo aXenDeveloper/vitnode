@@ -929,10 +929,6 @@
             "desc": "Co jest publikowane, czytane i co zbiera reakcje.",
             "keywords": "publikacje, wyświetlenia, reakcje, popularne, najlepsze treści, artykuły, tematy, odpowiedzi"
           },
-          "analytics_forum": {
-            "desc": "Nowe tematy, czas odpowiedzi i rozwiązane pytania.",
-            "keywords": "tematy, bez odpowiedzi, pierwsza odpowiedź, czas odpowiedzi, rozwiązane, pytania"
-          },
           "analytics_moderation": {
             "desc": "Otwarte i rozwiązane zgłoszenia oraz zaległości.",
             "keywords": "zgłoszenia, zaległości, czas rozwiązania, moderatorzy, kolejka"
@@ -4363,10 +4359,6 @@
           "title": "Analityka treści",
           "desc": "Co jest publikowane, czytane i co zbiera reakcje."
         },
-        "forum": {
-          "title": "Analityka forum",
-          "desc": "Czy tematy dostają odpowiedzi i jak szybko."
-        },
         "moderation": {
           "title": "Analityka moderacji",
           "desc": "Czy zespół nadąża ze zgłoszeniami."
@@ -4389,12 +4381,6 @@
         "replies": "Odpowiedzi",
         "views": "Wyświetlenia treści",
         "reactions": "Reakcje",
-        "topics": "Nowe tematy",
-        "unanswered_24h": "Bez odpowiedzi po 24 godzinach",
-        "unanswered_now": "Teraz bez odpowiedzi",
-        "first_reply_median": "Mediana pierwszej odpowiedzi",
-        "first_reply_time": "Czas do pierwszej odpowiedzi",
-        "solved_rate": "Rozwiązane",
         "reports_opened": "Otwarte zgłoszenia",
         "reports_resolved": "Rozwiązane zgłoszenia",
         "reports_backlog": "Teraz otwarte zgłoszenia",
@@ -4409,9 +4395,7 @@
         "publications": "Opublikowane pozycje",
         "views": "Wyświetlenia treści",
         "reactions": "Reakcje",
-        "topics": "Nowe tematy",
         "flow": "Otwarte i rozwiązane zgłoszenia",
-        "first_reply": "Czas do pierwszej odpowiedzi",
         "report_age": "Wiek otwartych zgłoszeń",
         "cohorts": "Kohorty tygodniowe"
       },
@@ -4423,9 +4407,7 @@
         "publications": "Opublikowane pozycje",
         "views": "Wyświetlenia",
         "reactions": "Reakcje",
-        "topics": "Tematy",
         "flow": "Zgłoszenia",
-        "first_reply": "Tematy",
         "report_age": "Zgłoszenia",
         "cohorts": "Odsetek kohorty, który wrócił"
       },
@@ -4501,9 +4483,7 @@
         "publications": "W tym okresie nic nie opublikowano.",
         "views": "W tym okresie nic nie wyświetlono.",
         "reactions": "W tym okresie nikt na nic nie zareagował.",
-        "topics": "W tym okresie nie rozpoczęto żadnego tematu.",
         "flow": "W tym okresie nie otwarto ani nie rozwiązano zgłoszeń.",
-        "first_reply": "W tym okresie nie rozpoczęto żadnego tematu.",
         "report_age": "Żadne zgłoszenie nie czeka. Kolejka jest pusta.",
         "cohorts": "W tym okresie nikt się nie zarejestrował, więc nie ma kohort do śledzenia."
       },
@@ -4519,20 +4499,13 @@
         "compared_with": "Porównano z",
         "label": "{title}: dane",
         "share": "Udział",
-        "first_reply": "Pierwsza odpowiedź",
         "report_age": "Otwarte od"
       },
       "distribution": {
-        "now": "Otwarte w tej chwili, stan na {cutoff}. Nie zależy od wybranych dat.",
-        "first_reply": "Tematy rozpoczęte w tym okresie według czasu do pierwszej odpowiedzi."
+        "now": "Otwarte w tej chwili, stan na {cutoff}. Nie zależy od wybranych dat."
       },
       "bins": {
-        "lt_1h": "Poniżej 1 godziny",
-        "lt_4h": "Od 1 do 4 godzin",
-        "lt_24h": "Od 4 do 24 godzin",
         "lt_3d": "Od 1 do 3 dni",
-        "gte_3d": "3 dni lub dłużej",
-        "none": "Bez odpowiedzi",
         "lt_1d": "Poniżej 1 dnia",
         "lt_7d": "Od 3 do 7 dni",
         "lt_30d": "Od 7 do 30 dni",
@@ -4557,8 +4530,6 @@
       },
       "kpi": {
         "ratio": "{numerator} z {denominator} użytkowników",
-        "ratio_topics": "{numerator} z {denominator} tematów",
-        "of_topics": "{numerator} z {total} tematów starszych niż 24 godziny ({share})",
         "previous": "{value} w {days, plural, one {poprzednim dniu} few {poprzednich # dniach} many {poprzednich # dniach} other {poprzednich # dniach}}",
         "previous_last": "{value}, {date}",
         "in_days": "w {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
@@ -4566,9 +4537,7 @@
         "not_reached": "Nikt, kto dołączył w tych dniach, nie doszedł jeszcze do {day}. dnia",
         "overdue": "{count, plural, one {# otwarte od co najmniej 30 dni} few {# otwarte od co najmniej 30 dni} many {# otwartych od co najmniej 30 dni} other {# otwartego od co najmniej 30 dni}}",
         "open_report": "{metric}: otwórz raport {report}",
-        "topics": "Mediana z {count, plural, one {# tematu z odpowiedzią} few {# tematów z odpowiedzią} many {# tematów z odpowiedzią} other {# tematu z odpowiedzią}}",
         "reports": "Mediana z {count, plural, one {# zgłoszenia} few {# zgłoszeń} many {# zgłoszeń} other {# zgłoszenia}}",
-        "now_topics": "Wszystkie publiczne tematy bez odpowiedzi, niezależnie od daty",
         "now_reports": "Wszystkie nadal otwarte zgłoszenia, niezależnie od daty"
       },
       "cohorts": {
@@ -4600,8 +4569,7 @@
           "title": "Działy",
           "column": "Dział",
           "desc": {
-            "content": "Gdzie treści są publikowane i czytane.",
-            "forum": "Które fora dostają odpowiedzi, a które wymagają uwagi."
+            "content": "Gdzie treści są publikowane i czytane."
           },
           "empty": "Nie ma działów do porównania."
         },
@@ -4662,7 +4630,8 @@
         "provisional": {
           "title": "Dzień jeszcze się nie skończył",
           "desc": "Te liczby zmieniają się do północy UTC, więc nie są porównywane z innym dniem."
-        }
+        },
+        "summary": "Podsumowanie pluginu"
       },
       "export": {
         "label": "Eksportuj",
@@ -4787,11 +4756,6 @@
         "replies": "Komentarze pod tematami i artykułami.",
         "views": "Otwarcia strony, także przez gości. Ta sama osoba może liczyć się więcej niż raz, więc to nie są odwiedzający.",
         "reactions": "Reakcje, które nadal istnieją, w dniu ostatniego wyboru użytkownika.",
-        "topics": "Tematy rozpoczęte w tym okresie, które są teraz publiczne.",
-        "unanswered_24h": "Tematy z tego okresu, które w ciągu 24 godzin nie dostały odpowiedzi od innego użytkownika. Nowszych tematów jeszcze nie liczymy.",
-        "unanswered_now": "Wszystkie publiczne tematy, na które nikt inny nie odpowiedział, niezależnie od daty rozpoczęcia.",
-        "first_reply_median": "Połowa tematów z odpowiedzią dostała pierwszą odpowiedź szybciej. Odpowiedzi autora tematu się nie liczą.",
-        "solved_rate": "Tematy z tego okresu, które mają teraz najlepszą odpowiedź, spośród tematów na forach, gdzie można ją oznaczyć.",
         "reports_opened": "Zgłoszenia utworzone w tym okresie.",
         "reports_resolved": "Rozwiązania zgłoszeń w tym okresie, także tych otwartych ponownie.",
         "reports_backlog": "Zgłoszenia otwarte w tej chwili, niezależnie od wybranych dat.",

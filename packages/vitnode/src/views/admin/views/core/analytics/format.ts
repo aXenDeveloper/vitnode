@@ -72,13 +72,11 @@ export const createAnalyticsFormat = (locale: string) => {
     year: "numeric",
   });
   const month = date({ month: "short", year: "numeric" });
-  const instant = date({
-    day: "numeric",
+  // ICU versions join dates and times differently on the server and in browsers.
+  const time = date({
     hour: "2-digit",
     hourCycle: "h23",
     minute: "2-digit",
-    month: "short",
-    year: "numeric",
   });
 
   const duration = (seconds: number) =>
@@ -93,10 +91,20 @@ export const createAnalyticsFormat = (locale: string) => {
       : unit === "ratio"
         ? share(amount)
         : duration(amount);
-  const range = ({ end, start }: AnalyticsDayRange) =>
-    start === end
-      ? dayYear.format(asDate(start))
-      : plainSpaces(dayYear.formatRange(asDate(start), asDate(end)));
+  const polish = day.resolvedOptions().locale.split("-")[0] === "pl";
+  const range = ({ end, start }: AnalyticsDayRange, withYear = true) => {
+    const formatter = withYear ? dayYear : day;
+    const from = asDate(start);
+    const to = asDate(end);
+    if (start === end) return formatter.format(from);
+    // ICU versions disagree on numeric vs named months in Polish ranges.
+    if (polish) {
+      const first =
+        from.getUTCFullYear() === to.getUTCFullYear() ? day : formatter;
+      return `${first.format(from)}–${formatter.format(to)}`;
+    }
+    return plainSpaces(formatter.formatRange(from, to));
+  };
 
   return {
     axis: (unit: AnalyticsUnit) => (amount: number) =>
@@ -123,20 +131,20 @@ export const createAnalyticsFormat = (locale: string) => {
           ? month.format(asDate(start))
           : range({ end, start }),
     /** A sign-up week in the heatmap's narrow pinned column. */
-    cohort: ({ end, start }: AnalyticsDayRange) =>
-      start === end
-        ? day.format(asDate(start))
-        : plainSpaces(day.formatRange(asDate(start), asDate(end))),
+    cohort: (days: AnalyticsDayRange) => range(days, false),
     count: (amount: number) => count.format(amount),
     day: (iso: string) => dayYear.format(asDate(iso.slice(0, 10))),
     duration,
     /** `UTC` is part of the text: every other time in the AdminCP is local. */
-    instant: (iso: string) => `${instant.format(new Date(iso))} UTC`,
+    instant: (iso: string) => {
+      const at = new Date(iso);
+      return `${dayYear.format(at)}, ${time.format(at)} UTC`;
+    },
     /** The formatter behind {@link value}, for a number that animates. */
     numberFormat: (unit: Exclude<AnalyticsUnit, "seconds">, amount: number) =>
       unit === "count" ? count : isWhole(amount) ? roundPercent : percent,
     percent: share,
-    range,
+    range: (days: AnalyticsDayRange) => range(days),
     roundPercent: (amount: number) => roundPercent.format(amount),
     signedPercent: (ratio: number) =>
       trueMinus(

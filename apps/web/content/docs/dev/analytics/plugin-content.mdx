@@ -4,6 +4,9 @@ description: Register an analytics source with defineAnalyticsSource so a plugin
 icon: PuzzlePiece
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import overview from '../../guides/analytics/analytics-overview.webp'
+
 An analytics source tells Advanced Analytics which of your plugin's records are public, who wrote them and where they are filed. Core does the counting: published items, contributors, views, reactions and moderation reports. The blog and forum plugins use the same API.
 
 ## Before you begin
@@ -141,7 +144,7 @@ The API refuses to start with an `AnalyticsRegistryError` when two sources share
 
 ### Show the Content report in the menu
 
-Name the counted content types in `src/admin/nav.tsx`. Administrators who may view one of them then see **Advanced Analytics → Content**:
+Name the counted content types in `src/admin/nav.tsx`. Administrators who may view one of them then see **Core → Advanced Analytics → Content**:
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from '@vitnode/core/lib/plugin'
@@ -163,13 +166,20 @@ export const adminNav = {
 } satisfies AdminNavPluginSource
 ```
 
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={overview}
+  alt="The Content report listed under Core and Advanced Analytics alongside Overview and Forum"
+/>
+
 </Step>
 
 </Steps>
 
 ## Check the result
 
-1. Publish an article and open **AdminCP → Advanced Analytics → Content**.
+1. Publish an article and open **AdminCP → Core → Advanced Analytics → Content**.
 2. Choose **Today so far**. **Published items** counts the article, and **Sections** lists its category.
 3. Unpublish the article and reload. It is gone from the count.
 
@@ -195,7 +205,6 @@ Also sign in as an administrator who can't view articles. The numbers must not i
 | `items`      | `SQL`                   | Yes      | A `select` in parentheses with the columns below                            |
 | `sections`   | `{ id, label, href }[]` | Yes      | The sections the viewer may see, in display order. Can be empty             |
 | `restricted` | `boolean`               | Yes      | `true` when something was left out for this viewer. The report then says so |
-| `questions`  | `SQL`                   | No       | For topics people answer: adds the source to the Forum report               |
 
 Every row of `items` is public now, and has exactly these columns:
 
@@ -208,13 +217,7 @@ Every row of `items` is public now, and has exactly these columns:
 
 Keep it a plain select. `distinct`, `group by` or `limit` would stop PostgreSQL from reading only the chosen dates.
 
-`questions` selects the same rows with `"itemId"`, `"publishedAt"`, `"sectionIds"` and three more columns:
-
-| Column           | Type                | Contains                                                 |
-| ---------------- | ------------------- | -------------------------------------------------------- |
-| `"firstReplyAt"` | `timestamp` or null | The first visible reply by someone other than the author |
-| `"answerable"`   | `boolean`           | Whether answers can be accepted where it is filed        |
-| `"solved"`       | `boolean`           | Whether it has a visible accepted answer now             |
+For plugin-specific metrics such as time to first reply, [add a plugin report](/docs/dev/analytics/plugin-reports).
 
 If a source throws, the whole report fails. A total without one source would look complete.
 

@@ -1,0 +1,159 @@
+---
+title: Add a plugin report
+description: Define a metric once and use it in a card, a trend chart and the Advanced Analytics overview.
+icon: ChartLineUp
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import forum from '../../guides/analytics/analytics-forum.webp'
+
+A plugin can add its own report under **Core → Advanced Analytics**. Core handles date ranges, comparisons, filters and CSV exports. The plugin supplies the numbers and labels.
+
+The Forum plugin uses this API for reply times and solved questions.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={forum}
+  alt="The Forum report with new topics, reply times and solved questions"
+/>
+
+## Before you begin
+
+Register the newsroom's [articles source](/docs/dev/analytics/plugin-content). You'll use its visibility rules to count articles published per day, with an optional category filter.
+
+<Steps>
+
+<Step>
+
+### Count articles once
+
+Read both periods in one query. Core calls the function returned by `recordedSum` for each date range it needs, including chart points.
+
+```ts title="plugins/newsroom/src/api/analytics/report.ts"
+import {
+  defineAnalyticsMetric,
+  defineAnalyticsReport,
+  inFilteredSection,
+  readAnalyticsRows,
+  recordedSum,
+  withinPlan,
+} from '@vitnode/api/analytics'
+import { sql } from 'drizzle-orm'
+
+const published = defineAnalyticsMetric({
+  unit: 'count',
+  read: async ({ c, plan, sources: [source] }) => {
+    const rows = await readAnalyticsRows<{ day: string; total: number }>(
+      c,
+      'newsroom-published',
+      sql`select to_char(i."publishedAt", 'YYYY-MM-DD') as day,
+                 count(*)::int as total
+          from ${source.read.items} i
+          where ${withinPlan(sql`i."publishedAt"`, plan)}
+            and ${inFilteredSection(source)}
+          group by 1`,
+    )
+
+    return recordedSum(new Map(rows.map(({ day, total }) => [day, total])))
+  },
+})
+
+export const publishingReport = defineAnalyticsReport({
+  id: 'publishing',
+  sources: ['articles'],
+  filters: { section: true },
+  metrics: { published },
+  panels: [
+    { type: 'kpi', metrics: ['published'] },
+    { type: 'trend', id: 'published', metrics: ['published'] },
+  ],
+  overview: ['published'],
+})
+```
+
+`withinPlan` includes the previous period when comparison is on and stops at the report cutoff. Use the alias `i` for `inFilteredSection`. If you query other tables, apply the same access checks for `viewer` before counting.
+
+</Step>
+
+<Step>
+
+### Register the report
+
+Import `publishingReport` from `./api/analytics/report` in `src/config.api.ts`. Keep the existing source in the `buildApiPlugin` options.
+
+```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
+analytics: {
+  sources: [articlesSource],
+  reports: [publishingReport],
+},
+```
+
+Use the same report id in `adminNav`. Keep database imports in the API plugin.
+
+```tsx title="plugins/newsroom/src/admin/nav.tsx (excerpt)"
+analytics: {
+  contentTypes: [articleContentType],
+  reports: [
+    {
+      id: 'publishing',
+      contentTypes: [articleContentType],
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+  ],
+},
+```
+
+Administrators need **View analytics** and access to every listed source. You can require an extra AdminCP `permission` on both declarations. Reports without sources must specify one and can't use content filters.
+
+</Step>
+
+<Step>
+
+### Name the report and metrics
+
+Add these messages under your plugin id in each locale. AdminCP uses `nav` for navigation and search, and `definitions` for **How it’s measured**.
+
+```json title="plugins/newsroom/src/locales/en.json (excerpt)"
+{
+  "@acme/newsroom": {
+    "analytics": {
+      "publishing": {
+        "title": "Publishing",
+        "desc": "How often the newsroom publishes articles.",
+        "nav": {
+          "title": "Publishing",
+          "desc": "Articles published by date and category.",
+          "keywords": "newsroom, articles, categories"
+        },
+        "metrics": { "published": "Published articles" },
+        "definitions": { "published": "Articles first published in this period that are still public." },
+        "charts": { "published": "Published articles" },
+        "units": { "published": "Articles" },
+        "empty": { "published": "No articles were published in this period." }
+      }
+    }
+  }
+}
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Restart the dev server and open **Core → Advanced Analytics → Publishing**. For `@acme/newsroom`, the default URL ends in `/p-acme--newsroom--publishing`.
+2. Select a category. The card should equal the sum of the chart points for the selected period.
+3. On **Overview**, select **Publishing** under **Plugin summary**. The `overview` list controls which cards appear.
+4. Sign in as an administrator without access to articles. The report and its summary should both be unavailable.
+
+## Share a query across panels
+
+Use the report's `read` when several metrics need the same rows. Return `values` keyed by metric id and omit those metrics' individual readers. Use `scope: 'now'` for live counts without comparisons. Only period metrics with matching units can share a trend.
+
+For a `distribution` panel, return `distributions[panel.id]` as an array of `{ id, count }` bins. For a `breakdown`, return all visible `rows`. Core sorts and pages one table per report in memory, so keep it small. When `tableOnly` is true, you can skip everything except the rows.
+
+For the same counts as **Content**, call `readAnalyticsContent(context)` from `@vitnode/api/analytics` inside `read`. It returns `values` and section `rows` keyed by `roots`, `replies`, `views` and `reactions`. Return its `collected` and `notices` too, so Core can explain gaps in view history.
+
+See `plugins/blog/src/api/analytics/report.ts` for a report that combines these counts with its own [discussion metrics](/docs/guides/analytics/metrics#blog-discussions). The Forum plugin builds all four panel types from its own queries in `plugins/forum/src/api/analytics/report.ts`.
