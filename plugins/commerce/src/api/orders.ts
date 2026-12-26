@@ -4,6 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { Enqueue } from "./fulfillment";
+import type { CheckoutDestination } from "./payment";
 
 import { commerce_products as products } from "../database/catalog";
 import { commerce_fulfillments as jobs } from "../database/orders";
@@ -35,6 +36,19 @@ export const buyer = (c: Ctx) => {
   if (!user) throw new HTTPException(401);
   return user.id;
 };
+/** Marketplace routing is resolved by the host. A missing plugin must never redirect proceeds to the store. */
+export interface Marketplace {
+  destination: CheckoutDestination;
+  ready: (c: Ctx, ids: number[]) => Promise<Set<number>>;
+  names: (db: Db, ids: number[]) => Promise<Map<number, string>>;
+  reserve: (
+    c: Ctx,
+    tx: Db,
+    orderId: string,
+    sellerId: number,
+    item: Quote,
+  ) => Promise<void>;
+}
 export type Preflight = (
   db: Db,
   userId: number,
@@ -42,7 +56,8 @@ export type Preflight = (
 ) => Promise<boolean>;
 export const quote = (
   s: NonNullable<Awaited<ReturnType<typeof readStore>>>,
-  p: Product,
+  p: Product & { marketplaceSellerId?: number | null },
+  sellerName?: string,
 ) =>
   effective(p, s.enabled).map(v =>
     quoteSchema.parse({
@@ -56,7 +71,10 @@ export const quote = (
       source: p.source,
       version: 1,
       quantity: 1,
-      seller: s.seller,
+      seller: p.marketplaceSellerId
+        ? "marketplace:" + String(p.marketplaceSellerId)
+        : s.seller,
+      sellerName,
       store: s.name,
       channel: s.channel,
     }),
@@ -75,6 +93,7 @@ export const orderRoutes = (
   plan: (source: string) => string[],
   enqueue: Enqueue,
   entries: Map<string, Handler>,
+  marketplace?: Marketplace,
 ) =>
   [
     buildRoute({
@@ -137,15 +156,32 @@ export const orderRoutes = (
             id,
             active.map(p => p.source),
           );
+          const names = await marketplace?.names(
+            db,
+            active.flatMap(p =>
+              p.marketplaceSellerId ? [p.marketplaceSellerId] : [],
+            ),
+          );
+          const ready = await marketplace?.ready(c, [...(names?.keys() ?? [])]);
           const paid = sandbox(c).length > 0;
           for (const product of active) {
+            const sellerName = product.marketplaceSellerId
+              ? names?.get(product.marketplaceSellerId)
+              : undefined;
+            if (product.marketplaceSellerId !== null && !sellerName) continue;
             const steps = plan(product.source);
             const only =
               steps.length === 1 && steps[0]
                 ? entries.get(steps[0])
                 : undefined;
-            for (const item of quote(s, product)) {
-              if (item.amount && !paid) continue;
+            for (const item of quote(s, product, sellerName)) {
+              if (
+                item.amount &&
+                (!paid ||
+                  (product.marketplaceSellerId !== null &&
+                    !ready?.has(product.marketplaceSellerId)))
+              )
+                continue;
               if (only === roleHandler) {
                 // A role preview doubles as its eligibility check.
                 const until = preview(item);
@@ -234,8 +270,16 @@ export const orderRoutes = (
             .select()
             .from(products)
             .where(eq(products.id, input.productId));
+          const sellerId = product?.marketplaceSellerId;
+          const sellerName = sellerId
+            ? (await marketplace?.names(tx, [sellerId]))?.get(sellerId)
+            : undefined;
+          if (sellerId != null && (!sellerName || !marketplace))
+            throw new HTTPException(409);
           const item =
-            s && product && quote(s, product).find(q => matches(q, input));
+            s &&
+            product &&
+            quote(s, product, sellerName).find(q => matches(q, input));
           if (
             !item ||
             (item.amount > 0 && !sandbox(c).length) ||
@@ -254,6 +298,8 @@ export const orderRoutes = (
             })
             .returning();
           if (!order) throw new HTTPException(409);
+          if (sellerId != null && marketplace)
+            await marketplace.reserve(c, tx, order.id, sellerId, item);
           if (order.state === "free") await enqueue(c, tx, order);
           await audit(c, tx, "order.created", order.id);
           await notify(c, tx, id, order.id, "created", item.name);

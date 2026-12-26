@@ -1,0 +1,2458 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df191716-b83d-4abb-993f-21912e3e7211",
+  "prevIds": [
+    "35b09025-8885-48d5-8779-4bab672163b6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_connect"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_connect",
+        "n|tbl|public.marketplace_connect",
+        "e|tbl|public.marketplace_connect",
+        "n|rel|public.marketplace_connect",
+        "n|type|public.marketplace_connect",
+        "n|rel|public.marketplace_connect_pkey",
+        "n|rel|public.marketplace_connect_providerId_accountId_unique",
+        "n|rel|public.marketplace_connect_creationKey_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_commissions"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_commissions",
+        "n|tbl|public.marketplace_commissions",
+        "e|tbl|public.marketplace_commissions",
+        "n|rel|public.marketplace_commissions",
+        "n|type|public.marketplace_commissions",
+        "n|rel|public.marketplace_commissions_pkey",
+        "n|rel|public.marketplace_commissions_sellerId_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_disputes"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_disputes",
+        "n|tbl|public.marketplace_disputes",
+        "e|tbl|public.marketplace_disputes",
+        "n|rel|public.marketplace_disputes",
+        "n|type|public.marketplace_disputes",
+        "n|rel|public.marketplace_disputes_pkey",
+        "n|rel|public.marketplace_disputes_orderId_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_payouts"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_payouts",
+        "n|tbl|public.marketplace_payouts",
+        "e|tbl|public.marketplace_payouts",
+        "n|rel|public.marketplace_payouts",
+        "n|type|public.marketplace_payouts",
+        "n|rel|public.marketplace_payouts_pkey",
+        "n|rel|public.marketplace_payouts_sellerId_key_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_splits"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_splits",
+        "n|tbl|public.marketplace_splits",
+        "e|tbl|public.marketplace_splits",
+        "n|rel|public.marketplace_splits",
+        "n|type|public.marketplace_splits",
+        "n|rel|public.marketplace_splits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_listings"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_listings",
+        "n|tbl|public.marketplace_listings",
+        "e|tbl|public.marketplace_listings",
+        "n|rel|public.marketplace_listings",
+        "n|type|public.marketplace_listings",
+        "n|rel|public.marketplace_listings_pkey",
+        "n|rel|public.marketplace_listings_productId_key",
+        "n|rel|public.marketplace_listings_source_key",
+        "n|rel|public.marketplace_listings_fileId_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_members"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_members",
+        "n|tbl|public.marketplace_members",
+        "e|tbl|public.marketplace_members",
+        "n|rel|public.marketplace_members",
+        "n|type|public.marketplace_members",
+        "n|rel|public.marketplace_members_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_sellers"
+      ],
+      "writes": [
+        "s|tbl|public.marketplace_sellers",
+        "n|tbl|public.marketplace_sellers",
+        "e|tbl|public.marketplace_sellers",
+        "n|rel|public.marketplace_sellers",
+        "n|type|public.marketplace_sellers",
+        "n|rel|public.marketplace_sellers_pkey",
+        "n|rel|public.marketplace_sellers_ownerId_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_payments",
+        "destination"
+      ],
+      "writes": [
+        "s|col|public.core_payments.destination",
+        "n|col|public.core_payments.destination",
+        "e|col|public.core_payments.destination"
+      ],
+      "reads": [
+        "n|tbl|public.core_payments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commerce_products",
+        "marketplaceSellerId"
+      ],
+      "writes": [
+        "s|col|public.commerce_products.marketplaceSellerId",
+        "n|col|public.commerce_products.marketplaceSellerId",
+        "e|col|public.commerce_products.marketplaceSellerId"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "marketplace_payouts",
+        "marketplace_paid_reference_unique"
+      ],
+      "writes": [
+        "s|idx|public.marketplace_paid_reference_unique",
+        "n|idx|public.marketplace_paid_reference_unique",
+        "e|idx|public.marketplace_paid_reference_unique",
+        "n|rel|public.marketplace_paid_reference_unique"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_payouts",
+        "n|sch|public",
+        "n|col|public.marketplace_payouts.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "marketplace_splits",
+        "marketplace_splits_seller_idx"
+      ],
+      "writes": [
+        "s|idx|public.marketplace_splits_seller_idx",
+        "n|idx|public.marketplace_splits_seller_idx",
+        "e|idx|public.marketplace_splits_seller_idx",
+        "n|rel|public.marketplace_splits_seller_idx"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_splits",
+        "n|sch|public",
+        "n|col|public.marketplace_splits.sellerId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "marketplace_listings",
+        "marketplace_listings_seller_idx"
+      ],
+      "writes": [
+        "s|idx|public.marketplace_listings_seller_idx",
+        "n|idx|public.marketplace_listings_seller_idx",
+        "e|idx|public.marketplace_listings_seller_idx",
+        "n|rel|public.marketplace_listings_seller_idx"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_listings",
+        "n|sch|public",
+        "n|col|public.marketplace_listings.sellerId",
+        "n|col|public.marketplace_listings.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "marketplace_listings",
+        "marketplace_listings_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.marketplace_listings_status_idx",
+        "n|idx|public.marketplace_listings_status_idx",
+        "e|idx|public.marketplace_listings_status_idx",
+        "n|rel|public.marketplace_listings_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_listings",
+        "n|sch|public",
+        "n|col|public.marketplace_listings.status",
+        "n|col|public.marketplace_listings.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "marketplace_members",
+        "marketplace_members_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.marketplace_members_user_idx",
+        "n|idx|public.marketplace_members_user_idx",
+        "e|idx|public.marketplace_members_user_idx",
+        "n|rel|public.marketplace_members_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_members",
+        "n|sch|public",
+        "n|col|public.marketplace_members.userId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "marketplace_sellers",
+        "marketplace_seller_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.marketplace_seller_status_idx",
+        "n|idx|public.marketplace_seller_status_idx",
+        "e|idx|public.marketplace_seller_status_idx",
+        "n|rel|public.marketplace_seller_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_sellers.status",
+        "n|col|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_connect"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_connect.marketplace_connect_sellerId_marketplace_sellers_id_fkey",
+        "n|fk|public.marketplace_connect.marketplace_connect_sellerId_marketplace_sellers_id_fkey",
+        "e|fk|public.marketplace_connect.marketplace_connect_sellerId_marketplace_sellers_id_fkey",
+        "n|con|public.marketplace_connect.marketplace_connect_sellerId_marketplace_sellers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_connect",
+        "n|sch|public",
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_connect.sellerId",
+        "n|col|public.marketplace_sellers.id",
+        "e|uniqueness|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_commissions"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_commissions.marketplace_commissions_sellerId_marketplace_sellers_id_fkey",
+        "n|fk|public.marketplace_commissions.marketplace_commissions_sellerId_marketplace_sellers_id_fkey",
+        "e|fk|public.marketplace_commissions.marketplace_commissions_sellerId_marketplace_sellers_id_fkey",
+        "n|con|public.marketplace_commissions.marketplace_commissions_sellerId_marketplace_sellers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_commissions",
+        "n|sch|public",
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_commissions.sellerId",
+        "n|col|public.marketplace_sellers.id",
+        "e|uniqueness|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_disputes"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_disputes.marketplace_disputes_orderId_marketplace_splits_orderId_fkey",
+        "n|fk|public.marketplace_disputes.marketplace_disputes_orderId_marketplace_splits_orderId_fkey",
+        "e|fk|public.marketplace_disputes.marketplace_disputes_orderId_marketplace_splits_orderId_fkey",
+        "n|con|public.marketplace_disputes.marketplace_disputes_orderId_marketplace_splits_orderId_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_disputes",
+        "n|sch|public",
+        "n|tbl|public.marketplace_splits",
+        "n|sch|public",
+        "n|col|public.marketplace_disputes.orderId",
+        "n|col|public.marketplace_splits.orderId",
+        "e|uniqueness|public.marketplace_splits.orderId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_payouts"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_payouts.marketplace_payouts_sellerId_marketplace_sellers_id_fkey",
+        "n|fk|public.marketplace_payouts.marketplace_payouts_sellerId_marketplace_sellers_id_fkey",
+        "e|fk|public.marketplace_payouts.marketplace_payouts_sellerId_marketplace_sellers_id_fkey",
+        "n|con|public.marketplace_payouts.marketplace_payouts_sellerId_marketplace_sellers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_payouts",
+        "n|sch|public",
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_payouts.sellerId",
+        "n|col|public.marketplace_sellers.id",
+        "e|uniqueness|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_payouts"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_payouts.marketplace_payouts_requestedBy_core_users_id_fkey",
+        "n|fk|public.marketplace_payouts.marketplace_payouts_requestedBy_core_users_id_fkey",
+        "e|fk|public.marketplace_payouts.marketplace_payouts_requestedBy_core_users_id_fkey",
+        "n|con|public.marketplace_payouts.marketplace_payouts_requestedBy_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_payouts",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.marketplace_payouts.requestedBy",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_splits"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_splits.marketplace_splits_orderId_commerce_orders_id_fkey",
+        "n|fk|public.marketplace_splits.marketplace_splits_orderId_commerce_orders_id_fkey",
+        "e|fk|public.marketplace_splits.marketplace_splits_orderId_commerce_orders_id_fkey",
+        "n|con|public.marketplace_splits.marketplace_splits_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_splits",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.marketplace_splits.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_splits"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_splits.marketplace_splits_sellerId_marketplace_sellers_id_fkey",
+        "n|fk|public.marketplace_splits.marketplace_splits_sellerId_marketplace_sellers_id_fkey",
+        "e|fk|public.marketplace_splits.marketplace_splits_sellerId_marketplace_sellers_id_fkey",
+        "n|con|public.marketplace_splits.marketplace_splits_sellerId_marketplace_sellers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_splits",
+        "n|sch|public",
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_splits.sellerId",
+        "n|col|public.marketplace_sellers.id",
+        "e|uniqueness|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_listings"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_listings.marketplace_listings_sellerId_marketplace_sellers_id_fkey",
+        "n|fk|public.marketplace_listings.marketplace_listings_sellerId_marketplace_sellers_id_fkey",
+        "e|fk|public.marketplace_listings.marketplace_listings_sellerId_marketplace_sellers_id_fkey",
+        "n|con|public.marketplace_listings.marketplace_listings_sellerId_marketplace_sellers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_listings",
+        "n|sch|public",
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_listings.sellerId",
+        "n|col|public.marketplace_sellers.id",
+        "e|uniqueness|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_listings"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_listings.marketplace_listings_productId_commerce_products_id_fkey",
+        "n|fk|public.marketplace_listings.marketplace_listings_productId_commerce_products_id_fkey",
+        "e|fk|public.marketplace_listings.marketplace_listings_productId_commerce_products_id_fkey",
+        "n|con|public.marketplace_listings.marketplace_listings_productId_commerce_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_listings",
+        "n|sch|public",
+        "n|tbl|public.commerce_products",
+        "n|sch|public",
+        "n|col|public.marketplace_listings.productId",
+        "n|col|public.commerce_products.id",
+        "e|uniqueness|public.commerce_products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_listings"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_listings.marketplace_listings_fileId_core_files_id_fkey",
+        "n|fk|public.marketplace_listings.marketplace_listings_fileId_core_files_id_fkey",
+        "e|fk|public.marketplace_listings.marketplace_listings_fileId_core_files_id_fkey",
+        "n|con|public.marketplace_listings.marketplace_listings_fileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_listings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.marketplace_listings.fileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_members"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_members.marketplace_members_sellerId_marketplace_sellers_id_fkey",
+        "n|fk|public.marketplace_members.marketplace_members_sellerId_marketplace_sellers_id_fkey",
+        "e|fk|public.marketplace_members.marketplace_members_sellerId_marketplace_sellers_id_fkey",
+        "n|con|public.marketplace_members.marketplace_members_sellerId_marketplace_sellers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_members",
+        "n|sch|public",
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|col|public.marketplace_members.sellerId",
+        "n|col|public.marketplace_sellers.id",
+        "e|uniqueness|public.marketplace_sellers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_members"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_members.marketplace_members_userId_core_users_id_fkey",
+        "n|fk|public.marketplace_members.marketplace_members_userId_core_users_id_fkey",
+        "e|fk|public.marketplace_members.marketplace_members_userId_core_users_id_fkey",
+        "n|con|public.marketplace_members.marketplace_members_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_members",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.marketplace_members.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "marketplace_sellers"
+      ],
+      "writes": [
+        "s|fk|public.marketplace_sellers.marketplace_sellers_ownerId_core_users_id_fkey",
+        "n|fk|public.marketplace_sellers.marketplace_sellers_ownerId_core_users_id_fkey",
+        "e|fk|public.marketplace_sellers.marketplace_sellers_ownerId_core_users_id_fkey",
+        "n|con|public.marketplace_sellers.marketplace_sellers_ownerId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.marketplace_sellers",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.marketplace_sellers.ownerId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_connect",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_commissions",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_disputes",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_payouts",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_splits",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_listings",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_members",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "marketplace_sellers",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payments",
+        "name": "destination",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_products",
+        "name": "marketplaceSellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "sellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "providerId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "creationKey",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "accountId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "chargesEnabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "payoutsEnabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "detailsSubmitted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "transfersActive",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "checkedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "sellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'open'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "reply",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "resolution",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "resolvedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "sellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "requestedBy",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "key",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'requested'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "processedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "sellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "fee",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "providerId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "accountId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "sellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "productId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PLN'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "fileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "fileName",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "changelog",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "sellerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "ownerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "marketplace_paid_reference_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\"='paid'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "marketplace_splits_seller_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sellerId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_seller_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sellerId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "marketplace_members_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "marketplace_seller_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "marketplace_connect_sellerId_marketplace_sellers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_sellers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "marketplace_commissions_sellerId_marketplace_sellers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_sellers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "marketplace_disputes_orderId_marketplace_splits_orderId_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_splits",
+        "columnsTo": [
+          "orderId"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "marketplace_payouts_sellerId_marketplace_sellers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_sellers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "marketplace_payouts_requestedBy_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "requestedBy"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "marketplace_splits_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "marketplace_splits_sellerId_marketplace_sellers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_sellers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_sellerId_marketplace_sellers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_sellers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_productId_commerce_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "productId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_fileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "fileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "marketplace_members_sellerId_marketplace_sellers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "marketplace_sellers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "marketplace_members_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "marketplace_sellers_ownerId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_members",
+        "name": "marketplace_members_pkey",
+        "columns": [
+          "sellerId",
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "marketplace_connect_pkey",
+        "columns": [
+          "sellerId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "marketplace_commissions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "marketplace_disputes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "marketplace_payouts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "marketplace_splits_pkey",
+        "columns": [
+          "orderId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "marketplace_sellers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "marketplace_connect_providerId_accountId_unique",
+        "nameExplicit": false,
+        "columns": [
+          "providerId",
+          "accountId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "marketplace_commissions_sellerId_unique",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "marketplace_payouts_sellerId_key_unique",
+        "nameExplicit": false,
+        "columns": [
+          "sellerId",
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_connect",
+        "name": "marketplace_connect_creationKey_key",
+        "nameExplicit": false,
+        "columns": [
+          "creationKey"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_disputes",
+        "name": "marketplace_disputes_orderId_key",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_productId_key",
+        "nameExplicit": false,
+        "columns": [
+          "productId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_source_key",
+        "nameExplicit": false,
+        "columns": [
+          "source"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_listings",
+        "name": "marketplace_listings_fileId_key",
+        "nameExplicit": false,
+        "columns": [
+          "fileId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_sellers",
+        "name": "marketplace_sellers_ownerId_key",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_commissions",
+        "name": "marketplace_fee_range",
+        "value": "\"bps\" between 0 and 10000",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_payouts",
+        "name": "marketplace_positive_payout",
+        "value": "\"amount\">0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "marketplace_splits",
+        "name": "marketplace_split_range",
+        "value": "\"bps\" between 0 and 10000 and \"fee\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

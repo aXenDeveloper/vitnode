@@ -13,6 +13,8 @@ import { buildConfig } from '@vitnode/core/vitnode.config'
 import { downloadsPlugin } from '@vitnode/downloads/config'
 import { forumPlugin } from '@vitnode/forum/config'
 
+import { marketplacePlugin } from '@vitnode/marketplace/config'
+
 export const vitNodeConfig = buildConfig({
   documentSecurity: {
     headers: {
@@ -92,7 +94,13 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), commercePlugin(), downloadsPlugin(), forumPlugin()],
+  plugins: [
+    blogPlugin(),
+    commercePlugin(),
+    downloadsPlugin(),
+    forumPlugin(),
+    marketplacePlugin(),
+  ],
   theme: {
     defaultTheme: 'system',
   },

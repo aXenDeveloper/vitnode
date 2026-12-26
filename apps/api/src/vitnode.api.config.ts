@@ -14,9 +14,12 @@ import { downloadsCommerceHandler } from "@vitnode/downloads/commerce";
 import { downloadsApiPlugin } from "@vitnode/downloads/config.api";
 import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
+import { marketplaceCommerce } from "@vitnode/marketplace/commerce";
+// import { S3StorageAdapter } from "@vitnode/s3";
+import { marketplaceApiPlugin } from "@vitnode/marketplace/config.api";
+import { marketplaceDownloads } from "@vitnode/marketplace/downloads";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
-// import { S3StorageAdapter } from "@vitnode/s3";
 import { StripePaymentAdapter } from "@vitnode/stripe";
 // import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
 import { config } from "dotenv";
@@ -33,14 +36,21 @@ export const POSTGRES_URL =
 export const vitNodeApiConfig = buildApiConfig({
   plugins: [
     blogApiPlugin(),
-    commerceApiPlugin([
-      downloadsCommerceHandler({
-        refundDays: 14,
-        maxDownloads: 0,
-        activationLimit: 1,
-      }),
-    ]),
-    downloadsApiPlugin({ commerce: commerceOffers }),
+    commerceApiPlugin(
+      [
+        downloadsCommerceHandler({
+          refundDays: 14,
+          maxDownloads: 0,
+          activationLimit: 1,
+        }),
+      ],
+      marketplaceCommerce,
+    ),
+    marketplaceApiPlugin({ downloads: marketplaceDownloads }),
+    downloadsApiPlugin({
+      commerce: async (c, sources) =>
+        commerceOffers(c, sources, marketplaceCommerce),
+    }),
     forumApiPlugin(),
   ],
   ai: {
@@ -142,6 +152,7 @@ export const vitNodeApiConfig = buildApiConfig({
       ? [
           StripePaymentAdapter({
             id: "stripe-main",
+            connect: process.env.STRIPE_CONNECT === "true",
             secretKey: process.env.STRIPE_SECRET_KEY,
             webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
           }),
