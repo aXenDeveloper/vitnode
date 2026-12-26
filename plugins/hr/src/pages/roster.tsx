@@ -21,7 +21,7 @@ import {
   TableHead,
   TableCell,
 } from "@vitnode/core/components/ui/table";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useLocale } from "use-intl";
 
 import type { Command, Shift, View } from "../model";
@@ -51,6 +51,16 @@ export const Roster = ({ s, w, m, month, manage, run, focus }: Panel) => {
         ? s.today
         : days[0],
   );
+  const revealDay=useCallback((button:HTMLElement|null)=>{
+    const container=button?.closest<HTMLElement>('[data-slot="table-container"]');
+    if(!container||!button)return;
+    const rect=button.getBoundingClientRect();
+    const bounds=container.getBoundingClientRect();
+    const pinned=container.querySelector("th")?.getBoundingClientRect().width??0;
+    if(rect.left<bounds.left+pinned||rect.right>bounds.right){
+      container.scrollLeft+=rect.left+rect.width/2-bounds.left-(bounds.width+pinned)/2;
+    }
+  },[]);
   const [showLive, setShowLive] = useState(false),
     [modal, setModal] = useState(""),
     [date, setDate] = useState(days[0]),
@@ -178,7 +188,7 @@ export const Roster = ({ s, w, m, month, manage, run, focus }: Panel) => {
             <Button
               size="sm"
               variant="default"
-              onClick={() => setModal("wish")}
+              onClick={() => {setDate(selectedDay);setModal("wish")}}
             >
               <PlusIcon aria-hidden />
               {t("Dodaj preferencję", "Add preference")}
@@ -374,6 +384,7 @@ export const Roster = ({ s, w, m, month, manage, run, focus }: Panel) => {
                     size="sm"
                     variant={d === selectedDay ? "default" : "ghost"}
                     aria-label={displayDate(d, locale)}
+                    ref={d===selectedDay?revealDay:undefined}
                     aria-pressed={d === selectedDay}
                     className="h-auto min-w-9 flex-col gap-0 px-1 py-1"
                     onClick={() => setSelectedDay(d)}

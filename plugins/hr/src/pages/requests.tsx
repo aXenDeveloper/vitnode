@@ -12,6 +12,7 @@ import {
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
 import { useState } from "react";
+import { useLocale } from "use-intl";
 
 import type { Leave, Shift, Command } from "../model";
 
@@ -30,6 +31,9 @@ import {
 export const Requests = ({ s, month, manage, run, focus }: Panel) => {
   const t = useText(),
     me = s.actor.person;
+  const locale=useLocale();
+  const dates=new Intl.DateTimeFormat(locale,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  const sources:Record<string,string>={self:t("Portal pracownika","Employee portal"),phone:t("Telefon","Phone"),paper:t("Wniosek papierowy","Paper form")};
   const [person, setPerson] = useState(manage ? s.people[0]?.id : me),
     [start, setStart] = useState(
       monthOf(s.today) === month ? s.today : month + "-01",
@@ -193,7 +197,7 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
             <div className="hr-line">
               <strong>{l.policy.name}</strong>
               <span>
-                {l.start} – {l.end}
+                {dates.formatRange(new Date(l.start),new Date(l.end))}
               </span>
               {totals(l)}
             </div>
@@ -201,7 +205,7 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
             {manage && (
               <>
                 <small>
-                  {t("Termin decyzji", "Decision by")} · {l.due} · {l.source}
+                  {t("Termin decyzji", "Decision by")} · {l.due} · {sources[l.source]??l.source}
                 </small>
                 {s.impact[l.id]?.map(x => (
                   <div
@@ -212,10 +216,10 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
                     }
                   >
                     <strong>
-                      {x.date} · {x.code}
+                      {dates.format(new Date(x.date))} · {x.code}
                     </strong>
                     <span>
-                      {x.before} → {x.after} / {x.min} {x.missing}
+                      {t("Obsada","Staffing")} {x.before} → {x.after} · minimum {x.min} {x.missing}
                     </span>
                   </div>
                 ))}
@@ -223,7 +227,7 @@ export const Requests = ({ s, month, manage, run, focus }: Panel) => {
             )}
             <div className="hr-row">
               {manage &&
-                approvable.has(l.id) &&
+                me!==l.person && approvable.has(l.id) &&
                 ["second", "pending", "cancel"].includes(l.status) && (
                   <>
                     <Button

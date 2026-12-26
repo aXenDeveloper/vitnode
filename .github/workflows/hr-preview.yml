@@ -22,6 +22,8 @@ jobs:
           done
       - run: bun run build:scripts
       - run: bun run build:plugins
+      - run: cd plugins/hr && bun run typecheck
+      - run: cd plugins/hr && bun run lint
       - name: Capture previews
         run: |
           npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/hr-tools" playwright-core@1.56.1
@@ -49,8 +51,8 @@ jobs:
              return [{...w.shifts[n<3?0:1],date,person:p.id,id:date+j,ward:w.id,ack:j%3!==0}];
            }));
            m.draft=m.live;
-           const leaves=[0,5,8].slice(0,employee?1:3).map((j,i)=>({id:"l"+i,person:people[j].id,policy:state.policies[i===1?4:0],status:"pending",ward:w.id,source:"self",days:2,minutes:910,due:month+"-"+(10+i),start:month+"-"+(16+i*3),end:month+"-"+(17+i*3)}));
-           return {...state,today,people:staff,wards:[w],months:{[month]:m},leaves,actor:{id:1,person:people[0].id,admin:mode==="admin",teams:[w.id],roles:[]},settings:{...state.settings,spots:7,options:["MultiSport Plus","MultiSport Light"]},history:[],canApprove:leaves.map(l=>l.id),impact:{l0:[{date:month+"-16",code:"D",before:3,after:2,min:3,missing:""}]},balances:{annualhours:120,annualdays:4,forcedays:2,caredays:5},totals:{},eligible:state.policies.map(p=>p.id),blocked:[],benefitAllowed:true,available:{},offlineTargets:[],hourlyChoices:[],cutoff:month+"-21T00:00"};
+           const leaves=[employee?0:1,5,8].slice(0,employee?1:3).map((j,i)=>({id:"l"+i,person:people[j].id,policy:state.policies[i===1?4:0],status:"pending",ward:w.id,source:"self",days:2,minutes:910,due:month+"-"+(10+i),start:month+"-"+(16+i*3),end:month+"-"+(17+i*3)}));
+           return {...state,today,people:staff,wards:[w],months:{[month]:m},leaves,actor:{id:1,person:people[0].id,admin:mode==="admin",teams:[w.id],roles:[]},settings:{...state.settings,spots:7,options:["MultiSport Plus","MultiSport Light"]},history:[],canApprove:employee?[]:leaves.map(l=>l.id),impact:{l0:[{date:month+"-16",code:"D",before:3,after:2,min:3,missing:""}]},balances:{annualhours:120,annualdays:4,forcedays:2,caredays:5},totals:{},eligible:state.policies.map(p=>p.id),blocked:[],benefitAllowed:true,available:{},offlineTargets:[],hourlyChoices:[],cutoff:month+"-21T00:00"};
           };
           createRoot(document.getElementById("app")).render(<IntlProvider timeZone="Europe/Warsaw" locale="pl" messages={{core:{global:{close:"Zamknij",cancel:"Anuluj",loading:"Wczytywanie"}}}} onError={e=>{if(e.code!=="MISSING_MESSAGE")console.error(e.message)}}><QueryClientProvider client={new QueryClient()}><Portal mode={mode}/></QueryClientProvider></IntlProvider>);
           FIXTURE
@@ -100,8 +102,13 @@ jobs:
            await page.waitForTimeout(500);
            const dims=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.body.scrollHeight,document.body.innerText.slice(0,80)]);
            console.log("page width",name,dims);
-           const shot=await page.screenshot({fullPage:true,animations:"disabled",type:"jpeg",quality:92});
-           const b64=shot.toString("base64");
+           const shot=await page.screenshot({fullPage:!(await page.getByRole("dialog").count()),animations:"disabled"});
+           const b64=await page.evaluate(async data=>{
+            const picture=new Image();picture.src="data:image/png;base64,"+data;await picture.decode();
+            const canvas=document.createElement("canvas");canvas.width=picture.width;canvas.height=picture.height;
+            canvas.getContext("2d").drawImage(picture,0,0);
+            return canvas.toDataURL("image/webp",0.94).split(",")[1];
+           },shot.toString("base64"));
            for(let i=0;i<b64.length;i+=16000)console.log("HR-image",name,b64.slice(i,i+16000));
            if(dims[0]>dims[1])throw Error("screen overflow "+name)
           };
@@ -110,6 +117,9 @@ jobs:
           try{
            await visit("team");
            await snap("overview");
+           await page.evaluate(()=>document.documentElement.classList.add("dark"));
+           await snap("night");
+           await page.evaluate(()=>document.documentElement.classList.remove("dark"));
            await click("Sprawdź wniosek");
            await click("Do decyzji");
            await snap("inbox");
@@ -118,6 +128,13 @@ jobs:
            await snap("day");
            await page.setViewportSize({width:390,height:844});
            await snap("day-mobile");
+           await page.getByLabel("Wybrany dzień").selectOption("2027-01-30");
+           const pos=await page.locator(".hr-grid button[aria-pressed=true]").boundingBox();
+           if(!pos||pos.x>355||pos.x<100)throw Error("Selected day is out of view");
+           await page.locator(".hr-grid button[aria-pressed=true]").click();
+           await page.locator(".hr-grid tbody button").nth(29).click();
+           await page.getByRole("dialog").waitFor();
+           await page.keyboard.press("Escape");
            await visit("team");
            await snap("overview-mobile");
            await visit("me");
@@ -125,6 +142,7 @@ jobs:
            await click("Złóż wniosek");
            await page.getByRole("dialog").waitFor();
            await snap("request-mobile");
+           await page.keyboard.press("Escape");
            await page.setViewportSize({width:1376,height:880});
            await visit("admin");
            await tab("Pracownicy");

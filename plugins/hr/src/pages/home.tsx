@@ -170,7 +170,7 @@ export const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
                             " · " +
                             x.skill
                           : x.gap
-                            ? t("Brakuje osób", "People needed") +
+                            ? t("Brakuje", "Shortfall") +
                               " · " +
                               String(x.minimum - x.total)
                             : t("Pełna obsada", "Fully staffed")}
@@ -269,7 +269,7 @@ export const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
               <TrayIcon aria-hidden weight="duotone" />
             </CardIcon>
             <CardTitle render={<h2 />} className="flex items-center gap-2">
-              {t("Sprawy do załatwienia", "Action required")}
+              {manage?t("Sprawy do załatwienia", "Action required"):t("Status spraw","Updates")}
               <Badge variant="secondary" aria-live="polite">
                 <SlidingNumber value={count} />
               </Badge>
@@ -389,7 +389,7 @@ export const Home = ({ s, w, m, month, go, manage, run }: Panel) => {
             </CardIcon>
             <CardTitle render={<h2 />}>
               {manage
-                ? t("Na zmianie", "On duty")
+                ? t("Dyżury dnia", "Day roster")
                 : t("Moje dyżury", "My shifts")}
             </CardTitle>
             <CardAction>
