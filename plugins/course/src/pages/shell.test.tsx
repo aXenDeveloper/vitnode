@@ -1,24 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SESSION_QUERY_KEY } from "@vitnode/core/tanstack/auth";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { IntlProvider } from "use-intl";
 import { expect, it, vi } from "vitest";
 
-import { learn } from "@/client";
+import * as courseClient from "@/client";
 import en from "@/locales/en.json";
 
 import { Screen } from "./shell";
 
-vi.mock("@vitnode/core/tanstack/auth", () => ({
-  useSessionQuery: () => ({ data: { user: { id: 8 } }, isPending: false }),
-}));
-vi.mock("@/client", () => ({ learn: vi.fn() }));
-
 it("keeps the draft on a failed clock refresh but hides the player if access is revoked", async () => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
   const client = new QueryClient();
+  client.setQueryData(SESSION_QUERY_KEY, { user: { id: 8 } });
   const read = { type: "view", courseId: 3, itemId: "timed" } as const;
   const queryKey = ["@vitnode/course", 8, read];
   client.setQueryData(queryKey, {
@@ -27,7 +25,7 @@ it("keeps the draft on a failed clock refresh but hides the player if access is 
   let fail: (error: Error) => void = () => {
     throw new Error("Missing clock request");
   };
-  vi.mocked(learn).mockImplementationOnce(
+  const learn = vi.spyOn(courseClient, "learn").mockImplementationOnce(
     async () =>
       await new Promise((_, reject) => {
         fail = reject;
@@ -47,19 +45,17 @@ it("keeps the draft on a failed clock refresh but hides the player if access is 
     draft.value = "unsaved";
     await act(async () => {
       fail(new Error("offline"));
-      await new Promise(resolve => setTimeout(resolve, 30));
+      await vi.advanceTimersByTimeAsync(1);
     });
     expect(container.textContent).toContain(
       en["@vitnode/course"].learn.refresh_error,
     );
     expect(container.querySelector("textarea")).toBe(draft);
     expect(draft.value).toBe("unsaved");
-    vi.mocked(learn).mockRejectedValueOnce(
-      new Error("Forbidden", { cause: 403 }),
-    );
+    learn.mockRejectedValueOnce(new Error("Forbidden", { cause: 403 }));
     await act(async () => {
       await client.refetchQueries({ queryKey });
-      await new Promise(resolve => setTimeout(resolve, 30));
+      await vi.advanceTimersByTimeAsync(1);
     });
     expect(container.querySelector("textarea")).toBeNull();
     expect(container.textContent).toContain(
@@ -69,6 +65,8 @@ it("keeps the draft on a failed clock refresh but hides the player if access is 
   } finally {
     await act(async () => root.unmount());
     client.clear();
+    learn.mockRestore();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   }
 });
