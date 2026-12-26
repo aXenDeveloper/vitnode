@@ -55,7 +55,7 @@ const HOT_DECAY_SECONDS = 45_000;
  */
 const HOT_VIEWS_PER_POINT = 20;
 
-const TOP_WINDOW_INTERVALS: Record<
+export const TOP_WINDOW_INTERVALS: Record<
   Exclude<ForumFeedTopWindow, "all">,
   string
 > = {
