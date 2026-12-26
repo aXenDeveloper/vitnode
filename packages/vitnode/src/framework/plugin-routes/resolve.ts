@@ -78,7 +78,9 @@ export const routeDeclarationsFromRoutesModule = (
   }
 
   if (routeBase !== undefined && typeof loaded.createRoutes !== "function") {
-    throw new Error(`${ERROR_PREFIX} ${source} must export createRoutes(baseUrl).`);
+    throw new Error(
+      `${ERROR_PREFIX} ${source} must export createRoutes(baseUrl).`,
+    );
   }
 
   const routes: unknown =

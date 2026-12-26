@@ -3,11 +3,12 @@ import type { ContentDatabase } from "@vitnode/api/content/server";
 import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
-import type { DocsApiOptions, DocItem } from "./types";
-
 import { docs_publications, docs_redirects } from "@/database/pages";
 
-export const parent = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+import type { DocsApiOptions, DocItem } from "./types";
+
+export const parent = (path: string) =>
+  path.slice(0, Math.max(0, path.lastIndexOf("/")));
 export const key = (path: string) => path.normalize("NFC").toLowerCase();
 
 export const createCatalog = (options: DocsApiOptions) => {
@@ -26,11 +27,15 @@ export const createCatalog = (options: DocsApiOptions) => {
     source,
     manifest,
     folders,
-    blocked: (path: string) => filePaths.has(key(path)) || closed.has(parent(path)),
+    blocked: (path: string) =>
+      filePaths.has(key(path)) || closed.has(parent(path)),
     assertOpen: (path: string) => {
-      if (source === "files") throw new HTTPException(403, { message: "docs.readonly" });
-      if (closed.has(parent(path))) throw new HTTPException(409, { message: "docs.closed" });
-      if (filePaths.has(key(path))) throw new HTTPException(409, { message: "docs.conflict" });
+      if (source === "files")
+        throw new HTTPException(403, { message: "docs.readonly" });
+      if (closed.has(parent(path)))
+        throw new HTTPException(409, { message: "docs.closed" });
+      if (filePaths.has(key(path)))
+        throw new HTTPException(409, { message: "docs.conflict" });
     },
   };
 };
@@ -39,19 +44,32 @@ export type Catalog = ReturnType<typeof createCatalog>;
 
 export const lockCatalog = async (tx: ContentDatabase) => {
   // Serialize URL reservations across the draft, live and retired URL tables.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('@vitnode/docs'), 1)`);
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext('@vitnode/docs'), 1)`,
+  );
 };
 
 export function deploymentConflicts(
   catalog: Catalog,
-  entries: Pick<DocItem,"path"|"locale"|"kind">[],
+  entries: Pick<DocItem, "path" | "locale" | "kind">[],
   aliases: string[],
 ): string[] {
-  const folders = new Set(entries.filter(item => item.kind === "folder").map(item => item.locale + "/" + item.path));
-  const paths = entries.filter(item => {
-    const folder = parent(item.path);
-    return catalog.blocked(item.path) || !(catalog.folders.has(folder) || folders.has(item.locale + "/" + folder));
-  }).map(item => item.path);
+  const folders = new Set(
+    entries
+      .filter(item => item.kind === "folder")
+      .map(item => item.locale + "/" + item.path),
+  );
+  const paths = entries
+    .filter(item => {
+      const folder = parent(item.path);
+      return (
+        catalog.blocked(item.path) ||
+        !(
+          catalog.folders.has(folder) || folders.has(item.locale + "/" + folder)
+        )
+      );
+    })
+    .map(item => item.path);
   return [...paths, ...aliases.filter(path => catalog.blocked(path))];
 }
 
@@ -60,14 +78,26 @@ export function deploymentConflicts(
  * content is mutated. The deployment fails if an address has changed hands.
  * @throws Error listing the relative addresses that must be resolved first.
  */
-export async function checkDocsDeployment(db: ContentDatabase, options: DocsApiOptions) {
+export async function checkDocsDeployment(
+  db: ContentDatabase,
+  options: DocsApiOptions,
+) {
   const catalog = createCatalog(options);
   if (catalog.source !== "hybrid") return;
   await db.transaction(async tx => {
     await lockCatalog(tx);
-    const entries = await tx.select({ item: docs_publications.metadata }).from(docs_publications);
-    const aliases = await tx.select({ path: docs_redirects.path }).from(docs_redirects);
-    const conflicts = deploymentConflicts(catalog, entries.map(row => row.item), aliases.map(row => row.path));
-    if (conflicts.length) throw new Error("Documentation URL conflicts: " + conflicts.join(", "));
+    const entries = await tx
+      .select({ item: docs_publications.metadata })
+      .from(docs_publications);
+    const aliases = await tx
+      .select({ path: docs_redirects.path })
+      .from(docs_redirects);
+    const conflicts = deploymentConflicts(
+      catalog,
+      entries.map(row => row.item),
+      aliases.map(row => row.path),
+    );
+    if (conflicts.length)
+      throw new Error("Documentation URL conflicts: " + conflicts.join(", "));
   });
 }

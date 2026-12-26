@@ -1,4 +1,7 @@
-import type { RichTextDocument, RichTextNode } from "@vitnode/api/content/rich-text";
+import type {
+  RichTextDocument,
+  RichTextNode,
+} from "@vitnode/api/content/rich-text";
 
 import {
   richTextToPlainText,
@@ -26,10 +29,13 @@ export const docsOutline = (body: RichTextDocument) => {
     if (node.type === "heading") {
       const title = richTextToPlainText(node);
       if (!title) return;
-      const base = title.toLowerCase().normalize("NFKD")
-        .replace(/\p{Mark}/gu, "")
-        .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
-        .replace(/^-|-$/g, "") || "section";
+      const base =
+        title
+          .toLowerCase()
+          .normalize("NFKD")
+          .replace(/\p{Mark}/gu, "")
+          .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
+          .replace(/^-|-$/g, "") || "section";
       let id = `doc-${base}`;
       for (let i = 2; used.has(id); i++) id = `doc-${base}-${i}`;
       used.add(id);
@@ -43,17 +49,19 @@ export const docsOutline = (body: RichTextDocument) => {
   return { headings, ids };
 };
 
-export const docsHeadings = (body: RichTextDocument) => docsOutline(body).headings;
+export const docsHeadings = (body: RichTextDocument) =>
+  docsOutline(body).headings;
 
-const escapeMarkdown = (text: string) =>
-  text.replace(/[\\`*_[\]<>#]/g, "\\$&");
+const escapeMarkdown = (text: string) => text.replace(/[\\`*_[\]<>#]/g, "\\$&");
 
 const linkTarget = (url: string) =>
   url.replace(/[\s()<>\\]/g, char => `%${char.charCodeAt(0).toString(16)}`);
 
 const fence = (text: string, minimum: number) => {
   const widths = text.match(/`+/g) ?? [];
-  return "`".repeat(widths.reduce((length, part) => Math.max(length, part.length + 1), minimum));
+  return "`".repeat(
+    widths.reduce((length, part) => Math.max(length, part.length + 1), minimum),
+  );
 };
 
 /** Plain Markdown only. Never compile or evaluate editor input as MDX. */
@@ -66,7 +74,8 @@ export const richTextMarkdown = (node: RichTextNode): string => {
       const raw = node.text ?? "";
       let text = escapeMarkdown(raw);
       for (const mark of node.marks ?? []) {
-        const href = mark.type === "link" && sanitizeRichTextHref(mark.attrs?.href);
+        const href =
+          mark.type === "link" && sanitizeRichTextHref(mark.attrs?.href);
         if (href) text = `[${text}](${linkTarget(href)})`;
         if (mark.type === "bold") text = `**${text}**`;
         if (mark.type === "italic") text = `*${text}*`;
@@ -80,7 +89,10 @@ export const richTextMarkdown = (node: RichTextNode): string => {
     }
     case "codeBlock": {
       const code = children.map(child => child.text ?? "").join("");
-      const language = String(node.attrs?.language ?? "").replace(/[^\w+-]/g, "");
+      const language = String(node.attrs?.language ?? "").replace(
+        /[^\w+-]/g,
+        "",
+      );
       const ticks = fence(code, 3);
       return `${ticks}${language}\n${code}\n${ticks}`;
     }
@@ -90,14 +102,24 @@ export const richTextMarkdown = (node: RichTextNode): string => {
       return "  \n";
     case "image": {
       const src = sanitizeRichTextSrc(node.attrs?.src);
-      return src ? `![${escapeMarkdown(String(node.attrs?.alt ?? ""))}](${linkTarget(src)})` : "";
+      return src
+        ? `![${escapeMarkdown(String(node.attrs?.alt ?? ""))}](${linkTarget(src)})`
+        : "";
     }
     case "bulletList":
     case "orderedList":
-      return children.map((item, i) => {
-        const prefix = node.type === "orderedList" ? `${i + 1}. ` : "- ";
-        return prefix + richTextMarkdown(item).replaceAll("\n", "\n" + " ".repeat(prefix.length));
-      }).join("\n");
+      return children
+        .map((item, i) => {
+          const prefix = node.type === "orderedList" ? `${i + 1}. ` : "- ";
+          return (
+            prefix +
+            richTextMarkdown(item).replaceAll(
+              "\n",
+              "\n" + " ".repeat(prefix.length),
+            )
+          );
+        })
+        .join("\n");
     case "heading":
       return `${"#".repeat(headingLevel(node))} ${children.map(richTextMarkdown).join("")}`;
     case "blockquote":
@@ -107,13 +129,18 @@ export const richTextMarkdown = (node: RichTextNode): string => {
     case "table": {
       const rows = children.map(richTextMarkdown);
       if (!rows.length) return "";
-      rows.splice(1, 0, "|" + " --- |".repeat(children[0].content?.length ?? 0));
+      rows.splice(
+        1,
+        0,
+        "|" + " --- |".repeat(children[0].content?.length ?? 0),
+      );
       return rows.join("\n");
     }
     case "paragraph":
       return children.map(richTextMarkdown).join("");
     default:
-      return children.length ? children.map(richTextMarkdown).join("\n\n") :
-        escapeMarkdown(richTextToPlainText(node, { spoilers: "omit" }));
+      return children.length
+        ? children.map(richTextMarkdown).join("\n\n")
+        : escapeMarkdown(richTextToPlainText(node, { spoilers: "omit" }));
   }
 };

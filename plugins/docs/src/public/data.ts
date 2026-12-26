@@ -18,7 +18,8 @@ const readTree = async (locale: string) => {
     args: { query: { locale } },
     options: { cache: "no-store" },
   });
-  if (response.status !== 200) throw new Error("Cannot load documentation navigation.");
+  if (response.status !== 200)
+    throw new Error("Cannot load documentation navigation.");
   return await response.json();
 };
 
@@ -28,7 +29,12 @@ export const inventory = async (locale: string) => {
   const entries: DocItem[] = items;
   const aliases: Record<string, string> = redirects;
   return {
-    ...catalog(docsOptions.baseUrl, pages, docsOptions.source === "admin" ? [] : folders, entries),
+    ...catalog(
+      docsOptions.baseUrl,
+      pages,
+      docsOptions.source === "admin" ? [] : folders,
+      entries,
+    ),
     pages,
     admin: new Map(entries.filter(isPage).map(item => [item.path, item])),
     redirects: new Map<string, string>(Object.entries(aliases)),
@@ -46,12 +52,16 @@ export const getAdminPage = async (locale: string, path: string) => {
     options: { cache: "no-store" },
   });
   if (response.status === 404) return null;
-  if (response.status !== 200) throw new Error("Cannot read documentation page.");
+  if (response.status !== 200)
+    throw new Error("Cannot read documentation page.");
   const { item } = await response.json();
   return item;
 };
 
-export const exportAdminPages = async (locale: string, signal?: AbortSignal) => {
+export const exportAdminPages = async (
+  locale: string,
+  signal?: AbortSignal,
+) => {
   if (docsOptions.source === "files") return [];
   const response = await fetcher({
     plugin: "@vitnode/docs",
@@ -61,7 +71,8 @@ export const exportAdminPages = async (locale: string, signal?: AbortSignal) => 
     args: { query: { locale } },
     options: { cache: "no-store", signal },
   });
-  if (response.status !== 200) throw new Error("Cannot read published documentation.");
+  if (response.status !== 200)
+    throw new Error("Cannot read published documentation.");
   const { items } = await response.json();
   const published: DocDetail[] = items;
   return published.filter(isPage);

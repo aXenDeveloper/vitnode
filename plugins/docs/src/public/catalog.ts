@@ -20,7 +20,8 @@ export interface FileFolder {
 export const docsUrl = (baseUrl: string, path: string) =>
   path ? `${baseUrl}/${path}` : baseUrl;
 
-export const isPage = (item: DocItem) => item.kind === "page" || item.kind === "folder";
+export const isPage = (item: DocItem) =>
+  item.kind === "page" || item.kind === "folder";
 
 /** Prefer the requested language to a neutral source, never to another language. */
 export const localizedFiles = (files: readonly FilePage[], locale: string) => {
@@ -43,7 +44,8 @@ export interface Entry {
   children?: Entry[];
 }
 
-const basename = (path: string) => path ? path.slice(path.lastIndexOf("/") + 1) : "index";
+const basename = (path: string) =>
+  path ? path.slice(path.lastIndexOf("/") + 1) : "index";
 
 const order = (children: Entry[], pages: readonly string[]) => {
   const entries = new Map(children.map(child => [basename(child.path), child]));
@@ -51,18 +53,30 @@ const order = (children: Entry[], pages: readonly string[]) => {
   const ordered: Entry[] = [];
   for (const [index, page] of pages.entries()) {
     if (page === "..." || page === "z...a") {
-      const rest = children.filter(child => !explicit.has(basename(child.path)));
+      const rest = children.filter(
+        child => !explicit.has(basename(child.path)),
+      );
       ordered.push(...(page === "..." ? rest : rest.reverse()));
     } else if (page.startsWith("...")) {
       ordered.push(...(entries.get(page.slice(3))?.children ?? []));
     } else if (page.startsWith("---") && page.endsWith("---")) {
-      ordered.push({ kind: "separator", name: page.slice(3, -3), path: `#${index}` });
+      ordered.push({
+        kind: "separator",
+        name: page.slice(3, -3),
+        path: `#${index}`,
+      });
     } else {
-      const link = /^(external:)?(?:\[([^\]]+)\])?\[([^\]]+)\]\((.+)\)$/.exec(page);
+      const link = /^(external:)?(?:\[([^\]]+)\])?\[([^\]]+)\]\((.+)\)$/.exec(
+        page,
+      );
       if (link) {
         ordered.push({
-          kind: "link", path: `#${index}`, name: link[3], icon: link[2],
-          external: Boolean(link[1]) || undefined, href: link[4],
+          kind: "link",
+          path: `#${index}`,
+          name: link[3],
+          icon: link[2],
+          external: Boolean(link[1]) || undefined,
+          href: link[4],
         });
       } else {
         const child = entries.get(page);
@@ -88,7 +102,11 @@ export const catalog = (
     const found = byPath.get(path);
     if (found) return found;
     const parent = ensure(path.slice(0, Math.max(0, path.lastIndexOf("/"))));
-    const child: Entry = { kind: "folder", path, name: basename(path).replaceAll("-", " ") };
+    const child: Entry = {
+      kind: "folder",
+      path,
+      name: basename(path).replaceAll("-", " "),
+    };
     parent.children ??= [];
     parent.kind = "folder";
     parent.children.push(child);
@@ -131,7 +149,9 @@ export const catalog = (
     const meta = metadata.get(entry.path);
     const manual = !meta && (positions.has(entry.path) || !files.size);
     children.sort((a, b) => {
-      const difference = manual ? (positions.get(a.path) ?? 0) - (positions.get(b.path) ?? 0) : 0;
+      const difference = manual
+        ? (positions.get(a.path) ?? 0) - (positions.get(b.path) ?? 0)
+        : 0;
       return difference || a.path.localeCompare(b.path, "en");
     });
     if (meta?.pages) entry.children = order(children, meta.pages);

@@ -49,7 +49,8 @@ export function scanDocs(appRoot: string, input: DocsOptions = {}) {
         visit(child);
         continue;
       }
-      if (!entry.isFile() || !/^(?:meta\.json|.+\.mdx?)$/.test(entry.name)) continue;
+      if (!entry.isFile() || !/^(?:meta\.json|.+\.mdx?)$/.test(entry.name))
+        continue;
 
       const file = child.join("/");
       const raw = readFileSync(join(root, file), "utf8").replace(/\r\n/g, "\n");
@@ -60,16 +61,22 @@ export function scanDocs(appRoot: string, input: DocsOptions = {}) {
       }
       const header = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(raw);
       if (!header) throw new Error(`[Docs] Missing frontmatter in ${file}.`);
-      const data = frontmatter.parse(parse(header[1]!));
+      const data = frontmatter.parse(parse(header[1]));
       const slug = entry.name.replace(/\.mdx?$/, "");
       const url = slug === "index" ? path : route([...parts, slug]);
-      if (/^(?:llms(?:-full)?\.txt|search|search-data\.json|page-tree\.json)$/i.test(url) ||
-          /[?#%\\]|\.md$/i.test(url)) {
+      if (
+        /^(?:llms(?:-full)?\.txt|search|search-data\.json|page-tree\.json)$/i.test(
+          url,
+        ) ||
+        /[?#%\\]|\.md$/i.test(url)
+      ) {
         throw new Error(`[Docs] Reserved or invalid URL for ${file}.`);
       }
       const key = `${data.locale ?? ""}:${url.normalize("NFC").toLowerCase()}`;
       if (seen.has(key)) {
-        throw new Error(`[Docs] Duplicate URL /${url}: ${seen.get(key)} and ${file}.`);
+        throw new Error(
+          `[Docs] Duplicate URL /${url}: ${seen.get(key)} and ${file}.`,
+        );
       }
       seen.set(key, file);
       files.push({ ...data, path: url, file });
@@ -88,7 +95,10 @@ export function scanDocs(appRoot: string, input: DocsOptions = {}) {
     paths: [...new Set(files.map(page => page.path))],
     folders: tree.map(folder => folder.path),
     closedFolders: tree
-      .filter(({ pages }) => pages && !pages.includes("...") && !pages.includes("z...a"))
+      .filter(
+        ({ pages }) =>
+          pages && !pages.includes("...") && !pages.includes("z...a"),
+      )
       .map(folder => folder.path),
     version: version.digest("hex"),
   };

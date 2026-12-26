@@ -1,0 +1,45 @@
+---
+title: Publish a guide
+description: Add a page next to a repository guide and preview your changes before publishing.
+icon: BookOpen
+---
+
+Use **AdminCP → Documentation → Pages** to create a guide without deploying the site. Your administrator must [install Docs](/docs/dev/plugins/docs) in hybrid or AdminCP mode and grant you permission to view, edit and publish documentation.
+
+## Choose a folder
+
+Look at the source label in the tree. **Repository** pages come from files. Open the file to change it in the repository. **AdminCP** pages can be edited in the panel. **Mixed** folders contain both.
+
+If a folder has a fixed list, choose an open folder or ask a developer to add `"..."` to the folder’s `meta.json` file.
+
+## Publish the page
+
+<Steps>
+<Step>
+
+### Add a draft
+
+Choose the content language and select **Add item**. Choose **Page**, enter **Troubleshooting** as the title and use `start/troubleshooting` as the path if the `start` folder exists. Leave out the site address and the documentation prefix.
+
+</Step>
+<Step>
+
+### Write and preview
+
+Add a heading and a short answer. Use **Insert a block** to add a callout, steps or a code example. Select **Save draft**, then **Preview**. Readers can still see the previous published version.
+
+</Step>
+<Step>
+
+### Publish
+
+Choose **Publish changes**. Open **View page** and check the new entry in the sidebar. If the page changed while you were editing, reload and review the current version before trying again.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open the published address in a private window. The guide should be readable without signing in. Save a draft change and refresh the private window to check that the public version stays unchanged.
+
+To undo a change, open **Version history**, choose **Restore as draft**, preview the result and publish it. To remove the guide from public view while keeping its history, select **Unpublish**.

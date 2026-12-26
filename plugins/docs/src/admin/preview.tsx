@@ -1,6 +1,6 @@
-import type { DocSaveInput } from "@/api/types";
-
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
+
+import type { DocSaveInput } from "@/api/types";
 
 import { DocsArticle } from "@/public/article";
 

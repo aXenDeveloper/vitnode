@@ -20,6 +20,10 @@ export async function documentationResponse(
   const { docsLlms, docsMarkdown } = await import("./public/markdown");
   const response = llms
     ? await docsLlms({ full: name === "llms-full.txt", locale, origin })
-    : await docsMarkdown({ locale, origin, path: path === "index" ? "" : path });
+    : await docsMarkdown({
+        locale,
+        origin,
+        path: path === "index" ? "" : path,
+      });
   return request.method === "HEAD" ? new Response(null, response) : response;
 }

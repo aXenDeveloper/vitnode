@@ -1,4 +1,5 @@
 import { defineStaffPermissions } from "@vitnode/api/lib/staff-permissions";
+
 import { manifest } from "@/manifest.gen";
 
 /** AdminCP access is separate from changing the live page or navigation. */

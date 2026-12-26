@@ -1,8 +1,8 @@
 import type { Plugin, PluginOption } from "vite";
 
+import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fumadocsMdx } from "fumadocs-mdx/vite";
 
 import type { DocsOptions } from "./options";
 
@@ -30,9 +30,18 @@ export function docsVite(input: DocsViteOptions = {}): PluginOption {
   let entry = "";
   let root = "";
   const generate = () => {
-    const { dir, files, folders, manifest, root: contentRoot } = scanDocs(app, input);
+    const {
+      dir,
+      files,
+      folders,
+      manifest,
+      root: contentRoot,
+    } = scanDocs(app, input);
     root = contentRoot;
-    const manifestFile = resolve(app, input.manifestPath ?? "src/generated/docs-manifest.json");
+    const manifestFile = resolve(
+      app,
+      input.manifestPath ?? "src/generated/docs-manifest.json",
+    );
     writeChanged(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
 
     // A real module in the host lets the Fumadocs macro resolve the collection
@@ -87,11 +96,17 @@ export function docsVite(input: DocsViteOptions = {}): PluginOption {
       if (options.source === "admin") return;
       server.watcher.add(root);
       const refresh = (path: string) => {
-        if (path.startsWith(root + "/") && /(?:\.mdx?|meta\.json)$/.test(path)) {
+        if (
+          path.startsWith(root + "/") &&
+          /(?:\.mdx?|meta\.json)$/.test(path)
+        ) {
           generate();
         }
       };
-      server.watcher.on("add", refresh).on("change", refresh).on("unlink", refresh);
+      server.watcher
+        .on("add", refresh)
+        .on("change", refresh)
+        .on("unlink", refresh);
     },
   };
   return input.existingMdx || options.source === "admin"

@@ -36,7 +36,8 @@ const site = withSiteManifest(
         {
           id: 'help',
           urls: async () => {
-            const { docsSitemapUrls } = await import('@vitnode/docs/public/markdown')
+            const { docsSitemapUrls } =
+              await import('@vitnode/docs/public/markdown')
             return docsSitemapUrls(vitNodeConfig.i18n.defaultLocale)
           },
         },

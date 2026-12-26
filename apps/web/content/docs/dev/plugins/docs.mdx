@@ -1,0 +1,149 @@
+---
+title: Install Docs
+description: Publish a handbook from MDX files and AdminCP at the same address.
+icon: BookOpen
+---
+
+Install Docs in an existing VitNode application. A developer can keep installation instructions in Git while an editor publishes troubleshooting guides in AdminCP.
+
+## Before you begin
+
+Choose a free URL prefix. The default is `/docs`. The VitNode repository already uses that path for the developer site, so its example uses `/help` and `content/help`.
+
+| Source | Files | AdminCP |
+| --- | --- | --- |
+| `hybrid` (default) | Read from the web project | Create and publish alongside the files |
+| `files` | Read from the web project | Inspect the deployed files |
+| `admin` | Skip the directory | Manage the entire handbook |
+
+## Connect the plugin
+
+<Steps>
+<Step>
+
+### Install the packages
+
+In the web project, install the plugin and the packages that compile and display the pages. A separate API project needs `@vitnode/docs` too. Match the plugin version to your VitNode release.
+
+```bash
+bun add @vitnode/docs fumadocs-core@17.0.1 fumadocs-ui@17.0.1 fumadocs-mdx@16.1.4
+```
+
+</Step>
+<Step>
+
+### Choose the source
+
+Create one options file in the web project. For a handbook managed only in AdminCP, set `source` to `'admin'`.
+
+```ts title="src/handbook.ts"
+import type { DocsOptions } from '@vitnode/docs/options'
+
+export const handbook = {
+  source: 'hybrid',
+  baseUrl: '/docs',
+} as const satisfies DocsOptions
+```
+
+</Step>
+<Step>
+
+### Add a page
+
+Create this file for the hybrid and file modes. Its location sets the address to `/docs/start/install`.
+
+```mdx title="content/docs/start/install.mdx"
+---
+title: Install the app
+description: Prepare your first local installation.
+---
+
+## Requirements
+
+Install Bun and start PostgreSQL before opening the installer.
+```
+
+</Step>
+<Step>
+
+### Register the web plugin
+
+Import the factory and your settings. Append `docsPlugin(handbook)` to the existing `plugins` array in `buildConfig`.
+
+```ts title="src/vitnode.config.ts"
+import { docsPlugin } from '@vitnode/docs/config'
+import { handbook } from './handbook'
+```
+
+</Step>
+<Step>
+
+### Compile the collection
+
+Import the adapter in Vite. Add `docsVite(handbook)` to the plugins array before the React plugin. If the project already registers `fumadocsMdx()`, use `docsVite({ ...handbook, existingMdx: true })`.
+
+```ts title="vite.config.ts"
+import { docsVite } from '@vitnode/docs/vite'
+import { handbook } from './src/handbook'
+```
+
+Start the web project with `bun run dev` to generate the file manifest. The adapter writes the page module and path reservations under `src/generated`. The MDX files stay in the web project.
+
+</Step>
+<Step>
+
+### Register the API
+
+Add these imports to the API configuration and append `docsApiPlugin({ source: handbook.source, manifest })` to its plugins. In a split application, provide the same source setting and copy the generated manifest to the API build.
+
+```ts title="src/vitnode.api.config.ts"
+import { docsApiPlugin } from '@vitnode/docs/config.api'
+import manifest from './generated/docs-manifest.json' with { type: 'json' }
+import { handbook } from './handbook'
+```
+
+Generate and apply the database migration in the project that runs your API.
+
+```bash
+bunx vitnode db generate
+bunx vitnode db migrate
+```
+
+</Step>
+</Steps>
+
+## Check the result
+
+Restart the app. Open `/docs/start/install`, then open **AdminCP → Documentation → Pages**. The installation guide should have a **Repository** label. [Publish a second page](/docs/guides/docs) in the same folder and check the sidebar.
+
+## Configure the handbook
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `source` | `'files' \| 'admin' \| 'hybrid'` | No | `'hybrid'` | Where the handbook reads pages |
+| `dir` | `string` | No | `'content/docs'` | Directory relative to the web app |
+| `baseUrl` | `string` | No | `'/docs'` | Public path without a trailing slash |
+| `showSource` | `boolean` | No | `false` | Show readers the source label |
+| `repository` | `{ url: string, branch: string, path: string }` | No | Unset | Public HTTPS repository, branch and directory for source links |
+
+A folder without a `pages` list accepts new pages. To keep installation first and allow other guides, add the following file. Remove `"..."` to close the folder to new AdminCP entries.
+
+```json title="content/docs/start/meta.json"
+{
+  "title": "Start",
+  "pages": ["install", "..."]
+}
+```
+
+Only commit trusted MDX. Repository pages can import React components, while editor pages store structured rich text. A deployment must preserve existing public addresses. Call `checkDocsDeployment(db, { source: 'hybrid', manifest })` from `@vitnode/docs/config.api` with the target database before switching releases. Resolve any reported path conflicts, then deploy the web app and API with the same manifest.
+
+## Connect search and exports
+
+Register `docsSearchSource` from `@vitnode/docs/public/search-source` alongside the existing sources in `configureSearchSources` in your router. To serve Markdown in your server entry, import `documentationResponse` from `@vitnode/docs/server` and use the following inside the request handler before returning the application response.
+
+```ts title="src/server.ts"
+const exported = await documentationResponse(request, '/docs', 'en')
+if (exported) return exported
+```
+
+Use the requested language and the localized prefix for multilingual sites. Open `/docs/start/install.md`, `/docs/llms.txt` and `/docs/llms-full.txt` to verify the exports. Keep these responses and the sidebar dynamic when editors can publish without a deployment.

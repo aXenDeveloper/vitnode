@@ -36,3 +36,62 @@ jobs:
         run: cd plugins/docs && bun run test
       - if: always()
         run: cd plugins/docs && bun run lint
+      - if: always()
+        run: cd packages/vitnode && bunx vitest run src/framework/plugin-routes/route-base.test.ts
+      - name: Run handbook in a fresh installation
+        if: always()
+        env:
+          POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+          VITNODE_WEB_URL: http://localhost:3000
+          VITNODE_API_URL: http://localhost:3000
+          VITNODE_DEV_DEVTOOLS: '0'
+        run: |
+          docker run --rm -d -e POSTGRES_USER=root -e POSTGRES_PASSWORD=root -e POSTGRES_DB=vitnode -p 127.0.0.1:5432:5432 postgres:17-alpine
+          npm i --prefix /tmp/docs-browser --no-fund --no-audit playwright@1.56.1
+          (cd apps/api && bun run db:prepare)
+          (cd apps/web && bun run dev > /tmp/server.log 2>&1) &
+          trap 'tail -100 /tmp/server.log' EXIT
+          for i in {1..50}; do if curl -s --max-time 25 http://localhost:3000/help -o /dev/null; then break; fi; sleep 2; done
+          for f in apps/web/src/generated/docs-manifest.json; do
+            echo "DOCFMT $f $(base64 -w0 "$f")"
+          done
+          bun -e '
+            import { Client } from "./scripts/demo/lib/client.ts";
+            import { docsDemo } from "./scripts/demo/docs.ts";
+            const admin=new Client(new URL("http://localhost:3000"),"docs");
+            await admin.send("/api/@vitnode/core/users/sign_in",{method:"POST",body:{email:"test@test.com",password:"Test123!",isAdmin:true}});
+            await docsDemo.seed({admin,log:console.log,save:async()=>{}},docsDemo.initialState());
+          ' || echo "Check seed"
+          node <<'JS'
+          const { chromium } = require('/tmp/docs-browser/node_modules/playwright')
+          ;(async()=>{
+            const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']})
+            try {
+              const ctx = await browser.newContext({viewport:{width:1440,height:950},baseURL:'http://localhost:3000'})
+              const page = await ctx.newPage()
+              page.on('pageerror', e => console.log('Browser:',e.message.slice(0,350)))
+              const visit = async (name,url,label) => {
+                try {
+                  const res=await page.goto(url,{timeout:60000})
+                  await page.getByText(label,{exact:false}).first().waitFor({timeout:18000})
+                  await page.evaluate(()=>document.fonts.ready)
+                  await page.waitForTimeout(1400)
+                  console.log('SCREEN',name,res.status(),(await page.locator('body').innerText()).slice(0,450))
+                  await page.screenshot({path:'/tmp/'+name+'.jpg',type:'jpeg',quality:88})
+                } catch(e) {console.log(name,e.message.slice(0,250),(await page.locator('body').innerText()).slice(0,700))}
+              }
+              await visit('repository','/help/guides/welcome','Write a welcome post')
+              await visit('reader','/help/guides/notifications','Choose which updates to receive')
+              await page.setViewportSize({width:390,height:844})
+              await visit('mobile','/help/guides/welcome','Write a welcome post')
+              await page.setViewportSize({width:1440,height:950})
+              const auth = await ctx.request.post('/api/@vitnode/core/users/sign_in',{headers:{Origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',isAdmin:true}})
+              console.log('Admin sign-in',auth.status())
+              await visit('editor','/admin/docs/pages?item=1','Choose which updates to receive')
+              await visit('sources','/admin/docs/sources','Configuration')
+            } finally {await browser.close()}
+          })()
+          JS
+          for f in /tmp/{repository,reader,mobile,editor,sources}.jpg; do
+            if test -f "$f"; then base64 -w 3000 "$f" | sed "s/^/DOCSHOT $(basename "$f") /"; fi
+          done

@@ -4,7 +4,7 @@ import { definePluginRoutes, lazy, page } from "@vitnode/core/routing";
 export const docsRoutes = (baseUrl: string) => {
   const options = {
     area: "blank" as const,
-    component: lazy(() => import("./page")),
+    component: lazy(async () => await import("./page")),
     messages: ["@vitnode/docs.reader"],
   };
   return definePluginRoutes([

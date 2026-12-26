@@ -20,33 +20,61 @@ describe("documentation URL ownership", () => {
   });
 
   it("ignores file reservations only in AdminCP-only mode", () => {
-    expect(() => createCatalog({ manifest, source:"admin" }).assertOpen("guides/start")).not.toThrow();
-    expect(() => createCatalog({ manifest, source:"files" }).assertOpen("guides/help")).toThrow();
+    expect(() =>
+      createCatalog({ manifest, source: "admin" }).assertOpen("guides/start"),
+    ).not.toThrow();
+    expect(() =>
+      createCatalog({ manifest, source: "files" }).assertOpen("guides/help"),
+    ).toThrow();
   });
 
   it("rejects an activation that strands a translation or takes a retired address", () => {
-    expect(deploymentConflicts(catalog, [
-      {kind:"folder",locale:"en",path:"help"},
-      {kind:"page",locale:"en",path:"help/faq"},
-      {kind:"page",locale:"pl",path:"help/pomoc"},
-      {kind:"page",locale:"en",path:"removed/article"},
-    ], ["guides/start"])).toEqual(["help/pomoc","removed/article","guides/start"]);
+    expect(
+      deploymentConflicts(
+        catalog,
+        [
+          { kind: "folder", locale: "en", path: "help" },
+          { kind: "page", locale: "en", path: "help/faq" },
+          { kind: "page", locale: "pl", path: "help/pomoc" },
+          { kind: "page", locale: "en", path: "removed/article" },
+        ],
+        ["guides/start"],
+      ),
+    ).toEqual(["help/pomoc", "removed/article", "guides/start"]);
   });
 
-  it.each(["../start","/start","start//here","guides/index","search","x.md","x%2fy"])(
-    "refuses noncanonical and reserved URL %s",
-    path => expect(pagePath.safeParse(path).success).toBe(false),
+  it.each([
+    "../start",
+    "/start",
+    "start//here",
+    "guides/index",
+    "search",
+    "x.md",
+    "x%2fy",
+  ])("refuses noncanonical and reserved URL %s", path =>
+    expect(pagePath.safeParse(path).success).toBe(false),
   );
 
   it("blocks active URLs and unversioned updates", () => {
     const link = {
-      path:"manual",locale:"en",kind:"link",title:"Manual",description:"",
-      icon:"",position:0,href:"/manual",content:{type:"doc",content:[{type:"paragraph"}]},
+      path: "manual",
+      locale: "en",
+      kind: "link",
+      title: "Manual",
+      description: "",
+      icon: "",
+      position: 0,
+      href: "/manual",
+      content: { type: "doc", content: [{ type: "paragraph" }] },
     };
     expect(save.safeParse(link).success).toBe(true);
-    for(const href of ["javascript:alert(1)","//elsewhere.example","/\\elsewhere.example"]) {
-      expect(save.safeParse({...link,href}).success).toBe(false);
+    for (const href of [
+      "javascript:alert(1)",
+      "//elsewhere.example",
+      "/\\elsewhere.example",
+    ]) {
+      expect(save.safeParse({ ...link, href }).success).toBe(false);
     }
-    expect(save.safeParse({...link,id:7}).success).toBe(false);
+    expect(save.safeParse({ ...link, id: 7 }).success).toBe(false);
   });
 });

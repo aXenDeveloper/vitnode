@@ -8,8 +8,8 @@ import { VITNODE_LOGO_SVG } from "@vitnode/api/lib/og-image/vitnode-logo";
 import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
-import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { docsApiPlugin } from "@vitnode/docs/config.api";
+import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
@@ -19,7 +19,6 @@ import { StripePaymentAdapter } from "@vitnode/stripe";
 import { config } from "dotenv";
 
 import manifest from "../../web/src/generated/docs-manifest.json" with { type: "json" };
-
 import { i18n } from "./i18n.js";
 
 config({

@@ -31,4 +31,6 @@ export const docsApiPlugin = (options: DocsApiOptions = {}) => {
 };
 
 /** Typed public and AdminCP fetcher endpoints for the generated registry. */
-export type VitNodeApiPlugin = ApiPluginContract<ReturnType<typeof docsApiPlugin>>;
+export type VitNodeApiPlugin = ApiPluginContract<
+  ReturnType<typeof docsApiPlugin>
+>;
