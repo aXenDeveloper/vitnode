@@ -10,6 +10,8 @@ import roster from './hr-roster.webp'
 import overview from './hr-overview.webp'
 import requests from './hr-requests.webp'
 import cover from './hr-cover-dialog.webp'
+import phone from './hr-phone.webp'
+import resolved from './hr-resolved.webp'
 
 Use a private test installation and fictional employees for the first run. You need an administrator account and a second member to review the employee view.
 
@@ -83,6 +85,16 @@ Open the team overview. The cards show staffing for each shift. The action list 
 Choose **Find cover**, select an eligible colleague and set a reply deadline. When the colleague accepts, confirm the change in **Cover & swaps**. Follow the ward's contact procedure if nobody accepts.
 
 <ImgDocs src={cover} alt="Cover invitation for the night shift" />
+
+### Record a reply by phone
+
+For a colleague without an account, the supervisor records the reply after talking to the colleague. Selecting **Accepted by phone** leaves the shift unchanged until the supervisor confirms the change. The audit trail distinguishes a phone response from a member’s own acceptance.
+
+<ImgDocs src={phone} alt="The supervisor can record acceptance or refusal after a phone call" />
+
+After confirmation, reopen the team overview. The example night shift now has both required employees. The staffing alert has disappeared and the three unrelated leave requests remain in the queue.
+
+<ImgDocs src={resolved} alt="The night shift is fully staffed after confirmation and the other requests remain open" />
 
 ## Access and scheduling limits
 
