@@ -5,6 +5,7 @@
   "pages": [
     "---Your own server---",
     "secure-vps",
+    "upcloud-pritunl",
     "vps",
     "auto-deploy",
     "---Deployment options---",
