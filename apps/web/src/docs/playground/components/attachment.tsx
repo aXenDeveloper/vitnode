@@ -16,7 +16,7 @@ import {
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
 
-import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
+import adminDashboardLight from '@/docs/assets/admin-dashboard-light-800.webp'
 
 import type { JsxNode } from '../jsx-code'
 

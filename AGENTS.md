@@ -40,7 +40,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
 - `plugins/*`: first-party feature plugins (`blog`, `forum`). `plugins/blog` is the reference shape.
-- `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. `build` targets Bun (`bun run start` serves it); production deploys to Cloudflare Workers (`build:cloudflare`).
+- `apps/web`: the development host and Fumadocs preview. Production pulls the docs in `content/docs` and their renderer from this repo. The development host mounts the Hono API at `/api/*`. The standalone `apps/api` uses the same config. `build` targets Bun and `build:cloudflare` builds the Worker.
 
 ### Plugins: two halves, one manifest
 

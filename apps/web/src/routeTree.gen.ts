@@ -22,10 +22,6 @@ import { Route as DocsSearchDataDotjsonRouteImport } from './routes/docs.search-
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs.{$}[.]md'
 import { Route as DocsDocsIndexRouteImport } from './routes/_docs/docs.index'
 import { Route as DocsDocsSplatRouteImport } from './routes/_docs/docs.$'
-import { Route as MainPluginsIndexRouteImport } from './routes/_main/plugins/index'
-import { Route as MainPluginsSlugRouteImport } from './routes/_main/plugins/$slug'
-import { Route as MainSolutionsIndexRouteImport } from './routes/_main/solutions/index'
-import { Route as MainSolutionsSlugRouteImport } from './routes/_main/solutions/$slug'
 import { Route as AdminAdminCoreIndexRouteImport } from './routes/_admin/admin.core.index'
 
 const AdminRoute = AdminRouteImport.update({
@@ -90,26 +86,6 @@ const DocsDocsSplatRoute = DocsDocsSplatRouteImport.update({
   path: '/docs/$',
   getParentRoute: () => DocsRoute,
 } as any)
-const MainPluginsIndexRoute = MainPluginsIndexRouteImport.update({
-  id: '/plugins/',
-  path: '/plugins/',
-  getParentRoute: () => MainRoute,
-} as any)
-const MainPluginsSlugRoute = MainPluginsSlugRouteImport.update({
-  id: '/plugins/$slug',
-  path: '/plugins/$slug',
-  getParentRoute: () => MainRoute,
-} as any)
-const MainSolutionsIndexRoute = MainSolutionsIndexRouteImport.update({
-  id: '/solutions/',
-  path: '/solutions/',
-  getParentRoute: () => MainRoute,
-} as any)
-const MainSolutionsSlugRoute = MainSolutionsSlugRouteImport.update({
-  id: '/solutions/$slug',
-  path: '/solutions/$slug',
-  getParentRoute: () => MainRoute,
-} as any)
 const AdminAdminCoreIndexRoute = AdminAdminCoreIndexRouteImport.update({
   id: '/admin/core/',
   path: '/admin/core/',
@@ -126,11 +102,7 @@ export interface FileRoutesByFullPath {
   '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/$': typeof DocsDocsSplatRoute
-  '/plugins/$slug': typeof MainPluginsSlugRoute
-  '/solutions/$slug': typeof MainSolutionsSlugRoute
   '/docs/': typeof DocsDocsIndexRoute
-  '/plugins/': typeof MainPluginsIndexRoute
-  '/solutions/': typeof MainSolutionsIndexRoute
   '/admin/core/': typeof AdminAdminCoreIndexRoute
 }
 export interface FileRoutesByTo {
@@ -143,11 +115,7 @@ export interface FileRoutesByTo {
   '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/$': typeof DocsDocsSplatRoute
-  '/plugins/$slug': typeof MainPluginsSlugRoute
-  '/solutions/$slug': typeof MainSolutionsSlugRoute
   '/docs': typeof DocsDocsIndexRoute
-  '/plugins': typeof MainPluginsIndexRoute
-  '/solutions': typeof MainSolutionsIndexRoute
   '/admin/core': typeof AdminAdminCoreIndexRoute
 }
 export interface FileRoutesById {
@@ -164,11 +132,7 @@ export interface FileRoutesById {
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/_main/': typeof MainIndexRoute
   '/_docs/docs/$': typeof DocsDocsSplatRoute
-  '/_main/plugins/$slug': typeof MainPluginsSlugRoute
-  '/_main/solutions/$slug': typeof MainSolutionsSlugRoute
   '/_docs/docs/': typeof DocsDocsIndexRoute
-  '/_main/plugins/': typeof MainPluginsIndexRoute
-  '/_main/solutions/': typeof MainSolutionsIndexRoute
   '/_admin/admin/core/': typeof AdminAdminCoreIndexRoute
 }
 export interface FileRouteTypes {
@@ -183,11 +147,7 @@ export interface FileRouteTypes {
     | '/docs/search-data.json'
     | '/docs/{$}.md'
     | '/docs/$'
-    | '/plugins/$slug'
-    | '/solutions/$slug'
     | '/docs/'
-    | '/plugins/'
-    | '/solutions/'
     | '/admin/core/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -200,11 +160,7 @@ export interface FileRouteTypes {
     | '/docs/search-data.json'
     | '/docs/{$}.md'
     | '/docs/$'
-    | '/plugins/$slug'
-    | '/solutions/$slug'
     | '/docs'
-    | '/plugins'
-    | '/solutions'
     | '/admin/core'
   id:
     | '__root__'
@@ -220,11 +176,7 @@ export interface FileRouteTypes {
     | '/docs/{$}.md'
     | '/_main/'
     | '/_docs/docs/$'
-    | '/_main/plugins/$slug'
-    | '/_main/solutions/$slug'
     | '/_docs/docs/'
-    | '/_main/plugins/'
-    | '/_main/solutions/'
     | '/_admin/admin/core/'
   fileRoutesById: FileRoutesById
 }
@@ -334,34 +286,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsDocsSplatRouteImport
       parentRoute: typeof DocsRoute
     }
-    '/_main/plugins/': {
-      id: '/_main/plugins/'
-      path: '/plugins'
-      fullPath: '/plugins/'
-      preLoaderRoute: typeof MainPluginsIndexRouteImport
-      parentRoute: typeof MainRoute
-    }
-    '/_main/plugins/$slug': {
-      id: '/_main/plugins/$slug'
-      path: '/plugins/$slug'
-      fullPath: '/plugins/$slug'
-      preLoaderRoute: typeof MainPluginsSlugRouteImport
-      parentRoute: typeof MainRoute
-    }
-    '/_main/solutions/': {
-      id: '/_main/solutions/'
-      path: '/solutions'
-      fullPath: '/solutions/'
-      preLoaderRoute: typeof MainSolutionsIndexRouteImport
-      parentRoute: typeof MainRoute
-    }
-    '/_main/solutions/$slug': {
-      id: '/_main/solutions/$slug'
-      path: '/solutions/$slug'
-      fullPath: '/solutions/$slug'
-      preLoaderRoute: typeof MainSolutionsSlugRouteImport
-      parentRoute: typeof MainRoute
-    }
     '/_admin/admin/core/': {
       id: '/_admin/admin/core/'
       path: '/admin/core'
@@ -396,18 +320,10 @@ const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
 interface MainRouteChildren {
   MainIndexRoute: typeof MainIndexRoute
-  MainPluginsSlugRoute: typeof MainPluginsSlugRoute
-  MainSolutionsSlugRoute: typeof MainSolutionsSlugRoute
-  MainPluginsIndexRoute: typeof MainPluginsIndexRoute
-  MainSolutionsIndexRoute: typeof MainSolutionsIndexRoute
 }
 
 const MainRouteChildren: MainRouteChildren = {
   MainIndexRoute: MainIndexRoute,
-  MainPluginsSlugRoute: MainPluginsSlugRoute,
-  MainSolutionsSlugRoute: MainSolutionsSlugRoute,
-  MainPluginsIndexRoute: MainPluginsIndexRoute,
-  MainSolutionsIndexRoute: MainSolutionsIndexRoute,
 }
 
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)

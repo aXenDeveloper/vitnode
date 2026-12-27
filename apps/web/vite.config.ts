@@ -2,13 +2,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
-import { prerenderRoutes, vitnode } from '@vitnode/core/framework/vite'
+import { vitnode } from '@vitnode/core/framework/vite'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 import { docsMarkdownAssets, docsPrerenderPaths } from './src/docs/prerender.ts'
-import { PRERENDERED_PATHS } from './src/site/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
 // `bun run build:cloudflare` sets this: one Cloudflare Worker serves the site,
@@ -17,11 +16,6 @@ import { vitNodeConfig } from './src/vitnode.config.ts'
 const CLOUDFLARE = process.env.NITRO_PRESET === 'cloudflare-module'
 
 const docsPaths = docsPrerenderPaths(CLOUDFLARE)
-const marketingPaths = prerenderRoutes({
-  i18n: vitNodeConfig.i18n,
-  paths: PRERENDERED_PATHS,
-})
-
 const config = defineConfig({
   resolve: {
     alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/src/` }],
@@ -32,14 +26,10 @@ const config = defineConfig({
     vitnode({
       appRoot: import.meta.dirname,
       documentSecurity: vitNodeConfig.documentSecurity,
-      staticPrerenderPaths: CLOUDFLARE
-        ? [
-            ...(process.env.VITNODE_STATIC_MARKETING === '1'
-              ? marketingPaths
-              : []),
-            ...(process.env.VITNODE_STATIC_DOCS === '1' ? docsPaths : []),
-          ]
-        : undefined,
+      staticPrerenderPaths:
+        CLOUDFLARE && process.env.VITNODE_STATIC_DOCS === '1'
+          ? docsPaths
+          : undefined,
       // On Workers, `/api/ws` is the `VitNodeRealtimeHub` Durable Object.
       webSocket: CLOUDFLARE ? { transport: 'cloudflare' } : true,
     }),
@@ -60,7 +50,7 @@ const config = defineConfig({
         failOnError: true,
         // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
         // so only the unprefixed URLs are prerendered.
-        routes: [...marketingPaths, ...docsPaths],
+        routes: docsPaths,
       },
     }),
     fumadocsMdx({

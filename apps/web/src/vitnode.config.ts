@@ -2,18 +2,7 @@ import {
   BookOpenIcon,
   ChatsIcon,
   CompassIcon,
-  GameControllerIcon,
-  GlobeIcon,
-  LifebuoyIcon,
-  LightbulbIcon,
-  MegaphoneIcon,
-  RocketIcon,
-  ShieldIcon,
-  SparkleIcon,
-  StarIcon,
-  UsersIcon,
   NewspaperIcon,
-  PuzzlePieceIcon,
 } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
@@ -71,110 +60,6 @@ export const vitNodeConfig = buildConfig({
   navigation: {
     header: [
       { href: '/docs', icon: BookOpenIcon, title: 'site.menu.docs' },
-      {
-        href: '/plugins',
-        icon: PuzzlePieceIcon,
-        items: [
-          {
-            description: 'site.menu.forum_plugin',
-            href: '/plugins/forum',
-            icon: ChatsIcon,
-            presentation: {
-              type: 'group',
-              heading: 'site.menu.official_plugins',
-            },
-            title: 'site.menu.forum',
-          },
-          {
-            description: 'site.menu.blog_plugin',
-            href: '/plugins/blog',
-            icon: NewspaperIcon,
-            title: 'site.menu.blog',
-          },
-          {
-            description: 'site.menu.create_plugin_description',
-            href: '/docs/dev/plugins/create',
-            icon: PuzzlePieceIcon,
-            presentation: {
-              type: 'featured',
-              image: '/brand/vitnode-cover-discord-server-960x540.png',
-            },
-            title: 'site.menu.create_plugin',
-          },
-        ],
-        title: 'site.menu.plugins',
-      },
-      {
-        href: '/solutions',
-        icon: LightbulbIcon,
-        items: [
-          {
-            description: 'site.menu.members_description',
-            href: '/solutions/members',
-            icon: UsersIcon,
-            presentation: { type: 'group', heading: 'site.menu.community' },
-            title: 'site.solutions.names.members',
-          },
-          {
-            description: 'site.menu.security_description',
-            href: '/solutions/security',
-            icon: ShieldIcon,
-            title: 'site.solutions.names.security',
-          },
-          {
-            description: 'site.menu.moderation_description',
-            href: '/solutions/moderation',
-            icon: MegaphoneIcon,
-            title: 'site.solutions.names.moderation',
-          },
-          {
-            description: 'site.menu.ai_description',
-            href: '/solutions/ai',
-            icon: SparkleIcon,
-            presentation: { type: 'group', heading: 'site.menu.development' },
-            title: 'site.solutions.names.ai',
-          },
-          {
-            description: 'site.menu.deployment_description',
-            href: '/solutions/deployment',
-            icon: RocketIcon,
-            title: 'site.solutions.names.deployment',
-          },
-          {
-            description: 'site.menu.open_source_hub_description',
-            href: '/solutions/open-source-hub',
-            icon: PuzzlePieceIcon,
-            title: 'site.solutions.names.open-source-hub',
-          },
-          {
-            description: 'site.menu.help_center_description',
-            href: '/solutions/help-center',
-            icon: LifebuoyIcon,
-            presentation: { type: 'group', heading: 'site.menu.use_cases' },
-            title: 'site.solutions.names.help-center',
-          },
-          {
-            description: 'site.menu.membership_site_description',
-            href: '/solutions/membership-site',
-            icon: StarIcon,
-            title: 'site.solutions.names.membership-site',
-          },
-          {
-            description: 'site.menu.multilingual_magazine_description',
-            href: '/solutions/multilingual-magazine',
-            icon: GlobeIcon,
-            title: 'site.solutions.names.multilingual-magazine',
-          },
-          {
-            description: 'site.menu.guild_description',
-            href: '/solutions/gaming-guild',
-            icon: GameControllerIcon,
-            presentation: { type: 'featured', image: '/solutions/guild.svg' },
-            title: 'site.solutions.names.gaming-guild',
-          },
-        ],
-        title: 'site.menu.solutions',
-      },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       {
         href: '/forum',

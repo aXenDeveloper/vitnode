@@ -3,6 +3,7 @@ import type { Folder } from 'fumadocs-core/page-tree'
 import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
+import { VITNODE_WEBSITE_URL } from '@vitnode/core/lib/docs-links'
 import { sharedPagePart } from '@vitnode/core/tanstack/view-transitions'
 import { useTreePath } from 'fumadocs-ui/contexts/tree'
 import {
@@ -11,8 +12,6 @@ import {
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/spacious/page'
 import { Fragment } from 'react'
-
-import { SITE_ORIGIN } from '@/site/marketing/links'
 
 import type { DocsImplementation } from './implementation/schema'
 
@@ -92,7 +91,7 @@ export const DocsPageHeader = ({
             <ImplementationPromptActions
               implementation={implementation}
               markdownUrl={markdownUrl}
-              origin={SITE_ORIGIN}
+              origin={VITNODE_WEBSITE_URL}
               title={title}
               url={url}
             />

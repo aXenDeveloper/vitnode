@@ -9,9 +9,9 @@ import {
   AttachmentTrigger,
 } from '@vitnode/core/components/ui/attachment'
 
-import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
-import adminRolesLight from '@/site/home/assets/admin-roles-light-800.webp'
-import publicLoginLight from '@/site/home/assets/public-login-light-800.webp'
+import adminDashboardLight from '@/docs/assets/admin-dashboard-light-800.webp'
+import adminRolesLight from '@/docs/assets/admin-roles-light-800.webp'
+import publicLoginLight from '@/docs/assets/public-login-light-800.webp'
 
 const SIZES = ['default', 'sm', 'xs'] as const
 

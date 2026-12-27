@@ -1,8 +1,8 @@
 import { AspectRatio } from '@vitnode/core/components/ui/aspect-ratio'
 import { cn } from 'cn'
 
-import adminDashboardDark from '@/site/home/assets/admin-dashboard-dark-800.webp'
-import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
+import adminDashboardDark from '@/docs/assets/admin-dashboard-dark-800.webp'
+import adminDashboardLight from '@/docs/assets/admin-dashboard-light-800.webp'
 
 import { definePlayground, unlessDefault } from '../shell'
 
