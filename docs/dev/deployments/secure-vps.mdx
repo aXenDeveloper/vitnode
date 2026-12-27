@@ -70,7 +70,11 @@ Run `whoami` on the VPS. If you already have a non-root account with sudo access
 
 ### Create an administrator from root
 
-If `whoami` prints `root`, keep this session open. On the VPS, create a new account named `vitadmin`. Set a strong password for `sudo`. You can press Enter to skip the optional profile fields.
+If `whoami` prints `root`, keep this session open. On the VPS, create a new account named `vitadmin`. You can press Enter to skip the optional profile fields.
+
+<Callout type="warn" title="Keep your SSH key passphrase and server password separate">
+  Choose a strong, unique password for `vitadmin`. Never reuse your SSH key passphrase. The passphrase unlocks your private key on your Mac. Ubuntu asks for your `vitadmin` password when you run `sudo` on the VPS.
+</Callout>
 
 ```bash
 adduser vitadmin
