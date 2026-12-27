@@ -1,0 +1,132 @@
+---
+title: Deploy to a VPS
+description: Run a Bun Single App with PostgreSQL and Redis on one Ubuntu server, serve it over HTTPS and register the first administrator privately.
+icon: HardDrives
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import welcome from './vps-welcome.webp'
+
+Run VitNode on one virtual private server (VPS). Docker Compose builds the Bun app and runs migrations. Caddy handles HTTPS for the site and its API.
+
+## Before you begin
+
+- [Secure an Ubuntu VPS](/docs/dev/deployments/secure-vps). Install [Docker Engine 28 or later with Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy as a system service](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Allow memory for the [production build](/docs/dev/contribution#memory-for-development-and-builds).
+- Follow [Setup](/docs/dev/setup) with **Single App**, **Turborepo**, **Bun** and **Docker**. Push the project, lockfile and migrations to a trusted GitHub repository on `main`. Keep secrets out of Git.
+- Point the DNS A record for `club.example.com` directly at the server. Replace that name throughout. Only add an AAAA record if IPv6 works. This example has one proxy and no CDN.
+
+<Steps>
+<Step>
+
+### Give the VPS read access
+
+On the VPS, start a root shell with `sudo -i` and use it for the remaining server commands. Create a dedicated key for unattended pulls.
+
+```bash
+install -d -m 700 /root/.ssh /etc/vitnode
+ssh-keygen -t ed25519 -N '' -f /root/.ssh/vitnode -C vitnode-production
+cat /root/.ssh/vitnode.pub
+```
+
+In the app repository, open **Settings → Deploy keys → Add deploy key**. Paste only the public key. Leave **Allow write access** off. Use this [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) for one repository.
+
+</Step>
+<Step>
+
+### Clone the app
+
+Replace `OWNER/REPO` with your repository. Compare the SSH prompt with [GitHub's published fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) before accepting the host key.
+
+```bash
+git clone --branch main --single-branch \
+  -c core.sshCommand='ssh -i /root/.ssh/vitnode -o IdentitiesOnly=yes' \
+  git@github.com:OWNER/REPO.git /srv/vitnode
+cd /srv/vitnode
+```
+
+</Step>
+<Step>
+
+### Create production secrets
+
+Run this once for a **new** database. Back up the file securely. Changing a password here won't update an existing PostgreSQL volume.
+
+```bash
+(
+  umask 077
+  set -C
+  cat > /etc/vitnode/production.env <<EOF
+VITNODE_WEB_URL=https://club.example.com
+VITNODE_TRUSTED_PROXY_HOPS=1
+APP_BIND=127.0.0.1
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+REDIS_PASSWORD=$(openssl rand -hex 32)
+CRON_SECRET=$(openssl rand -hex 32)
+EOF
+)
+```
+
+Leave `VITNODE_API_URL` unset. The Single App serves `/api` itself. For email or storage credentials, [pass the extra variables to Compose](/docs/dev/deployments/docker#write-the-production-variables).
+
+</Step>
+<Step>
+
+### Start the stack
+
+Run from `/srv/vitnode`. The app waits for the migration job to finish.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env up -d --build --wait
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env ps -a
+curl -fsS http://127.0.0.1:3000/api/health/ready
+```
+
+Expect `migrate` to exit with code 0, `app` to be healthy and [readiness](/docs/dev/deployments/health-checks) to return `{"status":"ok"}`. Only the app should publish a host port, on `127.0.0.1:3000`.
+
+</Step>
+<Step>
+
+### Restrict the first visit
+
+On this dedicated VPS, replace the default Caddyfile. Replace `203.0.113.10` with your browser's public IP. If the browser also uses IPv6, add that address on the same line.
+
+```text title="/etc/caddy/Caddyfile"
+club.example.com {
+    @others not remote_ip 203.0.113.10
+    respond @others 403
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+[Caddy handles certificates and redirects HTTP to HTTPS](https://caddyserver.com/docs/automatic-https). The IP rule protects the entire app, including the registration API.
+
+</Step>
+<Step>
+
+### Claim the administrator account
+
+Validate and reload Caddy. From another network, confirm the site returns `403`. From your allowed address, open `https://club.example.com`.
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+```
+
+<ImgDocs withoutBackground className="*:max-w-full" src={welcome} alt="The Bun starter home page with Create an account and Open AdminCP" />
+
+Choose **Create an account**. The first member becomes the administrator. [Set up two-factor sign-in](/docs/dev/deployments/secure-vps#protect-the-first-administrator), then open `/admin` and sign in to confirm access.
+
+</Step>
+<Step>
+
+### Open the site
+
+Remove the `@others` and `respond` lines. Keep `reverse_proxy`. Repeat the validation and reload command, then leave the root shell with `exit`.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open the site from a second network. HTTP should redirect to HTTPS and `https://club.example.com/api/health/ready` should report `ok`.
+
+Before [automating deployments](/docs/dev/deployments/auto-deploy), schedule encrypted off-server backups of PostgreSQL, the `uploads` volume and the environment file. Test a restore on an isolated host. Never run `docker compose down -v` on this stack unless you intend to delete its volumes.

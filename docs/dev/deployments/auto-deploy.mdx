@@ -1,0 +1,132 @@
+---
+title: Automatic deployments
+description: Use a systemd timer to deploy reviewed GitHub changes to your VPS, check VitNode readiness and pause after a failed release.
+icon: ArrowsClockwise
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import updated from './vps-release.webp'
+
+Have the VPS check GitHub every five minutes and deploy new commits from `main`. The server uses a read-only key. No CI runner needs SSH access to the VPS.
+
+## Before you begin
+
+Finish the [VPS deployment](/docs/dev/deployments/vps), including the restore test. Keep `/srv/vitnode` free of local changes. This single-server setup can briefly interrupt requests while Compose replaces the app.
+
+<Callout type="warn" title="Protect the production branch">
+  Anyone who can change the Compose file on `main` can run commands as root on the VPS. Require reviews and passing checks, restrict who can merge and block force pushes. Review migrations for compatibility with the running version.
+</Callout>
+
+<Steps>
+<Step>
+
+### Create the release script
+
+Run `sudo -i` on the VPS. Create this root-owned file outside the repository. The script accepts only forward updates and leaves a marker if a release stops before readiness passes.
+
+```bash title="/usr/local/sbin/vitnode-deploy"
+#!/bin/bash
+set -euo pipefail
+cd /srv/vitnode
+pending=/etc/vitnode/pending
+
+if [[ -e "$pending" ]]; then
+  echo "Inspect the previous release before deploying again" >&2
+  exit 1
+fi
+
+git fetch --no-tags origin main
+target=$(git rev-parse FETCH_HEAD)
+current=$(git rev-parse HEAD)
+[[ "$current" != "$target" ]] || exit 0
+git diff --quiet HEAD --
+git merge-base --is-ancestor HEAD "$target"
+
+echo "Deploying $current -> $target"
+echo "$target" > "$pending"
+git merge --ff-only "$target"
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env \
+  up -d --build --wait --wait-timeout 180
+curl -fsS --max-time 10 http://127.0.0.1:3000/api/health/ready |
+  jq -e '.status == "ok"'
+rm "$pending"
+echo "Deployed $target"
+```
+
+[Readiness](/docs/dev/deployments/health-checks) can return HTTP 200 when Redis is unavailable. Checking the JSON catches that case. The marker blocks later releases. It doesn't undo a migration or stop a running container.
+
+</Step>
+<Step>
+
+### Create a systemd service
+
+Create this file to run the script once per activation. The system service runs as root and uses the same SSH key and known hosts as the initial clone.
+
+```ini title="/etc/systemd/system/vitnode-deploy.service"
+[Unit]
+Description=Deploy VitNode from main
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vitnode-deploy
+TimeoutStartSec=30min
+```
+
+</Step>
+<Step>
+
+### Schedule the service
+
+Create a [timer](https://man7.org/linux/man-pages/man5/systemd.timer.5.html) with the same base name. It waits five minutes after the previous run finishes, so builds don't overlap.
+
+```ini title="/etc/systemd/system/vitnode-deploy.timer"
+[Unit]
+Description=Check for VitNode releases
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+```
+
+</Step>
+<Step>
+
+### Run once and enable the timer
+
+Run the service manually first. If `main` has advanced, this deploys it immediately. Enable the timer only after the service succeeds.
+
+```bash
+chmod 700 /usr/local/sbin/vitnode-deploy
+systemctl daemon-reload
+systemctl start vitnode-deploy.service && systemctl enable --now vitnode-deploy.timer
+systemctl list-timers vitnode-deploy.timer
+```
+
+</Step>
+</Steps>
+
+## Check the result
+
+In your local starter, change `app.home.title` in `apps/web/src/locales/app/en.json` to `Welcome to River Club`. Merge the reviewed change into `main`.
+
+After the next run, check `journalctl -u vitnode-deploy.service -n 40 --no-pager` for `Deployed` and the commit ID. Open the English home page in a private window.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={updated} alt="The deployed starter home page with the new Welcome to River Club heading" />
+
+## Recover a failed release
+
+Stop the timer with `systemctl stop vitnode-deploy.timer`. Check the service journal and wait for any active deployment to finish. From `/srv/vitnode`, inspect the migration and app logs.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env logs --tail 80 migrate app
+```
+
+Compare `git rev-parse HEAD` with `/etc/vitnode/pending` if it exists. Check which migrations ran before retrying. Reverting code leaves database changes in place.
+
+Fix the cause and [start the stack manually](/docs/dev/deployments/vps#start-the-stack) at a known compatible commit. Once readiness returns `ok` and you verify the site, remove the marker with `rm -f /etc/vitnode/pending`. Resume with `systemctl start vitnode-deploy.timer`.
