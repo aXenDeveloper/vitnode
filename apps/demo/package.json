@@ -7,11 +7,7 @@
     "dev": "VITNODE_API_URL=${VITNODE_API_URL:-http://localhost:8000} bun --bun vitnode dev --port 3000",
     "build": "bun --bun vitnode build",
     "build:aot": "cd .output && bun compile server/index.mjs --asset=public --outfile server/vitnode-ssr",
-    "build:cloudflare": "NITRO_PRESET=cloudflare-module vitnode build",
     "preview": "vite preview",
-    "preview:cloudflare": "wrangler dev",
-    "check:cloudflare": "node scripts/check-cloudflare.mjs && wrangler deploy --dry-run --outdir .output/wrangler-dry-run",
-    "deploy:cloudflare": "wrangler deploy",
     "lint": "oxlint --type-aware",
     "format": "oxfmt .",
     "check": "oxfmt --check .",
@@ -64,8 +60,7 @@
     "oxlint-tsgolint": "^7.0.2009",
     "tw-animate-css": "^1.5.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "wrangler": "^4.173.1"
+    "vite": "^8.4.4"
   },
   "vitnode": {
     "runtime": "bun"

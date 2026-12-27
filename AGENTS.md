@@ -40,7 +40,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
 - `plugins/*`: first-party feature plugins (`blog`, `forum`). `plugins/blog` is the reference shape.
-- `apps/demo`: the development host for plugins and AdminCP. The public MDX, screenshots and sidebar metadata live in the root `docs/` folder. The private `vitnode-prod` repository links that folder and owns the docs site, renderer, live examples and brand downloads. In development the demo opens the Forum plugin at `/` and calls `apps/api` on port 8000. Standalone builds can serve their own API at `/api/*`. `build` targets Bun and `build:cloudflare` builds the Worker.
+- `apps/demo`: the development host for plugins and AdminCP. The public MDX, screenshots and sidebar metadata live in the root `docs/` folder. The private `vitnode-prod` repository links that folder and owns the docs site, renderer, live examples and brand downloads. In development the demo opens the Forum plugin at `/` and calls `apps/api` on port 8000. Standalone builds can serve their own API at `/api/*`. The demo uses Nitro’s Bun preset. Run its built server with `bun run --cwd apps/demo start` or `bun apps/demo/.output/server/index.mjs`.
 
 ### Plugins: two halves, one manifest
 
@@ -83,7 +83,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Keep closed drawers and dialogs out of shared imports. Render the trigger on the server and use `lazyDrawer` for controlled sheets. Check the first tap, prepared keyboard focus, navigation, Escape and focus return. A blocking gate must stay modal while its code or translations load.
 - For mixed feeds, apply visibility checks before pagination and load optional media and counters only for the displayed records. Match returned previews to the permitted plugin, type and ID. Treat unknown index counts separately from zero when deciding whether to rebuild.
 - For shared frontend changes, run `bun run build:plugins` and `bun run build` from the root. Compare static imports and gzip bytes for the shared entry and affected routes, counting each chunk once. A route that already needs a dependency can hide its accidental addition to every page.
-- For Worker changes, run `bun run build:cloudflare` then `bun run check:cloudflare` in `apps/demo`. The dry run checks packaging. Measure cold and warm SSR CPU separately for equivalent guest and signed-in requests. Label local timings separately from production Worker measurements.
+- For framework Worker changes, check packaging in a Cloudflare starter with a Wrangler dry run. The demo deploys on Bun. Measure cold and warm SSR CPU separately for equivalent guest and signed-in requests. Label local timings separately from production Worker measurements.
 
 ### Loading and error states
 

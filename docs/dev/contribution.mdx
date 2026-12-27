@@ -137,22 +137,19 @@ Each run starts a fresh process and checks database readiness. It reports the ti
 | `apps/api`                                 | The standalone Hono API server                                                                      |
 | `plugins/*`                                | First-party plugins (`@vitnode/blog`, `@vitnode/forum`)                                             |
 
-### Build the demo for Cloudflare
+### Deploy the demo on Bun
 
-`apps/demo` builds for Bun by default, and `bun run start` serves that build. `bun run build:cloudflare` builds it as one Cloudflare Worker (site, API and realtime hub) with the settings in `apps/demo/wrangler.jsonc`. Build the CLI and plugins first, as in [Run the checks](#run-the-checks), then from `apps/demo`:
+For one Bun server with the site, API and WebSocket endpoint, set `VITNODE_WEB_URL` and `VITNODE_API_URL` to the same public origin at build time and at runtime. For a separate API, set `VITNODE_API_URL` to its public origin instead.
+
+From the repository root, build the workspace and apply the migrations to the demo database. Set `POSTGRES_URL` for the migration and for the server that runs the API. Set a random `CRON_SECRET` at runtime and share it between the site and API if you run them separately.
 
 ```bash
-bun run build:cloudflare
-bun run check:cloudflare     # verify Worker bindings, module budget and Wrangler dry-run
-bun run preview:cloudflare   # local workerd, reads .dev.vars
+bun run build
+bun run --cwd apps/api db:migrate
+bun run --cwd apps/demo start
 ```
 
-| Variable | Effect |
-| --- | --- |
-| `VITNODE_WORKER_DB_MAX` (Worker variable) | Database pool size, a string from `1` to `5` (default `5`). Compare latency under load, because queries can queue behind a busy connection. |
-| `VITNODE_EMAIL_QUEUE_KEY` (Worker secret) | Optional. Enables [encrypted retries for sensitive email](/docs/dev/deployments/cloud/cloudflare#set-the-secrets-and-migrate), including password resets. |
-
-For database bindings, secrets and deployment, see [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare).
+To deploy only the built site, copy the entire `apps/demo/.output/` directory, including `public/` and `server/`, to the host. From its parent directory, run `NODE_ENV=production bun .output/server/index.mjs`. Set `PORT` to override port 3000. Check `/forum` in a browser and `/api/health` on the API origin.
 
 ## Run the checks
 

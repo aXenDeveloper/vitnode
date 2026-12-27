@@ -13,7 +13,6 @@
     "**/.vercel",
     "**/.turbo",
     "**/*.gen.ts",
-    "**/*.gen.d.ts",
-    "wrangler.jsonc"
+    "**/*.gen.d.ts"
   ]
 }
