@@ -40,7 +40,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
 - `plugins/*`: first-party feature plugins (`blog`, `forum`). `plugins/blog` is the reference shape.
-- `apps/demo`: the development host and Fumadocs preview. The public MDX, screenshots and sidebar metadata live in the root `docs/` folder. Production links to it and uses the same renderer. In development the demo opens the Forum plugin at `/` and calls `apps/api` on port 8000. Standalone builds can serve their own API at `/api/*`. `build` targets Bun and `build:cloudflare` builds the Worker.
+- `apps/demo`: the development host for plugins and AdminCP. The public MDX, screenshots and sidebar metadata live in the root `docs/` folder. The private `vitnode-prod` repository links that folder and owns the docs site, renderer, live examples and brand downloads. In development the demo opens the Forum plugin at `/` and calls `apps/api` on port 8000. Standalone builds can serve their own API at `/api/*`. `build` targets Bun and `build:cloudflare` builds the Worker.
 
 ### Plugins: two halves, one manifest
 

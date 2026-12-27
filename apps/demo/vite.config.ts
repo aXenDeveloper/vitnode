@@ -3,11 +3,9 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { vitnode } from '@vitnode/core/framework/vite'
-import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
-import { docsMarkdownAssets, docsPrerenderPaths } from './src/docs/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
 // `bun run build:cloudflare` sets this: one Cloudflare Worker serves the site,
@@ -15,19 +13,9 @@ import { vitNodeConfig } from './src/vitnode.config.ts'
 // locally with `bun run start`; `vite dev` runs on Bun through `bun --bun`.
 const CLOUDFLARE = process.env.NITRO_PRESET === 'cloudflare-module'
 
-const docsPaths = docsPrerenderPaths(CLOUDFLARE)
 const config = defineConfig({
   resolve: {
     alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/src/` }],
-    // MDX lives outside the demo workspace. Use this app's packages.
-    dedupe: [
-      '@phosphor-icons/react',
-      '@tanstack/react-router',
-      '@vitnode/core',
-      'fumadocs-ui',
-      'react',
-      'react-dom',
-    ],
     tsconfigPaths: true,
   },
   server: { strictPort: true },
@@ -35,10 +23,6 @@ const config = defineConfig({
     vitnode({
       appRoot: import.meta.dirname,
       documentSecurity: vitNodeConfig.documentSecurity,
-      staticPrerenderPaths:
-        CLOUDFLARE && process.env.VITNODE_STATIC_DOCS === '1'
-          ? docsPaths
-          : undefined,
       // On Workers, `/api/ws` is the `VitNodeRealtimeHub` Durable Object.
       webSocket: CLOUDFLARE ? { transport: 'cloudflare' } : true,
     }),
@@ -54,20 +38,6 @@ const config = defineConfig({
             output: { strictExecutionOrder: true },
           }
         : {},
-      modules: CLOUDFLARE ? [docsMarkdownAssets] : [],
-      prerender: {
-        failOnError: true,
-        // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
-        // so only the unprefixed URLs are prerendered.
-        routes: docsPaths,
-      },
-    }),
-    fumadocsMdx({
-      globalOptions: {
-        mdxOptions: {
-          rehypeCodeOptions: { addLanguageClass: true, icon: false },
-        },
-      },
     }),
     process.env.VITNODE_DEV_DEVTOOLS !== '0' && devtools(),
     tailwindcss(),

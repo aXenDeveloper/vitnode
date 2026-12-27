@@ -74,7 +74,7 @@ Pick the smallest profile that watches the packages you edit. Every profile star
 </Step>
 </Steps>
 
-Visit `http://localhost:3000` for the Forum feed. Blog is at `/blog`, AdminCP at `/admin` and the docs preview at `/docs`. The demo uses the workspace plugins and calls the API at `http://localhost:8000`. On a fresh database, the first account you register becomes the administrator. To fill the install with members, roles and forum conversations, run `bun run demo:seed` ([Demo data](/docs/dev/demo-data)).
+Visit `http://localhost:3000` for the Forum feed. Blog is at `/blog` and AdminCP at `/admin`. The demo uses the workspace plugins and calls the API at `http://localhost:8000`. On a fresh database, the first account you register becomes the administrator. To fill the install with members, roles and forum conversations, run `bun run demo:seed` ([Demo data](/docs/dev/demo-data)).
 
 ## Memory for development and builds
 
@@ -132,7 +132,8 @@ Each run starts a fresh process and checks database readiness. It reports the ti
 | `packages/s3`, `packages/supabase-storage` | Storage adapters                                                                                    |
 | `packages/node-cron`                       | In-process cron adapter                                                                             |
 | `packages/elasticsearch`                   | Search provider adapter                                                                             |
-| `apps/demo`                                 | The plugin demo, AdminCP and the documentation preview                                          |
+| `apps/demo`                                | The plugin demo and AdminCP                                                                         |
+| `docs/`                                    | Public MDX, screenshots and sidebar metadata for [vitnode.com/docs](https://vitnode.com/docs)       |
 | `apps/api`                                 | The standalone Hono API server                                                                      |
 | `plugins/*`                                | First-party plugins (`@vitnode/blog`, `@vitnode/forum`)                                             |
 
@@ -142,17 +143,14 @@ Each run starts a fresh process and checks database readiness. It reports the ti
 
 ```bash
 bun run build:cloudflare
-bun run check:cloudflare     # verify static docs, module budget and Wrangler dry-run
+bun run check:cloudflare     # verify Worker bindings, module budget and Wrangler dry-run
 bun run preview:cloudflare   # local workerd, reads .dev.vars
 ```
 
 | Variable | Effect |
 | --- | --- |
-| `VITNODE_STATIC_DOCS=1` (build) | Serve prerendered docs as static HTML. |
 | `VITNODE_WORKER_DB_MAX` (Worker variable) | Database pool size, a string from `1` to `5` (default `5`). Compare latency under load, because queries can queue behind a busy connection. |
 | `VITNODE_EMAIL_QUEUE_KEY` (Worker secret) | Optional. Enables [encrypted retries for sensitive email](/docs/dev/deployments/cloud/cloudflare#set-the-secrets-and-migrate), including password resets. |
-
-Static HTML bypasses content negotiation, so Markdown clients must use the `.md` URLs, and changing these pages needs a rebuild. Leave the static flag off when AdminCP edits must take effect at runtime.
 
 For database bindings, secrets and deployment, see [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare).
 
@@ -172,7 +170,7 @@ The apps and tests read the built CLI and plugins, so build first. Run `bun run 
 
 ## Docs for AI agents
 
-The docs in `apps/demo` serve Markdown as well as HTML, so agents and LLM tools can read them without scraping:
+Edit the MDX files in `docs/` at the repository root. Keep screenshots next to their pages and use `meta.json` for sidebar order. The production site renders the docs separately from the plugin demo. Agents can read these paths on [vitnode.com](https://vitnode.com) as Markdown.
 
 | URL               | What you get                                                    |
 | :---------------- | :-------------------------------------------------------------- |
@@ -182,7 +180,7 @@ The docs in `apps/demo` serve Markdown as well as HTML, so agents and LLM tools 
 
 A docs request with an `Accept: text/markdown` header redirects to the page's `.md` URL. Every page also has a **Copy Markdown** button and an **Open in** menu for AI chat apps such as ChatGPT and Claude.
 
-The Cloudflare build generates these text files, the Markdown bodies, the navigation tree and the search data ahead of time. On first search, the browser loads the index in a Web Worker, releases it after two idle minutes, and falls back to the search endpoint when workers are unavailable.
+The production build generates the navigation tree and search data ahead of time. On first search, the browser loads the index in a Web Worker, releases it after two idle minutes, and falls back to the search endpoint when workers are unavailable.
 
 ### Implementation prompts
 
@@ -220,9 +218,9 @@ implementation:
 
 Write each decision as a question in the reader's words, followed by where the agent finds the answers in the project: "Offer content types from the chosen plugin". The agent discovers the real choices by reading the reader's code, so never list the guide's example plugin, such as `@acme/forum`, as an answer. That plugin exists in the guide, not in the reader's project. When the feature supports a fixed set of options, list exactly those and nothing it cannot do.
 
-The shared workflow (inspect first, skip answered questions, ask dependent questions after their answer, work without a structured question tool, report the result) lives once in `apps/demo/src/docs/implementation/prompt.ts`. Do not repeat it in a guide, and do not copy the tutorial into the metadata: the prompt links to it.
+The shared workflow (inspect first, skip answered questions, ask dependent questions after their answer, work without a structured question tool, report the result) comes from the site’s prompt template. Do not repeat it in a guide, and do not copy the tutorial into the metadata: the prompt links to it.
 
-To check your prompt, run `bun run dev`, open the guide, and open the preview with the eye button next to **Copy implementation prompt**. Every link should open, and every decision should make sense for a project that has never heard of the guide's example plugin. A typo in the field, such as an unknown key or a link that is not a `/docs/` path, fails the docs build with the file name. YAML reads `key: value` inside a list item as an object, so wrap a line that contains `: ` in single quotes.
+On the rendered guide, use the eye button next to **Copy implementation prompt** to check your prompt. Every link should open, and every decision should make sense for a project that has never heard of the guide's example plugin. A typo in the field, such as an unknown key or a link that is not a `/docs/` path, fails the docs build with the file name. YAML reads `key: value` inside a list item as an object, so wrap a line that contains `: ` in single quotes.
 
 ## Pull request guidelines
 

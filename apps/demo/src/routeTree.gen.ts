@@ -10,40 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AdminRouteImport } from './routes/_admin'
-import { Route as DocsRouteImport } from './routes/_docs'
 import { Route as MainRouteImport } from './routes/_main'
-import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
-import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
-import { Route as DocsPageTreeDotjsonRouteImport } from './routes/docs.page-tree[.]json'
-import { Route as DocsSearchRouteImport } from './routes/docs.search'
-import { Route as DocsSearchDataDotjsonRouteImport } from './routes/docs.search-data[.]json'
-import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs.{$}[.]md'
-import { Route as DocsDocsIndexRouteImport } from './routes/_docs/docs.index'
-import { Route as DocsDocsSplatRouteImport } from './routes/_docs/docs.$'
 import { Route as AdminAdminCoreIndexRouteImport } from './routes/_admin/admin.core.index'
 
 const AdminRoute = AdminRouteImport.update({
   id: '/_admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/_docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MainRoute = MainRouteImport.update({
   id: '/_main',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
-  id: '/llms-full.txt',
-  path: '/llms-full.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
-  id: '/llms.txt',
-  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MainIndexRoute = MainIndexRouteImport.update({
@@ -56,36 +33,6 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsPageTreeDotjsonRoute = DocsPageTreeDotjsonRouteImport.update({
-  id: '/docs/page-tree.json',
-  path: '/docs/page-tree.json',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsSearchRoute = DocsSearchRouteImport.update({
-  id: '/docs/search',
-  path: '/docs/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsSearchDataDotjsonRoute = DocsSearchDataDotjsonRouteImport.update({
-  id: '/docs/search-data.json',
-  path: '/docs/search-data.json',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsChar123Char125DotmdRoute = DocsChar123Char125DotmdRouteImport.update({
-  id: '/docs/{$}.md',
-  path: '/docs/{$}.md',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsDocsIndexRoute = DocsDocsIndexRouteImport.update({
-  id: '/docs/',
-  path: '/docs/',
-  getParentRoute: () => DocsRoute,
-} as any)
-const DocsDocsSplatRoute = DocsDocsSplatRouteImport.update({
-  id: '/docs/$',
-  path: '/docs/$',
-  getParentRoute: () => DocsRoute,
-} as any)
 const AdminAdminCoreIndexRoute = AdminAdminCoreIndexRouteImport.update({
   id: '/admin/core/',
   path: '/admin/core/',
@@ -94,103 +41,40 @@ const AdminAdminCoreIndexRoute = AdminAdminCoreIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
-  '/llms-full.txt': typeof LlmsFullDottxtRoute
-  '/llms.txt': typeof LlmsDottxtRoute
   '/api/$': typeof ApiSplatRoute
-  '/docs/page-tree.json': typeof DocsPageTreeDotjsonRoute
-  '/docs/search': typeof DocsSearchRoute
-  '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
-  '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/$': typeof DocsDocsSplatRoute
-  '/docs/': typeof DocsDocsIndexRoute
   '/admin/core/': typeof AdminAdminCoreIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
-  '/llms-full.txt': typeof LlmsFullDottxtRoute
-  '/llms.txt': typeof LlmsDottxtRoute
   '/api/$': typeof ApiSplatRoute
-  '/docs/page-tree.json': typeof DocsPageTreeDotjsonRoute
-  '/docs/search': typeof DocsSearchRoute
-  '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
-  '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
-  '/docs/$': typeof DocsDocsSplatRoute
-  '/docs': typeof DocsDocsIndexRoute
   '/admin/core': typeof AdminAdminCoreIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_admin': typeof AdminRouteWithChildren
-  '/_docs': typeof DocsRouteWithChildren
   '/_main': typeof MainRouteWithChildren
-  '/llms-full.txt': typeof LlmsFullDottxtRoute
-  '/llms.txt': typeof LlmsDottxtRoute
   '/api/$': typeof ApiSplatRoute
-  '/docs/page-tree.json': typeof DocsPageTreeDotjsonRoute
-  '/docs/search': typeof DocsSearchRoute
-  '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
-  '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/_main/': typeof MainIndexRoute
-  '/_docs/docs/$': typeof DocsDocsSplatRoute
-  '/_docs/docs/': typeof DocsDocsIndexRoute
   '/_admin/admin/core/': typeof AdminAdminCoreIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/llms-full.txt'
-    | '/llms.txt'
-    | '/api/$'
-    | '/docs/page-tree.json'
-    | '/docs/search'
-    | '/docs/search-data.json'
-    | '/docs/{$}.md'
-    | '/docs/$'
-    | '/docs/'
-    | '/admin/core/'
+  fullPaths: '/' | '/api/$' | '/admin/core/'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/llms-full.txt'
-    | '/llms.txt'
-    | '/api/$'
-    | '/docs/page-tree.json'
-    | '/docs/search'
-    | '/docs/search-data.json'
-    | '/docs/{$}.md'
-    | '/docs/$'
-    | '/docs'
-    | '/admin/core'
+  to: '/' | '/api/$' | '/admin/core'
   id:
     | '__root__'
     | '/_admin'
-    | '/_docs'
     | '/_main'
-    | '/llms-full.txt'
-    | '/llms.txt'
     | '/api/$'
-    | '/docs/page-tree.json'
-    | '/docs/search'
-    | '/docs/search-data.json'
-    | '/docs/{$}.md'
     | '/_main/'
-    | '/_docs/docs/$'
-    | '/_docs/docs/'
     | '/_admin/admin/core/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
-  DocsRoute: typeof DocsRouteWithChildren
   MainRoute: typeof MainRouteWithChildren
-  LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
-  LlmsDottxtRoute: typeof LlmsDottxtRoute
   ApiSplatRoute: typeof ApiSplatRoute
-  DocsPageTreeDotjsonRoute: typeof DocsPageTreeDotjsonRoute
-  DocsSearchRoute: typeof DocsSearchRoute
-  DocsSearchDataDotjsonRoute: typeof DocsSearchDataDotjsonRoute
-  DocsChar123Char125DotmdRoute: typeof DocsChar123Char125DotmdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -202,32 +86,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_docs': {
-      id: '/_docs'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof DocsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_main': {
       id: '/_main'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof MainRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/llms-full.txt': {
-      id: '/llms-full.txt'
-      path: '/llms-full.txt'
-      fullPath: '/llms-full.txt'
-      preLoaderRoute: typeof LlmsFullDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/llms.txt': {
-      id: '/llms.txt'
-      path: '/llms.txt'
-      fullPath: '/llms.txt'
-      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_main/': {
@@ -243,48 +106,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/docs/page-tree.json': {
-      id: '/docs/page-tree.json'
-      path: '/docs/page-tree.json'
-      fullPath: '/docs/page-tree.json'
-      preLoaderRoute: typeof DocsPageTreeDotjsonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs/search': {
-      id: '/docs/search'
-      path: '/docs/search'
-      fullPath: '/docs/search'
-      preLoaderRoute: typeof DocsSearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs/search-data.json': {
-      id: '/docs/search-data.json'
-      path: '/docs/search-data.json'
-      fullPath: '/docs/search-data.json'
-      preLoaderRoute: typeof DocsSearchDataDotjsonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs/{$}.md': {
-      id: '/docs/{$}.md'
-      path: '/docs/{$}.md'
-      fullPath: '/docs/{$}.md'
-      preLoaderRoute: typeof DocsChar123Char125DotmdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_docs/docs/': {
-      id: '/_docs/docs/'
-      path: '/docs'
-      fullPath: '/docs/'
-      preLoaderRoute: typeof DocsDocsIndexRouteImport
-      parentRoute: typeof DocsRoute
-    }
-    '/_docs/docs/$': {
-      id: '/_docs/docs/$'
-      path: '/docs/$'
-      fullPath: '/docs/$'
-      preLoaderRoute: typeof DocsDocsSplatRouteImport
-      parentRoute: typeof DocsRoute
     }
     '/_admin/admin/core/': {
       id: '/_admin/admin/core/'
@@ -306,18 +127,6 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
-interface DocsRouteChildren {
-  DocsDocsSplatRoute: typeof DocsDocsSplatRoute
-  DocsDocsIndexRoute: typeof DocsDocsIndexRoute
-}
-
-const DocsRouteChildren: DocsRouteChildren = {
-  DocsDocsSplatRoute: DocsDocsSplatRoute,
-  DocsDocsIndexRoute: DocsDocsIndexRoute,
-}
-
-const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
-
 interface MainRouteChildren {
   MainIndexRoute: typeof MainIndexRoute
 }
@@ -330,15 +139,8 @@ const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
-  DocsRoute: DocsRouteWithChildren,
   MainRoute: MainRouteWithChildren,
-  LlmsFullDottxtRoute: LlmsFullDottxtRoute,
-  LlmsDottxtRoute: LlmsDottxtRoute,
   ApiSplatRoute: ApiSplatRoute,
-  DocsPageTreeDotjsonRoute: DocsPageTreeDotjsonRoute,
-  DocsSearchRoute: DocsSearchRoute,
-  DocsSearchDataDotjsonRoute: DocsSearchDataDotjsonRoute,
-  DocsChar123Char125DotmdRoute: DocsChar123Char125DotmdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -2,22 +2,24 @@
 
 Read this when the task touches docs-site infrastructure, rendering, copy/export, metadata, sitemaps, or crawler access. Routine MDX writing uses what exists. Report a missing capability instead of rebuilding the site, and don't add marketing features, RSS, or auth-dependent CTAs to docs work.
 
+All `apps/web/` paths below are in the private `vitnode-prod` repository. The public `docs/` folder contains the MDX, screenshots and sidebar metadata.
+
 ## What already exists
 
 | Capability | Where |
 | --- | --- |
-| Page rendering and MDX components | `apps/demo/src/docs/page-content.tsx`, `mdx-components.tsx` |
-| Prerendered docs paths | `apps/demo/src/docs/prerender.ts` |
-| Single page as Markdown (`/docs/<page>.md`) | `apps/demo/src/routes/docs.{$}[.]md.ts` |
-| `Accept: text/markdown` redirect to the `.md` twin | `apps/demo/src/docs/markdown-negotiation.ts` |
-| Agent index and full export | `apps/demo/src/routes/llms[.]txt.ts`, `llms-full[.]txt.ts` |
-| **Copy Markdown** button and **Open in** menu | `apps/demo/src/docs/page-header.tsx` |
-| Copy implementation prompt | `apps/demo/src/docs/implementation/` |
-| Redirects for moved or renamed pages | `apps/demo/src/docs/redirects.ts` (`MOVED_SECTIONS`, `RENAMED_PAGES`) |
-| Sitemap | `apps/demo/src/docs/sitemap.server.ts` |
-| Structured data (JSON-LD) | `apps/demo/src/docs/structured-data.ts` |
-| Screenshots | `apps/demo/src/components/fumadocs/img.tsx` (`ImgDocs`, wraps Fumadocs `ImageZoom`) |
-| Live component previews | `apps/demo/src/docs/preview.tsx` + `apps/demo/src/docs/examples/*.tsx` |
+| Page rendering and MDX components | `apps/web/src/docs/page-content.tsx`, `mdx-components.tsx` |
+| Prerendered docs paths | `apps/web/src/docs/prerender.ts` |
+| Single page as Markdown (`/docs/<page>.md`) | `apps/web/src/routes/docs.{$}[.]md.ts` |
+| `Accept: text/markdown` redirect to the `.md` twin | `apps/web/src/docs/markdown-negotiation.ts` |
+| Agent index and full export | `apps/web/src/routes/llms[.]txt.ts`, `llms-full[.]txt.ts` |
+| **Copy Markdown** button and **Open in** menu | `apps/web/src/docs/page-header.tsx` |
+| Copy implementation prompt | `apps/web/src/docs/implementation/` |
+| Redirects for moved or renamed pages | `apps/web/src/docs/redirects.ts` (`MOVED_SECTIONS`, `RENAMED_PAGES`) |
+| Sitemap | `apps/web/src/docs/sitemap.server.ts` |
+| Structured data (JSON-LD) | `apps/web/src/docs/structured-data.ts` |
+| Screenshots | `apps/web/src/components/fumadocs/img.tsx` (`ImgDocs`, wraps Fumadocs `ImageZoom`) |
+| Live component previews | `apps/web/src/docs/preview.tsx` + `apps/web/src/docs/examples/*.tsx` |
 
 Read the file before changing behavior. Keep these working when you change anything nearby.
 

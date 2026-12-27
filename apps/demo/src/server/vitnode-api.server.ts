@@ -9,7 +9,7 @@ import { handleVitNodeWebSocket } from '@vitnode/api/ws/handle'
 import { createApiBridge } from '@/server/api-bridge'
 import { vitNodeApiConfig } from '@/vitnode.api.config'
 
-// The same two lines `apps/api` and `apps/docs` run. `basePath("/api")` is what
+// Use the same base path as `apps/api`. `basePath("/api")` is what
 // makes the mount point part of the API's own routing, so every path the plugins
 // register - `/api/@vitnode/core/...` - resolves identically here.
 const createVitNodeApi = () => {

@@ -28,7 +28,6 @@ import {
 
 import type { Locale } from '@/vitnode.config'
 
-import { isDocsRouteId, STYLESHEET_ORDER_ANCHOR } from '@/docs/stylesheet'
 import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
 import { vitNodeConfig } from '@/vitnode.config'
 
@@ -86,14 +85,12 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
       loadSiteSettings(context),
     ])
   },
-  head: ({ match, matches }) => {
+  head: ({ match }) => {
     const site = siteDocumentHead(vitNodeConfig, match.context.locale)
 
     return {
       links: [
-        ...(matches.some(({ routeId }) => isDocsRouteId(routeId))
-          ? []
-          : [{ href: withoutHmrTimestamp(appCss), rel: 'stylesheet' }]),
+        { href: withoutHmrTimestamp(appCss), rel: 'stylesheet' },
         ...fontPreloads(match.context.locale),
         ...site.links,
       ],
@@ -131,7 +128,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html dir="ltr" lang={locale} suppressHydrationWarning>
       <head>
-        <style href={STYLESHEET_ORDER_ANCHOR} precedence="default" />
         <DocumentHead />
         <SiteThemeColorMeta />
         <ThemeScript {...theme} nonce={nonce ?? theme?.nonce} />

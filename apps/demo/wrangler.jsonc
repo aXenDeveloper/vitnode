@@ -4,21 +4,12 @@
   // `.wrangler/deploy/config.json`, and reads `.dev.vars` from this folder.
   "name": "vitnode-demo",
   "compatibility_date": "2026-10-01",
-  // `new_module_registry` compiles a module when it is first imported. Without
-  // it, every isolate compiles the whole app (40 MB of it, mostly docs pages)
-  // before its first response and passes the 128 MB memory limit, so Cloudflare
-  // replaces it after each request and visitors get Error 1102.
+  // Compile Worker modules on first import.
   "compatibility_flags": ["nodejs_compat", "new_module_registry"],
   // Keep Nitro's modules separate: one bundled script would be compiled as a
   // whole again. `vite.config.ts` minifies them.
   "no_bundle": true,
-  // The source maps are about 85 MB, above Cloudflare's 60 MiB limit.
   "upload_source_maps": false,
-  // Prerendered pages are `page/index.html`: serve them at `/page`, as Node
-  // does, instead of redirecting to `/page/`.
-  "assets": {
-    "html_handling": "drop-trailing-slash"
-  },
   "durable_objects": {
     "bindings": [
       // The realtime hub that owns every WebSocket. The binding name is fixed.

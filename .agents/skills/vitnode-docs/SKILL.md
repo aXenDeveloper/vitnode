@@ -9,20 +9,20 @@ Write documentation that helps the reader complete one concrete task. Say what t
 
 ## 1. The docs site
 
-These are fixed facts of this repository. Use them directly; re-check only when something fails.
+Edit MDX, images and sidebar metadata in the public `docs/` folder. Paths under `apps/web/` below belong to the private `vitnode-prod` repository, which renders the docs. The public plugin demo has no docs routes.
 
 | What | Where / how |
 | --- | --- |
 | Pages | `docs/**/*.mdx` |
 | Sidebar order and titles | `meta.json` in each folder (`pages` array, `---Group---` separators) |
-| Globally available MDX components | `apps/demo/src/docs/mdx-components.tsx`: Fumadocs defaults plus `Callout`, `Card`, `Playground`, `Preview`, `Step`, `Steps` |
+| Globally available MDX components | `apps/web/src/docs/mdx-components.tsx`: Fumadocs defaults plus `Callout`, `Card`, `Playground`, `Preview`, `Step`, `Steps` |
 | Components you must import | `Tab`, `Tabs` from `fumadocs-ui/components/tabs`; `TypeTable` from `fumadocs-ui/components/type-table`; `File`, `Files`, `Folder` from `fumadocs-ui/components/files`; `Accordion`, `Accordions` from `fumadocs-ui/components/accordion` |
 | Screenshots | `import { ImgDocs } from '@/components/fumadocs/img'`, the image imported as a module from a `.webp` next to the page (see section 6) |
-| Live previews | `<Preview name="x" />` renders `apps/demo/src/docs/examples/x.tsx`; `<Playground name="x" type={{…}} />` renders `apps/demo/src/docs/playground/components/x.tsx` (`definePlayground`) |
+| Live previews | `<Preview name="x" />` renders `apps/web/src/docs/examples/x.tsx`; `<Playground name="x" type={{…}} />` renders `apps/web/src/docs/playground/components/x.tsx` (`definePlayground`) |
 | Package-manager commands | `<Tabs items={["bun", "pnpm", "npm"]}>` in that order |
 | Markdown exports (already built) | `/docs/<page>.md`, `/llms.txt`, `/llms-full.txt`, the **Copy Markdown** button, and an `Accept: text/markdown` redirect |
 | Copy implementation prompt | Optional `implementation` frontmatter, schema in "Implementation prompts" in `docs/dev/contribution.mdx` |
-| Redirects for moved pages | `apps/demo/src/docs/redirects.ts` |
+| Redirects for moved pages | `apps/web/src/docs/redirects.ts` |
 | Built-in events list | `docs/dev/events/built-in-events/`: `index.mdx` holds the domain table; each event goes on its area's page (`users-and-roles`, `community`, `moderation`, `site`, `content-engine` for record events, `containers-and-approvals`, `plugins`) |
 | Local login | The seeded admin account from `AGENTS.md` |
 
@@ -74,7 +74,7 @@ Every page has:
 - Keep the smallest complete workflow, its prerequisites, correctness-critical caveats, and verification on one page. Move full option tables to a reference page, and internals or edge cases to an explanation. Link where the reader needs them.
 - Reuse existing prerequisite and reference pages. Don't create near-duplicates or pages with one paragraph and a link.
 - Keep sidebar titles short (one to three words) and distinct, such as `Content list`, `Content page`, `Reports`. Put the fuller goal in the description.
-- Preserve public URLs. Reorganize existing pages with relative entries in `meta.json` before considering a file move. For example, `guides/users/meta.json` points to `../../dev/working-with-users/promotions`. Keep the old URL canonical, remove the original sidebar entry and exclude it from any `...` catch-all. When splitting a page, keep its URL as the overview. When moving or renaming one, add the old path to `RENAMED_PAGES` in `apps/demo/src/docs/redirects.ts`. Update `meta.json`, incoming links, and related pages together, and check every new link resolves. Verify permanent redirects for HTML and Markdown, canonical URLs and the docs sitemap. Don't add placeholder pages for planned features.
+- Preserve public URLs. Reorganize existing pages with relative entries in `meta.json` before considering a file move. For example, `guides/users/meta.json` points to `../../dev/working-with-users/promotions`. Keep the old URL canonical, remove the original sidebar entry and exclude it from any `...` catch-all. When splitting a page, keep its URL as the overview. When moving or renaming one, add the old path to `RENAMED_PAGES` in `apps/web/src/docs/redirects.ts`. Update `meta.json`, incoming links, and related pages together, and check every new link resolves. Verify permanent redirects for HTML and Markdown, canonical URLs and the docs sitemap. Don't add placeholder pages for planned features.
 
 ## 4. Write in plain language
 
@@ -172,8 +172,8 @@ import bell from './notifications-bell.webp'
 ## 7. Verify and finish
 
 - Walk through the guide in order from only its stated prerequisites, ideally from a fresh plugin and database state, so a fully configured demo can't hide missing setup. Run the examples when the environment allows.
-- Run `bun run lint` (it checks code formatting, not MDX, so match the formatting of nearby pages) and open the docs in the dev server. Open the changed page: headings, table of contents, steps, tabs, code copy buttons, images, previews, internal links, and a narrow screen.
-- Check `/docs/<page>.md` for a changed page when it uses tabs, steps, or images.
+- Run `bun run lint` (it checks code formatting, not MDX, so match the formatting of nearby pages) in the public repository. With access to `vitnode-prod`, preview the matching public revision there and check the changed page for headings, table of contents, steps, tabs, code copy buttons, images, previews, internal links, and a narrow screen.
+- In the rendered site, check `/docs/<page>.md` for a changed page when it uses tabs, steps, or images.
 - Confirm the page has a real screenshot or `Preview`, that every image is `.webp`, and that every import resolves.
 - Do a brevity pass: one outcome, no repetition. Split independent workflows or reference material instead of deleting useful detail.
 - Report changed pages, captured screenshots, the checks you actually ran, and anything unresolved. Keep source inspection, CI results, local checks, and browser walkthroughs apart; a green build doesn't prove the tutorial works.

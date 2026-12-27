@@ -108,7 +108,6 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/terms/accept' },
   { path: '/two-factor/setup' },
   { path: '/admin/core' },
-  { path: '/docs/search' },
   { path: '/blog/:slug' },
   { path: '/forum/:slug', maxAge: 60, staleWhileRevalidate: 30 },
   { path: '/users/:nameCode' },
@@ -125,9 +124,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/search' },
   { path: '/settings' },
   { path: '/terms' },
-  { path: '/docs' },
   { path: '/api/*' },
-  { path: '/docs/*' },
   { path: '/' },
 ]
 

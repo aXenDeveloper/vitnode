@@ -4,8 +4,6 @@ import { withRedirects } from '@vitnode/core/tanstack/redirects/server'
 import { withSeo } from '@vitnode/core/tanstack/seo/server'
 import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
 
-import { unprefixedDocsPath } from './docs/redirects'
-import { docsSitemapSource } from './docs/sitemap.server'
 import {
   pageCacheBuildId,
   pageCacheRoutes,
@@ -28,7 +26,6 @@ const site = withSiteManifest(
     {
       config: vitNodeServerConfig,
       sitemap: sitemapManifest,
-      sources: [docsSitemapSource],
     },
   ),
   { config: vitNodeConfig },
@@ -36,26 +33,6 @@ const site = withSiteManifest(
 
 const entry = withRedirects(site, { config: vitNodeServerConfig })
 
-const NON_DEFAULT_LOCALES = vitNodeConfig.i18n.locales
-  .map(({ code }) => code)
-  .filter((code) => code !== vitNodeConfig.i18n.defaultLocale)
-
-const fetch = async (request: Request, ...rest: never[]) => {
-  if (request.method === 'GET' || request.method === 'HEAD') {
-    const url = new URL(request.url)
-    const englishPath = unprefixedDocsPath(url.pathname, NON_DEFAULT_LOCALES)
-
-    if (englishPath !== undefined) {
-      return new Response(null, {
-        headers: { location: englishPath + url.search },
-        status: 301,
-      })
-    }
-  }
-
-  return await entry.fetch(request, ...rest)
-}
-
 export default {
-  fetch: import.meta.env.DEV ? withSlowRequestLog(fetch) : fetch,
+  fetch: import.meta.env.DEV ? withSlowRequestLog(entry.fetch) : entry.fetch,
 }

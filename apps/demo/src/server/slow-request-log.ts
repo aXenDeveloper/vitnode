@@ -70,7 +70,10 @@ const finish = (id: number) => {
   }
 }
 
-type Fetch = (request: Request, ...rest: never[]) => Promise<Response>
+type Fetch = (
+  request: Request,
+  ...rest: never[]
+) => Response | Promise<Response>
 
 /** Wraps a server entry's `fetch` so slow requests are logged. Dev only. */
 export const withSlowRequestLog = (fetch: Fetch): Fetch => {

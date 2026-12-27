@@ -1,5 +1,4 @@
 import {
-  BookOpenIcon,
   ChatsIcon,
   CompassIcon,
   NewspaperIcon,
@@ -55,7 +54,6 @@ export const vitNodeConfig = buildConfig({
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
-      { href: '/docs', icon: BookOpenIcon, title: 'site.menu.docs' },
     ],
     // Search and Notifications open a panel from the bottom on phones.
     mobileBottomBar: [

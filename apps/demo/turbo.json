@@ -1,11 +1,8 @@
 {
   "extends": ["//"],
   "tasks": {
-    "build": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/**"]
-    },
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/**/*.mdx"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/content-engine/historical-content.mdx"]
     }
   }
 }

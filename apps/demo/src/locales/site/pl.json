@@ -1,10 +1,6 @@
 {
   "site": {
-    "search": {
-      "docs": "Dokumentacja"
-    },
     "menu": {
-      "docs": "Dokumentacja",
       "blog": "Blog",
       "forum": "Forum",
       "discover": "Odkrywaj"

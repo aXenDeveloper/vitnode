@@ -8,46 +8,8 @@
 @import "@vitnode/core/styles/tiptap.css";
 @import "@vitnode/core/styles/view-transitions.css";
 
-@source "../../../docs/**/*.mdx";
-
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
-
-:root:not(.dark) {
-  --dev-color: oklch(0.55 0.145 50);
-  --ui-color: oklch(0.52 0.102 170);
-  --guides-color: oklch(0.45 0.16 264);
-  --brand-color: oklch(0.55 0.17 10);
-  --content-engine-color: oklch(0.52 0.13 145);
-}
-
-.dark {
-  --dev-color: oklch(0.75 0.166 50);
-  --ui-color: oklch(0.7 0.138 170);
-  --guides-color: oklch(0.65 0.16 264);
-  --brand-color: oklch(0.72 0.15 10);
-  --content-engine-color: oklch(0.72 0.15 145);
-}
-
-.dev {
-  --color-fd-primary: var(--dev-color);
-}
-
-.guides {
-  --color-fd-primary: var(--guides-color);
-}
-
-.ui {
-  --color-fd-primary: var(--ui-color);
-}
-
-.brand {
-  --color-fd-primary: var(--brand-color);
-}
-
-.content-engine {
-  --color-fd-primary: var(--content-engine-color);
-}
 
 @layer base {
   * {
