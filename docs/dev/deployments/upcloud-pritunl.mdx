@@ -225,7 +225,7 @@ Open a public website on the Mac. If internet access fails, stop the VPN server,
 
 ## Check the result
 
-Check that a second network receives `403` while the allowed browser shows the VitNode starter. Complete [first administrator registration](/docs/dev/deployments/vps#claim-the-administrator-account) before lifting the restriction.
+Check that a second network receives `403` while the allowed browser shows the VitNode starter. Complete [first administrator registration](/docs/dev/deployments/vps#claim-the-administrator-account) before lifting the restriction. For production, we recommend [enabling Cloudflare for the public site and API](/docs/dev/deployments/vps#enable-the-cloudflare-proxy). Keep the Pritunl and SSH rules unchanged.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={welcome} alt="VitNode starter with Create an account and Open AdminCP visible to the allowed browser" />
 
