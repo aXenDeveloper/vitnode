@@ -9,6 +9,8 @@ import welcome from './vps-welcome.webp'
 
 Run VitNode on one virtual private server (VPS). Docker Compose builds the Bun app and runs migrations. Caddy handles HTTPS for the site and its API.
 
+For a split web app and API built by GitHub Actions, follow [Blue-green releases with GHCR](/docs/dev/deployments/auto-deploy#blue-green-releases-with-github-actions-and-ghcr) instead of starting the Single App stack below.
+
 ## Before you begin
 
 - [Add your SSH key](/docs/dev/deployments/secure-vps#add-an-ssh-key), [connect to the VPS](/docs/dev/deployments/secure-vps#connect-over-ssh) and finish securing Ubuntu. If you start as `root`, create and test a separate administrator account before disabling direct root login.
