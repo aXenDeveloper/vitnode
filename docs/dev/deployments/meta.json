@@ -1,0 +1,19 @@
+{
+  "title": "Deployments",
+  "description": "Deploy a VitNode application to production with cloud or self-hosted infrastructure",
+  "icon": "HardDrive",
+  "pages": [
+    "---Your own server---",
+    "secure-vps",
+    "upcloud-pritunl",
+    "vps",
+    "auto-deploy",
+    "---Deployment options---",
+    "self-hosted",
+    "docker",
+    "bun",
+    "health-checks",
+    "cloud",
+    "prerendering"
+  ]
+}
