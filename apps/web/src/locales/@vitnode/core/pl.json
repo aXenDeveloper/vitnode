@@ -2106,6 +2106,21 @@
           "mobile": "Dolny pasek na telefonie",
           "has_errors": "Zawiera problemy do poprawienia"
         },
+        "layout": {
+          "title": "Układ menu rozwijanego",
+          "tip": "Zacznij grupę od pierwszego linku. Przeciągnij pod niego pozostałe linki grupy. Po prawej stronie menu możesz wyróżnić jedną kartę.",
+          "link": "Link",
+          "group": "Początek grupy",
+          "featured": "Wyróżniona karta",
+          "heading": "Nagłówek grupy",
+          "group_name": "Grupa · {heading}",
+          "image": "Obraz karty",
+          "image_error": "Nie udało się wczytać obrazu. Zastąp go lub usuń, aby pokazać ikonę.",
+          "image_tip": "Obraz wypełnia tło karty za tekstem. Przesłane obrazy są publiczne. Zapisz zmiany, aby zaktualizować menu.",
+          "upload_error": "Nie udało się odczytać obrazu. Wybierz inny plik JPEG, PNG lub WebP.",
+          "replace_image": "Upuść lub wybierz inny obraz",
+          "remove_image": "Usuń obraz"
+        },
         "inspector": {
           "empty_title": "Nie wybrano linku",
           "empty_desc": "Wybierz link, aby edytować jego etykietę, adres i ikonę.",
@@ -2181,6 +2196,9 @@
           "label_over_limit": "Za długie: {count} znaków. Limit to {max}.",
           "description_over_limit": "Za długie: {count} znaków. Limit to {max}.",
           "href_empty": "Wpisz adres.",
+          "heading_required": "Wpisz nagłówek grupy w języku {language}.",
+          "duplicate_feature": "W tym menu jest już wyróżniona karta. Zmień jedną z kart na link.",
+          "image_invalid": "Prześlij inny obraz lub usuń obecny.",
           "href_invalid": "Użyj ścieżki zaczynającej się od / albo adresu https://, bez spacji.",
           "href_too_long": "Za długi. Limit to {max} znaków.",
           "icon_unknown": "Ta ikona jest niedostępna. Wybierz inną.",

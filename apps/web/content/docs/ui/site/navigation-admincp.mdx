@@ -6,6 +6,7 @@ icon: CursorClick
 
 import { ImgDocs } from '@/components/fumadocs/img'
 
+import featuredCard from './navigation-featured-card.webp'
 import headerTab from './navigation-admincp-header.webp'
 import itemRow from './navigation-admincp-item.webp'
 import mobileTab from './navigation-admincp-mobile.webp'
@@ -37,6 +38,20 @@ Open **AdminCP → Core → System → Navigation**. You need **View and publish
 Select **Community → Add link inside**. Drag links to reorder them. Drag right under a row to nest a link or left to take it out. You can also focus a handle, press **Space**, move with the arrow keys and press **Space** again.
 
 A dropdown can contain up to 12 links and cannot contain another dropdown.
+
+## Group links and feature a card
+
+1. Select the first link **inside** a dropdown. Under **Dropdown layout**, choose **Start group** and enter a **Group heading** such as “Build”. Use the language picker to translate it.
+2. Drag regular links below that link. They stay in the group until the next **Start group**. The heading moves with its first link.
+3. Select another link, such as **Blog**, and choose **Featured card**. The card uses the link’s label, description and destination. Under **Card image**, drop or choose a JPEG, PNG or WebP up to 5 MB. The upload is public immediately. The menu changes when you save. Choose **Remove image** to show the link’s icon again.
+4. Open the dropdown in **Preview**. On desktop, the card appears to the right of the groups. On phones, tap the arrow beside the parent link to expand the list and see the card. To feature a different link, set the current card back to **Link** first.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={featuredCard}
+  alt="The Build and Explore groups beside a featured Blog card in the Docs dropdown"
+/>
 
 ## Pick the bottom bar shortcuts
 
@@ -70,7 +85,7 @@ Choose **Save changes**. After **Navigation saved**, open the public site and ch
 
 | What                      | Recommended | Hard limit |
 | ------------------------- | ----------- | ---------- |
-| Header or dropdown label  | 28          | 80         |
+| Label or group heading    | 28          | 80         |
 | Bottom bar label          | 12          | 40         |
 | Dropdown link description | 80          | 160        |
 | Destination               | -           | 2048       |

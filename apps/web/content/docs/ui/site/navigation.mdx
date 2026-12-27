@@ -121,6 +121,12 @@ Dropdowns are one level deep: a child with `items` is a TypeScript error.
 </Step>
 </Steps>
 
+## Group links and feature a card
+
+On the first link of a group, set `presentation: { type: 'group', heading: 'app.menu.resources' }`. Add the `resources` message in each language. The following links belong to that group until the next heading.
+
+One link per dropdown can have `presentation: { type: 'featured', image: '/images/guide.webp' }`. The card shows the link’s title and description on the right. Omit `image` to show the icon, or [upload an image in AdminCP](/docs/ui/site/navigation-admincp#group-links-and-feature-a-card). On phones, the arrow beside the parent link opens the grouped menu.
+
 ## Check the result
 
 Start the app and open the home page. The header lists your translated links
