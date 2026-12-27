@@ -12,7 +12,7 @@ Use one UpCloud server for VitNode and a private SSH connection from your Mac. S
 ## Before you begin
 
 - Start with a fresh Ubuntu 26.04 LTS VPS with a public IPv4 address. This example also covers Ubuntu 24.04 LTS. Finish [checking SSH](/docs/dev/deployments/secure-vps#check-the-ssh-configuration) as `vitadmin`. Skip the UFW instructions on that page.
-- Keep your SSH session open and check that you can use the UpCloud recovery console. Finish any pending reboot and reconnect before starting. Ports 80 and 443 must be free during setup.
+- Keep your SSH session open and check that you can use the UpCloud recovery console. At the console login prompt, type `vitadmin` and press Enter. Wait for `Password:` before typing the Ubuntu account password. The console may not support paste and will not echo the password. Test `sudo whoami`, then run `exit`. Finish any pending reboot and reconnect before starting. Ports 80 and 443 must be free during setup.
 - Replace `192.0.2.10` with the VPS public IPv4 address on your Mac. The SSH commands assume the key at `~/.ssh/id_ed25519`. Change the path if needed.
 
 <Callout type="warn" title="Keep connection details private">
@@ -199,8 +199,8 @@ Wait for the restart. Both 8443 and 27017 must be on loopback only. Ports 80 and
 In the [Pritunl console](https://docs.pritunl.com/docs/connecting), create a private network for administration.
 
 1. Choose **Add Organization**, then **Add User**. Create a personal VPN user and protect the profile with a PIN. Keep the console administrator separate.
-2. In **Servers → Add Server**, choose OpenVPN, UDP port `1194` and an unused virtual network such as `10.77.0.0/24`. Check for overlaps with home, Docker and UpCloud networks. Keep route restrictions enabled.
-3. Before starting the server, remove the default internet route `0.0.0.0/0` and any `::/0` route. Keep the virtual VPN network. For SSH to this VPS alone, leave client-to-client traffic off and omit other networks. Avoid pushing an external DNS server for this tunnel.
+2. In **Servers → Add Server**, choose OpenVPN, set **Port** to `1194`, **Protocol** to `udp` and **Virtual Network** to an unused subnet such as `10.77.0.0/24`. Leave WireGuard and IPv6 off for this example. Select **Enable Google Authenticator** and enroll your VPN user with the private QR code. Enter the current code when the VPN client prompts you during connection. Check for overlaps with home, Docker and UpCloud networks. Keep route restrictions enabled.
+3. Before starting the server, remove the default internet route `0.0.0.0/0` and any `::/0` route. Keep the virtual VPN network. For SSH to this VPS alone, leave client-to-client traffic off and omit other networks. Clear **DNS Server** in **Settings** and save. Check that the generated `8.8.8.8/32` DNS route disappears. For this management tunnel, only `10.77.0.0/24` should remain.
 4. Choose **Attach Organization** and **Start Server**. Run `ip -br -4 addr` on the VPS and find the tunnel address, typically `10.77.0.1` in this example.
 5. Under **Users**, download your profile. Import the OpenVPN profile into [Pritunl Client for macOS](https://client.pritunl.com/), then connect. Keep the downloaded file private.
 
@@ -214,12 +214,12 @@ ssh -o ControlPath=none -o IdentitiesOnly=yes -o PreferredAuthentications=public
   -i ~/.ssh/id_ed25519 vitadmin@10.77.0.1
 ```
 
-Run `sudo whoami` in the new session and expect `root`. Repeat the console tunnel command with the VPN address after stopping the original tunnel with **Control + C**. Verify that you can still open the console. Keep the temporary public SSH rule until you have tested Docker and a reboot.
+Open a public website on the Mac. If internet access fails, stop the VPN server, check the routes and DNS field above, start the server and reconnect. Run `sudo whoami` in the new session and expect `root`. Repeat the console tunnel command with the VPN address after stopping the original tunnel with **Control + C**. Verify that you can still open the console. Keep the temporary public SSH rule until you have tested Docker and a reboot.
 
 ## Deploy VitNode and close public SSH
 
 1. Install [Docker Engine and Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). [Docker changes packet filtering](https://docs.docker.com/engine/network/packet-filtering-firewalls/). Repeat the VPN and SSH tests after installation. Keep databases unpublished and the app bound to `127.0.0.1`.
-2. On this fresh VPS, reboot with `sudo reboot`. Reconnect the VPN and open a **new** SSH session to the tunnel address. Verify `sudo -v`. If this fails, keep the temporary SSH rule and recover over the public address.
+2. Check `timedatectl show -p NTPSynchronized` for `yes` and `sudo systemctl is-enabled docker pritunl` for two `enabled` lines. If you used the MongoDB container, verify that `sudo docker inspect -f '{{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' pritunl-mongo` returns `running unless-stopped`. Test the UpCloud console before rebooting with `sudo reboot`. Reconnect the VPN and open a **new** SSH session to the tunnel address. Verify `sudo -v`. If this fails, keep the temporary SSH rule and recover over the public address.
 3. Remove **SSH temporary** from UpCloud and save. Check for any other public rule allowing TCP 22, including IPv6. With the VPN disconnected, a new SSH attempt to the public address must fail before authentication. Reconnect the VPN and verify SSH works privately.
 4. Follow [Deploy to a VPS](/docs/dev/deployments/vps#before-you-begin) from your VPN session. Set the DNS records and [restrict registration](/docs/dev/deployments/vps#restrict-the-first-visit) before opening web traffic. After validating and reloading Caddy, add public **Accept** rules for TCP target ports **80** and **443** for each IP family you serve. Keep the VPN console private.
 
@@ -245,7 +245,7 @@ sudo ss -lntp 'sport = :27017'
 sudo docker exec -it pritunl-mongo mongosh --host 127.0.0.1
 ```
 
-Wait for the loopback listener. In `mongosh`, use the localhost exception to create the first user, then authenticate before creating the second. Use separate random passwords. Choose at least 32 letters and digits for the Pritunl password.
+Wait for the loopback listener. Run each line separately and wait for the next prompt. `use admin` only switches databases. In `mongosh`, use the localhost exception to create the first user, then authenticate before creating the second. Use separate random passwords. Choose at least 32 letters and digits for the Pritunl password.
 
 ```text
 use admin
