@@ -165,6 +165,10 @@ Only `pubkeyauthentication` should say `yes`. Test a new SSH session. If it fail
 
 ### Limit incoming connections
 
+**Using Pritunl on the same UpCloud VPS?** Follow [UpCloud firewall and Pritunl](/docs/dev/deployments/upcloud-pritunl) now. Skip the UFW commands below. The VPN guide includes its own firewall checks and returns to the VitNode deployment.
+
+For direct SSH without Pritunl, continue here.
+
 Replace `203.0.113.10` with **your computer's stable public IPv4 address**. Allow that address for SSH **before** enabling [Ubuntu's firewall](https://ubuntu.com/server/docs/how-to/security/firewalls/). Allow public HTTP and HTTPS for Caddy. Apply the same restrictions at your provider for IPv4 and IPv6.
 
 ```bash
@@ -184,7 +188,7 @@ If your address changes, add the new SSH rule at both firewalls before removing 
 
 ## Check the result
 
-Reconnect with your key and run `sudo -v` before closing the original session. Only ports 80 and 443 should be open to everyone. Check for existing rules such as a broad `OpenSSH` allowance.
+For the direct SSH setup, reconnect with your key and run `sudo -v` before closing the original session. Only ports 80 and 443 should be open to everyone. Check for existing rules such as a broad `OpenSSH` allowance.
 
 [Docker can bypass UFW](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations). Keep the app bound to `127.0.0.1` and leave PostgreSQL and Redis unpublished. Use `sudo docker` for administration. [Docker group membership](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user) gives root-level access.
 
