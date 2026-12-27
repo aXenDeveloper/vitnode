@@ -1,11 +1,28 @@
 ---
 title: Automatic deployments
-description: Use a systemd timer to deploy reviewed GitHub changes to your VPS, check VitNode readiness and pause after a failed release.
+description: Choose a GitHub Actions and GHCR blue-green release for a split app or a Git-based systemd timer for a Single App.
 icon: ArrowsClockwise
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import updated from './vps-release.webp'
+
+## Blue-green releases with GitHub Actions and GHCR
+
+For a split web app and API, you can build on GitHub and let the VPS fetch complete releases from GitHub Container Registry (GHCR). This keeps SSH behind the VPN. The steps below describe a separate deployment design. The Git script later on this page is for a Single App.
+
+1. **Prepare the host.** Install Docker Engine, Compose and Caddy. Reserve two public origins, one for the site and one for the API. Limit access to both origins until you [register the first administrator](/docs/dev/deployments/vps#claim-the-administrator-account). Keep application secrets in a root-only file on the VPS.
+2. **Verify pull requests.** Use read-only repository access. Check out reviewed submodules, build the app and run tests. Protect the production branch. Allow only the publish job on that branch to write packages. Follow GitHub's [container publishing guide](https://docs.github.com/en/actions/use-cases-and-examples/publishing-packages/publishing-docker-images).
+3. **Publish a complete release.** Build the web, API and migration targets with the same commit and public origins. Tag images with the commit SHA. Record their immutable digests and origins in one release manifest. Advance the production marker only after all images succeed and the commit still heads the production branch.
+4. **Pull from the VPS.** Grant the host only [read access to the private packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry). Have a systemd timer check the marker under a lock. Skip the active revision. Reject unexpected origins, repositories or digests.
+5. **Prepare the inactive pair.** Keep one PostgreSQL database, Redis service and uploads volume. Back up the database and verify the backup before applying reviewed migrations once. Bind blue to loopback ports `3000` and `8000`, green to `3001` and `8001`. Start only the inactive pair. Make scheduled jobs safe to run while both versions overlap.
+6. **Switch traffic.** Check the web page and require `status: ok` from the API at `/api/health/ready`. Validate Caddy's configuration and reload both upstreams together. Check the revision and readiness through the proxy before draining the previous pair. Test HTTPS and WebSocket reconnection from outside the VPS.
+
+<Callout type="warn" title="Rehearse rollback before going live">
+  Keep the old pair serving if preparation fails. If a check fails after switching, restore the previous upstreams and check them again. Pause deployment after a failure or manual rollback so the timer cannot undo recovery. If recovery fails, preserve both pairs for inspection. Rolling back an image leaves database changes in place. Add new columns first and defer destructive changes until the previous release no longer needs them.
+</Callout>
+
+## Deploy a Single App from Git
 
 Have the VPS check GitHub every five minutes and deploy new commits from `main`. The server uses a read-only key. No CI runner needs SSH access to the VPS.
 
