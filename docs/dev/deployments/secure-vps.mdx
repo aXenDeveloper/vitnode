@@ -7,18 +7,111 @@ icon: ShieldCheck
 import { ImgDocs } from '@/components/fumadocs/img'
 import twoFactor from './vps-two-factor.webp'
 
-Start with a fresh Ubuntu 24.04 LTS virtual private server (VPS). Limit who can administer it before you put VitNode online.
+Start with a fresh Ubuntu 24.04 LTS or 26.04 LTS virtual private server (VPS). Limit who can administer it before you put VitNode online.
 
 ## Before you begin
 
-Use a non-root account with sudo access and a working [SSH key](https://ubuntu.com/server/docs/how-to/security/openssh-server/) on port 22. Keep the provider's recovery console available. Replace `203.0.113.10` with your computer's stable public IPv4 address.
+These commands assume SSH runs on port 22. Keep your provider's recovery console available.
+
+## Add an SSH key
+
+If you can already sign in with your key, skip to [Connect over SSH](#connect-over-ssh). These examples use Terminal on macOS and the default Ed25519 key. If you use another key, change the file paths throughout.
+
+### Prepare your key on the Mac
+
+Check for an existing key pair.
+
+```bash
+ls -l ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
+```
+
+If both files exist, keep them. If only one exists, locate the matching file before continuing. If neither exists, [generate a key pair](https://upcloud.com/docs/guides/use-ssh-keys-authentication/) and set a passphrase when prompted. Never overwrite an existing key.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
+```
+
+Keep `id_ed25519` private on your Mac. Only share the file ending in `.pub`.
+
+### New UpCloud server
+
+Copy the public key to the macOS clipboard.
+
+```bash
+pbcopy < ~/.ssh/id_ed25519.pub
+```
+
+1. In [UpCloud](https://upcloud.com/docs/guides/managing-ssh-keys/), open **Account → SSH keys → Add new** or choose **Add new** under **Login Method** during deployment.
+2. Enter a name, paste the complete line starting with `ssh-ed25519` into **Public SSH key** and choose **Save**. A value starting with `SHA256:` is a fingerprint and won't work here.
+3. Under **Login Method → SSH keys**, select the saved key for this server before deploying. UpCloud adds it to `root` by default. Once the server is ready, [connect over SSH](#connect-over-ssh).
+
+### Existing server
+
+Saving a key in the UpCloud panel doesn't update an existing server. If you can already authenticate to the target account with a password or another key, run this on your Mac. Replace `vitadmin` with that account and `192.0.2.10` with the server's public IPv4 address. Verify the host fingerprint as described below if prompted.
+
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519.pub vitadmin@192.0.2.10
+```
+
+Keep your original session open until you verify the new key. If you have no working login, use your provider's recovery options.
+
+## Connect over SSH
+
+On your Mac, replace `192.0.2.10` throughout with the **server's public IPv4 address**. Use the account that has your key. For example, change `root` to `ubuntu` or `vitadmin` if needed.
+
+```bash
+ssh -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -i ~/.ssh/id_ed25519 root@192.0.2.10
+```
+
+Before accepting the first connection, compare the server's host key fingerprint with one obtained independently from your provider. Your personal key's fingerprint cannot verify the server.
+
+Run `whoami` on the VPS. If you already have a non-root account with sudo access, skip to [Test the administrator login](#test-the-administrator-login).
+
+### Create an administrator from root
+
+If `whoami` prints `root`, keep this session open. On the VPS, create a new account named `vitadmin`. Set a strong password for `sudo`. You can press Enter to skip the optional profile fields.
+
+```bash
+adduser vitadmin
+adduser vitadmin sudo
+install -d -m 700 -o vitadmin -g vitadmin /home/vitadmin/.ssh
+```
+
+On your Mac, open a second Terminal tab with **Command + T**. Run this once to append only your public key to the new account. If you used a different key, change both paths.
+
+```bash
+ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 root@192.0.2.10 \
+  'umask 077 && sudo -u vitadmin tee -a /home/vitadmin/.ssh/authorized_keys >/dev/null' \
+  < ~/.ssh/id_ed25519.pub
+```
+
+### Test the administrator login
+
+In a separate Terminal tab on your Mac, connect with public key authentication only. Replace `vitadmin` with your existing non-root username if you skipped account creation.
+
+```bash
+ssh -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -i ~/.ssh/id_ed25519 vitadmin@192.0.2.10
+```
+
+In this new SSH session, check your account and its privileges.
+
+```bash
+whoami
+sudo whoami
+```
+
+Expect your non-root username, then `root`. If either check fails, keep the first session open and fix access before changing SSH or the firewall. Use the tested non-root account for the rest of this guide.
+
+## Secure Ubuntu
 
 <Steps>
 <Step>
 
 ### Update Ubuntu
 
-Run these commands on the VPS. Reboot if Ubuntu requests it, then reconnect.
+Run these commands on the VPS. If Ubuntu requests a reboot, run `sudo reboot`, then reconnect with the tested non-root account.
 
 ```bash
 sudo apt update
@@ -34,7 +127,7 @@ Choose **Yes** for [automatic security updates](https://ubuntu.com/server/docs/h
 
 ### Require an SSH key
 
-Keep the current session open. Confirm you can sign in with your key and run `sudo -v` in a second terminal. Create this file on the VPS with `sudoedit`.
+Keep the current session open. Repeat the [administrator login test](#test-the-administrator-login) in another tab before disabling direct root access. On the VPS, run `sudoedit /etc/ssh/sshd_config.d/00-vitnode.conf` and enter these settings.
 
 ```text title="/etc/ssh/sshd_config.d/00-vitnode.conf"
 PubkeyAuthentication yes
@@ -62,7 +155,7 @@ Only `pubkeyauthentication` should say `yes`. Test a new SSH session. If it fail
 
 ### Limit incoming connections
 
-Allow your SSH address **before** enabling [Ubuntu's firewall](https://ubuntu.com/server/docs/how-to/security/firewalls/). Allow public HTTP and HTTPS for Caddy. Apply the same restrictions at your provider for IPv4 and IPv6.
+Replace `203.0.113.10` with **your computer's stable public IPv4 address**. Allow that address for SSH **before** enabling [Ubuntu's firewall](https://ubuntu.com/server/docs/how-to/security/firewalls/). Allow public HTTP and HTTPS for Caddy. Apply the same restrictions at your provider for IPv4 and IPv6.
 
 ```bash
 sudo ufw default deny incoming
