@@ -78,6 +78,8 @@ adduser vitadmin sudo
 install -d -m 700 -o vitadmin -g vitadmin /home/vitadmin/.ssh
 ```
 
+If you interrupted setup and created `vitadmin` yourself, check `id vitadmin` and `passwd -S vitadmin` as root. Skip `adduser vitadmin` if the account exists. Skip the second command if the groups already include `sudo`. If the password status is `L` or `NP`, set a password with `passwd vitadmin`. You can rerun the directory command.
+
 On your Mac, open a second Terminal tab with **Command + T**. Run this once to append only your public key to the new account. If you used a different key, change both paths.
 
 ```bash
