@@ -12,6 +12,7 @@ Run VitNode on one virtual private server (VPS). Docker Compose builds the Bun a
 ## Before you begin
 
 - [Add your SSH key](/docs/dev/deployments/secure-vps#add-an-ssh-key), [connect to the VPS](/docs/dev/deployments/secure-vps#connect-over-ssh) and finish securing Ubuntu. If you start as `root`, create and test a separate administrator account before disabling direct root login.
+- If you want VPN-only SSH on UpCloud, configure the [Public Firewall and Pritunl](/docs/dev/deployments/upcloud-pritunl) after checking SSH and before enabling web traffic. Skip UFW on that path.
 - Install [Docker Engine 28 or later with Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy as a system service](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Allow memory for the [production build](/docs/dev/contribution#memory-for-development-and-builds).
 - Follow [Setup](/docs/dev/setup) with **Single App**, **Turborepo**, **Bun** and **Docker**. Push the project, lockfile and migrations to a trusted GitHub repository on `main`. Keep secrets out of Git.
 - Point the DNS A record for `club.example.com` directly at the server. Replace that name throughout. Only add an AAAA record if IPv6 works. This example has one proxy and no CDN.
@@ -106,11 +107,13 @@ club.example.com {
 
 ### Claim the administrator account
 
-Validate and reload Caddy. From another network, confirm the site returns `403`. From your allowed address, open `https://club.example.com`.
+Validate and reload Caddy.
 
 ```bash
 caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 ```
+
+If you followed the UpCloud VPN guide, allow incoming TCP target ports 80 and 443 in **Public Firewall** now. Confirm Caddy owns both ports first. From another network, check that the site returns `403`. From your allowed address, open `https://club.example.com`.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={welcome} alt="The Bun starter home page with Create an account and Open AdminCP" />
 
