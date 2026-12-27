@@ -11,7 +11,8 @@ Run VitNode on one virtual private server (VPS). Docker Compose builds the Bun a
 
 ## Before you begin
 
-- [Secure an Ubuntu VPS](/docs/dev/deployments/secure-vps). Install [Docker Engine 28 or later with Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy as a system service](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Allow memory for the [production build](/docs/dev/contribution#memory-for-development-and-builds).
+- [Add your SSH key](/docs/dev/deployments/secure-vps#add-an-ssh-key), [connect to the VPS](/docs/dev/deployments/secure-vps#connect-over-ssh) and finish securing Ubuntu. If you start as `root`, create and test a separate administrator account before disabling direct root login.
+- Install [Docker Engine 28 or later with Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy as a system service](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Allow memory for the [production build](/docs/dev/contribution#memory-for-development-and-builds).
 - Follow [Setup](/docs/dev/setup) with **Single App**, **Turborepo**, **Bun** and **Docker**. Push the project, lockfile and migrations to a trusted GitHub repository on `main`. Keep secrets out of Git.
 - Point the DNS A record for `club.example.com` directly at the server. Replace that name throughout. Only add an AAAA record if IPv6 works. This example has one proxy and no CDN.
 
@@ -20,7 +21,7 @@ Run VitNode on one virtual private server (VPS). Docker Compose builds the Bun a
 
 ### Give the VPS read access
 
-On the VPS, start a root shell with `sudo -i` and use it for the remaining server commands. Create a dedicated key for unattended pulls.
+Sign in to the VPS with your non-root account. Run `sudo -i` to open a local root shell for the remaining server commands. Keep direct SSH login as `root` disabled. Create a separate key on the VPS for unattended GitHub pulls.
 
 ```bash
 install -d -m 700 /root/.ssh /etc/vitnode
