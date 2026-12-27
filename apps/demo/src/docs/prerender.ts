@@ -11,7 +11,7 @@ import {
   markdownAssetPath,
 } from './asset-path.ts'
 
-const DOCS_CONTENT_DIRECTORY = join(import.meta.dirname, '../../content/docs')
+const DOCS_CONTENT_DIRECTORY = join(import.meta.dirname, '../../../../docs')
 
 const docsPathFromFile = (file: string): string => {
   const slugs = file

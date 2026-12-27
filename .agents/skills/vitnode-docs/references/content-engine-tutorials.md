@@ -1,6 +1,6 @@
 # Content Engine tutorials and recipes
 
-Read this for the Content Engine learning path in `apps/demo/content/docs/content-engine` and for recipes built on it (lists, pages, forms, comments, reports, relations, approval). It adds to SKILL.md and does not replace it.
+Read this for the Content Engine learning path in `docs/content-engine` and for recipes built on it (lists, pages, forms, comments, reports, relations, approval). It adds to SKILL.md and does not replace it.
 
 ## Learning path
 

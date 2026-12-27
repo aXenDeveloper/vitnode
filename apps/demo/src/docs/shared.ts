@@ -8,7 +8,7 @@ export {
 
 export const DOCS_STALE_TIME = import.meta.env.PROD ? Infinity : 0
 
-const DOCS_SOURCE_DIRECTORY = 'apps/demo/content/docs'
+const DOCS_SOURCE_DIRECTORY = 'docs'
 const REPOSITORY_BLOB_URL =
   'https://github.com/aXenDeveloper/vitnode/blob/canary'
 

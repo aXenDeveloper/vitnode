@@ -4,7 +4,7 @@ Run on Linux with Node 24, Bun 1.5.0 and a clean checkout. Use a disposable loca
 
 ## Build once
 
-From the repository root, [set up the workspace and database](../apps/demo/content/docs/dev/contribution.mdx) and export `POSTGRES_URL` in the shell. For the load test, seed a public forum with a page of text topics and keep it unchanged. Stop other development servers.
+From the repository root, [set up the workspace and database](../docs/dev/contribution.mdx) and export `POSTGRES_URL` in the shell. For the load test, seed a public forum with a page of text topics and keep it unchanged. Stop other development servers.
 
 ```sh
 bun run build

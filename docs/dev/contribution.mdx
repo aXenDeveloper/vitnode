@@ -192,7 +192,7 @@ Add it only to a how-to or tutorial that ends in working code inside a plugin or
 
 Declare the `implementation` field in the guide's frontmatter:
 
-```yaml title="apps/demo/content/docs/dev/notifications/publishing.mdx"
+```yaml title="docs/dev/notifications/publishing.mdx"
 ---
 title: Publish notifications
 description: Send a notification from a VitNode plugin.
@@ -229,4 +229,4 @@ To check your prompt, run `bun run dev`, open the guide, and open the preview wi
 1. **Keep it focused.** One feature or bug fix per pull request, targeting `canary`, with a Conventional Commits prefix in the title (`feat:`, `fix:`, `docs:`, …).
 2. **Follow the conventions** in `AGENTS.md` at the repository root: no `any`, arrow function components, semantic design tokens, i18n keys from APIs.
 3. **Add regression tests once the feature works**, following the "Testing" section of `AGENTS.md`: what to test, what not to test, and which seams to use instead of mocks.
-4. **Document new features** in `apps/demo/content/docs`, and run `bun run lint:fix` before you commit.
+4. **Document new features** in `docs`, and run `bun run lint:fix` before you commit.

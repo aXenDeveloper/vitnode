@@ -25,7 +25,7 @@ import { after, before, describe, it } from 'node:test'
  */
 const demo = join(import.meta.dirname, '..', '..')
 const repository = join(demo, '..', '..')
-const GUIDE = join(demo, 'content/docs/content-engine/historical-content.mdx')
+const GUIDE = join(repository, 'docs/content-engine/historical-content.mdx')
 const PACKAGES = {
   '@vitnode/api': 'packages/api',
   '@vitnode/config': 'packages/config',

@@ -1,6 +1,6 @@
 # Overlays and menus
 
-Reference: [sheet](../../apps/demo/content/docs/ui/sheet.mdx) · [dialog](../../apps/demo/content/docs/ui/dialog.mdx) · [drawer](../../apps/demo/content/docs/ui/drawer.mdx) · [confirm-action-alert-dialog](../../apps/demo/content/docs/ui/confirm-action-alert-dialog.mdx) · [popover](../../apps/demo/content/docs/ui/popover.mdx) · [tooltip](../../apps/demo/content/docs/ui/tooltip.mdx) · [hover-card](../../apps/demo/content/docs/ui/hover-card.mdx) · [dropdown-menu](../../apps/demo/content/docs/ui/dropdown-menu.mdx) · [context-menu](../../apps/demo/content/docs/ui/context-menu.mdx)
+Reference: [sheet](../ui/sheet.mdx) · [dialog](../ui/dialog.mdx) · [drawer](../ui/drawer.mdx) · [confirm-action-alert-dialog](../ui/confirm-action-alert-dialog.mdx) · [popover](../ui/popover.mdx) · [tooltip](../ui/tooltip.mdx) · [hover-card](../ui/hover-card.mdx) · [dropdown-menu](../ui/dropdown-menu.mdx) · [context-menu](../ui/context-menu.mdx)
 
 ## Edit surface
 

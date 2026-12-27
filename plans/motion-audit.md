@@ -55,7 +55,7 @@ Paths in the Core tables are relative to [packages/vitnode/src](../packages/vitn
 
 ## What to preserve
 
-- [VitNode’s timing table](../apps/demo/content/docs/ui/motion.mdx) already specifies short exits. Keep 200/100 ms for anchored menus, 200/150 ms for dialogs, 300/200 ms for sheets and 150/75 ms for tooltips. If centralizing values, name them by surface and phase. The existing `--ease-fluid` matches the suggested smooth curve.
+- [VitNode’s timing table](../docs/ui/motion.mdx) already specifies short exits. Keep 200/100 ms for anchored menus, 200/150 ms for dialogs, 300/200 ms for sheets and 150/75 ms for tooltips. If centralizing values, name them by surface and phase. The existing `--ease-fluid` matches the suggested smooth curve.
 - [Menu styles](../packages/vitnode/src/components/ui/menu-styles.ts#L14) and [dialog surfaces](../packages/vitnode/src/components/ui/modal-scrim.ts#L9) already support interruption, exit and reduced motion. Adding another animation at each use site would duplicate them.
 - Keep the reduced-motion paths in [route transitions](../packages/vitnode/src/view-transitions.css#L338), the navigation runtime and shimmer. No blanket `transition-all` or `transition: all` was found in the reviewed sources.
 

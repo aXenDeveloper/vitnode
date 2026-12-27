@@ -1,6 +1,6 @@
 # Feedback
 
-Reference: [badge](../../apps/demo/content/docs/ui/badge.mdx) · [alert](../../apps/demo/content/docs/ui/alert.mdx) · [marker](../../apps/demo/content/docs/ui/marker.mdx) · [toast](../../apps/demo/content/docs/ui/toast.mdx) · [empty](../../apps/demo/content/docs/ui/empty.mdx) · [skeleton](../../apps/demo/content/docs/ui/skeleton.mdx) · [spinner](../../apps/demo/content/docs/ui/spinner.mdx)
+Reference: [badge](../ui/badge.mdx) · [alert](../ui/alert.mdx) · [marker](../ui/marker.mdx) · [toast](../ui/toast.mdx) · [empty](../ui/empty.mdx) · [skeleton](../ui/skeleton.mdx) · [spinner](../ui/spinner.mdx)
 
 ## Which one?
 

@@ -1731,7 +1731,7 @@ export type ContentDeliveryNoIndexField<
  *
  * The image is a card the API draws from the title and description, or with
  * `generateImage: false` the record's `imageField` cover itself. See
- * `apps/demo/content/docs/content-engine/seo.mdx#social-images`.
+ * `docs/content-engine/seo.mdx#social-images`.
  */
 export interface ContentDeliveryOpenGraphConfig<
   TTitle extends string = string,

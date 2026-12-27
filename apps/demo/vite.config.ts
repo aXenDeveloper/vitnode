@@ -19,6 +19,15 @@ const docsPaths = docsPrerenderPaths(CLOUDFLARE)
 const config = defineConfig({
   resolve: {
     alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/src/` }],
+    // MDX lives outside the demo workspace. Use this app's packages.
+    dedupe: [
+      '@phosphor-icons/react',
+      '@tanstack/react-router',
+      '@vitnode/core',
+      'fumadocs-ui',
+      'react',
+      'react-dom',
+    ],
     tsconfigPaths: true,
   },
   server: { strictPort: true },

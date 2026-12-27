@@ -6,7 +6,7 @@ import { describe, it } from 'node:test'
 
 import { docsPageSchema } from '../docs/implementation/schema.ts'
 
-const docsDir = resolve(import.meta.dirname, '../../content/docs')
+const docsDir = resolve(import.meta.dirname, '../../../../docs')
 
 const implementation = {
   decisions: ['Which plugin owns the replies?'],
