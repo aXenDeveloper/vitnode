@@ -6,10 +6,8 @@
     "menu": {
       "docs": "Dokumentacja",
       "blog": "Blog",
-      "community": "Społeczność",
       "forum": "Forum",
-      "discover": "Odkrywaj",
-      "discover_description": "Najnowsze posty z całej strony."
+      "discover": "Odkrywaj"
     }
   }
 }

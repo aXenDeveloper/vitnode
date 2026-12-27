@@ -11,11 +11,7 @@ import { forumPlugin } from '@vitnode/forum/config'
 
 export const vitNodeConfig = buildConfig({
   documentSecurity: {
-    headers: {
-      // One year. `vitnode.com` and `www` always redirect to HTTPS; check every
-      // other subdomain before adding `includeSubDomains`.
-      'Strict-Transport-Security': 'max-age=31536000',
-    },
+    headers: { 'Strict-Transport-Security': 'max-age=31536000' },
   },
   editor: {
     emojis: [
@@ -51,29 +47,15 @@ export const vitNodeConfig = buildConfig({
   },
   logo: LogoVitNodeBrand,
   metadata: {
-    description:
-      'VitNode is a plugin-first app framework for AI agents. It’s open source and built on TanStack Start, Hono.js and PostgreSQL.',
     shortTitle: 'VitNode',
-    title: 'VitNode',
-    twitterSite: '@vitnode',
+    title: 'VitNode Demo',
   },
   navigation: {
     header: [
-      { href: '/docs', icon: BookOpenIcon, title: 'site.menu.docs' },
+      { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
-      {
-        href: '/forum',
-        icon: ChatsIcon,
-        items: [
-          {
-            description: 'site.menu.discover_description',
-            href: '/discover',
-            icon: CompassIcon,
-            title: 'site.menu.discover',
-          },
-        ],
-        title: 'site.menu.community',
-      },
+      { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
+      { href: '/docs', icon: BookOpenIcon, title: 'site.menu.docs' },
     ],
     // Search and Notifications open a panel from the bottom on phones.
     mobileBottomBar: [

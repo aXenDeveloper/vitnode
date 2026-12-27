@@ -4,15 +4,20 @@ description: Fill a local VitNode install with a demo community of members, role
 icon: Sparkle
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import forumFeed from '../guides/forum/forum-feed.webp'
+
 `bun run demo:seed` fills a running VitNode install with a believable community: members with roles, a forum tree and six weeks of posts, reactions and reports. Use it in the VitNode repository to check pages against real data, take screenshots or test a change on a busy forum.
 
-The script in `scripts/demo` goes through the same HTTP APIs as the site, so events, notifications, search and caches behave as for real members. It verifies every account's email and waits out rate limits. When `VITNODE_API_URL` in `apps/web/.env` names a separate API server, such as `apps/api` on port 8000, the script sends everything there.
+The script in `scripts/demo` goes through the same HTTP APIs as the site, so events, notifications, search and caches behave as for real members. It verifies every account's email and waits out rate limits. For the local demo, the script sends requests to `http://localhost:8000`. Override the address with `VITNODE_API_URL` in `apps/api/.env` or with `--api`.
+
+<ImgDocs src={forumFeed} alt="Forum topics with authors and recent activity" />
 
 ## Before you begin
 
 - The repository is set up and `bun run dev` is running. See [Contributing](/docs/dev/contribution#set-up-the-repository).
 - An administrator account. The script signs in as `test@test.com` / `Test123!` by default; pass `--admin-email` and `--admin-password` for another one. Complete authenticator setup in the AdminCP first. The script asks for a fresh six-digit code for each session. Wait for the code to change between prompts.
-- `POSTGRES_URL` in `apps/web/.env`, for backdating and the [saved translations](#polish-and-english-content). Without it the content is still created, but dated now and without them.
+- `POSTGRES_URL` in `apps/api/.env`, for backdating and the [saved translations](#polish-and-english-content). Without it the content is still created, but dated now and without them.
 
 ## Seed the demo community
 

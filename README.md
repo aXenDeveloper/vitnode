@@ -1,4 +1,4 @@
-[![VitNode. Plugin-First App Framework for AI Agents. The article list in AdminCP and the blog on a phone.](./apps/web/public/og-img.png)](https://vitnode.com/)
+[![VitNode. Plugin-First App Framework for AI Agents. The article list in AdminCP and the blog on a phone.](./apps/demo/public/og-img.png)](https://vitnode.com/)
 
 # VitNode
 

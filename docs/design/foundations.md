@@ -1,6 +1,6 @@
 # Foundations
 
-[Core theme](../../packages/vitnode/src/theme.css) · [Live examples](../../apps/web/content/docs/ui/index.mdx)
+[Core theme](../../packages/vitnode/src/theme.css) · [Live examples](../../apps/demo/content/docs/ui/index.mdx)
 
 Import `@vitnode/core/styles/theme.css` after Tailwind in the host stylesheet. Keep app-specific overrides in that stylesheet. A plugin uses the host’s semantic utilities and inherits its fonts. The same markup must work on a light page and under `.dark`.
 

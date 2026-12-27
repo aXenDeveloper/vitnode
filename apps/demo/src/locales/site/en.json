@@ -6,10 +6,8 @@
     "menu": {
       "docs": "Docs",
       "blog": "Blog",
-      "community": "Community",
       "forum": "Forum",
-      "discover": "Discover",
-      "discover_description": "Fresh posts from every corner of the site."
+      "discover": "Discover"
     }
   }
 }

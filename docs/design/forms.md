@@ -1,6 +1,6 @@
 # Forms
 
-Reference: [auto-form](../../apps/web/content/docs/ui/auto-form.mdx) · [field](../../apps/web/content/docs/ui/field.mdx) · [select](../../apps/web/content/docs/ui/select.mdx) · [combobox](../../apps/web/content/docs/ui/combobox.mdx) · [cascader](../../apps/web/content/docs/ui/cascader.mdx) · [input-group](../../apps/web/content/docs/ui/input-group.mdx)
+Reference: [auto-form](../../apps/demo/content/docs/ui/auto-form.mdx) · [field](../../apps/demo/content/docs/ui/field.mdx) · [select](../../apps/demo/content/docs/ui/select.mdx) · [combobox](../../apps/demo/content/docs/ui/combobox.mdx) · [cascader](../../apps/demo/content/docs/ui/cascader.mdx) · [input-group](../../apps/demo/content/docs/ui/input-group.mdx)
 
 ## Picker fields
 
@@ -34,7 +34,7 @@ const [name, setName] = useState("");
 ```
 
 - In a Sheet, render `AutoFormSheetFooter` in the form's `layout`. With any other custom layout, use `AutoFormSubmitButton`.
-- Use [steps](../../apps/web/content/docs/ui/stepper-form.mdx) for an ordered flow. Use tabs when sections are independent. Keep `FormMessage` mounted so the error can fold away after a correction.
+- Use [steps](../../apps/demo/content/docs/ui/stepper-form.mdx) for an ordered flow. Use tabs when sections are independent. Keep `FormMessage` mounted so the error can fold away after a correction.
 - Keep calendar values local. A date range stores two ISO date strings in order. A time picker stores a 24-hour `HH:mm` string. Tags store a list of strings.
 - For a server error on one field, call `setFormFieldError`, not a toast.
 - These field components exist, in `components/form/fields/`: `AutoForm` + `Input`, `Textarea`, `Number`, `NullableNumber`, `Switch`, `Checkbox`, `RadioGroup`, `Select`, `Combobox`, `Cascader`, `DatePicker`, `DateRangePicker`, `TimePicker`, `DateTime`, `TagInput`, `Color`, `EmojiIcon`, `Editor`, `File`, `Files`, `InputOTP`, `User`, `Roles`, `Array` (so `AutoFormTextarea`, `AutoFormUser` and so on). A new field type goes there.
@@ -55,7 +55,7 @@ Default                    → AutoFormSelect
 
 - `Field orientation`: `vertical` (the default) for text controls, `horizontal` for a switch or checkbox beside its label, `responsive` for settings rows.
 - In `AutoForm`, explanatory help (what happens, why, which time zone, an example) goes in the field's `tip`: a ? button beside the label that opens it in a popover. Keep `description` (`FieldDescription`) for one short line the user needs while typing, such as a format or a limit's reason. Help is never a placeholder. If a field's options fail to load, show an inline `role="alert"` inside that field.
-- A length limit is a counter inside the input: an `inline-end` `InputGroupAddon` with `n/max` in `text-xs tabular-nums`, `text-warn` past the limit, and the reason in `FieldDescription`. Never a separate row under the field. Textareas use a `block-end` addon. Example: [input-group](../../apps/web/content/docs/ui/input-group.mdx#character-counter).
+- A length limit is a counter inside the input: an `inline-end` `InputGroupAddon` with `n/max` in `text-xs tabular-nums`, `text-warn` past the limit, and the reason in `FieldDescription`. Never a separate row under the field. Textareas use a `block-end` addon. Example: [input-group](../../apps/demo/content/docs/ui/input-group.mdx#character-counter).
 - Use bare `Input`, `InputGroup` and `Select` outside AutoForm only for search, filters and UI state. Don't shrink an input's text: below 16px, iOS zooms the page.
 
 ## Login and registration

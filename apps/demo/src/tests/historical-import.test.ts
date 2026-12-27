@@ -23,9 +23,9 @@ import { after, before, describe, it } from 'node:test'
  * processes for the import and for the app. Only the services are stand-ins,
  * see `historical-import/vitnode.api.config.ts`.
  */
-const web = join(import.meta.dirname, '..', '..')
-const repository = join(web, '..', '..')
-const GUIDE = join(web, 'content/docs/content-engine/historical-content.mdx')
+const demo = join(import.meta.dirname, '..', '..')
+const repository = join(demo, '..', '..')
+const GUIDE = join(demo, 'content/docs/content-engine/historical-content.mdx')
 const PACKAGES = {
   '@vitnode/api': 'packages/api',
   '@vitnode/config': 'packages/config',
@@ -306,7 +306,7 @@ describe('an app that imports old discussions', () => {
     assert.equal(build.status, 0, build.lines.join('\n') + build.stderr)
 
     const check = spawnSync(
-      join(web, 'node_modules/.bin/tsc'),
+      join(demo, 'node_modules/.bin/tsc'),
       ['--project', 'tsconfig.json'],
       { cwd: api, encoding: 'utf8' },
     )
