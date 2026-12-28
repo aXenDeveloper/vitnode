@@ -3,7 +3,7 @@
   "packages": {
     "@vitnode/blog": {
       "channels": {
-        "canary": "2.0.0-canary.20"
+        "canary": "2.0.0-canary.21"
       },
       "releases": {
         "2.0.0-canary.14": {
@@ -23,13 +23,16 @@
         },
         "2.0.0-canary.20": {
           "requiresCore": "2.0.0-canary.20"
+        },
+        "2.0.0-canary.21": {
+          "requiresCore": "2.0.0-canary.21"
         }
       },
       "securityUpdates": []
     },
     "@vitnode/core": {
       "channels": {
-        "canary": "2.0.0-canary.20"
+        "canary": "2.0.0-canary.21"
       },
       "releases": {
         "2.0.0-canary.14": {},
@@ -37,7 +40,8 @@
         "2.0.0-canary.17": {},
         "2.0.0-canary.18": {},
         "2.0.0-canary.19": {},
-        "2.0.0-canary.20": {}
+        "2.0.0-canary.20": {},
+        "2.0.0-canary.21": {}
       },
       "securityUpdates": []
     }
