@@ -1,0 +1,16 @@
+name: VitNode benchmarks
+on:
+  pull_request:
+    branches: [canary]
+    paths: ["benchmarks/**", ".github/workflows/benchmarks.yml"]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash benchmarks/run.sh smoke

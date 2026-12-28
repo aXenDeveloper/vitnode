@@ -1,0 +1,59 @@
+x-environment: &environment
+  POSTGRES_URL: postgresql://bench:bench@db:5432/bench
+  VITNODE_WEB_URL: http://app:3000
+  REDIS_URL: ${BENCH_REDIS_URL:-}
+  BENCH_LIMITS: ${BENCH_LIMITS:-default}
+  CRON_SECRET: disposable-lab-only-00000000000000000000000000000000
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: bench
+      POSTGRES_PASSWORD: bench
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bench -d bench"]
+      interval: 2s
+      retries: 30
+    mem_limit: ${DB_MB:-640}m
+    cpus: ${DB_CPU:-0.75}
+  cache:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: ${CACHE_MB:-128}m
+    cpus: ${CACHE_CPU:-0.25}
+  tools:
+    build:
+      context: ..
+      dockerfile: benchmarks/Dockerfile
+      target: build
+    environment: *environment
+  app:
+    build:
+      context: ..
+      dockerfile: benchmarks/Dockerfile
+      target: app
+    environment: *environment
+    healthcheck:
+      test: ["CMD", "bun", "-e", "if (!(await fetch('http://app:3000/api/health/ready')).ok) process.exit(1)"]
+      interval: 4s
+      timeout: 5s
+      retries: 20
+    mem_limit: ${APP_MB:-1280}m
+    cpus: ${APP_CPU:-1}
+  k6:
+    image: grafana/k6:1.4.2
+    environment:
+      K6_WEB_DASHBOARD: "true"
+      K6_WEB_DASHBOARD_PORT: "-1"
+      K6_WEB_DASHBOARD_PERIOD: 2s
+      K6_NO_USAGE_REPORT: "true"
+    volumes:
+      - .:/suite:ro
+      - ${RESULTS:?Run benchmarks/run.sh}:/results
+    working_dir: /suite
+
+networks:
+  default:
+    internal: true
