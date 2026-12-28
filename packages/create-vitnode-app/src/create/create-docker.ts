@@ -53,13 +53,17 @@ const installCommand = (pm: string): string => {
  * `node_modules` is removed first: an install over a dev one leaves the dev
  * packages behind in pnpm's store folder.
  */
-const prodInstallCommand = (pm: string): string => {
+const prodInstallCommand = (pm: string, split: boolean): string => {
   const clean =
     "find . -name node_modules -type d -prune -exec rm -rf {} + && ";
-  if (pm === "npm") return "npm ci --omit=dev";
-  if (pm === "bun") return `${clean}bun install --production --frozen-lockfile`;
+  if (pm === "npm") {
+    return `${clean}npm ci --omit=dev${split ? " --workspace=apps/api" : ""}`;
+  }
+  if (pm === "bun") {
+    return `${clean}bun install --production --frozen-lockfile${split ? " --filter ./apps/api" : ""}`;
+  }
 
-  return `${clean}pnpm install --prod --frozen-lockfile`;
+  return `${clean}pnpm install --prod --frozen-lockfile${split ? " --filter ./apps/api..." : ""}`;
 };
 
 const storeCache = (pm: string): string => {
@@ -135,7 +139,7 @@ export const dockerfile = ({
     "# and run `--target migrate` once per deploy, before the new version starts.",
     "# docker-compose.prod.yml does all of it.",
     "",
-    `FROM ${NODE_IMAGE} AS build`,
+    `FROM ${NODE_IMAGE} AS tools`,
     "WORKDIR /app",
   ];
 
@@ -154,6 +158,7 @@ export const dockerfile = ({
   }
   lines.push(
     "",
+    "FROM tools AS build",
     "COPY . .",
     `RUN --mount=type=cache,target=${storeCache(pm)} ${installCommand(pm)}`,
   );
@@ -171,12 +176,32 @@ export const dockerfile = ({
     lines.push("", "ENV NODE_ENV=production", `RUN ${pm} run build`);
   }
 
+  const split = layout.api !== undefined && layout.app !== undefined;
+  const discard = [
+    ".turbo",
+    "apps/*/.turbo",
+    "plugins/*/.turbo",
+    ...(split ? ["apps/web"] : []),
+    ...(layout.app?.embedsApi
+      ? [".output", ".nitro", ".tanstack"].map(
+          dir => `${workdir(layout.db)}/${dir}`,
+        )
+      : []),
+  ];
+
   lines.push(
     "",
-    "# Applies pending migrations and seeds what VitNode needs, then exits.",
-    "FROM build AS migrate",
+    "# Keep built plugins and workspace links, without web output or dev tools.",
+    "FROM build AS server-files",
+    `RUN --mount=type=cache,target=${storeCache(pm)} ${prodInstallCommand(pm, split)}`,
+    `RUN rm -rf ${discard.join(" ")}`,
+    "",
+    "# The migration CLI uses Node and the selected package manager.",
+    "FROM tools AS migrate",
+    "COPY --link --from=server-files --chown=node:node /app /app",
     `WORKDIR ${workdir(layout.db)}`,
     "ENV NODE_ENV=production",
+    "USER node",
     `CMD ["${pm}", "run", "db:migrate"]`,
   );
 
@@ -205,13 +230,9 @@ export const dockerfile = ({
     const entry = runtime === "bun" ? "src/index.ts" : "dist/index.js";
     lines.push(
       "",
-      "# The build without devDependencies: what the API needs at runtime.",
-      "FROM build AS api-deps",
-      `RUN --mount=type=cache,target=${storeCache(pm)} ${prodInstallCommand(pm)}`,
-      "",
       "# The API runs from the workspace with its production packages.",
       `FROM ${runtimeImage} AS api`,
-      `COPY --from=api-deps --chown=${user}:${user} /app /app`,
+      `COPY --link --from=server-files --chown=${user}:${user} /app /app`,
       `WORKDIR ${workdir(layout.api.dir)}`,
       `RUN mkdir -p ${UPLOADS} && chown ${user}:${user} public ${UPLOADS}`,
       "ENV NODE_ENV=production PORT=8000",
