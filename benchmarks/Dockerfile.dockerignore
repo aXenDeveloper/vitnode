@@ -27,3 +27,7 @@
 **/public/uploads
 **/runs
 **/data/postgres
+**/storage/private
+**/pgdata
+**/*.sqlite*
+**/*.log

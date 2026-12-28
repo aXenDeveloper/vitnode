@@ -1,3 +1,5 @@
+import { appendFileSync } from "node:fs";
+
 // Keep the runtime probe off the HTTP surface.
 let last = performance.now();
 let maxLagMs = 0;
@@ -6,9 +8,9 @@ setInterval(() => {
   maxLagMs = Math.max(maxLagMs, now - last - 100);
   last = now;
 }, 100).unref();
-setInterval(async () => {
+setInterval(() => {
   const { rss, heapUsed } = process.memoryUsage();
   const sample = { rss, heapUsed, maxLagMs: Math.round(maxLagMs) };
   maxLagMs = 0;
-  await Bun.write("/tmp/runtime.json", JSON.stringify(sample));
+  appendFileSync("/tmp/runtime.ndjson", JSON.stringify({at:Date.now(),...sample}) + "\n");
 }, 1000).unref();
