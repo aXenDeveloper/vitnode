@@ -22,6 +22,8 @@ For a split web app and API, you can build on GitHub and let the VPS fetch compl
   Keep the old pair serving if preparation fails. If a check fails after switching, restore the previous upstreams and check them again. Pause deployment after a failure or manual rollback so the timer cannot undo recovery. If recovery fails, preserve both pairs for inspection. Rolling back an image leaves database changes in place. Add new columns first and defer destructive changes until the previous release no longer needs them.
 </Callout>
 
+Before merging, [review migrations and decide whether to pause the timer](/docs/dev/deployments/migrations). After the first release, follow [Production variables](/docs/dev/deployments/production-env) for environment changes and [Security updates](/docs/dev/deployments/maintenance) for patches.
+
 ## Deploy a Single App from Git
 
 Have the VPS check GitHub every five minutes and deploy new commits from `main`. The server uses a read-only key. No CI runner needs SSH access to the VPS.
@@ -144,6 +146,6 @@ Stop the timer with `systemctl stop vitnode-deploy.timer`. Check the service jou
 docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env logs --tail 80 migrate app
 ```
 
-Compare `git rev-parse HEAD` with `/etc/vitnode/pending` if it exists. Check which migrations ran before retrying. Reverting code leaves database changes in place.
+Compare `git rev-parse HEAD` with `/etc/vitnode/pending` if it exists. Check [which migrations ran before retrying](/docs/dev/deployments/migrations#recover-a-failed-migration). Reverting code leaves database changes in place.
 
 Fix the cause and [start the stack manually](/docs/dev/deployments/vps#start-the-stack) at a known compatible commit. Once readiness returns `ok` and you verify the site, remove the marker with `rm -f /etc/vitnode/pending`. Resume with `systemctl start vitnode-deploy.timer`.
