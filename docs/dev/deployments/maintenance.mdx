@@ -35,7 +35,7 @@ After reviewing the plan, run `sudo apt upgrade` during a maintenance window. Ch
 | Component | How to update it |
 | --- | --- |
 | Docker Engine and Compose | Check their package sources. Plan for container restarts and verify restart policies, volumes and the management VPN after maintenance. |
-| Application images | Review base images and digests, rebuild in CI and publish a new revision. A pull alone leaves running containers unchanged. Preserve both rollback images and persistent volumes. |
+| Application images | Review base images and digests, rebuild in CI and publish a new revision. A pull alone leaves running containers unchanged. [Keep two complete releases](/docs/dev/deployments/auto-deploy#keep-two-releases-for-rollback) and preserve persistent volumes. |
 | PostgreSQL and Redis | Review the vendor's upgrade path and test a restore. Plan [PostgreSQL major upgrades](https://www.postgresql.org/docs/current/upgrading.html) separately. Never point a new major version at an old data directory without a supported upgrade. |
 | Pritunl and MongoDB | Confirm [supported versions](https://docs.pritunl.com/docs/installation) and preserve VPN data. For containerized MongoDB, replace the reviewed image with the same volume, authorization and loopback binding. Test VPN login before closing the recovery console. |
 | Host controller | Update any separately installed Bun binary from a verified build. Compare installed scripts, Compose definitions and systemd overrides with the reviewed release. Keep local proxy changes. |
