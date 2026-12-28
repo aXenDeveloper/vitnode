@@ -16,11 +16,32 @@ For a split web app and API, you can build on GitHub and let the VPS fetch compl
 3. **Publish a complete release.** Build the web, API and migration targets with the same commit and public origins. Tag images with the commit SHA. Record their immutable digests and origins in one release manifest. Advance the production marker only after all images succeed and the commit still heads the production branch.
 4. **Pull from the VPS.** Grant the host only [read access to the private packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry). Have a systemd timer check the marker under a lock. Skip the active revision. Reject unexpected origins, repositories or digests.
 5. **Prepare the inactive pair.** Keep one PostgreSQL database, Redis service and uploads volume. Back up the database and verify the backup before applying reviewed migrations once. Bind blue to loopback ports `3000` and `8000`, green to `3001` and `8001`. Start only the inactive pair. Make scheduled jobs safe to run while both versions overlap.
-6. **Switch traffic.** Check the web page and require `status: ok` from the API at `/api/health/ready`. Validate Caddy's configuration and reload both upstreams together. Check the revision and readiness through the proxy before draining the previous pair. Test HTTPS and WebSocket reconnection from outside the VPS.
+6. **Switch traffic.** Check the web page and require `status: ok` from the API at `/api/health/ready`. Validate Caddy's configuration and reload both upstreams together. Check the revision and readiness through the proxy before draining the previous pair. After claiming the administrator account, consider [enabling Cloudflare for both hostnames](/docs/dev/deployments/vps#enable-the-cloudflare-proxy). Test HTTPS and WebSocket reconnection from outside the VPS.
+7. **Retire old images.** After the checks pass, save the new active and previous releases. Stop the drained pair. Under the same deployment lock, [clean up old images](#keep-two-releases-for-rollback) only after a successful forward switch.
 
 <Callout type="warn" title="Rehearse rollback before going live">
   Keep the old pair serving if preparation fails. If a check fails after switching, restore the previous upstreams and check them again. Pause deployment after a failure or manual rollback so the timer cannot undo recovery. If recovery fails, preserve both pairs for inspection. Rolling back an image leaves database changes in place. Add new columns first and defer destructive changes until the previous release no longer needs them.
 </Callout>
+
+Before merging, [review migrations and decide whether to pause the timer](/docs/dev/deployments/migrations). After the first release, follow [Production variables](/docs/dev/deployments/production-env) for environment changes and [Security updates](/docs/dev/deployments/maintenance) for patches.
+
+### Keep two releases for rollback
+
+Add cleanup to the host controller for the blue-green design above. Leave room for a third release and a database dump before the next pull. For example, when C replaces B, keep C and B. Only A becomes eligible for removal.
+
+Keep the web, API and migration digests for **both** releases. A migration container usually exits and disappears after a run. Docker can count its image as reclaimable even when you still need it. Inspect the host before enabling removal.
+
+```bash
+df -h /
+sudo docker system df -v
+sudo docker image ls --digests --no-trunc
+```
+
+Resolve each saved repository digest to its local image ID. Skip cleanup if any lookup fails, the deployment is paused or a release is pending. Protect images referenced by stopped and running containers. Preview the remaining candidates and verify their repository, build labels and age. Skip tagged images, ambiguous references and newer builds.
+
+Remove only verified old references by digest with [`docker image rm --no-prune`](https://docs.docker.com/reference/cli/docker/image/rm/). Avoid force and global prune commands. Keep volumes, backups, other services and registry packages intact. If cleanup fails, log a warning and check disk space before the next release. Leave the healthy release serving.
+
+Repeat the checks above. Confirm that all six references still resolve and that the web and API serve the expected revision. Rehearse a rollback on staging.
 
 ## Deploy a Single App from Git
 
@@ -144,6 +165,6 @@ Stop the timer with `systemctl stop vitnode-deploy.timer`. Check the service jou
 docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env logs --tail 80 migrate app
 ```
 
-Compare `git rev-parse HEAD` with `/etc/vitnode/pending` if it exists. Check which migrations ran before retrying. Reverting code leaves database changes in place.
+Compare `git rev-parse HEAD` with `/etc/vitnode/pending` if it exists. Check [which migrations ran before retrying](/docs/dev/deployments/migrations#recover-a-failed-migration). Reverting code leaves database changes in place.
 
 Fix the cause and [start the stack manually](/docs/dev/deployments/vps#start-the-stack) at a known compatible commit. Once readiness returns `ok` and you verify the site, remove the marker with `rm -f /etc/vitnode/pending`. Resume with `systemctl start vitnode-deploy.timer`.

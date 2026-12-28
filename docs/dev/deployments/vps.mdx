@@ -17,7 +17,7 @@ For a split web app and API built by GitHub Actions, follow [Blue-green releases
 - If you want VPN-only SSH on UpCloud, configure the [Public Firewall and Pritunl](/docs/dev/deployments/upcloud-pritunl) after checking SSH and before enabling web traffic. Skip UFW on that path.
 - Install [Docker Engine 28 or later with Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy as a system service](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Allow memory for the [production build](/docs/dev/contribution#memory-for-development-and-builds).
 - Follow [Setup](/docs/dev/setup) with **Single App**, **Turborepo**, **Bun** and **Docker**. Push the project, lockfile and migrations to a trusted GitHub repository on `main`. Keep secrets out of Git.
-- Point the DNS A record for `club.example.com` directly at the server. Replace that name throughout. Only add an AAAA record if IPv6 works. This example has one proxy and no CDN.
+- Point the DNS A record for `club.example.com` directly at the server. Replace that name throughout. Only add an AAAA record if IPv6 works. If you use Cloudflare, choose **DNS only** (gray cloud) during setup so Caddy sees your browser's address. This publishes the VPS address in DNS, even if you [enable the Cloudflare proxy](#enable-the-cloudflare-proxy) later.
 
 <Steps>
 <Step>
@@ -131,8 +131,45 @@ Remove the `@others` and `respond` lines. Keep `reverse_proxy`. Repeat the valid
 </Step>
 </Steps>
 
+## Enable the Cloudflare proxy
+
+We recommend Cloudflare's [Proxied mode](https://developers.cloudflare.com/dns/proxy-status/) for public VitNode sites and APIs. It filters traffic before it reaches your VPS. You can also keep serving HTTPS directly through Caddy.
+
+1. **Finish private registration.** Confirm you can sign in to AdminCP and remove the temporary browser IP restriction. With the proxy enabled, Caddy sees Cloudflare's address as the connecting client.
+2. **Check HTTPS.** Verify that Caddy serves a valid certificate for each hostname. Set Cloudflare SSL/TLS to [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/). Check other proxied sites before changing a zone-wide setting.
+3. **Switch DNS.** In Cloudflare DNS, change the site's record to **Proxied** (orange cloud). Do the same for a separate API hostname. Keep SSH and the VPN outside the web proxy. Exclude API requests, AdminCP and signed-in pages from any broad [cache rules](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/).
+4. **Protect the VPS.** Check how [Caddy will renew certificates](https://caddyserver.com/docs/automatic-https#dns-challenge) through the proxy. Once proxied requests work, restrict public access to TCP ports 80 and 443 to [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and keep the list current. Previously published addresses may remain in DNS history.
+
+Before relying on IP-based rate limits, [check how Caddy forwards visitor addresses](/docs/dev/advanced/rate-limiter#real-visitor-ips-for-server-rendered-pages).
+
+### Avoid common proxy mistakes
+
+- For an API cache rule, select **Hostname → equals → api.example.com** and **Bypass cache**. In **Edit expression**, the equivalent is `(http.host eq "api.example.com")`. Pasting this expression into **URI Full → wildcard** matches the wrong text. Proxy the existing record. A `DYNAMIC` response alone does not prove which rule matched.
+- Count only trusted proxies in the actual forwarding chain. Restrict direct access first. Keep any secret origin header separate from your DNS token. Never return the secret in a response or include it in access logs.
+- For DNS-01 with [Caddy's Cloudflare module](https://github.com/caddy-dns/cloudflare), scope **Zone Read** and **DNS Edit** to the required zone. [Verify the running binary](/docs/dev/deployments/maintenance#update-caddy-with-cloudflare-dns). Test renewal with isolated staging storage and both hostnames before restricting ingress. Inside `issuer acme`, use `dir` for the directory URL. A nested `ca` causes a parse error. Keep staging certificates out of the live configuration.
+- Remove broad web port rules only after testing the replacement allowlist for both address families. Keep HTTPS reachable from Cloudflare. Close origin HTTP only if the edge redirects HTTP and certificate renewal no longer needs it.
+
+## Diagnose an unexpected response
+
+| Observation | What to check |
+| --- | --- |
+| `curl` reports `000` | Read the connection or TLS error. Check certificate issuance for each hostname in the Caddy journal and retry without disabling certificate validation. |
+| Public `403` during first registration | Confirm the private browser session reaches both origins. A split tunnel can send normal DNS traffic outside the VPN. Keep both origins protected until you verify AdminCP. |
+| Direct request fails on the Mac | `127.0.0.1` means the computer running the command. Test Caddy on the VPS with `curl --resolve club.example.com:443:127.0.0.1 -sS -o /dev/null -w '%{http_code}' https://club.example.com/`. A configured origin gate may intentionally return `403`. |
+| Public API works but server rendering fails | Test the public API readiness URL from the active web container. Check container DNS, TLS and any origin restrictions separately. |
+| PageSpeed reports `403` for `/_serverFn/` but the browser gets `200` | Inspect that exact request on the web hostname. Compare status, time, request ID and the presence of same-origin metadata at the proxy and application. A blocked analytics beacon is a separate request. Empty sampled firewall events cannot identify the cause. |
+
+Keep diagnostic logs temporary. Record only the path without query parameters and the minimum status flags. Exclude IP addresses, cookies, credentials and request bodies. Restore normal logging afterward. If the error occurs during prefetch, verify the server sent the expected data during rendering and repeat the mobile test. Keep CSRF checks and firewall rules enabled.
+
 ## Check the result
 
-Open the site from a second network. HTTP should redirect to HTTPS and `https://club.example.com/api/health/ready` should report `ok`.
+Open the site from a second network. HTTP should redirect to HTTPS and `https://club.example.com/api/health/ready` should report `ok`. For a split deployment, test that path on the API hostname. With Cloudflare enabled, verify that public DNS returns Cloudflare addresses for each proxied name and test a fresh sign-in.
 
 Before [automating deployments](/docs/dev/deployments/auto-deploy), schedule encrypted off-server backups of PostgreSQL, the `uploads` volume and the environment file. Test a restore on an isolated host. Never run `docker compose down -v` on this stack unless you intend to delete its volumes.
+
+
+## Related
+
+- [Edit production variables](/docs/dev/deployments/production-env)
+- [Plan security updates](/docs/dev/deployments/maintenance)
+- [Review and recover database migrations](/docs/dev/deployments/migrations)

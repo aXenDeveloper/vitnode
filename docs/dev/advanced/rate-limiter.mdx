@@ -116,12 +116,12 @@ export const vitNodeApiConfig = buildApiConfig({
 
 When the web app renders a page on the server, it calls the API itself, so the API sees the web server's address. Every server-rendered request then shares one bucket.
 
-The API never trusts a plain `X-Forwarded-For` header. The web server signs the visitor's address with a key derived from `CRON_SECRET`, and the API checks that signature.
+To keep separate rate limits, the web server signs the visitor's address with a key derived from `CRON_SECRET`, and the API checks that signature.
 
 - Set the same `CRON_SECRET` in both apps.
-- Set `VITNODE_TRUSTED_PROXY_HOPS` in each app to the number of proxies in front of it. It skips that many hops from the right of `X-Forwarded-For` and ignores everything further left.
+- Set `VITNODE_TRUSTED_PROXY_HOPS` for each app. Count back from the socket address through `X-Forwarded-For` from right to left. With one trusted hop, VitNode uses the rightmost forwarded address.
 - The API reads `VITNODE_TRUSTED_PROXY_HOPS` too, for browser calls through your proxy. In a split deployment, count the proxies in front of the **API**, or keep `0` if only the web server reaches it.
-- The API trusts a forwarded address only with a matching signature less than 5 minutes old. Proxies between the web server and the API may append their own address to the header, up to the number in the API's `VITNODE_TRUSTED_PROXY_HOPS`.
+- The API accepts the web server's signed address only with a matching signature less than 5 minutes old. Proxies between the web server and the API may append their own address to the header, up to the number in the API's `VITNODE_TRUSTED_PROXY_HOPS`.
 - While `CRON_SECRET` is unset or a published placeholder, nothing is trusted and every request is keyed on the connection address.
 
 | Setup                                                     | `VITNODE_TRUSTED_PROXY_HOPS` |
@@ -129,6 +129,8 @@ The API never trusts a plain `X-Forwarded-For` header. The web server signs the 
 | Web app exposed directly, no proxy (default)              | `0`                          |
 | One reverse proxy (Nginx, Caddy, a load balancer, Vercel) | `1`                          |
 | A CDN in front of your reverse proxy                      | `2`                          |
+
+With Cloudflare in front of Caddy, [Caddy discards incoming forwarded headers by default](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults). Simply setting `2` cannot recover the visitor's IP. [Authenticate traffic from Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/#trust-visitor-ip-headers) before trusting visitor headers. If Caddy replaces `X-Forwarded-For` with a single verified visitor address, use `1`. Use `2` only when the verified chain reaching VitNode ends with the visitor's address followed by the Cloudflare proxy address.
 
 <Callout type="warn" title="Count your proxies exactly">
   A number higher than the proxies you run lets visitors choose their own address. So does a port that visitors can reach around the proxy: listen on `127.0.0.1`, or let only the proxy through your firewall. With `0` behind a proxy, every server-rendered request shares the proxy's bucket: safe, but tight. Anyone holding `CRON_SECRET` can trigger cron jobs and pick any IP the limiter believes, so use a long random value and rotate it in both apps together.
