@@ -5852,6 +5852,11 @@
       "title": "Moje pliki"
     },
     "global": {
+      "empty_list": {
+        "refresh": "Sprawdź ponownie",
+        "checked": "Brak nowości",
+        "error": "Nie udało się odświeżyć. Spróbuj ponownie."
+      },
       "are_you_sure_want_to_leave_form": {
         "confirm": "Wyjdź bez zapisywania",
         "desc": "Twoje zmiany przepadną.",

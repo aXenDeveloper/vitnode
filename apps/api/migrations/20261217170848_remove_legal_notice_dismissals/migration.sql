@@ -1,1 +1,0 @@
-DROP TABLE "core_legal_notice_dismissals";

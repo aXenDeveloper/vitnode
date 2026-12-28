@@ -24,6 +24,16 @@ export const queueSearchRebuild = async (
       dedupeKey: searchRebuildDedupeKey(itemType),
     });
 
+const hasCanonicalDocuments = async (c: Context): Promise<boolean> => {
+  const [row] = await c
+    .get("db")
+    .select({ id: core_search_index.id })
+    .from(core_search_index)
+    .limit(1);
+
+  return row !== undefined;
+};
+
 /**
  * Fills a search store the provider has just created.
  *
@@ -40,13 +50,7 @@ export const queueSearchRebuild = async (
 export const queueSearchStoreFill = async (c: Context): Promise<void> => {
   try {
     if (c.get("search").isCanonicalStorage()) return;
-
-    const [row] = await c
-      .get("db")
-      .select({ id: core_search_index.id })
-      .from(core_search_index)
-      .limit(1);
-    if (!row) return;
+    if (!(await hasCanonicalDocuments(c))) return;
 
     await queueSearchRebuild(c);
     await c
@@ -58,6 +62,46 @@ export const queueSearchStoreFill = async (c: Context): Promise<void> => {
     // oxlint-disable-next-line no-console
     console.error(
       "[search] Could not queue a rebuild for the new search index; the drift check will retry.",
+      error,
+    );
+  }
+};
+
+/**
+ * Empties a search store that was filled from another database.
+ *
+ * For a provider that keeps its own store (Elasticsearch): call it when the
+ * store already exists, before the first query. The canonical table is the
+ * source of truth, so when it's empty every document in the store is a leftover
+ * - the database was recreated and the engine's data was not. Waiting for the
+ * drift check would show them on a new site for minutes.
+ *
+ * Never throws, like {@link queueSearchStoreFill}: a failure is logged, and the
+ * scheduled drift check removes the leftovers later.
+ *
+ * @param clear Deletes every document in the store, visible to the next query,
+ * and returns how many there were.
+ */
+export const clearOrphanedSearchStore = async (
+  c: Context,
+  clear: () => Promise<number>,
+): Promise<void> => {
+  try {
+    if (c.get("search").isCanonicalStorage()) return;
+    if (await hasCanonicalDocuments(c)) return;
+
+    const cleared = await clear();
+    if (cleared === 0) return;
+
+    await c
+      .get("log")
+      .warn(
+        `[search] The search engine held ${cleared} documents, but the canonical table is empty. They came from another database and were removed.`,
+      );
+  } catch (error) {
+    // oxlint-disable-next-line no-console
+    console.error(
+      "[search] Could not check the search index for leftover documents; the drift check will retry.",
       error,
     );
   }

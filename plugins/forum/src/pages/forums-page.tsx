@@ -2,21 +2,14 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
-  ArrowLeftIcon,
+  ChatCircleDotsIcon,
   ChatsIcon,
   NotePencilIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
 import { useLocation, useRouter } from "@tanstack/react-router";
+import {EmptyList} from "@vitnode/core/components/empty-list";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
 import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
@@ -29,7 +22,7 @@ import {
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
 import React from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import {
   FORUM_HOME_ZONE_IDS,
@@ -44,6 +37,7 @@ import { feedHref, topicNewHref } from "./forum-links";
 import {
   feedInfiniteQueryOptions,
   forumsQueryOptions,
+  forumQueryKeys,
   forumStatsQueryOptions,
 } from "./forum-queries";
 import { ForumDirectory } from "./forum-tree";
@@ -106,6 +100,7 @@ const ForumsPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumsPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
+  const locale=useLocale();
   const { forums, search } = loaderData;
   // Serialize the directory only once. The tree and feed index share its rows.
   const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
@@ -138,24 +133,13 @@ const ForumsPage = ({
   if (tree.length === 0) {
     return (
       <ForumShell description={t("desc")} title={t("title")}>
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ChatsIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
-            <EmptyDescription>{t("empty.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <HrefLink
-              className={buttonVariants({ variant: "outline" })}
-              href="/"
-            >
-              <ArrowLeftIcon aria-hidden="true" />
-              {t("empty.home")}
-            </HrefLink>
-          </EmptyContent>
-        </Empty>
+        <EmptyList
+          illustration="discussion"
+          icon={<ChatCircleDotsIcon aria-hidden weight="duotone"/>}
+          title={t("empty.title")}
+          description={t("empty.desc")}
+          queryKey={forumQueryKeys.forums(locale)}
+        />
       </ForumShell>
     );
   }

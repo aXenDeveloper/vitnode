@@ -1,1 +1,0 @@
-ALTER TABLE "example_articles" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;

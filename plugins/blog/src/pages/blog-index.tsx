@@ -1,12 +1,14 @@
 import {
   ArrowsClockwiseIcon,
   ArrowLeftIcon,
+  BookmarkSimpleIcon,
   FolderOpenIcon,
   NewspaperIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import {EmptyList} from "@vitnode/core/components/empty-list";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -44,6 +46,7 @@ import {
   blogViewerCategoriesQueryOptions,
   blogViewerPostsQueryOptions,
 } from "./blog-queries";
+import { blogQueryKeys } from "./post-query";
 
 const TOP_STORIES = 6;
 
@@ -62,7 +65,7 @@ const BlogEmpty = ({
 }) => (
   <Empty className="border" role={role}>
     <EmptyHeader>
-      <EmptyMedia variant="icon">{icon}</EmptyMedia>
+      <EmptyMedia variant="icon" illustration="article">{icon}</EmptyMedia>
       <EmptyTitle render={<h2 />}>{title}</EmptyTitle>
       <EmptyDescription>{description}</EmptyDescription>
     </EmptyHeader>
@@ -236,9 +239,11 @@ export const BlogIndex = ({
           title={t("no_results.title")}
         />
       ) : (
-        <BlogEmpty
+        <EmptyList
+          illustration="article"
+          queryKey={blogQueryKeys.posts}
           description={t("empty.desc")}
-          icon={<NewspaperIcon aria-hidden="true" weight="duotone" />}
+          icon={<BookmarkSimpleIcon aria-hidden weight="duotone" />}
           title={t("empty.title")}
         />
       );
@@ -268,6 +273,15 @@ export const BlogIndex = ({
     );
   };
 
+  if (posts && !selected && !edges.length && !categories.items.length) {
+    return <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance" {...sharedPagePart("title")}>{t("title")}</h1>
+        <p className="text-muted-foreground leading-relaxed text-pretty">{t("desc")}</p>
+      </header>
+      {body()}
+    </div>;
+  }
   return (
     <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:py-6">
       <header className="flex min-w-0 flex-col gap-1.5">
@@ -319,7 +333,7 @@ export const BlogIndex = ({
         />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-5 lg:has-[>aside]:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-labelledby="blog-list-heading"
           className="flex min-w-0 flex-col gap-4"

@@ -266,6 +266,11 @@
       "empty_search": "Nothing matches “{term}”. Try another word or fewer filters."
     },
     "global": {
+      "empty_list": {
+        "refresh": "Check again",
+        "checked": "Nothing new yet",
+        "error": "Couldn’t refresh. Try again."
+      },
       "close": "Close",
       "card": {
         "changed": "What’s changed",

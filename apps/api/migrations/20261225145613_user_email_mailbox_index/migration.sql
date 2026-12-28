@@ -1,1 +1,0 @@
-CREATE INDEX "core_users_email_mailbox_idx" ON "core_users" (replace(split_part(split_part(lower("email"), '@', 1), '+', 1), '.', ''));

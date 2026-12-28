@@ -10,7 +10,10 @@ import type {
 
 import { Client, errors, HttpConnection } from "@elastic/elasticsearch";
 import { SearchDocumentsRejectedError } from "@vitnode/api/models/search";
-import { queueSearchStoreFill } from "@vitnode/api/modules/search/lib/rebuild";
+import {
+  clearOrphanedSearchStore,
+  queueSearchStoreFill,
+} from "@vitnode/api/modules/search/lib/rebuild";
 
 const DEFAULT_INDEX = "vitnode";
 const DEFAULT_SIZE = 20;
@@ -414,10 +417,23 @@ export const ElasticsearchSearchAdapter = (
     }
   };
 
+  /** Empties the index and refreshes it, so the next search sees none of it. */
+  const clearLeftovers = async (): Promise<number> => {
+    const { deleted } = await getClient().deleteByQuery({
+      index,
+      conflicts: "proceed",
+      query: { match_all: {} },
+      refresh: true,
+    });
+
+    return deleted ?? 0;
+  };
+
   /**
-   * Makes sure the index exists, once per process. A newly created index is
-   * empty, so creating one queues a rebuild from the canonical table - with the
-   * context of whichever request got here first.
+   * Makes sure the index exists and belongs to this database, once per process.
+   * A newly created index is empty, so creating one queues a rebuild from the
+   * canonical table; an existing one is emptied when that table is empty. Both
+   * use the context of whichever request got here first.
    */
   const ensureIndex = async (
     c: Parameters<SearchProviderApiPlugin["index"]>[0],
@@ -425,6 +441,7 @@ export const ElasticsearchSearchAdapter = (
     if (ensured) return;
     ensuring ??= createIndexIfMissing().then(async created => {
       if (created) await queueSearchStoreFill(c);
+      else await clearOrphanedSearchStore(c, clearLeftovers);
     });
 
     try {

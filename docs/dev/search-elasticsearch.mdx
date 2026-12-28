@@ -125,6 +125,11 @@ and runs only if the counts still differ, so a save in flight doesn't trigger
 one. This repairs writes that failed while the cluster was down, and indexes
 that were wiped or replaced.
 
+If you recreate the Postgres database but keep the cluster, the index still holds
+the old site's documents. On first use after a restart, the adapter empties an
+index it finds while `core_search_index` is empty, so a new site never shows
+them. Give each site its own `index` name when several share a cluster.
+
 ## Limits
 
 - Elasticsearch counts matches up to 10,000, the same depth you can page to.
