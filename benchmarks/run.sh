@@ -59,6 +59,13 @@ compose run --rm -v "$RESULTS:/results" tools bun /workspace/benchmarks/seed.ts 
 compose stop app
 if [[ "$CACHE" == on ]]; then redis FLUSHDB; fi
 start_app
+if [[ "$plan" == smoke ]]; then
+  # Resolve every other plan without sending its traffic on a PR.
+  for scenario in warmup load stress spike soak recovery ws; do
+    compose run --rm --user "$(id -u):$(id -g)" k6 inspect --execution-requirements \
+      -e PLAN="$scenario" -e PEAK=50 workload.ts > "$RESULTS/$scenario.options.json"
+  done
+fi
 ids=$(compose ps -q app db cache)
 app=$(compose ps -q app)
 sample() {

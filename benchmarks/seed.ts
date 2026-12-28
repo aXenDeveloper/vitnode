@@ -94,7 +94,7 @@ for (let index = 1; index <= 4; index++) {
           },
         },
       ],
-      values: { authorId: [owner.id], categoryId: category.id },
+      values: { authorId: [owner.id], categoryId: [category.id] },
     }),
   );
   await admin.send(blog + "/posts/" + article.id + "/publish", post());

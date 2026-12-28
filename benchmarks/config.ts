@@ -11,7 +11,7 @@ import { appMessages } from "./locales/app";
 import { vitNodeConfig } from "./vitnode.config";
 
 export const POSTGRES_URL =
-  process.env.POSTGRES_URL ?? "***db/bench";
+  process.env.POSTGRES_URL ?? "postgresql://bench:bench@db/bench";
 const budget = { points: 60000, duration: 60 };
 
 export const vitNodeApiConfig = buildApiConfig({

@@ -49,15 +49,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Check lab source formatting
-        run: |
-          bunx oxfmt benchmarks/*.ts
-          for f in benchmarks/*.ts; do
-            echo "SOURCE $f"
-            cat "$f"
-            echo "ENDSOURCE $f"
-          done
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       - name: Check report comparisons
         run: bun test benchmarks/compare.test.ts
       - name: Run isolated demo

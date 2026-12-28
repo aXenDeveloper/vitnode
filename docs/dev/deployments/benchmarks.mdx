@@ -74,7 +74,7 @@ Open `benchmarks/results/run-*/load-50.html` in a browser. The matching `.json` 
 
 ## Run in GitHub Actions
 
-Open **Actions → VitNode benchmarks → Run workflow** and pick the scenario, profile and limits. Download **benchmark-results** even after a threshold failure. Pull requests changing the suite run smoke. Every Monday at 04:23 UTC, the scheduled job measures 50 users in capacity mode and compares API and SSR p95 with the previous successful weekly run.
+Open **Actions → VitNode benchmarks → Run workflow** and pick the scenario, profile and limits. Download **benchmark-results** even after a threshold failure. Pull requests changing the suite run smoke and inspect the longer plans without generating their traffic. Every Monday at 04:23 UTC, the scheduled job measures 50 users in capacity mode and compares API and SSR p95 with the previous successful weekly run.
 
 The first successful run establishes a baseline. An increase above both 20% and 5 ms fails the comparison. Repeat on the same dedicated machine before treating a change on a shared runner as a regression.
 
