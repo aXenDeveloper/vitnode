@@ -24,6 +24,6 @@
 **/dist
 **/.vite
 **/.nitro
-**/uploads
+**/public/uploads
 **/runs
 **/data/postgres
