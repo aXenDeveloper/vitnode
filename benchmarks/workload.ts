@@ -19,7 +19,7 @@ const pong = new Rate("ws_pong");
 const mix = { forum:30, topic:25, blog:15, profile:10, search:8, login:4, comment:3, reaction:3, notifications:2 };
 const operations = Object.keys(mix) as (keyof typeof mix)[];
 const timings = Object.fromEntries(operations.map(key => [key, new Trend(key + "_ms", true)]));
-const pick = <T>(items:T[]):T => items[Math.floor(Math.random()*items.length)];
+const pick = <T,>(items:T[]):T => items[Math.floor(Math.random()*items.length)];
 function choose(){
   let roll = Math.random()*100;
   for (const key of operations) {
@@ -39,9 +39,10 @@ const stages = {
   spike: [stage(10,"30s"),stage(500,"10s"),stage(500,"1m"),stage(10,"10s"),stage(10,"2m")],
   soak: [stage(100,"2m"),stage(100,"2h")],
   recovery: [stage(50,"1m"),stage(500,"1m"),stage(500,"2m"),stage(5,"30s"),stage(5,"5m")],
+  handshake: [stage(2,"15s")],
   ws: [stage(peak,ramp+"s"),stage(peak,"5m")],
 };
-if (!Object.hasOwn(stages,name) || ![5,50,100,500,1000].includes(peak)) throw new Error("Unknown lab plan");
+if (!Object.prototype.hasOwnProperty.call(stages,name) || ![5,50,100,500,1000].includes(peak)) throw new Error("Unknown lab plan");
 const safety = {threshold:"rate<0.05",abortOnFail:true,delayAbortEval:"20s"};
 const slo = name==="load" || name==="soak" || name==="recovery";
 export const options = {
@@ -50,11 +51,11 @@ export const options = {
   } },
   summaryTrendStats:["avg","med","p(95)","p(99)","max"],
   systemTags:["method","status","name","scenario","expected_response","error_code"],
-  thresholds: name==="ws" ? {
+  thresholds: (name==="ws" || name==="handshake") ? {
     checks:["rate>0.99"], ws_sessions:["count>0"], ws_pong:["rate>0.99"], ws_early_close:["count==0"],
   } : {
     invalid_response:[safety,name==="smoke"?"rate==0":"rate<0.01"],
-    http_req_failed:["rate<0.01"],iterations:["count>0"],
+    http_req_failed:["rate<0.01"],iterations:[name==="smoke"?"count>=9":"count>0"],
     ...(slo?{
       "api_ms{window:steady}":["med<50","p(95)<200","p(99)<500"],
       "ssr_ms{window:steady}":["p(95)<500","p(99)<1000"],
@@ -89,6 +90,7 @@ function login(member:string){
 }
 export function setup(){
   const sessions:Session[] = [];
+  if (name==="ws" || name==="handshake") return sessions;
   for (const member of fixture.members.slice(0,4)){
     http.cookieJar().clear(origin);
     const r=http.post(origin+core+"/users/sign_in",JSON.stringify({email:member+"@example.com",password:"LabReader123!"}),{
@@ -113,7 +115,7 @@ function socket(){
   pong.add(received);
 }
 export default function(sessions:Session[]){
-  if (name==="ws"){socket();sleep(1);return;}
+  if ((name==="ws" || name==="handshake")){socket();sleep(1);return;}
   const index=exec.scenario.iterationInTest;
   const key=name==="smoke"?operations[index%operations.length]:choose();
   const topic=pick<{id:number;slug:string}>(fixture.topics);

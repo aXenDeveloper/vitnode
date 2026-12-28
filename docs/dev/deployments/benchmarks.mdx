@@ -1,0 +1,83 @@
+---
+title: Benchmark the demo
+description: Measure VitNode response times, errors, database work and memory at 50, 100, 500 and 1,000 virtual users with k6 and Docker Compose.
+icon: Gauge
+---
+
+Run these commands from the root of the [VitNode repository](https://github.com/aXenDeveloper/vitnode) on a dedicated test machine. Use the Bun version in `package.json`, Bash and Docker Compose v2 with BuildKit. On macOS, start Docker Desktop and give its VM enough CPU and memory for the build, the selected profile and k6.
+
+> **Warning** Keep the generator and test stack off your production host. Even on a private Docker network, a large run can exhaust the host's CPU, memory or disk. Leave production credentials out of the checkout.
+
+## Check the fixture
+
+```bash
+bun run benchmark:smoke
+```
+
+The runner builds `apps/demo` as a Bun Single App. It migrates an empty PostgreSQL database and creates eight members, a forum with 16 topics and four blog articles. Smoke exercises every HTTP operation with the standard request limits. Check the exit code and the results directory printed at startup before you increase the load.
+
+The lab uses an internal Docker network with no published ports. The API configuration with local storage and fictional credentials exists only in this build. Each invocation gets its own project. On exit the runner removes that project's containers, local service images and volumes. Reports and Docker build cache remain.
+
+## Measure one tier at a time
+
+```bash
+BENCH_LIMITS=capacity bun run benchmark:load 50
+BENCH_LIMITS=capacity bun run benchmark:load 100
+BENCH_LIMITS=capacity bun run benchmark:load 500
+BENCH_LIMITS=capacity bun run benchmark:load 1000
+```
+
+All virtual users share the generator's IP. Use `BENCH_LIMITS=default` to see the effect of normal request limits. The `capacity` setting raises only the lab API's request budgets. Check `rateLimited` separately from `serverErrors`. A high count of HTTP 429 responses can make a run look fast while requests are being refused.
+
+To run all four tiers on the same fixture, omit the number. Each tier ramps up for 30 seconds or two minutes at 500 and above, then holds for five minutes. The runner stops at the first failed tier. Writes and caches carry over between tiers. Use separate invocations to compare machines from the same starting data.
+
+Each virtual user waits three to eight seconds after a request. The mix is 30% forum, 25% topic, 15% blog, 10% profile, 8% search, 4% sign-in, 3% comment, 3% reaction and 2% notifications. Signed-in journeys reuse a small session pool. A run with 1,000 virtual users measures concurrency with think time. It does not simulate 1,000 distinct accounts or browser rendering.
+
+## Choose a workload
+
+| Command after `bun run` | What it measures |
+| --- | --- |
+| `benchmark:smoke` | One to five users for 30 seconds followed by a short WebSocket check |
+| `benchmark:load` | 50, 100, 500 and 1,000 users in sequence |
+| `benchmark:stress` | Six rising steps up to 1,000 users |
+| `benchmark:spike` | A ten-second jump from 10 to 500 and back to 10 after a minute |
+| `benchmark:soak` | 100 users for two hours after ramp-up |
+| `benchmark:recovery` | A peak at 500 followed by five minutes at five users |
+| `benchmark:ws 100` | Repeated WebSocket upgrades, ping and pong with eight-second connections |
+
+Choose a WebSocket tier of 50 (default), 100, 500 or 1,000. Watch the generator as well as the app. A saturated runner makes high-concurrency results inconclusive.
+
+## Compare resource budgets
+
+```bash
+PROFILE=4g CACHE=on WARM=yes BENCH_LIMITS=capacity bun run benchmark:load 50
+PROFILE=4g CACHE=off WARM=yes BENCH_LIMITS=capacity bun run benchmark:load 50
+```
+
+| Profile | Total CPU | App, PostgreSQL and Redis memory (MiB) |
+| --- | ---: | --- |
+| `1g` | 1 | 640, 320, 64 |
+| `2g` (default) | 2 | 1,280, 640, 128 |
+| `4g` | 2 | 2,560, 1,280, 256 |
+| `8g` | 4 | 5,120, 2,560, 512 |
+
+The budgets cover the measured services. Disabling Redis leaves its share unused. By default a five-user warm-up runs for 30 seconds before a non-smoke plan. `WARM=no` skips it. The database and OS caches may still contain data from seeding.
+
+## Read the results
+
+Open `benchmarks/results/run-*/load-50.html` in a browser. The matching `.json` contains raw k6 metrics and `.report.json` summarizes the run. Review these starting targets for your own workload.
+
+- For the steady window of load, soak and recovery, aim for API median below 50 ms, p95 below 200 ms and p99 below 500 ms. SSR targets are p95 below 500 ms and p99 below 1 second.
+- Keep invalid responses below 1%. A 5% failure threshold can abort an HTTP test after the first 20 seconds. Smoke requires every check to pass.
+- Load and soak require each service's average CPU below 75% of its quota and sampled peak memory below 80% of its limit. Check restarts and out-of-memory kills even when latency looks good.
+- Compare Bun heap, RSS and timer delay, SQL calls and execution time, sampled database connections and Redis hit ratio. A missing hit ratio means Redis was off or no lookups were counted.
+
+## Run in GitHub Actions
+
+Open **Actions → VitNode benchmarks → Run workflow** and pick the scenario, profile and limits. Download **benchmark-results** even after a threshold failure. Pull requests changing the suite run smoke. Every Monday at 04:23 UTC, the scheduled job measures 50 users in capacity mode and compares API and SSR p95 with the previous successful weekly run.
+
+The first successful run establishes a baseline. An increase above both 20% and 5 ms fails the comparison. Repeat on the same dedicated machine before treating a change on a shared runner as a regression.
+
+```bash
+bun benchmarks/compare.ts before/load-50.report.json after/load-50.report.json
+```

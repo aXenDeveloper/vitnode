@@ -1,14 +1,50 @@
 name: VitNode benchmarks
+
 on:
   pull_request:
     branches: [canary]
     paths: ["benchmarks/**", ".github/workflows/benchmarks.yml"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      plan:
+        type: choice
+        options: [smoke, load, stress, spike, soak, recovery, ws]
+        default: smoke
+      tier:
+        description: Virtual users for load or WebSocket tests
+        type: choice
+        options: ["50", "100", "500", "1000", all]
+        default: "50"
+      profile:
+        type: choice
+        options: [1g, 2g, 4g, 8g]
+        default: 2g
+      limits:
+        type: choice
+        options: [default, capacity]
+        default: default
+      cache:
+        type: choice
+        options: ["on", "off"]
+        default: "on"
+      warm:
+        type: boolean
+        default: true
+
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: benchmarks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  smoke:
+  benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 20 || 160 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,4 +58,36 @@ jobs:
             cat "$f"
             echo "ENDSOURCE $f"
           done
-      - run: bash benchmarks/run.sh smoke
+      - name: Check report comparisons
+        run: bun test benchmarks/compare.test.ts
+      - name: Run isolated demo
+        env:
+          PLAN: ${{ inputs.plan || (github.event_name == 'schedule' && 'load') || 'smoke' }}
+          TIER: ${{ inputs.tier || '50' }}
+          PROFILE: ${{ inputs.profile || '2g' }}
+          CACHE: ${{ inputs.cache || 'on' }}
+          WARM: ${{ github.event_name == 'workflow_dispatch' && !inputs.warm && 'no' || 'yes' }}
+          BENCH_LIMITS: ${{ inputs.limits || (github.event_name == 'schedule' && 'capacity') || 'default' }}
+        run: |
+          case "$PLAN:$TIER" in
+            load:all) bun run benchmark:load ;;
+            ws:all) echo "Choose one WebSocket tier"; exit 2 ;;
+            load:*|ws:*) bash benchmarks/run.sh "$PLAN" "$TIER" ;;
+            *) bash benchmarks/run.sh "$PLAN" ;;
+          esac
+      - name: Compare with the last successful weekly run
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/benchmarks.yml/runs?event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+          if [[ -z "$previous" ]]; then echo "Recording the first baseline"; exit 0; fi
+          gh run download "$previous" -n benchmark-results -D "$RUNNER_TEMP/previous"
+          bun benchmarks/compare.ts "$RUNNER_TEMP"/previous/*/load-50.report.json benchmarks/results/*/load-50.report.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: benchmark-results
+          path: benchmarks/results/
+          if-no-files-found: warn
+          retention-days: 30

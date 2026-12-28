@@ -12,5 +12,8 @@ setInterval(() => {
   const { rss, heapUsed } = process.memoryUsage();
   const sample = { rss, heapUsed, maxLagMs: Math.round(maxLagMs) };
   maxLagMs = 0;
-  appendFileSync("/tmp/runtime.ndjson", JSON.stringify({at:Date.now(),...sample}) + "\n");
+  appendFileSync(
+    "/tmp/runtime.ndjson",
+    JSON.stringify({ at: Date.now(), ...sample }) + "\n",
+  );
 }, 1000).unref();

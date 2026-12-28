@@ -48,6 +48,7 @@ redis() { compose exec -T cache redis-cli "$@"; }
 start_app() {
   compose up --force-recreate -d --wait app || { compose logs --tail 30 app; return 1; }
 }
+compose pull k6
 compose build tools
 compose build app
 compose up -d --wait "${services[@]}"
@@ -93,7 +94,11 @@ if [[ "$WARM" == yes && "$plan" != smoke ]]; then measure warmup 5; fi
 case "$plan" in
   load) for level in ${tier:-50 100 500 1000}; do measure load "$level"; done ;;
   ws) measure ws "${tier:-50}" ;;
-  smoke) measure smoke 5 ;;
+  smoke)
+    status=0
+    measure smoke 5 || status=1
+    measure handshake 5 || status=1
+    exit "$status" ;;
   stress) measure stress 1000 ;;
   soak) measure soak 100 ;;
   *) measure "$plan" 500 ;;

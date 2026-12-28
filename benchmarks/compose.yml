@@ -43,14 +43,14 @@ services:
     mem_limit: ${APP_MB:-1280}m
     cpus: ${APP_CPU:-1}
   k6:
-    image: grafana/k6:1.4.2
+    image: grafana/k6:1.4.0
     environment:
       K6_WEB_DASHBOARD: "true"
       K6_WEB_DASHBOARD_PORT: "-1"
       K6_WEB_DASHBOARD_PERIOD: 2s
       K6_NO_USAGE_REPORT: "true"
     volumes:
-      - .:/suite:ro
+      - ./workload.ts:/suite/workload.ts:ro
       - ${RESULTS:?Run benchmarks/run.sh}:/results
     working_dir: /suite
 

@@ -6,6 +6,8 @@ icon: ShippingContainer
 
 `create-vitnode-app` writes a production `Dockerfile` and `docker-compose.prod.yml` when you answer **Yes** to "Docker". One command builds the image, migrates and starts the app next to PostgreSQL and Redis, on any host that runs containers.
 
+To estimate how much CPU and memory a community needs, [benchmark the demo](/docs/dev/deployments/benchmarks) on an isolated machine before choosing a server.
+
 ## Before you begin
 
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose v2 on the machine that builds and runs the image.
@@ -155,4 +157,3 @@ For a blue-green rollout, keep room for the incoming release and the database du
 - `.dockerignore`: replace `.env`, `.env.*` and `!.env.example` with `**/.env`, `**/.env.*` and `!**/.env.example`, and add `**/storage/private` and `**/public/uploads`. The old patterns skip `apps/api/.env`. If you pushed a **Monorepo App** image built with that file present, rotate every secret in it.
 - `docker-compose.prod.yml`: put `${APP_BIND:-127.0.0.1}:` (and `${API_BIND:-127.0.0.1}:`) in front of the published ports.
 - In a **Monorepo App**, add `CRON_SECRET` and `VITNODE_TRUSTED_PROXY_HOPS` to the `environment` of `app`.
-

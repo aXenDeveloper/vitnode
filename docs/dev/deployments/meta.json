@@ -15,6 +15,7 @@
     "---Deployment options---",
     "self-hosted",
     "docker",
+    "benchmarks",
     "bun",
     "health-checks",
     "cloud",

@@ -10,7 +10,8 @@ import { contentModules, frontendPlugins } from "./generated/api-config.gen";
 import { appMessages } from "./locales/app";
 import { vitNodeConfig } from "./vitnode.config";
 
-export const POSTGRES_URL = process.env.POSTGRES_URL ?? "postgresql://bench:bench@db/bench";
+export const POSTGRES_URL =
+  process.env.POSTGRES_URL ?? "***db/bench";
 const budget = { points: 60000, duration: 60 };
 
 export const vitNodeApiConfig = buildApiConfig({
@@ -19,15 +20,25 @@ export const vitNodeApiConfig = buildApiConfig({
   frontendPlugins,
   storage: { adapter: LocalStorageAdapter() },
   i18n: { ...vitNodeConfig.i18n, messages: appMessages },
-  authorization: { cookieSecure: false, twoFactor: { requireForAdmins: false } },
+  authorization: {
+    cookieSecure: false,
+    twoFactor: { requireForAdmins: false },
+  },
   dbProvider: postgresDatabase({ url: POSTGRES_URL, relations: coreRelations }),
   redis: process.env.REDIS_URL ? { url: process.env.REDIS_URL } : undefined,
-  rateLimiter: process.env.BENCH_LIMITS === "capacity" ? {
-    auth: budget,
-    read: budget,
-    write: budget,
-    contentWrite: budget,
-    safety: budget,
-  } : undefined,
-  metadata: { title: "VitNode", shortTitle: "VitNode", description: vitNodeConfig.metadata.description },
+  rateLimiter:
+    process.env.BENCH_LIMITS === "capacity"
+      ? {
+          auth: budget,
+          read: budget,
+          write: budget,
+          contentWrite: budget,
+          safety: budget,
+        }
+      : undefined,
+  metadata: {
+    title: "VitNode",
+    shortTitle: "VitNode",
+    description: vitNodeConfig.metadata.description,
+  },
 });
