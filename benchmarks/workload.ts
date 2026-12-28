@@ -124,7 +124,10 @@ export const options = {
             : {}),
         },
 };
-type Session = { member: string; token: string };
+type Session = {
+  cookies: Record<string, string[]>;
+  profile: string;
+};
 const headers = { Origin: origin, "Content-Type": "application/json" };
 function call(
   key: keyof typeof mix,
@@ -201,10 +204,19 @@ export function setup() {
         tags: { name: "bootstrap" },
       },
     );
-    const token = r.cookies.vitnode_auth?.[0]?.value;
-    if (r.status !== 201 || !token)
-      fail("Cannot open fixture session, HTTP " + r.status);
-    sessions.push({ member, token });
+    if (r.status !== 201) fail("Fixture sign-in failed, HTTP " + r.status);
+    const session = http.get(origin + core + "/users/session", {
+      headers,
+      redirects: 0,
+      timeout: "8s",
+      tags: { name: "session" },
+    });
+    const code = session.json("user.nameCode");
+    if (!code) fail("Expected an authenticated fixture member");
+    sessions.push({
+      cookies: http.cookieJar().cookiesForURL(origin + "/"),
+      profile: encodeURIComponent(String(code)),
+    });
   }
   return sessions;
 }
@@ -241,8 +253,12 @@ export default function (sessions: Session[]) {
   const topic = pick<{ id: number; slug: string }>(fixture.topics);
   const session = pick(sessions);
   const jar = http.cookieJar();
-  if (["notifications", "comment", "reaction"].includes(key))
-    jar.set(origin, "vitnode_auth", session.token);
+  if (["notifications", "comment", "reaction"].includes(key)) {
+    // Restore the device cookie together with the member's session.
+    for (const [key, values] of Object.entries(session.cookies)) {
+      jar.set(origin + "/", key, values[0], { path: "/" });
+    }
+  }
   switch (key) {
     case "forum":
       call(key, "/forum");
@@ -254,7 +270,7 @@ export default function (sessions: Session[]) {
       call(key, "/blog");
       break;
     case "profile":
-      call(key, core + "/users/profile/" + session.member);
+      call(key, core + "/users/profile/" + session.profile);
       break;
     case "search":
       call(key, core + "/search?search=community&first=10");
