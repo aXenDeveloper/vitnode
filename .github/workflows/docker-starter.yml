@@ -10,84 +10,56 @@ permissions:
 
 jobs:
   images:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: apiMonorepo, runtime: bun, manager: bun }
+          - { mode: singleApp, runtime: bun, manager: bun }
+          - { mode: onlyApi, runtime: node, manager: npm }
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Generate the Bun split starter
+      - name: Generate a project with Docker enabled
+        env:
+          MODE: ${{ matrix.mode }}
+          RUNTIME: ${{ matrix.runtime }}
+          MANAGER: ${{ matrix.manager }}
         run: |
           bun run --cwd packages/create-vitnode-app build:scripts
           node --input-type=module <<'JS'
           import {createVitNode} from './packages/create-vitnode-app/dist/src/create/create-vitnode.js'
           await createVitNode({
             root: process.env.RUNNER_TEMP + '/sample', appName: 'sample',
-            mode: 'apiMonorepo', packageManager: 'bun', deploy: 'bun',
+            mode: process.env.MODE, packageManager: process.env.MANAGER, deploy: process.env.RUNTIME,
             git: false, install: true, docker: true, oxlint: false, plugins: []
           })
           JS
-          folder=packages/create-vitnode-app/src/create
-          git show "HEAD^1:$folder/create-docker.ts" > "$folder/before.ts"
-          bun -e '
-            import {dockerfile, dockerLayout} from "./packages/create-vitnode-app/src/create/before.ts"
-            process.stdout.write(dockerfile({appName:"sample",layout:dockerLayout("apiMonorepo",true),packageManager:"bun",runtime:"bun"}))
-          ' > "$RUNNER_TEMP/before.Dockerfile"
-      - name: Compare original and optimized images
+      - name: Build, migrate and check the running services
         working-directory: ${{ runner.temp }}/sample
+        env:
+          POSTGRES_PASSWORD: temporary
+          REDIS_PASSWORD: temporary
+          VITNODE_WEB_URL: https://example.org
+          VITNODE_API_URL: https://api.example.org
+          CRON_SECRET: local-disposable-test-key-00000000000000000000000000000000000000
+          MODE: ${{ matrix.mode }}
         run: |
           set -euo pipefail
-
-          for variant in before after; do
-            file=Dockerfile
-            if [[ "$variant" = before ]]; then file="$RUNNER_TEMP/before.Dockerfile"; fi
-            for target in app api migrate; do
-              tag="vitnode-$variant-$target"
-              docker build -f "$file" --target "$target" --build-arg VITNODE_WEB_URL=https://example.org \
-                --build-arg VITNODE_API_URL=https://api.example.org -t "$tag" .
-              echo "IMAGE_SIZE $tag $(docker image inspect -f '{{.Size}}' "$tag")"
-              docker run --rm --entrypoint sh "$tag" -c 'du -ah /app | sort -hr | head -24'
-            done
+          export COMPOSE_FILE=docker-compose.prod.yml
+          trap 'docker compose down -v' EXIT
+          docker compose build
+          for image in $(docker compose config --images | grep '^sample-'); do
+            docker image inspect --format '{{.RepoTags}} {{.Size}} bytes' "$image"
           done
-          docker system df -v | grep '^vitnode-' || true
-      - name: Exercise the generated containers
-        working-directory: ${{ runner.temp }}/sample
-        run: |
-          set -euo pipefail
-          network="vitnode-test-$$"
-          cleanup() {
-            docker rm -fv "$network-web" "$network-api" "$network-db" >/dev/null 2>&1 || true
-            docker network rm "$network" >/dev/null 2>&1 || true
-          }
-          docker network create --internal "$network"
-          trap cleanup EXIT
-          docker run -d --name "$network-db" --network "$network" --network-alias database \
-            -e POSTGRES_PASSWORD=temporary postgres:17.12-alpine
-          for i in {1..30}; do
-            if docker exec "$network-db" pg_isready -h 127.0.0.1 -U postgres; then break; fi
-            sleep 1
-          done
-          env_args=(--network "$network" -e POSTGRES_URL=postgresql://postgres:temporary@database:5432/postgres
-            -e VITNODE_WEB_URL=https://example.org -e VITNODE_API_URL=https://api.example.org
-            -e CRON_SECRET=local-disposable-test-key-00000000000000000000000000000000000000)
-          docker run --rm "${env_args[@]}" vitnode-after-migrate bun run vitnode db migrate --yes
-          docker run --rm "${env_args[@]}" vitnode-after-migrate
-          docker run -d "${env_args[@]}" --name "$network-api" vitnode-after-api
-          docker run -d "${env_args[@]}" --name "$network-web" vitnode-after-app
-          for service in api web; do
-            url=http://127.0.0.1:3000/
-            if [[ "$service" = api ]]; then url=http://127.0.0.1:8000/api/health/ready; fi
-            for i in {1..30}; do
-              if docker exec "$network-$service" bun -e '
-                const res = await fetch(process.argv[1], {signal: AbortSignal.timeout(3000),redirect:"manual"})
-                if (process.argv[1].includes("ready") ? !res.ok || (await res.json()).status !== "ok" : res.status < 200 || res.status >= 400) process.exit(1)
-              ' "$url" 2>/dev/null; then
-                echo "RUNTIME_OK $service"
-                break
-              fi
-              if [[ "$i" = 30 ]]; then docker logs --tail 40 "$network-$service"; exit 1; fi
-              sleep 1
-            done
-          done
+          if ! docker compose up -d --wait --wait-timeout 180; then
+            docker compose logs --tail 40
+            exit 1
+          fi
+          port=8000
+          if [[ "$MODE" = singleApp ]]; then port=3000; fi
+          curl -fsS "http://127.0.0.1:$port/api/health/ready" | jq -e '.status == "ok"'

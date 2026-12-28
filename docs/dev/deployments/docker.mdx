@@ -20,7 +20,9 @@ icon: ShippingContainer
 | `docker-compose.prod.yml` | PostgreSQL, Redis, the `migrate` job and your server(s). Only the server ports are published, on `127.0.0.1`. |
 | `.dockerignore`           | Keeps `.env` files in every folder, local uploads, database data and build output out of the image. |
 
-The base image follows the runtime you picked, **Node.js** or **Bun**. The site image holds only Nitro's server bundle, about 400 MB with the base image. An API image carries its production `node_modules`.
+The site image contains the Nitro output and its runtime. The API image keeps the server workspace and production packages. The migration image includes the CLI, Node.js and the selected package manager. In a split project, the API and migration runner leave out the separate web workspace.
+
+Keep packages used by your API, Drizzle configuration, schema, plugin registration and seed scripts in `dependencies`. A package installed only for development may be available during the build and missing when the container starts.
 
 ## Run it with Compose
 
@@ -129,10 +131,27 @@ docker build --target migrate -t my-app-migrate .
   disappear on the next deploy.
 </Callout>
 
+## Check image sizes
+
+On a build machine, run these commands before and after changing the Dockerfile. Keep the source, lockfile, architecture and public URLs the same. The build leaves your running services alone.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production build
+docker system df -v
+df -h /
+```
+
+In Docker's [disk usage report](https://docs.docker.com/reference/cli/docker/system/df/), compare the `SIZE` and `UNIQUE SIZE` columns for the same targets. Two images can share a layer, so adding their sizes counts that layer twice. Registry transfer sizes also differ from local disk usage.
+
+In a [sample build of a split Bun project](https://github.com/aXenDeveloper/vitnode/actions/runs/52362193986/job/161956718342) on Linux amd64, the API image went from 762 MB to 491 MB and the migration image from 1,074 MB to 631 MB. The web image stayed at 278 MB. Your plugins and public assets affect these sizes.
+
+For a blue-green rollout, keep room for the incoming release and the database dump while both retained releases still exist. Remove older images only after a successful switch. Keep the migration images with the corresponding releases even if their containers have exited.
+
 ## Update an existing project
 
 `create-vitnode-app` writes these files once, so a project created earlier keeps its old ones. Compare yours with this list:
 
+- Compare your `Dockerfile` with one from a new project using the same layout, runtime and package manager. Bring over the `tools`, `server-files` and `migrate` stages and update any stage references in `api`. Preserve custom build steps and plugin files. Test migrations on a disposable database before deploying.
 - `.dockerignore`: replace `.env`, `.env.*` and `!.env.example` with `**/.env`, `**/.env.*` and `!**/.env.example`, and add `**/storage/private` and `**/public/uploads`. The old patterns skip `apps/api/.env`. If you pushed a **Monorepo App** image built with that file present, rotate every secret in it.
 - `docker-compose.prod.yml`: put `${APP_BIND:-127.0.0.1}:` (and `${API_BIND:-127.0.0.1}:`) in front of the published ports.
 - In a **Monorepo App**, add `CRON_SECRET` and `VITNODE_TRUSTED_PROXY_HOPS` to the `environment` of `app`.
