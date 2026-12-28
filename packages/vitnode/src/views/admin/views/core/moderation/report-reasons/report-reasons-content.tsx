@@ -203,6 +203,7 @@ export const ReportReasonsContent = ({
           },
         ]}
         customNoResults={{
+          illustration: "reports",
           description: t("desc"),
           icon: <FlagIcon aria-hidden weight="duotone" />,
           title: t("title"),

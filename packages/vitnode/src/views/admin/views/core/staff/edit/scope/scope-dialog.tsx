@@ -1,6 +1,7 @@
 import type { PermissionStaffScope } from "@vitnode/api/lib/permission-staff";
 
 import {
+  MagnifyingGlassMinusIcon,
   ArrowClockwiseIcon,
   CaretDownIcon,
   CheckIcon,
@@ -21,6 +22,7 @@ import type { StaffScopeFamily } from "@/views/admin/views/core/staff/staff-mode
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { modalActionsClassName } from "@/components/ui/modal-scrim";
@@ -271,9 +273,12 @@ export const StaffScopeDialogContent = ({
                 </Button>
               </div>
             ) : items.length === 0 ? (
-              <p className="text-muted-foreground p-4 text-center text-sm">
+              <EmptyMessage
+                illustration="search"
+                icon={<MagnifyingGlassMinusIcon aria-hidden weight="duotone" />}
+              >
                 {t("empty")}
-              </p>
+              </EmptyMessage>
             ) : (
               <ul className="divide-y">
                 {items.map(item => (

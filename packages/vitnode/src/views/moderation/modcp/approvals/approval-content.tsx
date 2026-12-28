@@ -1,4 +1,5 @@
 import {
+  ClockCounterClockwiseIcon,
   ArrowSquareOutIcon,
   CheckIcon,
   FolderIcon,
@@ -19,6 +20,7 @@ import { DateFormat } from "@/components/date-format";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
 import { sharedPagePart } from "@/tanstack/view-transitions/shared";
@@ -160,9 +162,12 @@ const History = ({ data }: { data: ModcpApprovalDetail }) => {
 
   if (entries.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm leading-relaxed">
+      <EmptyMessage
+        illustration="history"
+        icon={<ClockCounterClockwiseIcon aria-hidden />}
+      >
         {t("detail.history_empty")}
-      </p>
+      </EmptyMessage>
     );
   }
 

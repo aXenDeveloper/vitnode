@@ -1,4 +1,5 @@
 import {
+  RowsIcon,
   ArrowDownIcon,
   ArrowUpIcon,
   PlusIcon,
@@ -10,6 +11,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 import type { ContentFormFieldSpec } from "@/content/admin/spec";
 
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 
 import type { ContentOptionsLoader } from "./field-component";
 
@@ -57,7 +59,12 @@ export const ContentRepeatableField = ({
       )}
 
       {rows.length === 0 && (
-        <p className="text-muted-foreground mt-4 text-sm">{t("list.empty")}</p>
+        <EmptyMessage
+          illustration="list"
+          icon={<RowsIcon aria-hidden weight="duotone" />}
+        >
+          {t("list.empty")}
+        </EmptyMessage>
       )}
 
       <ul className="mt-4 flex flex-col gap-4">

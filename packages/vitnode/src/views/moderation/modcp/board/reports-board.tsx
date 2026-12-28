@@ -20,7 +20,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { FlagIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import {
   useQueryClient,
   useSuspenseInfiniteQuery,
@@ -34,6 +34,7 @@ import { useTranslations } from "use-intl";
 import type { LayoutFlipTarget, LayoutSnapshot } from "@/lib/dnd/layout-flip";
 
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
@@ -288,9 +289,12 @@ const BoardColumn = ({
       </h2>
 
       {rows.length === 0 && slot === null ? (
-        <p className="text-muted-foreground px-1 py-6 text-center text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="reports"
+          icon={<FlagIcon aria-hidden weight="duotone" />}
+        >
           {t("nothing_here")}
-        </p>
+        </EmptyMessage>
       ) : (
         <ul
           className={cn(

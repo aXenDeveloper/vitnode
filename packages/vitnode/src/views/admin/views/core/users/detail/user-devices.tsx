@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
@@ -194,9 +195,12 @@ export const UserDevicesCard = ({
           title={t("loadError.title")}
         />
       ) : devices.length === 0 ? (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="devices"
+          icon={<DevicesIcon aria-hidden weight="duotone" />}
+        >
           {t("empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <DeviceList
           canEdit={canEdit}

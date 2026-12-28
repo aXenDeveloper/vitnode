@@ -29,9 +29,9 @@ const EmptyBoard = ({ onEdit }: { onEdit: () => void }) => {
   const t = useTranslations("admin.dashboard.widgets");
 
   return (
-    <Empty className="border-2">
+    <Empty size="lg" className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia variant="icon" illustration="dashboard">
           <SquaresFourIcon aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("empty_title")}</EmptyTitle>

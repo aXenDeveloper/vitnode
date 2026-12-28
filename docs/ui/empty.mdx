@@ -9,9 +9,19 @@ icon: Package
 <Playground
   name="empty"
   type={{
+    'Empty size': {
+      description: 'Use `sm` inside a widget, `default` for a table or list and `lg` for a whole page.',
+      type: 'sm | default | lg',
+      default: 'default',
+    },
+    'EmptyMedia illustration': {
+      description: 'Choose artwork for the missing content. Use `none` for a single icon tile.',
+      type: 'EmptyIllustration | none',
+      default: 'list',
+    },
     'EmptyMedia variant': {
       description:
-        '`icon` places a 20px icon on a raised 44px tile. `default` leaves the media unstyled.',
+        '`icon` embeds the icon in the illustration. `default` leaves the media unstyled.',
       type: 'default | icon',
       default: 'default',
     },
@@ -29,7 +39,7 @@ icon: Package
       type: 'ReactNode',
     },
     className: {
-      description: 'Classes on `Empty`. Add `border` for a dashed frame with a subtle fill.',
+      description: 'Classes on `Empty`. Add `border` for a solid outline and card surface.',
       type: 'string',
     },
   }}
@@ -44,6 +54,7 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
+  EmptyMessage,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
 ```
@@ -54,7 +65,62 @@ description in `EmptyHeader`. Put the next action in `EmptyContent`. Choose
 
 For a loading list, use a [skeleton](/docs/ui/skeleton).
 
-## Media
+## Choose an illustration
+
+Match the artwork to what the reader expected to see. For example, a forum
+shows two speech bubbles. A search with no matches shows a magnifying glass,
+even when the reader searched for discussions.
+
+| Content | `illustration` |
+| --- | --- |
+| Conversations, replies and individual topics | `discussion`, `replies`, `post` |
+| Blog, media, files and documents | `article`, `media`, `files`, `document` |
+| Search, activity feeds and change history | `search`, `timeline`, `history` |
+| Members, blocked members, memberships and roles | `members`, `blocked`, `identity`, `roles` |
+| Devices, passkeys and connected accounts | `devices`, `security`, `integrations` |
+| Notifications, reactions and tags | `notifications`, `reactions`, `tags` |
+| Reports, warnings and approvals | `reports`, `warnings`, `approvals` |
+| Usage, credits and AI actions | `chart`, `credits`, `automation` |
+| Widgets, menus and schedules | `dashboard`, `navigation`, `calendar` |
+| Other lists | `list` (default) |
+
+For a forum without discussions, set `illustration="discussion"` on
+`EmptyMedia`. Use `size="lg"` on `Empty` when the message fills the page.
+
+```tsx
+import { ChatCircleDotsIcon } from '@phosphor-icons/react/ssr'
+import { Card, CardPanel } from '@vitnode/core/components/ui/card'
+
+<Card variant="secondary">
+  <CardPanel>
+    <Empty size="lg">
+      <EmptyHeader>
+        <EmptyMedia variant="icon" illustration="discussion">
+          <ChatCircleDotsIcon aria-hidden weight="duotone" />
+        </EmptyMedia>
+        <EmptyTitle render={<h2 />}>No discussions yet</EmptyTitle>
+        <EmptyDescription>
+          New topics will appear here when members start a discussion.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </CardPanel>
+</Card>
+```
+
+For a blog, change the artwork and the icon together.
+
+```tsx
+<EmptyMedia variant="icon" illustration="article">
+  <BookmarkSimpleIcon aria-hidden weight="duotone" />
+</EmptyMedia>
+```
+
+The illustrations respond to hover and stay still when the reader prefers
+reduced motion. For a single icon tile, pass `illustration="none"`. An
+`Empty` with `role="alert"` uses that tile automatically.
+
+## Custom media
 
 Use the `default` variant, which adds no styles, for avatars and
 illustrations.
@@ -70,21 +136,32 @@ illustrations.
 
 ## Outline
 
-Add `className="border"` to frame a standalone list. The frame has a dashed
-edge, a subtle fill and space around the message. Keep the action small with
-`size="sm"` and `variant="secondary"`. The button responds to hover and press
-while the message stays still.
+Add `className="border"` to frame a standalone list. Inside a card or
+table, let the parent supply the frame.
 
 ## Compact
 
 <Preview name="empty-compact" />
 
-Inside a card, let the card supply the frame. Use `min-h-full p-0` to center
+Use `EmptyMessage` for short messages in a widget or settings group. Pass the
+icon as an element and the message as children. Add `description` when you
+need a second line. Keep the surrounding `li` or `td` in the parent.
+
+```tsx
+<EmptyMessage
+  icon={<BellIcon aria-hidden weight="duotone" />}
+  illustration="notifications"
+>
+  No notifications yet
+</EmptyMessage>
+```
+
+For custom actions or markup, set `size="sm"` on `Empty`. Use `min-h-full p-0` to center
 the message in a panel with a defined height. If the panel grows with its
 content, give the empty state a minimum height instead.
 
 ```tsx
-<Empty className="min-h-36 p-0">
+<Empty className="min-h-36 p-0" size="sm">
   <EmptyHeader>
     <EmptyMedia variant="icon">
       <PuzzlePieceIcon aria-hidden weight="duotone" />
@@ -100,6 +177,11 @@ content, give the empty state a minimum height instead.
 ## No results
 
 <Preview name="empty-search" />
+
+Use `illustration="search"` when filters or a search term hide all the results.
+For a data table, set `customNoResults.illustration` to the content type
+when the underlying collection is empty. Leave it unset for a search with no
+matches.
 
 Include the query in the message. Choose **Clear search** to bring back all
 five integrations, then type `Redis` to narrow the list to one result.
@@ -130,8 +212,13 @@ five integrations, then type `Redis` to narrow the list to one result.
 
 ## Props
 
-All parts take regular `div` props. `EmptyTitle` takes `h3` props plus
-`render`.
+`Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyDescription` and `EmptyContent`
+accept `div` props. `EmptyTitle` takes `h3` props plus `render`.
+`EmptyMessage` accepts `Empty` props and defaults to `size="sm"`. Its `icon`
+and `children` are required. The optional `description` accepts a React node.
+It accepts the same `illustration` values as `EmptyMedia`. Import the
+`EmptyIllustration` type from `@vitnode/core/components/ui/empty` for the
+drawing names. The separate `none` option turns the drawing off.
 
 ## Related
 

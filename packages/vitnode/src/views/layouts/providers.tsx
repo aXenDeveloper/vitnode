@@ -14,6 +14,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { RateLimitListener } from "./rate-limit-listener";
+import { ReadOnlyListener } from "./read-only-listener";
 
 export interface VitNodeProvidersConfig extends Pick<
   VitNodeConfig,
@@ -42,6 +43,7 @@ export const VitNodeProviders = ({
     >
       <Toaster {...toaster} />
       <RateLimitListener />
+      <ReadOnlyListener />
       <TooltipProvider>
         <LanguagesProvider languages={locales}>
           <EditorConfigProvider config={editor}>

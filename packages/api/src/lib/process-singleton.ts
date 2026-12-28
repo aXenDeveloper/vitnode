@@ -16,3 +16,12 @@ export const processSingleton = <T>(key: string, create: () => T): T => {
 
   return singletons.get(key) as T;
 };
+
+/**
+ * Forgets the value kept under `key`, so the next {@link processSingleton} call
+ * creates a new one. Call it when that value stops being usable, such as a
+ * closed connection. Server-only.
+ */
+export const releaseProcessSingleton = (key: string): void => {
+  store.__vitnodeProcessSingletons?.delete(key);
+};

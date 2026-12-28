@@ -424,6 +424,7 @@ export const RolesAdminTableContent = ({
         },
       ]}
       customNoResults={{
+        illustration: "roles",
         description: t("noResults.description"),
         icon: <ShieldIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),

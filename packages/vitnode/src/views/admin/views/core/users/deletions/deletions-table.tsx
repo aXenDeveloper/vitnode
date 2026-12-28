@@ -330,6 +330,7 @@ export const AccountDeletionsTable = ({
           },
         ]}
         customNoResults={{
+          illustration: "members",
           description: t("empty.desc"),
           icon: <UserMinusIcon aria-hidden weight="duotone" />,
           title: t("empty.title"),

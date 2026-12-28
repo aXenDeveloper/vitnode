@@ -16,6 +16,7 @@ import { categoryContent } from "@/database/categories";
 import { commentContent } from "@/database/comments";
 import { postContent } from "@/database/posts";
 import { blogArticlePage } from "@/editable-pages/blog-article";
+import { blogHomePage } from "@/editable-pages/blog-home";
 import messages from "@/locales/api";
 import { manifest } from "@/manifest.gen";
 import { staffPermissions } from "@/staff-permissions";
@@ -38,8 +39,9 @@ import { staffPermissions } from "@/staff-permissions";
  *   article count) the `/blog` sidebar and article labels read. Categories
  *   have no `publicApi`, so this is their only public route.
  *
- * Article pages are an editable page (`blog:article`) whose widget zones
- * moderators with the blog's `widgets.can_edit` permission arrange.
+ * The main page (`blog:home`) and article pages (`blog:article`) are editable
+ * pages whose widget zones moderators with the blog's `widgets.can_edit`
+ * permission arrange.
  *
  * The blog's AI actions (field translation and article review) and the
  * reply and followed-author notifications from `@/api/lib/notifications`,
@@ -62,7 +64,7 @@ export const blogApiPlugin = () =>
     manifest,
     aiActions: blogAiActions,
     contentNotifications: [commentNotifications, postNotifications],
-    editablePages: [blogArticlePage],
+    editablePages: [blogHomePage, blogArticlePage],
     eventDefinitions: blogEventDefinitions,
     messages,
     modules: [

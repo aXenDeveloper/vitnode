@@ -15,6 +15,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { EmptyMessage } from "@/components/ui/empty";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import {
@@ -93,14 +94,12 @@ export const ActivityHistory = ({
   }
   if (entries.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
-        </span>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {t("history.empty")}
-        </p>
-      </div>
+      <EmptyMessage
+        illustration="history"
+        icon={<ClockCounterClockwiseIcon aria-hidden />}
+      >
+        {t("history.empty")}
+      </EmptyMessage>
     );
   }
 

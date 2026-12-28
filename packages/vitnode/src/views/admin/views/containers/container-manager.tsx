@@ -608,7 +608,7 @@ export const ContentContainerManager = ({
       return (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia variant="icon" illustration="files">
               <TreeStructureIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle className="text-balance">

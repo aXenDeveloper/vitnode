@@ -466,7 +466,7 @@ export const NotificationsTypesSection = ({
           <CardPanel>
             <Empty>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
+                <EmptyMedia variant="icon" illustration="notifications">
                   <BellSlashIcon aria-hidden weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>{t("empty.title")}</EmptyTitle>

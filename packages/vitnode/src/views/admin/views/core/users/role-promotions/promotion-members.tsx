@@ -121,6 +121,7 @@ const PromotionMembers = ({
                 ]),
           ]}
           customNoResults={{
+            illustration: "members",
             description: t("empty_desc"),
             icon: <UsersIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),

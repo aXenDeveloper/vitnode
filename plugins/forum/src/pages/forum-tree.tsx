@@ -80,12 +80,14 @@ const inTriangle = (p: Point, a: Point, b: Point, c: Point) => {
 
 const Rows = ({
   activeId,
+  currentId,
   depth = 0,
   nodes,
   onShow,
   stats,
 }: {
   activeId: null | number;
+  currentId?: number;
   depth?: number;
   nodes: ForumTreeNode[];
   onShow: (
@@ -126,7 +128,8 @@ const Rows = ({
               }}
             >
               <HrefLink
-                className="focus-visible:ring-ring flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
+                aria-current={currentId === node.id ? "page" : undefined}
+                className="focus-visible:ring-ring aria-[current=page]:bg-muted flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 group-data-active/row:bg-transparent! focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
                 href={destination ?? forumHref(node.slug)}
               >
                 <ForumIcon
@@ -211,6 +214,7 @@ const Rows = ({
               <div className="border-border ms-6 border-s ps-2">
                 <Rows
                   activeId={activeId}
+                  currentId={currentId}
                   depth={depth + 1}
                   nodes={node.children}
                   onShow={onShow}
@@ -234,10 +238,13 @@ const Rows = ({
  * Server addresses have separate copy buttons inside the row highlight.
  */
 export const ForumTree = ({
+  currentId,
   labelledBy,
   nodes,
   stats,
 }: {
+  /** The forum whose page this is; its row is marked as the current one. */
+  currentId?: number;
   /** The id of the heading that names the tree. */
   labelledBy: string;
   nodes: ForumTreeNode[];
@@ -445,6 +452,7 @@ export const ForumTree = ({
 
         <Rows
           activeId={highlight?.visible ? highlight.id : null}
+          currentId={currentId}
           nodes={nodes}
           onShow={show}
           stats={stats}
@@ -492,11 +500,14 @@ export const ForumTree = ({
 /** The directory stays unclipped so a forum preview can open beside it. */
 export const ForumDirectory = ({
   className,
+  currentId,
   nodes,
   stats,
   title,
 }: {
   className?: string;
+  /** The forum whose page this is; its row is marked as the current one. */
+  currentId?: number;
   nodes: ForumTreeNode[];
   stats: Stats;
   title: string;
@@ -509,7 +520,12 @@ export const ForumDirectory = ({
       <CardTitle render={<h2 id="forum-tree" />}>{title}</CardTitle>
     </CardHeader>
     <CardContent className="p-1">
-      <ForumTree labelledBy="forum-tree" nodes={nodes} stats={stats} />
+      <ForumTree
+        currentId={currentId}
+        labelledBy="forum-tree"
+        nodes={nodes}
+        stats={stats}
+      />
     </CardContent>
   </Card>
 );

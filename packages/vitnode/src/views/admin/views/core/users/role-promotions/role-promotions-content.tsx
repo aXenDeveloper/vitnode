@@ -395,7 +395,7 @@ export const RolePromotionsContent = ({
       {rules.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia variant="icon" illustration="roles">
               <TrendUpIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>

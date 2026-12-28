@@ -410,7 +410,7 @@ const TopicEditForm = ({
   const isRestricted = useIsPostingRestricted();
 
   return (
-    <div className="container mx-auto flex max-w-6xl flex-col px-4 py-8 md:py-10">
+    <div className="container mx-auto flex flex-col px-4 py-8 md:py-10">
       <AutoForm
         fields={[
           { id: "title", component: props => <TitleField {...props} /> },

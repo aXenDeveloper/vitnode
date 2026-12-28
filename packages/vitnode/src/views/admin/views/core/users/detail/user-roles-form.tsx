@@ -1,4 +1,8 @@
-import { FloppyDiskIcon, HourglassIcon } from "@phosphor-icons/react/ssr";
+import {
+  MagnifyingGlassMinusIcon,
+  FloppyDiskIcon,
+  HourglassIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -14,6 +18,7 @@ import { resolveRoleName } from "@/components/role-name";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogClose, DialogFooter, useDialog } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -453,8 +458,16 @@ const UserRolesForm = ({
                 <RowsSkeleton />
               ))}
             {rows?.length === 0 ? (
-              <li className="text-muted-foreground flex min-h-24 items-center justify-center text-sm">
-                {t("no_results")}
+              <li>
+                <EmptyMessage
+                  illustration="search"
+                  role="status"
+                  icon={
+                    <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+                  }
+                >
+                  {t("no_results")}
+                </EmptyMessage>
               </li>
             ) : null}
           </ul>

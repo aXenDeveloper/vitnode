@@ -427,6 +427,7 @@ const HistoryTable = ({
         aria-label={t("label")}
         columns={columns}
         customNoResults={{
+          illustration: "warnings",
           description: t("no_results.desc"),
           title: t("no_results.title"),
         }}

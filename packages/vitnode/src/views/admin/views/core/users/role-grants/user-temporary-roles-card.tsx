@@ -1,4 +1,4 @@
-import { HourglassIcon } from "@phosphor-icons/react/ssr";
+import { ClockIcon, HourglassIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -7,6 +7,7 @@ import type { UserOption } from "@/components/form/fields/input-users";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { RoleFormat } from "@/components/role-format";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 
@@ -82,9 +83,12 @@ export const UserTemporaryRolesCard = ({
       {data === undefined ? (
         <CardSkeleton />
       ) : data.active.length === 0 ? (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="calendar"
+          icon={<ClockIcon aria-hidden weight="duotone" />}
+        >
           {t("user_card.empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <ul className="flex flex-col gap-4">
           {data.active.map(grant => (

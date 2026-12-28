@@ -1,4 +1,5 @@
 import {
+  LinkIcon,
   ArrowsClockwiseIcon,
   KeyIcon,
   PlugsIcon,
@@ -18,6 +19,7 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -321,9 +323,12 @@ export const UserConnectedAccountsCard = ({
           title={t("loadError.title")}
         />
       ) : connected.length === 0 ? (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="integrations"
+          icon={<LinkIcon aria-hidden weight="duotone" />}
+        >
           {t("empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <ul className="divide-border -my-3 flex flex-col divide-y">
           {connected.map(provider => {

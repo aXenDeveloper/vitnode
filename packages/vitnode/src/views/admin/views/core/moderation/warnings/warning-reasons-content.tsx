@@ -151,6 +151,7 @@ export const WarningReasonsContent = ({
           },
         ]}
         customNoResults={{
+          illustration: "warnings",
           description: t("empty_desc"),
           icon: <WarningIcon aria-hidden weight="duotone" />,
           title: t("empty_title"),

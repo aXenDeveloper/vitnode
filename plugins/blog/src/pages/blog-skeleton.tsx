@@ -65,7 +65,7 @@ const SidebarSkeleton = () => (
 const BlogSkeleton = ({ isCategory }: { isCategory: boolean }) => (
   <div
     aria-busy="true"
-    className="container mx-auto flex max-w-7xl flex-col px-4 py-4 sm:py-6"
+    className="container mx-auto flex flex-col px-4 py-4 sm:py-6"
     data-slot="route-pending"
   >
     <span className="sr-only" role="status">

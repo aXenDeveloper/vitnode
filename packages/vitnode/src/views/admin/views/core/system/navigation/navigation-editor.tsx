@@ -4,6 +4,7 @@ import type {
 } from "@vitnode/api/lib/site-navigation";
 
 import {
+  TreeStructureIcon,
   ArrowDownIcon,
   ArrowUpIcon,
   CursorClickIcon,
@@ -40,6 +41,7 @@ import {
   CardIcon,
   CardTitle,
 } from "@/components/ui/card";
+import { EmptyMessage } from "@/components/ui/empty";
 import { revealWhenRendered } from "@/lib/dnd/reveal";
 import { lineIcon } from "@/lib/line-icon";
 import { navigationIconOf } from "@/lib/navigation-icons";
@@ -667,9 +669,12 @@ const HeaderSection = ({
       <CardContent className="flex flex-col gap-1 p-1">
         <ListIssues issues={issuesAt(tree.issues, ["header"])} />
         {draft.header.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-1 text-sm leading-relaxed">
+          <EmptyMessage
+            illustration="navigation"
+            icon={<TreeStructureIcon aria-hidden weight="duotone" />}
+          >
             {t("empty_desc")}
-          </p>
+          </EmptyMessage>
         ) : (
           <SortableHeaderTree
             after={(row, next) => {
@@ -807,9 +812,12 @@ const MobileSection = ({
       <CardContent className="flex flex-col gap-1 p-1">
         <ListIssues issues={issuesAt(tree.issues, ["mobileBottomBar"])} />
         {draft.mobileBottomBar.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-1 text-sm leading-relaxed">
+          <EmptyMessage
+            illustration="navigation"
+            icon={<TreeStructureIcon aria-hidden weight="duotone" />}
+          >
             {t("empty_desc")}
-          </p>
+          </EmptyMessage>
         ) : (
           <SortableRows
             className="gap-0.5"
@@ -1205,18 +1213,15 @@ export const NavigationEditor = ({
           />
         ) : (
           <Card variant="secondary">
-            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-              <CursorClickIcon
-                aria-hidden="true"
-                className="text-muted-foreground size-5"
-                weight="duotone"
-              />
-              <h2 className="text-base font-semibold">
+            <CardContent>
+              <EmptyMessage
+                illustration="navigation"
+                icon={<CursorClickIcon aria-hidden weight="duotone" />}
+                description={t("inspector.empty_desc")}
+                size="default"
+              >
                 {t("inspector.empty_title")}
-              </h2>
-              <p className="text-muted-foreground max-w-xs text-sm leading-relaxed text-pretty">
-                {t("inspector.empty_desc")}
-              </p>
+              </EmptyMessage>
             </CardContent>
           </Card>
         )}

@@ -288,9 +288,9 @@ const FollowersBody = ({
 
   if (edges.length === 0 && anonymousCount === 0) {
     return (
-      <Empty className="border-0 p-0">
+      <Empty size="sm" className="border-0 p-0">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia variant="icon" illustration="members">
             <UsersIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty_title")}</EmptyTitle>

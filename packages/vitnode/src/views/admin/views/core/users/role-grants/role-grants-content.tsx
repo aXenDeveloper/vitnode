@@ -450,6 +450,7 @@ export const RoleGrantsContent = ({
           isFiltered
             ? undefined
             : {
+                illustration: "calendar",
                 description: t("empty_desc"),
                 icon: <HourglassIcon aria-hidden weight="duotone" />,
                 title: t("empty_title"),

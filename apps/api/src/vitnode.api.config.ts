@@ -27,6 +27,8 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
+  // For a public demo: only admins can change anything.
+  readOnly: process.env.VITNODE_READ_ONLY === "true",
   plugins: [blogApiPlugin(), forumApiPlugin()],
   ai: {
     models: [

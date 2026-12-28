@@ -29,6 +29,8 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
+  // For a public demo: only admins can change anything.
+  readOnly: process.env.VITNODE_READ_ONLY === 'true',
   plugins: [blogApiPlugin(), forumApiPlugin()],
   contentModules,
   frontendPlugins,

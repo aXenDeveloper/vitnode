@@ -1,4 +1,5 @@
 import {
+  MagnifyingGlassMinusIcon,
   CheckIcon,
   CopyIcon,
   EraserIcon,
@@ -24,6 +25,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   InputGroup,
   InputGroupAddon,
@@ -366,12 +368,13 @@ export const AddDialog = ({
             </section>
           ))}
           {hasResults ? null : (
-            <p
-              className="text-muted-foreground text-sm leading-relaxed text-pretty"
+            <EmptyMessage
+              illustration="search"
+              icon={<MagnifyingGlassMinusIcon aria-hidden weight="duotone" />}
               role="status"
             >
               {t("no_results", { query: query.trim() })}
-            </p>
+            </EmptyMessage>
           )}
         </div>
 

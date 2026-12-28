@@ -191,7 +191,10 @@ const NoForums = ({ reason }: { reason: "no_access" | "no_forums" }) => {
     <div className="container mx-auto flex max-w-3xl px-4 py-8 md:py-12">
       <Empty className="border">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia
+            variant="icon"
+            illustration={reason === "no_access" ? "security" : "navigation"}
+          >
             {reason === "no_access" ? (
               <LockIcon aria-hidden="true" weight="duotone" />
             ) : (
@@ -401,7 +404,7 @@ const TopicNewPage = ({
 
   return (
     <PageWidgets page={forumNewTopicPage}>
-      <div className="container mx-auto flex max-w-6xl flex-col px-4 py-8 md:py-10">
+      <div className="container mx-auto flex flex-col px-4 py-8 md:py-10">
         <AutoForm
           aria-busy={isLeaving}
           fields={[

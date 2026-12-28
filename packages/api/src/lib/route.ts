@@ -19,6 +19,7 @@ import {
 } from "../middlewares/mfa.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
 import { contentWriteRateLimitGuard } from "../middlewares/rate-limiter.middleware";
+import { readOnlyGuard } from "../middlewares/read-only.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
 import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
 import { assertStaffPermission } from "./check-staff-permission";
@@ -169,6 +170,17 @@ export interface BuildRouteOptions<
    */
   allowWhenOffline?: boolean;
   /**
+   * Keeps the route working for everyone while the site is read-only
+   * (`readOnly` in the API config). Without it, anyone who is not an admin
+   * gets `403 { code: "SITE_READ_ONLY" }`. Defaults to `true` for `GET`, `HEAD`
+   * and `OPTIONS` and for routes with `termsAcceptance: "exempt"` (signing in
+   * and up, recovery, webhooks, cron, counters), and to `false` for every other
+   * route, so plugin, Content Engine and AI writes are covered without opting
+   * in. Routes under `/admin/` and routes with `adminStaffPermission` are never
+   * blocked.
+   */
+  allowWhenReadOnly?: boolean;
+  /**
    * Asks a member with two-factor sign-in to confirm it is them before the
    * route runs: anyone who has not used a second factor in this session within
    * 10 minutes gets `403 { code: "IDENTITY_CONFIRMATION_REQUIRED", methods }`.
@@ -235,8 +247,9 @@ export interface BuildRouteOptions<
  *
  * The route is tagged with its plugin for OpenAPI and runs behind middleware
  * that sets `c.get("plugin")`, then the offline-site guard (see
- * `allowWhenOffline`), then the Terms acceptance and two-factor policies (see
- * `termsAcceptance` and `mfaEnrollment`), then the admin and moderator
+ * `allowWhenOffline`), then the read-only guard (see `allowWhenReadOnly`),
+ * then the Terms acceptance and two-factor policies (see `termsAcceptance` and
+ * `mfaEnrollment`), then the admin and moderator
  * staff-permission guards, the identity confirmation (see `confirmIdentity`)
  * and the captcha check when requested, then the route's own `middleware`.
  *
@@ -275,6 +288,7 @@ export const buildRoute = <
   pluginId,
   adminStaffPermission,
   allowWhenOffline = false,
+  allowWhenReadOnly,
   confirmIdentity = false,
   mfaEnrollment,
   moderatorStaffPermission,
@@ -297,6 +311,11 @@ export const buildRoute = <
     route.method,
     termsAcceptance,
   );
+  const worksReadOnly =
+    allowWhenReadOnly ??
+    (READ_METHODS.has(route.method.toLowerCase()) || termsPolicy === "exempt");
+  if (!adminStaffPermission && !worksReadOnly) middleware.push(readOnlyGuard);
+
   if (!adminStaffPermission && termsPolicy === "enforce") {
     const guard: MiddlewareHandler = async (c, next) =>
       await termsAcceptanceGuard(c, next);

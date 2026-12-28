@@ -6,6 +6,14 @@ import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { contentListPageHead } from "@vitnode/core/tanstack/content";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+import {
+  loadPageWidgets,
+  PageWidgets,
+  PageWidgetsZone,
+  usePageWidgetsZoneActive,
+} from "@vitnode/core/tanstack/widgets";
+
+import { BLOG_HOME_ZONE_IDS, blogHomePage } from "@/editable-pages/blog-home";
 
 import type { BlogListSearch } from "./blog-list";
 import type { BlogCategories } from "./blog-queries";
@@ -38,6 +46,8 @@ const loadBlog = async (
         meta: LOADER_DATA_QUERY_META,
       })
       .catch((): BlogCategories => ({ items: [], total: 0 })),
+    // Never throws: without a layout the page renders without its zones.
+    loadPageWidgets(queryClient, blogHomePage),
   ]);
 
   if (search.category !== undefined) {
@@ -76,17 +86,53 @@ export const route = defineRoute<BlogPageData, BlogListSearch>({
   },
 });
 
-const BlogPage = ({
+const BlogHome = ({
   loaderData: { categories, posts },
   search,
-}: PluginRoutePageProps<BlogPageData, BlogListSearch>) => (
-  <BlogIndex
-    categories={categories}
-    hrefFor={page => blogPostList.href(BLOG_HREF, { page })}
-    page={search.page ?? 1}
-    posts={posts}
-    search={{ page: search.page }}
-  />
+}: PluginRoutePageProps<BlogPageData, BlogListSearch>) => {
+  // The sidebar holds the categories; without them it only takes its column
+  // once a widget is in it.
+  const sidebarTop = usePageWidgetsZoneActive(BLOG_HOME_ZONE_IDS.sidebarTop);
+  const sidebarBottom = usePageWidgetsZoneActive(
+    BLOG_HOME_ZONE_IDS.sidebarBottom,
+  );
+
+  return (
+    <BlogIndex
+      beforeList={<PageWidgetsZone id={BLOG_HOME_ZONE_IDS.beforeList} />}
+      categories={categories}
+      footer={<PageWidgetsZone id={BLOG_HOME_ZONE_IDS.footer} />}
+      header={<PageWidgetsZone id={BLOG_HOME_ZONE_IDS.header} />}
+      hrefFor={page => blogPostList.href(BLOG_HREF, { page })}
+      page={search.page ?? 1}
+      posts={posts}
+      search={{ page: search.page }}
+      sidebarBottom={
+        sidebarBottom ? (
+          <PageWidgetsZone
+            className="flex flex-col gap-4"
+            id={BLOG_HOME_ZONE_IDS.sidebarBottom}
+          />
+        ) : undefined
+      }
+      sidebarTop={
+        sidebarTop ? (
+          <PageWidgetsZone
+            className="flex flex-col gap-4"
+            id={BLOG_HOME_ZONE_IDS.sidebarTop}
+          />
+        ) : undefined
+      }
+    />
+  );
+};
+
+const BlogPage = (
+  props: PluginRoutePageProps<BlogPageData, BlogListSearch>,
+) => (
+  <PageWidgets page={blogHomePage}>
+    <BlogHome {...props} />
+  </PageWidgets>
 );
 
 export default BlogPage;

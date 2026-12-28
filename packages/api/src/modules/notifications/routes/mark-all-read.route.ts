@@ -11,6 +11,7 @@ import {
 } from "../notifications.schema";
 
 export const markAllNotificationsReadRoute = buildRoute({
+  allowWhenReadOnly: true,
   route: {
     method: "post",
     description:

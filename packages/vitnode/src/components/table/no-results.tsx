@@ -1,5 +1,7 @@
 import { useTranslations } from "use-intl";
 
+import { EmptyTitle, EmptyDescription } from "../ui/empty";
+
 export const NoResultsDataTable = ({
   description,
   title,
@@ -11,12 +13,8 @@ export const NoResultsDataTable = ({
 
   return (
     <>
-      <h3 className="text-xl font-semibold tracking-tight">
-        {title ?? t("title")}
-      </h3>
-      <p className="text-muted-foreground text-sm">
-        {description ?? t("desc")}
-      </p>
+      <EmptyTitle>{title ?? t("title")}</EmptyTitle>
+      <EmptyDescription>{description ?? t("desc")}</EmptyDescription>
     </>
   );
 };

@@ -1158,7 +1158,10 @@ const FeedEmpty = ({
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia
+          variant="icon"
+          illustration={isTopWindow && !solution ? "chart" : "post"}
+        >
           <EmptyIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t(`${empty}.title`)}</EmptyTitle>

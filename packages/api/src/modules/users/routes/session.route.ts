@@ -6,6 +6,7 @@ import { resolveEditorUploadPolicy } from "@/lib/editor-upload-policy";
 import { resolveMentionPolicy } from "@/lib/mentions/policy";
 import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
 import { findSanctions } from "@/lib/moderation/sanctions/load";
+import { isReadOnlyForViewer } from "@/lib/read-only.server";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 import { getNotificationState } from "@/models/notifications/inbox";
 import {
@@ -24,6 +25,12 @@ export const sessionRoute = buildRoute({
     responses: {
       200: json(
         z.object({
+          readOnly: z
+            .boolean()
+            .optional()
+            .describe(
+              "The site is read-only for this visitor: their writes answer `403 SITE_READ_ONLY`",
+            ),
           translationModelConfigured: z
             .boolean()
             .optional()
@@ -107,6 +114,7 @@ export const sessionRoute = buildRoute({
       const suspension = c.get("suspension");
 
       return c.json({
+        readOnly: (await isReadOnlyForViewer(c)) || undefined,
         translationModelConfigured,
         user: null,
         suspension: suspension ? { endsAt: suspension.endsAt } : null,
@@ -121,6 +129,7 @@ export const sessionRoute = buildRoute({
       legal,
       mfaEnrollmentRequired,
       sanctions,
+      readOnly,
     ] = await Promise.all([
       getStaffFlags(c, user),
       getNotificationState(c.get("db"), user.id),
@@ -129,6 +138,7 @@ export const sessionRoute = buildRoute({
       loadMemberLegalStatus(c, user),
       needsMfaEnrollment(c, { admin: false, user }),
       findSanctions(c, user.id),
+      isReadOnlyForViewer(c),
     ]);
     const restriction = sanctions
       .flatMap(({ endsAt, type }) =>
@@ -141,6 +151,7 @@ export const sessionRoute = buildRoute({
     return c.json({
       legal,
       mfaEnrollmentRequired,
+      readOnly: readOnly || undefined,
       restriction: restriction ?? null,
       translationModelConfigured,
       user: {

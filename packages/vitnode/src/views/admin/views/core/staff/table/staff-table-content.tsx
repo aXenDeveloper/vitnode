@@ -208,6 +208,7 @@ export const StaffTableContent = ({
         },
       ]}
       customNoResults={{
+        illustration: "roles",
         description: tType("noResults.description"),
         icon: <ShieldStarIcon aria-hidden weight="duotone" />,
         title: tType("noResults.title"),

@@ -2,6 +2,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ContentTagSummary } from "@vitnode/api/content";
 
 import {
+  MagnifyingGlassMinusIcon,
   ArrowRightIcon,
   ClockIcon,
   HashIcon,
@@ -22,6 +23,7 @@ import { DateFormat } from "@/components/date-format";
 import { contentTagSearchHref } from "@/components/tags/tag-href";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSearchTypeRenderer } from "@/views/search/registry";
@@ -606,15 +608,27 @@ const HeaderSearchMorph = ({
                 ))}
               </div>
             ) : (
-              resultCount === 0 && (
-                <p className="text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed text-pretty">
-                  {active.isError
-                    ? t("dialog.error")
-                    : isSuggesting
-                      ? t("dialog.no_results")
-                      : t("dialog.popular_empty")}
+              resultCount === 0 &&
+              (active.isError ? (
+                <p
+                  role="alert"
+                  className="text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed text-pretty"
+                >
+                  {t("dialog.error")}
                 </p>
-              )
+              ) : (
+                <EmptyMessage
+                  illustration="search"
+                  role="status"
+                  icon={
+                    <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+                  }
+                >
+                  {isSuggesting
+                    ? t("dialog.no_results")
+                    : t("dialog.popular_empty")}
+                </EmptyMessage>
+              ))
             )}
             <div
               aria-label={t("dialog.label")}

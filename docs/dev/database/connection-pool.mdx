@@ -54,6 +54,10 @@ max ≈ (max_connections − headroom) ÷ number of processes
 
 Keep 10-20 connections of headroom for migrations, backups and `psql`. With `max_connections = 100`, 4 instances and 20 spare, use `max: 20`. At 8 instances, use `max: 10`. Otherwise new instances fail with `too many connections`.
 
+## Development
+
+The dev server evaluates your API config again on every hot update. With `NODE_ENV=development`, `postgresDatabase` calls with the same connection options share one pool, so reloads don't add connections. Closing that pool closes it for every call that shares it. In production each call opens its own pool.
+
 ## Serverless
 
 On Vercel, Netlify and similar hosts every concurrent request may be its own process, so `max × processes` grows fast. Use your provider's pooled connection string, or set `max: 1`. See the [Vercel guide](/docs/dev/deployments/cloud/vercel#bring-a-managed-postgres).

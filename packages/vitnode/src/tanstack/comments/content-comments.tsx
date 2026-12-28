@@ -1400,7 +1400,7 @@ const CommentsEmpty = () => {
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia variant="icon" illustration="replies">
           <ChatIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>

@@ -1,5 +1,6 @@
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
+import { BellIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -11,6 +12,7 @@ import type {
   NotificationPreferenceTypeView,
 } from "@/views/notifications/notifications-query";
 
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   SETTINGS_ROW,
   SETTINGS_ROW_BLEED,
@@ -187,8 +189,13 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
 
       <SettingsGroup section="notification-types" title={t("types.title")}>
         {groups.length === 0 ? (
-          <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
-            {t("types.empty")}
+          <li className={SETTINGS_ROW}>
+            <EmptyMessage
+              illustration="notifications"
+              icon={<BellIcon aria-hidden weight="duotone" />}
+            >
+              {t("types.empty")}
+            </EmptyMessage>
           </li>
         ) : (
           groups.map(group => (

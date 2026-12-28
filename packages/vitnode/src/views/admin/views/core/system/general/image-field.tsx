@@ -227,7 +227,7 @@ const LibraryGrid = ({
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia variant="icon" illustration="media">
             <ImagesIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty.title")}</EmptyTitle>

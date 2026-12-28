@@ -7,7 +7,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -19,6 +18,7 @@ import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
 import { readTablePage, readTablePageSize } from "@/components/table/url-state";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
 import { fetcher } from "@/tanstack/fetcher";
@@ -250,13 +250,14 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
   if (edges.length === 0) {
     return (
       <SettingsGroup {...group}>
-        <li className={cn(SETTINGS_ROW, "flex-col items-start gap-1")}>
-          <p className="text-sm font-medium">
+        <li className={SETTINGS_ROW}>
+          <EmptyMessage
+            illustration="members"
+            icon={<UsersIcon aria-hidden weight="duotone" />}
+            description={t("member_follows.empty_desc")}
+          >
             {t("member_follows.empty_title")}
-          </p>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {t("member_follows.empty_desc")}
-          </p>
+          </EmptyMessage>
         </li>
       </SettingsGroup>
     );

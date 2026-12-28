@@ -59,9 +59,8 @@ import { postOutline, postReadingMinutes } from "./post-outline";
 
 const EDITED_AFTER_MS = 60 * 60 * 1000;
 
-/** The reading column and, beside it, a sidebar as wide as the forum's. */
-const SIDEBAR_COLUMNS =
-  "lg:grid-cols-[minmax(0,48rem)_20rem] lg:justify-center";
+/** The article fills the page beside a sidebar as wide as the forum's. */
+const SIDEBAR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_20rem]";
 
 export type BlogArticleItem = Pick<
   BlogPostDetail,
@@ -279,9 +278,11 @@ const PostTocCollapsible = ({
 };
 
 const PostCover = ({
+  hasSidebar,
   item,
   locale,
 }: {
+  hasSidebar: boolean;
   item: BlogArticleItem;
   locale: null | string;
 }) => {
@@ -303,7 +304,11 @@ const PostCover = ({
         height={item.coverImage.height}
         imageClassName="bg-muted aspect-video w-full rounded-lg object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
         priority
-        sizes="(min-width: 64rem) 48rem, calc(100vw - 2rem)"
+        sizes={
+          hasSidebar
+            ? "(min-width: 96rem) 73rem, (min-width: 80rem) 57rem, (min-width: 64rem) 41rem, calc(100vw - 2rem)"
+            : "(min-width: 96rem) 94rem, (min-width: 80rem) 78rem, calc(100vw - 2rem)"
+        }
         src={item.coverImage.url}
         width={item.coverImage.width}
       />
@@ -311,7 +316,7 @@ const PostCover = ({
   );
 };
 
-/** The article outline stays beside the reading column on wide screens. */
+/** The article outline stays beside the article on wide screens. */
 const PostSidebar = ({
   bottom,
   headings,
@@ -386,8 +391,8 @@ export const BlogArticle = ({
   sidebarBottom?: React.ReactNode;
   /**
    * Above "On this page" in a column beside the article on wide screens, e.g.
-   * a widget zone; hidden below `lg`. While it or `sidebarBottom` is set, the
-   * article moves from the centre to sit beside the column.
+   * a widget zone; hidden below `lg`. Without it, `sidebarBottom` and any
+   * headings, the article takes the full width.
    */
   sidebarTop?: React.ReactNode;
   /** Rendered above the header, across the full width, e.g. a widget zone. */
@@ -443,7 +448,7 @@ export const BlogArticle = ({
 
   return (
     <article
-      className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-3 md:py-5"
+      className="container mx-auto flex flex-col gap-4 px-4 py-3 md:py-5"
       lang={locale ?? undefined}
       ref={elementRef}
     >
@@ -451,7 +456,7 @@ export const BlogArticle = ({
       <div
         className={cn(
           "grid min-w-0 grid-cols-1 gap-5",
-          hasSidebar ? SIDEBAR_COLUMNS : "mx-auto w-full max-w-3xl",
+          hasSidebar && SIDEBAR_COLUMNS,
         )}
       >
         <div className="flex min-w-0 flex-col gap-4">
@@ -482,7 +487,11 @@ export const BlogArticle = ({
             <CardContent className="flex flex-col gap-5 p-0 text-base">
               {/* The cover and the article's images open as one gallery. */}
               <LightboxGroup>
-                <PostCover item={item} locale={locale} />
+                <PostCover
+                  hasSidebar={hasSidebar}
+                  item={item}
+                  locale={locale}
+                />
                 <div
                   className={cn(
                     "px-4 pb-5 sm:px-7 sm:pb-7",

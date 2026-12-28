@@ -276,9 +276,11 @@ export const NotificationsFeed = ({
 
   if (items.length === 0) {
     return (
-      <Empty className={cn("p-6", className)}>
+      <Empty size="sm" className={cn("p-6", className)}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">{EMPTY_ICONS[filter]}</EmptyMedia>
+          <EmptyMedia variant="icon" illustration="notifications">
+            {EMPTY_ICONS[filter]}
+          </EmptyMedia>
           <EmptyTitle>{t(`empty.${filter}.title`)}</EmptyTitle>
           <EmptyDescription>{t(`empty.${filter}.desc`)}</EmptyDescription>
         </EmptyHeader>

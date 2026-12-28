@@ -8,7 +8,7 @@ import {
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
 import { useLocation, useRouter } from "@tanstack/react-router";
-import {EmptyList} from "@vitnode/core/components/empty-list";
+import { EmptyList } from "@vitnode/core/components/empty-list";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
@@ -100,7 +100,7 @@ const ForumsPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumsPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const locale=useLocale();
+  const locale = useLocale();
   const { forums, search } = loaderData;
   // Serialize the directory only once. The tree and feed index share its rows.
   const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
@@ -135,7 +135,7 @@ const ForumsPage = ({
       <ForumShell description={t("desc")} title={t("title")}>
         <EmptyList
           illustration="discussion"
-          icon={<ChatCircleDotsIcon aria-hidden weight="duotone"/>}
+          icon={<ChatCircleDotsIcon aria-hidden weight="duotone" />}
           title={t("empty.title")}
           description={t("empty.desc")}
           queryKey={forumQueryKeys.forums(locale)}

@@ -1,5 +1,7 @@
+import { ChartBarIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -96,9 +98,12 @@ export const AiOverviewBreakdown = ({
         </Tabs>
       </div>
       {entities.length === 0 ? (
-        <p className="text-muted-foreground py-6 text-center text-sm">
+        <EmptyMessage
+          illustration="chart"
+          icon={<ChartBarIcon aria-hidden weight="duotone" />}
+        >
           {t("overview.breakdown.empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <Table className="table-fixed">
           <TableHeader>

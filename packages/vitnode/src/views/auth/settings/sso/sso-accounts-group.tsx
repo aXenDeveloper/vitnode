@@ -1,9 +1,10 @@
 import type React from "react";
 
-import { cn } from "cn";
+import { LinkIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { EmptyMessage } from "@/components/ui/empty";
 
 import type { SSOProvider } from "../../sso/providers";
 import type {
@@ -49,8 +50,13 @@ export const SsoAccountsGroup = ({
   return (
     <SettingsGroup section="sign-in-accounts" title={t("groups.accounts")}>
       {data.providers.length === 0 ? (
-        <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
-          {t("empty")}
+        <li className={SETTINGS_ROW}>
+          <EmptyMessage
+            illustration="integrations"
+            icon={<LinkIcon aria-hidden weight="duotone" />}
+          >
+            {t("empty")}
+          </EmptyMessage>
         </li>
       ) : (
         data.providers.map(provider => {

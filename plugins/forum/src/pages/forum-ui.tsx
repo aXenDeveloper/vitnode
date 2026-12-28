@@ -123,7 +123,9 @@ export const RefusedState = ({
   <div className="container mx-auto flex max-w-3xl px-4 py-8 md:py-12">
     <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon">{icon}</EmptyMedia>
+        <EmptyMedia variant="icon" illustration="security">
+          {icon}
+        </EmptyMedia>
         <EmptyTitle render={<h1 />}>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>

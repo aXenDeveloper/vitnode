@@ -1,6 +1,8 @@
-import { cn } from "cn";
+import { KeyIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { EmptyMessage } from "@/components/ui/empty";
 
 import type {
   AddPasskey,
@@ -48,8 +50,13 @@ export const PasskeysContent = ({
       title={t("title")}
     >
       {passkeys.length === 0 ? (
-        <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
-          {t("empty")}
+        <li className={SETTINGS_ROW}>
+          <EmptyMessage
+            illustration="security"
+            icon={<KeyIcon aria-hidden weight="duotone" />}
+          >
+            {t("empty")}
+          </EmptyMessage>
         </li>
       ) : (
         passkeys.map(passkey => (

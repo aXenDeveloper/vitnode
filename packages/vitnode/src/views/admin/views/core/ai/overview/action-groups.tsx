@@ -1,4 +1,5 @@
 import {
+  ChartBarIcon,
   TreeStructureIcon,
   WarningCircleIcon,
   XIcon,
@@ -18,6 +19,7 @@ import {
   CardIcon,
   CardTitle,
 } from "@/components/ui/card";
+import { EmptyMessage } from "@/components/ui/empty";
 
 import type { AdminAiAction, AdminAiOverview } from "../ai-query";
 
@@ -137,9 +139,12 @@ export const AiActionGroups = ({
       <GroupsHeader range={data.range} />
       <CardContent className="bg-background text-foreground dark:bg-background min-w-0 p-3 @2xl/ai:p-5">
         {entries.length === 0 ? (
-          <p className="text-muted-foreground p-4 text-center text-sm">
+          <EmptyMessage
+            illustration="chart"
+            icon={<ChartBarIcon aria-hidden weight="duotone" />}
+          >
             {t("overview.groups.empty")}
-          </p>
+          </EmptyMessage>
         ) : (
           <div className="mx-auto max-w-5xl">
             <div

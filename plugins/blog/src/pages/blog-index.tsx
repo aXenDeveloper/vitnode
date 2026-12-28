@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import {EmptyList} from "@vitnode/core/components/empty-list";
+import { EmptyList } from "@vitnode/core/components/empty-list";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -65,7 +65,9 @@ const BlogEmpty = ({
 }) => (
   <Empty className="border" role={role}>
     <EmptyHeader>
-      <EmptyMedia variant="icon" illustration="article">{icon}</EmptyMedia>
+      <EmptyMedia variant="icon" illustration="article">
+        {icon}
+      </EmptyMedia>
       <EmptyTitle render={<h2 />}>{title}</EmptyTitle>
       <EmptyDescription>{description}</EmptyDescription>
     </EmptyHeader>
@@ -130,21 +132,36 @@ const useSharedRenderViewerId = (): null | number => {
 };
 
 interface BlogIndexProps {
+  /** Rendered between the top stories and the list, e.g. a widget zone. */
+  beforeList?: React.ReactNode;
   categories: ReturnType<typeof blogIndexCategories>;
+  /** Rendered below the list and the sidebar, across the full width. */
+  footer?: React.ReactNode;
+  /** Rendered under the title, across the full width, e.g. a widget zone. */
+  header?: React.ReactNode;
   hrefFor: (page: number) => string;
   page: number;
   posts: BlogPostPage | null;
   search: BlogListSearch;
   selected?: BlogIndexCategory;
+  /** Below the categories in the sidebar; sticks together with them. */
+  sidebarBottom?: React.ReactNode;
+  /** Above the categories in the sidebar; hidden, like them, below `lg`. */
+  sidebarTop?: React.ReactNode;
 }
 
 export const BlogIndex = ({
+  beforeList,
   categories: renderedCategories,
+  footer,
+  header,
   hrefFor,
   page,
   posts: renderedPosts,
   search,
   selected: renderedSelected,
+  sidebarBottom,
+  sidebarTop,
 }: BlogIndexProps) => {
   const t = useTranslations("@vitnode/blog.list");
   const locale = useLocale();
@@ -274,16 +291,32 @@ export const BlogIndex = ({
   };
 
   if (posts && !selected && !edges.length && !categories.items.length) {
-    return <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance" {...sharedPagePart("title")}>{t("title")}</h1>
-        <p className="text-muted-foreground leading-relaxed text-pretty">{t("desc")}</p>
-      </header>
-      {body()}
-    </div>;
+    return (
+      <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
+        <header className="flex flex-col gap-2">
+          <h1
+            className="text-foreground text-3xl font-semibold tracking-tight text-balance"
+            {...sharedPagePart("title")}
+          >
+            {t("title")}
+          </h1>
+          <p className="text-muted-foreground leading-relaxed text-pretty">
+            {t("desc")}
+          </p>
+        </header>
+        {header}
+        {body()}
+        {footer}
+      </div>
+    );
   }
+
+  const hasCategories = categories.items.length > 0;
+  const hasSidebar =
+    hasCategories || sidebarTop != null || sidebarBottom != null;
+
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:py-6">
+    <div className="container mx-auto flex flex-col gap-4 px-4 py-4 sm:py-6">
       <header className="flex min-w-0 flex-col gap-1.5">
         {selected ? (
           <HrefLink
@@ -319,7 +352,9 @@ export const BlogIndex = ({
         </p>
       </header>
 
-      {categories.items.length > 0 ? (
+      {header}
+
+      {hasCategories ? (
         <div className="lg:hidden">
           <BlogCategoryChips {...nav} />
         </div>
@@ -332,6 +367,8 @@ export const BlogIndex = ({
           viewCounts={viewCounts}
         />
       ) : null}
+
+      {beforeList}
 
       <div className="grid grid-cols-1 gap-5 lg:has-[>aside]:grid-cols-[minmax(0,1fr)_20rem]">
         <section
@@ -350,14 +387,20 @@ export const BlogIndex = ({
           </h2>
           {body()}
         </section>
-        {categories.items.length > 0 ? (
-          <aside className="hidden lg:block">
-            <div className="sticky top-24">
-              <BlogCategorySidebar {...nav} />
+        {hasSidebar ? (
+          <aside className="hidden min-w-0 flex-col gap-4 lg:flex">
+            {/* The top widgets scroll away; the categories and the widgets
+              under them stick together, so nothing slides beneath them. */}
+            {sidebarTop}
+            <div className="sticky top-24 flex flex-col gap-4">
+              {hasCategories ? <BlogCategorySidebar {...nav} /> : null}
+              {sidebarBottom}
             </div>
           </aside>
         ) : null}
       </div>
+
+      {footer}
     </div>
   );
 };

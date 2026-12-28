@@ -150,7 +150,7 @@ export const ForumsPendingSkeleton = () => (
 
 /** `/forum/:slug` while it loads: the forum header, then the forum's feed. */
 export const ForumPendingSkeleton = () => (
-  <PendingRegion className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pt-3 pb-28">
+  <PendingRegion className="container mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-3 pb-28">
     <div className="flex h-11 items-center">
       <Skeleton className="h-4 w-28" />
     </div>

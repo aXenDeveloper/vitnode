@@ -208,7 +208,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   };
 
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
+    <div className="container mx-auto flex flex-col gap-4 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
       <TopicJsonLd data={loaderData} />
 
       {/* Full width, above the rail too: the first thing on the page. */}

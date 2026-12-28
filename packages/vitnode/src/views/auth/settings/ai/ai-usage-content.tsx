@@ -1,4 +1,5 @@
 import {
+  BrainIcon,
   ArrowDownIcon,
   ClockCounterClockwiseIcon,
 } from "@phosphor-icons/react/ssr";
@@ -17,6 +18,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -245,7 +247,14 @@ const AiFeatureRunsContent = ({
   const items = runs.data.pages.flatMap(page => page.items);
 
   if (items.length === 0) {
-    return <p className="text-muted-foreground">{t("runs_empty")}</p>;
+    return (
+      <EmptyMessage
+        illustration="automation"
+        icon={<BrainIcon aria-hidden weight="duotone" />}
+      >
+        {t("runs_empty")}
+      </EmptyMessage>
+    );
   }
 
   return (
@@ -360,12 +369,13 @@ export const AiFeaturesContent = ({
   return (
     <SettingsGroup list={false} section="ai-features" title={t("title")}>
       {actions.length === 0 ? (
-        <div className="flex flex-col gap-1 py-4">
-          <p className="text-sm font-medium">{t("empty_title")}</p>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {t("empty_desc")}
-          </p>
-        </div>
+        <EmptyMessage
+          illustration="automation"
+          icon={<BrainIcon aria-hidden weight="duotone" />}
+          description={t("empty_desc")}
+        >
+          {t("empty_title")}
+        </EmptyMessage>
       ) : (
         <Accordion>
           {actions.map(action => (

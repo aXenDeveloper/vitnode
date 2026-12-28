@@ -199,9 +199,9 @@ const GiphyNoResults = ({ query }: { query: string }) => {
   const t = useTranslations("core.global.editor.giphy.empty");
 
   return (
-    <Empty className={noticeClassName} role="status">
+    <Empty size="sm" className={noticeClassName} role="status">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia variant="icon" illustration="media">
           <GifIcon aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("title", { query })}</EmptyTitle>

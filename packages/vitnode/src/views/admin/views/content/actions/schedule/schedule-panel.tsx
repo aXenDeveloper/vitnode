@@ -1,7 +1,12 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentSchedule } from "@vitnode/api/content/schedules";
 
-import { CalendarDotsIcon, CheckIcon, XIcon } from "@phosphor-icons/react/ssr";
+import {
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  CheckIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentScheduleTimingError } from "@vitnode/api/content/schedules";
 import React from "react";
@@ -18,6 +23,7 @@ import { AutoFormSelect } from "@/components/form/fields/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 
 import { contentErrorKey } from "../../lib/mutation-feedback";
 import { ContentPanelError, ContentPanelSkeleton } from "../content-panel";
@@ -237,7 +243,12 @@ export const SchedulePanel = ({
           ))}
         </ul>
       ) : schedules.data && !schedules.isError ? (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        <EmptyMessage
+          illustration="calendar"
+          icon={<CalendarBlankIcon aria-hidden weight="duotone" />}
+        >
+          {t("empty")}
+        </EmptyMessage>
       ) : (
         <ContentPanelError
           description={tErrors("internal_server_error")}

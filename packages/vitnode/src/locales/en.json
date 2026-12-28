@@ -134,7 +134,8 @@
         "key_down": "Down arrow",
         "key_enter": "Enter"
       },
-      "empty": "Nothing to show yet. Posts and comments appear here.",
+      "empty": "Nothing to show yet.",
+      "empty_hint": "Posts and comments appear here.",
       "load_error": {
         "title": "Couldn’t load results",
         "desc": "Check your connection and try again."
@@ -263,7 +264,8 @@
         "posted_in": "<profile>{author}</profile> posted in <target>{context}</target>",
         "posted_in_self": "Posted in <target>{context}</target>"
       },
-      "empty_search": "Nothing matches “{term}”. Try another word or fewer filters."
+      "empty_search": "Nothing matches “{term}”.",
+      "empty_search_hint": "Try another word or fewer filters."
     },
     "global": {
       "empty_list": {
@@ -1140,6 +1142,10 @@
         },
         "show": "Show",
         "hide": "Hide"
+      },
+      "read_only": {
+        "title": "This site is read-only",
+        "desc": "You can look around, but only administrators can make changes."
       },
       "content_restriction": {
         "posting_restriction": {

@@ -351,6 +351,7 @@ export const ReactionsContent = ({
           },
         ]}
         customNoResults={{
+          illustration: "reactions",
           description: t("empty_desc"),
           icon: <SmileyIcon aria-hidden weight="duotone" />,
           title: t("empty_title"),

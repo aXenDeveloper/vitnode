@@ -6,6 +6,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { EmptyMessage } from "@/components/ui/empty";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
 import type { ModcpReportDetail } from "./modcp-query";
@@ -89,9 +90,12 @@ const LinkedReports = ({
 
   if (related.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <EmptyMessage
+        illustration="reports"
+        icon={<FlagIcon aria-hidden weight="duotone" />}
+      >
         {t("modcp.detail.related.empty")}
-      </p>
+      </EmptyMessage>
     );
   }
 

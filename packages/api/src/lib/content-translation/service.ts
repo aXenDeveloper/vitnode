@@ -31,6 +31,7 @@ import {
 import { runAfterResponse } from "../after-response";
 import { describeError } from "../error-details";
 import { QueueDeferError } from "../queue";
+import { isReadOnlyForViewer } from "../read-only.server";
 import {
   contentTranslationSpendUsd,
   fitsContentTranslationBudget,
@@ -639,7 +640,8 @@ const MANUAL_TRANSLATION_WAIT_MS = 2000;
 /**
  * Serves saved translations and queues eligible misses once per field version
  * and locale. Manual requests get the next local slot and wait up to two
- * seconds for an inline result. Longer work continues after the response.
+ * seconds for an inline result. Longer work continues after the response. A
+ * read-only visitor only gets what is saved.
  */
 export const requestAutoTranslations = async (
   c: Context<EnvVitNode>,
@@ -647,9 +649,10 @@ export const requestAutoTranslations = async (
 ): Promise<AutoTranslateResponse> => {
   const resolved = await resolveBatch(c, body, body.mode);
   const user = c.get("user");
+  const readOnly = await isReadOnlyForViewer(c);
   const wanted = wantedFields(resolved);
   const runs: Promise<void>[] = [];
-  if (body.mode === "manual" && user) {
+  if (body.mode === "manual" && user && !readOnly) {
     // A click can overtake a batch already queued on behalf of another reader.
     // claimJob still enforces backoff and excludes work already in progress.
     const pending = resolved.decisions.flatMap(item =>
@@ -706,6 +709,11 @@ export const requestAutoTranslations = async (
       decision.reason = reason;
     }
   };
+
+  if (readOnly) {
+    refuse("disabled");
+    return await respond();
+  }
 
   if (!user) {
     refuse("sign_in");

@@ -2,6 +2,7 @@ import {
   ArrowClockwiseIcon,
   ArrowDownIcon,
   MagnifyingGlassMinusIcon,
+  ClockCounterClockwiseIcon,
 } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -14,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-format";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
@@ -418,10 +420,24 @@ export const SearchFeedList = ({
   }
 
   if (!(items ?? entries).length) {
+    const isTimeline = variant === "timeline" && !highlight;
     return (
-      <p className="text-muted-foreground py-10 text-center text-pretty">
+      <EmptyMessage
+        illustration={isTimeline ? "timeline" : "search"}
+        icon={
+          isTimeline ? (
+            <ClockCounterClockwiseIcon aria-hidden />
+          ) : (
+            <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+          )
+        }
+        description={highlight ? t("empty_search_hint") : t("empty_hint")}
+        size="default"
+        className="border"
+        role="status"
+      >
         {highlight ? t("empty_search", { term: highlight }) : t("empty")}
-      </p>
+      </EmptyMessage>
     );
   }
 

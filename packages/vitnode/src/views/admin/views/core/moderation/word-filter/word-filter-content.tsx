@@ -605,6 +605,7 @@ export const WordFilterContent = ({
         customNoResults={
           filters.length === 0
             ? {
+                illustration: "tags",
                 description: t("empty_desc"),
                 footer: canManage ? (
                   <div className="flex flex-wrap justify-center gap-2">

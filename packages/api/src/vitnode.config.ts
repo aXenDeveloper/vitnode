@@ -245,6 +245,15 @@ export interface VitNodeApiConfig {
   rateLimiter?: RateLimiterConfig;
 
   /**
+   * Makes the site read-only for everyone except admins, for a public demo:
+   * visitors can look around, register and sign in, and every other write
+   * (posts, uploads, avatars, reactions, AI) answers
+   * `403 { code: "SITE_READ_ONLY" }`. Moderators are blocked too. A route opts
+   * out with `allowWhenReadOnly`. Defaults to `false`.
+   */
+  readOnly?: boolean;
+
+  /**
    * Redis connection options (node-redis `createClient`), e.g. `{ url:
    * process.env.REDIS_URL }`. Enables `c.get("cache")`, a shared rate-limit
    * store and cross-instance WebSocket messages. Without it caching is a no-op.

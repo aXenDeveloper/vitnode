@@ -143,6 +143,7 @@ export const WarningThresholdsContent = ({
           },
         ]}
         customNoResults={{
+          illustration: "chart",
           description: t("empty_desc"),
           icon: <GaugeIcon aria-hidden weight="duotone" />,
           title: t("empty_title"),

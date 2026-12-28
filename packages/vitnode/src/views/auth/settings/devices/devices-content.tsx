@@ -1,6 +1,8 @@
+import { DevicesIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { EmptyMessage } from "@/components/ui/empty";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { Device } from "./devices-query";
@@ -20,7 +22,14 @@ export const DevicesContent = ({
 }) => {
   const t = useTranslations("core.auth.settings.devices");
   if (devices.length === 0) {
-    return <p className="text-muted-foreground text-sm">{t("empty")}</p>;
+    return (
+      <EmptyMessage
+        illustration="devices"
+        icon={<DevicesIcon aria-hidden weight="duotone" />}
+      >
+        {t("empty")}
+      </EmptyMessage>
+    );
   }
 
   const current = devices.filter(device => device.isCurrent);
@@ -51,9 +60,12 @@ export const DevicesContent = ({
         }
       >
         {others.length === 0 ? (
-          <p className="text-muted-foreground py-3 text-sm">
+          <EmptyMessage
+            illustration="devices"
+            icon={<DevicesIcon aria-hidden weight="duotone" />}
+          >
             {t("others_empty")}
-          </p>
+          </EmptyMessage>
         ) : (
           <OtherDevicesTable devices={others} onRevoke={onRevoke} />
         )}
