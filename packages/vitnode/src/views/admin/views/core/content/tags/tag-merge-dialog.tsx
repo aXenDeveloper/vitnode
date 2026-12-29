@@ -64,9 +64,9 @@ const TagTile = ({
           className="text-muted-foreground size-4 shrink-0"
           weight="duotone"
         />
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 wrap-anywhere">{label}</span>
       </span>
-      <span className="text-muted-foreground truncate font-mono text-xs">
+      <span className="text-muted-foreground font-mono text-xs wrap-anywhere">
         /search?tags={slug}
       </span>
       <span className="text-muted-foreground text-sm tabular-nums">
@@ -103,6 +103,104 @@ const LoadProblem = ({
   );
 };
 
+const MergeTargetPicker = ({
+  adminUserId,
+  disabled,
+  onSelect,
+  sourceId,
+  targetId,
+}: {
+  adminUserId: AdminIdentity;
+  disabled: boolean;
+  onSelect: (id: null | number) => void;
+  sourceId: number;
+  targetId: null | number;
+}) => {
+  const t = useTranslations("admin.content.tags.merge");
+  const [term, setTerm] = React.useState("");
+  const [search] = useDebounce(term.trim(), 250);
+  const candidates = useQuery(
+    adminTagsQueryOptions(adminUserId, {
+      page: 1,
+      search: search === "" ? undefined : search,
+      status: "active",
+    }),
+  );
+  const options = (candidates.data?.tags ?? []).filter(
+    tag => tag.id !== sourceId,
+  );
+
+  const searching = term.trim() !== search;
+
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>
+      <legend className="text-foreground mb-2 text-sm font-medium">
+        {t("target_label")}
+      </legend>
+      <label className="border-input bg-card has-focus-visible:border-ring has-focus-visible:ring-ring/50 relative flex items-center rounded-md border shadow-xs transition-[border-color,box-shadow] has-focus-visible:ring-3">
+        <span className="sr-only">{t("target_search")}</span>
+        <MagnifyingGlassIcon
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute start-3 size-4"
+          weight="duotone"
+        />
+        <input
+          autoComplete="off"
+          className="h-9 w-full bg-transparent ps-9 pe-3 text-base outline-none md:text-sm pointer-coarse:min-h-11"
+          onChange={event => {
+            setTerm(event.target.value);
+            onSelect(null);
+          }}
+          placeholder={t("target_search")}
+          spellCheck={false}
+          type="search"
+          value={term}
+        />
+      </label>
+      <div
+        aria-busy={searching || candidates.isFetching}
+        className="flex max-h-40 min-h-20 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-md border p-1"
+      >
+        {searching || candidates.isPending ? (
+          <>
+            <Skeleton className="h-8 rounded-md" />
+            <Skeleton className="h-8 rounded-md" />
+          </>
+        ) : candidates.isError ? (
+          <LoadProblem
+            isLoading={candidates.isFetching}
+            onRetry={() => void candidates.refetch()}
+          />
+        ) : options.length === 0 ? (
+          <p className="text-muted-foreground px-2 py-3 text-sm" role="status">
+            {t("target_none")}
+          </p>
+        ) : (
+          options.map(tag => (
+            <button
+              aria-pressed={tag.id === targetId}
+              className="hover:bg-muted aria-pressed:bg-muted focus-visible:ring-ring/50 flex min-h-8 shrink-0 items-center gap-2 rounded-md px-2 py-1 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-inset pointer-coarse:min-h-11"
+              key={tag.id}
+              onClick={() => onSelect(tag.id)}
+              type="button"
+            >
+              <HashIcon
+                aria-hidden="true"
+                className="text-muted-foreground size-4 shrink-0"
+                weight="duotone"
+              />
+              <span className="min-w-0 flex-1 wrap-anywhere">{tag.label}</span>
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {t("records", { count: tag.usage })}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+    </fieldset>
+  );
+};
+
 /**
  * Merge one tag into another: pick the destination, read what changes for the
  * records carrying either, confirm. Lazy-loaded into the tags screen's dialog.
@@ -117,26 +215,15 @@ export const TagMergeDialogBody = ({
   source: AdminTag;
 }) => {
   const t = useTranslations("admin.content.tags.merge");
-  const [term, setTerm] = React.useState("");
   const [targetId, setTargetId] = React.useState<null | number>(null);
   const [merging, setMerging] = React.useState(false);
-  const [search] = useDebounce(term.trim(), 250);
-  const candidates = useQuery(
-    adminTagsQueryOptions(adminUserId, {
-      page: 1,
-      search: search === "" ? undefined : search,
-      status: "active",
-    }),
-  );
   const preview = useQuery(
     adminTagMergePreviewQueryOptions(adminUserId, { id: source.id, targetId }),
   );
-  const options = (candidates.data?.tags ?? []).filter(
-    tag => tag.id !== source.id,
-  );
+  const canMerge = preview.isSuccess && !preview.isFetching && !merging;
 
   const merge = async () => {
-    if (targetId === null) return;
+    if (targetId === null || !canMerge) return;
     setMerging(true);
     const result = await mergeAdminTag(source.id, targetId);
     setMerging(false);
@@ -162,7 +249,7 @@ export const TagMergeDialogBody = ({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="text-balance">
+        <DialogTitle className="text-balance wrap-anywhere">
           {t("title", { label: source.label })}
         </DialogTitle>
         <DialogDescription className="leading-relaxed text-pretty">
@@ -171,72 +258,18 @@ export const TagMergeDialogBody = ({
       </DialogHeader>
 
       <div className="flex flex-col gap-4">
-        <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="text-foreground mb-2 text-sm font-medium">
-            {t("target_label")}
-          </legend>
-          <label className="border-input bg-card has-focus-visible:border-ring has-focus-visible:ring-ring/50 relative flex items-center rounded-md border shadow-xs transition-[border-color,box-shadow] has-focus-visible:ring-3">
-            <span className="sr-only">{t("target_search")}</span>
-            <MagnifyingGlassIcon
-              aria-hidden
-              className="text-muted-foreground pointer-events-none absolute start-3 size-4"
-              weight="duotone"
-            />
-            <input
-              autoComplete="off"
-              className="h-9 w-full bg-transparent ps-9 pe-3 text-base outline-none md:text-sm"
-              onChange={event => setTerm(event.target.value)}
-              placeholder={t("target_search")}
-              spellCheck={false}
-              type="search"
-              value={term}
-            />
-          </label>
-          <div
-            aria-busy={candidates.isFetching}
-            className="flex max-h-40 min-h-20 flex-col gap-0.5 overflow-y-auto rounded-md border p-1"
-          >
-            {candidates.isPending ? (
-              <>
-                <Skeleton className="h-8 rounded-md" />
-                <Skeleton className="h-8 rounded-md" />
-              </>
-            ) : candidates.isError ? (
-              <LoadProblem
-                isLoading={candidates.isFetching}
-                onRetry={() => void candidates.refetch()}
-              />
-            ) : options.length === 0 ? (
-              <p className="text-muted-foreground px-2 py-3 text-sm">
-                {t("target_none")}
-              </p>
-            ) : (
-              options.map(tag => (
-                <button
-                  aria-pressed={tag.id === targetId}
-                  className="hover:bg-muted aria-pressed:bg-muted focus-visible:ring-ring/50 flex min-h-8 items-center gap-2 rounded-md px-2 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-inset"
-                  key={tag.id}
-                  onClick={() => setTargetId(tag.id)}
-                  type="button"
-                >
-                  <HashIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{tag.label}</span>
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {t("records", { count: tag.usage })}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </fieldset>
+        <MergeTargetPicker
+          adminUserId={adminUserId}
+          disabled={merging}
+          onSelect={setTargetId}
+          sourceId={source.id}
+          targetId={targetId}
+        />
 
         <section
           aria-busy={preview.isFetching}
           aria-label={t("preview_label")}
+          aria-live="polite"
           className="flex min-h-28.5 flex-col"
         >
           {targetId === null ? (
@@ -283,7 +316,7 @@ export const TagMergeDialogBody = ({
           {t("cancel")}
         </DialogClose>
         <Button
-          disabled={targetId === null || !data}
+          disabled={targetId === null || !canMerge}
           isLoading={merging}
           onClick={() => void merge()}
         >

@@ -42,12 +42,21 @@ export function SearchDataTable({
   return (
     <InputGroup>
       <InputGroupInput
+        aria-busy={isPending}
         aria-label={searchPlaceholder ?? t("search_placeholder")}
+        autoComplete="off"
+        enterKeyHint="search"
         onChange={e => {
           setValue(e.target.value);
           handleChangeSearch(e.target.value);
         }}
+        onKeyDown={event => {
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          handleChangeSearch.flush();
+        }}
         placeholder={searchPlaceholder ?? t("search_placeholder")}
+        spellCheck={false}
         type="search"
         value={value}
       />

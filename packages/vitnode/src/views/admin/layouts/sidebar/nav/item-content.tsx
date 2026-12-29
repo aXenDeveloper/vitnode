@@ -39,7 +39,7 @@ export interface ItemNavAdminContentProps extends AdminNavItem {
 }
 
 const rowClass =
-  "gap-2.5 group-data-[collapsible=icon]:w-full! pointer-coarse:h-11";
+  "h-auto min-h-8 gap-2.5 py-1.5 group-data-[collapsible=icon]:w-full! pointer-coarse:h-auto pointer-coarse:min-h-11";
 
 export const navPanelClass =
   "ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 outline-none data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 peer-focus-visible/nav:transition-none motion-reduce:transition-none";
@@ -91,7 +91,7 @@ export const ItemNavAdminContent = ({
         {isIconOnly && badge ? <NavBadgeDot badge={badge} /> : null}
       </span>
       <span
-        className="ease-fluid min-w-0 truncate transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none motion-safe:starting:opacity-0"
+        className="ease-fluid min-w-0 wrap-anywhere whitespace-normal! transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none motion-safe:starting:opacity-0"
         title={title}
       >
         {title}
@@ -140,14 +140,16 @@ export const ItemNavAdminContent = ({
           </SidebarMenuButton>
           <DropdownMenuContent
             align="start"
-            className="w-auto min-w-48"
+            className="w-auto max-w-xs min-w-48"
             side="right"
             sideOffset={8}
           >
-            <DropdownMenuLabel>{title}</DropdownMenuLabel>
+            <DropdownMenuLabel className="wrap-anywhere whitespace-normal">
+              {title}
+            </DropdownMenuLabel>
             {items.map(item => (
               <DropdownMenuItem
-                className="data-current:bg-accent data-current:font-medium"
+                className="data-current:bg-accent wrap-anywhere whitespace-normal data-current:font-medium pointer-coarse:min-h-11"
                 data-current={item.href === activeChild || undefined}
                 key={item.href}
                 render={
@@ -195,7 +197,7 @@ export const ItemNavAdminContent = ({
               key={item.href}
             >
               <SidebarMenuSubButton
-                className="h-8 translate-x-0 gap-2.5 ps-7.5 pe-2 group-data-[collapsible=icon]:flex rtl:translate-x-0 pointer-coarse:h-11"
+                className="h-auto min-h-8 translate-x-0 gap-2.5 py-1.5 ps-7.5 pe-2 group-data-[collapsible=icon]:flex rtl:translate-x-0 pointer-coarse:h-auto pointer-coarse:min-h-11"
                 isActive={item.href === activeChild}
                 render={
                   <HrefLink
@@ -207,7 +209,10 @@ export const ItemNavAdminContent = ({
                 }
               >
                 {item.icon ?? icon ?? <ListIcon aria-hidden />}
-                <span className="min-w-0 truncate" title={item.title}>
+                <span
+                  className="min-w-0 wrap-anywhere whitespace-normal!"
+                  title={item.title}
+                >
                   {item.title}
                 </span>
                 <NavBadge badge={badges[item.href]} />

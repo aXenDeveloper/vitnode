@@ -178,11 +178,7 @@ function AlertDialogFooter({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        modalActionsClassName,
-        "sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
-        className,
-      )}
+      className={cn(modalActionsClassName, "sm:justify-center", className)}
       data-slot="alert-dialog-footer"
       {...props}
     />

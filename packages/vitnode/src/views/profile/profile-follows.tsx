@@ -102,8 +102,9 @@ export const ProfileFollowStats = ({
       <li className="flex min-w-0 items-center">
         <TooltipWithContent text={label}>
           <button
+            aria-haspopup="dialog"
             aria-label={label}
-            className="hover:text-foreground flex items-center gap-2 tabular-nums underline-offset-4 hover:underline"
+            className="hover:text-foreground focus-visible:outline-ring flex items-center gap-2 rounded-sm tabular-nums underline-offset-4 hover:underline focus-visible:outline-2 pointer-coarse:min-h-11"
             onClick={() => {
               openList(list);
             }}

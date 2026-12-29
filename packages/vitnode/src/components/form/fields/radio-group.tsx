@@ -1,4 +1,4 @@
-import type React from "react";
+import React from "react";
 
 import {
   Field,
@@ -45,6 +45,7 @@ export const AutoFormRadioGroup = ({
     /** `blocks` renders each option as a selectable card. Defaults to `default`. */
     variant?: "blocks" | "default";
   }) => {
+  const groupId = React.useId();
   const values: ItemAutoFormRadioGroupLabelsProps[] = enumValues.map(value => {
     const item = labels.find(l => l.value === value);
 
@@ -61,6 +62,7 @@ export const AutoFormRadioGroup = ({
     <>
       {!!label && (
         <AutoFormLabel
+          id={`${groupId}-label`}
           isOptional={isOptional}
           labelRight={labelRight}
           tip={tip}
@@ -72,6 +74,7 @@ export const AutoFormRadioGroup = ({
 
       <FormControl>
         <RadioGroup
+          aria-labelledby={label ? `${groupId}-label` : undefined}
           disabled={props.disabled}
           value={field.value ?? null}
           {...props}
@@ -84,25 +87,26 @@ export const AutoFormRadioGroup = ({
             variant === "default" ? (
               <Field
                 data-disabled={disabled}
-                key={`${field.name}-${value}`}
+                key={`${groupId}-${value}`}
                 orientation="horizontal"
               >
                 <FormControl>
                   <RadioGroupItem
+                    aria-labelledby={`${groupId}-${value}-label`}
                     disabled={disabled}
-                    id={`${field.name}-${value}`}
+                    id={`${groupId}-${value}`}
                     value={value}
                   />
                 </FormControl>
                 <FieldContent>
                   <span className="flex items-center gap-1">
                     <FieldLabel
-                      htmlFor={`${field.name}-${value}`}
-                      id={`${field.name}-${value}-label`}
+                      htmlFor={`${groupId}-${value}`}
+                      id={`${groupId}-${value}-label`}
                     >
                       {label}
                     </FieldLabel>
-                    <AutoFormTip labelId={`${field.name}-${value}-label`}>
+                    <AutoFormTip labelId={`${groupId}-${value}-label`}>
                       {tip}
                     </AutoFormTip>
                   </span>
@@ -113,12 +117,12 @@ export const AutoFormRadioGroup = ({
               </Field>
             ) : (
               <FieldLabel
-                htmlFor={`${field.name}-${value}`}
-                key={`${field.name}-${value}`}
+                htmlFor={`${groupId}-${value}`}
+                key={`${groupId}-${value}`}
               >
                 <Field data-disabled={disabled} orientation="horizontal">
                   <FieldContent>
-                    <FieldTitle id={`${field.name}-${value}-label`}>
+                    <FieldTitle id={`${groupId}-${value}-label`}>
                       {label}
                     </FieldTitle>
                     {description && (
@@ -127,13 +131,14 @@ export const AutoFormRadioGroup = ({
                   </FieldContent>
                   {/* The tip sits beside the radio, on the label's first line. */}
                   <div className="flex shrink-0 items-center gap-1.5 self-start">
-                    <AutoFormTip labelId={`${field.name}-${value}-label`}>
+                    <AutoFormTip labelId={`${groupId}-${value}-label`}>
                       {tip}
                     </AutoFormTip>
                     <FormControl>
                       <RadioGroupItem
+                        aria-labelledby={`${groupId}-${value}-label`}
                         disabled={disabled}
-                        id={`${field.name}-${value}`}
+                        id={`${groupId}-${value}`}
                         value={value}
                       />
                     </FormControl>

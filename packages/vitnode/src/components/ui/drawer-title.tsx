@@ -8,7 +8,10 @@ export function DrawerTitle({
 }: DrawerPrimitive.Title.Props) {
   return (
     <DrawerPrimitive.Title
-      className={cn("text-foreground font-medium", className)}
+      className={cn(
+        "text-foreground text-base font-semibold text-balance wrap-anywhere",
+        className,
+      )}
       data-slot="drawer-title"
       {...props}
     />

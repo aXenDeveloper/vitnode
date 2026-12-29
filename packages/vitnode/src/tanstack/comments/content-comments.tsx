@@ -149,9 +149,7 @@ export const ContentCommentPlaceholder = ({
         {deleted ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
             <span aria-hidden="true">·</span>
-            <time dateTime={deleted.createdAt}>
-              <DateFormat date={deleted.createdAt} />
-            </time>
+            <DateFormat date={deleted.createdAt} />
           </span>
         ) : null}
       </p>
@@ -254,7 +252,7 @@ export const ContentCommentItem = <TRecord,>({
                 )}
               </span>
               {options.render?.authorMeta?.(record)}
-              <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
+              <span className="text-muted-foreground inline-flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs wrap-anywhere">
                 {date ? (
                   <>
                     <span aria-hidden="true">·</span>
@@ -262,9 +260,7 @@ export const ContentCommentItem = <TRecord,>({
                       className="hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
                       href={permalinkOf(options, anchorId)}
                     >
-                      <time dateTime={new Date(date).toISOString()}>
-                        <DateFormat date={date} />
-                      </time>
+                      <DateFormat date={date} />
                       <span className="sr-only"> {t("permalink")}</span>
                     </a>
                   </>
@@ -284,7 +280,12 @@ export const ContentCommentItem = <TRecord,>({
               </span>
               {options.render?.meta?.(record, { hidden: node.hidden })}
             </header>
-            <div className={cn(node.hidden && "opacity-70")}>
+            <div
+              className={cn(
+                "min-w-0 wrap-anywhere",
+                node.hidden && "opacity-70",
+              )}
+            >
               {options.render?.body ? (
                 options.render.body(record)
               ) : (
@@ -305,8 +306,9 @@ export const ContentCommentItem = <TRecord,>({
             ) : null}
             {item.canReply ? (
               <Button
+                aria-describedby={authorId}
                 aria-expanded={item.isReplying}
-                className="text-muted-foreground font-semibold"
+                className="text-muted-foreground font-semibold pointer-coarse:h-11 pointer-coarse:after:hidden"
                 onClick={() => {
                   if (item.isReplying) {
                     item.setIsReplying(false);
@@ -396,7 +398,10 @@ export const ContentCommentsLoadMore = ({
 
   return (
     <Button
-      className={cn("self-start", className)}
+      className={cn(
+        "h-auto min-h-10 max-w-full self-start py-2 wrap-anywhere whitespace-normal",
+        className,
+      )}
       isLoading={comments.isLoadingMore}
       onClick={async () => {
         if (!(await comments.loadMore())) {
@@ -596,7 +601,7 @@ const ComposerReveal = ({
       {state === "closed" ? (
         <CommentRevealPanel key="field">
           <Button
-            className="text-muted-foreground h-auto w-full justify-start py-3 font-normal"
+            className="text-muted-foreground h-auto w-full justify-start py-3 text-start font-normal wrap-anywhere whitespace-normal"
             onClick={() => {
               void openContentCommentComposer(() => {
                 onStateChange("opening");

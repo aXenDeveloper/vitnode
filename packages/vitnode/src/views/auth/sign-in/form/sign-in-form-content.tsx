@@ -57,7 +57,10 @@ export const SignInFormContent = ({
               <p>{t(`errors.${error}.desc`)}</p>
               {error === "email_not_verified" ? (
                 <p>
-                  <Link className="font-medium" to={resendVerificationHref}>
+                  <Link
+                    className="font-medium underline underline-offset-4"
+                    to={resendVerificationHref}
+                  >
                     {t("errors.email_not_verified.resend")}
                   </Link>
                 </p>
@@ -68,17 +71,24 @@ export const SignInFormContent = ({
       </AlertReveal>
 
       <AutoForm
+        className="gap-6"
         fields={[
           {
             id: "email",
             component: props => (
-              <EmailInput label={t("email.label")} {...props} />
+              <EmailInput
+                autoComplete="username"
+                enterKeyHint="next"
+                label={t("email.label")}
+                {...props}
+              />
             ),
           },
           {
             id: "password",
             component: props => (
               <CurrentPasswordInput
+                enterKeyHint="go"
                 label={t("password.label")}
                 labelRight={
                   reset?.canRequest ? (

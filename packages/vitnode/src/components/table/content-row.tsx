@@ -20,7 +20,8 @@ import { isPinnedColumn, pinnedCellClassName } from "./pinned";
 import { AnimatedTableRow, type RowMotionDataTable } from "./row-motion";
 import { RowSelectableDataTable } from "./selection";
 
-const INTERACTIVE_TARGET = "a,button,input,select,textarea,[role=checkbox]";
+const INTERACTIVE_TARGET =
+  "a,button,input,label,select,summary,textarea,[contenteditable=true],[role=button],[role=checkbox],[role=combobox],[role=link],[role=menuitem],[role=radio],[role=switch]";
 
 const isInsideControl = (target: EventTarget) =>
   Boolean((target as HTMLElement).closest(INTERACTIVE_TARGET));
@@ -34,7 +35,13 @@ const cellContentOf = <T extends DataTableTMin>(
     return column.cell({ allData: rows, row });
   }
   if (column.accessorKey != null) {
-    return String(row[column.accessorKey]);
+    const value = row[column.accessorKey];
+
+    return value == null ? (
+      <span className="text-muted-foreground">—</span>
+    ) : (
+      String(value)
+    );
   }
 
   return "";
@@ -62,6 +69,8 @@ const OpenableRowDataTable = <T extends DataTableTMin>({
       onClick={event => {
         // Selecting text in a cell is reading it, not asking to leave.
         if (
+          event.defaultPrevented ||
+          !event.currentTarget.contains(event.target as Node) ||
           isInsideControl(event.target) ||
           window.getSelection()?.toString()
         ) {
@@ -70,7 +79,7 @@ const OpenableRowDataTable = <T extends DataTableTMin>({
         rowOpens(row);
       }}
       onKeyDown={event => {
-        if (isInsideControl(event.target)) {
+        if (event.defaultPrevented || event.target !== event.currentTarget) {
           return;
         }
         if (event.key === "Enter" || event.key === " ") {
@@ -109,6 +118,7 @@ export const RowDataTable = <T extends DataTableTMin>({
   const cells = columns.map(column => (
     <TableCell
       className={cn(
+        !column.cell && "max-w-prose wrap-anywhere whitespace-normal",
         alignClassName(column.align),
         isPinnedColumn(column) && pinnedCellClassName,
         column.className,

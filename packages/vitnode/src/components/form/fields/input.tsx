@@ -1,4 +1,5 @@
 import { getMultiLangConstraints } from "@vitnode/api/lib/helpers/multi-lang";
+import { cn } from "cn";
 
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
@@ -48,6 +49,7 @@ const MultiLangInput = ({
   const inputProps = {
     ...field,
     ...props,
+    className: cn("pointer-coarse:min-h-11", props.className),
     maxLength,
     minLength,
     onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
@@ -73,7 +75,7 @@ const MultiLangInput = ({
       tip={tip}
     >
       {addons ? (
-        <InputGroup>
+        <InputGroup className="pointer-coarse:min-h-11">
           <FormControl>
             <InputGroupInput {...inputProps} />
           </FormControl>
@@ -139,6 +141,7 @@ export const AutoFormInput = ({
     type: type ?? "text",
     value: field.value ?? "",
     ...props,
+    className: cn("pointer-coarse:min-h-11", props.className),
     onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
       field.onBlur();
       props.onBlur?.(e);
@@ -158,7 +161,7 @@ export const AutoFormInput = ({
       tip={tip}
     >
       {addons ? (
-        <InputGroup>
+        <InputGroup className="pointer-coarse:min-h-11">
           <FormControl>
             <InputGroupInput ref={typedRef} {...inputProps} />
           </FormControl>

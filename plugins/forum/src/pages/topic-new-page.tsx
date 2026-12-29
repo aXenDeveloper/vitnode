@@ -479,7 +479,7 @@ const TopicNewPage = ({
 
                 {/* Under the editor on wide screens; last on phones, after the
                     forum picker the post needs. */}
-                <div className="flex items-center justify-end gap-2 max-sm:*:flex-1 lg:col-start-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 max-sm:*:flex-auto lg:col-start-1">
                   <PreviewDialog
                     extra={
                       poll ? (

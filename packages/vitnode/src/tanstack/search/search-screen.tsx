@@ -61,7 +61,7 @@ export const SearchRouteContent = ({
 
   return (
     <RouteMessages namespaces={SEARCH_NAMESPACES}>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-4 pb-6 md:pt-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-4 pb-24 wrap-anywhere md:pt-8">
         <PageTitle
           className="mb-0 [&_h1]:text-2xl"
           desc={description}

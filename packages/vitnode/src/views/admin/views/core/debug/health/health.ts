@@ -620,7 +620,7 @@ export const debugHealth = ({
   }
 
   if (deletions) {
-    const now = Date.now();
+    const now = deletions.observedAt;
     const oldest = deletions.oldestOpenAt
       ? Math.floor((now - new Date(deletions.oldestOpenAt).getTime()) / DAY_MS)
       : 0;

@@ -30,7 +30,7 @@ export const SignUpContent = ({
         footer={t.rich("already_have_account", {
           link: text => (
             <Link
-              className="text-primary relative font-semibold underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
+              className="text-foreground decoration-primary relative font-semibold underline underline-offset-4 hover:decoration-2 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
               data-page-transition="back"
               to={signInHref}
             >

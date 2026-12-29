@@ -10,7 +10,7 @@ import { AutoFormTip, hasTipContent } from "./tip";
  * A form field's label, linked to the field's control by id. Render it inside
  * a form field, above the control, in a custom field component.
  *
- * With a `tip`, the label sits in a row with a help button right after it,
+ * With a `tip` or `labelRight`, the label sits in a row with a help button right after it,
  * then the "optional" hint and `labelRight`. The button is a sibling of the
  * `label`, so pressing it never focuses or toggles the control.
  */
@@ -33,15 +33,10 @@ export const AutoFormLabel = ({
   const { formItemId } = useFormField();
   const labelId = props.id ?? `${formItemId}-label`;
 
-  if (!hasTipContent(tip)) {
+  if (!hasTipContent(tip) && !labelRight) {
     return (
       <FieldLabel
-        className={cn(
-          {
-            "flex flex-wrap items-center": labelRight,
-          },
-          className,
-        )}
+        className={className}
         htmlFor={formItemId}
         id={labelId}
         {...props}
@@ -50,7 +45,6 @@ export const AutoFormLabel = ({
         {isOptional && (
           <span className="text-muted-foreground text-xs">{t("optional")}</span>
         )}
-        {!!labelRight && <span className="ms-auto">{labelRight}</span>}
       </FieldLabel>
     );
   }
@@ -78,7 +72,11 @@ export const AutoFormLabel = ({
           </span>
         )}
       </div>
-      {!!labelRight && <span className="ms-auto">{labelRight}</span>}
+      {!!labelRight && (
+        <span className="ms-auto min-w-0 text-sm font-medium wrap-anywhere">
+          {labelRight}
+        </span>
+      )}
     </div>
   );
 };

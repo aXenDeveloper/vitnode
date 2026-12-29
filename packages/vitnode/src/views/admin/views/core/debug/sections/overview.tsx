@@ -36,6 +36,7 @@ import { SecurityUpdateAlert } from "./security";
 
 export const DebugOverview = ({
   deletions,
+  deletionsAsOf,
   health,
   isRechecking,
   onClearCache,
@@ -46,6 +47,7 @@ export const DebugOverview = ({
 }: {
   /** Account deletion health; the Privacy requests card is left out without it. */
   deletions?: AccountDeletionsSummary;
+  deletionsAsOf?: number;
   health: DebugHealth;
   isRechecking: boolean;
   onClearCache: () => Promise<void>;
@@ -107,7 +109,9 @@ export const DebugOverview = ({
         ) : null}
       </Card>
 
-      {deletions ? <PrivacyRequestsFrame summary={deletions} /> : null}
+      {deletions ? (
+        <PrivacyRequestsFrame asOf={deletionsAsOf} summary={deletions} />
+      ) : null}
 
       {health.areas.length > 0 ? (
         <Card>

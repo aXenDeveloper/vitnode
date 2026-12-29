@@ -33,7 +33,11 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <QrCode className="size-48" label={t("qr_label")} value={uri} />
+      <QrCode
+        className="aspect-square h-auto w-48 max-w-full"
+        label={t("qr_label")}
+        value={uri}
+      />
       <Collapsible className="w-full text-sm">
         <CollapsibleTrigger className="group/manual text-primary focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11">
           {t("manual")}

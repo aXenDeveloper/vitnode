@@ -268,7 +268,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 className="rounded-lg border border-dashed px-4"
               >
                 <RichTextContent
-                  className="text-foreground leading-relaxed text-pretty"
+                  className="text-foreground mx-auto w-full max-w-prose leading-relaxed text-pretty wrap-anywhere sm:text-lg sm:leading-relaxed"
                   content={translation.values.body}
                 />
                 <AutoTranslateNote translation={translation} />
@@ -298,7 +298,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 {/* The `#reactions` target of the points; clears the sticky site
                 header and takes focus after the jump, like `#comments`. */}
                 <footer
-                  className="flex scroll-mt-24 flex-wrap items-center gap-3 pt-3 outline-none"
+                  className="focus-visible:ring-ring flex scroll-mt-24 flex-wrap items-center gap-3 rounded-lg pt-3 outline-none focus-visible:ring-2"
                   id="reactions"
                   tabIndex={-1}
                 >
@@ -326,7 +326,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             scrolled to, and takes focus after the jump so the next Tab moves
             into the comments. */}
           <div
-            className="scroll-mt-24 outline-none"
+            className="focus-visible:ring-ring scroll-mt-24 rounded-lg outline-none focus-visible:ring-2"
             id="comments"
             tabIndex={-1}
           >

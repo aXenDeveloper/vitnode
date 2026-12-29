@@ -142,7 +142,7 @@ function DialogContent({
             ? framedPopupClassName
             : cn(
                 dialogFrameClassName,
-                "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-3 overflow-y-auto overscroll-contain p-5 sm:max-h-[calc(100dvh-min(6rem,12dvh))] sm:max-w-lg",
+                "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] scroll-py-4 gap-3 overflow-y-auto overscroll-contain p-5 sm:max-h-[calc(100dvh-min(6rem,12dvh))] sm:max-w-lg",
               ),
           className,
         )}

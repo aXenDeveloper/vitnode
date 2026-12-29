@@ -27,7 +27,11 @@ export const MoreActionSystemLogs = (
 
   return (
     <Dialog>
-      <IconDialogTrigger size="icon" tooltip={t("title")}>
+      <IconDialogTrigger
+        aria-label={`${t("title")} #${props.id}`}
+        size="icon"
+        tooltip={t("title")}
+      >
         <MagnifyingGlassIcon aria-hidden weight="duotone" />
       </IconDialogTrigger>
 

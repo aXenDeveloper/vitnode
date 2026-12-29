@@ -247,13 +247,13 @@ const ForumHeader = ({
           <div className="flex min-w-0 flex-col gap-4 @2xl/forum-header:flex-row @2xl/forum-header:items-end @2xl/forum-header:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
               <h1
-                className="text-foreground w-fit max-w-full text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
+                className="text-foreground w-fit max-w-full text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:text-3xl"
                 {...sharedPagePart("title")}
               >
                 {container.name}
               </h1>
               {container.metadata.description ? (
-                <p className="text-muted-foreground leading-relaxed text-pretty">
+                <p className="text-muted-foreground max-w-prose leading-relaxed text-pretty wrap-anywhere">
                   {container.metadata.description}
                 </p>
               ) : null}
@@ -348,13 +348,13 @@ const ForumPage = ({
           )}
         >
           <HrefLink
-            className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 group inline-flex min-h-11 w-fit max-w-full min-w-0 items-center gap-2 rounded-md text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:outline-none"
             data-page-transition="back"
             href={parent ? forumHref(parent.slug) : FORUM_HREF}
           >
             <ArrowLeftIcon
               aria-hidden
-              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
+              className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
             />
             {t("back", { name: parent?.name ?? t("title") })}
           </HrefLink>

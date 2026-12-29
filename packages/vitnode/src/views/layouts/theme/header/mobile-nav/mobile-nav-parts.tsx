@@ -135,7 +135,9 @@ export const MobileNavItemList = ({
               icon={item.icon}
               label={item.label}
             />
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <span className="min-w-0 flex-1 py-1.5 text-pretty wrap-anywhere">
+              {item.label}
+            </span>
             {item.isOpenInNewTab ? <NewTabIndicator /> : null}
           </MobileNavLink>
         );
@@ -196,7 +198,7 @@ export const MobileNavItemList = ({
               {parent}
               <CollapsibleTrigger
                 aria-label={item.label}
-                className="group/submenu hover:bg-accent active:bg-accent focus-visible:ring-ring flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg focus-visible:ring-2"
+                className="group/submenu hover:bg-accent active:bg-accent focus-visible:outline-ring flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 <CaretDownIcon
                   aria-hidden

@@ -66,7 +66,7 @@ const YoutubeTile = ({
   return (
     <button
       aria-label={t("play", { title })}
-      className="group grid size-full cursor-pointer bg-black"
+      className="group grid size-full cursor-pointer bg-black focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
       onClick={() => {
         setPlaying(true);
       }}
@@ -82,7 +82,7 @@ const YoutubeTile = ({
         src={thumbnail}
       />
       <span className="z-10 col-start-1 row-start-1 flex items-center justify-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-transform group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none">
+        <span className="flex size-14 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-transform motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105 motion-reduce:transition-none">
           <PlayIcon aria-hidden="true" className="size-6" weight="duotone" />
         </span>
       </span>

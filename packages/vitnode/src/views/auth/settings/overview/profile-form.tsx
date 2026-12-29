@@ -255,7 +255,7 @@ const ProfileActions = ({
 
   return (
     <div
-      className="ease-fluid sticky bottom-[calc(var(--mobile-nav-offset,0px)+1rem)] z-10 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-150 data-dirty:grid-rows-[1fr] data-dirty:pt-3 data-dirty:opacity-100 data-dirty:duration-200 motion-reduce:transition-opacity"
+      className="ease-fluid sticky bottom-[calc(var(--mobile-nav-offset,0px)+max(1rem,env(safe-area-inset-bottom)))] z-10 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-150 data-dirty:grid-rows-[1fr] data-dirty:pt-3 data-dirty:opacity-100 data-dirty:duration-200 motion-reduce:transition-opacity"
       data-dirty={dirty || undefined}
       inert={!dirty}
     >
@@ -277,7 +277,7 @@ const ProfileFields = ({ children }: { children: React.ReactNode }) => {
   const submitting = useSelector(form.store, state => state.isSubmitting);
   return (
     <fieldset
-      className="flex min-w-0 flex-col gap-4 disabled:pointer-events-none"
+      className="flex min-w-0 flex-col gap-4 disabled:pointer-events-none [&_:is(input,textarea,button,select)]:scroll-mb-44"
       disabled={submitting}
     >
       {children}

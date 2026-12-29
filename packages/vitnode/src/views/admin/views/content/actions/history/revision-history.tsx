@@ -116,17 +116,19 @@ const RevisionTimeline = ({
     return <ContentPanelSkeleton />;
   }
 
-  if (!history.data) {
+  const nextPageFailed =
+    history.isFetchNextPageError && !history.isFetchingNextPage;
+
+  if (!history.data || history.isRefetchError) {
     return (
       <ContentPanelError
         description={t("list_load_failed")}
+        isRetrying={history.isFetching}
         onRetry={() => void history.refetch()}
       />
     );
   }
 
-  const nextPageFailed =
-    history.isFetchNextPageError && !history.isFetchingNextPage;
   const edges = flattenContentRevisionPages(history.data.pages);
 
   const version = Math.max(locale ? 0 : currentVersion, edges[0]?.version ?? 0);

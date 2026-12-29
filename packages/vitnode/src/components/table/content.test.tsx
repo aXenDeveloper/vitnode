@@ -44,7 +44,14 @@ describe("ContentDataTable clickable rows", () => {
         <div>
           <button type="button">Edit</button>
           <a href="#test">Link</a>
-          <input aria-label="Check item" type="checkbox" />
+          <label>
+            Choose
+            <input aria-label="Check item" type="checkbox" />
+          </label>
+          <details>
+            <summary>More info</summary>
+            Notes
+          </details>
         </div>
       ),
       header: "Actions",
@@ -150,6 +157,18 @@ describe("ContentDataTable clickable rows", () => {
     expect(rowOpens).not.toHaveBeenCalled();
   });
 
+  it("leaves labels and disclosure controls to the browser", () => {
+    const rowOpens = vi.fn();
+    renderTable({ rowOpens });
+
+    fireEvent.click(screen.getByText("Choose"));
+    const summary = screen.getByText("More info");
+    fireEvent.keyDown(summary, { key: "Enter" });
+    fireEvent.click(summary);
+
+    expect(rowOpens).not.toHaveBeenCalled();
+  });
+
   it("calls rowOpens on row click", () => {
     const rowOpens = vi.fn();
     renderTable({ rowOpens });
@@ -245,6 +264,37 @@ describe("ContentDataTable custom rows and groups", () => {
     expect(screen.getByRole("columnheader", { name: "Name" })).toBeTruthy();
     expect(screen.getByRole("rowheader", { name: /Community/ })).toBeTruthy();
   });
+});
+
+it("clears empty list filters without losing unrelated URL state", async () => {
+  const navigate = vi.fn();
+  const searchParams = new URLSearchParams(
+    "tab=team&search=test&role=reader&page=3&order=asc",
+  );
+  render(
+    <DataTableNavigationProvider value={{ navigate, searchParams }}>
+      <ContentDataTable<TestItem>
+        columns={[{ accessorKey: "name", header: "Name" }]}
+        edges={[]}
+        filters={[
+          { id: "role", label: "Role", options: [] },
+          {
+            defaultValues: ["open"],
+            id: "status",
+            label: "Status",
+            single: { allLabel: "All" },
+          },
+        ]}
+        id="empty"
+        order={mockOrder}
+        search
+      />
+    </DataTableNavigationProvider>,
+  );
+
+  const reset = await screen.findByRole("button", { name: /clear_filters/ });
+  fireEvent.click(reset);
+  expect(navigate).toHaveBeenCalledWith("tab=team&order=asc&status=all");
 });
 
 describe("ContentDataTable page links", () => {

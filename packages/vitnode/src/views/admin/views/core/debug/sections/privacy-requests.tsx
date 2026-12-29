@@ -116,13 +116,16 @@ const OldestRequestStat = ({
  * open request is to GDPR's one-month limit, and what is failed or waiting.
  */
 export const PrivacyRequestsFrame = ({
+  asOf,
   summary,
 }: {
+  asOf?: number;
   summary: AccountDeletionsSummary;
 }) => {
   const t = useTranslations("admin.debug.privacy");
   const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
+  const liveNow = useNow({ updateInterval: 60_000 });
+  const now = asOf === undefined ? liveNow : new Date(asOf);
   const since = (date: string) => format.relativeTime(new Date(date), now);
   const scheduledNote =
     summary.overdue > 0

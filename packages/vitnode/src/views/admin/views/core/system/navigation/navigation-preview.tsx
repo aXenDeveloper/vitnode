@@ -290,9 +290,7 @@ export const NavigationPreview = ({
         data-navigation-preview={scope}
       >
         {litId ? (
-          <style>{`[data-navigation-preview="${scope}"] [data-nav-id]{opacity:.45;transition:opacity 150ms ease-out}
-[data-navigation-preview="${scope}"] [data-nav-id="${litId}"]{opacity:1;outline:2px solid var(--primary);outline-offset:-2px;border-radius:var(--radius-md)}
-@media (prefers-reduced-motion:reduce){[data-navigation-preview="${scope}"] [data-nav-id]{transition:none}}`}</style>
+          <style>{`[data-navigation-preview="${scope}"] [data-nav-id="${litId}"]{outline:2px solid var(--primary);outline-offset:-2px;border-radius:var(--radius-md)}`}</style>
         ) : null}
         <CardHeader>
           <CardIcon>

@@ -43,6 +43,7 @@ export const AutoFormSwitch = ({
       <Switch
         aria-controls={children ? panelId : undefined}
         aria-expanded={children ? isChecked : undefined}
+        aria-labelledby={label ? labelId : undefined}
         checked={isChecked}
         className="shrink-0"
         {...props}

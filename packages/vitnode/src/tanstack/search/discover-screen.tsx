@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/ui/page-title";
 import { SearchFeedContent } from "@/views/search/search-feed-content";
 
 import type { DiscoverRouteData } from "./discover-route";
@@ -15,15 +16,12 @@ export const DiscoverRouteContent = ({
 
   return (
     <RouteMessages namespaces={DISCOVER_NAMESPACES}>
-      <div className="mx-auto flex max-w-4xl flex-col gap-1 px-4 pt-3 pb-24 wrap-anywhere sm:gap-7 sm:pt-8">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-            {title}
-          </h1>
-          <p className="text-muted-foreground hidden text-sm leading-relaxed sm:block">
-            {description}
-          </p>
-        </header>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-4 pb-24 wrap-anywhere md:pt-8">
+        <PageTitle
+          className="mb-0 [&_h1]:text-2xl"
+          desc={description}
+          h1={title}
+        />
         <SearchFeedContent
           queryOptions={discoverFeedQueryOptions({ locale })}
           variant="timeline"

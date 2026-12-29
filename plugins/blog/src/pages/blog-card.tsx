@@ -169,7 +169,7 @@ const BlogPostByline = ({
               className="isolate flex shrink-0"
               {...sharedItemPart(blogPostHref(post.friendlyUrl), "avatar")}
             >
-              {authors.map((author, index) => (
+              {authors.slice(0, 3).map((author, index) => (
                 <Avatar
                   alt=""
                   className={cn(
@@ -202,7 +202,7 @@ const BlogPostByline = ({
       {published ? (
         <span
           className={cn(
-            "shrink-0 tabular-nums",
+            "max-w-full shrink-0 tabular-nums",
             compact && "@max-sm/byline:sr-only",
           )}
         >
@@ -360,7 +360,7 @@ export const BlogPostTile = ({
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-black/5"
+            className="absolute inset-0 bg-linear-to-t from-black/95 via-black/60 to-black/10"
           />
         </div>
 
@@ -378,7 +378,7 @@ export const BlogPostTile = ({
           />
           <h3
             className={cn(
-              "w-fit max-w-full font-semibold tracking-tight text-balance text-white",
+              "w-fit max-w-full font-semibold tracking-tight text-balance wrap-anywhere text-white",
               isLead
                 ? "line-clamp-3 text-2xl md:text-4xl"
                 : "line-clamp-3 text-lg leading-snug",
@@ -444,7 +444,7 @@ export const BlogPostCard = ({
         <div className="flex min-w-0 flex-col gap-2.5 p-4">
           <BlogCategoryTags categories={categories} max={3} post={post} />
           <h3
-            className="text-foreground line-clamp-3 w-fit max-w-full text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl"
+            className="text-foreground line-clamp-3 w-fit max-w-full text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere md:text-xl"
             {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
           >
             <PostHiddenIcon className="size-5" post={post} />

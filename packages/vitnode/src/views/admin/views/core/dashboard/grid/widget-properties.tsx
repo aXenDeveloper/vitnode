@@ -80,7 +80,10 @@ const SizeSwitch = <T extends number>({
       >
         {options.map(option => (
           <ToggleGroupItem
-            className={SEGMENT_CLASS + " min-w-0 px-1"}
+            className={
+              SEGMENT_CLASS +
+              " h-auto min-h-8 min-w-0 px-1 wrap-anywhere whitespace-normal pointer-coarse:min-h-11"
+            }
             disabled={option.disabled}
             key={option.value}
             size="sm"
@@ -193,7 +196,7 @@ export const WidgetPropertiesPanel = ({
         </span>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate text-sm leading-relaxed font-semibold">
+          <h2 className="line-clamp-2 text-sm leading-relaxed font-semibold wrap-anywhere">
             {widget.title}
           </h2>
           <p className="text-muted-foreground truncate text-xs leading-relaxed">

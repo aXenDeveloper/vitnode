@@ -48,6 +48,7 @@ const SoundRow = () => {
       labelFor={switchId}
     >
       <Switch
+        aria-label={t("title")}
         checked={enabled}
         id={switchId}
         onCheckedChange={on => {
@@ -118,6 +119,7 @@ export const NotificationChannelsGroup = ({
             </Badge>
           ) : (
             <Switch
+              aria-label={t("channels.email.title")}
               checked={emailState === "on"}
               id={emailSwitchId}
               onCheckedChange={on => {

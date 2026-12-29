@@ -3,7 +3,10 @@ import { parseContentContainerColor } from "@vitnode/api/content/containers/colo
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
-import { resolveRoleName } from "@vitnode/core/components/role-name";
+import {
+  resolveRoleName,
+  roleTextColor,
+} from "@vitnode/core/components/role-name";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import {
   BreadcrumbItem,
@@ -68,11 +71,14 @@ export const BackLink = ({
   href: string;
 }) => (
   <HrefLink
-    className="text-muted-foreground hover:text-foreground relative flex w-fit items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3"
+    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 w-fit max-w-full min-w-0 items-center gap-2 rounded-md text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:outline-none"
     data-page-transition="back"
     href={href}
   >
-    <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+    <ArrowLeftIcon
+      aria-hidden="true"
+      className="size-4 shrink-0 rtl:rotate-180"
+    />
     {children}
   </HrefLink>
 );
@@ -91,11 +97,11 @@ export const ForumShell = ({
   <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex min-w-0 flex-col gap-2">
-        <h1 className="text-foreground flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance">
+        <h1 className="text-foreground flex items-center gap-3 text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:text-3xl">
           {title}
         </h1>
         {description ? (
-          <p className="text-muted-foreground leading-relaxed text-pretty">
+          <p className="text-muted-foreground max-w-prose leading-relaxed text-pretty wrap-anywhere">
             {description}
           </p>
         ) : null}
@@ -227,7 +233,11 @@ export const PersonRole = ({ person }: { person: ForumPerson }) => {
   return (
     <Badge
       className="max-w-40 shrink"
-      style={person?.role.color ? { color: person.role.color } : undefined}
+      style={
+        person?.role.color
+          ? { color: roleTextColor(person.role.color) }
+          : undefined
+      }
       variant="outline"
     >
       <span className="truncate">{name}</span>

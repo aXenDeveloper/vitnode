@@ -1,6 +1,8 @@
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { LayoutGroup } from "motion/react";
 import React from "react";
+import { useTranslations } from "use-intl";
 
 import type {
   ColumnDef,
@@ -10,6 +12,7 @@ import type {
 } from "./data-table-content";
 
 import { MotionFeatures } from "../motion-features";
+import { Button } from "../ui/button";
 import { Table, TableBody } from "../ui/table";
 import { TooltipGroup } from "../ui/tooltip";
 import { useColumnGlideDataTable } from "./column-motion";
@@ -25,7 +28,11 @@ import {
   ExpandToggleDataTable,
   useRowExpansionDataTable,
 } from "./expansion";
-import { FiltersDataTable } from "./filters";
+import {
+  filterSelectionOf,
+  FiltersDataTable,
+  withFilterSelection,
+} from "./filters";
 import { FiltersPanelDataTable, FiltersPanelToggle } from "./filters-panel";
 import { GroupHeadingRowDataTable, groupRowsDataTable } from "./group";
 import { useDataTableUrl } from "./navigation";
@@ -46,6 +53,7 @@ import {
   SelectionProviderDataTable,
   SelectRowDataTable,
 } from "./selection";
+import { withTablePageNumber } from "./url-state";
 
 interface ExpansionColumnDataTable<T extends DataTableTMin> {
   canExpand: (row: T) => boolean;
@@ -112,6 +120,38 @@ const withControlColumns = <T extends DataTableTMin>({
   ...(expansion ? [expandColumn(expansion)] : []),
   ...columns,
 ];
+
+const ClearTableFilters = ({
+  filters,
+  onReset,
+  search,
+}: Pick<DataTableProps<DataTableTMin>, "filters" | "search"> & {
+  onReset: () => void;
+}) => {
+  const t = useTranslations("core.global");
+  const { isPending, navigate, searchParams } = useDataTableUrl();
+  const next = new URLSearchParams(searchParams);
+  if (search) next.delete("search");
+  const cleared = (filters ?? []).reduce<string>(
+    (query, filter) => withFilterSelection(filter, query, []),
+    next.toString(),
+  );
+
+  return (
+    <Button
+      isLoading={isPending}
+      onClick={() => {
+        onReset();
+        navigate(withTablePageNumber(cleared, 1));
+      }}
+      type="button"
+      variant="outline"
+    >
+      <ArrowCounterClockwiseIcon aria-hidden />
+      {t("clear_filters")}
+    </Button>
+  );
+};
 
 const ToolbarDataTable = ({
   filters,
@@ -209,6 +249,8 @@ export function ContentDataTable<T extends DataTableTMin>({
   ...props
 }: DataTableProps<T>) {
   const { searchParams } = useDataTableUrl();
+  // Remount the toolbar on an explicit reset to discard any debounced search.
+  const [resetKey, setResetKey] = React.useState(0);
   const expandedBaseId = React.useId();
   const { reorder, rows } = useRowOrderDataTable({
     edges,
@@ -264,7 +306,23 @@ export function ContentDataTable<T extends DataTableTMin>({
       return (
         <EmptyBodyDataTable
           colSpan={allColumns.length}
-          customNoResults={customNoResults}
+          customNoResults={{
+            ...customNoResults,
+            footer:
+              customNoResults?.footer ??
+              ((search && searchParams.has("search")) ||
+              filters?.some(filter =>
+                filter.single
+                  ? filterSelectionOf(filter, searchParams).length > 0
+                  : searchParams.has(filter.id),
+              ) ? (
+                <ClearTableFilters
+                  filters={filters}
+                  onReset={() => setResetKey(value => value + 1)}
+                  search={search}
+                />
+              ) : null),
+          }}
         />
       );
     }
@@ -354,6 +412,7 @@ export function ContentDataTable<T extends DataTableTMin>({
       <ToolbarDataTable
         filters={filters}
         filtersLayout={filtersLayout}
+        key={resetKey}
         search={search}
         searchPlaceholder={searchPlaceholder}
       />

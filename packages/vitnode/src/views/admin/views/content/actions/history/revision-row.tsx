@@ -6,6 +6,7 @@ import type {
 } from "@vitnode/api/content/revisions";
 
 import {
+  ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react/ssr";
@@ -199,15 +200,18 @@ const RevisionRestoreAction = ({
 const RevisionChangesToggle = ({
   onToggle,
   open,
+  version,
 }: {
   onToggle: () => void;
   open: boolean;
+  version: number;
 }) => {
   const t = useTranslations("core.content.history");
 
   return (
     <Button
       aria-expanded={open}
+      aria-label={`${open ? t("hide_changes") : t("show_changes")} · v${version}`}
       onClick={onToggle}
       size="sm"
       type="button"
@@ -259,6 +263,59 @@ const RevisionChangesBody = ({
     <div aria-busy="true" className="flex flex-col gap-2">
       <Skeleton className="h-4 w-24" />
       <Skeleton className="h-9 w-full" />
+    </div>
+  );
+};
+
+const RevisionComparison = ({
+  current,
+  earlier,
+  previousFailed,
+  previousId,
+  revision,
+  spec,
+}: {
+  current: ReturnType<typeof useRevisionSnapshot>;
+  earlier: ReturnType<typeof useRevisionSnapshot>;
+  previousFailed: boolean;
+  previousId: null | number | undefined;
+  revision: ContentRevisionMeta;
+  spec: ContentFormSpec;
+}) => {
+  const t = useTranslations("core.content.history");
+  const errors = useTranslations("core.global.errors");
+  const snapshotFailed = current.isError || earlier.isError;
+
+  return (
+    <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150 motion-reduce:animate-none">
+      <p className="text-muted-foreground mb-2.5 text-xs wrap-anywhere">
+        {t("changed_fields", {
+          fields: revision.changedFields.join(", "),
+        })}
+      </p>
+
+      <RevisionChangesBody
+        after={current.data?.revision?.snapshot}
+        before={previousId === null ? null : earlier.data?.revision?.snapshot}
+        failed={snapshotFailed || (previousId === undefined && previousFailed)}
+        spec={spec}
+      />
+      {snapshotFailed ? (
+        <Button
+          className="mt-2"
+          isLoading={current.isFetching || earlier.isFetching}
+          onClick={() => {
+            if (current.isError) void current.refetch();
+            if (earlier.isError) void earlier.refetch();
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ArrowClockwiseIcon aria-hidden />
+          {errors("try_again")}
+        </Button>
+      ) : null}
     </div>
   );
 };
@@ -355,13 +412,14 @@ export const RevisionRow = ({
             <DateFormat date={revision.createdAt} />
           </span>
 
-          <div className="ms-auto flex items-center gap-1.5">
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5">
             {hasChanges ? (
               <RevisionChangesToggle
                 onToggle={() => {
                   setOpen(!open);
                 }}
                 open={open}
+                version={revision.version}
               />
             ) : null}
 
@@ -383,26 +441,14 @@ export const RevisionRow = ({
         {!hasChanges ? (
           <p className="text-muted-foreground text-sm">{t("no_changes")}</p>
         ) : open ? (
-          <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150 motion-reduce:animate-none">
-            <p className="text-muted-foreground mb-2.5 text-xs">
-              {t("changed_fields", {
-                fields: revision.changedFields.join(", "),
-              })}
-            </p>
-
-            <RevisionChangesBody
-              after={current.data?.revision?.snapshot}
-              before={
-                previousId === null ? null : earlier.data?.revision?.snapshot
-              }
-              failed={
-                current.isError ||
-                earlier.isError ||
-                (previousId === undefined && previousFailed)
-              }
-              spec={spec}
-            />
-          </div>
+          <RevisionComparison
+            current={current}
+            earlier={earlier}
+            previousFailed={previousFailed}
+            previousId={previousId}
+            revision={revision}
+            spec={spec}
+          />
         ) : null}
       </div>
     </li>

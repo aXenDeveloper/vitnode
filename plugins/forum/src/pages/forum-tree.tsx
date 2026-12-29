@@ -126,7 +126,7 @@ const Rows = ({
               }}
             >
               <HrefLink
-                className="focus-visible:ring-ring flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
+                className="focus-visible:ring-ring flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none lg:pointer-fine:min-h-0"
                 href={destination ?? forumHref(node.slug)}
               >
                 <ForumIcon
@@ -174,7 +174,7 @@ const Rows = ({
                     )}
                   </span>
                   {excerpt && (
-                    <span className="text-muted-foreground truncate text-sm leading-relaxed">
+                    <span className="text-muted-foreground line-clamp-2 text-sm leading-relaxed wrap-anywhere lg:line-clamp-1 lg:pointer-coarse:line-clamp-2">
                       {excerpt}
                     </span>
                   )}

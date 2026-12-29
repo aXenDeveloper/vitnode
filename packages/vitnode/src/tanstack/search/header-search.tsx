@@ -53,7 +53,13 @@ const isTypingTarget = (target: EventTarget | null): boolean =>
     ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
 
 const isOpenShortcut = (event: KeyboardEvent): boolean => {
-  if (event.defaultPrevented || event.altKey) return false;
+  if (
+    event.defaultPrevented ||
+    event.altKey ||
+    event.isComposing ||
+    event.repeat
+  )
+    return false;
   if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
     return !event.shiftKey;
   }
@@ -201,7 +207,7 @@ export const HeaderSearch = ({
           aria-haspopup="dialog"
           aria-keyshortcuts="Meta+K Control+K /"
           aria-label={t("search_dialog.open")}
-          className="text-muted-foreground h-9 min-w-0 flex-1 cursor-text truncate bg-transparent py-1 ps-1.5 pe-1.5 text-start text-sm outline-none"
+          className="text-muted-foreground h-9 min-w-0 flex-1 cursor-text truncate bg-transparent py-1 ps-1.5 pe-1.5 text-start text-sm outline-none pointer-coarse:h-11"
           data-slot="input-group-control"
           onFocus={handlePrefetch}
           type="button"

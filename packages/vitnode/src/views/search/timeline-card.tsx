@@ -133,7 +133,7 @@ export const TimelineCard = ({
     <article className="min-w-0 px-3 @2xl:px-4">
       <div className="flex min-w-0 flex-col gap-1.5 py-3 @2xl:py-3.5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-muted-foreground text-sm leading-relaxed text-pretty">
+          <h3 className="text-muted-foreground min-w-0 text-sm leading-relaxed text-pretty wrap-anywhere">
             <ItemHiddenIcon
               className="relative z-10 inline size-4"
               focusable
@@ -218,8 +218,8 @@ export const TimelineCard = ({
         {excerpt && excerpt !== item.title && (
           <p
             className={cn(
-              "text-muted-foreground text-sm leading-relaxed",
-              pattern ? "line-clamp-4" : "line-clamp-2",
+              "text-foreground text-sm leading-relaxed wrap-anywhere",
+              pattern ? "line-clamp-4" : "line-clamp-3",
             )}
           >
             <Highlight text={excerpt} />

@@ -1,4 +1,5 @@
 import { ArrowClockwiseIcon, PowerIcon } from "@phosphor-icons/react/ssr";
+import { useHydrated } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ const DebugSiteStatus = () => {
 };
 
 export const DebugOverviewTab = () => {
+  const hydrated = useHydrated();
   const sources = useDebugSources();
   const onClearCache = useClearAdminCache();
   const { isPending, recheck } = useRecheckDebugSources();
@@ -105,6 +107,7 @@ export const DebugOverviewTab = () => {
   return (
     <DebugOverview
       deletions={sources.deletions}
+      deletionsAsOf={hydrated ? undefined : sources.deletions?.observedAt}
       health={debugHealth(sources)}
       isRechecking={isPending}
       onClearCache={onClearCache}

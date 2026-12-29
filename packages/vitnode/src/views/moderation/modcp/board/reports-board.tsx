@@ -20,7 +20,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { ArrowClockwiseIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import {
   useQueryClient,
   useSuspenseInfiniteQuery,
@@ -33,6 +33,7 @@ import { useTranslations } from "use-intl";
 
 import type { LayoutFlipTarget, LayoutSnapshot } from "@/lib/dnd/layout-flip";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { DragLift } from "@/lib/dnd/drag-lift";
@@ -61,6 +62,7 @@ import {
   invalidateModcp,
   MODCP_BOARD_STATUSES,
   modcpBoardColumnQueryOptions,
+  ModcpRequestError,
 } from "../modcp-query";
 import { ModcpPluginMessages } from "../plugin-messages";
 import { ReportFormDialog, useReportFailure } from "../report-forms";
@@ -208,9 +210,71 @@ const DropSlot = ({ height, hint }: { height: number; hint: string }) => (
   </li>
 );
 
+type ColumnReorder = null | { id: number; index: number };
+
+// Keep the nodes in place during a drag so the active card retains the touch.
+// Locate the dragged card once for all the rows in this column.
+const columnOrder = (rows: ModcpBoardReport[], reorder: ColumnReorder) => {
+  const from =
+    reorder === null ? -1 : rows.findIndex(row => row.id === reorder.id);
+
+  return (id: number, index: number): number | undefined => {
+    if (reorder === null) return undefined;
+    if (id === reorder.id) return reorder.index;
+    const place = from !== -1 && index > from ? index - 1 : index;
+
+    return place < reorder.index ? place : place + 1;
+  };
+};
+
+const BoardColumnFooter = ({
+  failed,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
+  status,
+}: {
+  failed: boolean;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  onLoadMore: () => void;
+  status: ModcpBoardStatus;
+}) => {
+  const t = useTranslations("core.moderation.modcp.reports.board");
+  const statusLabel = useTranslations("core.moderation.statuses");
+  const errors = useTranslations("core.global.errors");
+
+  if (!hasMore && !failed) return null;
+  const label = failed ? errors("try_again") : t("show_more");
+  const Icon = failed ? ArrowClockwiseIcon : CaretDownIcon;
+
+  return (
+    <>
+      {failed && (
+        <p className="text-destructive px-2 py-1 text-sm" role="alert">
+          {errors("title")}
+        </p>
+      )}
+      <Button
+        aria-label={`${label} · ${statusLabel(status)}`}
+        className="w-full"
+        isLoading={isLoadingMore}
+        onClick={onLoadMore}
+        size="sm"
+        type="button"
+        variant={failed ? "outline" : "ghost"}
+      >
+        <Icon aria-hidden />
+        {label}
+      </Button>
+    </>
+  );
+};
+
 const BoardColumn = ({
   count,
   draggable,
+  failed,
   hasMore,
   isLoadingMore,
   list,
@@ -226,6 +290,7 @@ const BoardColumn = ({
 }: {
   count: number;
   draggable: boolean;
+  failed: boolean;
   hasMore: boolean;
   isLoadingMore: boolean;
   list: boolean;
@@ -234,7 +299,7 @@ const BoardColumn = ({
   onSelect: (id: number) => void;
   onShift: (row: ModcpBoardReport, step: -1 | 1) => void;
   /** The column's own card while it's dragged to another spot in it. */
-  reorder: null | { id: number; index: number };
+  reorder: ColumnReorder;
   rows: ModcpBoardReport[];
   selectedId?: number;
   slot: null | { height: number; hint: string; index: number };
@@ -249,16 +314,7 @@ const BoardColumn = ({
       <DropSlot height={slot.height} hint={slot.hint} key="board-slot" />
     );
 
-  // The rows stay put in the DOM until the drop: moving the dragged card's node
-  // would cut off the touch that is dragging it.
-  const orderOf = (id: number, index: number): number | undefined => {
-    if (reorder === null) return undefined;
-    if (id === reorder.id) return reorder.index;
-    const from = rows.findIndex(row => row.id === reorder.id);
-    const place = from !== -1 && index > from ? index - 1 : index;
-
-    return place < reorder.index ? place : place + 1;
-  };
+  const orderOf = columnOrder(rows, reorder);
 
   return (
     <section
@@ -287,7 +343,7 @@ const BoardColumn = ({
         />
       </h2>
 
-      {rows.length === 0 && slot === null ? (
+      {rows.length === 0 && slot === null && !failed ? (
         <p className="text-muted-foreground px-1 py-6 text-center text-sm leading-relaxed">
           {t("nothing_here")}
         </p>
@@ -321,18 +377,13 @@ const BoardColumn = ({
         </ul>
       )}
 
-      {hasMore ? (
-        <Button
-          className="w-full"
-          isLoading={isLoadingMore}
-          onClick={onLoadMore}
-          size="sm"
-          variant="ghost"
-        >
-          <CaretDownIcon aria-hidden />
-          {t("show_more")}
-        </Button>
-      ) : null}
+      <BoardColumnFooter
+        failed={failed}
+        hasMore={hasMore}
+        isLoadingMore={isLoadingMore}
+        onLoadMore={onLoadMore}
+        status={status}
+      />
     </section>
   );
 };
@@ -349,6 +400,7 @@ export const ModcpReportsBoard = ({
   selectedId?: number;
 }) => {
   const t = useTranslations("core.moderation");
+  const errors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const reduceMotion = useReducedMotion();
   const fail = useReportFailure();
@@ -635,6 +687,22 @@ export const ModcpReportsBoard = ({
   const showsSlot =
     active !== null && target !== null && target.status !== active.status;
 
+  // Suspense keeps previously loaded pages on a failed refresh. Stop showing
+  // the board when the current account has lost access.
+  if (
+    Object.values(queries).some(
+      ({ error }) =>
+        error instanceof ModcpRequestError &&
+        (error.status === 401 || error.status === 403),
+    )
+  ) {
+    return (
+      <Alert variant="warning">
+        <AlertDescription>{errors("403.desc")}</AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
     <ModcpPluginMessages labels={allRows.map(row => row.targetLabel)}>
       <DndContext
@@ -678,12 +746,17 @@ export const ModcpReportsBoard = ({
                 <BoardColumn
                   count={counts[status]}
                   draggable={scope === "all" && !list}
+                  failed={query.isError}
                   hasMore={query.hasNextPage}
-                  isLoadingMore={query.isFetchingNextPage}
+                  isLoadingMore={query.isFetching}
                   key={status}
                   list={list}
                   onLoadMore={() => {
-                    void query.fetchNextPage();
+                    if (query.isRefetchError) {
+                      void query.refetch();
+                    } else {
+                      void query.fetchNextPage();
+                    }
                   }}
                   onMove={onMove}
                   onSelect={onSelect}

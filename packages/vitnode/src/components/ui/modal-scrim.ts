@@ -18,7 +18,7 @@ export const dialogFrameClassName =
 
 /** A Card supplies the panel, gutter and footer inside this popup. */
 export const framedPopupClassName =
-  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain ring-border rounded-xl p-0 shadow-xl ring-1 outline-none sm:max-w-md";
+  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] scroll-py-4 overflow-y-auto overscroll-contain ring-border rounded-xl p-0 shadow-xl ring-1 outline-none sm:max-w-md";
 
 export const dialogFooterFrameClassName =
   "bg-muted text-foreground before:bg-popover before:border-border relative -mx-5 -mb-5 px-1 pt-5 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-3 before:rounded-b-md before:border-x before:border-b";
@@ -28,7 +28,7 @@ export const dialogFooterFrameClassName =
  * wrap with the last (main) action on top when they do not fit.
  */
 export const modalActionsClassName =
-  "flex flex-wrap-reverse gap-2 max-sm:*:grow sm:justify-end";
+  "flex flex-wrap-reverse gap-2 max-sm:*:grow sm:justify-end [&>:is(button,a)]:h-auto [&>:is(button,a)]:min-h-10 [&>:is(button,a)]:max-w-full [&>:is(button,a)]:py-2 [&>:is(button,a)]:wrap-anywhere [&>:is(button,a)]:whitespace-normal";
 
 // The nested dialog's own scrim covers this one; it only shrinks and moves.
 export const dialogStackClassName =

@@ -300,7 +300,10 @@ export const ContentCommentActions = ({
           render={
             <Button
               aria-label={t("more_actions", { name })}
-              className={cn("text-muted-foreground font-semibold", className)}
+              className={cn(
+                "text-muted-foreground font-semibold pointer-coarse:size-11",
+                className,
+              )}
               disabled={item.isAnyBusy && !item.isBusy}
               isLoading={item.isBusy}
               size="icon-sm"
@@ -437,7 +440,10 @@ const DropdownMenuShell = ({
       render={
         <Button
           aria-label={label}
-          className={cn("text-muted-foreground font-semibold", className)}
+          className={cn(
+            "text-muted-foreground font-semibold pointer-coarse:size-11",
+            className,
+          )}
           size="icon-sm"
           variant="ghost"
         />

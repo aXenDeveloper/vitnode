@@ -1,16 +1,12 @@
 import { cn } from "cn";
-import {
-  AnimatePresence,
-  type Transition,
-  useReducedMotion,
-  type Variants,
-} from "motion/react";
+import { AnimatePresence, type Transition, type Variants } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { toGraphemes } from "@/lib/graphemes";
 
 import type { FollowMessages } from "./query";

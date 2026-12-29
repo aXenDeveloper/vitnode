@@ -49,7 +49,7 @@ function PopoverContent({
           className={cn(
             popupSurfaceClassName,
             popupMotionClassName,
-            "z-50 flex max-h-(--available-height) w-72 max-w-(--available-width) flex-col gap-4 overflow-y-auto overscroll-contain rounded-xl p-4 text-sm wrap-anywhere outline-hidden",
+            "z-50 flex max-h-(--available-height) w-72 max-w-(--available-width) scroll-py-4 flex-col gap-4 overflow-y-auto overscroll-contain rounded-xl p-4 text-sm wrap-anywhere outline-hidden",
             className,
           )}
           data-slot="popover-content"

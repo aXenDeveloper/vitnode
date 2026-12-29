@@ -6,7 +6,15 @@ import { InputGroupAddon } from "@/components/ui/input-group";
 type AuthInputProps = React.ComponentProps<typeof AutoFormInput>;
 
 export const EmailInput = (props: AuthInputProps) => (
-  <AutoFormInput autoComplete="email" inputMode="email" {...props}>
+  <AutoFormInput
+    autoCapitalize="none"
+    autoComplete="email"
+    autoCorrect="off"
+    inputMode="email"
+    spellCheck={false}
+    type="email"
+    {...props}
+  >
     <InputGroupAddon>
       <EnvelopeIcon aria-hidden weight="duotone" />
     </InputGroupAddon>

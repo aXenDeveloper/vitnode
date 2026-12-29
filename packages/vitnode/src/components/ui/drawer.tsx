@@ -136,7 +136,7 @@ function DrawerContent({
       <DrawerPrimitive.Viewport className="fixed inset-0 z-50 flex">
         <DrawerPrimitive.Popup
           className={cn(
-            "group/drawer-content bg-popover text-popover-foreground ease-fluid relative flex flex-col text-sm shadow-lg transition-[translate] duration-(--motion-sheet-enter) outline-none after:absolute after:bg-inherit data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--motion-sheet-exit))] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none",
+            "group/drawer-content bg-popover text-popover-foreground ease-fluid relative flex min-w-0 flex-col text-sm shadow-lg transition-[translate] duration-(--motion-sheet-enter) outline-none after:absolute after:bg-inherit data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*var(--motion-sheet-exit))] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none",
             "data-[swipe-direction=down]:max-h-4/5 data-[swipe-direction=down]:w-full data-[swipe-direction=down]:translate-y-[calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))] data-[swipe-direction=down]:self-end data-[swipe-direction=down]:rounded-t-xl data-[swipe-direction=down]:border-t data-[swipe-direction=down]:after:inset-x-0 data-[swipe-direction=down]:after:top-full data-[swipe-direction=down]:after:h-12 data-[swipe-direction=down]:data-ending-style:translate-y-full data-[swipe-direction=down]:data-starting-style:translate-y-full data-[swipe-direction=down]:starting:translate-y-full",
             "data-[swipe-direction=up]:max-h-4/5 data-[swipe-direction=up]:w-full data-[swipe-direction=up]:translate-y-(--drawer-swipe-movement-y) data-[swipe-direction=up]:self-start data-[swipe-direction=up]:rounded-b-xl data-[swipe-direction=up]:border-b data-[swipe-direction=up]:after:inset-x-0 data-[swipe-direction=up]:after:bottom-full data-[swipe-direction=up]:after:h-12 data-[swipe-direction=up]:data-ending-style:-translate-y-full data-[swipe-direction=up]:data-starting-style:-translate-y-full data-[swipe-direction=up]:starting:-translate-y-full",
             "data-[swipe-direction=left]:mr-auto data-[swipe-direction=left]:h-full data-[swipe-direction=left]:w-3/4 data-[swipe-direction=left]:translate-x-(--drawer-swipe-movement-x) data-[swipe-direction=left]:rounded-r-xl data-[swipe-direction=left]:border-r data-[swipe-direction=left]:after:inset-y-0 data-[swipe-direction=left]:after:right-full data-[swipe-direction=left]:after:w-12 data-[swipe-direction=left]:data-ending-style:-translate-x-full data-[swipe-direction=left]:data-starting-style:-translate-x-full data-[swipe-direction=left]:sm:max-w-sm data-[swipe-direction=left]:starting:-translate-x-full",
@@ -183,7 +183,10 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
 function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+      className={cn(
+        "mt-auto flex min-w-0 flex-col gap-2 p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] [&>button]:h-auto [&>button]:min-h-10 [&>button]:py-2 [&>button]:wrap-anywhere [&>button]:whitespace-normal",
+        className,
+      )}
       data-slot="drawer-footer"
       {...props}
     />

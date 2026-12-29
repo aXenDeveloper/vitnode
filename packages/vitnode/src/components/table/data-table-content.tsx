@@ -207,13 +207,16 @@ export const DataTableSkeleton = ({
       </div>
 
       <div className="@container">
-        <div className="flex w-full flex-col gap-4 px-4 pt-3 pb-1.5 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+        <div className="flex w-full flex-col flex-wrap gap-3 px-4 pt-3 pb-1.5 @2xl:flex-row @2xl:items-center @2xl:justify-between">
           <div className="flex h-5 items-center">
             <Skeleton className="h-4 w-40" />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 @2xl:justify-end @2xl:gap-6">
-            <Skeleton className="h-8 w-18" />
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 @2xl:justify-end @2xl:gap-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-8 w-18" />
+            </div>
 
             <div className="flex items-center gap-1">
               <Skeleton className="size-8 sm:w-24" />

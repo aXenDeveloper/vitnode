@@ -668,7 +668,7 @@ const FeedHeader = ({
     <div className="flex min-w-0 flex-1 flex-col">
       {forum ? (
         <HrefLink
-          className="text-foreground w-fit max-w-full truncate font-semibold underline-offset-4 hover:underline"
+          className="text-foreground focus-visible:ring-ring/50 w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:outline-none"
           href={forumHref(forum.slug)}
           {...sharedItemPart(forumHref(forum.slug), "title")}
         >
@@ -736,7 +736,7 @@ const ReplyBubble = ({ reply }: { reply: FeedReply }) => {
             <AutoTranslateMark translation={translation} />
           </span>
         </p>
-        <p className="text-foreground line-clamp-2 text-sm leading-relaxed break-words">
+        <p className="text-foreground line-clamp-2 text-sm leading-relaxed wrap-anywhere">
           {translation.values.body}
         </p>
       </div>
@@ -935,15 +935,16 @@ const FeedCard = ({
             ) : null}
             <div className="flex items-start">
               {topic.closed ? <ClosedMark /> : null}
+              {isUnread ? (
+                <UnreadDot onPress={onMarkRead} titleId={titleId} />
+              ) : null}
               <h3
                 className={cn(
-                  "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere",
+                  "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere md:text-xl",
                   isRead ? "text-foreground/85" : "text-foreground",
                 )}
                 id={titleId}
               >
-                {/* Part of the title's first line, so a long title wraps under it. */}
-                {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
                 <HrefLink
                   className="underline-offset-4 group-hover:underline focus-visible:outline-none"
                   data-card-link=""
@@ -956,7 +957,7 @@ const FeedCard = ({
             </div>
 
             {excerpt ? (
-              <p className="text-muted-foreground line-clamp-2 text-base leading-relaxed text-pretty break-words sm:line-clamp-3">
+              <p className="text-muted-foreground line-clamp-2 max-w-prose text-base leading-relaxed text-pretty wrap-anywhere sm:line-clamp-3">
                 {excerpt}
               </p>
             ) : null}
@@ -1257,6 +1258,7 @@ export const TopicFeed = ({
           className="pointer-events-auto rounded-full shadow-lg"
           onClick={() => {
             reveal();
+            listRef.current?.focus({ preventScroll: true });
             listRef.current?.scrollIntoView({
               behavior: prefersReducedMotion() ? "auto" : "smooth",
               block: "start",
@@ -1271,7 +1273,11 @@ export const TopicFeed = ({
 
   if (topics.length === 0 && fresh.length === 0) {
     return (
-      <div className="flex flex-col gap-3" ref={listRef}>
+      <div
+        className="focus-visible:outline-ring flex scroll-mt-32 flex-col gap-3 rounded-lg focus-visible:outline-2"
+        ref={listRef}
+        tabIndex={-1}
+      >
         {newTopicsButton}
         <FeedEmpty
           canCreate={canCreate}
@@ -1286,8 +1292,9 @@ export const TopicFeed = ({
   return (
     <div
       aria-busy={feed.isFetching}
-      className="flex scroll-mt-24 flex-col gap-3"
+      className="focus-visible:outline-ring flex scroll-mt-32 flex-col gap-3 rounded-lg focus-visible:outline-2"
       ref={listRef}
+      tabIndex={-1}
     >
       {newTopicsButton}
       <ul className="flex flex-col gap-3" {...list.listProps}>
@@ -1297,10 +1304,8 @@ export const TopicFeed = ({
 
           return topic === null ? (
             <li
-              aria-label={t("feed.earlier")}
               className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
               key={item.key}
-              role="separator"
               {...list.rowProps(item)}
             >
               {t("feed.earlier")}
