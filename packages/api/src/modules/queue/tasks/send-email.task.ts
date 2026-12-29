@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { buildQueueTask } from "@/builders";
-import { zodEmailHeaders } from "@/lib/email-headers";
 import { openWithKey, sealWithKey } from "@/lib/crypto/secret-box";
+import { zodEmailHeaders } from "@/lib/email-headers";
 
 const PURPOSE = "vitnode:queue:send-email";
 

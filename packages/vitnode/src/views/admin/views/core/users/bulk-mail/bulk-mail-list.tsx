@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import {
+  ArrowClockwiseIcon,
   CaretLeftIcon,
   CaretRightIcon,
   EnvelopeIcon,
-  ArrowClockwiseIcon,
 } from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";

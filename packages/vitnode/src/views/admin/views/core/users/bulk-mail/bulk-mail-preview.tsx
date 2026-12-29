@@ -1,16 +1,11 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { EyeIcon } from "@phosphor-icons/react/ssr";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useDebounce } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
 
 import { useLanguages } from "@/components/languages-provider";
-import {
-  Card,
-  CardHeader,
-  CardContent,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,

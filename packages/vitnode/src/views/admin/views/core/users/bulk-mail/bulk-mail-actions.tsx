@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDotsIcon,
   CalendarXIcon,
@@ -6,18 +5,25 @@ import {
   PaperPlaneTiltIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
 import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
-import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
+import type {
+  AdminMutationResult,
+} from "@/views/admin/views/core/shared/admin-mutation";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import {
+  ConfirmActionAlertDialog,
+} from "@/components/confirm-action/confirm-action-alert-dialog";
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormDateTime } from "@/components/form/fields/date-time";
-import { useAdminStaffPermission } from "@/components/staff-permission/provider";
+import {
+  useAdminStaffPermission,
+} from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,8 +34,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
-import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
-import { ADMIN_BULK_MAIL_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import {
+  isAdminMutationError,
+} from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  ADMIN_BULK_MAIL_PERMISSIONS,
+} from "@/views/admin/views/core/shared/admin-permissions";
 
 import type { AdminBulkMail } from "./bulk-mail-query";
 

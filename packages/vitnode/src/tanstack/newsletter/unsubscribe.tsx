@@ -1,5 +1,9 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { manifest } from "@vitnode/api/manifest";
-import { CheckCircleIcon, WarningCircleIcon, ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 

@@ -1,4 +1,6 @@
-import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
+import type {
+  NotificationEmailMode,
+} from "@vitnode/api/lib/notifications/types";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -16,22 +18,32 @@ import {
   SETTINGS_ROW_BLEED,
   SettingsGroup,
 } from "@/views/auth/settings/settings-group";
-import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
-import { updateNotificationPreferencesInBrowser } from "@/views/notifications/notifications-actions";
+import {
+  SettingsPageHeading,
+} from "@/views/auth/settings/settings-page-heading";
+import {
+  updateNotificationPreferencesInBrowser,
+} from "@/views/notifications/notifications-actions";
 import {
   notificationPreferencesQueryKey,
   notificationPreferencesQueryOptions,
 } from "@/views/notifications/notifications-query";
-import { NotificationChannelsGroup } from "@/views/notifications/settings/channels-card";
+import {
+  NotificationChannelsGroup,
+} from "@/views/notifications/settings/channels-card";
 import {
   emailChannelState,
   emailOffPatch,
   emailOnPatch,
   emailSnapshot,
 } from "@/views/notifications/settings/email-channel";
-import { FollowPreferencesCard } from "@/views/notifications/settings/follow-card";
+import {
+  FollowPreferencesCard,
+} from "@/views/notifications/settings/follow-card";
+import {
+  MemberFollowsCard,
+} from "@/views/notifications/settings/member-follows-card";
 import { NewsletterCard } from "@/views/notifications/settings/newsletter-card";
-import { MemberFollowsCard } from "@/views/notifications/settings/member-follows-card";
 import {
   PushRows,
   PushUnavailableRow,

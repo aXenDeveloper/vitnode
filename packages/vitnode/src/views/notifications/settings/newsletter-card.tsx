@@ -1,16 +1,11 @@
+import { NewspaperIcon } from "@phosphor-icons/react/ssr";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { NewspaperIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import {
-  Card,
-  CardHeader,
-  CardPanel,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardHeader, CardPanel, CardTitle } from "@/components/ui/card";
 import { ItemMedia } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
 import { fetcherClient } from "@/lib/fetcher-client";

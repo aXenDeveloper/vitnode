@@ -3,8 +3,8 @@ import type {
   BulkMailKind,
 } from "@vitnode/api/lib/bulk-mail/const";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
 import { useTranslations } from "use-intl";
 

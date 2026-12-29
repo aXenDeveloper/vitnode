@@ -1,6 +1,6 @@
+import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { BULK_MAIL_PLACEHOLDER_KEYS } from "@vitnode/api/lib/bulk-mail/const";
-import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -14,18 +14,26 @@ import { AutoFormRoles } from "@/components/form/fields/input-roles";
 import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
-import { useAdminStaffPermission } from "@/components/staff-permission/provider";
-import { useFormApi } from "@/components/ui/form";
+import {
+  useAdminStaffPermission,
+} from "@/components/staff-permission/provider";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
-  CardContent,
   CardTitle,
 } from "@/components/ui/card";
-import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
-import { ADMIN_BULK_MAIL_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
-import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
+import { useFormApi } from "@/components/ui/form";
+import {
+  isAdminMutationError,
+} from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  ADMIN_BULK_MAIL_PERMISSIONS,
+} from "@/views/admin/views/core/shared/admin-permissions";
+import {
+  searchAdminRolesInBrowser,
+} from "@/views/admin/views/core/users/roles/roles-query";
 
 import type { BulkMailFormValues } from "./bulk-mail-form";
 import type { AdminBulkMail } from "./bulk-mail-query";
