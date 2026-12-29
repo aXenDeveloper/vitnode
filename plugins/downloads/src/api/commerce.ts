@@ -1,7 +1,8 @@
 import type { SQLWrapper } from "drizzle-orm";
 import type { z } from "zod";
 
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { core_files } from "@vitnode/api/database/files";
+import { and, eq, gt, isNull, lte, sql } from "drizzle-orm";
 
 import type { Ctx, Db } from "./common";
 
@@ -33,8 +34,11 @@ const available = async (db: Db, source: string) => {
     .from(editions)
     .innerJoin(resources, eq(resources.id, editions.resourceId))
     .innerJoin(releases, eq(releases.editionId, editions.id))
+    .innerJoin(core_files, eq(core_files.id, releases.fileId))
     .where(
       and(
+        eq(core_files.visibility, "private"),
+        lte(releases.publishedAt, new Date()),
         eq(editions.id, id),
         eq(editions.free, false),
         eq(resources.published, true),
@@ -148,8 +152,10 @@ export const downloadsCommerceHandler = (
       select 1 from ${editions}
       join ${resources} on ${resources.id} = ${editions.resourceId}
       join ${releases} on ${releases.editionId} = ${editions.id}
+      join ${core_files} on ${core_files.id} = ${releases.fileId}
       where ${source} = 'downloads:edition:' || ${editions.id}::text
         and ${resources.published}
+        and ${core_files.visibility} = 'private'
         and not ${editions.free}
         and ${releases.withdrawnAt} is null
         and ${releases.publishedAt} <= now()

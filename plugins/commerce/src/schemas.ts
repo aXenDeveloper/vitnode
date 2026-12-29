@@ -74,7 +74,15 @@ export const orderView = z.object({
   created: z.string(),
   state: z.enum(["waiting", "free", "paid"]),
 });
-export const matches = (a: Quote, b: z.infer<typeof selection>) =>
+/** Only fulfillment workers and authorized staff need internal references. */
+export const memberQuote = quoteSchema.omit({
+  source: true,
+  seller: true,
+  channel: true,
+});
+export const memberOrder = orderView.extend({ item: memberQuote });
+export type MemberQuote = z.infer<typeof memberQuote>;
+export const matches = (a: MemberQuote, b: z.infer<typeof selection>) =>
   a.productId === b.productId &&
   a.revision === b.revision &&
   a.variant === b.variant;

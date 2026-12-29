@@ -30,7 +30,7 @@ import { useFormatter } from "use-intl";
 import { orderHref, pageNumber, pageSize, prices, sorts } from "../storefront";
 import { check, plugin, useText, Waiting } from "./shared";
 
-const Storefront = ({ params }: PluginRoutePageProps<undefined>) => {
+const Storefront = ({ params }: PluginRoutePageProps) => {
   const t = useText();
   const router = useRouter();
   const format = useFormatter();
@@ -43,14 +43,14 @@ const Storefront = ({ params }: PluginRoutePageProps<undefined>) => {
   const link = (next: number) => {
     const values = new URLSearchParams(criteria);
     values.set("page", String(next));
-    return "/commerce?" + values;
+    return "/commerce?" + values.toString();
   };
   const id = params.id;
   const filters = id
     ? { id }
     : {
-        q: criteria.get("q")?.trim().slice(0, 100) || undefined,
-        category: criteria.get("category")?.slice(0, 100) || undefined,
+        q: criteria.get("q")?.trim().slice(0, 100),
+        category: criteria.get("category")?.slice(0, 100),
         price: prices.find(v => v === criteria.get("price")),
         sort: sorts.find(v => v === criteria.get("sort")),
         page: String(page),
@@ -105,7 +105,8 @@ const Storefront = ({ params }: PluginRoutePageProps<undefined>) => {
             for (const [k, v] of new FormData(event.currentTarget)) {
               if (typeof v === "string" && v.trim()) values.set(k, v.trim());
             }
-            void router.navigate({ href: "/commerce?" + values });
+            const href = "/commerce?" + values.toString();
+            void router.navigate({ href });
           }}
           role="search"
         >
