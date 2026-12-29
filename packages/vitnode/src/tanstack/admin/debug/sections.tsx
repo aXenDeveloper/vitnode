@@ -105,6 +105,7 @@ export const DebugOverviewTab = () => {
   return (
     <DebugOverview
       deletions={sources.deletions}
+      deletionsAsOf={sources.deletionsAsOf}
       health={debugHealth(sources)}
       isRechecking={isPending}
       onClearCache={onClearCache}

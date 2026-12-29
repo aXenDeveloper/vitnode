@@ -23,6 +23,8 @@ export type DebugTone = "critical" | "off" | "ok" | "warn";
 export interface DebugSources {
   cronHealth?: CronHealth;
   deletions?: AccountDeletionsSummary;
+  /** Shared server and first-render clock for relative times and deadline checks. */
+  deletionsAsOf?: number;
   installed?: AdminInstalledPlugins;
   integrations?: AdminIntegrations;
   queue?: DebugQueueSnapshot;
@@ -539,6 +541,7 @@ const adminTwoFactorChecks = (integrations: AdminIntegrations): DebugCheck[] =>
 export const debugHealth = ({
   cronHealth,
   deletions,
+  deletionsAsOf,
   installed,
   integrations,
   queue,
@@ -620,7 +623,7 @@ export const debugHealth = ({
   }
 
   if (deletions) {
-    const now = Date.now();
+    const now = deletionsAsOf ?? Date.now();
     const oldest = deletions.oldestOpenAt
       ? Math.floor((now - new Date(deletions.oldestOpenAt).getTime()) / DAY_MS)
       : 0;
