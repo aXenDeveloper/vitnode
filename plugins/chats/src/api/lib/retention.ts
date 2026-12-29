@@ -36,6 +36,7 @@ import { cancelAiRuns, dropDerivedAi, purgeExpiredAi } from "./ai/invalidate";
 import { deliverChange } from "./deliver";
 import { releaseMessageFiles } from "./files";
 import { CHATS_FOLDER, queueFileDrop } from "./files-cleanup";
+import { isCountedInvite } from "./limits";
 import { purgeConversation } from "./purge";
 import { loadChatsSettings } from "./settings";
 
@@ -271,6 +272,21 @@ const purgeLeftovers = async (c: Context, until: number): Promise<void> => {
         or(
           isAbandoned,
           lt(chats_conversations.deletedAt, new Date(Date.now() - 60 * 60_000)),
+        ),
+        // Already emptied, and only waiting for its invitations to stop counting.
+        or(
+          isNotNull(chats_conversations.name),
+          notExists(
+            db
+              .select({ id: chats_invites.id })
+              .from(chats_invites)
+              .where(
+                and(
+                  eq(chats_invites.conversationId, chats_conversations.id),
+                  isCountedInvite(),
+                ),
+              ),
+          ),
         ),
       ),
     )

@@ -5,10 +5,15 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildQueueTask } from "@/api/builders";
-import { chats_conversations } from "@/database/conversations";
+import {
+  chats_conversations,
+  chats_invites,
+  chats_members,
+} from "@/database/conversations";
 import { chats_files, chats_messages } from "@/database/messages";
 
 import { queueFileDrop } from "./files-cleanup";
+import { isCountedInvite } from "./limits";
 
 const BATCH = 500;
 /** How long one run may take before it hands the rest to the next. */
@@ -65,7 +70,9 @@ const purgeMessages = async (
 
 /**
  * Empties and removes a deleted conversation in small steps, files first. Safe
- * to run again: it goes on where it stopped. `false` when time ran out.
+ * to run again: it goes on where it stopped. `false` when time ran out. A group
+ * with invitations from the last day stays as a bare row, so deleting it does
+ * not give them back; the hourly cleanup removes that row later.
  */
 export const purgeConversation = async (
   c: Context,
@@ -91,9 +98,28 @@ export const purgeConversation = async (
     }
   }
   await db.transaction(async tx => {
-    await tx
-      .delete(chats_conversations)
-      .where(eq(chats_conversations.id, conversationId));
+    const [counted] = await tx
+      .select({ id: chats_invites.id })
+      .from(chats_invites)
+      .where(
+        and(
+          eq(chats_invites.conversationId, conversationId),
+          isCountedInvite(),
+        ),
+      )
+      .limit(1);
+    const isThis = eq(chats_conversations.id, conversationId);
+    if (counted) {
+      await tx
+        .delete(chats_members)
+        .where(eq(chats_members.conversationId, conversationId));
+      await tx
+        .update(chats_conversations)
+        .set({ avatarFileId: null, description: null, name: null })
+        .where(isThis);
+    } else {
+      await tx.delete(chats_conversations).where(isThis);
+    }
     await queueFileDrop(c, tx, [conversation.avatarFileId]);
   });
 

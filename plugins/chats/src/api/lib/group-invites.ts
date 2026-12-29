@@ -25,6 +25,7 @@ import {
   findActiveMember,
   touchGroup,
 } from "./groups";
+import { isCountedInvite } from "./limits";
 import { holdBlocksBetween, loadRelations } from "./relations";
 import { contextOn } from "./request-context";
 import { loadRoleValues } from "./role-values";
@@ -118,12 +119,7 @@ export const inviteMembers = async (
       tx
         .select({ value: count() })
         .from(chats_invites)
-        .where(
-          and(
-            eq(chats_invites.inviterId, inviter.id),
-            gt(chats_invites.createdAt, new Date(now.getTime() - DAY_MS)),
-          ),
-        ),
+        .where(and(eq(chats_invites.inviterId, inviter.id), isCountedInvite())),
     ]);
   const inGroup = new Set(members.map(row => row.userId));
   const askedLately = new Set(

@@ -5,7 +5,11 @@ import { and, asc, count, eq, gt, isNull, sql } from "drizzle-orm";
 
 import type { ViewerProfile } from "@/contract/settings";
 
-import { chats_conversations, chats_starts } from "@/database/conversations";
+import {
+  chats_conversations,
+  chats_invites,
+  chats_starts,
+} from "@/database/conversations";
 import { roleSettings } from "@/role-settings";
 
 import type { Actor, Db } from "./viewer";
@@ -17,6 +21,10 @@ import { contextOn } from "./request-context";
 import { loadRoleValues } from "./role-values";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Invitations that still count toward their inviter's daily number. */
+export const isCountedInvite = () =>
+  gt(chats_invites.createdAt, new Date(Date.now() - DAY_MS));
 
 /**
  * Holds what these members may still start or own until the transaction ends,
