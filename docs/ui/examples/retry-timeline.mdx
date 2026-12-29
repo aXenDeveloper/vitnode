@@ -1,0 +1,48 @@
+---
+title: Retry Timeline
+description: Show a queue job’s attempt count, last error and recorded timestamps in a plugin.
+icon: History
+---
+
+Use `RetryTimeline` inside a job detail view to see whether a worker can retry a task or has already started it. The queue keeps one snapshot per job, so the timeline groups attempts into a single count.
+
+## Usage
+
+Render the component inside a VitNode page with the app’s translation provider. Pass the current job and translate the labels in your plugin. This example uses English labels for a pending delivery.
+
+```tsx
+import { RetryTimeline } from '@vitnode/core/components/ui/retry-timeline'
+
+export const DeliveryDetails = () => (
+  <RetryTimeline
+    job={{
+      attempts: 2,
+      availableAt: '2026-03-10T12:05:00Z',
+      createdAt: '2026-03-10T12:00:00Z',
+      lastError: 'Delivery timed out',
+      maxAttempts: 3,
+      status: 'pending',
+    }}
+    labels={{
+      attempts: 'Attempts',
+      availableAt: 'Available at',
+      createdAt: 'Created at',
+      finished: 'Finished',
+      lastError: 'Last error',
+      started: 'Started',
+    }}
+  />
+)
+```
+
+You should see **2 / 3** attempts and the last error. **Available at** marks the earliest time a worker can claim the job. A worker might pick it up later.
+
+## Read the timestamps
+
+| Job status | Final milestone |
+| --- | --- |
+| `pending` | `availableAt` shows when the job becomes eligible. |
+| `processing` | `reservedAt` shows when the current worker claimed the job. |
+| `completed`, `failed` or `cancelled` | `completedAt` shows when the job finished. |
+
+The component omits missing timestamps. Pass only diagnostics the viewer may read. In AdminCP, expand a row in **Advanced → Queue** to see the same timeline for a real job.

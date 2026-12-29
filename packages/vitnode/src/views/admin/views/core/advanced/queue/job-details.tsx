@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ContentConfirmAction } from "@/components/confirm-action/content";
-import { DateFormat } from "@/components/date-format";
 import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import {
   AlertDialog,
@@ -15,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { RetryTimeline } from "@/components/ui/retry-timeline";
 import { debugQueueQueryKey } from "@/views/admin/views/core/debug/debug-query";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
@@ -107,33 +107,21 @@ export const JobDetails = ({ row }: { row: QueueTaskRow }) => {
 
   return (
     <div className="flex min-w-0 flex-col items-start gap-3 p-3 text-sm whitespace-normal">
-      <dl className="flex flex-wrap gap-4">
-        <div>
-          <dt className="text-muted-foreground">{t("priority")}</dt>
-          <dd>{row.priority}</dd>
-        </div>
-        {row.reservedAt && (
-          <div>
-            <dt className="text-muted-foreground">{t("started")}</dt>
-            <dd>
-              <DateFormat date={row.reservedAt} showFullDate />
-            </dd>
-          </div>
-        )}
-        {row.completedAt && (
-          <div>
-            <dt className="text-muted-foreground">{t("finished")}</dt>
-            <dd>
-              <DateFormat date={row.completedAt} showFullDate />
-            </dd>
-          </div>
-        )}
+      <dl className="flex gap-2">
+        <dt className="text-muted-foreground">{t("priority")}</dt>
+        <dd>{row.priority}</dd>
       </dl>
-      {row.lastError && (
-        <p className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-wrap">
-          {row.lastError}
-        </p>
-      )}
+      <RetryTimeline
+        job={row}
+        labels={{
+          attempts: t("attempts"),
+          availableAt: t("availableAt"),
+          createdAt: t("createdAt"),
+          finished: t("finished"),
+          lastError: t("lastError"),
+          started: t("started"),
+        }}
+      />
       <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.manageQueue}>
         <JobAction key={row.revision} row={row} />
       </AdminStaffPermissionGate>
