@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: b7f40147cfb34df1259ab34fe4d48c8f76b5eeb2
+          ref: e962b76cd45149990db0ea4c379055aeea6afcbb
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Inspect all frontend sources
@@ -87,8 +87,7 @@ jobs:
           console.log("CREATE",r.status);
           if(!r.ok)throw Error("Registration failed");
           JS
-          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum --no-backdate > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
-          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
+
       - name: Evaluate routes on isolated sessions
         env:
           DEMO_PASS: DemoAdminQueue8-Local!
@@ -105,7 +104,7 @@ jobs:
           const routes=["/admin/core/moderation/warnings/actions","/admin/core/staff/admins/create","/admin/core/staff/admins/logs","/admin/core/staff/moderators/create","/admin/core/staff/moderators/logs","/admin/core/system/legal/privacy","/admin/core/users/roles/promotions","/admin/core/users/roles/temporary","/admin/core/ai/actions","/admin/core/content/tags","/admin/core/debug/ai","/admin/core/debug/cache","/admin/core/debug/cron","/admin/core/debug/deletions","/admin/core/debug/logs","/admin/core/debug/plugins","/admin/core/debug/queue","/admin/core/debug/search","/admin/core/debug/services","/admin/core/debug/vitnode","/admin/core/moderation/report-reasons","/admin/core/moderation/warnings","/admin/core/moderation/word-filter","/admin/core/staff/admins","/admin/core/staff/moderators","/admin/core/system/files","/admin/core/system/general","/admin/core/system/legal","/admin/core/system/navigation","/admin/core/system/plugins","/admin/core/users/notifications","/admin/core/users/profile-fields","/admin/core/users/reactions","/admin/core/users/roles","/admin/core/ai","/admin/core/debug","/admin/core/users","/forum/create/topic","/forum/me/pending","/login/reset-password","/login/verify-email","/modcp/approvals","/modcp/reports","/modcp/warnings","/settings/ai","/settings/devices","/settings/memberships","/settings/notifications","/settings/privacy","/settings/security","/settings/sso","/settings/standing","/admin/core","/admin","/blog","/discover","/files","/forum","/login","/modcp","/privacy","/register","/search","/settings","/terms","/"];
           const selected=new Set(["/settings","/settings/privacy","/settings/security","/settings/notifications","/settings/devices","/admin/core","/admin/core/users","/admin/core/system/navigation","/admin/core/users/roles","/admin/core/debug","/modcp/reports","/forum","/blog","/forum/create/topic","/files","/search","/admin/core/system/general","/settings/ai","/login","/terms","/modcp/warnings"]);
           const extra=new Set();
-          for (const [ctx,admin] of [[member,false]]){
+          for (const [ctx,admin] of [[member,false],[operator,true]]){
             const res=await ctx.request.post(api+'sign_in',{data:{email:"demo-admin@example.com",password:process.env.DEMO_PASS,...(admin?{isAdmin:true}:{})},headers:{origin:base}});
             console.log("SESSION",admin,res.status());
             if (!res.ok()) throw Error("Session creation failed");
@@ -117,28 +116,6 @@ jobs:
            for(let i=0;i<data.length;i+=3200)console.log("PIC",name,i,data.slice(i,i+3200));
           };
           const access=await operator.newPage();
-          await access.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
-          await access.waitForTimeout(3000);
-          await access.locator('input[type=email],input[name=email]').first().fill("demo-admin@example.com");
-          const pass=access.locator('input[type=password]').first();
-          await pass.fill(process.env.DEMO_PASS);
-          await access.waitForTimeout(900);
-          await access.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
-          await access.waitForURL(/\/admin\/core/,{timeout:25000}).catch(()=>{});
-          await access.waitForTimeout(1400);
-          console.log("ADMIN_FORM",new URL(access.url()).pathname);
-          if(new URL(access.url()).pathname==='/admin/core/users')await capture(access,'/staff-live',1366);
-          for (const path of ['/admin/core/staff/admins/create','/admin/core/staff/moderators/create','/admin/core/moderation/warnings/actions']){
-           try{
-             await access.goto(base+path,{waitUntil:"domcontentloaded"});
-             await access.setViewportSize({width:320,height:640});
-             await access.waitForLoadState('networkidle',{timeout:4500}).catch(()=>{});
-             await access.waitForTimeout(1400);
-             await access.evaluate(axe);
-             const detail=await access.evaluate(async()=>{const res=await window.axe.run(document,{runOnly:{type:"rule",values:["scrollable-region-focusable"]}});return [location.pathname,res.violations.length,document.querySelectorAll("button").length]});
-             console.log("HYDRATED",JSON.stringify(detail));
-           }catch(e){console.log("HYDRATED failed",path,e.message.slice(0,100))}
-          }
           await access.close();
           const adminStatic=await browser.newContext({locale:'en-US',reducedMotion:'reduce',storageState:await operator.storageState()});
           await adminStatic.route("**/*",route=>route.request().resourceType()==="script"?route.abort():route.continue());
@@ -192,31 +169,21 @@ jobs:
            finally{await page.close()}
           }
           try{
-           for(const path of ['/settings','/blog','/forum/announcements','/forum/topics/24-meetup-recap-our-first-community-coffee-morning','/settings','/files'])await audit(path);
+           
            const adminPaths=['/admin/core/staff/admins/create','/admin/core/staff/moderators/create','/admin/core/moderation/warnings/actions','/admin/core/system/general','/admin/core/system/navigation','/admin/core/ai','/admin/core/users'];
            for(let i=0;i<adminPaths.length;i+=3)await Promise.all(adminPaths.slice(i,i+3).map(audit));
+           for (const path of adminPaths){
+              const p=await operator.newPage();
+              try{
+                 await p.setViewportSize({width:320,height:640});
+                 await p.goto(base+path,{waitUntil:"domcontentloaded"});
+                 await p.waitForLoadState('networkidle',{timeout:5200}).catch(()=>{});
+                 await p.waitForTimeout(1400);
+                 await p.evaluate(axe);
+                 const result=await p.evaluate(async()=>{let res=await window.axe.run(document,{runOnly:{type:"rule",values:["scrollable-region-focusable","aria-toggle-field-name","link-in-text-block","color-contrast"]}});return [location.pathname,res.violations.map(v=>[v.id,v.nodes.length]),document.querySelectorAll("button").length]});
+                 console.log("HYDRATED",path,JSON.stringify(result))
+              }catch(e){console.log("HYDRATED failed",path,e.message.slice(0,100))}finally{await p.close()}
+           }
            console.log('DONE',completed,errors);
           }finally{await browser.close()}
           JS
-  format:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: b7f40147cfb34df1259ab34fe4d48c8f76b5eeb2
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Format and check changes
-        run: |
-          git fetch --no-tags --depth=1 origin 3038eb47356517c4ddccb5ba20fa5d0c169df839
-          git diff --name-only -z 3038eb47356517c4ddccb5ba20fa5d0c169df839 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
-          node --input-type=module <<'JS'
-          import {execFileSync} from "node:child_process";
-          import {readFileSync} from "node:fs";
-          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
-            const c=readFileSync(p,"utf8");
-            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
-          }
-          JS
-          git diff --name-only -z 3038eb47356517c4ddccb5ba20fa5d0c169df839 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
