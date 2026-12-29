@@ -12,7 +12,188 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ff3d24371cd65c42d6683b8f1fbc3873f87e2951
+          ref: a5398090c2fe5b1b2c4dfd6d0be7d6eef4ca0f72
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Inspect all frontend sources
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ast" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          node --input-type=module <<'JS'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { join } from 'node:path';
+          const ts=(await import(process.env.RUNNER_TEMP+'/ast/node_modules/typescript/lib/typescript.js')).default;
+          const stats={files:0,jsx:0}, results={};
+          function scan(dir){
+           for(const f of readdirSync(dir,{withFileTypes:true})){
+            const path=join(dir,f.name);
+            if(['.git','node_modules','dist','build','.turbo','.output','coverage','generated','vendor'].includes(f.name))continue;
+            if(f.isDirectory()){ scan(path);continue }
+            if(!/\.tsx$/.test(path)||/\.(test|spec|gen)\./.test(path))continue;
+            stats.files++;
+            const content=readFileSync(path,"utf8"),source=ts.createSourceFile(path,content,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+            function visit(n){
+             if(ts.isJsxSelfClosingElement(n)||ts.isJsxOpeningElement(n)){
+              stats.jsx++;
+              let tag=n.tagName.getText(source),attrs=Object.fromEntries(n.attributes.properties.filter(ts.isJsxAttribute).map(a=>[a.name.getText(source),a.initializer?.getText(source)||'true']));
+              const cls=attrs.className||"";
+              const flag=rule=>(results[rule]??=[]).push(path+':'+(source.getLineAndCharacterOfPosition(n.getStart(source)).line+1));
+              if(['div','span','p','li'].includes(tag)&&attrs.onClick&&!attrs.onKeyDown&&!attrs.role)flag('nonsemantic-click');
+              if(tag==='img'&&!attrs.alt)flag('missing-alt');
+              if(/^(Button|button|IconButton)$/.test(tag)&&!attrs['aria-label']&&!attrs['aria-labelledby']&&!attrs.title&&((attrs.size||'').includes('icon')||ts.isJsxSelfClosingElement(n)))flag('icon-check');
+              if(/(^|:|\s)transition-all/.test(cls))flag('transition-all');
+              if(/(^|[^d])\b(?:min-h-screen|h-screen|max-h-screen|100vh)\b/.test(cls))flag('viewport');
+              if(/animate-(spin|pulse|bounce|ping)/.test(cls)&&!cls.includes('motion-'))flag('motion');
+              if(/outline-none/.test(cls)&&!/(ring|focus|outline-(?:1|2))/.test(cls))flag('focus');
+              if(/^(input|textarea|select)$/.test(tag)&&!attrs.id&&!attrs['aria-label']&&!attrs['aria-labelledby']&&attrs.type!=='"hidden"')flag('field-name');
+              if(/^(h1|h2|h3)$/.test(tag)&&cls.includes('truncate'))flag('heading-truncate');
+              if(/^(a|button|Button)$/.test(tag)&&attrs.onClick&&!attrs.href&&tag==='a')flag('link-action');
+             }
+             ts.forEachChild(n,visit);
+            }
+            visit(source);
+           }
+          }
+          for(const dir of ['packages/vitnode/src','plugins','apps/demo/src','packages/create-vitnode-app'])scan(dir);
+          console.log("SOURCE",JSON.stringify(stats));
+          for(const [rule,paths] of Object.entries(results))for(let i=0;i<paths.length;i+=30)console.log('CHECK',JSON.stringify([rule,paths.slice(i,i+30)]));
+          JS
+      - name: Start an isolated development database and demo
+        run: |
+          cp apps/api/.env.example apps/api/.env
+          cp apps/demo/.env.example apps/demo/.env
+          docker compose -f apps/api/docker-compose.yml up -d database cache
+          for i in {1..60}; do
+            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
+            sleep 2
+          done
+          bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/demo.pid"
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
+          google-chrome --version
+          for i in {1..120}; do
+            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
+            kill -0 "$(cat demo.pid)" || break
+            sleep 3
+          done
+          tail -n 100 demo.log
+          exit 1
+      - name: Register the first local member and prepare example content
+        env:
+          DEMO_PASS: DemoAdminQueue8-Local!
+        run: |
+          node --input-type=module <<'JS'
+          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
+          console.log("CREATE",r.status);
+          if(!r.ok)throw Error("Registration failed");
+          JS
+          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum --no-backdate > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
+          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
+      - name: Evaluate routes on isolated sessions
+        env:
+          DEMO_PASS: DemoAdminQueue8-Local!
+        run: |
+          cd "$RUNNER_TEMP"
+          node --input-type=module <<'JS'
+          import { chromium } from "playwright";
+          import { readFileSync } from "node:fs";
+          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
+          const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
+          const browser=await chromium.launch({channel:"chrome"});
+          const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
+          const operator=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
+          const routes=["/admin/core/moderation/warnings/actions","/admin/core/staff/admins/create","/admin/core/staff/admins/logs","/admin/core/staff/moderators/create","/admin/core/staff/moderators/logs","/admin/core/system/legal/privacy","/admin/core/users/roles/promotions","/admin/core/users/roles/temporary","/admin/core/ai/actions","/admin/core/content/tags","/admin/core/debug/ai","/admin/core/debug/cache","/admin/core/debug/cron","/admin/core/debug/deletions","/admin/core/debug/logs","/admin/core/debug/plugins","/admin/core/debug/queue","/admin/core/debug/search","/admin/core/debug/services","/admin/core/debug/vitnode","/admin/core/moderation/report-reasons","/admin/core/moderation/warnings","/admin/core/moderation/word-filter","/admin/core/staff/admins","/admin/core/staff/moderators","/admin/core/system/files","/admin/core/system/general","/admin/core/system/legal","/admin/core/system/navigation","/admin/core/system/plugins","/admin/core/users/notifications","/admin/core/users/profile-fields","/admin/core/users/reactions","/admin/core/users/roles","/admin/core/ai","/admin/core/debug","/admin/core/users","/forum/create/topic","/forum/me/pending","/login/reset-password","/login/verify-email","/modcp/approvals","/modcp/reports","/modcp/warnings","/settings/ai","/settings/devices","/settings/memberships","/settings/notifications","/settings/privacy","/settings/security","/settings/sso","/settings/standing","/admin/core","/admin","/blog","/discover","/files","/forum","/login","/modcp","/privacy","/register","/search","/settings","/terms","/"];
+          const selected=new Set(["/settings","/settings/privacy","/settings/security","/settings/notifications","/settings/devices","/admin/core","/admin/core/users","/admin/core/system/navigation","/admin/core/users/roles","/admin/core/debug","/modcp/reports","/forum","/blog","/forum/create/topic","/files","/search","/admin/core/system/general","/settings/ai","/login","/terms","/modcp/warnings"]);
+          const extra=new Set();
+          for (const [ctx,admin] of [[member,false]]){
+            const res=await ctx.request.post(api+'sign_in',{data:{email:"demo-admin@example.com",password:process.env.DEMO_PASS,...(admin?{isAdmin:true}:{})},headers:{origin:base}});
+            console.log("SESSION",admin,res.status());
+            if (!res.ok()) throw Error("Session creation failed");
+          }
+          const capture=async (page,route,width)=>{
+           const data=(await page.screenshot({type:'jpeg',quality:74,animations:'disabled',caret:'hide'})).toString("base64");
+           const name=(route.slice(1).replaceAll('/','-')||'home')+'-'+width+'.jpg';
+           console.log("SHOT",name,data.length);
+           for(let i=0;i<data.length;i+=3200)console.log("PIC",name,i,data.slice(i,i+3200));
+          };
+          const access=await operator.newPage();
+          await access.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
+          await access.waitForTimeout(3000);
+          await access.locator('input[type=email],input[name=email]').first().fill("demo-admin@example.com");
+          const pass=access.locator('input[type=password]').first();
+          await pass.fill(process.env.DEMO_PASS);
+          await access.waitForTimeout(900);
+          await access.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
+          await access.waitForURL(/\/admin\/core/,{timeout:25000}).catch(()=>{});
+          await access.waitForTimeout(1400);
+          console.log("ADMIN_FORM",new URL(access.url()).pathname);
+          if(new URL(access.url()).pathname==='/admin/core/users')await capture(access,'/staff-live',1366);
+          await access.close();
+          const adminStatic=await browser.newContext({locale:'en-US',reducedMotion:'reduce',storageState:await operator.storageState()});
+          await adminStatic.route("**/*",route=>route.request().resourceType()==="script"?route.abort():route.continue());
+          let completed=0,errors=0;
+          async function audit(route){
+           const mode=route.startsWith('/admin')&&route!='/admin'?'admin':route.startsWith('/login')||route==='/register'||route==='/admin'?'guest':'member';
+           const ctx=mode==="admin"?adminStatic:mode==="guest"?guest:member;
+           const page=await ctx.newPage();
+           page.setDefaultTimeout(18000);
+           const pageErrors=[];
+           page.on('pageerror', e=>pageErrors.push(e.message.slice(0,220)));
+           try{
+            await page.setViewportSize({width:1366,height:900});
+            const response=await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:45000});
+            await page.locator("main, h1, form").first().waitFor({state:"attached",timeout:3000}).catch(()=>{});
+            await page.waitForLoadState('networkidle',{timeout:3300}).catch(()=>{});
+            await page.evaluate(()=>document.fonts.ready);if(mode!=="admin")await page.waitForTimeout(1150);
+            const target=new URL(page.url()).pathname;
+            if(route==="/forum"||route==="/blog"||route==="/discover"||route==="/settings"||route==="/admin/core/users"){
+              const links=await page.locator('a[href]').evaluateAll(els=>els.map(e=>new URL(e.href).pathname));
+              for(const re of [/^\/forum\/topics\/[^/]+$/, /^\/forum\/[^/]+$/, /^\/blog\/article\/[^/]+$/, /^\/blog\/category\/[^/]+$/, /^\/users\/[^/]+$/, /^\/admin\/core\/users\/\d+$/]){
+                const one=links.find(url=>re.test(url));
+                if(one&&!routes.includes(one))extra.add(one);
+              }
+            }
+            const findings=[];
+            for(const [width,height] of [[1366,900],[320,640],[390,844]]){
+             await page.setViewportSize({width,height});
+             await page.waitForTimeout(260);
+             const layout=await page.evaluate(()=>{
+               const d=document.documentElement;
+               const overflow=d.scrollWidth-d.clientWidth;
+               const offenders=overflow>1?[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>d.clientWidth+1&&el.clientWidth).slice(0,4).map(el=>el.tagName+"."+String(el.className).slice(0,100)):[];
+               return {overflow,offenders,heads:document.querySelectorAll("h1").length,buttons:document.querySelectorAll("button").length};
+             });
+             if(width!==390){
+               try {
+                 if(!await page.evaluate(()=>Boolean(window.axe))) await page.evaluate(axe);
+                 const result=await page.evaluate(async()=> {
+                    const report=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
+                    return report.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes.slice(0,2).map(n=>n.target.join(' ').slice(0,95)+' '+n.failureSummary.slice(0,120))]);
+                 });
+                 findings.push([width,layout,result]);
+               } catch(e) {findings.push([width,layout,["audit-failed",e.message.slice(0,90)]])}
+             }else findings.push([width,layout]);
+             if((width===390&&selected.has(route)||width===1366&&["/admin/core/users","/settings/devices","/files","/forum/create/topic"].includes(route))&&target===route)await capture(page,route,width);
+            }
+            console.log('REPORT',JSON.stringify({route,target,mode,status:response?.status(),findings,pageErrors}));
+            completed++;
+           }catch(e){console.log("SKIPPED",route,e.message.slice(0,140));errors++}
+           finally{await page.close()}
+          }
+          try{
+           for (const path of ['/files','/settings','/login/verify-email','/search','/blog','/forum/announcements','/forum/topics/24-meetup-recap-our-first-community-coffee-morning','/forum/create/topic','/settings/notifications','/modcp/reports']) await audit(path);
+           const adminPaths=routes.filter(p=>p.startsWith('/admin/'));
+           for(let i=0;i<adminPaths.length;i+=3)await Promise.all(adminPaths.slice(i,i+3).map(audit));
+           console.log('DONE',completed,errors);
+          }finally{await browser.close()}
+          JS
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: a5398090c2fe5b1b2c4dfd6d0be7d6eef4ca0f72
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
