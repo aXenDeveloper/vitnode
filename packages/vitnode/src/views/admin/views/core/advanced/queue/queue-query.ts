@@ -34,7 +34,6 @@ export interface QueueTaskRow {
   attempts: number;
   availableAt: Date | string;
   completedAt: Date | null | string;
-  completedAt?: Date | null | string;
   createdAt: Date | string;
   id: number;
   lastError: null | string;
