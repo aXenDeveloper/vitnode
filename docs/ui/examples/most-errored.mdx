@@ -1,0 +1,27 @@
+---
+title: Most errored
+description: Rank plugins or jobs by error count and show their share of all errors.
+icon: WarningCircle
+---
+
+Open `/admin/core/debug/logs` in AdminCP with access to the debug panel. The ranking shows up to five plugins with errors on the current page. Each bar shows the plugin’s share of all errors on that page. Search in **Run logs** filters the messages below the ranking.
+
+## Rank failed jobs
+
+Pass one source name for each failure. Use the heading to tell readers which jobs or time period the counts cover.
+
+```tsx
+import { MostErrored } from '@vitnode/core/components/ui/most-errored'
+
+export function FailedJobs() {
+  return (
+    <MostErrored
+      title="Job errors today"
+      sources={['Search', 'Mail', 'Archive', 'Mail']}
+      limit={2}
+    />
+  )
+}
+```
+
+Mail leads with two errors (50%). Search and Archive each have one error. Search appears first in the input, so it takes the second spot. An empty array hides the card.

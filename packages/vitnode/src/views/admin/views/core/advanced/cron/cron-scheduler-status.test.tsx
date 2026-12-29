@@ -1,10 +1,10 @@
-import { render as renderDom, screen } from "@testing-library/react";
+import { fireEvent, render as renderDom, screen } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
 import { describe, expect, it } from "vitest";
 
 import type { CronHealth } from "./cron-query";
 
-import { CronSchedulerStatus } from "./cron-scheduler-status";
+import { CronSchedulerStatus, SchedulerChecks } from "./cron-scheduler-status";
 
 const NAMESPACE = "admin.advanced.cron.health";
 
@@ -106,5 +106,33 @@ describe("CronSchedulerStatus", () => {
     expect(
       screen.queryByText(`${NAMESPACE}.no_adapter`, { exact: false }),
     ).toBeNull();
+  });
+});
+
+describe("SchedulerChecks", () => {
+  it("keeps successful samples with the same result and ignores repeated renders", () => {
+    const current = health({});
+    const checks = (checkedAt: number, failed = false) => (
+      <IntlProvider locale="en" messages={{}} timeZone="UTC">
+        <SchedulerChecks
+          checkedAt={checkedAt}
+          failed={failed}
+          health={current}
+          isChecking={false}
+          onCheck={() => undefined}
+        />
+      </IntlProvider>
+    );
+    const first = Date.parse("2026-10-04T15:35:00Z");
+    const { rerender } = renderDom(checks(first));
+    rerender(checks(first + 1000));
+    rerender(checks(first + 1000, true));
+
+    fireEvent.click(screen.getByText(`${NAMESPACE}.history.title`));
+    expect(screen.getByRole("alert").textContent).toContain(`${NAMESPACE}.history.error`);
+    expect(screen.getAllByRole("listitem").map(item => item.querySelector("time")?.dateTime)).toEqual([
+      "2026-10-04T15:35:00.000Z",
+      "2026-10-04T15:35:01.000Z",
+    ]);
   });
 });

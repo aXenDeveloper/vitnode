@@ -1,0 +1,44 @@
+---
+title: Uptime Bars
+description: Show a sequence of service checks and expand it to inspect individual results.
+icon: Activity
+---
+
+## Usage
+
+```tsx
+import { UptimeBars } from '@vitnode/core/components/ui/uptime-bars'
+
+export function ApiChecks({
+  checks,
+}: {
+  checks: { checkedAt: number; reachable: boolean }[]
+}) {
+  return (
+    <UptimeBars
+      label="Recent API checks"
+      samples={checks.slice(-24).map(check => ({
+        checkedAt: check.checkedAt,
+        label: check.reachable ? 'Reachable' : 'Unreachable',
+        status: check.reachable ? 'up' : 'down',
+      }))}
+    />
+  )
+}
+```
+
+Pass checks oldest first with unique timestamps in Unix milliseconds. Each bar
+represents one observation. The spacing stays the same even if checks run at
+irregular intervals. An empty array hides the component.
+
+Use `up`, `degraded`, `down` or `unknown` for the status. Give each check a
+localized label. Select the strip with a pointer or press Enter or Space to
+read the times and results.
+
+## Scheduler checks
+
+Open **AdminCP → Debug → Cron jobs** and select **Recheck** to read the
+scheduler status again. The strip starts with the latest query result and
+retains up to 24 successful reads while the tab is mounted. A failed request
+shows a warning and leaves the history intact. These snapshots cannot
+measure availability between checks.

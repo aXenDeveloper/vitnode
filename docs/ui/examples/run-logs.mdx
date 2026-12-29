@@ -1,0 +1,37 @@
+---
+title: Run logs
+description: Search one page of job output and isolate errors while new entries arrive.
+icon: TerminalWindow
+---
+
+Open **Run logs** at `/admin/core/debug/logs` with access to the debug panel. Search matches plugin names and message text on the current page. Turn on **Errors only** to narrow the results. Use the magnifying glass to inspect a request.
+
+**Refresh every 10 seconds** starts polling the current page. Turn it off to stop polling or use the refresh button for a single update. Switch to **Table** to change the sort order.
+
+## Show job output
+
+Pass only messages the viewer may read. Your component supplies the entries in display order and handles any refresh or pagination.
+
+```tsx
+import { RunLogs } from '@vitnode/core/components/ui/run-logs'
+
+export function MailRun() {
+  return (
+    <RunLogs
+      labels={{
+        title: 'Mail run',
+        search: 'Search this page',
+        errorsOnly: 'Errors only',
+        empty: 'No messages yet.',
+        noMatches: 'No matching messages on this page.',
+      }}
+      entries={[
+        { id: 1, source: 'Mail', timestamp: '09:14', status: 'Info', isError: false, message: 'Started delivery' },
+        { id: 2, source: 'Mail', timestamp: '09:15', status: 'Error', isError: true, message: 'Delivery timed out' },
+      ]}
+    />
+  )
+}
+```
+
+Search for **mail** and enable **Errors only**. Only the timeout remains visible.
