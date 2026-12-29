@@ -21,6 +21,16 @@ export type PersonalDataExport = Record<string, unknown>;
  */
 export interface PersonalDataHandlers {
   /**
+   * Count rows and conflicts for the AdminCP account merge preview.
+   * Read only. Never return private records or perform a transfer.
+   * A report covers this handler's scope, not the whole installation.
+   */
+  previewMerge?: (args: {
+    c: Context<EnvVitNode>;
+    sourceId: number;
+    targetId: number;
+  }) => Promise<{ conflicts: number; records: number }>;
+  /**
    * Removes or anonymizes everything the plugin stores about `userId`. Runs
    * server-side inside the erasure transaction, before core deletes the
    * account row - so foreign keys to `core_users` still resolve, and a throw

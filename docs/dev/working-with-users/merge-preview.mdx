@@ -1,0 +1,49 @@
+---
+title: Preview an account merge
+description: Compare two accounts in AdminCP and check for conflicting poll ballots before reviewing a merge request.
+---
+
+The preview leaves both accounts unchanged. It cannot transfer data, remove
+an account or establish that the same person owns both accounts. Verify
+ownership separately. A shared IP address is insufficient evidence.
+
+## Compare demo members
+
+1. Seed a disposable demo with `bun run demo:seed`. Open **AdminCP → Users**
+   and find a member such as Tomasz Nowak. Record the numeric ID shown in
+   the profile URL. This is the account you intend to keep.
+2. Open another member such as Maya Chen. Under **Security**, find
+   **Preview account merge**. Enter the first member's ID, select
+   **Compare accounts** and confirm your identity when prompted.
+3. Review both names and IDs, file and reaction counts, current follower
+   totals and connected accounts. Review staff access, holds, outstanding
+   deletion requests, unverified emails, sanctions and payment history
+   separately. The preview excludes payment amounts and sign-in secrets.
+4. To check for conflicts, have both members vote in the same forum poll
+   in the demo. Compare them again. Forum reports a conflict per shared
+   ballot without exposing either vote.
+
+## Access and auditing
+
+The `users.can_preview_merge` AdminCP permission depends on editing users.
+It grants visibility into these summary flags. Limit it to staff who
+review account ownership. Restrictions on editing staff apply to both
+members. The two IDs must be different and neither may belong to the
+signed-in administrator.
+
+The admin users module accepts `POST /{id}/merge-preview` with a numeric
+`targetId` in the JSON body. An audit entry named `user.merge_previewed`
+records the source member as the target and the destination as
+`metadata.targetUserId`. No email, password or token is included in
+the report. Run the preview again to refresh the counts.
+
+## Add a plugin report
+
+In `definePersonalData`, implement `previewMerge({ c, sourceId, targetId })`
+and return two nonnegative integer counts, `records` and `conflicts`.
+Read only the rows relevant to your plugin. Return no personal fields.
+Review the example in `plugins/forum/src/api/polls/personal-data.ts`.
+
+A missing report means the plugin did not contribute a check. A zero
+conflict count applies only to the records a handler examined. Neither
+result authorizes an account transfer.

@@ -39,6 +39,7 @@ import {
 import { UserDetailContent } from "@/views/admin/views/core/users/detail/user-detail-content";
 import { UserDevicesCard } from "@/views/admin/views/core/users/detail/user-devices";
 import { canManageAdminUserHolds } from "@/views/admin/views/core/users/detail/user-holds-query";
+import { UserMergePreview } from "@/views/admin/views/core/users/detail/user-merge-preview";
 import { UserNotificationsPanel } from "@/views/admin/views/core/users/detail/user-notifications";
 import { UserPresenceCard } from "@/views/admin/views/core/users/detail/user-presence";
 import { UserProfileFieldsCard } from "@/views/admin/views/core/users/detail/user-profile-fields";
@@ -291,17 +292,24 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
         runningTemporaryRoles={runningTemporaryRoles}
         searchRoles={searchAdminRolesInBrowser}
         security={
-          <UserSecurityPanel
-            adminUserId={adminUserId}
-            canEdit={canEdit}
-            canManageHolds={canManageAdminUserHolds(permissions, user)}
-            canResetMfa={canResetMfa}
-            canViewHolds={hasStaffPermission(
-              permissions,
-              ADMIN_USER_PERMISSIONS.manageHolds,
-            )}
-            user={user}
-          />
+          <div className="flex flex-col gap-4">
+            <UserSecurityPanel
+              adminUserId={adminUserId}
+              canEdit={canEdit}
+              canManageHolds={canManageAdminUserHolds(permissions, user)}
+              canResetMfa={canResetMfa}
+              canViewHolds={hasStaffPermission(
+                permissions,
+                ADMIN_USER_PERMISSIONS.manageHolds,
+              )}
+              user={user}
+            />
+            {canEdit &&
+            adminUserId !== user.id &&
+            hasStaffPermission(permissions, ADMIN_USER_PERMISSIONS.previewMerge) ? (
+              <UserMergePreview key={user.id} source={user} />
+            ) : null}
+          </div>
         }
         temporaryRoles={
           <UserTemporaryRoles
