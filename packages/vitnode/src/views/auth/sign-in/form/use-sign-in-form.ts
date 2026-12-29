@@ -12,6 +12,7 @@ import type {
 } from "./schema";
 
 import { rememberEmail } from "../../remembered-email";
+import { SignInPrefill } from "../sign-in-prefill";
 import { createSignInFormSchema, signInFormOutcome } from "./schema";
 
 export type SignInSubmit = (
@@ -25,10 +26,14 @@ export const useSignInForm = ({ onSignIn }: { onSignIn: SignInSubmit }) => {
   }>({ attempts: 0, error: "" });
   const t = useTranslations("core.auth.sign_in");
   const tErrors = useTranslations("core.global.errors");
-  const formSchema = createSignInFormSchema({
-    invalidEmail: t("email.invalid"),
-    passwordRequired: t("password.required"),
-  });
+  const prefill = React.use(SignInPrefill);
+  const formSchema = createSignInFormSchema(
+    {
+      invalidEmail: t("email.invalid"),
+      passwordRequired: t("password.required"),
+    },
+    prefill,
+  );
 
   const onSubmit: AutoFormOnSubmit<SignInFormSchema> = async values => {
     const outcome = signInFormOutcome(await onSignIn(values));

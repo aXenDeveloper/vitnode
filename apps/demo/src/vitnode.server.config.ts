@@ -9,4 +9,6 @@ export const vitNodeServerConfig = buildServerConfig({
   config: vitNodeConfig,
   messages: appMessages,
   packageMessages,
+  // The demo holds sample content, so search engines shouldn't list it.
+  seo: { indexing: false },
 })

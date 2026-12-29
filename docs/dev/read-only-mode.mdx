@@ -28,6 +28,23 @@ VITNODE_READ_ONLY=true
   docs, so change them, above all the administrator's.
 </Callout>
 
+## Fill in a demo account
+
+Give visitors a shared member account and fill in the sign-in form for them. Wrap the page in `SignInPrefill` in your public layout:
+
+```tsx title="src/routes/_main.tsx"
+import { SignInPrefill } from '@vitnode/core/views/auth/sign-in/sign-in-prefill' // [!code ++]
+
+const demoAccount = { email: 'demo@example.com', password: 'demo-password' }
+
+// Inside ThemeLayoutContent:
+<SignInPrefill value={demoAccount}> // [!code ++]
+  <Outlet />
+</SignInPrefill> // [!code ++]
+```
+
+Both values are public, so use a member account, never an administrator or a moderator.
+
 ## What visitors can still do
 
 | Works | Refused |

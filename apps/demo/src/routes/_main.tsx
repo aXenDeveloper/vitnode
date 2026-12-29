@@ -5,46 +5,38 @@ import {
   MainHeader,
   ThemeLayoutContent,
 } from '@vitnode/core/tanstack/layout'
-import { lazy } from 'react'
+import { SignInPrefill } from '@vitnode/core/views/auth/sign-in/sign-in-prefill'
 
 import { demoAccount, demoMessages } from '@/home/config'
-
-const DemoLogin = demoAccount
-  ? lazy(async () => await import('@/home/login'))
-  : undefined
+import { DemoFooter } from '@/home/footer'
 
 const MainLayout = () => {
-  const login = useLocation({
-    select: (location) => location.pathname === '/login',
-  })
+  const home = useLocation({ select: (location) => location.pathname === '/' })
+
   return (
-    <ThemeLayoutContent header={<MainHeader />}>
-      {DemoLogin && login ? (
-        <DemoLogin>
+    <>
+      <ThemeLayoutContent header={<MainHeader />}>
+        <SignInPrefill value={demoAccount}>
           <Outlet />
-        </DemoLogin>
-      ) : (
-        <Outlet />
-      )}
-    </ThemeLayoutContent>
+        </SignInPrefill>
+      </ThemeLayoutContent>
+      {/* The home page shows the same links under its introduction. */}
+      {!home && <DemoFooter />}
+    </>
   )
 }
 
 export const Route = createFileRoute('/_main')({
   loader: async ({ context, location }) => {
-    const needsDemoMessages =
-      location.pathname === '/' ||
-      (demoAccount && location.pathname === '/login')
     await Promise.all([
       loadMainShell(context, { location }),
-      needsDemoMessages &&
-        context.queryClient.query({
-          ...intlQueryOptions({
-            locale: context.locale,
-            namespaces: demoMessages,
-          }),
-          staleTime: 'static',
+      context.queryClient.query({
+        ...intlQueryOptions({
+          locale: context.locale,
+          namespaces: demoMessages,
         }),
+        staleTime: 'static',
+      }),
     ])
   },
   component: MainLayout,

@@ -12,7 +12,7 @@ import { useTranslations } from 'use-intl'
 
 import { demoMessages } from './config'
 import { Orbit } from './orbit'
-import { TestAccount } from './test-account'
+import { VitNodeLinks, VitNodeMark } from './vitnode-links'
 
 const Introduction = () => {
   const t = useTranslations('site.demo')
@@ -20,6 +20,7 @@ const Introduction = () => {
   const user = session?.user
   return (
     <div className="mx-auto flex w-full max-w-116 flex-col gap-3 lg:gap-6">
+      <VitNodeMark className="w-fit self-center lg:self-start" />
       <h1 className="text-center text-4xl font-semibold tracking-tighter text-balance lg:text-start lg:text-6xl">
         {t('title')}
       </h1>
@@ -27,7 +28,6 @@ const Introduction = () => {
         {t('intro')}
       </p>
       <div className="flex flex-col gap-3">
-        {!user && <TestAccount />}
         <HrefLink
           href={user ? '/settings' : '/login'}
           className={cn(buttonVariants(), 'min-h-11')}
@@ -50,6 +50,7 @@ const Introduction = () => {
           </p>
         )}
       </div>
+      <VitNodeLinks className="justify-center lg:justify-start" />
     </div>
   )
 }

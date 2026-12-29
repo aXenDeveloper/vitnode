@@ -8,4 +8,5 @@ const password: string | undefined = import.meta.env.DEV
   ? 'Test123!'
   : import.meta.env.VITE_DEMO_MEMBER_PASSWORD
 
+/** Fills in the sign-in form. Reaches the browser. */
 export const demoAccount = email && password ? { email, password } : undefined

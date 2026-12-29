@@ -48,6 +48,7 @@ export const vitNodeConfig = buildConfig({
   metadata: {
     shortTitle: 'VitNode',
     title: 'VitNode Demo',
+    twitterSite: '@vitnode',
   },
   navigation: {
     header: [
