@@ -70,7 +70,7 @@ const Storefront = ({ params }: PluginRoutePageProps<undefined>) => {
         }),
       ),
   });
-  if (redirect) return <Navigate href={"/commerce/orders" + search} replace />;
+  if (redirect) return <Navigate replace search to="/commerce/orders" />;
   if (!query.data || query.error) return <Waiting query={query} />;
   const { name, items, categories, total, enabled } = query.data;
   const detail = id ? items[0] : undefined;
@@ -148,7 +148,7 @@ const Storefront = ({ params }: PluginRoutePageProps<undefined>) => {
           >
             {sorts.map(v => (
               <option key={v} value={v}>
-                {t("sort_" + v)}
+                {t(`sort_${v}`)}
               </option>
             ))}
           </NativeSelect>
@@ -227,9 +227,11 @@ const Storefront = ({ params }: PluginRoutePageProps<undefined>) => {
                     </p>
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                       <p className="font-semibold">
-                        {t("from", {
-                          price: price(first.amount, item.currency),
-                        })}
+                        {first.amount && item.terms.length > 1
+                          ? t("from", {
+                              price: price(first.amount, item.currency),
+                            })
+                          : price(first.amount, item.currency)}
                       </p>
                       <HrefLink
                         aria-label={t("view", { name: item.name })}

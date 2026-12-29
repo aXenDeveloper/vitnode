@@ -152,7 +152,16 @@ const Products = () => {
               },
               {
                 id: "status",
-                component: p => <AutoFormSelect {...p} label={t("state")} />,
+                component: p => (
+                  <AutoFormSelect
+                    {...p}
+                    label={t("state")}
+                    labels={shape.status.options.map(value => ({
+                      label: t(value),
+                      value,
+                    }))}
+                  />
+                ),
               },
               {
                 id: "variants",
