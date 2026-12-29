@@ -1,64 +1,108 @@
 [
   {
-    "id": 1037,
-    "sha": "2495fa2a53bba31c6d3db7dcf60addf81c7ffe9c",
-    "route": "/admin/invitations",
-    "expected": "create invitation|invite member|new invitation|create invite",
-    "steps": []
-  },
-  {
-    "id": 966,
-    "sha": "a87f071bd082dc7f9a8e8ac50e831a6f29f1f4f3",
-    "route": "/admin/core/users/bans",
-    "expected": "bans|ban management",
-    "steps": []
-  },
-  {
-    "id": 992,
-    "sha": "e594fadaf2babce95bcb1580cb5c6886b54574e2",
-    "route": "/forum/me/scheduled",
-    "expected": "scheduled",
+    "id": 1034,
+    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
+    "route": "/admin/forum/forums",
+    "expected": "close unpinned topics",
     "steps": [
-      "login"
+      "createForum",
+      "scroll:close unpinned topics"
     ]
   },
   {
-    "id": 1041,
-    "sha": "5c6b9671e6601fa5c7d2805feec44b47efd52102",
-    "route": "/commerce",
-    "expected": "no purchases yet",
+    "id": 1043,
+    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
+    "route": "/admin/forum/forums",
+    "expected": "count topics and replies",
     "steps": [
-      "login"
+      "createForum",
+      "scroll:count topics and replies"
     ]
   },
   {
-    "id": 965,
-    "sha": "d6c5c31102197f44b53b574c6d9db677bf52cd06",
-    "route": "/admin/core/users/bulk-mail",
-    "expected": "bulk mail|bulk email",
-    "steps": []
-  },
-  {
-    "id": 1051,
-    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
-    "route": "/admin/hr",
-    "expected": "workforce|employees|department",
-    "steps": []
-  },
-  {
-    "id": 1052,
-    "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
-    "route": "/files",
-    "expected": "files|folder",
+    "id": 1044,
+    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
+    "route": "/admin/forum/forums",
+    "expected": "forum rules",
     "steps": [
-      "login"
+      "createForum",
+      "scroll:forum rules"
     ]
   },
   {
-    "id": 1039,
-    "sha": "477edd71c3ffe0116dca3952877f5c6b9e366d09",
-    "route": "/leaderboards?metric=topics&period=all",
-    "expected": "Maya|Jonas|Leo|Hana|Inês",
-    "steps": []
+    "id": 1047,
+    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
+    "route": "/admin/forum/forums",
+    "expected": "topic prefixes",
+    "steps": [
+      "createForum",
+      "scroll:topic prefixes"
+    ]
+  },
+  {
+    "id": 1048,
+    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
+    "route": "/admin/forum/forums",
+    "expected": "formatted description",
+    "steps": [
+      "createForum",
+      "scroll:formatted description"
+    ]
+  },
+  {
+    "id": 1038,
+    "sha": "91d28fd9869fd8ddf023fe1f62ca44472170f971",
+    "route": "/forum/introductions",
+    "expected": "start a new topic in this forum",
+    "steps": [
+      "login",
+      "openTopic",
+      "role:button:more topic actions",
+      "^split topic$"
+    ]
+  },
+  {
+    "id": 1050,
+    "sha": "6fbc5c853068852af6cdc76704ae07b9168d6de7",
+    "route": "/forum/introductions",
+    "expected": "template name",
+    "steps": [
+      "login",
+      "openTopic",
+      "reply",
+      "reply templates",
+      "create template"
+    ]
+  },
+  {
+    "id": 1049,
+    "sha": "b3ed7ad6139f156004835fa07a1237e050c6d64e",
+    "route": "/forum/espresso",
+    "expected": "question 2|remove question",
+    "steps": [
+      "login",
+      "newPoll"
+    ]
+  },
+  {
+    "id": 1045,
+    "sha": "51ba8f1fcbbf735624b957146436f4ffb0c2d329",
+    "route": "/forum/cold-brew",
+    "expected": "only retained public revisions",
+    "steps": [
+      "login",
+      "openTopic",
+      "title history"
+    ]
+  },
+  {
+    "id": 1040,
+    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
+    "route": "/admin/core/users/1",
+    "expected": "permission inspector",
+    "steps": [
+      "^Permissions$",
+      "scroll:permission inspector"
+    ]
   }
 ]
