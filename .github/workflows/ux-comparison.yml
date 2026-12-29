@@ -1,0 +1,118 @@
+name: VitNode UX comparison
+
+on:
+  pull_request:
+    branches: [canary]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vitnode-ux-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    if: github.head_ref == 'feat/platform-ux-20261229' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.version == 'before' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Start an isolated development database and demo
+        run: |
+          cp apps/api/.env.example apps/api/.env
+          cp apps/demo/.env.example apps/demo/.env
+          docker compose -f apps/api/docker-compose.yml up -d database cache
+          for i in {1..60}; do
+            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
+            sleep 2
+          done
+          bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/demo.pid"
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+          for i in {1..120}; do
+            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
+            kill -0 "$(cat demo.pid)" || break
+            sleep 3
+          done
+          tail -n 100 demo.log
+          exit 1
+      - name: Capture actual screens at phone and desktop widths
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/screens"
+          git rev-parse HEAD > "$RUNNER_TEMP/screens/$VERSION-commit.txt"
+          cd "$RUNNER_TEMP"
+          node --input-type=module <<'JS'
+          import { chromium } from "playwright";
+          import { writeFile } from "node:fs/promises";
+          const browser = await chromium.launch();
+          const reports = [];
+          const prefix = "screens/" + process.env.VERSION;
+          try {
+            for (const width of [390, 1366]) {
+              const context = await browser.newContext({
+                viewport: { width, height: width === 390 ? 844 : 900 },
+                isMobile: width === 390,
+                hasTouch: width === 390,
+                deviceScaleFactor: 1,
+                timezoneId: "UTC",
+                locale: "en-US",
+                colorScheme: "light",
+                reducedMotion: "reduce",
+              });
+              const page = await context.newPage();
+              for (const route of ["login", "register", "forum", "blog", "search", "discover", "admin"]) {
+                const report = { route, width };
+                reports.push(report);
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    const response = await page.goto("http://localhost:3000/" + route, {
+                      waitUntil: "domcontentloaded", timeout: 60000,
+                    });
+                    if (!response?.ok()) throw Error("HTTP " + response?.status());
+                    await page.locator("main, h1, form").first().waitFor({ state: "attached", timeout: 15000 });
+                    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+                    await page.evaluate(() => document.fonts.ready);
+                    report.title = await page.title();
+                    report.path = new URL(page.url()).pathname;
+                    report.overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+                    await page.screenshot({
+                      path: prefix + "-" + route + "-" + width + ".png",
+                      animations: "disabled", caret: "hide",
+                    });
+                    delete report.error;
+                    break;
+                  } catch (error) {
+                    report.error = error.message;
+                  }
+                }
+              }
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+            console.table(reports);
+            await writeFile(prefix + "-report.json", JSON.stringify(reports, null, 2));
+          }
+          if (reports.some(r => r.error || r.overflow > 1)) process.exitCode = 1;
+          JS
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: vitnode-ux-${{ matrix.version }}
+          path: ${{ runner.temp }}/screens/
+          if-no-files-found: error
+          retention-days: 14
