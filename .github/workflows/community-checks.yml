@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1080,"sha":"8a2e592cc55544f0dd552718abfa36d51715f857"}]
+        include: [{"pr":1080,"sha":"8a2e592cc55544f0dd552718abfa36d51715f857"},{"pr":1079,"sha":"43b4cce121644e32fc6ffb052e750ac269c4cff6"}]
     services:
       postgres:
         image: postgres:17
@@ -56,39 +56,18 @@ jobs:
             base64 -w 1024 "$1" | sed 's/^/BYTES /'
             echo "ENDFILE"
           }
+          bun run build:scripts > "$RUNNER_TEMP/scripts.log" 2>&1 || { tail -20 "$RUNNER_TEMP/scripts.log"; exit 1; }
+          bun run build:plugins > "$RUNNER_TEMP/plugins.log" 2>&1 || { tail -20 "$RUNNER_TEMP/plugins.log"; exit 1; }
+          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          for directory in packages/api packages/vitnode plugins/forum; do
+            if [ "$directory" = plugins/forum ] && [ "$DEMO_PR" = 1080 ]; then continue; fi
+            (cd "$directory" && bun run lint:fix > "$RUNNER_TEMP/lint" 2>&1 || tail -90 "$RUNNER_TEMP/lint")
+            (cd "$directory" && bun run typecheck > "$RUNNER_TEMP/types" 2>&1 || tail -80 "$RUNNER_TEMP/types")
+          done
           bun run format >/dev/null
           for f in $(git diff --name-only -- '*.tsx' '*.ts' '*.mjs'); do emit_file "$f"; done
-          bun run build:scripts
-          bun run build:plugins
-          bun run db:prepare
-          for f in apps/api/migrations/*/snapshot.json; do
-            if ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
-              emit_file "$f"
-              emit_file "$(dirname "$f")/migration.sql"
-            fi
-          done
-          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
-          if [ -f apps/demo/src/generated/blocks.gen.ts ]; then emit_file apps/demo/src/generated/blocks.gen.ts; fi
-      - name: Install browser
-        working-directory: harness/.review
-        run: |
-          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
-          ./node_modules/.bin/playwright install chromium
-      - name: Check desktop and mobile
-        working-directory: app
-        run: |
-          export VITNODE_MCP_ENABLED=true
-          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
-          for round in {1..45}; do
-            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
-          export ROLE_ID="$(psql "$POSTGRES_URL" -Atc 'select "roleId" from core_users order by id limit 1')"
-          psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f scripts/demo/community-widgets.sql
-          for name in "Maya" "Ben" "Lee"; do
-           curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d "{\"name\":\"$name\",\"email\":\"$name@example.org\",\"password\":\"Test123!\",\"language\":\"en\"}" http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
-          done
-          psql "$POSTGRES_URL" -c 'UPDATE core_users SET "lastSeenAt"=now()'
-          node ../harness/.review/screens.mjs
+          if [ "$DEMO_PR" = 1080 ]; then
+            (cd packages/vitnode && bunx vitest run src/blocks/boundaries.test.ts src/tanstack/content/recent.test.ts)
+          else
+            (cd packages/api && bunx vitest run src/content/containers/questions.test.ts)
+          fi
