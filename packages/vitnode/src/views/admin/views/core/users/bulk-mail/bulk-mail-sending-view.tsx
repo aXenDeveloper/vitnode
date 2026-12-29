@@ -10,13 +10,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
-import {
-  ConfirmActionAlertDialog,
-} from "@/components/confirm-action/confirm-action-alert-dialog";
+import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
-import {
-  useAdminStaffPermission,
-} from "@/components/staff-permission/provider";
+import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,12 +32,8 @@ import {
 } from "@/components/ui/table";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 import { TablePendingSkeleton } from "@/tanstack/pending";
-import {
-  isAdminMutationError,
-} from "@/views/admin/views/core/shared/admin-mutation";
-import {
-  ADMIN_BULK_MAIL_PERMISSIONS,
-} from "@/views/admin/views/core/shared/admin-permissions";
+import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
+import { ADMIN_BULK_MAIL_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type { AdminBulkMail } from "./bulk-mail-query";
 

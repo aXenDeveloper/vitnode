@@ -5,18 +5,12 @@ import { BULK_MAIL_EDITABLE_STATUSES } from "@vitnode/api/lib/bulk-mail/const";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import {
-  AdminStaffPermissionGate,
-} from "@/components/staff-permission/provider";
+import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
 import { TablePendingSkeleton } from "@/tanstack/pending";
-import {
-  ADMIN_BULK_MAIL_PERMISSIONS,
-} from "@/views/admin/views/core/shared/admin-permissions";
-import {
-  BulkMailEditor,
-} from "@/views/admin/views/core/users/bulk-mail/bulk-mail-editor";
+import { ADMIN_BULK_MAIL_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { BulkMailEditor } from "@/views/admin/views/core/users/bulk-mail/bulk-mail-editor";
 import {
   BULK_MAIL_LIST_HREF,
   bulkMailHref,
@@ -27,9 +21,7 @@ import {
   adminBulkMailListQueryOptions,
   adminBulkMailQueryOptions,
 } from "@/views/admin/views/core/users/bulk-mail/bulk-mail-query";
-import {
-  BulkMailSendingView,
-} from "@/views/admin/views/core/users/bulk-mail/bulk-mail-sending-view";
+import { BulkMailSendingView } from "@/views/admin/views/core/users/bulk-mail/bulk-mail-sending-view";
 
 import type {
   AdminBulkMailEditorRouteData,
