@@ -272,6 +272,7 @@ const ProfileFieldsCategoryTable = ({
         },
       ]}
       customNoResults={{
+        illustration: "identity",
         description:
           view === "archived" ? t("empty_archived_desc") : t("empty_desc"),
         icon: <IdentificationCardIcon aria-hidden weight="duotone" />,

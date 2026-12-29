@@ -5852,6 +5852,11 @@
       "title": "Moje pliki"
     },
     "global": {
+      "empty_list": {
+        "refresh": "Sprawdź ponownie",
+        "checked": "Brak nowości",
+        "error": "Nie udało się odświeżyć. Spróbuj ponownie."
+      },
       "are_you_sure_want_to_leave_form": {
         "confirm": "Wyjdź bez zapisywania",
         "desc": "Twoje zmiany przepadną.",
@@ -6738,6 +6743,10 @@
         "notifications_desc": "Odpowiedzi, wzmianki i reakcje, z plakietką dla nieprzeczytanych."
       },
       "discard": "Odrzuć",
+      "read_only": {
+        "title": "Ta strona działa w trybie tylko do odczytu",
+        "desc": "Możesz wszystko przeglądać, ale zmiany wprowadzają tylko administratorzy."
+      },
       "content_restriction": {
         "posting_restriction": {
           "title": "Nie możesz teraz publikować",
@@ -6931,7 +6940,8 @@
       "draft": "Szkic",
       "hidden": "{type} (ukryte)",
       "more_authors": "{count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}}",
-      "empty": "Na razie nic tu nie ma. Tutaj pojawiają się posty i komentarze.",
+      "empty": "Na razie nic tu nie ma.",
+      "empty_hint": "Tutaj pojawiają się posty i komentarze.",
       "load_error": {
         "title": "Nie udało się wczytać wyników",
         "desc": "Sprawdź połączenie i spróbuj ponownie."
@@ -7020,7 +7030,8 @@
         "posted_in": "<profile>{author}</profile> publikuje w <target>{context}</target>",
         "posted_in_self": "Opublikowano w <target>{context}</target>"
       },
-      "empty_search": "Nic nie pasuje do „{term}”. Spróbuj innego słowa lub mniejszej liczby filtrów."
+      "empty_search": "Nic nie pasuje do „{term}”.",
+      "empty_search_hint": "Spróbuj innego słowa lub mniejszej liczby filtrów."
     },
     "comments": {
       "title": "{count, plural, =0 {Komentarze} one {# komentarz} few {# komentarze} many {# komentarzy} other {# komentarza}}",

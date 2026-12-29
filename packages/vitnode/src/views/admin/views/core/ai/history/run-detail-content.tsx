@@ -1,8 +1,10 @@
+import { WrenchIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -145,7 +147,12 @@ const AiRunCallsContent = ({ calls }: { calls: AdminAiRunDetail["calls"] }) => {
         {t("title")}
       </h3>
       {calls.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        <EmptyMessage
+          illustration="automation"
+          icon={<WrenchIcon aria-hidden weight="duotone" />}
+        >
+          {t("empty")}
+        </EmptyMessage>
       ) : (
         <Table>
           <TableHeader>

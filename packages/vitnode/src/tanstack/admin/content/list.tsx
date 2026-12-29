@@ -267,6 +267,7 @@ const ContentListTable = ({
             isNarrowed
               ? undefined
               : {
+                  illustration: "document",
                   description: t("empty.desc"),
                   title: t("empty.title", contentNounArgs(labels.plural)),
                 }

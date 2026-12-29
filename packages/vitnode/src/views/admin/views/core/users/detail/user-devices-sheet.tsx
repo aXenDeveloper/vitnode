@@ -206,7 +206,7 @@ export const UserDevicesSheetContent = ({
         {filtered.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
+              <EmptyMedia variant="icon" illustration="search">
                 <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>{t("noMatch.title")}</EmptyTitle>

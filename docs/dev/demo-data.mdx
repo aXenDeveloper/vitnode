@@ -46,7 +46,7 @@ Every run creates the twelve members and their roles first, then each module's c
 
 ### Let it backdate
 
-The APIs date everything now. After seeding, the script spreads the content over the last 42 days directly in Postgres: posts, edits, reactions, follows, notifications, join dates and last-seen times. With `REDIS_URL` set, it then clears the Redis keys that cached the old dates. Change the span with `--days`, or skip it with `--no-backdate`.
+The APIs date everything now. After seeding, the script spreads the content over the last 42 days directly in Postgres: posts, edits, reactions, follows, notifications, join dates and last-seen times. If search runs on Elasticsearch, it then rebuilds the search index, so profile timelines and search show the new dates too. With `REDIS_URL` set, it also clears the Redis keys that cached the old dates. Change the span with `--days`, or skip it with `--no-backdate`.
 
 </Step>
 <Step>

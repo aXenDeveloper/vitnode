@@ -60,6 +60,7 @@ import { FORUM_HREF, forumHref, topicNewHref } from "./forum-links";
 import { ForumModeration } from "./forum-moderation";
 import {
   feedInfiniteQueryOptions,
+  forumsQueryOptions,
   forumStatsQueryOptions,
   queryForum,
 } from "./forum-queries";
@@ -91,7 +92,7 @@ const loadForum = async (
   // A forum the viewer may see but not read lists nothing - not even how
   // many topics it holds.
   const canRead = container.access.canRead;
-  const [feed, forumStats] = await Promise.all([
+  const [feed, forumStats, forums] = await Promise.all([
     canRead
       ? queryClient.infiniteQuery(
           feedInfiniteQueryOptions({ ...search, forumId: container.id }),
@@ -99,12 +100,19 @@ const loadForum = async (
       : Promise.resolve(null),
     // Shared with /forum and cached: the header's counts and cover.
     queryClient.query(forumStatsQueryOptions()),
+    // Without subforums the sidebar lists every forum, as on /forum. A failed
+    // read only costs that list.
+    children.length > 0
+      ? []
+      : queryClient.query(forumsQueryOptions(locale)).catch(() => []),
     // Never throws: without a layout the page renders without its zones.
     loadPageWidgets(queryClient, forumPage),
   ]);
 
-  // The cache serves every forum. Only this branch is rendered or hydrated.
-  const branch = new Set(children.map(child => child.id));
+  // A list of only this forum leads nowhere.
+  const directory = forums.length > 1 ? forums : [];
+  // The cache serves every forum. Only the listed ones are rendered or hydrated.
+  const branch = new Set([...children, ...directory].map(forum => forum.id));
   branch.add(container.id);
   const branchStats = forumStats
     .filter(item => branch.has(item.forumId))
@@ -114,6 +122,7 @@ const loadForum = async (
     canRead,
     children,
     container,
+    directory,
     forumStats: branchStats,
     search,
     translations: feed
@@ -135,7 +144,7 @@ const ForumNotFound = () => {
     <div className="container mx-auto flex max-w-3xl px-4 py-8 md:py-12">
       <Empty className="border">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia variant="icon" illustration="search">
             <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
@@ -334,19 +343,15 @@ const ForumPage = ({
   loaderData: page,
 }: PluginRoutePageProps<ForumPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const { ancestors, canRead, children, container, forumStats } = page;
-  const hasSubforums = children.length > 0;
+  const { ancestors, canRead, children, container, directory, forumStats } =
+    page;
+  const hasSidebar = children.length > 0 || directory.length > 0;
   const parent = ancestors.at(-1);
   const stats = indexBy(forumStats, item => item.forumId);
   return (
     <AutoTranslateScope initial={page.translations}>
       <PageWidgets page={forumPage}>
-        <div
-          className={cn(
-            "mx-auto flex w-full flex-col gap-3 px-4 pt-3 pb-28",
-            hasSubforums ? "max-w-7xl" : "max-w-4xl",
-          )}
-        >
+        <div className="container mx-auto flex max-w-7xl flex-col gap-3 px-4 pt-3 pb-28">
           <HrefLink
             className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
             data-page-transition="back"
@@ -368,10 +373,15 @@ const ForumPage = ({
           <div
             className={cn(
               "grid min-w-0 grid-cols-1 items-start gap-4",
-              hasSubforums && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
+              hasSidebar && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
             )}
           >
-            <ForumSidebar stats={stats} subforums={children} />
+            <ForumSidebar
+              currentId={container.id}
+              directory={directory}
+              stats={stats}
+              subforums={children}
+            />
             <div className="flex min-w-0 flex-col gap-3">
               <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.beforeFeed} />
               {canRead ? (

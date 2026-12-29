@@ -285,6 +285,7 @@ export const UsersAdminTableContent = ({
         },
       ]}
       customNoResults={{
+        illustration: "members",
         description: t("noResults.description"),
         icon: <UserFocusIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),

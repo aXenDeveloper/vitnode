@@ -8,6 +8,7 @@ import {
 } from "../notifications.schema";
 
 export const markNotificationUnreadRoute = buildRoute({
+  allowWhenReadOnly: true,
   route: {
     method: "post",
     description: "Mark one notification unread again.",

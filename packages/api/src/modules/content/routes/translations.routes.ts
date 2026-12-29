@@ -18,6 +18,7 @@ import {
   requestAutoTranslations,
 } from "@/lib/content-translation/service";
 import { loadContentTranslationSettings } from "@/lib/content-translation/settings";
+import { isReadOnlyForViewer } from "@/lib/read-only.server";
 import { json, jsonBody } from "@/modules/openapi";
 
 const GUEST_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
@@ -57,7 +58,8 @@ export const autoTranslateSettingsRoute = buildRoute({
     return c.json(
       {
         auto: settings.enabled && auto,
-        canGenerate: settings.enabled && user !== null,
+        canGenerate:
+          settings.enabled && user !== null && !(await isReadOnlyForViewer(c)),
         enabled: settings.enabled,
         locales: settings.locales,
       },
@@ -129,6 +131,8 @@ export const autoTranslateLookupRoute = buildRoute({
 });
 
 export const autoTranslateRequestRoute = buildRoute({
+  // Pages call it by themselves; the service queues nothing for these visitors.
+  allowWhenReadOnly: true,
   route: {
     method: "post",
     path: "/translations/request",

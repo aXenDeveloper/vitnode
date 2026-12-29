@@ -163,7 +163,10 @@ export const EmptyBodyDataTable = ({
           data-testid="table-no-results"
         >
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia
+              variant="icon"
+              illustration={customNoResults?.illustration ?? "search"}
+            >
               {customNoResults?.icon ?? (
                 <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
               )}

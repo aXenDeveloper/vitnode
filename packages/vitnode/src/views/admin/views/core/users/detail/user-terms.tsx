@@ -1,4 +1,5 @@
 import {
+  FileTextIcon,
   ArrowsClockwiseIcon,
   CheckCircleIcon,
   CircleDashedIcon,
@@ -13,6 +14,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
@@ -183,9 +185,12 @@ export const UserTermsCard = ({
           </Button>
         </div>
       ) : visibleTermsRows(query.data.versions).length === 0 ? (
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <EmptyMessage
+          illustration="document"
+          icon={<FileTextIcon aria-hidden weight="duotone" />}
+        >
           {t("empty")}
-        </p>
+        </EmptyMessage>
       ) : (
         <ul className="divide-border -my-2.5 flex flex-col divide-y">
           {visibleTermsRows(query.data.versions).map(row => (

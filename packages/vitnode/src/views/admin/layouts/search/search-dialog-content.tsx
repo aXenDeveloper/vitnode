@@ -1,4 +1,5 @@
 import {
+  MagnifyingGlassMinusIcon,
   ArrowUpRightIcon,
   ListIcon,
   MagnifyingGlassIcon,
@@ -14,6 +15,7 @@ import { Avatar } from "@/components/avatar";
 import { OptionsError } from "@/components/options-error";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { AutoHeight } from "@/components/ui/auto-height";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -523,9 +525,13 @@ export const SearchAdminDialogContent = ({
         <AutoHeight>
           <div className="max-h-[min(28rem,60dvh,calc(88dvh-8rem))] overflow-y-auto overscroll-contain border-t p-2">
             {isEmpty && (
-              <p className="text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed text-pretty">
+              <EmptyMessage
+                illustration="search"
+                icon={<MagnifyingGlassMinusIcon aria-hidden weight="duotone" />}
+                role="status"
+              >
                 {t("search.no_results", { term: trimmedQuery })}
-              </p>
+              </EmptyMessage>
             )}
 
             <div

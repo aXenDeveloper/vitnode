@@ -5,6 +5,7 @@ import type {
 } from "@vitnode/api/lib/permission-staff";
 
 import {
+  MagnifyingGlassMinusIcon,
   ChecksIcon,
   PuzzlePieceIcon,
   ShieldIcon,
@@ -45,6 +46,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
@@ -544,9 +546,15 @@ export const EditStaffFormContent = ({
                   </CardPanel>
                 </>
               ) : (
-                <p className="text-muted-foreground py-8 text-center text-sm">
+                <EmptyMessage
+                  illustration="search"
+                  icon={
+                    <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+                  }
+                  role="status"
+                >
                   {t("search_empty", { query: query.trim() })}
-                </p>
+                </EmptyMessage>
               )}
             </Card>
           </div>

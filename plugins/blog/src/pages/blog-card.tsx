@@ -354,8 +354,8 @@ export const BlogPostTile = ({
             post={post}
             sizes={
               isLead
-                ? "(min-width: 64rem) 52rem, 100vw"
-                : "(min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
+                ? "(min-width: 96rem) 63rem, (min-width: 64rem) 52rem, 100vw"
+                : "(min-width: 96rem) 31rem, (min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
             }
           />
           <div
@@ -438,7 +438,7 @@ export const BlogPostCard = ({
           <BlogPostCover
             className="absolute inset-0"
             post={post}
-            sizes="(min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
+            sizes="(min-width: 96rem) 23rem, (min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
           />
         </div>
         <div className="flex min-w-0 flex-col gap-2.5 p-4">

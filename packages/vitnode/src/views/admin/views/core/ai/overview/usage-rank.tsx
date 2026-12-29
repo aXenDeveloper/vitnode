@@ -1,10 +1,11 @@
-import { ChartLineUpIcon } from "@phosphor-icons/react/ssr";
+import { ChartBarIcon, ChartLineUpIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CompactBreakdown } from "@/components/ui/compact-breakdown";
+import { EmptyMessage } from "@/components/ui/empty";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -307,8 +308,13 @@ export const AiUsageRank = ({
         </div>
       ) : (
         <Card>
-          <CardContent className="text-muted-foreground py-8 text-center">
-            {t("overview.breakdown.empty")}
+          <CardContent>
+            <EmptyMessage
+              illustration="chart"
+              icon={<ChartBarIcon aria-hidden weight="duotone" />}
+            >
+              {t("overview.breakdown.empty")}
+            </EmptyMessage>
           </CardContent>
         </Card>
       )}

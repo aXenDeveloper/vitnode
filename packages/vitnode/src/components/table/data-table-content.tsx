@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import React from "react";
 
+import type { EmptyIllustration } from "../ui/empty";
 import type { ExpandableDataTable } from "./expansion";
 import type { FilterDataTable } from "./filters";
 import type { GroupByDataTable } from "./group";
@@ -95,6 +96,8 @@ export type DataTableProps<T extends DataTableTMin> = Omit<
       description?: string;
       footer?: React.ReactNode;
       icon?: React.ReactNode;
+      /** Illustration for the missing rows. Defaults to search. */
+      illustration?: EmptyIllustration;
       title?: string;
     };
     /** The rows of the current page. */

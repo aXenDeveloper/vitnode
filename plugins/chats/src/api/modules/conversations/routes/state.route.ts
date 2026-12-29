@@ -89,6 +89,8 @@ export const conversationStateRoute = buildRoute({
 const zodPosition = z.number().int().min(0).max(2_147_483_647);
 
 export const readConversationRoute = buildRoute({
+  // Sent just by looking, like marking a notification read.
+  allowWhenReadOnly: true,
   route: {
     method: "post",
     path: "/{id}/read",

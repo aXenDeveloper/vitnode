@@ -108,9 +108,9 @@ export const NewMembersWidget = () => {
 
   if (query.data.days.every(day => day.count === 0)) {
     return (
-      <Empty className="flex-1 p-0">
+      <Empty size="sm" className="flex-1 p-0">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia variant="icon" illustration="members">
             <UserPlusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty_title")}</EmptyTitle>

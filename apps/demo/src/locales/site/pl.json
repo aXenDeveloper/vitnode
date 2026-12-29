@@ -4,6 +4,20 @@
       "blog": "Blog",
       "forum": "Forum",
       "discover": "Odkrywaj"
+    },
+    "demo": {
+      "title": "Poznaj VitNode",
+      "intro": "VitNode łączy forum, blog i aktywność użytkowników w jednej aplikacji.",
+      "account": "Konto testowe",
+      "email": "E-mail",
+      "password": "Hasło",
+      "copy_email": "Kopiuj adres e-mail",
+      "copy_password": "Kopiuj hasło",
+      "sign_in": "Zaloguj się do demo",
+      "settings": "Otwórz swoje ustawienia",
+      "limits": "Demo działa w trybie tylko do odczytu. Nie możesz wysyłać danych, przesyłać plików ani korzystać z AI.",
+      "destinations": "Poznaj demo",
+      "pet": "Pogłaszcz Kiti"
     }
   }
 }

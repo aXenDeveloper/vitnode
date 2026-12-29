@@ -92,8 +92,8 @@ const YoutubeTile = ({
 
 /** How wide a tile is shown, for picking the right size of an upload. */
 const TILE_SIZES = {
-  half: "(min-width: 48rem) 20rem, 50vw",
-  whole: "(min-width: 48rem) 40rem, 100vw",
+  half: "(min-width: 80rem) 28rem, (min-width: 64rem) 20rem, 50vw",
+  whole: "(min-width: 80rem) 55rem, (min-width: 64rem) 40rem, 100vw",
 };
 
 /**

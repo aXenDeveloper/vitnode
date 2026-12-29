@@ -58,6 +58,7 @@
     "updates",
     "site-settings",
     "site-offline-mode",
+    "read-only-mode",
     "debugging",
     "swagger",
     "contribution",

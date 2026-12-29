@@ -200,6 +200,7 @@ export const ModcpWarningsTable = ({
         aria-label={label}
         columns={columns}
         customNoResults={{
+          illustration: "warnings",
           description: t("list.empty_desc"),
           icon: <WarningIcon aria-hidden="true" weight="duotone" />,
           title: t("list.empty_title"),
