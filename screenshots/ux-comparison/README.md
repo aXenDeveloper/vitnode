@@ -2,7 +2,7 @@
 
 [PR #1085](https://github.com/aXenDeveloper/vitnode/pull/1085) · [Capture report](https://github.com/aXenDeveloper/vitnode/actions/runs/52497342654)
 
-These 28 screenshots show the same seven routes at 390 × 844 and 1366 × 900 in Chrome, with English messages, reduced motion and a fresh local demo database. Both runs reported zero horizontal document overflow at each size. Forum and Blog show their empty states. AdminCP shows its sign-in screen. Open a screenshot for the full size.
+The 28 public screenshots show the same seven routes at 390 × 844 and 1366 × 900 in Chrome, with English messages, reduced motion and a fresh local demo database. Both runs reported zero horizontal document overflow at each size. Forum and Blog show their empty states. The public AdminCP route shows its sign-in screen. Four additional captures show the signed-in queue below. Open a screenshot for the full size.
 
 | Before | After |
 | --- | --- |
@@ -14,6 +14,20 @@ These 28 screenshots show the same seven routes at 390 × 844 and 1366 × 900 in
 - On sign-in, compare the height of touch inputs, then use a screen reader to check whether the recovery action is separate from the password label.
 - On Search and Discover, compare the explanation on a narrow screen. Try a filter that returns no matches and reset it without losing the search phrase.
 - For long content and dialogs, also test the signed-in flow with real records. The screenshots cover the first viewport of public pages only.
+
+## Background jobs in AdminCP
+
+[PR #1084](https://github.com/aXenDeveloper/vitnode/pull/1084) · [Before capture](https://github.com/aXenDeveloper/vitnode/actions/runs/52499483161/job/162417417024) · [After capture and action checks](https://github.com/aXenDeveloper/vitnode/actions/runs/52500031156)
+
+Compare the existing queue on 5ead57a with the expanded failed job on adea16d. Each isolated demo had four example records. The test registered its first local administrator and signed in through the form. It confirmed the cancellation of a pending job and a retry of a failed job. Both requests returned HTTP 200. This checks the controls and API response. It does not measure worker completion. The table scrolls within its own panel on narrow screens.
+
+| Before · desktop | After · desktop |
+| --- | --- |
+| ![Queue](before-jobs-1366.png) | ![Background jobs](after-jobs-1366.png) |
+
+| Before · narrow window | After · narrow window |
+| --- | --- |
+| ![Queue on a narrow screen](before-jobs-390.png) | ![Background jobs on a narrow screen](after-jobs-390.png) |
 
 ## Registration
 
