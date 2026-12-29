@@ -16,7 +16,7 @@ export const notice = buildNotificationType({
   description: "@vitnode/commerce.notifications.desc",
   defaults: { email: "none", inApp: true },
   present: ({ data, t }) => ({
-    target: "/commerce",
+    target: "/commerce/orders",
     title: t("@vitnode/commerce.notifications." + data.action, {
       name: data.name,
     }),

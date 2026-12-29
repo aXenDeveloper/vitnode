@@ -16,6 +16,8 @@ import {
   acceptance,
   effective,
   matches,
+  memberOrder,
+  memberQuote,
   orderView,
   type Product,
   type Quote,
@@ -101,15 +103,19 @@ export const orderRoutes = (
         method: "get",
         path: "/mine",
         request: {
-          query: z.object({ source: z.string().max(180).optional() }),
+          query: z.object({
+            source: z.string().max(180).optional(),
+            product: z.string().regex(/^[1-9]\d{0,8}$/).optional(),
+            history: z.literal("1").optional(),
+          }),
         },
         responses: ok(
           z.object({
             offers: z.array(
-              quoteSchema.extend({ until: z.string().nullable() }),
+              memberQuote.extend({ until: z.string().nullable() }),
             ),
             orders: z.array(
-              orderView.extend({
+              memberOrder.extend({
                 selfService: z.boolean(),
                 accessPath: z.string().nullable(),
               }),
@@ -118,7 +124,7 @@ export const orderRoutes = (
             refunds: z.array(refundView),
             jobs: z.array(
               z.object({
-                key: z.string(),
+                position: z.int(),
                 orderId: z.string(),
                 status: z.enum([
                   "pending",
@@ -128,19 +134,19 @@ export const orderRoutes = (
                   "done",
                   "reversed",
                 ]),
-                receipt: z.string().nullable(),
               }),
             ),
           }),
         ),
       },
       handler: async c => {
+        c.header("Cache-Control", "private, no-store");
         const db = c.get("db"),
           id = buyer(c);
         const [s, rows] = await Promise.all([readStore(db), ownOrders(db, id)]);
         const offers: (Quote & { until: null | string })[] = [];
-        if (s?.enabled) {
-          const { source } = c.req.valid("query");
+        const { source, product: productId, history } = c.req.valid("query");
+        if (s?.enabled && !history) {
           const active = await db
             .select()
             .from(products)
@@ -148,6 +154,7 @@ export const orderRoutes = (
               and(
                 eq(products.status, "active"),
                 source ? eq(products.source, source) : undefined,
+                productId ? eq(products.id, Number(productId)) : undefined,
               ),
             )
             .orderBy(products.id);
@@ -197,10 +204,9 @@ export const orderRoutes = (
           ids.length
             ? db
                 .select({
-                  key: jobs.key,
+                  position: jobs.position,
                   orderId: jobs.orderId,
                   status: jobs.status,
-                  receipt: jobs.receipt,
                 })
                 .from(jobs)
                 .where(inArray(jobs.orderId, ids))
@@ -209,12 +215,15 @@ export const orderRoutes = (
         ]);
         return c.json(
           {
-            offers,
+            offers: offers.map(item => ({
+              ...memberQuote.parse(item),
+              until: item.until,
+            })),
             enabled: s?.enabled ?? false,
             jobs: receipts,
             refunds,
             orders: rows.map(({ order }) => ({
-              ...present(order),
+              ...memberOrder.parse(present(order)),
               accessPath:
                 order.actions
                   .map(key => entries.get(key)?.accessPath)
@@ -237,7 +246,7 @@ export const orderRoutes = (
         method: "post",
         path: "/orders",
         request: { body: body(acceptance) },
-        responses: ok(orderView),
+        responses: ok(memberOrder),
       },
       handler: async c => {
         const id = buyer(c),
@@ -306,7 +315,7 @@ export const orderRoutes = (
           return { order, fresh: true };
         });
         if (result.fresh) await changed(c, "order.created", result.order.id);
-        return c.json(present(result.order), 200);
+        return c.json(memberOrder.parse(present(result.order)), 200);
       },
     }),
   ] as const;

@@ -55,6 +55,7 @@ export const vitNodeConfig = buildConfig({
   },
   navigation: {
     header: [
+      { item: { itemId: 'store', pluginId: '@vitnode/commerce' } },
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },

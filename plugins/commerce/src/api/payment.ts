@@ -167,8 +167,8 @@ export const checkoutRoute = (
           description: item.name + " · " + item.variant,
           reference,
           singlePayment: true,
-          cancelPath: "/commerce?cancelled=1",
-          successPath: "/commerce?return=1",
+          cancelPath: "/commerce/orders?cancelled=1",
+          successPath: "/commerce/orders?return=1",
         });
         return c.json({ url: attempt.redirectUrl }, 200);
       } catch (error) {

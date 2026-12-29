@@ -19,6 +19,7 @@ export const settingsSchema = z.object({
 const label = z.string().trim().min(1).max(100);
 export const variantSchema = z.object({
   name: label,
+  summary: z.string().trim().max(320).optional(),
   days: z.int().min(1).max(3650),
   amount: z.int().min(0).max(99999999).nullable(),
 });
@@ -74,7 +75,15 @@ export const orderView = z.object({
   created: z.string(),
   state: z.enum(["waiting", "free", "paid"]),
 });
-export const matches = (a: Quote, b: z.infer<typeof selection>) =>
+/** Only fulfillment workers and authorized staff need internal references. */
+export const memberQuote = quoteSchema.omit({
+  source: true,
+  seller: true,
+  channel: true,
+});
+export const memberOrder = orderView.extend({ item: memberQuote });
+export type MemberQuote = z.infer<typeof memberQuote>;
+export const matches = (a: MemberQuote, b: z.infer<typeof selection>) =>
   a.productId === b.productId &&
   a.revision === b.revision &&
   a.variant === b.variant;

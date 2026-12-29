@@ -16,6 +16,7 @@ import { checkoutRoute, paymentTask } from "./api/payment";
 import { refundModule } from "./api/refunds";
 import { roleHandler, roleSettings } from "./api/roles";
 import { settingsRoutes } from "./api/settings";
+import { storefrontRoute } from "./api/storefront";
 import messages from "./locales";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
@@ -39,6 +40,7 @@ export const commerceApiPlugin = (
         queueTasks: [refund.task, paymentTask(engine.enqueue), engine.task],
         cronJobs: [refund.cron, engine.repair],
         routes: [
+          storefrontRoute(handlers),
           refund.memberRoute,
           checkoutRoute(engine.allowed, marketplace?.destination),
           ...orderRoutes(
