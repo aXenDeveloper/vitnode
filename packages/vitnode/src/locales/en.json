@@ -663,6 +663,9 @@
       "filters_panel": {
         "toggle": "Filters",
         "toggle_active": "Filters, {count} active",
+        "match_groups": "Match every filter and any selected value in each",
+        "add_group": "Add a filter",
+        "remove_group": "Remove {field} filter",
         "all": "All",
         "clear_all": "Clear all",
         "apply": "Show results"
