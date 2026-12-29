@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 import { manifest } from "@vitnode/api/manifest";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -14,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { setFormFieldError } from "@/components/ui/form";
+import { MergeRecords } from "@/components/ui/merge-records";
 import { fetcherClient } from "@/lib/fetcher-client";
 
 import {
@@ -46,13 +48,7 @@ const counts = [
   "connections",
 ] as const;
 
-const MergeMember = ({
-  account,
-  direction,
-}: {
-  account: Preview["source"];
-  direction: "source" | "target";
-}) => {
+const AccountChecks = ({ account }: { account: Preview["source"] }) => {
   const t = useTranslations("admin.user.show.mergePreview");
   const checks = [
     !account.verified && t("unverified"),
@@ -63,28 +59,14 @@ const MergeMember = ({
     account.pendingDeletion && t("deletion"),
   ].filter(Boolean);
 
+  if (!checks.length) return null;
+
   return (
-    <section className="min-w-0 rounded-lg border p-4">
-      <h3 className="text-muted-foreground text-xs">{t(direction)}</h3>
-      <p className="mb-3 font-medium wrap-anywhere">
-        {account.name} · #{account.id}
-      </p>
-      <dl className="space-y-1 text-sm">
-        {counts.map(key => (
-          <div className="flex justify-between gap-2" key={key}>
-            <dt className="text-muted-foreground">{t(key)}</dt>
-            <dd className="tabular-nums">{account[key]}</dd>
-          </div>
-        ))}
-      </dl>
-      {checks.length > 0 && (
-        <ul className="mt-3 list-disc space-y-1 border-t pt-3 pl-4 text-sm">
-          {checks.map(label => (
-            <li key={String(label)}>{label}</li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <ul className="flex list-disc flex-col gap-1 border-t p-3 ps-7">
+      {checks.map(label => (
+        <li key={String(label)}>{label}</li>
+      ))}
+    </ul>
   );
 };
 
@@ -113,13 +95,28 @@ export const UserMergePreview = ({
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="@container space-y-4">
+      <CardContent className="flex flex-col gap-4">
         {preview ? (
-          <div aria-live="polite" className="space-y-4">
-            <div className="grid gap-3 @lg:grid-cols-2">
-              <MergeMember account={preview.source} direction="source" />
-              <MergeMember account={preview.target} direction="target" />
-            </div>
+          <div aria-live="polite" className="flex flex-col items-start gap-4">
+            <MergeRecords
+              fields={counts.map(key => ({
+                id: key,
+                label: t(key),
+                source: preview.source[key],
+                target: preview.target[key],
+                different: preview.source[key] !== preview.target[key],
+              }))}
+              source={{
+                label: t("source"),
+                name: `${preview.source.name} · #${preview.source.id}`,
+                notes: <AccountChecks account={preview.source} />,
+              }}
+              target={{
+                label: t("target"),
+                name: `${preview.target.name} · #${preview.target.id}`,
+                notes: <AccountChecks account={preview.target} />,
+              }}
+            />
             {preview.reports.map(report => (
               <div className="text-sm" key={report.pluginId}>
                 <p className="font-medium">{report.pluginId}</p>
@@ -133,6 +130,7 @@ export const UserMergePreview = ({
             ))}
             <p className="text-muted-foreground text-sm">{t("limits")}</p>
             <Button onClick={() => setPreview(null)} variant="outline">
+              <ArrowCounterClockwiseIcon aria-hidden="true" />
               {t("reset")}
             </Button>
           </div>
@@ -166,7 +164,14 @@ export const UserMergePreview = ({
                   setFormFieldError(form, "targetId", t("failed"));
                 }
               }}
-              submitButtonProps={{ children: t("compare") }}
+              submitButtonProps={{
+                children: (
+                  <>
+                    <ScalesIcon aria-hidden="true" weight="duotone" />
+                    {t("compare")}
+                  </>
+                ),
+              }}
             />
           </>
         )}
