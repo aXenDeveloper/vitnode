@@ -2,6 +2,7 @@ import {
   ArrowClockwiseIcon,
   ArrowDownIcon,
   MagnifyingGlassMinusIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -14,6 +15,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-format";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
@@ -327,6 +334,7 @@ export interface SearchFeedListQuery {
 export const SearchFeedList = ({
   chronological = true,
   highlight,
+  onResetFilters,
   owner,
   query: {
     data,
@@ -344,6 +352,7 @@ export const SearchFeedList = ({
   /** Relevance ranking may revisit a date, so skip the day picker in that order. */
   chronological?: boolean;
   highlight?: string;
+  onResetFilters?: () => void;
   owner?: SearchTimelineOwner;
   query: SearchFeedListQuery;
   variant?: SearchFeedVariant;
@@ -399,7 +408,7 @@ export const SearchFeedList = ({
   }
 
   // A failed first page must never read as "nothing found".
-  if (isError === true && !data) {
+  if (isError === true && (!data || !(items ?? entries).length)) {
     return (
       <LoadErrorEmpty
         className="border"
@@ -419,9 +428,22 @@ export const SearchFeedList = ({
 
   if (!(items ?? entries).length) {
     return (
-      <p className="text-muted-foreground py-10 text-center text-pretty">
-        {highlight ? t("empty_search", { term: highlight }) : t("empty")}
-      </p>
+      <Empty className="border">
+        <EmptyHeader role="status">
+          <EmptyMedia variant="icon">
+            <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+          </EmptyMedia>
+          <EmptyTitle>
+            {highlight ? t("empty_search", { term: highlight }) : t("empty")}
+          </EmptyTitle>
+        </EmptyHeader>
+        {onResetFilters && (
+          <Button onClick={onResetFilters} type="button" variant="outline">
+            <XIcon aria-hidden />
+            {t("filters.clearAll")}
+          </Button>
+        )}
+      </Empty>
     );
   }
 
@@ -458,7 +480,7 @@ export const SearchFeedList = ({
         )}
         <div ref={sentinelRef} />
         {isFetchNextPageError && errorAlert}
-        {hasNextPage && (
+        {hasNextPage && !isFetchNextPageError && (
           <Button
             className="mx-auto"
             isLoading={isFetchingNextPage}

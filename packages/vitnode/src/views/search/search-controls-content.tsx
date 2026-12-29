@@ -116,8 +116,10 @@ const SearchField = ({
       <InputGroupInput
         aria-label={t("placeholder")}
         autoComplete="off"
-        className="text-ellipsis"
+        className="text-ellipsis pointer-coarse:text-base"
         enterKeyHint="search"
+        inputMode="search"
+        name="search"
         onChange={event => onChange(event.target.value)}
         placeholder={t("searchField")}
         ref={inputRef}
@@ -331,8 +333,11 @@ export const SearchControlsContent = ({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <p aria-live="polite" className="text-muted-foreground text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <p
+            aria-live="polite"
+            className="text-muted-foreground text-sm tabular-nums"
+          >
             {total === undefined
               ? query.isError
                 ? null
@@ -341,7 +346,7 @@ export const SearchControlsContent = ({
           </p>
           <NativeSelect
             aria-label={t("sortBy")}
-            className="ms-auto w-32"
+            className="ms-auto w-36 max-w-full"
             onChange={event => setSort(event.target.value as SearchSort)}
             size="sm"
             value={sort}
@@ -374,6 +379,7 @@ export const SearchControlsContent = ({
         <SearchFeedList
           chronological={sort !== "relevance"}
           highlight={appliedTerm}
+          onResetFilters={active > 0 ? clearAll : undefined}
           query={query}
           variant={variant}
         />
