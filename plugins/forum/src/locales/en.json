@@ -14,7 +14,7 @@
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
           "redirectUrl": "Redirect URL (https://… or /path)",
-          "prefixes": "Topic prefixes (one per line, up to 32 characters each)"
+          "prefixes": "Topic prefixes (one per line)"
         },
         "enums": {
           "solutions": {

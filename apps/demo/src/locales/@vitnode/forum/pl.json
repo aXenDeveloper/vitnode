@@ -4,7 +4,7 @@
       "forums": {
         "fields": {
           "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
-          "prefixes": "Prefiksy tematów (jeden w wierszu, do 32 znaków każdy)"
+          "prefixes": "Prefiksy (po jednym w wierszu)"
         }
       }
     },
