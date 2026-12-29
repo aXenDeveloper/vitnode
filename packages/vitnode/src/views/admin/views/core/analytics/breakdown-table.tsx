@@ -280,9 +280,14 @@ export const AnalyticsBreakdownTable = ({
   }));
 
   return (
-    <Card aria-label={title} className={className} render={<section />}>
+    <Card
+      aria-label={title}
+      className={className}
+      render={<section />}
+      variant="secondary"
+    >
       <CardHeader>
-        <CardTitle className="text-base" render={<h2 />}>
+        <CardTitle className="text-balance" render={<h2 />}>
           {title}
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}

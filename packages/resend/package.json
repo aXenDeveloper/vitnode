@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/resend",
-  "version": "2.0.0-canary.19",
+  "version": "2.0.0-canary.21",
   "description": "Resend adapter for VitNode, enabling email sending capabilities through the Resend service.",
   "author": "VitNode Team",
   "license": "MIT",
@@ -30,14 +30,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "resend": "^6.51.2"
+    "resend": "^6.45.0"
   },
   "devDependencies": {
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
-    "tsdown": "^0.23.12",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.10",
     "typescript": "^7.1.2"
   }
 }

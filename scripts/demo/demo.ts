@@ -19,7 +19,7 @@
  * that held the old dates. The posts' saved translations go in the same way
  * (`lib/translations.ts`), and automatic translation is off until they are
  * saved, so a run never calls the AI model. Connection settings come from the environment or
- * `apps/web/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
+ * `apps/api/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
  *
  * In the same transaction it writes the history Advanced Analytics reports on
  * (`analytics/`): the days members came back and the views per day. With
@@ -143,7 +143,7 @@ if (args.help) {
 
   --only <ids>            Comma-separated modules to run (${MODULES.map(m => m.id).join(", ")})
   --base <url>            Install to fill (default http://localhost:3000)
-  --api <url>             Its API, when it runs separately (default VITNODE_API_URL, from apps/web/.env, else --base)
+  --api <url>             Its API, when it runs separately (default VITNODE_API_URL, from apps/api/.env, else localhost:8000 for the local demo)
   --admin-email <email>   Admin that creates accounts and structure (default test@test.com)
   --admin-password <pw>   (default Test123!)
   --seed <text>           Changes who reacts to what (default vitnode-demo)
@@ -151,7 +151,7 @@ if (args.help) {
   --analytics-showcase    Add a few hundred members with visits, threads and reports for Advanced Analytics
   --now <iso>             End the timeline here instead of now, at most 48 hours ago (to compare two runs)
   --no-backdate           Leave everything dated now, unviewed and without saved translations (no database access, no analytics history)
-  --database-url <url>    Postgres for backdating and translations (default POSTGRES_URL, from apps/web/.env)
+  --database-url <url>    Postgres for backdating and translations (default POSTGRES_URL, from apps/api/.env)
   --redis-url <url>       Redis to clear after backdating (default REDIS_URL)
   --cleanup <runId|last>  Delete everything a run created, then exit
   --allow-remote          Allow a --base or --api other than localhost
@@ -168,7 +168,11 @@ const base = new URL(args.base);
 let apiBase = base;
 const resolveApi = async () => {
   apiBase = new URL(
-    args.api ?? (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ?? base.href,
+    args.api ??
+      (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ??
+      (base.origin === "http://localhost:3000"
+        ? "http://localhost:8000"
+        : base.href),
   );
   for (const url of [base, apiBase]) {
     if (
@@ -668,7 +672,7 @@ const backdate = async ({
   const databaseUrl = args["database-url"] ?? env.POSTGRES_URL;
   if (!databaseUrl) {
     log(
-      "No POSTGRES_URL (environment, apps/web/.env or --database-url): everything stays dated now, and there is no analytics history.",
+      "No POSTGRES_URL (environment, apps/api/.env or --database-url): everything stays dated now, and there is no analytics history.",
     );
 
     return null;

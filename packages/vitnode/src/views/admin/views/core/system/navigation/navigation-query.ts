@@ -54,3 +54,22 @@ export const saveAdminSiteNavigation = async (
         path: "/navigation",
       }),
   );
+
+/** Uploading changes the draft only. Publishing still requires the menu save. */
+export const uploadAdminNavigationImage = async (
+  file: File,
+  { signal }: { signal: AbortSignal },
+) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetcherClient({
+    plugin: manifest.id,
+    formData,
+    method: "post",
+    module: "admin/site",
+    path: "/navigation/images",
+    options: { signal },
+  });
+
+  return await readAdminJson(response, "the uploaded navigation image");
+};

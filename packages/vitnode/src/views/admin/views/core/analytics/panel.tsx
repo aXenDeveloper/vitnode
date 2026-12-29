@@ -132,7 +132,7 @@ export const AnalyticsPanel = ({
   const view = showsTable ? "chart" : "table";
   const shownNotes = notes.filter(note => note !== null);
   const heading = (
-    <CardTitle className="text-base" render={<h2 />}>
+    <CardTitle className="text-balance" render={<h2 />}>
       {title}
     </CardTitle>
   );
@@ -168,6 +168,7 @@ export const AnalyticsPanel = ({
       aria-label={title}
       className={cn("@container/panel", className)}
       render={<section />}
+      variant="secondary"
     >
       {lead ?? (
         <CardHeader>
@@ -186,7 +187,7 @@ export const AnalyticsPanel = ({
       )}
       <CardContent className="flex flex-col gap-4">
         {lead ? (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             {heading}
             <div className="flex shrink-0 items-center gap-1">{actions}</div>
           </div>

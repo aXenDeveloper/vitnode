@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/s3",
-  "version": "2.0.0-canary.19",
+  "version": "2.0.0-canary.21",
   "description": "AWS S3 and Cloudflare R2 storage adapter for VitNode file uploads.",
   "author": "VitNode Team",
   "license": "MIT",
@@ -32,14 +32,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1197.0"
+    "@aws-sdk/client-s3": "^3.1191.0"
   },
   "devDependencies": {
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
-    "tsdown": "^0.23.12",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.10",
     "typescript": "^7.1.2"
   }
 }

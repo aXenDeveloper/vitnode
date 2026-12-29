@@ -1,13 +1,13 @@
 {
   "name": "api",
-  "version": "2.0.0-canary.19",
+  "version": "2.0.0-canary.21",
   "private": true,
   "type": "module",
   "scripts": {
     "db:prepare": "vitnode db:prepare",
     "db:migrate": "vitnode migrate",
     "docker:dev": "docker compose -f ./docker-compose.yml -p vitnode-dev-dun up -d",
-    "dev": "vitnode dev",
+    "dev": "VITNODE_API_URL=${VITNODE_API_URL:-http://localhost:8000} vitnode dev",
     "build": "vitnode build",
     "build:aot": "bun compile src/index.ts --outfile dist/vitnode-api",
     "start": "vitnode start",
@@ -21,9 +21,9 @@
     "i18n:update:ai": "vitnode i18n update-ai"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.149",
-    "@hono/bun": "^1.0.3",
-    "@hono/zod-openapi": "^1.7.0",
+    "@ai-sdk/google": "^4.0.139",
+    "@hono/bun": "^1.0.2",
+    "@hono/zod-openapi": "^1.6.4",
     "@vitnode/api": "workspace:*",
     "@vitnode/elasticsearch": "workspace:*",
     "@vitnode/node-cron": "workspace:*",
@@ -31,14 +31,14 @@
     "@vitnode/supabase-storage": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^5.0.5",
+    "hono": "^5.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "use-intl": "^4.16.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/bun": "^1.5.0",
+    "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -47,8 +47,8 @@
     "@vitnode/forum": "workspace:*",
     "@vitnode/nodemailer": "workspace:*",
     "dotenv": "^18.0.10",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.1.2"
   },
   "vitnode": {

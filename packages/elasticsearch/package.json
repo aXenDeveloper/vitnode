@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/elasticsearch",
-  "version": "2.0.0-canary.19",
+  "version": "2.0.0-canary.21",
   "description": "Elasticsearch search engine adapter for VitNode content discovery.",
   "author": "VitNode Team",
   "license": "MIT",
@@ -36,9 +36,9 @@
   "devDependencies": {
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
-    "tsdown": "^0.23.12",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.10",
     "typescript": "^7.1.2"
   }
 }

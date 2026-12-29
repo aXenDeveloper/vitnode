@@ -7,6 +7,7 @@ import {
 import { useSelector } from "@tanstack/react-form";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
+import { zodSiteNavigationPresentation } from "@vitnode/api/lib/site-navigation";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -72,7 +73,12 @@ const draftSchema = z.object({
   header: z.array(
     link.extend({
       isDropdown: z.boolean(),
-      items: z.array(link.extend({ description: text })),
+      items: z.array(
+        link.extend({
+          description: text,
+          presentation: zodSiteNavigationPresentation.optional(),
+        }),
+      ),
     }),
   ),
   mobileBottomBar: z.array(link),

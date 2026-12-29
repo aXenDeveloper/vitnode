@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/config",
-  "version": "2.0.0-canary.19",
+  "version": "2.0.0-canary.21",
   "description": "Oxlint, Oxfmt, TypeScript (TSConfig) config for VitNode",
   "author": "VitNode Team",
   "license": "MIT",
@@ -40,15 +40,15 @@
     }
   },
   "peerDependencies": {
-    "oxfmt": "^0.84.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2008",
     "typescript": "^6.0.0 || ^7.1.2"
   },
   "devDependencies": {
-    "oxfmt": "^0.84.0",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.1.2"
   }
 }

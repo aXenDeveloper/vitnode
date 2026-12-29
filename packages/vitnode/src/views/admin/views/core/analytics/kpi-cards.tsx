@@ -28,7 +28,7 @@ const AnalyticsKpiValue = ({
   return (
     <span
       className={cn(
-        "font-semibold tracking-tight wrap-normal tabular-nums",
+        "font-semibold tracking-tight wrap-anywhere tabular-nums",
         unit === "seconds" ? "text-xl @2xl/report:text-2xl" : "text-2xl",
         className,
       )}
@@ -178,7 +178,7 @@ export const AnalyticsKpiCards = () => {
     <ul
       className={cn(
         // An odd card out takes the whole row on a phone.
-        "grid grid-cols-2 gap-3 @2xl/report:gap-4 @max-2xl/report:[&>li:last-child:nth-child(odd)]:col-span-2",
+        "grid grid-cols-1 gap-3 @xs/report:grid-cols-2 @2xl/report:gap-4 @max-2xl/report:[&>li:last-child:nth-child(odd)]:col-span-full",
         data.kpis.length === 3
           ? "@2xl/report:grid-cols-3"
           : data.kpis.length === 5
