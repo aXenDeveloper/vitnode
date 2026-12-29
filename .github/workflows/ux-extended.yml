@@ -17,10 +17,11 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Inspect all frontend sources
         run: |
+          npm install --prefix "$RUNNER_TEMP/ast" --no-audit --no-fund --ignore-scripts typescript@5.9.3
           node --input-type=module <<'JS'
           import { readFileSync, readdirSync } from 'node:fs';
           import { join } from 'node:path';
-          import ts from 'typescript';
+          const ts=(await import(process.env.RUNNER_TEMP+'/ast/node_modules/typescript/lib/typescript.js')).default;
           const stats={files:0,jsx:0}, results={};
           function scan(dir){
            for(const f of readdirSync(dir,{withFileTypes:true})){
