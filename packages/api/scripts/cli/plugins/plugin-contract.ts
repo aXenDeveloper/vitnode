@@ -1,3 +1,6 @@
+const pluginIdLabel = (value: unknown) =>
+  typeof value === "string" ? value : "(invalid plugin id)";
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -56,7 +59,7 @@ export const bindingProblems = (modules: unknown, id: string): string[] => {
       }
       if (child.pluginId !== undefined && child.pluginId !== id) {
         problems.push(
-          `Module ${path} belongs to "${String(child.pluginId)}". Use buildModule from bindApiPlugin for "${id}".`,
+          `Module ${path} belongs to "${pluginIdLabel(child.pluginId)}". Use buildModule from bindApiPlugin for "${id}".`,
         );
       }
       if (Array.isArray(child.routes)) {
@@ -66,7 +69,7 @@ export const bindingProblems = (modules: unknown, id: string): string[] => {
           const { method, path: suffix } = entry.route;
           const endpoint = suffix === "/" ? path : path + String(suffix);
           problems.push(
-            `${String(method).toUpperCase()} ${endpoint} belongs to "${String(entry.pluginId)}". Use buildRoute from bindApiPlugin for "${id}".`,
+            `${String(method).toUpperCase()} ${endpoint} belongs to "${pluginIdLabel(entry.pluginId)}". Use buildRoute from bindApiPlugin for "${id}".`,
           );
         }
       }
