@@ -53,8 +53,8 @@ const request = async (id: number, targetId: number, allowed = true) => {
       personalData: [
         {
           pluginId: "test",
-          previewMerge: () =>
-            Promise.resolve({
+          previewMerge: async () =>
+            await Promise.resolve({
               conflicts: 1,
               records: 5,
               privateData: "do not return",
