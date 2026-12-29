@@ -1,7 +1,10 @@
 import { ArrowClockwiseIcon, PowerIcon } from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardDescription, CardPanel, CardAction } from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -11,6 +14,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToolCatalog } from "@/components/ui/tool-catalog";
+import { adminQueryRoot } from "@/views/admin/table/query";
 import { debugHealth } from "@/views/admin/views/core/debug/health/health";
 import { DebugOverview } from "@/views/admin/views/core/debug/sections/overview";
 import { SiteStatusFrame } from "@/views/admin/views/core/debug/sections/site-status";
@@ -23,12 +28,14 @@ import {
 
 import type { DebugSystemTab } from "./tabs";
 
+import { useAdminIdentity } from "../identity";
 import {
   useClearAdminCache,
   useDebugSiteStatus,
   useDebugSources,
   useRecheckDebugSources,
 } from "./query";
+import { discoverTools } from "./tool-catalog";
 
 const Unavailable = () => {
   const t = useTranslations("admin.debug");
@@ -116,15 +123,68 @@ export const DebugOverviewTab = () => {
   );
 };
 
+const DebugToolCatalog = () => {
+  const t = useTranslations("admin.debug.tool_catalog");
+  const userId = useAdminIdentity();
+  const query = useQuery({
+    enabled: userId !== null && typeof window !== "undefined",
+    gcTime: 0,
+    queryFn: async ({ signal }) => await discoverTools(signal),
+    queryKey: [...adminQueryRoot("debug-tools"), userId],
+    retry: false,
+  });
+  const tools = query.data;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2" render={<h2 />}>
+          {t("title")}
+          <Badge variant="info">{t("read_only")}</Badge>
+        </CardTitle>
+        <CardDescription>{t("desc")}</CardDescription>
+        <CardAction>
+          <Button aria-label={t("refresh")} isLoading={query.isFetching} onClick={() => void query.refetch()} variant="outline">
+            <ArrowClockwiseIcon aria-hidden="true" />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardPanel>
+        {query.isFetching || query.isPending ? (
+          <Skeleton className="m-4 h-16" />
+        ) : query.isError ? (
+          <p className="text-muted-foreground p-4" role="alert">{t("error")}</p>
+        ) : typeof tools === "string" ? (
+          <p className="text-muted-foreground p-4" role="status">{t(tools)}</p>
+        ) : (
+          <ToolCatalog
+            labels={{
+              empty: t("empty"),
+              noInputs: t("no_inputs"),
+              noMatches: t("no_matches"),
+              required: t("required"),
+              search: t("search"),
+            }}
+            tools={tools ?? []}
+          />
+        )}
+      </CardPanel>
+    </Card>
+  );
+};
+
 export const DebugVitnodeTab = () => {
   const { area, sources } = useDebugArea("vitnode");
 
   return area && sources.installed ? (
+    <div className="flex flex-col gap-6">
     <VitnodeSection
       area={area}
       installed={sources.installed}
       updates={sources.updates}
     />
+    <DebugToolCatalog />
+    </div>
   ) : (
     <Unavailable />
   );
