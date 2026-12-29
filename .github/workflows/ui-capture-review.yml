@@ -6,13 +6,51 @@ on:
 permissions:
   contents: read
 jobs:
-  check1:
+  check1084:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 86bd753487eaf6b28cca097fc13ea2e37a3e346d
+          ref: 30aae8e5947b083802aced6acc9c5157f47698b7
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Format and check changes
+        run: |
+          git fetch --no-tags --depth=1 origin 5b9079299d57b7f0f3bd351b3a5b8d280d23d520
+          git diff --name-only -z 5b9079299d57b7f0f3bd351b3a5b8d280d23d520 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint --fix || true
+          git diff --name-only -z 5b9079299d57b7f0f3bd351b3a5b8d280d23d520 HEAD -- '*.ts' '*.tsx' '*.mdx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
+          node --input-type=module <<'JS'
+          import {execFileSync} from "node:child_process";
+          import {readFileSync} from "node:fs";
+          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx","*.mdx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
+            const c=readFileSync(p,"utf8");
+            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
+          }
+          JS
+          git diff --name-only -z 5b9079299d57b7f0f3bd351b3a5b8d280d23d520 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
+      - name: Run changed DOM and navigation tests
+        if: always()
+        run: |
+          bun run turbo build:scripts build:plugins --concurrency=2
+          for pkg in packages/vitnode; do
+            (
+              cd "$pkg"
+              git diff --name-only --relative -z 5b9079299d57b7f0f3bd351b3a5b8d280d23d520 HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
+            )
+          done
+
+      - name: Check types
+        if: always()
+        run: |
+          for pkg in packages/vitnode; do (cd "$pkg" && bun run typecheck); done
+  checkfix1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 96d3b991b6ba5b1c4b5ac38f6bb233f780240208
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
@@ -44,51 +82,13 @@ jobs:
         if: always()
         run: |
           for pkg in packages/vitnode; do (cd "$pkg" && bun run typecheck); done
-  check2:
+  prior:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 737b770d329bab1a596678e0cd6f9c6e6045b6f4
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Format and check changes
-        run: |
-          git fetch --no-tags --depth=1 origin 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
-          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint --fix || true
-          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' '*.mdx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
-          node --input-type=module <<'JS'
-          import {execFileSync} from "node:child_process";
-          import {readFileSync} from "node:fs";
-          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx","*.mdx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
-            const c=readFileSync(p,"utf8");
-            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
-          }
-          JS
-          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
-      - name: Run changed DOM and navigation tests
-        if: always()
-        run: |
-          bun run turbo build:scripts build:plugins --concurrency=2
-          for pkg in packages/vitnode; do
-            (
-              cd "$pkg"
-              git diff --name-only --relative -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
-            )
-          done
-
-      - name: Check types
-        if: always()
-        run: |
-          for pkg in packages/vitnode; do (cd "$pkg" && bun run typecheck); done
-  original:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
+          ref: 5b9079299d57b7f0f3bd351b3a5b8d280d23d520
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -126,6 +126,10 @@ jobs:
           JS
           timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
           grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
+          docker exec -i vitnode_postgres_dev_bun psql -U root -d vitnode -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO core_queue ("pluginId", name, attempts, "availableAt", "lastError", "createdAt") VALUES ('@vitnode/core', 'sendDigest',2, now()+interval '1 hour','SMTP connection timed out',now()-interval '2 hours');
+          INSERT INTO core_logs ("pluginId", type, content, "ipAddress", path) SELECT '@vitnode/core','error',E'Error: Delivery timed out\n    at sendDigest (src/mail/digest.ts:52:11)\n    at runJob (src/queue/run.ts:29:8)\n    at async handler (src/index.ts:74:5)','127.0.0.1','/api/digest' FROM generate_series(1,3);
+          SQL
       - name: Evaluate routes on isolated sessions
         env:
           DEMO_PASS: DemoAdminQueue8-Local!
@@ -162,7 +166,7 @@ jobs:
           };
           live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
           for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["matrix","/admin/core/staff/admins","const url=\"http://localhost:8000/api/@vitnode/core/admin/staff/entry/admin\";const resp=await page.request.post(url,{headers:{origin:\"http://localhost:3000\"},data:{userId:2}});if(!resp.ok())throw Error('staff '+resp.status()+' '+(await resp.text()).slice(0,70));const obj=await resp.json();await page.goto('http://localhost:3000/admin/core/staff/admins/edit/'+obj.id);await page.waitForTimeout(1400);await page.getByText('Restricted',{exact:true}).first().click({timeout:3000});const sec=page.locator('button[class*=\"group/staff-module\"]').first();if(await sec.getAttribute(\"aria-expanded\",{timeout:3000})!=='true')await sec.click();await page.waitForTimeout(350);await sec.evaluate(el=>el.scrollIntoView({block:\"start\"}));await page.evaluate(()=>window.scrollBy(0,-120))"],["edit","/admin/core/users/1","await page.getByRole(\"button\",{name:\"Edit username\"}).first().click({timeout:2500})"],["tree","/admin/core/system/navigation","await page.getByRole(\"button\",{name:/Add/}).first().click({timeout:2000})"],["notifications","/settings/notifications"],["export","/admin/core/staff/admins/logs"],["filters","/admin/core/users","const b=page.getByRole(\"button\",{name:\"Filters\",exact:true});if(await b.count())await b.first().click()"],["files","/files"],["topic","/forum/topics/37-a-grinder-for-the-home-office-does-quiet-matter"],["logdetail","/admin/core/debug/logs","await page.getByRole(\"button\",{name:\"Log details\"}).first().click()"]];
+          const routes=[["queue","/admin/core/debug/queue","const row=page.locator(\"tr\").filter({hasText:\"sendDigest\"}).first();await row.locator(\"button[aria-expanded]\").first().click({timeout:3000});await page.waitForTimeout(500);await page.locator('[data-testid=\"table-expanded-row\"]').first().evaluate(el=>el.scrollIntoView({block:\"center\"}))"],["trace","/admin/core/debug/logs","await page.getByRole(\"button\",{name:\"Log details\"}).first().click();await page.waitForTimeout(400);await page.locator('[data-slot=\"stack-trace\"],#log-content').first().evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2500})"],["run","/admin/core/debug/logs","const b=page.getByText('Run logs',{exact:true});if(await b.count())await b.first().click()"],["general","/admin/core/system/general","const input=page.locator('form input[type=text]:visible,form input:not([type]):visible').first();if(await input.count())await input.fill(\"Coffee Club\");const review=page.getByText(\"Review changes\",{exact:true});if(await review.count())await review.first().click();await page.waitForTimeout(400);await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))"]];
           const probe=async ([key,path,act])=>{
            const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
            const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
@@ -194,18 +198,14 @@ jobs:
           for(let i=0;i<routes.length;i+=3)await Promise.all(routes.slice(i,i+3).map(probe));
           await browser.close();
           JS
-  foundation:
+  retry:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 86bd753487eaf6b28cca097fc13ea2e37a3e346d
+          ref: 30aae8e5947b083802aced6acc9c5157f47698b7
           persist-credentials: false
-      - name: Apply other isolated changes
-        run: |
-          git fetch --no-tags --depth=2 origin 737b770d329bab1a596678e0cd6f9c6e6045b6f4
-          git diff 5ead57a14c1671c4a86285f9fb8ff34fae424cfe 737b770d329bab1a596678e0cd6f9c6e6045b6f4 | git apply --3way --index
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
         run: |
@@ -242,6 +242,10 @@ jobs:
           JS
           timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
           grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
+          docker exec -i vitnode_postgres_dev_bun psql -U root -d vitnode -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO core_queue ("pluginId", name, attempts, "availableAt", "lastError", "createdAt") VALUES ('@vitnode/core', 'sendDigest',2, now()+interval '1 hour','SMTP connection timed out',now()-interval '2 hours');
+          INSERT INTO core_logs ("pluginId", type, content, "ipAddress", path) SELECT '@vitnode/core','error',E'Error: Delivery timed out\n    at sendDigest (src/mail/digest.ts:52:11)\n    at runJob (src/queue/run.ts:29:8)\n    at async handler (src/index.ts:74:5)','127.0.0.1','/api/digest' FROM generate_series(1,3);
+          SQL
       - name: Evaluate routes on isolated sessions
         env:
           DEMO_PASS: DemoAdminQueue8-Local!
@@ -278,7 +282,7 @@ jobs:
           };
           live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
           for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["matrix","/admin/core/staff/admins","const url=\"http://localhost:8000/api/@vitnode/core/admin/staff/entry/admin\";const resp=await page.request.post(url,{headers:{origin:\"http://localhost:3000\"},data:{userId:2}});if(!resp.ok())throw Error('staff '+resp.status()+' '+(await resp.text()).slice(0,70));const obj=await resp.json();await page.goto('http://localhost:3000/admin/core/staff/admins/edit/'+obj.id);await page.waitForTimeout(1400);await page.getByText('Restricted',{exact:true}).first().click({timeout:3000});const sec=page.locator('button[class*=\"group/staff-module\"]').first();if(await sec.getAttribute(\"aria-expanded\",{timeout:3000})!=='true')await sec.click();await page.waitForTimeout(350);await sec.evaluate(el=>el.scrollIntoView({block:\"start\"}));await page.evaluate(()=>window.scrollBy(0,-120))"],["edit","/admin/core/users/1","await page.getByRole(\"button\",{name:\"Edit username\"}).first().click({timeout:2500})"],["tree","/admin/core/system/navigation","await page.getByRole(\"button\",{name:/Add/}).first().click({timeout:2000})"],["notifications","/settings/notifications"],["export","/admin/core/staff/admins/logs"],["filters","/admin/core/users","const b=page.getByRole(\"button\",{name:\"Filters\",exact:true});if(await b.count())await b.first().click()"]];
+          const routes=[["queue","/admin/core/debug/queue","const row=page.locator(\"tr\").filter({hasText:\"sendDigest\"}).first();await row.locator(\"button[aria-expanded]\").first().click({timeout:3000});await page.waitForTimeout(500);await page.locator('[data-testid=\"table-expanded-row\"]').first().evaluate(el=>el.scrollIntoView({block:\"center\"}))"]];
           const probe=async ([key,path,act])=>{
            const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
            const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
