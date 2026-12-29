@@ -1,7 +1,5 @@
 import type { Context } from "hono";
 
-import { core_users } from "@vitnode/api/database/users";
-import { getRoleSetting } from "@vitnode/api/lib/get-role-setting";
 import { and, count, eq, gt, inArray, or } from "drizzle-orm";
 
 import type { SystemEvent } from "@/contract/messages";
@@ -29,6 +27,7 @@ import {
 } from "./groups";
 import { holdBlocksBetween, loadRelations } from "./relations";
 import { contextOn } from "./request-context";
+import { loadRoleValues } from "./role-values";
 import { loadChatsSettings, loadPreferences } from "./settings";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -77,12 +76,9 @@ export const inviteMembers = async (
 
   const now = new Date();
   const scoped = contextOn(c, tx);
-  const [accounts, standings, preferences, relations, members, invites, today] =
+  const [canUse, standings, preferences, relations, members, invites, today] =
     await Promise.all([
-      tx
-        .select({ id: core_users.id, roleId: core_users.roleId })
-        .from(core_users)
-        .where(inArray(core_users.id, asked)),
+      loadRoleValues(c, tx, roleSettings.access.use, asked),
       loadStandings(scoped, tx, asked),
       loadPreferences(tx, settings, asked),
       loadRelations(tx, inviter.id),
@@ -138,22 +134,16 @@ export const inviteMembers = async (
   );
   const openInvitees = new Set(open.map(row => row.inviteeId));
 
-  const allowed: number[] = [];
-  for (const account of accounts) {
-    const { id } = account;
-    if (
-      openInvitees.has(id) ||
-      inGroup.has(id) ||
-      askedLately.has(id) ||
-      relations.blocked.has(id) ||
-      standings.get(id) === "gone" ||
-      preferences.get(id)?.allowInvites !== true ||
-      !(await getRoleSetting(scoped, roleSettings.access.use, account))
-    ) {
-      continue;
-    }
-    allowed.push(id);
-  }
+  const allowed = asked.filter(
+    id =>
+      !openInvitees.has(id) &&
+      !inGroup.has(id) &&
+      !askedLately.has(id) &&
+      !relations.blocked.has(id) &&
+      standings.get(id) !== "gone" &&
+      preferences.get(id)?.allowInvites === true &&
+      canUse.get(id) === true,
+  );
   const fresh = allowed.slice(
     0,
     Math.max(
