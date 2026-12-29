@@ -6,7 +6,9 @@ import { useTranslations } from "use-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CompactBreakdown } from "@/components/ui/compact-breakdown";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { SpendBreakdown } from "@/components/ui/spend-breakdown";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { AdminAiOverview, AiUsageDay } from "../ai-query";
 
@@ -276,14 +278,37 @@ export const AiUsageRank = ({
                 {note}
               </CardContent>
             </Card>
+          ) : metric === "spend" ? (
+            <SpendBreakdown
+              action={
+                <ToggleGroup
+                  aria-label={t("overview.breakdown.split")}
+                  className="max-w-full flex-wrap"
+                  onValueChange={([next]) => {
+                    if (next === "action" || next === "model")
+                      onGroupChange(next);
+                  }}
+                  size="sm"
+                  value={[group]}
+                >
+                  {periods.map(({ id, label }) => (
+                    <ToggleGroupItem key={id} value={id}>
+                      {label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              }
+              caption={fmt.range(range.start, range.end)}
+              emptyLabel={t("overview.breakdown.empty")}
+              footer={note}
+              formatter={fmt.numberFormat("usd", smallest)}
+              items={items}
+              title={t("overview.usage.known")}
+            />
           ) : (
             <CompactBreakdown
               className="max-w-none"
-              title={
-                metric === "spend"
-                  ? t("overview.usage.known")
-                  : t(`overview.metrics.${metric}`)
-              }
+              title={t(`overview.metrics.${metric}`)}
               totalLabel={fmt.range(range.start, range.end)}
               formatter={fmt.numberFormat(
                 AI_METRIC_SPEC[metric].format,

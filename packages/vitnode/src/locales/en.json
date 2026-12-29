@@ -9002,6 +9002,12 @@
           "model": "Model",
           "model_desc": "Only compatible models appear here. Set up models and prices in vitnode.api.config.ts.",
           "model_default": "Site default",
+          "estimate": {
+            "label": "Estimated output cost",
+            "description": "One call to {model} at its base rate for {tokens, plural, one {# output token} other {# output tokens}}. Excludes input, fees and additional calls.",
+            "unavailable": "Unknown",
+            "missing": "No price is configured for {model}."
+          },
           "fallback": "Fallback model",
           "fallback_desc": "Used when the main model fails.",
           "instructions": "Editorial instructions",

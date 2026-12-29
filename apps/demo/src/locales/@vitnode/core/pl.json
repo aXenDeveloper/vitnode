@@ -3739,6 +3739,12 @@
           "save_error": {
             "title": "Nie udało się zapisać akcji {title}",
             "model": "Wybrany model lub model zapasowy nie obsługuje tej akcji. Wybierz inny model i zapisz ponownie."
+          },
+          "estimate": {
+            "label": "Szacunkowy koszt odpowiedzi",
+            "description": "Jedno wywołanie modelu {model} według stawki podstawowej za {tokens, plural, one {# token wyjściowy} few {# tokeny wyjściowe} many {# tokenów wyjściowych} other {# tokenu wyjściowego}}. Bez kosztów danych wejściowych, opłat i dodatkowych wywołań.",
+            "unavailable": "Brak danych",
+            "missing": "Nie ustawiono ceny dla modelu {model}."
           }
         },
         "search": "Szukaj akcji…",

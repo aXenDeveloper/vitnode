@@ -6,7 +6,6 @@ import {
   CheckIcon,
   SquareIcon,
 } from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -14,6 +13,7 @@ import type { AiAssistScope } from "@/lib/ai/stream-client";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { SuggestedEdits } from "@/components/ui/suggested-edits";
 import { sendAiFeedback } from "@/lib/ai/assist-client";
 
 import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
@@ -228,62 +228,43 @@ export const QuickAskReviewBar = ({
   const { applied } = review;
   if (!applied) return null;
 
+  const preview = (version: Applied["showing"]) => {
+    const { content } = applied.versions[version];
+
+    return content.textBetween(0, content.size, "\n", " ");
+  };
+
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <div
-        aria-label={t("compare")}
-        className="bg-muted relative grid grid-cols-2 rounded-lg p-0.5"
-        role="group"
-      >
-        {/* The thumb slides to the version the document shows. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            "bg-background ease-fluid absolute inset-y-0.5 start-0.5 w-[calc(50%-0.125rem)] rounded-md shadow-xs transition-[translate] duration-200 motion-reduce:transition-none",
-            applied.showing === "result" &&
-              "translate-x-full rtl:-translate-x-full",
-          )}
-        />
-        {(["original", "result"] as const).map(version => (
-          <button
-            aria-pressed={applied.showing === version}
-            className={cn(
-              "relative h-7 rounded-md px-2.5 text-xs font-medium transition-colors duration-150",
-              applied.showing === version
-                ? "text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            key={version}
-            onClick={() => {
-              review.swap(version);
-            }}
-            type="button"
-          >
-            {version === "original"
-              ? t("original")
-              : selection
-                ? t("rewritten")
-                : t("written")}
-          </button>
-        ))}
+    <div className="flex w-[25rem] max-w-[calc(100vw-3rem)] flex-col gap-2">
+      <SuggestedEdits
+        className="max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain"
+        label={t("compare")}
+        onValueChange={review.swap}
+        original={preview("original")}
+        originalLabel={t("original")}
+        result={preview("result")}
+        resultLabel={selection ? t("rewritten") : t("written")}
+        value={applied.showing}
+      />
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        <Button
+          onClick={() => void review.tryAgain()}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
+          <ArrowsClockwiseIcon aria-hidden="true" />
+          {t("retry")}
+        </Button>
+        <Button onClick={review.undo} size="sm" type="button" variant="ghost">
+          <ArrowUUpLeftIcon aria-hidden="true" />
+          {t("undo")}
+        </Button>
+        <Button autoFocus onClick={review.done} size="sm" type="button">
+          <CheckIcon aria-hidden="true" />
+          {t("done")}
+        </Button>
       </div>
-      <Button
-        onClick={() => void review.tryAgain()}
-        size="sm"
-        type="button"
-        variant="ghost"
-      >
-        <ArrowsClockwiseIcon aria-hidden="true" />
-        {t("retry")}
-      </Button>
-      <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <ArrowUUpLeftIcon aria-hidden="true" />
-        {t("undo")}
-      </Button>
-      <Button autoFocus onClick={review.done} size="sm" type="button">
-        <CheckIcon aria-hidden="true" />
-        {t("done")}
-      </Button>
     </div>
   );
 };
