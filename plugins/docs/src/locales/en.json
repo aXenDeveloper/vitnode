@@ -7,6 +7,7 @@
     "reader": {
       "title": "Documentation",
       "back": "Back to documentation",
+      "on_this_page": "On this page",
       "search": "Search documentation",
       "empty": "No guides have been published yet.",
       "admin": "AdminCP",
