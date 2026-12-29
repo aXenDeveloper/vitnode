@@ -1,0 +1,87 @@
+name: VitNode PR screenshots
+on:
+  push:
+    branches: [preview/pr-ui-dec29]
+    paths: ['.preview/targets.json']
+permissions:
+  contents: read
+jobs:
+  targets:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "matrix=$(jq -c . .preview/targets.json)" >> "$GITHUB_OUTPUT"
+  capture:
+    needs: targets
+    name: Capture ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 10
+    env:
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      VITNODE_WEB_URL: http://localhost:3000
+      VITNODE_API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: review
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+          path: app
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: app/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Prepare disposable demo
+        working-directory: app
+        run: |
+          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          bun install --frozen-lockfile
+          bun run build:scripts
+          bun run build:plugins
+          bun run db:prepare
+      - name: Install Chromium
+        working-directory: review/.preview
+        run: |
+          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
+          ./node_modules/.bin/playwright install chromium
+      - name: Capture desktop and phone
+        working-directory: app
+        env:
+          PR: ${{ matrix.id }}
+          ROUTE: ${{ matrix.route }}
+          EXPECTED: ${{ matrix.expected }}
+          STEPS: ${{ toJSON(matrix.steps) }}
+        run: |
+          bun run dev > "$RUNNER_TEMP/demo.log" 2>&1 &
+          curl --retry 45 --retry-connrefused --retry-delay 4 --max-time 60 -fsS http://localhost:3000/ -o /dev/null
+          node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: screenshots-${{ matrix.id }}
+          path: app/${{ matrix.id }}-*.jpg
+          retention-days: 3
+          if-no-files-found: error

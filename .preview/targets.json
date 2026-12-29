@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1056,
+    "sha": "1fffe417b34bef2a57eb916d3fad992ec853cf1f",
+    "route": "/",
+    "expected": "forum|discussions|topics",
+    "steps": []
+  }
+]
