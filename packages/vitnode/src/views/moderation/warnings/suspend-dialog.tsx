@@ -1,4 +1,4 @@
-import { BanIcon } from "lucide-react";
+import { ProhibitIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -47,7 +47,7 @@ export const SuspendMemberButton = ({
         size="sm"
         variant="destructive"
       >
-        <BanIcon aria-hidden="true" />
+        <ProhibitIcon aria-hidden="true" />
         {t("button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>

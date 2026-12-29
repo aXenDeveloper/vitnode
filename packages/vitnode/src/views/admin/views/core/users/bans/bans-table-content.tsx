@@ -1,4 +1,4 @@
-import { ShieldBanIcon, Trash2Icon } from "lucide-react";
+import { ShieldSlashIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -29,7 +29,7 @@ const BansBulkActions = ({ onDelete }: { onDelete: DeleteBans }) => {
   return (
     <ConfirmActionAlertDialog
       description={t("bulk_delete.desc", { count: ids.length })}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon />}
       onSubmit={async ({ onClose }) => {
         const result = await onDelete(ids);
         if (result.deleted > 0) {
@@ -48,14 +48,14 @@ const BansBulkActions = ({ onDelete }: { onDelete: DeleteBans }) => {
       submitVariant="destructive"
       textSubmit={
         <>
-          <Trash2Icon aria-hidden="true" />
+          <TrashIcon aria-hidden="true" />
           {t("bulk_delete.confirm")}
         </>
       }
       title={t("bulk_delete.title", { count: ids.length })}
     >
       <Button size="sm" variant="destructive">
-        <Trash2Icon aria-hidden="true" />
+        <TrashIcon aria-hidden="true" />
         {t("delete.button")}
       </Button>
     </ConfirmActionAlertDialog>
@@ -186,7 +186,7 @@ export const BansTableContent = ({
                     size="icon"
                     variant="destructive"
                   >
-                    <Trash2Icon aria-hidden="true" />
+                    <TrashIcon aria-hidden="true" />
                   </Button>
                 </TooltipWithContent>
               ) : null,
@@ -194,7 +194,7 @@ export const BansTableContent = ({
         ]}
         customNoResults={{
           description: t("empty_desc"),
-          icon: <ShieldBanIcon />,
+          icon: <ShieldSlashIcon />,
           title: t("empty_title"),
         }}
         edges={data.edges}
@@ -209,7 +209,7 @@ export const BansTableContent = ({
 
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<Trash2Icon />}
+        icon={<TrashIcon />}
         onOpenChange={open => {
           if (!open) setDeleting(null);
         }}
@@ -232,7 +232,7 @@ export const BansTableContent = ({
         submitVariant="destructive"
         textSubmit={
           <>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             {t("delete.button")}
           </>
         }

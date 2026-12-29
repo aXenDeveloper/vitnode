@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, RotateCwIcon, ShieldBanIcon } from "lucide-react";
+import { CaretDownIcon, ArrowClockwiseIcon, ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -156,7 +156,7 @@ export const SuspendBanField = ({
       open={open}
     >
       <CollapsibleTrigger className="group/trigger hover:bg-muted/50 flex w-full items-center gap-3 rounded-lg px-4 py-3 text-start">
-        <ShieldBanIcon
+        <ShieldSlashIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
         />
@@ -174,7 +174,7 @@ export const SuspendBanField = ({
             {t("desc")}
           </span>
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none"
         />
@@ -197,7 +197,7 @@ export const SuspendBanField = ({
               type="button"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("retry")}
             </Button>
           </div>

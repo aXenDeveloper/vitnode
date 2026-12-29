@@ -83,18 +83,9 @@ export const signUpRoute = buildRoute({
       400: {
         description: "Bad Request",
       },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.literal("banned") }),
-          },
-        },
-        description:
-          "Password sign-up is disabled (no body), or the email address, its domain or the client IP is on the ban list",
-      },
       403: json(
-        zodTermsAcceptanceRequiredError,
-        "A Terms of Service version is effective and the request did not accept it",
+        z.union([zodTermsAcceptanceRequiredError, z.object({ error: z.literal("banned") })]),
+        "Terms acceptance required, password registration disabled, or banned address",
       ),
       409: {
         description:

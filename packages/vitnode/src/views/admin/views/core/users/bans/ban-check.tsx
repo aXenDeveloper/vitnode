@@ -1,4 +1,4 @@
-import { SearchCheckIcon } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -74,7 +74,7 @@ export const BanCheck = () => {
             <>
               <div className="min-w-0 flex-1">{rendered.subject}</div>
               <AutoFormSubmitButton variant="outline">
-                <SearchCheckIcon aria-hidden="true" />
+                <MagnifyingGlassIcon aria-hidden="true" />
                 {t("submit")}
               </AutoFormSubmitButton>
             </>

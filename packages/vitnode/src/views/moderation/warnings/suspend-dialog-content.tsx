@@ -6,7 +6,7 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { BanIcon } from "lucide-react";
+import { ProhibitIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -331,7 +331,7 @@ export const SuspendDialogContent = ({
               {t("cancel")}
             </DialogClose>
             <AutoFormSubmitButton variant="destructive">
-              <BanIcon aria-hidden="true" />
+              <ProhibitIcon aria-hidden="true" />
               {t("submit")}
             </AutoFormSubmitButton>
           </DialogFooter>

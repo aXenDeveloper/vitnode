@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ShieldBanIcon } from "lucide-react";
+import { ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,7 +18,7 @@ export const UserBanNotice = ({
   const t = useTranslations("admin.user.show.ban_notice");
 
   return (
-    <Alert icon={<ShieldBanIcon />} variant="warning">
+    <Alert icon={<ShieldSlashIcon />} variant="warning">
       <AlertTitle>{t("title", { count: bans.length })}</AlertTitle>
       <AlertDescription className="flex flex-col gap-2 leading-relaxed text-pretty">
         <ul className="flex flex-col gap-1">
