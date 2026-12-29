@@ -23,6 +23,7 @@ export const changeTicket = z.object({
 });
 export const ticket = z.object({
   id: z.number(),
+  version: z.number().int().positive().optional(),
   subject: z.string(),
   status: z.enum(["new", "staff", "customer", "closed"]),
   department,

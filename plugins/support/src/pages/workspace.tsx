@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Input } from "@vitnode/core/components/ui/input";
+import { KanbanBoard } from "@vitnode/core/components/ui/kanban-board";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -16,6 +17,7 @@ import {
   inbox,
   priority,
   thread,
+  ticket,
 } from "../contract";
 import { manifest } from "../manifest.gen";
 
@@ -42,6 +44,7 @@ function Desk({ staff, member }: { staff: boolean; member: number }) {
   const t = useTranslations(strings);
   const formatter = useFormatter();
   const client = useQueryClient();
+  const detailRef = React.useRef<HTMLElement>(null);
   const [selected, select] = React.useState<number>();
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState("all");
@@ -86,6 +89,28 @@ function Desk({ staff, member }: { staff: boolean; member: number }) {
       await client.invalidateQueries({ queryKey: key });
     },
   });
+  const move = useMutation({
+    mutationFn: async ({
+      id,
+      version,
+      type,
+    }: {
+      id: number;
+      version: number;
+      type: "close" | "reopen";
+    }) => {
+      const result = await fetcher({
+        ...api,
+        method: "post",
+        path: "/change",
+        args: { body: { id, version, staff, action: { type } } },
+      });
+      if (!result.ok) throw new Error("Cannot move ticket");
+    },
+    onSettled: async () => {
+      await client.invalidateQueries({ queryKey: key });
+    },
+  });
   if (list.isPending) return <Skeleton className="h-64 w-full" />;
   if (list.isError)
     return (
@@ -105,6 +130,35 @@ function Desk({ staff, member }: { staff: boolean; member: number }) {
         String(item.id) === search),
   );
 
+  const renderTicket = (item: (typeof rows)[number]) => (
+    <button
+      type="button"
+      className="hover:bg-muted aria-pressed:bg-secondary flex w-full flex-col gap-1 rounded-lg p-3 text-start"
+      key={item.id}
+      aria-pressed={selected === item.id}
+      onClick={() => {
+        select(item.id);
+        if (staff) detailRef.current?.focus();
+      }}
+    >
+      <span className="text-muted-foreground text-xs">
+        #{item.id} · {t(item.department)} ·{" "}
+        {formatter.dateTime(new Date(item.updatedAt), {
+          dateStyle: "short",
+        })}
+      </span>
+      <span className="line-clamp-2 font-medium wrap-anywhere">
+        {item.subject}
+      </span>
+      <span className="text-sm">
+        {staff ? t(item.priority) : t(item.status)}{" "}
+        {item.overdue && (
+          <span className="text-destructive">· {t("late")}</span>
+        )}
+      </span>
+    </button>
+  );
+
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -115,72 +169,95 @@ function Desk({ staff, member }: { staff: boolean; member: number }) {
           <Button onClick={() => select(undefined)}>{t("compose")}</Button>
         )}
       </header>
-      <div className="grid gap-5 md:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="space-y-3">
-          <Input
-            type="search"
-            aria-label={t("search")}
-            placeholder={t("search")}
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-          />
-          <select
-            aria-label={t("filter")}
-            className={field}
-            value={filter}
-            onChange={event => setFilter(event.target.value)}
+      <div
+        className={
+          staff
+            ? "grid min-w-0 gap-5"
+            : "grid gap-5 md:grid-cols-[20rem_minmax(0,1fr)]"
+        }
+      >
+        <aside className="min-w-0 space-y-3">
+          <div
+            className={
+              staff ? "grid gap-3 sm:grid-cols-[1fr_16rem]" : "grid gap-3"
+            }
           >
-            {(
-              [
-                "all",
-                "new",
-                "staff",
-                "customer",
-                "closed",
-                "late",
-                "mine",
-                "unassigned",
-              ] as const
-            )
-              .filter(
-                value => staff || (value !== "mine" && value !== "unassigned"),
+            <Input
+              type="search"
+              aria-label={t("search")}
+              placeholder={t("search")}
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+            <select
+              aria-label={t("filter")}
+              className={field}
+              value={filter}
+              onChange={event => setFilter(event.target.value)}
+            >
+              {(
+                [
+                  "all",
+                  "new",
+                  "staff",
+                  "customer",
+                  "closed",
+                  "late",
+                  "mine",
+                  "unassigned",
+                ] as const
               )
-              .map(value => (
-                <option key={value} value={value}>
-                  {t(value)}
-                </option>
-              ))}
-          </select>
-          <div className="max-h-80 divide-y overflow-y-auto rounded-xl border md:max-h-[65vh]">
-            {!rows.length && (
-              <p className="text-muted-foreground p-4 text-sm">{t("empty")}</p>
-            )}
-            {rows.map(item => (
-              <button
-                type="button"
-                className="hover:bg-muted aria-pressed:bg-secondary flex w-full flex-col gap-1 p-3 text-left"
-                key={item.id}
-                aria-pressed={selected === item.id}
-                onClick={() => select(item.id)}
-              >
-                <span className="text-muted-foreground text-xs">
-                  #{item.id} · {t(item.department)} ·{" "}
-                  {formatter.dateTime(new Date(item.updatedAt), {
-                    dateStyle: "short",
-                  })}
-                </span>
-                <span className="line-clamp-2 font-medium wrap-anywhere">
-                  {item.subject}
-                </span>
-                <span className="text-sm">
-                  {t(item.status)}{" "}
-                  {item.overdue && (
-                    <span className="text-destructive">· {t("late")}</span>
-                  )}
-                </span>
-              </button>
-            ))}
+                .filter(
+                  value =>
+                    staff || (value !== "mine" && value !== "unassigned"),
+                )
+                .map(value => (
+                  <option key={value} value={value}>
+                    {t(value)}
+                  </option>
+                ))}
+            </select>
           </div>
+          {staff ? (
+            <KanbanBoard
+              label={t("team")}
+              className="max-h-[55vh]"
+              columns={ticket.shape.status.options.map(id => ({
+                id,
+                label: t(id),
+              }))}
+              items={rows}
+              getKey={item => item.id}
+              getColumn={item => item.status}
+              renderCard={renderTicket}
+              empty={t("empty")}
+              disabled={move.isPending}
+              moveLabel={(item, destination) => {
+                if (!item.version) return;
+                if (destination === "closed") return t("close");
+                if (item.status === "closed" && destination === "staff")
+                  return t("reopen");
+              }}
+              onMove={(item, destination) => {
+                if (item.version)
+                  move.mutate({
+                    id: item.id,
+                    version: item.version,
+                    type: destination === "closed" ? "close" : "reopen",
+                  });
+              }}
+            />
+          ) : (
+            <div className="max-h-80 divide-y overflow-y-auto rounded-xl border md:max-h-[65vh]">
+              {!rows.length && (
+                <p className="text-muted-foreground p-4 text-sm">
+                  {t("empty")}
+                </p>
+              )}
+              {rows.map(renderTicket)}
+            </div>
+          )}
+          {move.isError && <p role="alert">{t("error")}</p>}
           <div className="flex gap-2">
             {before && (
               <Button variant="outline" onClick={() => setBefore(undefined)}>
@@ -197,7 +274,11 @@ function Desk({ staff, member }: { staff: boolean; member: number }) {
             )}
           </div>
         </aside>
-        <section className="bg-card min-w-0 space-y-4 rounded-xl border p-5">
+        <section
+          ref={detailRef}
+          tabIndex={staff ? -1 : undefined}
+          className="bg-card min-w-0 space-y-4 rounded-xl border p-5"
+        >
           {current ? (
             <Conversation
               key={current.id}

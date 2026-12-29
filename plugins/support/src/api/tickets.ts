@@ -87,6 +87,7 @@ const list = buildRoute({
       departments: await departments(c, member.id),
       tickets: rows.map(row => ({
         id: row.id,
+        ...(staff ? { version: row.version } : {}),
         status: row.status,
         subject: row.subject,
         department: row.department,
