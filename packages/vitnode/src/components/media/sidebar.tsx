@@ -20,11 +20,11 @@ import {
   StarIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
-import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
+import { StorageMeter } from "@/components/ui/storage-meter";
 
 import type { Label } from "./labels";
 
@@ -53,7 +53,7 @@ const sections: { label: Label; icon: Icon; where: MediaQuery }[] = [
 ];
 
 const sideClass =
-  "flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm hover:bg-muted aria-current:bg-primary/10 aria-current:text-primary aria-current:font-medium data-[drag=true]:bg-primary/15 pointer-coarse:min-h-11";
+  "flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm hover:bg-muted aria-current:bg-primary/10 aria-current:text-foreground aria-current:font-medium data-[drag=true]:bg-primary/15 pointer-coarse:min-h-11";
 
 export const Sidebar = ({
   data,
@@ -204,18 +204,13 @@ export const Sidebar = ({
               </Button>
             )}
           </div>
-          {!!maxTotalBytes && (
-            <progress
-              aria-label={t("storage")}
-              max={maxTotalBytes}
-              value={Math.min(maxTotalBytes, data.usedBytes)}
-              className="accent-primary h-1.5 w-full overflow-hidden rounded-full"
-            />
-          )}
-          <div className="text-muted-foreground text-xs tabular-nums">
-            {formatBytes(data.usedBytes)}
-            {maxTotalBytes ? " / " + formatBytes(maxTotalBytes) : ""}
-          </div>
+          <StorageMeter
+            className="text-xs"
+            hideLabel
+            label={t("storage")}
+            limitBytes={maxTotalBytes}
+            usedBytes={data.usedBytes}
+          />
         </div>
       )}
     </aside>
