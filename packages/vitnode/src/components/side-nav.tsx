@@ -100,7 +100,7 @@ export const SideNavLink = ({
       activeOptions={{ exact: true, includeSearch: false }}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-[color,background-color,scale] outline-none focus-visible:ring-3 motion-safe:active:scale-98 md:h-9",
+        "focus-visible:outline-ring relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm transition-[color,background-color,scale] focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:active:scale-98 motion-reduce:transition-none md:pointer-fine:min-h-9",
         isActive
           ? "bg-accent text-accent-foreground inset-ring-border font-medium shadow-xs inset-ring"
           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -113,10 +113,10 @@ export const SideNavLink = ({
       to={to}
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 text-pretty wrap-anywhere">{label}</span>
       {badge ? <span className="ms-auto flex shrink-0">{badge}</span> : null}
       {!badge && count ? (
-        <span className="ms-auto min-w-6 text-center text-xs tabular-nums">
+        <span className="ms-auto min-w-6 shrink-0 text-center text-xs tabular-nums">
           {count}
         </span>
       ) : null}

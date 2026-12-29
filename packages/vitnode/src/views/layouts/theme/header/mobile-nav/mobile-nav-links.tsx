@@ -6,7 +6,7 @@ import type { HeaderNavItem } from "../header-nav";
 import { MobileNavItemList } from "./mobile-nav-parts";
 
 export const mobileNavRowClassName =
-  "flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-lg px-3 text-start text-sm font-medium transition-colors duration-150 active:bg-accent aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
+  "flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-lg px-3 text-start text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none active:bg-accent aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
 
 export const MobileNavSectionHeading = ({
   children,
