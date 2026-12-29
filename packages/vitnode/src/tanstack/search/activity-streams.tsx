@@ -10,9 +10,23 @@ import { useLocale } from "../i18n/locale";
 import { emptyStream, savedStreams, streamParams, type Stream } from "./activity-filter";
 import { feedQueryOptions } from "./feed";
 
+const subscribe = () => () => undefined;
+
+function readStreams(key: string) {
+  try {
+    const saved = savedStreams.safeParse(JSON.parse(localStorage.getItem(key) ?? "null"));
+    if (saved.success) return saved.data;
+  } catch {
+    // Browsers can disallow device storage.
+  }
+
+  return { items: [] as Stream[], preferred: "" };
+}
+
 export function ActivityStreams() {
   const session = useSessionQuery();
-  const viewer = String(session.data?.user?.id ?? "");
+  const hydrated = React.useSyncExternalStore(subscribe, () => true, () => false);
+  const viewer = hydrated ? String(session.data?.user?.id ?? "") : "";
 
   return <MemberStreams key={viewer} viewer={viewer} />;
 }
@@ -21,9 +35,12 @@ function MemberStreams({ viewer }: { viewer: string }) {
   const locale = useLocale();
   const t = useTranslations("core.search.streams");
   const storageKey = "vitnode.streams.v1." + viewer;
-  const [saved, setSaved] = React.useState<{ items: Stream[]; preferred: string }>({ items: [], preferred: "" });
-  const [draft, setDraft] = React.useState(emptyStream);
-  const [active, setActive] = React.useState(emptyStream);
+  const [saved, setSaved] = React.useState(() =>
+    viewer ? readStreams(storageKey) : { items: [] as Stream[], preferred: "" },
+  );
+  const initial = saved.items.find(item => item.name === saved.preferred) ?? emptyStream;
+  const [draft, setDraft] = React.useState(initial);
+  const [active, setActive] = React.useState(initial);
   const [error, setError] = React.useState(false);
   const [now, setNow] = React.useState(() => Date.now());
 
@@ -32,19 +49,6 @@ function MemberStreams({ viewer }: { viewer: string }) {
     setActive(stream);
     setNow(Date.now());
   };
-
-  React.useEffect(() => {
-    if (!viewer) return;
-    try {
-      const parsed = savedStreams.safeParse(JSON.parse(localStorage.getItem(storageKey) ?? "null"));
-      if (!parsed.success) return;
-      setSaved(parsed.data);
-      const initial = parsed.data.items.find(item => item.name === parsed.data.preferred);
-      if (initial) choose(initial);
-    } catch {
-      setError(true);
-    }
-  }, [storageKey, viewer]);
 
   const persist = (items: Stream[], preferred: string) => {
     try {
@@ -80,7 +84,7 @@ function MemberStreams({ viewer }: { viewer: string }) {
                   <Button variant={active.name === item.name ? "secondary" : "ghost"} className="w-full justify-start"
                     onClick={() => choose(item)}><span className="truncate">{saved.preferred === item.name && "★ "}{item.name}</span></Button>
                   {active.name === item.name && <>
-                    <Button variant="outline" onClick={() => persist(saved.items, saved.preferred === name ? "" : item.name)}>{t("defaults")}</Button>
+                    <Button variant="outline" onClick={() => persist(saved.items, saved.preferred === item.name ? "" : item.name)}>{t("defaults")}</Button>
                     <Button variant="ghost" onClick={() => {
                       persist(saved.items.filter(row => row.name !== item.name), saved.preferred === item.name ? "" : saved.preferred);
                       choose(emptyStream);
