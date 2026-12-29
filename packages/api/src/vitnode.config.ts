@@ -77,6 +77,8 @@ export interface VitNodeApiConfig {
     password?: boolean;
     /** Single sign-on providers. Defaults to none. */
     ssoAdapters?: SSOAdapter[];
+    /** OAuth providers for delegated access only. These do not add a sign-in method. */
+    integrationAdapters?: SSOAdapter[];
     /** Who must use two-factor sign-in, and what counts as it. */
     twoFactor?: TwoFactorConfig;
   };

@@ -22,6 +22,7 @@ export const routeMiddlewareSchema = z.object({
       brandColor: z.string().optional(),
     }),
   ),
+  integrations: z.boolean().optional(),
   isEmail: z.boolean(),
   passkeys: z.boolean(),
   password: z.boolean(),

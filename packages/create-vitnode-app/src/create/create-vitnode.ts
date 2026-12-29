@@ -1,6 +1,13 @@
 import { spinner as createSpinner, log } from "@clack/prompts";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  cp,
+  mkdir,
+  readFile,
+  rename,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import color from "picocolors";
@@ -245,16 +252,11 @@ export const createVitNode = async ({
 
   if (docker) {
     spinner.message("Copying docker files...");
-    const dockerCompose = await readFile(
+    // No `container_name` in there: Compose names the containers after the `-p`
+    // project of `docker:dev`, so two apps on one machine never clash.
+    await copyFile(
       join(templatePath, "docker", "docker-compose.yml"),
-      "utf-8",
-    );
-    await writeFile(
       join(root, "docker-compose.yml"),
-      dockerCompose.replaceAll(
-        "vitnode_postgres_dev",
-        `${appName}_vitnode_postgres_dev`,
-      ),
     );
 
     // A Worker is deployed with Wrangler, not as a container.

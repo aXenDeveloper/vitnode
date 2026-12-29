@@ -3,6 +3,8 @@ import { parseContentContainerColor } from "@vitnode/api/content/containers/colo
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
+import { resolveRoleName } from "@vitnode/core/components/role-name";
+import { Badge } from "@vitnode/core/components/ui/badge";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -22,7 +24,7 @@ import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import type { ForumAttribution, ForumPerson } from "./forum-data";
 
@@ -215,5 +217,22 @@ export const PersonName = ({
   ) : (
     <AuthorAttribution attribution={attribution} />
   );
+
+/** The member's primary role in the reader's language, in the role's color. */
+export const PersonRole = ({ person }: { person: ForumPerson }) => {
+  const locale = useLocale();
+  const name = resolveRoleName({ name: person?.role.name ?? [] }, locale);
+  if (!name) return null;
+
+  return (
+    <Badge
+      className="max-w-40 shrink"
+      style={person?.role.color ? { color: person.role.color } : undefined}
+      variant="outline"
+    >
+      <span className="truncate">{name}</span>
+    </Badge>
+  );
+};
 
 export { DateFormat as TimeAgo } from "@vitnode/core/components/date-format";

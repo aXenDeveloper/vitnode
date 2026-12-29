@@ -19,7 +19,7 @@ assert(
   "Point POSTGRES_URL at a disposable local database",
 );
 const web = mode === "ssr";
-const cwd = new URL(web ? "../apps/web/" : "../apps/api/", import.meta.url);
+const cwd = new URL(web ? "../apps/demo/" : "../apps/api/", import.meta.url);
 assert(
   !readdirSync(cwd).some(name =>
     /^\.env(?:$|\.(?:local|production)(?:\.local)?$)/.test(name),

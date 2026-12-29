@@ -106,12 +106,12 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
         >
           <span
             aria-hidden="true"
-            className="bg-accent ease-fluid pointer-events-none absolute top-0 left-0 rounded-md opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 data-pressed:scale-98 motion-reduce:transition-opacity"
+            className="bg-accent ease-fluid pointer-events-none absolute top-0 left-0 rounded-md opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 motion-safe:data-pressed:scale-98 motion-reduce:transition-opacity"
             data-sidebar="hover-indicator"
           />
           <span
             aria-hidden="true"
-            className="ease-fluid pointer-events-none absolute top-0 left-0 rounded-md bg-(--blog-active) opacity-0 transition-[translate,width,height,scale,background-color] duration-300 data-pressed:scale-98 motion-reduce:transition-none"
+            className="ease-fluid pointer-events-none absolute top-0 left-0 rounded-md bg-(--blog-active) opacity-0 transition-[translate,width,height,scale,background-color] duration-300 motion-safe:data-pressed:scale-98 motion-reduce:transition-none"
             data-sidebar="active-indicator"
             ref={activeRef}
           />
@@ -125,7 +125,7 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
                   <HrefLink
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group/item relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-snug transition-[background-color,color,scale] active:scale-98 pointer-coarse:min-h-11",
+                      "group/item relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-snug transition-[background-color,color,scale] motion-safe:active:scale-98 pointer-coarse:min-h-11",
                       isActive
                         ? "text-foreground bg-(--blog-active)"
                         : "text-muted-foreground hover:bg-accent hover:text-foreground",

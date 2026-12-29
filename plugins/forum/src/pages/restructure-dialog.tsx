@@ -12,6 +12,7 @@ import {
 import { AutoFormInput } from "@vitnode/core/components/form/fields/input";
 import { AutoFormTextarea } from "@vitnode/core/components/form/fields/textarea";
 import { Button } from "@vitnode/core/components/ui/button";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import { Checkbox } from "@vitnode/core/components/ui/checkbox";
 import {
   Dialog,
@@ -218,32 +219,34 @@ const ReorganizeForm = ({ topicId, action, close }: Props) => {
             <legend className="mb-2 text-sm font-medium">
               {t("branches")}
             </legend>
-            <div className="max-h-56 divide-y overflow-y-auto overscroll-contain rounded-lg border">
-              {branches.map(({ id, count, excerpt }) => (
-                <label
-                  key={id}
-                  className="flex min-h-11 cursor-pointer items-start gap-3 p-3 text-sm leading-relaxed"
-                >
-                  <Checkbox
-                    className="mt-1 shrink-0"
-                    checked={roots.includes(id)}
-                    onCheckedChange={checked => {
-                      setRoots(old =>
-                        checked
-                          ? [...old, id]
-                          : old.filter(value => value !== id),
-                      );
-                    }}
-                  />
-                  <span className="min-w-0 wrap-anywhere">
-                    <span className="text-muted-foreground block">
-                      {t("branch", { id, count })}
+            <Card size="sm">
+              <CardPanel className="max-h-56 overflow-y-auto overscroll-contain">
+                {branches.map(({ id, count, excerpt }) => (
+                  <label
+                    key={id}
+                    className="hover:bg-muted/50 has-checked:bg-primary/5 flex min-h-11 cursor-pointer items-start gap-3 p-3 text-sm leading-relaxed"
+                  >
+                    <Checkbox
+                      className="mt-1 shrink-0"
+                      checked={roots.includes(id)}
+                      onCheckedChange={checked => {
+                        setRoots(old =>
+                          checked
+                            ? [...old, id]
+                            : old.filter(value => value !== id),
+                        );
+                      }}
+                    />
+                    <span className="min-w-0 wrap-anywhere">
+                      <span className="text-muted-foreground block">
+                        {t("branch", { id, count })}
+                      </span>
+                      {excerpt}
                     </span>
-                    {excerpt}
-                  </span>
-                </label>
-              ))}
-            </div>
+                  </label>
+                ))}
+              </CardPanel>
+            </Card>
           </fieldset>
           <DialogFooter>
             {cancel}
