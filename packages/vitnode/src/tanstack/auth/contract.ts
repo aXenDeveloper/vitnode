@@ -12,9 +12,7 @@ import {
 } from "@vitnode/api/lib/shared/sso-assertion";
 import { z } from "zod";
 
-import type {
-  AccountDeletionHold,
-} from "@/views/auth/sign-in/deletion-hold/schema";
+import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
 
 import { RATE_LIMIT_STATUS } from "@/lib/fetcher/rate-limit";
 import {
@@ -23,9 +21,7 @@ import {
   RECOVERY_TOKEN_PATTERN,
 } from "@/views/auth/password-reset/recovery-link";
 import { isAccountOnHoldBody } from "@/views/auth/sign-in/account-hold/schema";
-import {
-  accountDeletionHoldOf,
-} from "@/views/auth/sign-in/deletion-hold/schema";
+import { accountDeletionHoldOf } from "@/views/auth/sign-in/deletion-hold/schema";
 import { signUpConflictReason } from "@/views/auth/sign-up/form/schema";
 
 import type { MfaRequired } from "./mfa-contract";

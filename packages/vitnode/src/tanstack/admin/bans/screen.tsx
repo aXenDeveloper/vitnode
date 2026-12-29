@@ -20,12 +20,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  isAdminMutationError,
-} from "@/views/admin/views/core/shared/admin-mutation";
-import {
-  ADMIN_BAN_PERMISSIONS,
-} from "@/views/admin/views/core/shared/admin-permissions";
+import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
+import { ADMIN_BAN_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { BanCheck } from "@/views/admin/views/core/users/bans/ban-check";
 import {
   adminBansQueryOptions,
@@ -33,9 +29,7 @@ import {
   createAdminBan,
   deleteAdminBan,
 } from "@/views/admin/views/core/users/bans/bans-api";
-import {
-  BansTableContent,
-} from "@/views/admin/views/core/users/bans/bans-table-content";
+import { BansTableContent } from "@/views/admin/views/core/users/bans/bans-table-content";
 
 import type { AdminTableNavigate } from "../table-search";
 import type { AdminBansRouteData } from "./route";

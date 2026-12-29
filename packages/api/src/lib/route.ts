@@ -19,13 +19,9 @@ import {
   mfaEnrollmentGuard,
 } from "../middlewares/mfa.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
-import {
-  contentWriteRateLimitGuard,
-} from "../middlewares/rate-limiter.middleware";
+import { contentWriteRateLimitGuard } from "../middlewares/rate-limiter.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
-import {
-  termsAcceptanceGuard,
-} from "../middlewares/terms-acceptance.middleware";
+import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
 import { assertStaffPermission } from "./check-staff-permission";
 import { pluginTag } from "./openapi-tags";
 import { isAdminApiPath, setRouteStaffPermissions } from "./route-metadata";

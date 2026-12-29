@@ -11,17 +11,11 @@ import { legalAdminModule } from "./legal/legal.module";
 import { mfaAdminModule } from "./mfa/mfa.module";
 import { notificationsAdminModule } from "./notifications/notifications.module";
 import { pluginsAdminModule } from "./plugins/plugins.module";
-import {
-  profileFieldsAdminModule,
-} from "./profile-fields/profile-fields.module";
+import { profileFieldsAdminModule } from "./profile-fields/profile-fields.module";
 import { reactionsAdminModule } from "./reactions/reactions.module";
-import {
-  reportReasonsAdminModule,
-} from "./report-reasons/report-reasons.module";
+import { reportReasonsAdminModule } from "./report-reasons/report-reasons.module";
 import { roleGrantsAdminModule } from "./role-grants/role-grants.module";
-import {
-  rolePromotionsAdminModule,
-} from "./role-promotions/role-promotions.module";
+import { rolePromotionsAdminModule } from "./role-promotions/role-promotions.module";
 import { rolesAdminModule } from "./roles/roles.module";
 import { sessionAdminRoute } from "./routes/session.route";
 import { siteAdminModule } from "./site/site.module";

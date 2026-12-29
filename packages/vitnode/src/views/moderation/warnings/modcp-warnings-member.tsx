@@ -40,9 +40,7 @@ import { userProfileHref } from "@/components/user-format";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { REVEAL_EXIT_TRANSITION, REVEAL_TRANSITION } from "@/lib/motion";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
-import {
-  ModerationDialogCard,
-} from "@/views/moderation/moderation-dialog-card";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";

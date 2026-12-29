@@ -3,13 +3,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type {
-  AdminMutationResult,
-} from "@/views/admin/views/core/shared/admin-mutation";
+import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
-import {
-  ConfirmActionAlertDialog,
-} from "@/components/confirm-action/confirm-action-alert-dialog";
+import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { useDataTableSelection } from "@/components/table/selection";

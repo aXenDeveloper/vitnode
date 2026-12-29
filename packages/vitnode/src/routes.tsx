@@ -4,9 +4,7 @@ import {
   normalizeAiOverviewSearch,
 } from "./tanstack/admin/ai/route-search";
 import { ADMIN_BANS_NAMESPACES } from "./tanstack/admin/bans/route";
-import {
-  normalizeAdminBansRouteSearch,
-} from "./tanstack/admin/bans/route-search";
+import { normalizeAdminBansRouteSearch } from "./tanstack/admin/bans/route-search";
 import { contentListRouteSearch } from "./tanstack/admin/content/route-search";
 import { normalizeCronRouteSearch } from "./tanstack/admin/cron/route-search";
 import {
@@ -27,13 +25,9 @@ import {
   normalizeDebugDeletionsSearch,
   normalizeDebugLogsSearch,
 } from "./tanstack/admin/debug/route-search";
-import {
-  normalizeAdminFilesRouteSearch,
-} from "./tanstack/admin/files/route-search";
+import { normalizeAdminFilesRouteSearch } from "./tanstack/admin/files/route-search";
 import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
-import {
-  normalizeAdminLegalVersionsSearch,
-} from "./tanstack/admin/legal/route-search";
+import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
 import {
   ADMIN_AI_NAMESPACES,
   ADMIN_DEBUG_NAMESPACES,
@@ -57,24 +51,16 @@ import {
   ADMIN_WORD_FILTER_NAMESPACES,
 } from "./tanstack/admin/namespaces";
 import { normalizeQueueRouteSearch } from "./tanstack/admin/queue/route-search";
-import {
-  normalizeRoleGrantsRouteSearch,
-} from "./tanstack/admin/roles/grants-route-search";
+import { normalizeRoleGrantsRouteSearch } from "./tanstack/admin/roles/grants-route-search";
 import { normalizeRolesRouteSearch } from "./tanstack/admin/roles/route-search";
-import {
-  normalizeSearchIndexRouteSearch,
-} from "./tanstack/admin/search-index/route-search";
+import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/route-search";
 import { ADMIN_SIGN_IN_NAMESPACES } from "./tanstack/admin/sign-in-route";
 import { normalizeAdminSignInSearch } from "./tanstack/admin/sign-in-search";
 import { normalizeStaffRouteSearch } from "./tanstack/admin/staff/route-search";
 import { normalizeTagsRouteSearch } from "./tanstack/admin/tags/route-search";
-import {
-  ADMIN_TWO_FACTOR_SETUP_NAMESPACES,
-} from "./tanstack/admin/two-factor/route";
+import { ADMIN_TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/admin/two-factor/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
-import {
-  normalizeWordFilterRouteSearch,
-} from "./tanstack/admin/word-filter/route-search";
+import { normalizeWordFilterRouteSearch } from "./tanstack/admin/word-filter/route-search";
 import {
   LOGIN_NAMESPACES,
   REGISTER_NAMESPACES,
@@ -111,16 +97,10 @@ import {
   normalizeLegalChangesSearch,
   normalizeTermsAcceptSearch,
 } from "./tanstack/legal/route-search";
-import {
-  normalizeModcpApprovalsSearch,
-} from "./tanstack/moderation/approvals-route-search";
+import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
-import {
-  normalizeModcpReportsSearch,
-} from "./tanstack/moderation/route-search";
-import {
-  normalizeModcpWarningsSearch,
-} from "./tanstack/moderation/warnings-route-search";
+import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
+import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route-search";
 import {
   CardsPendingSkeleton,
   DiscoverPendingSkeleton,
@@ -147,9 +127,7 @@ import {
   MEMBERSHIPS_NAMESPACES,
   SETTINGS_NAMESPACES,
 } from "./tanstack/settings/route";
-import {
-  normalizeSsoSettingsSearch,
-} from "./tanstack/sso-connections/route-search";
+import { normalizeSsoSettingsSearch } from "./tanstack/sso-connections/route-search";
 import { TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/two-factor/route";
 import { normalizeActivitySearch } from "./views/activity-logs/activity-search";
 

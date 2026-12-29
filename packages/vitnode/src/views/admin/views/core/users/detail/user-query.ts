@@ -6,18 +6,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { manifest } from "@vitnode/api/manifest";
 
-import type {
-  AdminIdentity,
-} from "@/views/admin/views/core/shared/admin-scope";
-import type {
-  AdminUserRole,
-} from "@/views/admin/views/core/users/list/users-query";
+import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
+import type { AdminUserRole } from "@/views/admin/views/core/users/list/users-query";
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  ADMIN_USER_PERMISSIONS,
-} from "@/views/admin/views/core/shared/admin-permissions";
+import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_USERS_SCREEN,
