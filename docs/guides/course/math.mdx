@@ -1,0 +1,35 @@
+---
+title: Math exercises
+description: Write a fraction, create a matching exercise and check how learners answer it.
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import math from './math.webp'
+import mobile from './math-mobile.webp'
+
+Open a course in **AdminCP → Courses**. In **Curriculum**, add a **Formula** block and enter `\frac{3}{4}=\frac{75}{100}=0,75`. Check the rendered fractions below the field.
+
+## Match fractions and decimals
+
+1. Open **Question bank → New question** and choose **Matching**. Enter a skill and ask learners to match fractions to decimals.
+2. In the left column, put `\(\frac{1}{2}\)` and `\(\frac{1}{4}\)` on separate lines. Enter `0.5` and `0.25` in the corresponding right column rows.
+3. Add a **Practice** block to the lesson and select the question. Open **Learner preview**. Each decimal can be used once. Check that swapping the answers scores zero.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={math} alt="A fraction equation and a matching exercise with decimal choices" />
+
+## Choose a question type
+
+| Type | How to write the key |
+| --- | --- |
+| Ordering | Enter distinct items in the correct order. Learners can move them with arrow buttons or accept the displayed order. |
+| Fill in the blanks | Use `___` for each blank. Enter one case-sensitive answer per line, in prompt order. |
+| True or false | Select the correct value. |
+| Formula answer | List accepted spellings such as `x^3` and `x^{3}` on separate lines. Grading compares text after trimming outer spaces. |
+
+Use `\(x^2\)` inside a prompt. Formula blocks also support subscripts, `\sqrt{9}` and `\frac{a}{b}`. Unsupported notation appears as text.
+
+## Check the mobile layout
+
+Open the published lesson on a phone. Each fraction appears above its own answer selector. Complete the matches, then select **Check answer**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={mobile} alt="Matching fractions and decimals on a phone" />

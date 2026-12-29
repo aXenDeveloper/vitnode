@@ -1,0 +1,968 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05a18967-0f6b-47f5-b058-6fd2a2d87b0b",
+  "prevIds": [
+    "86bb659f-ad24-4cd6-98ed-f4887866e2e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_categories"
+      ],
+      "writes": [
+        "s|tbl|public.course_categories",
+        "n|tbl|public.course_categories",
+        "e|tbl|public.course_categories",
+        "n|rel|public.course_categories",
+        "n|type|public.course_categories",
+        "n|rel|public.course_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_instructors"
+      ],
+      "writes": [
+        "s|tbl|public.course_instructors",
+        "n|tbl|public.course_instructors",
+        "e|tbl|public.course_instructors",
+        "n|rel|public.course_instructors",
+        "n|type|public.course_instructors",
+        "n|rel|public.course_instructors_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_reviews"
+      ],
+      "writes": [
+        "s|tbl|public.course_reviews",
+        "n|tbl|public.course_reviews",
+        "e|tbl|public.course_reviews",
+        "n|rel|public.course_reviews",
+        "n|type|public.course_reviews",
+        "n|rel|public.course_reviews_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_materials"
+      ],
+      "writes": [
+        "s|tbl|public.course_materials",
+        "n|tbl|public.course_materials",
+        "e|tbl|public.course_materials",
+        "n|rel|public.course_materials",
+        "n|type|public.course_materials",
+        "n|rel|public.course_materials_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_categories",
+        "course_categories_path_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_categories_path_idx",
+        "n|idx|public.course_categories_path_idx",
+        "e|idx|public.course_categories_path_idx",
+        "n|rel|public.course_categories_path_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_categories",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_instructors",
+        "course_instructors_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_instructors_user_idx",
+        "n|idx|public.course_instructors_user_idx",
+        "e|idx|public.course_instructors_user_idx",
+        "n|rel|public.course_instructors_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_instructors",
+        "n|sch|public",
+        "n|col|public.course_instructors.userId",
+        "n|col|public.course_instructors.courseId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_reviews",
+        "course_reviews_visibility_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_reviews_visibility_idx",
+        "n|idx|public.course_reviews_visibility_idx",
+        "e|idx|public.course_reviews_visibility_idx",
+        "n|rel|public.course_reviews_visibility_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_reviews",
+        "n|sch|public",
+        "n|col|public.course_reviews.courseId",
+        "n|col|public.course_reviews.published",
+        "n|col|public.course_reviews.updatedAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "course_materials",
+        "course_materials_release_idx"
+      ],
+      "writes": [
+        "s|idx|public.course_materials_release_idx",
+        "n|idx|public.course_materials_release_idx",
+        "e|idx|public.course_materials_release_idx",
+        "n|rel|public.course_materials_release_idx"
+      ],
+      "reads": [
+        "n|tbl|public.course_materials",
+        "n|sch|public",
+        "n|col|public.course_materials.courseId",
+        "n|col|public.course_materials.version",
+        "n|col|public.course_materials.lessonId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_instructors"
+      ],
+      "writes": [
+        "s|fk|public.course_instructors.course_instructors_courseId_course_courses_id_fkey",
+        "n|fk|public.course_instructors.course_instructors_courseId_course_courses_id_fkey",
+        "e|fk|public.course_instructors.course_instructors_courseId_course_courses_id_fkey",
+        "n|con|public.course_instructors.course_instructors_courseId_course_courses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_instructors",
+        "n|sch|public",
+        "n|tbl|public.course_courses",
+        "n|sch|public",
+        "n|col|public.course_instructors.courseId",
+        "n|col|public.course_courses.id",
+        "e|uniqueness|public.course_courses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_instructors"
+      ],
+      "writes": [
+        "s|fk|public.course_instructors.course_instructors_userId_core_users_id_fkey",
+        "n|fk|public.course_instructors.course_instructors_userId_core_users_id_fkey",
+        "e|fk|public.course_instructors.course_instructors_userId_core_users_id_fkey",
+        "n|con|public.course_instructors.course_instructors_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_instructors",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.course_instructors.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_reviews"
+      ],
+      "writes": [
+        "s|fk|public.course_reviews.course_reviews_courseId_course_courses_id_fkey",
+        "n|fk|public.course_reviews.course_reviews_courseId_course_courses_id_fkey",
+        "e|fk|public.course_reviews.course_reviews_courseId_course_courses_id_fkey",
+        "n|con|public.course_reviews.course_reviews_courseId_course_courses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_reviews",
+        "n|sch|public",
+        "n|tbl|public.course_courses",
+        "n|sch|public",
+        "n|col|public.course_reviews.courseId",
+        "n|col|public.course_courses.id",
+        "e|uniqueness|public.course_courses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_reviews"
+      ],
+      "writes": [
+        "s|fk|public.course_reviews.course_reviews_userId_core_users_id_fkey",
+        "n|fk|public.course_reviews.course_reviews_userId_core_users_id_fkey",
+        "e|fk|public.course_reviews.course_reviews_userId_core_users_id_fkey",
+        "n|con|public.course_reviews.course_reviews_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_reviews",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.course_reviews.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "course_materials"
+      ],
+      "writes": [
+        "s|fk|public.course_materials.course_materials_5DVedLCukHaH_fkey",
+        "n|fk|public.course_materials.course_materials_5DVedLCukHaH_fkey",
+        "e|fk|public.course_materials.course_materials_5DVedLCukHaH_fkey",
+        "n|con|public.course_materials.course_materials_5DVedLCukHaH_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.course_materials",
+        "n|sch|public",
+        "n|tbl|public.course_releases",
+        "n|sch|public",
+        "n|col|public.course_materials.courseId",
+        "n|col|public.course_materials.version",
+        "n|col|public.course_releases.courseId",
+        "n|col|public.course_releases.version",
+        "e|uniqueness|public.course_releases.courseId.version"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_categories",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_instructors",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_reviews",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "course_materials",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "parentId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "roleIds",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "courseId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "role",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "courseId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "rating",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "published",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "courseId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "lessonId",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "name",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "mime",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "payload",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "course_categories_path_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "coalesce(\"parentId\",0)",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "course_instructors_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "courseId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "course_reviews_visibility_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "courseId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "published",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "updatedAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "course_materials_release_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "courseId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "version",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lessonId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "course_instructors_courseId_course_courses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "courseId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_courses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "course_instructors_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "course_reviews_courseId_course_courses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "courseId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_courses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "course_reviews_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "course_materials_5DVedLCukHaH_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "courseId",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "course_releases",
+        "columnsTo": [
+          "courseId",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_instructors",
+        "name": "course_instructors_pkey",
+        "columns": [
+          "courseId",
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_reviews",
+        "name": "course_reviews_pkey",
+        "columns": [
+          "courseId",
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_categories",
+        "name": "course_categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "course_materials",
+        "name": "course_materials_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

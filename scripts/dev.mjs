@@ -6,6 +6,7 @@ const profiles = {
   core: [...apps, "@vitnode/core", "@vitnode/api"],
   blog: [...apps, "@vitnode/blog"],
   forum: [...apps, "@vitnode/forum"],
+  course: [...apps, "@vitnode/course"],
   all: [],
   check: [],
 };

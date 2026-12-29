@@ -1,0 +1,38 @@
+---
+title: Attach lesson materials
+description: Share a worksheet, recording or illustration with learners who can open a particular lesson.
+icon: Paperclip
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import materials from './materials.webp'
+
+To share a worksheet with a class, first [publish the course](/docs/guides/course) with at least one lesson. You can then attach a file to a specific published version without changing the course draft.
+
+## Upload a file
+
+1. Open the course in **AdminCP → Courses** or in your instructor workspace. You need permission to edit this course.
+2. On **Overview**, find **Lesson materials**. Check **Published version** and select the **Lesson** where the file belongs.
+3. Choose a PDF, JPEG, PNG, MP3 or MP4. Use a descriptive filename, such as `percentage-exercises.pdf`. Learners see this name.
+4. Select **Upload material**. The file becomes available immediately. Use **Download** to check the copy.
+
+Each file can be up to 8 MiB. Each published version can hold up to 100 files totaling 64 MiB. Your hosting provider may set a smaller upload limit. For a recording, include captions in the video or add a transcript to the lesson.
+
+## Check access as a learner
+
+Sign in with an enrolled learner account and open the lesson. Images appear below the lesson content, audio and video have playback controls, and PDFs are available to download.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={materials}
+  alt="A learner viewing a protected grid with 25 out of 100 squares shaded and a download button"
+/>
+
+In a sequential course, learners must finish earlier required items before the next lesson’s materials appear. During an active assessment, materials are unavailable. Sharing a download link does not grant access. The server checks the signed-in user, current access rules, assigned course version and lesson availability on every request.
+
+## Update a worksheet
+
+Publishing a new version keeps existing learners on their assigned version. Upload the worksheet separately to each version that needs it. To correct a file, upload the replacement, verify it, then use **Remove file** on the old copy and confirm.
+
+Removing a file permanently deletes it from that version. Revoking a learner’s access stops future downloads. Neither action removes copies already saved on someone’s device.

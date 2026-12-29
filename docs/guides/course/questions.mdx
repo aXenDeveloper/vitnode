@@ -1,0 +1,29 @@
+---
+title: Add practice
+description: Build a question, respond to a common mistake and offer another exercise for review.
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import lesson from './lesson.webp'
+import phone from './lesson-mobile.webp'
+
+Open a course in **AdminCP → Courses**. In **Question bank**, choose **New question**. Give related questions the same **Skill** so a mistake can lead back to the right lesson.
+
+## Give feedback on a mistake
+
+1. Choose **Numeric answer**. Ask how much a 240 zł item costs after a 20% discount. Set **Correct answer** to `192` and the unit to `zł`.
+2. Add a hint for the common answer `48`. Ask the learner whether that amount is the discount or the price at the register.
+3. Add a separate question with different numbers and the same skill. Mark it **Use as a review question**.
+4. In **Curriculum**, add a **Practice** block to a lesson and select the first question. Require an answer if the learner must try it before finishing the lesson.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={lesson} alt="A price reduction example followed by a numeric exercise and a hint button" />
+
+Practice accepts a decimal comma or point. For multiple choice the selected set must match the key exactly. Keep written answers for graded tests. Use different questions for practice and tests.
+
+<ImgDocs withoutBackground className="*:max-w-xs" src={phone} alt="Worked example with controls for revealing each step on a phone" />
+
+## Offer optional AI hints
+
+Configure a text model in [VitNode AI](/docs/dev/ai), allow the practice hint action and turn on **Allow AI hints during practice** on **Overview**. The model receives the exercise prompt, a limited answer excerpt and the course language. Each exercise allows at most three requests per learner, including unsuccessful requests. Role limits and site budgets can further restrict usage.
+
+Learners can still read your own hints without AI. Timed attempts disable practice help. The model has no grading role.
