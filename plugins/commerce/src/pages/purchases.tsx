@@ -137,14 +137,17 @@ const Purchases = () => {
         {offers.map(item => {
           const selected = choice && matches(choice.item, item);
           return (
-            <Card key={String(item.productId) + item.variant} render={<article />}>
+            <Card
+              key={String(item.productId) + item.variant}
+              render={<article />}
+            >
               <CardContent className="space-y-3">
                 <h2 className="font-semibold">
                   {item.name} · {item.variant}
                 </h2>
                 <p>
-                  {item.sellerName ?? item.store} · {item.days} {t("days")} ·{" "}
-                  {price(item.amount, item.currency)}
+                  {item.sellerName ?? item.store} · {item.days} {t("days")}{" "}
+                  · {price(item.amount, item.currency)}
                 </p>
                 {item.until && (
                   <p>
@@ -211,8 +214,9 @@ const Purchases = () => {
             <details>
               <summary>{t("receipt")}</summary>
               <p>
-                {o.item.store} · {o.item.quantity} × {o.item.name} · {o.item.days}{" "}
-                {t("days")} · {price(o.item.amount, o.item.currency)}
+                {o.item.store} · {o.item.quantity} × {o.item.name} ·{" "}
+                {o.item.days} {t("days")} ·{" "}
+                {price(o.item.amount, o.item.currency)}
               </p>
             </details>
             {o.selfService && delivered.has(o.id) && !requested.has(o.id) && (
