@@ -12,13 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 2c0ea9fa87743ce822d2f72a446a3618b9ad2bd2
+          ref: 55974b46a7c1ba959f8b2dfabfa8b8de36a058ef
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
         run: |
+          bun run turbo build:scripts build:plugins --concurrency=2 || true
           git fetch --no-tags --depth=1 origin 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
-          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint --fix || true
+          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint --type-aware --fix || true
           git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' '*.mdx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
           node --input-type=module <<'JS'
           import {execFileSync} from "node:child_process";
@@ -28,7 +29,7 @@ jobs:
             for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
           }
           JS
-          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
+          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint --type-aware
       - name: Run changed DOM and navigation tests
         if: always()
         run: |
@@ -50,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 2c0ea9fa87743ce822d2f72a446a3618b9ad2bd2
+          ref: 55974b46a7c1ba959f8b2dfabfa8b8de36a058ef
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
