@@ -24,7 +24,7 @@ import { EditorFrame } from "./frame";
 import { ArticlePreview } from "./preview";
 import { OrganisationFrame, StatusFrame } from "./sidebar";
 import {
-  ContentSourceLine,
+  ContentTranslation,
   LanguageTabs,
   TranslationProgress,
 } from "./translate";
@@ -184,8 +184,11 @@ export const ArticleEditor = (props: ArticleEditorProps) => {
               className="flex flex-col gap-2 transition-opacity duration-150 ease-out motion-reduce:transition-none starting:opacity-0"
               key={`body-${fieldLocale}`}
             >
-              {target ? <ContentSourceLine editor={editor} /> : null}
-              {editor.contentField}
+              {target ? (
+                <ContentTranslation editor={editor} to={target} />
+              ) : (
+                editor.contentField
+              )}
             </div>
           </EditorFrame>
         </MultiLangLanguageContext>
