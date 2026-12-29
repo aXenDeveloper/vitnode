@@ -266,7 +266,7 @@ describe("ContentDataTable custom rows and groups", () => {
   });
 });
 
-it("clears empty list filters without losing unrelated URL state", () => {
+it("clears empty list filters without losing unrelated URL state", async () => {
   const navigate = vi.fn();
   const searchParams = new URLSearchParams(
     "tab=team&search=test&role=reader&page=3&order=asc",
@@ -292,7 +292,8 @@ it("clears empty list filters without losing unrelated URL state", () => {
     </DataTableNavigationProvider>,
   );
 
-  fireEvent.click(screen.getByRole("button", { name: /clear_filters/ }));
+  const reset = await screen.findByRole("button", { name: /clear_filters/ });
+  fireEvent.click(reset);
   expect(navigate).toHaveBeenCalledWith("tab=team&order=asc&status=all");
 });
 
