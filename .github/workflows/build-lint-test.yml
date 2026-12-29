@@ -23,6 +23,25 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
+      - name: Review formatting on the draft feature branches
+        if: github.head_ref == 'feat/support-ticket-workspace'
+        shell: bash
+        run: |
+          set -eu
+          git fetch --no-tags --depth=1 origin 5ead57a14c1671c4a86285f9fb8ff34fae424cfe df6bdc65c4f0046bd45761fdb17066663a130b84 8e10dfc579f0ca3b15f1c3c286f8253c88c3f67f 106a033cef3983643b1e20c6517ac401aa54fd1c c5d00e7f0a5c4db66bb8ef59f12face93706a139 3480184192d984a31a106684149b9231cecf39cb aae7453277f1fff38e85205a07b435d339973473 ee93ab26142f001833b5345f60312af4b51332c8 e4b3f7cd335a1b641041198094a62010cf0d7523 d849c96e24170586de9ef2203f5bdedc8c32fc6b
+          for rev in df6bdc65c4f0046bd45761fdb17066663a130b84 8e10dfc579f0ca3b15f1c3c286f8253c88c3f67f 106a033cef3983643b1e20c6517ac401aa54fd1c c5d00e7f0a5c4db66bb8ef59f12face93706a139 3480184192d984a31a106684149b9231cecf39cb aae7453277f1fff38e85205a07b435d339973473 ee93ab26142f001833b5345f60312af4b51332c8 e4b3f7cd335a1b641041198094a62010cf0d7523 d849c96e24170586de9ef2203f5bdedc8c32fc6b; do
+            git diff --name-only --diff-filter=AM 5ead57a14c1671c4a86285f9fb8ff34fae424cfe "$rev" -- '*.ts' '*.tsx' '*.mjs' | while read -r path; do
+              [[ "$path" = *.gen.ts ]] && continue
+              git show "$rev:$path" > "$RUNNER_TEMP/input"
+              bunx oxfmt --stdin-filepath "$path" < "$RUNNER_TEMP/input" > "$RUNNER_TEMP/formatted" || continue
+              if ! cmp -s "$RUNNER_TEMP/input" "$RUNNER_TEMP/formatted"; then
+                echo "FORMATTED $rev $path"
+                diff -U0 "$RUNNER_TEMP/input" "$RUNNER_TEMP/formatted" | tail -n +3 | grep -v '^-' || true
+                echo END_FORMATTED
+              fi
+            done
+          done
+
       - name: Build Scripts
         run: bun run build:scripts
 
@@ -42,6 +61,41 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+
+      - name: Check the ticket inbox on a disposable demo
+        if: github.head_ref == 'feat/support-ticket-workspace'
+        env:
+          VITNODE_WEB_URL: http://localhost:3000
+          VITNODE_API_URL: http://localhost:8000
+        run: |
+          docker compose -f apps/api/docker-compose.yml up -d database
+          mv apps/api/migrations/20261229091000_support_tickets "$RUNNER_TEMP/proposed-schema"
+          bun run --cwd apps/api db:prepare
+          docker exec vitnode_postgres_dev_bun psql -U root -d vitnode -c "INSERT INTO core_role_settings (\"roleId\",\"pluginId\",key,value) SELECT \"roleId\",'@vitnode/support','tickets.create','true'::jsonb FROM core_users WHERE email='test@test.com' ON CONFLICT DO NOTHING"
+          (cd apps/api && bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          (cd apps/demo && PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
+          cd "$RUNNER_TEMP"
+          npm install --no-save playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          const browser = await chromium.launch()
+          const page = await browser.newPage()
+          const api = 'http://localhost:8000/api/@vitnode'
+          const login = await page.request.post(api + '/core/users/sign_in', {data:{email:'test@test.com',password:'Test123!'}})
+          if (!login.ok()) throw new Error('Demo sign-in failed: ' + login.status())
+          const ticket = await page.request.post(api + '/support/tickets', { data: { subject:'Download link expired',department:'technical',body:'Could you send me a new download link?' } })
+          if (!ticket.ok()) throw new Error('Demo creation failed: ' + ticket.status())
+          for (const width of [1280,390]) {
+            await page.setViewportSize({width,height:900})
+            await page.goto('http://localhost:3000/support')
+            await page.getByText('Download link expired').first().click({timeout:15000})
+            await page.getByText('Could you send me a new download link?').first().waitFor({timeout:15000})
+            const image = await page.screenshot({type:'jpeg',quality:80,fullPage:true})
+            console.log('DEMO_INBOX '+width+' '+image.toString('base64'))
+          }
+          await browser.close()
+          JS
 
   lint:
     name: Lint
