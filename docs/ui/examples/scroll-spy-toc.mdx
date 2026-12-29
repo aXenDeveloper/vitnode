@@ -1,0 +1,56 @@
+---
+title: Scroll-spy table of contents
+description: Highlight the current section of a long article with Fumadocs and VitNode’s docs plugin.
+icon: ListBullets
+---
+
+The docs reader already builds **On this page** from MDX headings and published
+AdminCP content. Use `ScrollSpyToc` when you build a custom article layout with
+`@vitnode/docs` and Fumadocs.
+
+## Connect the headings
+
+Wrap the outline and article in one Fumadocs `TOCProvider`. Set `single` to
+highlight one section at a time. Use the same ID in each heading and its link,
+with a leading `#` only in the link.
+
+```tsx
+import { ScrollSpyToc } from "@vitnode/docs/ui/scroll-spy-toc";
+import { TOCProvider } from "fumadocs-ui/components/toc";
+
+const toc = [
+  { depth: 2, title: "Choose a category", url: "#category" },
+  { depth: 3, title: "Check access", url: "#access" },
+  { depth: 2, title: "Invite a reply", url: "#reply" },
+];
+
+export const WelcomeGuide = () => (
+  <TOCProvider single toc={toc}>
+    <div className="grid items-start gap-6 lg:grid-cols-[16rem_1fr]">
+      <ScrollSpyToc
+        className="max-h-64 lg:sticky lg:top-24 lg:max-h-[70dvh]"
+        label="On this page"
+      />
+      <article className="prose min-w-0">
+        <h2 id="category">Choose a category</h2>
+        <p>Pick a forum where new members can introduce themselves.</p>
+        <h3 id="access">Check access</h3>
+        <p>Open the category as a new member and look for the reply button.</p>
+        <h2 id="reply">Invite a reply</h2>
+        <p>Ask what each member wants to learn this month.</p>
+      </article>
+    </div>
+  </TOCProvider>
+);
+```
+
+For compiled MDX, pass the module’s `toc` export directly. Translate `label`
+with your app’s messages. It names both the visible heading and the navigation
+landmark. An empty outline renders nothing.
+
+## Check the active section
+
+Open `/help/guides/welcome` in the demo. Select **Invite a reply**, then scroll
+back to **Pick a place**. The highlighted link follows the heading and exposes
+`aria-current="location"`. On a phone, open the heading menu above the article
+and select a section. The menu closes after selection.

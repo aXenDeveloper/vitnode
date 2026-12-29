@@ -28,6 +28,11 @@ import {
   DocsTitle,
 } from "fumadocs-ui/layouts/spacious/page";
 import {
+  TOCDropdown,
+  TOCPopover,
+  TOCProvider,
+} from "fumadocs-ui/layouts/spacious/page/slots/toc";
+import {
   Sidebar,
   SidebarDrawer,
   SidebarProvider,
@@ -41,6 +46,7 @@ import { docsOptions, loadMdx } from "virtual:vitnode-docs";
 import { Callout } from "../ui/callout";
 import { Card } from "../ui/card";
 import { DocsCodeBlock } from "../ui/code-block";
+import { ScrollSpyToc } from "../ui/scroll-spy-toc";
 import { DocsArticle } from "./article";
 import { docsUrl } from "./catalog";
 import { getAdminPage, inventory } from "./data";
@@ -192,11 +198,33 @@ const PageActions = ({ page }: { page: Page }) => {
   );
 };
 
+// Match the Spacious panel's container breakpoint for the header dropdown.
+const ReaderToc = () => {
+  const t = useTranslations("@vitnode/docs.reader");
+  return (
+    <ScrollSpyToc
+      className="layout:[--fd-toc-width:--spacing(76)] sticky top-(--fd-docs-row-3) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] w-(--fd-toc-width) shrink-0 overflow-clip ps-16 pt-8 pb-4 max-md:hidden @max-5xl:invisible @max-5xl:w-0 @max-5xl:ps-0"
+      id="nd-toc"
+      label={t("on_this_page")}
+    />
+  );
+};
+
+const tocSlots = {
+  dropdown: TOCDropdown,
+  main: ReaderToc,
+  popover: TOCPopover,
+  provider: TOCProvider,
+};
+
 const Reader = ({ page }: { page: Page }) => {
   const t = useTranslations("@vitnode/docs.reader");
   const format = useFormatter();
   const mdx = page.file ? use(mdxModule(page.file)) : undefined;
-  const toc = mdx?.toc ?? (page.item ? docsHeadings(page.item.content) : []);
+  const toc = useMemo(
+    () => mdx?.toc ?? (page.item ? docsHeadings(page.item.content) : []),
+    [mdx, page.item],
+  );
   const Body = mdx?.default;
   const hash = useRouterState({ select: state => state.location.hash });
   useEffect(() => {
@@ -206,7 +234,9 @@ const Reader = ({ page }: { page: Page }) => {
   return (
     <DocsPage
       data-page-region={docsOptions.baseUrl}
-      tableOfContent={{ single: false, style: "clerk" }}
+      slots={{ toc: tocSlots }}
+      tableOfContent={{ single: true }}
+      tableOfContentPopover={{ style: "clerk" }}
       toc={toc}
     >
       <header className="flex min-w-0 flex-col gap-3 border-b pb-6">
@@ -297,7 +327,10 @@ const DocsReader = ({ loaderData }: PluginRoutePageProps<Page>) => {
   );
   return (
     <RootProvider
-      i18n={{ locale }}
+      i18n={{
+        locale,
+        translations: { "On this page": t("on_this_page") },
+      }}
       search={{ enabled: false }}
       theme={{ enabled: false }}
     >

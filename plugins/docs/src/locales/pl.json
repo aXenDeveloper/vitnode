@@ -7,6 +7,7 @@
     "reader": {
       "title": "Dokumentacja",
       "back": "Wróć do dokumentacji",
+      "on_this_page": "Na tej stronie",
       "search": "Szukaj w dokumentacji",
       "empty": "Nie opublikowano jeszcze żadnych poradników.",
       "admin": "AdminCP",
