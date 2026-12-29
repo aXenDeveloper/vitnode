@@ -100,7 +100,7 @@ export const AreaDivider = ({
       >
         {areaRatio(split)}
       </span>
-      <span className="bg-primary ring-card h-9 w-1.5 rounded-full ring-2 transition-transform duration-150 ease-out group-hover:scale-y-125 group-active:scale-y-125 motion-reduce:transition-none" />
+      <span className="bg-primary ring-card h-9 w-1.5 rounded-full ring-2 transition-transform duration-150 ease-out motion-safe:group-hover:scale-y-125 motion-safe:group-active:scale-y-125 motion-reduce:transition-none" />
     </div>
   );
 };

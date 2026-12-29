@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { SSOApiPlugin } from "@/models/sso";
 
+import { discordIntegration } from "@/integrations/discord";
 import { formPost, requestSsoProviderJson } from "@/lib/sso-protocol";
 import { getRedirectUri } from "@/models/sso";
 
@@ -30,6 +31,8 @@ const discordAvatarUrl = ({
  * redirects back to `login/sso/discord` under `VITNODE_WEB_URL` - register that URL
  * as the OAuth redirect URI. Refuses (`400`) a Discord account whose email is not verified. Supplies the avatar for profile sync.
  *
+ * With both credentials, plugins can also read guilds and member roles. Scopes they
+ * need are requested on every sign-in.
  * Server-only.
  *
  * @example
@@ -69,10 +72,17 @@ export const DiscordSSOApiPlugin = ({
   });
   const tokenSchema = z.object({
     access_token: z.string(),
+    expires_in: z.number().optional(),
+    refresh_token: z.string().optional(),
+    scope: z.string().optional(),
     token_type: z.string(),
   });
 
   return {
+    integration:
+      clientId && clientSecret
+        ? discordIntegration(clientId, clientSecret)
+        : undefined,
     fetchToken: async code => {
       if (!(clientId && clientSecret)) {
         throw new Error("Missing Discord client ID or secret");
@@ -117,7 +127,7 @@ export const DiscordSSOApiPlugin = ({
         username: data.username,
       };
     },
-    getUrl: ({ state }) => {
+    getUrl: ({ scopes = [], state }) => {
       if (!clientId) {
         throw new Error("Missing Discord client ID");
       }
@@ -126,7 +136,7 @@ export const DiscordSSOApiPlugin = ({
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("redirect_uri", redirectUri);
       url.searchParams.set("response_type", "code");
-      url.searchParams.set("scope", "identify email");
+      url.searchParams.set("scope", ["identify", "email", ...scopes].join(" "));
       url.searchParams.set("state", state);
 
       return url.toString();

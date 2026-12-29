@@ -1,11 +1,5 @@
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react/ssr";
-import { useMutation } from "@tanstack/react-query";
-import {
-  fileAcceptAttribute,
-  fileFormatLabels,
-  validateFile,
-} from "@vitnode/api/lib/file-constraints";
-import { formatBytes } from "@vitnode/api/lib/format-bytes";
+import { fileAcceptAttribute } from "@vitnode/api/lib/file-constraints";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -29,8 +23,8 @@ import {
   FilePickerPrompt,
   isImageFile,
   resolveFormFiles,
-  useUploadFailureMessage,
 } from "./file-shared";
+import { useFileUpload } from "./use-file-upload";
 
 export type { AutoFormLibraryOptions } from "./file-library";
 export type { AutoFormFileDisplay } from "./file-display";
@@ -73,114 +67,6 @@ const fileFieldState = ({
   if (hasError) return "error";
 
   return hasFile ? "done" : "idle";
-};
-
-const useFileUpload = ({
-  constraints,
-  onStored,
-  onUpload,
-}: {
-  constraints: Parameters<typeof validateFile>[0] & { maxBytes: number };
-  onStored: (stored: AutoFormFileValue) => void;
-  onUpload: AutoFormFileProps["onUpload"];
-}) => {
-  const t = useTranslations("core.global.file");
-  const failureMessage = useUploadFailureMessage();
-  const [rejected, setRejected] = React.useState<null | string>(null);
-  const [progress, setProgress] = React.useState<null | number>(null);
-  const controllerRef = React.useRef<AbortController | null>(null);
-  const formats = fileFormatLabels(constraints);
-
-  const upload = useMutation({
-    mutationFn: async (chosen: File) => {
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      setProgress(null);
-
-      const stored = await onUpload(chosen, {
-        onProgress: fraction => {
-          if (!controller.signal.aborted && Number.isFinite(fraction)) {
-            setProgress(Math.min(1, Math.max(0, fraction)));
-          }
-        },
-        signal: controller.signal,
-      });
-      controller.signal.throwIfAborted();
-
-      return stored;
-    },
-    retry: false,
-    onSuccess: stored => {
-      setRejected(null);
-      onStored(stored);
-    },
-  });
-
-  const errorMessage =
-    rejected ??
-    (upload.isError
-      ? (failureMessage({
-          attempted: upload.variables,
-          error: upload.error,
-          formats,
-          maxBytes: constraints.maxBytes,
-        }) ?? t("errors.upload_failed"))
-      : null);
-
-  const pick = (chosen: File | undefined) => {
-    if (!chosen) return;
-
-    const rejection = validateFile(constraints, {
-      mimeType: chosen.type,
-      name: chosen.name,
-      size: chosen.size,
-    });
-    if (rejection) {
-      upload.reset();
-      setRejected(
-        rejection.reason === "size"
-          ? t("errors.too_large", {
-              max: formatBytes(constraints.maxBytes),
-              size: rejection.value,
-            })
-          : t("errors.wrong_format", {
-              formats: formats.join(", "),
-              value: rejection.value,
-            }),
-      );
-
-      return;
-    }
-
-    setRejected(null);
-    upload.mutate(chosen);
-  };
-
-  const cancel = () => {
-    controllerRef.current?.abort();
-    upload.reset();
-    setProgress(null);
-  };
-
-  const retry = () => {
-    if (upload.variables) upload.mutate(upload.variables);
-  };
-
-  const reset = () => {
-    upload.reset();
-    setRejected(null);
-  };
-
-  return {
-    cancel,
-    errorMessage,
-    pick,
-    progress,
-    rejected,
-    reset,
-    retry,
-    upload,
-  };
 };
 
 /**

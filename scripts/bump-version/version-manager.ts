@@ -44,7 +44,7 @@ export class VersionManager {
   /**
    * Commits and pushes the bump. Runs after the release builds: `vitnode
    * build` has rewritten every plugin's `src/manifest.gen.ts` from its bumped
-   * package.json, and resolving the web app's Vite config rewrites the app's
+   * package.json, and resolving the demo app's Vite config rewrites the app's
    * `src/generated/*.gen.ts` (the plugin inventory carries every plugin's
    * version), so the commit carries generated files that match the new version.
    */
@@ -63,7 +63,7 @@ export class VersionManager {
   /**
    * The `vitnode:plugin-routes` Vite plugin writes the app's generated files
    * in its `config` hook, so resolving the config is enough - no build. Run
-   * from `apps/web`, where `vite` resolves.
+   * from `apps/demo`, where `vite` resolves.
    */
   async regenerateAppFiles(): Promise<void> {
     await this.runInWorkspace(
@@ -73,9 +73,9 @@ export class VersionManager {
         "-e",
         "const { resolveConfig } = await import('vite'); await resolveConfig({ root: process.cwd(), logLevel: 'warn' }, 'build', 'production');",
       ],
-      join(this.env.WORKSPACE, "apps", "web"),
+      join(this.env.WORKSPACE, "apps", "demo"),
     );
-    console.log("Regenerated apps/web generated files");
+    console.log("Regenerated apps/demo generated files");
   }
 
   getCurrentVersion(): string {

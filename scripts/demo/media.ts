@@ -17,7 +17,7 @@ type Grants = {
 };
 
 const brand = async (name: string) => {
-  const url = new URL("../../apps/web/public/brand/" + name, import.meta.url);
+  const url = new URL("../../apps/demo/public/" + name, import.meta.url);
   return new File([new Uint8Array(await readFile(url))], name, {
     type: "image/png",
   });
@@ -69,16 +69,9 @@ export const mediaDemo = defineDemoModule<MediaState>({
     const root = await folder("Coffee club · " + randomUUID().slice(0, 8));
     const photos = await folder("Photo shoots", root);
     const social = await folder("Social covers", root);
-    const cover = await upload(
-      await brand("vitnode-cover-discord-server-960x540.png"),
-      social,
-    );
+    const cover = await upload(await brand("og-img.png"), social);
     if (policy.replace) {
-      await upload(
-        await brand("vitnode-cover-discord-server-1920x1080.png"),
-        social,
-        cover,
-      );
+      await upload(await brand("og-img-pl.png"), social, cover);
     }
     const favorites = [cover];
     const keys = [
@@ -99,7 +92,7 @@ export const mediaDemo = defineDemoModule<MediaState>({
       if (key === "latteRosetta") favorites.push(id);
     }
     await change({ action: "favorite", ids: favorites, value: true });
-    const draft = await upload(await brand("vitnode-en-1200x630.png"), social);
+    const draft = await upload(await brand("logo_vitnode_dark.png"), social);
     await change({ action: "trash", ids: [draft] });
     log("Open Files as the seed administrator to explore Coffee club.");
   },

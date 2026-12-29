@@ -57,6 +57,7 @@ import {
   queueMediaUpload,
 } from "@/components/media-upload/controls";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -1099,7 +1100,7 @@ export const MediaFinder = ({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="bg-muted flex items-center rounded-lg p-0.5">
+            <ButtonGroup aria-label={t("library")}>
               {gridOptions.map(([value, Glyph]) => (
                 <Button
                   key={value}
@@ -1108,13 +1109,13 @@ export const MediaFinder = ({
                   aria-label={t(value)}
                   title={t(value)}
                   aria-pressed={layout === value}
-                  variant={layout === value ? "secondary" : "ghost"}
+                  variant={layout === value ? "secondary" : "outline"}
                   onClick={() => setLayout(value)}
                 >
                   <Glyph aria-hidden weight="duotone" />
                 </Button>
               ))}
-            </div>
+            </ButtonGroup>
           </div>
           {query.isError && (
             <div role="alert" className="p-2 text-sm">

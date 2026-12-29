@@ -1,6 +1,6 @@
 # Layout
 
-Reference: [page-title](../../apps/web/content/docs/ui/page-title.mdx) · [card](../../apps/web/content/docs/ui/card.mdx) · [item](../../apps/web/content/docs/ui/item.mdx) · [data-table](../../apps/web/content/docs/ui/data-table/index.mdx) · [tabs](../../apps/web/content/docs/ui/tabs.mdx) · [spacing](../../apps/web/content/docs/ui/spacing.mdx) · [icons](../../apps/web/content/docs/ui/icons.mdx)
+Reference: [page-title](../ui/page-title.mdx) · [card](../ui/card.mdx) · [item](../ui/item.mdx) · [data-table](../ui/data-table/index.mdx) · [tabs](../ui/tabs.mdx) · [spacing](../ui/spacing.mdx) · [icons](../ui/icons.mdx)
 
 ## Page
 
@@ -18,7 +18,7 @@ A standalone block (widget, stat, teaser)?         → Card (size="sm" in dense 
 - An AdminCP list of records with row actions (create, edit, delete) is `ContentDataTable` even when it's short, as in `tanstack/admin/report-reasons`. `ItemGroup` is for settings rows and user-facing lists.
 - Only _direct_ `Item` children of a `CardPanel` lose their borders, so don't add `variant="outline"` there. Use `outline` for a standalone `ItemGroup`. `Item size="xs"` is for inside dropdowns.
 - `ItemGroup` sets `role="list"`, but `Item` doesn't set `listitem`. Pass `role="listitem"` on each `Item` until the component does.
-- For a widget with controls above one panel, use `Card variant="secondary"`. See [card patterns](../../apps/web/content/docs/ui/card.mdx#card-patterns) for breakdowns, comparisons and activity.
+- For a widget with controls above one panel, use `Card variant="secondary"`. See [card patterns](../ui/card.mdx#card-patterns) for breakdowns, comparisons and activity.
 - Never put a Card inside a Card.
 
 ```tsx
@@ -36,7 +36,7 @@ A standalone block (widget, stat, teaser)?         → Card (size="sm" in dense 
 
 ## Tabs
 
-Use the default `TabsList`, a raised segment on a muted track, everywhere: page sections, profile tabs, cards and dialogs. It's the one in the [Tabs docs](../../apps/web/content/docs/ui/tabs.mdx) preview. Don't use `variant="line"` in new code. Always wrap the `TabsContent` panels in `TabsPanels`, which animates the height and crossfades the panels. Don't restyle the list or the indicator; size it with `w-full` or leave it `w-fit`.
+Use the default `TabsList`, a raised segment on a muted track, everywhere: page sections, profile tabs, cards and dialogs. It's the one in the [Tabs docs](../ui/tabs.mdx) preview. Don't use `variant="line"` in new code. Always wrap the `TabsContent` panels in `TabsPanels`, which animates the height and crossfades the panels. Don't restyle the list or the indicator; size it with `w-full` or leave it `w-fit`.
 
 ```tsx
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
