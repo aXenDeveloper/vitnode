@@ -132,7 +132,7 @@ const ChoiceRow = ({
         <div className="p-1">
           <div
             className={cn(
-              "bg-card text-card-foreground border-input focus-within:border-ring focus-within:ring-ring/25 flex min-w-0 items-center rounded-lg border transition-[border-color,box-shadow,scale] duration-150 ease-out focus-within:ring-2 motion-reduce:transition-none",
+              "bg-card text-card-foreground border-input focus-within:border-ring focus-within:ring-ring/25 flex min-w-0 items-center rounded-lg border transition-[scale] duration-150 ease-out focus-within:ring-2 motion-reduce:transition-none",
               error && "border-destructive",
               isDragging
                 ? "border-primary shadow-md motion-safe:scale-[1.008]"

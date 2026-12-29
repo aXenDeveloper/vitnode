@@ -16,6 +16,10 @@ import {
 } from "@vitnode/core/components/ui/native-select";
 import { Switch } from "@vitnode/core/components/ui/switch";
 import { Textarea } from "@vitnode/core/components/ui/textarea";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@vitnode/core/components/ui/toggle-group";
 import { cn } from "cn";
 import { AnimatePresence, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
@@ -119,31 +123,28 @@ const QuestionEditor = ({
         <span className="text-sm font-medium" id={`${id}-mode`}>
           {t("mode.label")}
         </span>
-        <div
+        <ToggleGroup
           aria-labelledby={`${id}-mode`}
-          className="bg-muted text-muted-foreground grid grid-cols-2 gap-1 rounded-lg p-1"
-          role="group"
+          className="grid w-full grid-cols-2"
+          value={[value.mode]}
+          onValueChange={([mode]) => {
+            if (mode === "single" || mode === "multiple") set({ mode });
+          }}
         >
           {(["single", "multiple"] as const).map(mode => {
             const Icon = mode === "single" ? RadioButtonIcon : CheckSquareIcon;
             return (
-              <button
-                aria-pressed={value.mode === mode}
-                className="aria-pressed:bg-card aria-pressed:text-card-foreground focus-visible:ring-ring hover:text-foreground flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 aria-pressed:shadow-xs pointer-coarse:min-h-11"
+              <ToggleGroupItem
+                className="h-auto min-h-9 min-w-0 px-1 whitespace-normal pointer-coarse:min-h-11"
                 key={mode}
-                onClick={() => set({ mode })}
-                type="button"
+                value={mode}
               >
-                <Icon
-                  aria-hidden
-                  className="size-4 shrink-0"
-                  weight="duotone"
-                />
+                <Icon aria-hidden weight="duotone" />
                 {t(`mode.${mode}`)}
-              </button>
+              </ToggleGroupItem>
             );
           })}
-        </div>
+        </ToggleGroup>
         <FoldReveal open={multi}>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Label htmlFor={`${id}-max`}>{t("max.label")}</Label>
