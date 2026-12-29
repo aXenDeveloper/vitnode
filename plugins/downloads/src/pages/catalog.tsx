@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import { Input } from "@vitnode/core/components/ui/input";
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import {
@@ -192,16 +193,18 @@ const CatalogList = ({
         value={search}
       />
       {filtered.length ? (
-        <ul className="bg-card text-card-foreground divide-y overflow-hidden rounded-xl border">
-          {filtered.map(item => (
-            <ResourceRow
-              item={item}
-              key={item.id}
-              search={search}
-              signedIn={signedIn}
-            />
-          ))}
-        </ul>
+        <Card>
+          <CardPanel render={<ul />}>
+            {filtered.map(item => (
+              <ResourceRow
+                item={item}
+                key={item.id}
+                search={search}
+                signedIn={signedIn}
+              />
+            ))}
+          </CardPanel>
+        </Card>
       ) : (
         <Placeholder title={t("no_results")}>
           <Button onClick={() => filter("")} variant="outline">

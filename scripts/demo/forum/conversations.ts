@@ -36,6 +36,11 @@ export interface DemoForum {
   name: string;
   namePl: string;
   /**
+   * Makes the forum a link: a site path or an `https://` address. It refuses
+   * topics, so none of `DEMO_TOPICS` may name it.
+   */
+  redirectUrl?: string;
+  /**
    * Lets topic starters mark a best answer here. Unset forums inherit from
    * their parent, and the top level defaults to off.
    */
@@ -309,6 +314,16 @@ export const DEMO_FORUMS: DemoForum[] = [
         icon: "emoji:🔥",
         color: "hsl(1, 91%, 66%)",
       },
+      {
+        key: "varieties",
+        name: "Coffee variety catalog",
+        namePl: "Katalog odmian kawy",
+        description: "Look up a variety on the World Coffee Research site.",
+        descriptionPl: "Sprawdź odmianę na stronie World Coffee Research.",
+        icon: "emoji:🌱",
+        color: "hsl(137, 66%, 33%)",
+        redirectUrl: "https://varieties.worldcoffeeresearch.org/",
+      },
     ],
   },
   {
@@ -319,6 +334,16 @@ export const DEMO_FORUMS: DemoForum[] = [
     descriptionPl: "Wszystko inne. Bądźmy mili.",
     icon: "emoji:💬",
     color: "hsl(272, 53%, 51%)",
+  },
+  {
+    key: "blog",
+    name: "Brew Notes blog",
+    namePl: "Blog Brew Notes",
+    description: "Guides and stories from the community blog.",
+    descriptionPl: "Poradniki i historie z bloga społeczności.",
+    icon: "emoji:📰",
+    color: "hsl(215, 81%, 52%)",
+    redirectUrl: "/blog",
   },
 ];
 

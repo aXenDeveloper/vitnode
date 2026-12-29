@@ -56,8 +56,8 @@
 }
 
 ::view-transition {
-  --vitnode-page-duration: 280ms;
-  --vitnode-page-distance: 40px;
+  --vitnode-page-duration: 250ms;
+  --vitnode-page-distance: 16px;
   --vitnode-page-ease: cubic-bezier(0.2, 0, 0, 1);
   /* Set on `:root` by the runtime, which doesn't pass it down by itself. */
   --vitnode-page-old-top: inherit;
@@ -65,17 +65,16 @@
 }
 
 :root:active-view-transition-type(vitnode-back)::view-transition {
-  --vitnode-page-distance: -40px;
+  --vitnode-page-distance: -16px;
 }
 
 :root:active-view-transition-type(vitnode-tab) {
   &::view-transition {
-    --vitnode-page-duration: 240ms;
-    --vitnode-page-distance: 24px;
+    --vitnode-page-distance: 8px;
   }
 
   &:active-view-transition-type(vitnode-back)::view-transition {
-    --vitnode-page-distance: -24px;
+    --vitnode-page-distance: -8px;
   }
 }
 

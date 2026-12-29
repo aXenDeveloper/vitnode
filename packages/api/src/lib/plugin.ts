@@ -8,6 +8,7 @@ import type { ContentMaintenanceHandler } from "@/content/server/historical-main
 import type { AnyContentModel } from "@/content/server/model";
 import type { ContentNotificationsConfig } from "@/content/server/notifications/define";
 import type { AnyContentTypeDefinition } from "@/content/types";
+import type { IntegrationPermission } from "@/integrations/registry";
 import type { AuditActionDefinition } from "@/lib/audit/actions";
 import type { ApiPluginContract } from "@/lib/fetcher/contract";
 import type { LocaleMessagesMap } from "@/lib/i18n/types";
@@ -105,6 +106,8 @@ export interface BuildPluginApiReturn<
     readonly BaseBuildModuleReturn<P>[],
 > {
   aiActions?: AnyAiActionDefinition[];
+  /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
+  integrations?: readonly IntegrationPermission[];
   /** The audit actions the plugin records, for the Activity Logs filters. */
   auditActions?: readonly AuditActionDefinition[];
   blocks?: BlockPluginSource;
@@ -208,6 +211,7 @@ export function buildApiPlugin<
   const Modules extends readonly BuildModuleReturn<P, string>[] = readonly [],
 >({
   aiActions,
+  integrations,
   auditActions,
   blocks,
   contentMaintenance,
@@ -233,6 +237,8 @@ export function buildApiPlugin<
    * `runAsSystem()`; admins configure them and grant their permission per role.
    */
   aiActions?: AnyAiActionDefinition[];
+  /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
+  integrations?: readonly IntegrationPermission[];
   /**
    * The audit actions the plugin records with `c.get("audit").record()`, from
    * `defineAuditActions`. Optional: an undeclared action is still recorded and
@@ -508,6 +514,7 @@ export function buildApiPlugin<
   return {
     pluginId,
     aiActions,
+    integrations,
     auditActions,
     blocks,
     editablePages: registeredPages.map(entry => entry.page),

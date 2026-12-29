@@ -11,6 +11,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import { Input } from "@vitnode/core/components/ui/input";
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import {
@@ -275,51 +276,50 @@ const Resources = ({
       />
       {!filtered.length && <Placeholder title={t("no_results")} />}
       {filtered.map(item => (
-        <article
-          className="bg-card text-card-foreground divide-y overflow-hidden rounded-xl border"
-          key={item.id}
-        >
-          <header className="bg-muted/40 text-foreground flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-balance wrap-anywhere">
-                {item.name}
-              </h2>
-              <Badge variant={item.published ? "success" : "secondary"}>
-                {m(item.published ? "published" : "draft")}
-              </Badge>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Editor
-                icon={<PencilSimpleIcon aria-hidden weight="duotone" />}
-                subtitle={item.name}
-                title={m("edit")}
-              >
-                {close => <ResourceForm close={close} item={item} />}
-              </Editor>
-              <Editor
-                icon={<PlusIcon aria-hidden />}
-                subtitle={item.name}
-                title={m("edition")}
-              >
-                {close => <EditionForm close={close} resourceId={item.id} />}
-              </Editor>
-            </div>
-          </header>
-          {item.editions.length ? (
-            item.editions.map(edition => (
-              <ManagedEdition
-                canSell={commerce && canSell}
-                edition={edition}
-                grants={byEdition.get(edition.id) ?? []}
-                key={edition.id}
-              />
-            ))
-          ) : (
-            <p className="text-muted-foreground p-4 text-sm">
-              {t("no_editions")}
-            </p>
-          )}
-        </article>
+        <Card key={item.id} render={<article />}>
+          <CardPanel>
+            <header className="bg-muted/40 text-foreground flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold text-balance wrap-anywhere">
+                  {item.name}
+                </h2>
+                <Badge variant={item.published ? "success" : "secondary"}>
+                  {m(item.published ? "published" : "draft")}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Editor
+                  icon={<PencilSimpleIcon aria-hidden weight="duotone" />}
+                  subtitle={item.name}
+                  title={m("edit")}
+                >
+                  {close => <ResourceForm close={close} item={item} />}
+                </Editor>
+                <Editor
+                  icon={<PlusIcon aria-hidden />}
+                  subtitle={item.name}
+                  title={m("edition")}
+                >
+                  {close => <EditionForm close={close} resourceId={item.id} />}
+                </Editor>
+              </div>
+            </header>
+            {item.editions.length ? (
+              item.editions.map(edition => (
+                <ManagedEdition
+                  canSell={commerce && canSell}
+                  edition={edition}
+                  grants={byEdition.get(edition.id) ?? []}
+                  key={edition.id}
+                />
+              ))
+            ) : (
+              <p className="text-muted-foreground p-4 text-sm">
+                {t("no_editions")}
+              </p>
+            )}
+          </CardPanel>
+        </Card>
       ))}
     </>
   );

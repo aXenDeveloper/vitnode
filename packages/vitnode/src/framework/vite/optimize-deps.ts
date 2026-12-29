@@ -88,6 +88,19 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "zod",
 ] as const;
 
+/**
+ * CommonJS files the AdminCP imports in the browser. Vite does not discover
+ * imports made from an installed package, so without this list it serves them
+ * unconverted and the page fails on a missing `default` export.
+ *
+ * Always resolved from `@vitnode/core`: an app often has an older `semver`
+ * hoisted to its root, without a `functions` folder.
+ */
+const VITNODE_COMMONJS_DEPENDENCIES = [
+  "semver/functions/parse.js",
+  "semver/functions/prerelease.js",
+].map(specifier => `${PACKAGE_NAME} > ${specifier}`);
+
 const ROUTER_PACKAGE_NAME = "@tanstack/react-router";
 
 const TANSTACK_ROUTER_DEPENDENCIES = [
@@ -177,6 +190,7 @@ export const vitNodeOptimizeDeps = (): Plugin => ({
                 includeThrough(root, PACKAGE_NAME, specifier),
               )
             : vitNodeClientDepsInclude(root)),
+          ...VITNODE_COMMONJS_DEPENDENCIES,
           ...tanStackRouterDepsInclude(root),
         ],
       },
