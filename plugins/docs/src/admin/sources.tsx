@@ -71,7 +71,10 @@ const Sources = ({ loaderData }: PluginRoutePageProps<DocsRouteData>) => {
             <CardContent className="flex flex-col gap-3">
               <Source value={type} />
               <p className="flex items-center gap-2 text-sm">
-                <SlidingNumber className="text-3xl font-semibold" value={count} />
+                <SlidingNumber
+                  className="text-3xl font-semibold"
+                  value={count}
+                />
                 {t("nav.pages")}
               </p>
             </CardContent>

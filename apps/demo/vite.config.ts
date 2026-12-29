@@ -22,7 +22,7 @@ const config = defineConfig({
       documentSecurity: vitNodeConfig.documentSecurity,
       webSocket: true,
     }),
-    docsVite(help),
+    docsVite({ ...help, stylesheet: '../help.css' }),
     nitro({ preset: 'bun' }),
     process.env.VITNODE_DEV_DEVTOOLS !== '0' && devtools(),
     tailwindcss(),
