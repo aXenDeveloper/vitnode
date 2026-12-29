@@ -609,9 +609,7 @@ export const ContentContainerFormContent = ({
       ) {
         return (
           <React.Suspense
-            fallback={
-              <Skeleton className="h-36 w-full rounded-lg" />
-            }
+            fallback={<Skeleton className="h-36 w-full rounded-lg" />}
           >
             <ContainerDocumentEditor {...props} label={fieldSpec.label} />
           </React.Suspense>
