@@ -17,6 +17,7 @@ export const appMessages: AppMessagesMap = {
     '@vitnode/blog': async () => await import('./@vitnode/blog/pl.json'),
     '@vitnode/core': async () => await import('./@vitnode/core/pl.json'),
     '@vitnode/forum': async () => await import('./@vitnode/forum/pl.json'),
+    '@vitnode/support': async () => await import('./@vitnode/support/pl.json'),
     site: async () => await import('./site/pl.json'),
   },
 }

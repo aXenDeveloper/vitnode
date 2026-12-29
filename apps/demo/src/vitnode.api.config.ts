@@ -5,6 +5,7 @@ import { postgresDatabase } from '@vitnode/api/lib/postgres-database'
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 import { blogApiPlugin } from '@vitnode/blog/config.api'
 import { forumApiPlugin } from '@vitnode/forum/config.api'
+import { supportApiPlugin } from '@vitnode/support/config.api'
 import { StripePaymentAdapter } from '@vitnode/stripe'
 import { SupabaseStorageAdapter } from '@vitnode/supabase-storage'
 import { config } from 'dotenv'
@@ -29,7 +30,7 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [blogApiPlugin(), forumApiPlugin(), supportApiPlugin()],
   contentModules,
   frontendPlugins,
   storage: {

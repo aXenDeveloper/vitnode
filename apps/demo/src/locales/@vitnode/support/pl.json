@@ -1,0 +1,62 @@
+{
+  "@vitnode/support": {
+    "inbox": {
+      "title": "Pomoc",
+      "team": "Zespół wsparcia",
+      "desc": "Zadaj pytanie i śledź swoje zgłoszenia.",
+      "signIn": "Zaloguj się, aby zobaczyć swoje zgłoszenia.",
+      "compose": "Nowe zgłoszenie",
+      "search": "Szukaj na tej stronie",
+      "filter": "Filtruj zgłoszenia",
+      "all": "Wszystkie",
+      "new": "Nowe",
+      "staff": "Czeka na pracownika",
+      "customer": "Czeka na klienta",
+      "closed": "Zamknięte",
+      "late": "Minął czas na odpowiedź",
+      "mine": "Przypisane do mnie",
+      "unassigned": "Nieprzypisane",
+      "empty": "Brak pasujących zgłoszeń.",
+      "latest": "Najnowsze",
+      "older": "Starsze",
+      "choose": "Wybierz zgłoszenie, aby zobaczyć rozmowę.",
+      "restricted": "Aby wysłać zgłoszenie, potwierdź adres e-mail i upewnij się, że masz odpowiednią rolę.",
+      "department": "Dział",
+      "general": "Ogólne",
+      "billing": "Płatności",
+      "technical": "Pomoc techniczna",
+      "subject": "Temat",
+      "message": "Wiadomość",
+      "submit": "Wyślij zgłoszenie",
+      "error": "Nie udało się wykonać operacji. Odśwież stronę i sprawdź uprawnienia.",
+      "reopen": "Otwórz ponownie",
+      "close": "Zamknij",
+      "claim": "Przypisz do mnie",
+      "release": "Usuń przypisanie",
+      "assigned": "Przypisano",
+      "priority": "Priorytet",
+      "normal": "Normalny",
+      "high": "Wysoki",
+      "urgent": "Pilny",
+      "member": "Klient",
+      "reply": "Wyślij odpowiedź",
+      "note": "Notatka wewnętrzna"
+    },
+    "role_settings": {
+      "tickets": {
+        "title": "Pomoc",
+        "desc": "Aby wysłać zgłoszenie, potwierdź adres e-mail i upewnij się, że masz odpowiednią rolę.",
+        "create": {
+          "label": "Tworzenie zgłoszeń",
+          "desc": "Otwieranie zgłoszeń po potwierdzeniu adresu e-mail."
+        },
+        "billing": {
+          "label": "Zgłoszenia o płatnościach",
+          "desc": "Wymaga prawa do tworzenia zgłoszeń."
+        }
+      }
+    }
+  },
+  "@vitnode/support:tickets": "Pomoc",
+  "@vitnode/support:tickets:can_handle": "Czytanie wszystkich zgłoszeń i obsługa klientów"
+}

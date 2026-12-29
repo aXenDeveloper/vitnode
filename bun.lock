@@ -41,6 +41,7 @@
         "@vitnode/blog": "workspace:*",
         "@vitnode/config": "workspace:*",
         "@vitnode/forum": "workspace:*",
+        "@vitnode/support": "workspace:*",
         "@vitnode/nodemailer": "workspace:*",
         "dotenv": "^18.0.10",
         "oxlint": "^1.98.0",
@@ -67,6 +68,7 @@
         "@vitnode/blog": "workspace:*",
         "@vitnode/core": "workspace:*",
         "@vitnode/forum": "workspace:*",
+        "@vitnode/support": "workspace:*",
         "@vitnode/stripe": "workspace:*",
         "@vitnode/supabase-storage": "workspace:*",
         "dotenv": "^18.0.10",
@@ -516,6 +518,39 @@
         "typescript": "^7.1.2",
         "vitest": "^5.1.2",
       },
+    },
+    "plugins/support": {
+      "name": "@vitnode/support",
+      "version": "2.0.0-canary.21",
+      "dependencies": {
+        "@hono/zod-openapi": "^1.6.4",
+        "@phosphor-icons/react": "^2.1.10",
+        "@tanstack/react-query": "^5.108.8",
+        "@tanstack/react-router": "^1.171.0",
+        "@vitnode/api": "workspace:*",
+        "@vitnode/core": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "hono": "^5.0.3",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "sonner": "^2.0.8",
+        "use-intl": "^4.16.2",
+        "zod": "^4.6.6"
+      },
+      "devDependencies": {
+        "@testing-library/react": "^16.3.3",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "@vitnode/config": "workspace:*",
+        "cn": "^0.5.2",
+        "jsdom": "^31.3.0",
+        "oxlint": "^1.98.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "tsdown": "^0.23.10",
+        "typescript": "^7.1.2",
+        "vitest": "^5.1.2"
+      }
     },
   },
   "trustedDependencies": [
@@ -1443,6 +1478,8 @@
     "@vitnode/s3": ["@vitnode/s3@workspace:packages/s3"],
 
     "@vitnode/stripe": ["@vitnode/stripe@workspace:packages/stripe"],
+
+    "@vitnode/support": ["@vitnode/support@workspace:plugins/support"],
 
     "@vitnode/supabase-storage": ["@vitnode/supabase-storage@workspace:packages/supabase-storage"],
 
