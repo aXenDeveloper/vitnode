@@ -242,8 +242,8 @@ const Products = () => {
                 .filter(h => h.productId === item.id)
                 .map(h => (
                   <p key={h.variant + h.start}>
-                    {h.variant} · {h.amount / 100} {h.currency} · {h.start}{" "}
-                    – {h.end ?? "…"}
+                    {h.variant} · {h.amount / 100} {h.currency} · {h.start} –{" "}
+                    {h.end ?? "…"}
                   </p>
                 ))}
             </details>

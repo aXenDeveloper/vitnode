@@ -25,8 +25,14 @@ const query = z.object({
   category: z.string().max(100).optional(),
   price: z.enum(prices).optional(),
   sort: z.enum(sorts).optional(),
-  page: z.string().regex(/^\d{1,6}$/).optional(),
-  id: z.string().regex(/^[1-9]\d{0,8}$/).optional(),
+  page: z
+    .string()
+    .regex(/^\d{1,6}$/)
+    .optional(),
+  id: z
+    .string()
+    .regex(/^[1-9]\d{0,8}$/)
+    .optional(),
 });
 
 const listing = z.object({
