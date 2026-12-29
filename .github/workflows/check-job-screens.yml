@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.version == 'before' && '5ead57a14c1671c4a86285f9fb8ff34fae424cfe' || '470a1f7f005bddffcb7203fdc45d46b9eeaf14bd' }}
+          ref: ${{ matrix.version == 'before' && '5ead57a14c1671c4a86285f9fb8ff34fae424cfe' || 'adea16d8e102816098ab1030ef23aab4346f0ef2' }}
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -59,6 +59,12 @@ jobs:
           const version = process.env.VERSION;
           try {
             const context = await browser.newContext({ reducedMotion:'reduce', locale:'en-US', viewport:{ width:1366, height:900 } });
+            const account={name:"DemoAdmin", email:"operator@example.com", password:"DemoAdminQueue8-Local!"};
+            const response=await context.request.post("http://localhost:8000/api/@vitnode/core/users/sign_up",{
+              data:account, headers:{origin:"http://localhost:3000"}
+            });
+            console.log("SIGNUP",response.status());
+            if(!response.ok()) throw Error("Could not register the first local administrator");
             const page = await context.newPage();
             page.setDefaultTimeout(45000);
             const base = "http://localhost:3000/admin";
@@ -68,9 +74,9 @@ jobs:
             await page.goto(base+"?returnTo=%2Fadmin%2Fcore%2Fdebug%2Fqueue", {waitUntil:"domcontentloaded"});
             await page.waitForLoadState("networkidle",{timeout:15000}).catch(()=>{});
             await page.waitForTimeout(3000);
-            await page.locator('input[type=email],input[name=email]').first().fill("test@test.com");
+            await page.locator('input[type=email],input[name=email]').first().fill(account.email);
             const pass = page.locator('input[type=password]').first();
-            await pass.fill("Test123!");
+            await pass.fill(account.password);
             await page.waitForTimeout(1200);
             await page.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
             await page.waitForURL(/\/admin\/core\/debug\/queue/,{timeout:35000}).catch(()=>{});
