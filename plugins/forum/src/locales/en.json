@@ -13,6 +13,7 @@
           "solutions": "Best answers",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
+          "redirectUrl": "Redirect URL (https://… or /path)",
           "countInProfile": "Count topics and replies toward members’ content totals"
         },
         "enums": {
@@ -250,7 +251,8 @@
           "reopen": "{count, plural, one {Reopen topic} other {Reopen topics}}",
           "delete": "{count, plural, one {Delete topic} other {Delete topics}}"
         }
-      }
+      },
+      "redirect": "Go to {destination}"
     },
     "topics": {
       "form": {
@@ -388,6 +390,9 @@
         "move": "Move topic",
         "replies": "{count, plural, one {# reply} other {# replies}}",
         "edited": "edited",
+        "staff_badge": "Staff",
+        "staff_failed": "Couldn’t check who is on the staff, so some badges may be missing.",
+        "staff_retry": "Try again",
         "report": "Report topic",
         "report_type": "topic",
         "pinned_label": "Pinned:",

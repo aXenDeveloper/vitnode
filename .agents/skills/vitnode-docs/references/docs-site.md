@@ -2,6 +2,8 @@
 
 Read this when the task touches docs-site infrastructure, rendering, copy/export, metadata, sitemaps, or crawler access. Routine MDX writing uses what exists. Report a missing capability instead of rebuilding the site, and don't add marketing features, RSS, or auth-dependent CTAs to docs work.
 
+All `apps/web/` paths below are in the private `vitnode-prod` repository. The public `docs/` folder contains the MDX, screenshots and sidebar metadata.
+
 ## What already exists
 
 | Capability | Where |

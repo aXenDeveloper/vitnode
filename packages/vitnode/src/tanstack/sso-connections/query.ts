@@ -23,6 +23,7 @@ import { withoutOwnNotificationToast } from "@/views/notifications/own-action-no
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 
 import { invalidateSession } from "../auth/session-query";
+import { integrationQueryOptions } from "../integrations/query";
 
 export const invalidateSsoConnections = async (
   queryClient: QueryClient,
@@ -70,7 +71,12 @@ export const createSsoConnectionActions = (
       async () => await disconnectSsoConnectionInBrowser(args),
     );
     if (result.ok || result.failure === "not_connected") {
-      await invalidateSsoConnections(queryClient, userId);
+      await Promise.all([
+        invalidateSsoConnections(queryClient, userId),
+        queryClient.invalidateQueries({
+          queryKey: integrationQueryOptions(userId).queryKey,
+        }),
+      ]);
     }
 
     return result;

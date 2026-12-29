@@ -1,0 +1,69 @@
+---
+title: Create a forum
+description: Create a forum in AdminCP and choose who can post without approval.
+icon: Chats
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import createForum from '../create-forum.webp'
+
+You need the [Forum plugin](/docs/dev/plugins/forum), **View forums** and either **Create forums** or **Edit and move forums, and set their policies**.
+
+<Steps>
+<Step>
+
+### Name the forum
+
+Open **AdminCP → Forum → Forums** and choose **Create forum**. To change one, select **Edit** on its row. Enter `Announcements` for **Name** and `announcements` for **Slug**.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={createForum} alt="Create forum with Announcements at the top level and the slug announcements" />
+
+</Step>
+<Step>
+
+### Choose where it appears
+
+Leave **Place it in** set to **Top level** or select a parent forum. Choose **Create forum** or **Save changes**. You can drag forums to reorder them or nest them up to four levels deep.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open `/forum` and select **Announcements**. The address should end in `/forum/announcements`. Members with posting access can [start a topic](/docs/guides/forum/topics).
+
+## Choose who publishes straight away
+
+Open **More actions → Publishing** on the forum row. [Set approval rules](/docs/guides/forum/moderation) for topics and comments separately.
+
+## Turn on best answers
+
+In a help forum, choose **On** under **Best answers** when you edit it. Starters can then [mark the reply that solved their question](/docs/guides/forum/solutions).
+
+## Grant moderators a forum
+
+In **AdminCP → Staff → Moderators**, [limit a moderator to this forum](/docs/guides/forum/moderation#grant-moderators-a-forum) or include its subforums.
+
+## Sort the feed
+
+Open **Top → This month** to [find topics by points](/docs/guides/forum/topics#sort-the-feed). Pins only affect the individual forum.
+
+## Comments
+
+[Reply to a topic](/docs/guides/forum/topics#comments) or choose **Most points** to find popular comments.
+
+## Arrange widgets on the forum home
+
+With **Edit forum page widgets**, open `/forum`, choose **Edit widgets** from the account menu, [arrange the widgets](/docs/dev/widgets/visual-editor) and choose **Save**. Forum and topic pages have their own shared layouts. Sidebar widgets appear on wide screens.
+
+## Link a forum to another page
+
+In **AdminCP → Forum → Forums**, add a forum and set **Redirect URL** to an HTTP or HTTPS address or a site path such as `/blog`. Save, then open the forum from the directory. Readers go straight to the destination. A direct link to the forum slug also redirects. A site path opens in the reader’s language.
+
+Choose a trusted destination. Avoid loops between forums. The URL is part of the forum listing. Redirects don’t accept new topics. Existing topics keep their own links. Clear the URL to restore the normal forum page.
+
+## Exclude a forum from profile counts
+
+In **AdminCP → Forum → Forums**, edit the forum, turn off **Count topics and replies toward members’ content totals** and save. This changes the **Content** number on profiles and profile previews for existing and future posts when the profile refreshes. Each subforum has its own setting.
+
+Topics and replies still appear in search, activity and **All content**. This switch does not change reputation or promotion rules.

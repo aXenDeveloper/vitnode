@@ -8,6 +8,7 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { toGraphemes } from "@/lib/graphemes";
 
 import { Button, type ButtonProps } from "./button";
+import { textStagger } from "./text-stagger";
 
 /**
  * How the old content leaves and the new content arrives: `blur` scales and
@@ -101,6 +102,25 @@ const toMorphLetters = (text: string) => {
     seen.set(letter, count + 1);
 
     return { key: `${letter}:${count}`, letter };
+  });
+};
+
+// Only arriving letters stagger, counted from the first new one.
+const toMorphDelays = (previous: null | string, text: string) => {
+  const previousKeys = new Set(
+    toMorphLetters(previous ?? "").map(({ key }) => key),
+  );
+  const letters = toMorphLetters(text);
+  const count = letters.filter(({ key }) => !previousKeys.has(key)).length;
+  const step = textStagger(count, CASCADE_STAGGER);
+  let arrival = 0;
+
+  return letters.map(letter => {
+    if (previousKeys.has(letter.key)) return { ...letter, delay: 0 };
+    const delay = arrival * step;
+    arrival += 1;
+
+    return { ...letter, delay };
   });
 };
 
@@ -237,22 +257,8 @@ function ActionSwapText({
   if (morph.text !== morphText) {
     setMorph({ previous: morph.text, text: morphText });
   }
-  const previousKeys = new Set(
-    toMorphLetters(morph.previous ?? "").map(({ key }) => key),
-  );
-  const morphTextLetters = morphText === null ? [] : toMorphLetters(morphText);
-  const arrivingKeys = morphTextLetters
-    .filter(({ key }) => !previousKeys.has(key))
-    .map(({ key }) => key);
-  // Only arriving letters stagger, counted from the first new one.
   const morphLetters =
-    morphText === null
-      ? null
-      : morphTextLetters.map(letter => ({
-          ...letter,
-          delay:
-            Math.max(0, arrivingKeys.indexOf(letter.key)) * CASCADE_STAGGER,
-        }));
+    morphText === null ? null : toMorphDelays(morph.previous, morphText);
 
   const letters =
     animation === "cascade" &&
@@ -260,6 +266,7 @@ function ActionSwapText({
     !shouldReduceMotion
       ? toGraphemes(children)
       : null;
+  const cascadeStep = textStagger(letters?.length ?? 0, CASCADE_STAGGER);
   const variants = shouldReduceMotion
     ? FADE_VARIANTS
     : TEXT_VARIANTS[animation === "blur" ? "blur" : "roll"];
@@ -326,7 +333,7 @@ function ActionSwapText({
                   <m.span
                     animate="animate"
                     className="inline-block whitespace-pre"
-                    custom={index * CASCADE_STAGGER}
+                    custom={index * cascadeStep}
                     exit="exit"
                     initial="initial"
                     // The position is the slot: the letter at it is what rolls.
