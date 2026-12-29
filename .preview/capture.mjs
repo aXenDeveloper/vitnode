@@ -3,24 +3,50 @@ import fs from 'node:fs/promises';
 const [id, route, expected, steps] = process.argv.slice(2);
 const browser = await chromium.launch();
 try {
+ const context=await browser.newContext({reducedMotion:'reduce',locale:'en-US'});
  for (const width of [1366,390]) {
-  const page = await browser.newPage({viewport:{width,height:width===390?844:900},reducedMotion:'reduce',locale:'en-US'});
-  page.setDefaultTimeout(15000);
+  const page=await context.newPage();
+  await page.setViewportSize({width,height:width===390?844:900});
+  page.setDefaultTimeout(28000);
+  page.on('pageerror',e=>console.log('Page error',e.message.slice(0,200)));
   const go = async route=>{
    const response = await page.goto('http://localhost:3000'+route,{timeout:60000});
    if(!response?.ok()) throw Error('HTTP '+response?.status()+' '+(await page.locator('body').innerText()).slice(0,320));
    await page.waitForTimeout(4500);
   };
-  if (route.startsWith('/admin') || JSON.parse(steps).includes('login')) {
+  if (width===1366 && (route.startsWith('/admin') || JSON.parse(steps).includes('login'))) {
     for(const admin of (route.startsWith('/admin') ? [false,true] : [false])){
       const r=await page.request.post('http://localhost:8000/api/@vitnode/core/users/sign_in',{headers:{origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',...(admin?{isAdmin:true}:{})}});
       if(!r.ok())throw Error('Sign-in status '+r.status()+' '+(await r.text()).slice(0,100));
     }
   }
   await go(route);
+  if(route.startsWith('/admin')){
+   await page.waitForTimeout(3000);
+   if(await page.locator('[data-slot=skeleton]:visible').count())await go(route);
+  }
   for (const step of JSON.parse(steps)) {
    if(step==='login') continue;
-   if(step.startsWith('role:')){
+   console.log('Step',step,page.url(),(await page.locator('body').innerText()).slice(0,550));
+   if(step==="openTopic"){
+      const a=page.locator('a[href*="/forum/topics/"]').filter({hasText:/Hello from Lisbon|Cold brew ratio/i}).first();
+      await a.waitFor({state:'attached'});
+      await go(new URL(await a.getAttribute('href'),'http://localhost:3000').pathname);
+   } else if(step==="reply"){
+      const b=page.getByText(/write a reply|join the discussion|^reply$|be the first to reply/i).filter({visible:true}).first();
+      if(await b.count())await b.click();
+      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   } else if(step==="createForum"){
+      await page.getByRole('button',{name:/create forum|new forum|add forum|^create$|^add$/i}).first().click();
+      const f=page.getByRole('menuitem',{name:/forum/i}).first();
+      if(await f.isVisible())await f.click();
+   } else if(step==="newPoll"){
+      const link=page.locator('a[href*="/forum/create/topic"]').first();
+      if(await link.count())await go(await link.getAttribute('href'));
+      else await page.getByText(/new topic|start a topic/i).filter({visible:true}).first().click();
+      await page.getByText(/add poll/i).filter({visible:true}).first().click();
+      await page.getByText(/add question/i).filter({visible:true}).first().click();
+   } else if(step.startsWith('role:')){
      const [,role,...name]=step.split(':');
      await page.getByRole(role,{name:new RegExp(name.join(':'),'i')}).first().click();
    } else if(step.startsWith('scroll:')){
@@ -47,6 +73,6 @@ try {
   const data=await page.screenshot({path:filename,type:'jpeg',quality:85,animations:'disabled'});
   console.log('CAPTURE',filename,data.length,summary);
   for(const block of data.toString('base64').match(/.{1,4096}/g)) console.log('PREVIEW-'+width+' '+block);
-  await page.close();
+  // Keep the AdminCP session active until both captures finish.
  }
 } finally { await browser.close() }

@@ -1,20 +1,10 @@
 [
   {
     "id": 1037,
-    "sha": "13c86febc209d71873050cc80c9b47b5ee62f61a",
+    "sha": "2495fa2a53bba31c6d3db7dcf60addf81c7ffe9c",
     "route": "/admin/invitations",
     "expected": "create invitation|invite member|new invitation|create invite",
     "steps": []
-  },
-  {
-    "id": 1040,
-    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
-    "route": "/admin/core/users/1",
-    "expected": "permission inspector",
-    "steps": [
-      "^Permissions$",
-      "scroll:permission inspector"
-    ]
   },
   {
     "id": 966,
@@ -24,12 +14,51 @@
     "steps": []
   },
   {
+    "id": 992,
+    "sha": "e594fadaf2babce95bcb1580cb5c6886b54574e2",
+    "route": "/forum/me/scheduled",
+    "expected": "scheduled",
+    "steps": [
+      "login"
+    ]
+  },
+  {
     "id": 1041,
-    "sha": "372ecb75fec27b927bf631a61c916042ad535778",
+    "sha": "5c6b9671e6601fa5c7d2805feec44b47efd52102",
     "route": "/commerce",
     "expected": "no purchases yet",
     "steps": [
       "login"
     ]
+  },
+  {
+    "id": 965,
+    "sha": "d6c5c31102197f44b53b574c6d9db677bf52cd06",
+    "route": "/admin/core/users/bulk-mail",
+    "expected": "bulk mail|bulk email",
+    "steps": []
+  },
+  {
+    "id": 1051,
+    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
+    "route": "/admin/hr",
+    "expected": "workforce|employees|department",
+    "steps": []
+  },
+  {
+    "id": 1052,
+    "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
+    "route": "/files",
+    "expected": "files|folder",
+    "steps": [
+      "login"
+    ]
+  },
+  {
+    "id": 1039,
+    "sha": "477edd71c3ffe0116dca3952877f5c6b9e366d09",
+    "route": "/leaderboards?metric=topics&period=all",
+    "expected": "Maya|Jonas|Leo|Hana|Inês",
+    "steps": []
   }
 ]

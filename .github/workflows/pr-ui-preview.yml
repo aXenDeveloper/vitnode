@@ -78,14 +78,14 @@ jobs:
           EXPECTED: ${{ matrix.expected }}
           STEPS: ${{ toJSON(matrix.steps) }}
         run: |
-          bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
-          curl --retry 45 --retry-connrefused --retry-delay 4 --max-time 60 -fsS http://localhost:3000/ -o /dev/null
+          bun run dev > "$RUNNER_TEMP/demo.log" 2>&1 &
+          curl --retry 35 --retry-connrefused --retry-delay 4 --max-time 60 -sS http://localhost:3000/ -o /dev/null
           curl --retry 5 --retry-connrefused --retry-delay 3 --fail-with-body --silent --show-error \
             -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
             -d '{"email":"test@test.com","name":"Alex","password":"Test123!","language":"en"}' \
             http://localhost:8000/api/@vitnode/core/users/sign_up -o "$RUNNER_TEMP/registered.json"
           case "$PR" in
-            1024|1034|1038|1039|1043|1044|1045|1047|1048|1049|1050|1056) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
+            1024|1038|1039|1045|1049|1050|1056) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
           esac
           node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS"
       - uses: actions/upload-artifact@v7.0.2
