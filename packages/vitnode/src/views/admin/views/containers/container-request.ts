@@ -60,6 +60,8 @@ export type AdminContentContainerTranslation = z.infer<
 export type AdminContentContainer = z.infer<
   typeof adminContentContainerSchema
 > & {
+  /** Localized preview. Null means the collection has a description field but it is empty. */
+  description?: string | null;
   glyph?: null | string;
   label?: string;
   /** The definition's first color field, parsed; tints the row's glyph. */

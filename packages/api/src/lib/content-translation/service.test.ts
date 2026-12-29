@@ -48,6 +48,7 @@ type Job = NonNullable<Input["job"]>;
 
 const job = (status: Job["status"], extra: Partial<Job> = {}): Job => ({
   availableAt: EARLIER,
+  updatedAt: EARLIER,
   mode: "automatic",
   reason: null,
   status,
@@ -155,6 +156,22 @@ describe("decideAutoTranslateField", () => {
     ],
     ["a lookup, which never queues", { mode: "lookup" }, { state: "missing" }],
     // Jobs for this exact source version
+    ...(["invalid_segments", "AI_TIMEOUT"] as const).map(
+      (reason): [string, Partial<Input>, Record<string, unknown>] => [
+        "manual retry of a prior " + reason + " after five minutes",
+        {
+          mode: "manual",
+          job: job("failed", {
+            reason,
+            availableAt: LATER,
+            updatedAt: new Date(NOW.getTime() - 300_000),
+          }),
+        },
+        reason === "invalid_segments"
+          ? { queue: true, state: "missing" }
+          : { state: "unavailable", reason: "failed" },
+      ],
+    ),
     ["a pending job", { job: job("pending") }, { state: "pending" }],
     ["a running job", { job: job("running") }, { state: "pending" }],
     [

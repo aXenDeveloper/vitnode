@@ -1,4 +1,4 @@
-import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { CreateCliReturn } from "../questions.js";
@@ -125,8 +125,8 @@ const agentsScripts = ({
 };
 
 /**
- * Writes `AGENTS.md` (filled in for this project's shape and package manager)
- * and `CLAUDE.md`, which imports it, into the project root.
+ * Writes `AGENTS.md`, filled in for this project's shape and package manager,
+ * into the project root.
  */
 export const createAgentsFiles = async ({
   root,
@@ -150,8 +150,4 @@ export const createAgentsFiles = async ({
     .replaceAll("{{TAG}}", tag);
 
   await writeFile(join(root, "AGENTS.md"), content);
-  await copyFile(
-    join(templatePath, "agents", "CLAUDE.md"),
-    join(root, "CLAUDE.md"),
-  );
 };

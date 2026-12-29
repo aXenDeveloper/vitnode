@@ -22,7 +22,9 @@ export const PreviewContent = ({
   nameCode: string;
   surface: UserPreviewSurface;
 }) => (
-  <React.Suspense fallback={<UserPreviewSkeleton />}>
+  <React.Suspense
+    fallback={<UserPreviewSkeleton compact={surface === "card"} />}
+  >
     <UserPreviewCard nameCode={nameCode} surface={surface} />
   </React.Suspense>
 );
@@ -41,7 +43,7 @@ export const UserPreviewPopup = ({
   }
 
   return (
-    <HoverCardContent align="start" className="w-72 p-0 sm:w-90" side="bottom">
+    <HoverCardContent align="start" className="w-82 p-0" side="bottom">
       <HoverCardViewport
         className={
           // An avatar and the name beside it are separate triggers. Hold the

@@ -9,7 +9,7 @@ import type { ContentDatabase } from "./service";
 
 import { defineCacheEntry } from "../../builders";
 import { core_languages } from "../../database/languages";
-import { createSettledMemo } from "../../lib/settled-memo";
+import { createSettledMemo, type SettledMemo } from "../../lib/settled-memo";
 import { ContentEngineError, ContentLanguageError } from "../errors";
 
 export interface ContentLanguage {
@@ -266,17 +266,23 @@ export const assertContentLocalizationLanguages = async (
 };
 
 /**
- * The same check, run at most once per process: a definition's `defaultLocale`
- * cannot change while it runs, and the foreign key catches a language deleted
- * afterwards. A failure is not memoised, so a database that was not up yet gets
- * checked again on the next request.
+ * The same check, run at most once per process and installation (the list its
+ * plugins registered): a definition's `defaultLocale` cannot change while it
+ * runs, and the foreign key catches a language deleted afterwards. A failure is
+ * not memoised, so a database that was not up yet gets checked again on the
+ * next request.
  */
-const bootCheck = createSettledMemo<true>();
+let bootChecks = new WeakMap<object, SettledMemo<true>>();
 
 export const ensureContentLocalizationLanguages = async (
   c: Context,
   contentTypes: readonly RegisteredContentType[],
 ): Promise<void> => {
+  let bootCheck = bootChecks.get(contentTypes);
+  if (!bootCheck) {
+    bootCheck = createSettledMemo<true>();
+    bootChecks.set(contentTypes, bootCheck);
+  }
   await bootCheck.get(async () => {
     await assertContentLocalizationLanguages(c, contentTypes);
 
@@ -286,7 +292,7 @@ export const ensureContentLocalizationLanguages = async (
 
 /** Test seam: forgets the memoised boot check. */
 export const resetContentLocalizationCheck = (): void => {
-  bootCheck.reset();
+  bootChecks = new WeakMap();
 };
 
 /**

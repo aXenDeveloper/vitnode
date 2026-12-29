@@ -125,7 +125,7 @@ export const PollEditor = ({
           <CaretDownIcon
             aria-hidden
             className={cn(
-              "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200",
+              "ease-fluid size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-(--motion-collapse)",
               expanded && "rotate-180",
             )}
           />
@@ -133,10 +133,10 @@ export const PollEditor = ({
         <div
           aria-hidden={!expanded}
           className={cn(
-            "grid transition-[grid-template-rows,opacity] ease-in-out motion-reduce:transition-opacity",
+            "ease-fluid grid transition-[grid-template-rows,opacity] duration-(--motion-collapse) motion-reduce:transition-opacity",
             expanded
-              ? "grid-rows-[1fr] opacity-100 duration-200"
-              : "grid-rows-[0fr] opacity-0 duration-150",
+              ? "grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0",
           )}
           id={`${id}-settings`}
           inert={!expanded}
@@ -158,7 +158,7 @@ export const PollEditor = ({
                     return (
                       <button
                         aria-pressed={value.mode === mode}
-                        className="aria-pressed:bg-card aria-pressed:text-card-foreground focus-visible:ring-ring hover:text-foreground flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 aria-pressed:shadow-xs pointer-coarse:min-h-11"
+                        className="aria-pressed:bg-card aria-pressed:text-card-foreground focus-visible:ring-ring hover:text-foreground flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium transition-[color,background-color] duration-150 outline-none focus-visible:ring-2 aria-pressed:shadow-xs pointer-coarse:min-h-11"
                         key={mode}
                         onClick={() => set({ mode })}
                         type="button"

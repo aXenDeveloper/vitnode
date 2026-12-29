@@ -114,11 +114,12 @@ export const searchMentionCandidates = async (
 export const loadMentionedUsers = async (
   c: Context,
   ids: readonly number[],
+  /** A transaction to read in, so members it just created are found. */
+  database: Omit<Context["var"]["db"], "$client"> = c.get("db"),
 ): Promise<MentionedUser[]> => {
   if (ids.length === 0) return [];
 
-  return await c
-    .get("db")
+  return await database
     .select({
       id: core_users.id,
       name: core_users.name,

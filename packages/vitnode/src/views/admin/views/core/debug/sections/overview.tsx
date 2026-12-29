@@ -1,4 +1,9 @@
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsClockwiseIcon,
+  CaretRightIcon,
+  HardDrivesIcon,
+  PulseIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +17,7 @@ import {
   CardAction,
   CardDescription,
   CardHeader,
+  CardIcon,
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
@@ -24,12 +30,9 @@ import type { DebugHealth } from "../health/health";
 import { ClearCacheAction } from "../actions/clear-cache/clear-cache";
 import { DEBUG_TAB_ICONS } from "../nav/debug-nav";
 import { ToneIcon } from "../tone";
-import { CARD_ACTION_STACKED, IssueRow } from "./frame-row";
+import { CARD_ACTION_STACKED, DEBUG_ROW_LINK, IssueRow } from "./frame-row";
 import { PrivacyRequestsFrame } from "./privacy-requests";
 import { SecurityUpdateAlert } from "./security";
-
-const ROW_LINK =
-  "hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 px-4 py-3 text-start transition-colors outline-none focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:ring-inset";
 
 export const DebugOverview = ({
   deletions,
@@ -57,16 +60,19 @@ export const DebugOverview = ({
   const warnings = health.issues.length - critical.length;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {version ? (
         <SecurityUpdateAlert updates={updates} version={version} />
       ) : null}
 
       {siteStatus}
 
-      <Card variant="secondary">
+      <Card>
         <CardHeader>
-          <CardTitle>
+          <CardIcon>
+            <PulseIcon aria-hidden />
+          </CardIcon>
+          <CardTitle render={<h2 />}>
             {health.issues.length > 0
               ? t("overview.attention", { count: health.issues.length })
               : t("overview.healthy")}
@@ -77,15 +83,18 @@ export const DebugOverview = ({
               warnings,
             })}
           </CardDescription>
-          <CardAction className={CARD_ACTION_STACKED}>
+          <CardAction>
             <Button
+              className="@max-sm/card-header:size-11 @max-sm/card-header:px-0"
               isLoading={isRechecking}
               onClick={onRecheck}
               size="sm"
               variant="outline"
             >
               {isRechecking ? null : <ArrowsClockwiseIcon aria-hidden />}
-              {t("overview.recheck")}
+              <span className="@max-sm/card-header:sr-only">
+                {t("overview.recheck")}
+              </span>
             </Button>
           </CardAction>
         </CardHeader>
@@ -101,9 +110,12 @@ export const DebugOverview = ({
       {deletions ? <PrivacyRequestsFrame summary={deletions} /> : null}
 
       {health.areas.length > 0 ? (
-        <Card variant="secondary">
+        <Card>
           <CardHeader>
-            <CardTitle>{t("overview.systems.title")}</CardTitle>
+            <CardIcon>
+              <HardDrivesIcon aria-hidden weight="duotone" />
+            </CardIcon>
+            <CardTitle render={<h2 />}>{t("overview.systems.title")}</CardTitle>
             <CardDescription>{t("overview.systems.desc")}</CardDescription>
             <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.clearCache}>
               <CardAction className={CARD_ACTION_STACKED}>
@@ -117,7 +129,7 @@ export const DebugOverview = ({
 
               return (
                 <Link
-                  className={ROW_LINK}
+                  className={DEBUG_ROW_LINK}
                   key={area.id}
                   resetScroll={false}
                   to={debugTabPath(area.id)}
@@ -127,12 +139,12 @@ export const DebugOverview = ({
                     className="text-muted-foreground size-4 shrink-0"
                     weight="duotone"
                   />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="shrink-0 text-sm font-medium sm:w-40">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 @xl/debug-panel:flex-row @xl/debug-panel:items-center @xl/debug-panel:gap-3">
+                    <span className="shrink-0 text-sm font-medium @xl/debug-panel:w-32">
                       {t(`nav.${area.id}`)}
                     </span>
                     <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="text-muted-foreground min-w-0 text-sm tabular-nums sm:truncate">
+                      <span className="text-muted-foreground min-w-0 text-sm tabular-nums">
                         {tHealth(area.subtitle.key, area.subtitle.values)}
                       </span>
                       {area.id === "vitnode" && version ? (
@@ -141,6 +153,10 @@ export const DebugOverview = ({
                     </span>
                   </span>
                   <ToneIcon tone={area.tone} />
+                  <CaretRightIcon
+                    aria-hidden
+                    className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+                  />
                 </Link>
               );
             })}

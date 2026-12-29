@@ -26,6 +26,7 @@ import type {
 } from "./types";
 
 import { ContentEngineError } from "../errors";
+import { contentTagLimitFor, withContentTagLimit } from "../tags/server/limit";
 import { withContentTagsStore } from "../tags/server/store";
 import { createContentAdvancedStore } from "./advanced-store";
 import { createContentAdvancedTables } from "./advanced-tables";
@@ -210,18 +211,46 @@ export const createContentModel = <
   });
   // One store per model: it holds only the resolved tables and memoised
   // foreign-key targets, and every method takes the handle it runs on.
+  const collections = createContentAdvancedStore({
+    definition,
+    table,
+    tables: advancedTables,
+  });
   const advanced: ContentAdvancedStore = withContentTagsStore(
-    createContentAdvancedStore({
-      definition,
-      table,
-      tables: advancedTables,
-    }),
+    collections,
     definition,
   );
   // Reading `schemas` through the `AnyContentTypeDefinition` constraint widens
   // the row types; the object was built from this very definition, so this
   // restores what TypeScript lost.
   const schemas: ContentSchemas<TDefinition> = definition.schemas;
+
+  // What the writing services take, per tag limit. The limit belongs to the app
+  // that serves the request, while a model is shared by every app in the
+  // process. Kept, because the service caches its shape on the store.
+  const writesByTagLimit = new Map<
+    null | number,
+    { advanced: ContentAdvancedStore; schemas: ContentSchemas<TDefinition> }
+  >();
+  const writesFor = (c: Context) => {
+    const max = contentTagLimitFor(c, definition);
+    const known = writesByTagLimit.get(max);
+    if (known) return known;
+
+    const writes =
+      max === null
+        ? { advanced, schemas }
+        : {
+            advanced:
+              max === definition.tags.max
+                ? advanced
+                : withContentTagsStore(collections, definition, max),
+            schemas: withContentTagLimit(schemas, max),
+          };
+    writesByTagLimit.set(max, writes);
+
+    return writes;
+  };
 
   const localized = definition.localization.enabled;
   const translationTable = localized
@@ -268,12 +297,11 @@ export const createContentModel = <
 
   const buildService = (c: Context) =>
     createContentService({
-      advanced,
+      ...writesFor(c),
       c,
       columns,
       definition,
       provenance: provenanceTables,
-      schemas,
       table,
       translation: duplicateTranslations(c),
     });
@@ -320,7 +348,7 @@ export const createContentModel = <
     editorialService: definition.editorial.enabled
       ? (c: Context, { pluginId }: { pluginId: string }) =>
           createContentEditorialService({
-            advanced,
+            ...writesFor(c),
             c,
             // Publishes the record's languages in its own transaction, through
             // the editorial layer that gives each a revision and an address.
@@ -370,7 +398,6 @@ export const createContentModel = <
             definition,
             pluginId,
             provenance: provenanceTables,
-            schemas,
             table,
             translations:
               translationSearch && buildTranslationEditorial

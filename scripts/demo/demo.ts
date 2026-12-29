@@ -15,8 +15,10 @@
  * The APIs stamp everything "now", so afterwards the run moves its content
  * back over `--days` (default 42) straight in Postgres - posts, edits,
  * reactions, follows, notifications, join dates - and clears the Redis caches
- * that held the old dates. Connection settings come from the environment or
- * `apps/web/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
+ * that held the old dates. The posts' saved translations go in the same way
+ * (`lib/translations.ts`), and automatic translation is off until they are
+ * saved, so a run never calls the AI model. Connection settings come from the environment or
+ * `apps/api/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
  *
  * What a run creates is recorded in `runs/<runId>.json` for `--cleanup`.
  * Every demo account signs in with the password in `people.ts`.
@@ -26,7 +28,12 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-import type { DemoContext, DemoMember, DemoModule } from "./types";
+import type {
+  DemoContext,
+  DemoMember,
+  DemoModule,
+  DemoPublicReader,
+} from "./types";
 
 import { blogDemo } from "./blog";
 import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
@@ -35,6 +42,7 @@ import { legalDemo } from "./legal";
 import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
+import { pauseAutoTranslation } from "./lib/translations";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import {
@@ -92,13 +100,13 @@ if (args.help) {
 
   --only <ids>            Comma-separated modules to run (${MODULES.map(m => m.id).join(", ")})
   --base <url>            Install to fill (default http://localhost:3000)
-  --api <url>             Its API, when it runs separately (default VITNODE_API_URL, from apps/web/.env, else --base)
+  --api <url>             Its API, when it runs separately (default VITNODE_API_URL, from apps/api/.env, else localhost:8000 for the local demo)
   --admin-email <email>   Admin that creates accounts and structure (default test@test.com)
   --admin-password <pw>   (default Test123!)
   --seed <text>           Changes who reacts to what (default vitnode-demo)
   --days <n>              How far back the content goes (default 42)
-  --no-backdate           Leave everything dated now and unviewed (no database access)
-  --database-url <url>    Postgres for backdating (default POSTGRES_URL, from apps/web/.env)
+  --no-backdate           Leave everything dated now, unviewed and without saved translations (no database access)
+  --database-url <url>    Postgres for backdating and translations (default POSTGRES_URL, from apps/api/.env)
   --redis-url <url>       Redis to clear after backdating (default REDIS_URL)
   --cleanup <runId|last>  Delete everything a run created, then exit
   --allow-remote          Allow a --base or --api other than localhost
@@ -115,7 +123,11 @@ const base = new URL(args.base);
 let apiBase = base;
 const resolveApi = async () => {
   apiBase = new URL(
-    args.api ?? (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ?? base.href,
+    args.api ??
+      (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ??
+      (base.origin === "http://localhost:3000"
+        ? "http://localhost:8000"
+        : base.href),
   );
   for (const url of [base, apiBase]) {
     if (
@@ -511,18 +523,31 @@ const seed = async () => {
     warningReasons,
   };
 
-  for (const module of modules) {
-    console.log(`\n${module.id}`);
-    const moduleState = module.initialState();
-    manifest.modules[module.id] = moduleState;
-    await module.seed(context, moduleState);
-    await saveManifest(manifest);
-  }
+  const resumeAutoTranslation = await pauseAutoTranslation(admin, log);
+  const stop = () => {
+    void resumeAutoTranslation().finally(() => process.exit(130));
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  try {
+    for (const module of modules) {
+      console.log(`\n${module.id}`);
+      const moduleState = module.initialState();
+      manifest.modules[module.id] = moduleState;
+      await module.seed(context, moduleState);
+      await saveManifest(manifest);
+    }
 
-  if (args["no-backdate"]) {
-    log("\nLeft dated now (--no-backdate).");
-  } else {
-    await backdate({ activity, days, manifest, members, modules, now });
+    if (args["no-backdate"]) {
+      log("\nLeft dated now (--no-backdate).");
+    } else {
+      await backdate({ activity, days, manifest, members, modules, now });
+    }
+  } finally {
+    // After `backdate`, which saves the translations.
+    await resumeAutoTranslation();
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
   }
 
   console.log(`
@@ -552,7 +577,7 @@ const backdate = async ({
   const databaseUrl = args["database-url"] ?? env.POSTGRES_URL;
   if (!databaseUrl) {
     log(
-      "No POSTGRES_URL (environment, apps/web/.env or --database-url): everything stays dated now.",
+      "No POSTGRES_URL (environment, apps/api/.env or --database-url): everything stays dated now.",
     );
 
     return;
@@ -584,11 +609,20 @@ const backdate = async ({
     ];
   });
 
+  const guest = new Client(base, "guest", apiBase);
+  const readPublic: DemoPublicReader = async path => {
+    const result = await guest.request<Record<string, unknown>>(path);
+
+    return result.ok ? result.data : null;
+  };
+
   try {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
       for (const module of modules) {
         const state = manifest.modules[module.id];
-        if (module.backdate && state) await module.backdate(sql, state);
+        if (module.backdate && state) {
+          await module.backdate(sql, state, readPublic);
+        }
       }
       for (const user of users) {
         await sql(

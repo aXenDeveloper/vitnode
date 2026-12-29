@@ -5,13 +5,13 @@ export const popupSurfaceClassName =
 // A gentle curve keeps the fade visible through a short close. `ease-fluid`
 // would hide most of the popup within its first two frames.
 export const popupExitEaseClassName =
-  "data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)]";
+  "data-ending-style:ease-(--motion-ease-exit)";
 
 /**
  * Shared motion of popups anchored to a trigger: they grow out of it and
  * leave the same way. Matching endpoints let a close reverse mid-flight.
  */
-export const popupMotionClassName = `ease-fluid origin-(--transform-origin) transition-[opacity,scale,translate] duration-200 data-ending-style:duration-100 ${popupExitEaseClassName} data-[side=bottom]:[--popup-y:--spacing(-1)] data-[side=left]:[--popup-x:--spacing(1)] data-[side=right]:[--popup-x:--spacing(-1)] data-[side=top]:[--popup-y:--spacing(1)] data-ending-style:translate-x-(--popup-x,0px) data-ending-style:translate-y-(--popup-y,0px) data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:translate-x-(--popup-x,0px) data-starting-style:translate-y-(--popup-y,0px) data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:data-ending-style:translate-none motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:translate-none motion-reduce:data-starting-style:scale-100`;
+export const popupMotionClassName = `ease-fluid origin-(--transform-origin) transition-[opacity,scale,translate] duration-(--motion-popup-enter) data-ending-style:duration-(--motion-popup-exit) ${popupExitEaseClassName} data-[side=bottom]:[--popup-y:--spacing(-1)] data-[side=left]:[--popup-x:--spacing(1)] data-[side=right]:[--popup-x:--spacing(-1)] data-[side=top]:[--popup-y:--spacing(1)] data-ending-style:translate-x-(--popup-x,0px) data-ending-style:translate-y-(--popup-y,0px) data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:translate-x-(--popup-x,0px) data-starting-style:translate-y-(--popup-y,0px) data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:data-ending-style:translate-none motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:translate-none motion-reduce:data-starting-style:scale-100`;
 
 /**
  * Keep submenu placement and motion identical to the parent menu. Opening from

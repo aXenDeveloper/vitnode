@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 import { ImageIcon } from "@phosphor-icons/react/ssr";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+} from "@vitnode/core/components/ui/card";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
@@ -26,7 +31,7 @@ export { BlogCategorySwatch, categoryBorder, categoryStyle };
 type Categories = ReadonlyMap<number, BlogIndexCategory>;
 
 const tag =
-  "inline-flex h-7 max-w-full items-center gap-1.5 rounded-md border px-2 text-xs font-medium";
+  "inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2 text-xs font-medium";
 
 const BlogCategoryTags = ({
   categories,
@@ -57,17 +62,13 @@ const BlogCategoryTags = ({
             className={cn(
               tag,
               onImage
-                ? "bg-black/55 text-white backdrop-blur-sm"
-                : "text-foreground",
+                ? "bg-black/65 text-white backdrop-blur-sm"
+                : "bg-muted text-foreground",
             )}
-            style={{
-              ...categoryStyle(category),
-              borderColor: onImage ? "var(--blog-category)" : categoryBorder,
-            }}
           >
             <BlogCategorySwatch
               category={category}
-              className={onImage ? "ring-white/25" : undefined}
+              className={cn("size-2 rounded-full", onImage && "ring-white/25")}
             />
             <span className="truncate">{category.name}</span>
           </span>
@@ -79,8 +80,8 @@ const BlogCategoryTags = ({
             tag,
             "tabular-nums",
             onImage
-              ? "border-white/30 bg-black/55 text-white backdrop-blur-sm"
-              : "border-border text-muted-foreground",
+              ? "bg-black/65 text-white backdrop-blur-sm"
+              : "bg-muted text-muted-foreground",
           )}
         >
           <span aria-hidden="true">+{hidden}</span>
@@ -102,26 +103,29 @@ type BlogPostAuthor = BlogPostCardData["authorId"][number];
 
 const BlogPostAuthors = ({
   authors,
-  onImage,
 }: {
   authors: BlogPostAuthor[];
-  onImage: boolean;
 }): ReactNode => {
   const t = useTranslations("@vitnode/blog.list");
   const [first, second] = authors;
   const authorName = (author: BlogPostAuthor) => (
-    <UserFormat
-      className="max-w-full align-bottom"
-      format={!onImage}
-      user={author}
-    />
+    <UserFormat className="max-w-full align-bottom" format user={author} />
   );
 
   if (authors.length === 2) {
-    return t.rich("authors_two", {
-      first: () => authorName(first),
-      second: () => authorName(second),
-    });
+    return (
+      <>
+        <span className="hidden @md/byline:inline">
+          {t.rich("authors_two", {
+            first: () => authorName(first),
+            second: () => authorName(second),
+          })}
+        </span>
+        <span className="@md/byline:hidden">
+          {t.rich("authors_many", { count: 1, first: () => authorName(first) })}
+        </span>
+      </>
+    );
   }
 
   if (authors.length > 2) {
@@ -136,28 +140,25 @@ const BlogPostAuthors = ({
 
 const BlogPostByline = ({
   className,
-  onImage = false,
   post,
   ringClassName,
-  size = 24,
   viewCount,
 }: {
   className?: string;
-  onImage?: boolean;
   post: BlogPostCardData;
   ringClassName: string;
-  size?: number;
   viewCount?: number;
 }) => {
   const t = useTranslations("@vitnode/blog.list");
   const format = useFormatter();
   const { authorId: authors } = post;
+  const compact = authors.length > 1;
   const published = post.publishedAt ? new Date(post.publishedAt) : null;
 
   return (
     <div
       className={cn(
-        "flex min-w-0 items-center gap-2 text-sm leading-relaxed",
+        "text-muted-foreground @container/byline flex min-w-0 flex-1 items-center gap-1.5 text-sm leading-relaxed",
         className,
       )}
     >
@@ -177,7 +178,7 @@ const BlogPostByline = ({
                     index > 0 && "-ms-2",
                   )}
                   key={author.id}
-                  size={size}
+                  size={24}
                   style={{ zIndex: authors.length - index }}
                   user={author}
                 />
@@ -185,14 +186,26 @@ const BlogPostByline = ({
             </span>
             <span className="truncate">
               <span className="sr-only">{t("by")} </span>
-              <BlogPostAuthors authors={authors} onImage={onImage} />
+              <BlogPostAuthors authors={authors} />
             </span>
           </span>
-          {published ? <span aria-hidden="true">·</span> : null}
+          {published ? (
+            <span
+              aria-hidden="true"
+              className={compact ? "@max-sm/byline:hidden" : undefined}
+            >
+              ·
+            </span>
+          ) : null}
         </>
       ) : null}
       {published ? (
-        <span className="shrink-0 tabular-nums">
+        <span
+          className={cn(
+            "shrink-0 tabular-nums",
+            compact && "@max-sm/byline:sr-only",
+          )}
+        >
           <span className="sr-only">{t("published")} </span>
           <time dateTime={published.toISOString()}>
             {format.dateTime(published, { dateStyle: "medium" })}
@@ -200,10 +213,10 @@ const BlogPostByline = ({
         </span>
       ) : null}
       {viewCount === undefined ? null : (
-        <>
-          <span aria-hidden="true">·</span>
-          <ContentViewCount className="tabular-nums" value={viewCount} />
-        </>
+        <ContentViewCount
+          className="ms-auto shrink-0 tabular-nums"
+          value={viewCount}
+        />
       )}
     </div>
   );
@@ -231,7 +244,7 @@ const BlogPostCover = ({
             occurrence: { alt: post.coverImageAlt },
           }).alt
         }
-        className="size-full object-cover outline-1 -outline-offset-1 outline-black/10 transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none dark:outline-white/10"
+        className="size-full object-cover outline-1 -outline-offset-1 outline-black/10 transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none dark:outline-white/10"
         decoding="async"
         fetchPriority={isPriority ? "high" : undefined}
         height={post.coverImage.height}
@@ -283,7 +296,7 @@ const PostTitleLink = ({
 }) => (
   <HrefLink
     className={cn(
-      "underline-offset-4 group-hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none",
+      "underline-offset-4 group-hover:underline after:absolute after:inset-0 after:z-1 after:content-[''] focus-visible:outline-none",
       className,
     )}
     href={blogPostHref(post.friendlyUrl)}
@@ -313,48 +326,62 @@ export const BlogPostTile = ({
   const lang = usePostLang(post);
 
   return (
-    <article
+    <Card
+      render={<article lang={lang} />}
       className={cn(
-        "group relative isolate grid aspect-video overflow-clip rounded-xl bg-black",
+        "group hover:ring-foreground/20 relative isolate",
         cardFocus,
         className,
       )}
-      lang={lang}
     >
       <div
-        className="absolute inset-0 -z-10 overflow-hidden rounded-xl"
-        {...sharedCover(post)}
+        className={cn(
+          "grid min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(min-content,1fr)] rounded-lg bg-black text-white",
+          isLead ? "min-h-72 sm:min-h-96" : "min-h-44 sm:min-h-48",
+        )}
       >
-        <BlogPostCover
-          // White text sits on it, so a missing cover needs a dark ground.
-          className={cn("size-full", !post.coverImage && "bg-neutral-500")}
-          isPriority={isLead}
-          post={post}
-          sizes={
-            isLead
-              ? "(min-width: 64rem) 52rem, 100vw"
-              : "(min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
-          }
-        />
         <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-black/0"
-        />
-      </div>
-      <div className="flex w-full min-w-0 flex-col justify-between gap-4 p-4 md:p-5">
-        <BlogCategoryTags
-          categories={categories}
-          max={isLead ? 3 : 2}
-          onImage
-          post={post}
-        />
-        <div className="flex min-w-0 flex-col gap-2">
+          className="relative col-start-1 row-start-1 min-h-0 overflow-hidden rounded-lg"
+          {...sharedCover(post)}
+        >
+          <BlogPostCover
+            // White text sits on it, so a missing cover needs a dark ground.
+            className={cn(
+              "absolute inset-0",
+              !post.coverImage && "bg-neutral-500",
+            )}
+            isPriority={isLead}
+            post={post}
+            sizes={
+              isLead
+                ? "(min-width: 64rem) 52rem, 100vw"
+                : "(min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
+            }
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-black/5"
+          />
+        </div>
+
+        <div
+          className={cn(
+            "z-1 col-start-1 row-start-1 flex min-w-0 flex-col justify-between gap-6",
+            isLead ? "p-5 sm:p-7" : "p-4",
+          )}
+        >
+          <BlogCategoryTags
+            categories={categories}
+            max={isLead ? 3 : 2}
+            onImage
+            post={post}
+          />
           <h3
             className={cn(
               "w-fit max-w-full font-semibold tracking-tight text-balance text-white",
               isLead
-                ? "line-clamp-2 text-xl md:line-clamp-3 md:text-4xl"
-                : "line-clamp-2 text-lg leading-snug",
+                ? "line-clamp-3 text-2xl md:text-4xl"
+                : "line-clamp-3 text-lg leading-snug",
             )}
             {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
           >
@@ -364,17 +391,16 @@ export const BlogPostTile = ({
             />
             <PostTitleLink className="decoration-white/40" post={post} />
           </h3>
-          <BlogPostByline
-            className="flex-wrap gap-y-1 text-white/80"
-            onImage
-            post={post}
-            ringClassName="ring-black/40"
-            size={isLead ? 28 : 24}
-            viewCount={viewCount}
-          />
         </div>
       </div>
-    </article>
+      <CardFooter className="px-2.5 pb-1.5">
+        <BlogPostByline
+          post={post}
+          ringClassName="ring-card"
+          viewCount={viewCount}
+        />
+      </CardFooter>
+    </Card>
   );
 };
 
@@ -396,40 +422,42 @@ export const BlogPostCard = ({
   const lang = usePostLang(post);
 
   return (
-    <article
+    <Card
       className={cn(
-        "group bg-card text-card-foreground relative grid grid-cols-1 gap-4 rounded-2xl p-2 shadow-xs ring-1 ring-black/5 transition-shadow duration-150 ease-out hover:shadow-md hover:ring-black/10 sm:grid-cols-[16rem_1fr] sm:gap-6 md:grid-cols-[18rem_1fr] dark:ring-white/10 dark:hover:ring-white/20",
+        "group hover:ring-foreground/20 @container/story relative isolate",
         cardFocus,
       )}
-      lang={lang}
+      render={<article lang={lang} />}
     >
-      <div
-        className="relative isolate overflow-hidden rounded-lg"
-        {...sharedCover(post)}
-      >
-        <div aria-hidden="true" className="aspect-video" />
-        <BlogPostCover
-          className="absolute inset-0"
-          post={post}
-          sizes="(min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
-        />
-      </div>
-      <div className="flex min-w-0 flex-col gap-3 px-2 pb-2 sm:py-3 sm:pe-4">
-        <BlogCategoryTags categories={categories} max={3} post={post} />
-        <h3
-          className="text-foreground line-clamp-3 w-fit max-w-full text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl"
-          {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
+      <CardContent className="grid min-w-0 grid-cols-1 overflow-hidden p-0 @xl/story:grid-cols-[minmax(12rem,31%)_minmax(0,1fr)]">
+        <div
+          className="relative isolate overflow-hidden"
+          {...sharedCover(post)}
         >
-          <PostHiddenIcon className="size-5" post={post} />
-          <PostTitleLink className="decoration-foreground/30" post={post} />
-        </h3>
-        <BlogPostByline
-          className="text-muted-foreground mt-auto pt-1"
-          post={post}
-          ringClassName="ring-card"
-          viewCount={viewCount}
-        />
-      </div>
-    </article>
+          <div aria-hidden="true" className="aspect-video" />
+          <BlogPostCover
+            className="absolute inset-0"
+            post={post}
+            sizes="(min-width: 48rem) 18rem, (min-width: 40rem) 16rem, 100vw"
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2.5 p-4">
+          <BlogCategoryTags categories={categories} max={3} post={post} />
+          <h3
+            className="text-foreground line-clamp-3 w-fit max-w-full text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl"
+            {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
+          >
+            <PostHiddenIcon className="size-5" post={post} />
+            <PostTitleLink className="decoration-foreground/30" post={post} />
+          </h3>
+          <BlogPostByline
+            className="mt-auto flex-none pt-1"
+            post={post}
+            ringClassName="ring-card dark:ring-popover"
+            viewCount={viewCount}
+          />
+        </div>
+      </CardContent>
+    </Card>
   );
 };

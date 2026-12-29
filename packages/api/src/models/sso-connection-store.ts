@@ -15,7 +15,7 @@ import {
   core_users_sso_operations,
   core_users_sso_profile_sources as profileSources,
 } from "@/database/users";
-import { isForeignKeyViolation, isUniqueViolation } from "@/lib/db-errors";
+import { isForeignKeyViolation } from "@/lib/db-errors";
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
 import { forEachSqlBatch } from "@/lib/sql-batches";
 
@@ -187,6 +187,12 @@ export interface SsoConnectionStore {
 
 type Db = Context["var"]["db"];
 
+/** Who owns a provider account, after {@link claimSsoIdentity}. */
+export type SsoClaim =
+  /** `ownerId` is the other member. */
+  | { outcome: "taken"; ownerId: number }
+  | { outcome: Exclude<SsoLinkOutcome, "taken"> };
+
 const operationColumns = {
   authRevision: core_users_sso_operations.authRevision,
   codeVerifier: core_users_sso_operations.codeVerifier,
@@ -251,14 +257,13 @@ const sourcesOf = (userId: number, fields: SsoProfileField[]) =>
 
 const excluded = alias(profileSources, "excluded");
 
-const accountOwner = async (
-  db: Pick<Db, "select">,
-  {
-    providerAccountId,
-    providerId,
-  }: { providerAccountId: string; providerId: string },
-): Promise<null | number> => {
-  const [owner] = await db
+type NewConnection = typeof core_users_sso.$inferInsert;
+
+const existingClaim = async (
+  tx: Pick<Db, "select">,
+  { providerAccountId, providerId, userId }: NewConnection,
+): Promise<null | SsoClaim> => {
+  const [owner] = await tx
     .select({ userId: core_users_sso.userId })
     .from(core_users_sso)
     .where(
@@ -268,15 +273,50 @@ const accountOwner = async (
       ),
     )
     .limit(1);
+  if (owner) {
+    return owner.userId === userId
+      ? { outcome: "already_linked" }
+      : { outcome: "taken", ownerId: owner.userId };
+  }
 
-  return owner?.userId ?? null;
+  const [own] = await tx
+    .select({ userId: core_users_sso.userId })
+    .from(core_users_sso)
+    .where(connectionOf(userId, providerId))
+    .limit(1);
+
+  return own ? { outcome: "provider_in_use" } : null;
 };
 
-const ownershipOutcome = (
-  ownerId: number,
-  userId: number,
-): Extract<SsoLinkOutcome, "already_linked" | "taken"> =>
-  ownerId === userId ? "already_linked" : "taken";
+/**
+ * Connects a provider account to a member, or says why not. It never moves or
+ * replaces a connection, and `tx` stays usable whatever the outcome. The caller
+ * decides who may do this: lock the member's row first in the same transaction.
+ */
+export const claimSsoIdentity = async (
+  tx: Pick<Db, "insert" | "select">,
+  values: NewConnection,
+): Promise<SsoClaim> => {
+  const known = await existingClaim(tx, values);
+  if (known) return known;
+
+  // Somebody else may be claiming the same provider account right now, which
+  // the check above can't see. This waits for them.
+  const inserted = await tx
+    .insert(core_users_sso)
+    .values(values)
+    .onConflictDoNothing()
+    .returning({ userId: core_users_sso.userId });
+  if (inserted.length > 0) return { outcome: "linked" };
+
+  const claimedMeanwhile = await existingClaim(tx, values);
+  if (claimedMeanwhile) return claimedMeanwhile;
+
+  // Their connection is gone again. Postgres names any other conflict.
+  await tx.insert(core_users_sso).values(values);
+
+  return { outcome: "linked" };
+};
 
 export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
   clearSources: async ({ fields, userId }) => {
@@ -358,35 +398,12 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     return row ?? null;
   },
 
-  link: async (values, guard) => {
-    try {
-      return await db.transaction(async tx => {
-        await guard?.(tx);
-        const ownerId = await accountOwner(tx, values);
-        if (ownerId !== null) return ownershipOutcome(ownerId, values.userId);
+  link: async (values, guard) =>
+    await db.transaction(async tx => {
+      await guard?.(tx);
 
-        const [own] = await tx
-          .select({ providerAccountId: core_users_sso.providerAccountId })
-          .from(core_users_sso)
-          .where(connectionOf(values.userId, values.providerId))
-          .limit(1);
-
-        if (own) return "provider_in_use";
-
-        await tx.insert(core_users_sso).values(values);
-
-        return "linked";
-      });
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-
-      const ownerId = await accountOwner(db, values);
-
-      return ownerId === null
-        ? "provider_in_use"
-        : ownershipOutcome(ownerId, values.userId);
-    }
-  },
+      return (await claimSsoIdentity(tx, values)).outcome;
+    }),
 
   listConnections: async userId =>
     await db

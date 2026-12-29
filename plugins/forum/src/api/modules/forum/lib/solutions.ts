@@ -8,6 +8,7 @@ import {
   zodContentPublicAttribution,
   zodContentPublicPerson,
 } from "@vitnode/api/content";
+import { richTextExcerpt } from "@vitnode/api/content/rich-text";
 import {
   contentContainerScopeResources,
   createContentAccess,
@@ -32,7 +33,6 @@ import { forum_topic_solutions } from "@/database/solutions";
 import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
 
-import { excerptOf } from "./feed-replies";
 import {
   isEligibleAnswer,
   loadEffectiveSolutions,
@@ -193,7 +193,7 @@ export const readTopicSolution = async (
       author: comment.author,
       authorAttribution: comment.authorAttribution,
       commentId: comment.id,
-      excerpt: excerptOf(comment.body, SOLUTION_EXCERPT_LENGTH),
+      excerpt: richTextExcerpt(comment.body, SOLUTION_EXCERPT_LENGTH),
       publishedAt: iso(comment.publishedAt),
       selectedAt,
       slug: comment.slug,
@@ -262,6 +262,58 @@ interface Change {
   topicId: number;
   version: number;
 }
+
+/**
+ * Stores a topic's answer, or its removal, and adds the entry to the topic's
+ * timeline, in the caller's transaction, which holds the topic's lock. Checks
+ * nothing, expires no cache and emits nothing.
+ */
+export const writeTopicSolution = async (
+  c: Context,
+  tx: Database,
+  {
+    actorId,
+    at,
+    commentId,
+    previousCommentId,
+    topicId,
+    version,
+  }: {
+    actorId: null | number;
+    /** When it was chosen, for an older choice. Now when left out. */
+    at?: Date;
+    commentId: null | number;
+    previousCommentId: null | number;
+    topicId: number;
+    version: number;
+  },
+): Promise<void> => {
+  const values = {
+    commentId,
+    selectedAt: at ?? new Date(),
+    selectedById: actorId,
+    version,
+  };
+  await tx
+    .insert(forum_topic_solutions)
+    .values({ ...values, topicId })
+    .onConflictDoUpdate({
+      set: values,
+      target: forum_topic_solutions.topicId,
+    });
+
+  // Everyone reading the topic sees who chose or removed its answer.
+  await recordContentActivity(c, {
+    action: commentId === null ? "solution_cleared" : "solution_selected",
+    actorId,
+    contentTypeId: topicContent.definition.id,
+    createdAt: at,
+    data: { commentId: commentId ?? previousCommentId },
+    itemId: topicId,
+    pluginId: manifest.id,
+    tx,
+  });
+};
 
 /**
  * Sets, replaces or clears a topic's solution in one transaction: the topic
@@ -361,29 +413,12 @@ export const changeTopicSolution = async (
     }
 
     const { version } = decision;
-    const values = {
-      commentId,
-      selectedAt: new Date(),
-      selectedById: user.id,
-      version,
-    };
-    await tx
-      .insert(forum_topic_solutions)
-      .values({ ...values, topicId })
-      .onConflictDoUpdate({
-        set: values,
-        target: forum_topic_solutions.topicId,
-      });
-
-    // Everyone reading the topic sees who chose or removed its answer.
-    await recordContentActivity(c, {
-      action: commentId === null ? "solution_cleared" : "solution_selected",
+    await writeTopicSolution(c, tx, {
       actorId: user.id,
-      contentTypeId: topicContent.definition.id,
-      data: { commentId: commentId ?? current.commentId },
-      itemId: topicId,
-      pluginId: manifest.id,
-      tx,
+      commentId,
+      previousCommentId: current.commentId,
+      topicId,
+      version,
     });
 
     const change: Change = {

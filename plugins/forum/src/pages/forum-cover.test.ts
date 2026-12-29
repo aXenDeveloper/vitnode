@@ -45,7 +45,7 @@ it("keeps the cover date independent of the last post without sending the newest
     authorAttribution: null,
     commentSlug: "comment",
     publishedAt: "2026-03-02",
-    topic: { slug: "old", title: "Old" },
+    topic: { id: 1, slug: "old", title: "Old" },
   };
   const stats = {
     commentCount: 1,

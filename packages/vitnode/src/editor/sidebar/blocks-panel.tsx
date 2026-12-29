@@ -3,23 +3,21 @@ import type { ReactElement } from "react";
 import {
   ColumnsIcon,
   CrosshairIcon,
-  MagnifyingGlassIcon,
   SquaresFourIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { useId, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardPanel, CardTitle } from "@/components/ui/card";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import {
+  WIDGET_OPTION_CLASS,
+  WidgetPickerSearch,
+  WidgetOptionBody,
+} from "@/components/widget-picker";
 
 import type {
   AreaCatalogEntry,
@@ -33,10 +31,6 @@ import {
   groupBlockCatalog,
   mergeBlockCatalogs,
 } from "../block-picker/catalog";
-import {
-  BLOCK_CATALOG_CARD_CLASS,
-  BlockCatalogEntryCard,
-} from "../block-picker/entry-card";
 import { useVisualEditor } from "../context";
 import {
   useAreaCatalogDraggable,
@@ -48,8 +42,8 @@ import { insertTargetScope } from "./insert-target";
 import { EditorPanelHeader } from "./panel-header";
 
 const CATALOG_ITEM_CLASS = cn(
-  BLOCK_CATALOG_CARD_CLASS,
-  "group/entry enabled:hover:bg-muted/60 data-dragging:bg-primary/5 ease-fluid focus-visible:outline-ring cursor-grab transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 data-dragging:opacity-50 motion-reduce:transition-none",
+  WIDGET_OPTION_CLASS,
+  "group/entry enabled:hover:bg-muted enabled:hover:text-foreground enabled:active:bg-foreground/10 data-dragging:bg-primary/5 ease-fluid focus-visible:outline-ring cursor-grab transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 data-dragging:opacity-50 motion-reduce:transition-none",
 );
 
 const BlockCatalogItem = ({
@@ -76,10 +70,7 @@ const BlockCatalogItem = ({
       ref={setNodeRef}
       type="button"
     >
-      <BlockCatalogEntryCard
-        entry={entry}
-        icon={<BlockGlyph icon={entry.icon} />}
-      />
+      <WidgetOptionBody entry={entry} icon={<BlockGlyph icon={entry.icon} />} />
     </button>
   );
 };
@@ -109,7 +100,7 @@ const AreaCatalogItem = ({
       ref={setNodeRef}
       type="button"
     >
-      <BlockCatalogEntryCard
+      <WidgetOptionBody
         entry={area}
         icon={<ColumnsIcon aria-hidden weight="duotone" />}
       />
@@ -158,8 +149,6 @@ export const AvailableBlocksPanel = (): ReactElement => {
   const t = useTranslations("core.editor");
   const { insertTarget, state } = useVisualEditor();
   const [query, setQuery] = useState("");
-  const searchId = useId();
-  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const catalog = useMemo(() => {
     const targeted = insertTarget
@@ -209,49 +198,20 @@ export const AvailableBlocksPanel = (): ReactElement => {
       </EditorPanelHeader>
 
       <div className="flex flex-col gap-3 px-3 pb-4">
-        <div className="flex flex-col gap-2">
-          <label className="sr-only" htmlFor={searchId}>
-            {t("picker.search")}
-          </label>
-
-          <InputGroup>
-            <InputGroupInput
-              id={searchId}
-              onChange={event => {
-                setQuery(event.target.value);
-              }}
-              placeholder={t("picker.search")}
-              ref={inputRef}
-              type="search"
-              value={query}
-            />
-            <InputGroupAddon>
-              <MagnifyingGlassIcon aria-hidden weight="duotone" />
-            </InputGroupAddon>
-            {query.length > 0 && (
-              <InputGroupAddon align="inline-end">
-                <TooltipWithContent text={t("picker.clear")}>
-                  <InputGroupButton
-                    aria-label={t("picker.clear")}
-                    onClick={() => {
-                      setQuery("");
-                      inputRef.current?.focus();
-                    }}
-                    size="icon-xs"
-                  >
-                    <XIcon aria-hidden />
-                  </InputGroupButton>
-                </TooltipWithContent>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-        </div>
+        <WidgetPickerSearch
+          clearLabel={t("picker.clear")}
+          label={t("picker.search")}
+          query={query}
+          setQuery={setQuery}
+        />
 
         {groups.length > 0
           ? groups.map(group => (
-              <Card key={group.id} render={<section />} variant="secondary">
+              <Card key={group.id} render={<section />} size="sm">
                 <CardHeader>
-                  <CardTitle render={<h3 />}>{group.label}</CardTitle>
+                  <CardTitle className="first-letter:uppercase" render={<h3 />}>
+                    {group.label}
+                  </CardTitle>
                 </CardHeader>
                 <CardPanel render={<ul />}>
                   {group.kind === "layout" ? (

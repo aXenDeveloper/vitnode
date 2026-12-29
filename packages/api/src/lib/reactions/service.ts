@@ -82,14 +82,38 @@ export interface ReactionTargetRef {
 
 const EMPTY_COUNTS: ReactionCounts = { counts: [], seq: 0, total: 0 };
 
+const lockKeyOf = (target: ReactionTargetRef, id: string): string =>
+  `core_reactions:${target.pluginId}:${target.type}:${id}`;
+
 /** Serializes writes to one target until the transaction ends. */
 const lockTarget = async (
   tx: ContentDatabase,
   target: ReactionTargetRef,
   id: string,
 ) => {
-  const key = `core_reactions:${target.pluginId}:${target.type}:${id}`;
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${lockKeyOf(target, id)}))`,
+  );
+};
+
+/**
+ * {@link lockTarget} for a batch, in one statement. The sorted subquery makes
+ * every batch take its locks in the same order, so two can't wait for each
+ * other.
+ */
+export const lockReactionTargets = async (
+  tx: ContentDatabase,
+  target: ReactionTargetRef,
+  ids: readonly string[],
+): Promise<void> => {
+  if (ids.length === 0) return;
+  const keys = sql.join(
+    ids.map(id => sql`(${lockKeyOf(target, id)}::text)`),
+    sql`, `,
+  );
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(key) from (select distinct hashtext(name) as key from (values ${keys}) as names(name) order by key) as locks`,
+  );
 };
 
 const targetWhere = (target: ReactionTargetRef, ids: string[]) =>
@@ -99,7 +123,10 @@ const targetWhere = (target: ReactionTargetRef, ids: string[]) =>
     inArray(core_reactions_counts.targetId, ids),
   );
 
-const entriesWhere = (target: ReactionTargetRef, ids: string[]) =>
+export const reactionEntriesWhere = (
+  target: ReactionTargetRef,
+  ids: string[],
+) =>
   and(
     eq(core_reactions_entries.pluginId, target.pluginId),
     eq(core_reactions_entries.targetType, target.type),
@@ -202,7 +229,7 @@ const viewerCodes = async (
     .from(core_reactions_entries)
     .where(
       and(
-        entriesWhere(target, ids),
+        reactionEntriesWhere(target, ids),
         eq(core_reactions_entries.userId, user.id),
       ),
     );
@@ -493,7 +520,7 @@ export const addReaction = async (
       .from(core_reactions_entries)
       .where(
         and(
-          entriesWhere(target, [id]),
+          reactionEntriesWhere(target, [id]),
           eq(core_reactions_entries.userId, user.id),
         ),
       );
@@ -654,7 +681,7 @@ export const removeReaction = async (
       .delete(core_reactions_entries)
       .where(
         and(
-          entriesWhere(target, [id]),
+          reactionEntriesWhere(target, [id]),
           eq(core_reactions_entries.userId, user.id),
           ...(reaction
             ? [eq(core_reactions_entries.reactionId, reaction.id)]
@@ -733,7 +760,7 @@ export const deleteReactions = async (
     .transaction(async (tx: ContentDatabase) => {
       const removed = await tx
         .delete(core_reactions_entries)
-        .where(entriesWhere(target, ids))
+        .where(reactionEntriesWhere(target, ids))
         .returning({
           reactionId: core_reactions_entries.reactionId,
           targetAuthorId: core_reactions_entries.targetAuthorId,

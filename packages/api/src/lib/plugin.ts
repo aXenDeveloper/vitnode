@@ -4,9 +4,11 @@ import type { BlockPluginSource } from "@/blocks/types";
 import type { AnyContentContainerDefinition } from "@/content/containers/types";
 import type { AnyEditablePageDefinition } from "@/content/editor/types";
 import type { RegisteredContentType } from "@/content/registry";
+import type { ContentMaintenanceHandler } from "@/content/server/historical-maintenance";
 import type { AnyContentModel } from "@/content/server/model";
 import type { ContentNotificationsConfig } from "@/content/server/notifications/define";
 import type { AnyContentTypeDefinition } from "@/content/types";
+import type { IntegrationPermission } from "@/integrations/registry";
 import type { AuditActionDefinition } from "@/lib/audit/actions";
 import type { ApiPluginContract } from "@/lib/fetcher/contract";
 import type { LocaleMessagesMap } from "@/lib/i18n/types";
@@ -41,6 +43,10 @@ import {
 import { contentDefinitionOf } from "@/content/server/model";
 import { contentReactionTarget } from "@/content/server/reaction-target";
 import { contentReportTarget } from "@/content/server/report-target";
+import {
+  CONTENT_TAG_LIMITS,
+  isContentTagLimit,
+} from "@/content/tags/normalize";
 import { CONFIG } from "@/lib/config";
 import { assertPluginManifest } from "@/lib/plugin-manifest";
 
@@ -100,13 +106,18 @@ export interface BuildPluginApiReturn<
     readonly BaseBuildModuleReturn<P>[],
 > {
   aiActions?: AnyAiActionDefinition[];
+  /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
+  integrations?: readonly IntegrationPermission[];
   /** The audit actions the plugin records, for the Activity Logs filters. */
   auditActions?: readonly AuditActionDefinition[];
   blocks?: BlockPluginSource;
   contentContainers?: AnyContentContainerDefinition[];
+  contentMaintenance?: ContentMaintenanceHandler[];
   contentModels?: AnyContentModel[];
   /** Content notification rules; their types are already in `notificationTypes`. */
   contentNotifications?: ContentNotificationsConfig[];
+  /** Tag limits per content type id; see `buildApiPlugin`. */
+  contentTagLimits?: Readonly<Record<string, number>>;
   contentTypes?: AnyContentTypeDefinition[];
   cronJobs?: Omit<CronJobConfig, "pluginId">[];
   editablePages?: AnyEditablePageDefinition[];
@@ -170,7 +181,8 @@ export type AnyBuildPluginApiReturn = BuildPluginApiReturn<
  * own entries, unless `permissionStaff` already declares that module.
  *
  * @throws When `manifest` is malformed; when `blocks` or `permissionStaff`
- * belongs to another plugin; when content types, containers, editable pages,
+ * belongs to another plugin; when `contentTagLimits` names a type without
+ * `tags` or a number out of range; when content types, containers, editable pages,
  * AI actions, search indexers or notification types are invalid or collide.
  * In development, also
  * when no installed package's `package.json` has the plugin id as its name, and
@@ -199,9 +211,12 @@ export function buildApiPlugin<
   const Modules extends readonly BuildModuleReturn<P, string>[] = readonly [],
 >({
   aiActions,
+  integrations,
   auditActions,
   blocks,
+  contentMaintenance,
   contentNotifications,
+  contentTagLimits,
   editablePages,
   eventDefinitions,
   manifest,
@@ -222,6 +237,8 @@ export function buildApiPlugin<
    * `runAsSystem()`; admins configure them and grant their permission per role.
    */
   aiActions?: AnyAiActionDefinition[];
+  /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
+  integrations?: readonly IntegrationPermission[];
   /**
    * The audit actions the plugin records with `c.get("audit").record()`, from
    * `defineAuditActions`. Optional: an undeclared action is still recorded and
@@ -235,11 +252,28 @@ export function buildApiPlugin<
    */
   blocks?: BlockPluginSource;
   /**
+   * How the plugin refreshes data it derives from content records, such as
+   * cached counts, after an import. Imported records emit no events, so a
+   * plugin that only listens to `created` or `published` misses them.
+   */
+  contentMaintenance?: ContentMaintenanceHandler[];
+  /**
    * Notifications for Content Engine operations, each built with
    * `buildContentNotifications()`. Their notification types are registered
    * with the plugin, so preferences and the AdminCP list them.
    */
   contentNotifications?: ContentNotificationsConfig[];
+  /**
+   * How many tags one record may carry, by the id of a content type of this
+   * plugin that has `tags`: a whole number from 1 to 20, instead of the
+   * definition's `tags.max`. For a plugin that lets the app choose, by an option
+   * of its factory. Every write checks it, and forms read it from
+   * `GET /tags/limit`.
+   *
+   * Lowering it removes nothing: a record over the limit keeps its tags and
+   * takes no new ones.
+   */
+  contentTagLimits?: Readonly<Record<string, number>>;
   /** Pages built from widgets that admins edit in place. Page ids must be unique within the plugin. */
   editablePages?: AnyEditablePageDefinition[];
   /**
@@ -394,6 +428,12 @@ export function buildApiPlugin<
     contentTypes.map(definition => ({ definition, pluginId })),
   );
 
+  assertContentTagLimits(
+    pluginId,
+    contentTagLimits,
+    registered.map(entry => entry.definition),
+  );
+
   for (const { definition } of registered) {
     registerContentEventOwner(definition, pluginId);
   }
@@ -474,6 +514,7 @@ export function buildApiPlugin<
   return {
     pluginId,
     aiActions,
+    integrations,
     auditActions,
     blocks,
     editablePages: registeredPages.map(entry => entry.page),
@@ -484,8 +525,10 @@ export function buildApiPlugin<
     hono,
     openApiTags: [...new Set(openApiTags)],
     contentContainers: registeredContainers,
+    contentMaintenance,
     contentModels,
     contentNotifications,
+    contentTagLimits,
     contentTypes: registered.map(entry => entry.definition),
     publicContentTypes: [...publishing.values()],
     cronJobs,
@@ -525,6 +568,28 @@ export function buildApiPlugin<
       ],
     },
   };
+}
+
+/** At startup, so a wrong number stops the app instead of every write. */
+function assertContentTagLimits(
+  pluginId: string,
+  limits: Readonly<Record<string, number>> | undefined,
+  contentTypes: readonly AnyContentTypeDefinition[],
+): void {
+  const byId = new Map(contentTypes.map(entry => [entry.id, entry]));
+  for (const [id, max] of Object.entries(limits ?? {})) {
+    const definition = byId.get(id);
+    if (!definition?.tags.enabled) {
+      throw new Error(
+        `Plugin "${pluginId}" sets a tag limit for "${id}", which is not one of its content types with \`tags\`.`,
+      );
+    }
+    if (!isContentTagLimit(max)) {
+      throw new Error(
+        `Plugin "${pluginId}" sets the tag limit of "${id}" to ${String(max)}. It is a whole number from 1 to ${CONTENT_TAG_LIMITS.maxPerItemCap}.`,
+      );
+    }
+  }
 }
 
 function withContainerPermissions(

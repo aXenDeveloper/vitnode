@@ -49,11 +49,23 @@ export type {
   ContentAccessScopeRef,
   ContentAccessSource,
 } from "../access/server/source";
+export { setContentAccessRules } from "../access/server/write";
+export type {
+  ContentAccessRulesResult,
+  ContentAccessRulesTarget,
+  ContentAccessRulesWriteOptions,
+} from "../access/server/write";
 export {
   ContentSubmissionDecisionError,
   decideContentSubmission,
 } from "../approvals/server/decide";
 export type { ContentSubmissionDecision } from "../approvals/server/decide";
+export { submitContentHistoricalDraft } from "../approvals/server/historical";
+export type {
+  ContentHistoricalSubmissionOptions,
+  ContentHistoricalSubmissionResult,
+  ContentHistoricalSubmissionTarget,
+} from "../approvals/server/historical";
 export {
   cancelContentSubmissions,
   findLatestContentSubmission,
@@ -82,9 +94,12 @@ export {
   createContentContainerService,
 } from "../containers/server/service";
 export type {
+  ContentContainerCreateInOptions,
+  ContentContainerCreateInResult,
   ContentContainerService,
   ContentContainerUsageCheck,
 } from "../containers/server/service";
+export { contentTagLimitOf } from "../tags/server/limit";
 export { readContentActivity, recordContentActivity } from "./activity";
 export { CONTENT_SYSTEM_ACTOR, resolveContentActor } from "./actor";
 export { contentHistoricalAttributionEffects } from "./attribution-effects";
@@ -201,6 +216,43 @@ export type {
   ContentPublicHiddenAccess,
   ContentPublicHiddenFlag,
 } from "./hidden-list";
+export type {
+  ContentHistoricalMaintenance,
+  ContentHistoricalOutcome,
+  ContentHistoricalWork,
+} from "./historical-effects";
+export {
+  contentHistoricalMaintenanceTasks,
+  dispatchContentHistoricalMaintenance,
+  runContentHistoricalMaintenance,
+} from "./historical-maintenance";
+export type {
+  ContentHistoricalMaintenanceCode,
+  ContentHistoricalMaintenanceDispatch,
+  ContentHistoricalMaintenanceResult,
+  ContentHistoricalMaintenanceTask,
+  ContentMaintenanceHandler,
+} from "./historical-maintenance";
+export type {
+  ContentHistoricalAction,
+  ContentHistoricalCreateOptions,
+  ContentHistoricalState,
+} from "./historical-state";
+export type {
+  ContentHistoricalCurrent,
+  ContentHistoricalUpdateOptions,
+  ContentHistoricalUpdateResult,
+} from "./historical-update";
+export {
+  ContentViewsImportError,
+  HISTORICAL_VIEWS_MAX,
+  insertHistoricalViews,
+} from "./historical-views";
+export type {
+  ContentViewsImportErrorCode,
+  HistoricalViews,
+  HistoricalViewsResult,
+} from "./historical-views";
 export {
   contentConflict,
   contentUnprocessable,
@@ -305,11 +357,15 @@ export type {
 } from "./preview-token";
 export {
   bindContentAttachment,
+  resolveContentAttachmentNode,
   setContentHistoricalAttribution,
   unbindContentAttachment,
 } from "./provenance";
 export type {
   ContentAttachmentBindingResult,
+  ContentAttachmentNode,
+  ContentAttachmentNodeResult,
+  ContentAttachmentRefusalCode,
   ContentAttachmentTarget,
   ContentAttributionResult,
   ContentAttributionTarget,

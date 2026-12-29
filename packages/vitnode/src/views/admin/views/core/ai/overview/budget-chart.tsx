@@ -43,7 +43,7 @@ export const AiBudgetChart = ({
   entrance: boolean;
 }) => {
   const t = useTranslations("admin.ai.overview.chart");
-  const tMetrics = useTranslations("admin.ai.overview.metrics");
+  const usage = useTranslations("admin.ai.overview.usage");
   const formatter = useOverviewFormat();
   const renderer = useChartRenderer(entrance);
   const gradientId = React.useId().replace(/:/g, "");
@@ -225,7 +225,7 @@ export const AiBudgetChart = ({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-muted-foreground text-sm">
-        {t("running_total", { metric: tMetrics("spend") })}
+        {usage("monthly", { month })}
       </p>
       <ChartContainer config={{}}>
         <ClientRendererChart
@@ -235,7 +235,7 @@ export const AiBudgetChart = ({
           })}
           ariaLabel={t("budget_title", { month })}
           definition={definition}
-          height={280}
+          height={210}
           renderer={renderer}
           renderTooltipBody={({ primaryPoint }) => {
             if (!primaryPoint) return null;

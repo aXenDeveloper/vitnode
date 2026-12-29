@@ -186,7 +186,7 @@ export interface AdminDashboardWidget {
   defaultEnabled?: boolean;
   /** Height when first placed. Defaults to `1`. */
   defaultRows?: AdminDashboardWidgetRows;
-  /** Width when first placed. Defaults to `minSpan`. */
+  /** Initial width in thirds. Medium widgets can share a fresh board equally. Defaults to `minSpan`. */
   defaultSpan?: AdminDashboardWidgetSpan;
   /**
    * Renders the body edge to edge inside the widget's panel, without its
@@ -196,7 +196,7 @@ export interface AdminDashboardWidget {
   icon?: React.ReactNode;
   /** Unique within the plugin; the board namespaces it as `{pluginId}:{id}`. */
   id: string;
-  /** The narrowest the admin can resize it to. Defaults to `1`. */
+  /** Minimum width. Values 1, 2 and 3 allow a quarter, two thirds and full width respectively. Defaults to `1`. */
   minSpan?: AdminDashboardWidgetSpan;
   /**
    * Hides the widget from admins without this admin permission - a reference

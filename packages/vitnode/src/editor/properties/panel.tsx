@@ -27,6 +27,7 @@ import { Card, CardPanel } from "../../components/ui/card";
 import { useFormApi } from "../../components/ui/form";
 import { buildFormSchemaFromSpec } from "../../content/admin/spec";
 import { BlockGlyph } from "../block-picker/block-glyph";
+import { BlockLockButton } from "../block-shell/lock-button";
 import { useVisualEditor, useVisualEditorActions } from "../context";
 import { EditorIconButton } from "../icon-button";
 import { blockInstanceIssue } from "../instance/defaults";
@@ -170,6 +171,36 @@ const BlockPropertiesForm = ({
   );
 };
 
+const BlockIssueNotice = ({
+  issue,
+  known,
+}: {
+  issue: string;
+  /** Whether the block's type is still registered. */
+  known: boolean;
+}): ReactElement => {
+  const t = useTranslations("core.editor");
+
+  return (
+    <div
+      className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
+      role="status"
+    >
+      <WarningIcon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0"
+        weight="duotone"
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-sm leading-relaxed text-pretty">
+          {known ? t("invalid_block") : t("block.issue.unknown_type")}
+        </p>
+        <p className="text-sm leading-relaxed opacity-80">{issue}</p>
+      </div>
+    </div>
+  );
+};
+
 const BlockPropertiesPanelContent = ({
   instance,
   target,
@@ -210,11 +241,13 @@ const BlockPropertiesPanelContent = ({
     1,
     target.areaId === null ? null : siblings,
   );
-  const removeRefused = refusesRemoval(
-    capacity,
-    1,
-    zone !== undefined && isRepairRemoval(zone, instance),
-  );
+  const removeRefused =
+    instance.locked === true ||
+    refusesRemoval(
+      capacity,
+      1,
+      zone !== undefined && isRepairRemoval(zone, instance),
+    );
 
   const registry = zoneRegistry(zone);
   const entry = registry?.get(instance.type);
@@ -226,6 +259,11 @@ const BlockPropertiesPanelContent = ({
       <EditorPanelHeader
         actions={
           <>
+            <BlockLockButton
+              locked={Boolean(instance.locked)}
+              name={name}
+              target={target}
+            />
             <EditorIconButton
               disabled={duplicateRefused}
               label={t("block.duplicate", { name })}
@@ -260,49 +298,36 @@ const BlockPropertiesPanelContent = ({
       />
 
       <div className="px-3 pb-4">
-        <Card variant="secondary">
+        <Card size="sm">
           <CardPanel>
-            <div className="flex flex-col gap-6 p-3">
-              {issue === null ? null : (
-                <div
-                  className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
-                  role="status"
-                >
-                  <WarningIcon
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <p className="text-sm leading-relaxed text-pretty">
-                      {entry
-                        ? t("invalid_block")
-                        : t("block.issue.unknown_type")}
-                    </p>
-                    <p className="text-sm leading-relaxed opacity-80">
-                      {issue}
-                    </p>
-                  </div>
-                </div>
+            <div className="flex flex-col gap-4 p-3">
+              {instance.locked ? (
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {t("locked")}
+                </p>
+              ) : (
+                <>
+                  {issue === null ? null : (
+                    <BlockIssueNotice issue={issue} known={!!entry} />
+                  )}
+                  {entry ? (
+                    <>
+                      <BlockVariantControl
+                        definition={entry.definition}
+                        target={target}
+                        variant={instance.variant}
+                      />
+                      <BlockPropertiesForm
+                        entry={entry}
+                        instance={instance}
+                        key={`${target.zoneId}/${target.nodeId}/${baseline}`}
+                        onSent={onSent}
+                        target={target}
+                      />
+                    </>
+                  ) : null}
+                </>
               )}
-
-              {entry ? (
-                <BlockVariantControl
-                  definition={entry.definition}
-                  target={target}
-                  variant={instance.variant}
-                />
-              ) : null}
-
-              {entry ? (
-                <BlockPropertiesForm
-                  entry={entry}
-                  instance={instance}
-                  key={`${target.zoneId}/${target.nodeId}/${baseline}`}
-                  onSent={onSent}
-                  target={target}
-                />
-              ) : null}
             </div>
           </CardPanel>
         </Card>

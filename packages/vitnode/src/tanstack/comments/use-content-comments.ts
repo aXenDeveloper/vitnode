@@ -221,6 +221,8 @@ export interface ContentCommentsConfig<
    * first. `null` or left out (a guest, a thread never read) draws no line.
    */
   lastReadAt?: null | string;
+  /** Enables member uploads bound to this comment content type. */
+  uploadContentType?: string;
   /**
    * Keeps the thread current while it is on screen, over the shared
    * WebSocket: changed branches are re-read with `branches` (required) and
@@ -681,6 +683,8 @@ export interface ContentCommentsController<
   tree: ContentCommentTreeNode<TRecord, TId>[];
   /** `true` when a page held more nested replies than one answer carries. */
   truncated: boolean;
+  /** Content type for member uploads, if enabled. */
+  uploadContentType?: string;
   /** Shows a hidden comment again. */
   unhide: (id: TId) => Promise<ContentCommentActionResult>;
   /**
@@ -1301,6 +1305,7 @@ export const useContentComments = <
       markBusy(id === null ? null : { action: "edit", id });
     },
     status: comments.data ? "success" : comments.status,
+    uploadContentType: config.uploadContentType,
     trackDraft,
     tree,
     truncated: pages?.some(page => page.truncated) ?? false,

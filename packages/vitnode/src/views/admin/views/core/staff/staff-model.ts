@@ -566,7 +566,8 @@ export const staffLabelLookupFrom = (
     // `"@vitnode/blog.title"` is how the plugin heading is asked for; the
     // messages hold it as `{ "@vitnode/blog": { title } }`.
     if (key.endsWith(".title")) {
-      return titleOf(messages[key.slice(0, -".title".length)]);
+      const heading = titleOf(messages[key.slice(0, -".title".length)]);
+      if (heading !== undefined) return heading;
     }
 
     const flat = titleOf(messages[key]);

@@ -236,11 +236,39 @@ export const invalidateContentPages = async (
   );
   if (mode === null) return null;
 
+  return await expireContentReads(c, definition, {
+    ids: [recordIdOf(payload)],
+    mode,
+    reason: action,
+    sitemapMode: noIndexChanged(definition, payload) ? "hard" : mode,
+  });
+};
+
+/**
+ * Expires the cached pages, public reads and sitemap files that show `ids` or
+ * list their content type, the types filed under it included. `null` when it
+ * is done; otherwise the failure, already logged.
+ */
+export const expireContentReads = async (
+  c: Context,
+  definition: AnyContentTypeDefinition,
+  {
+    ids,
+    mode,
+    reason,
+    sitemapMode = mode,
+  }: {
+    ids: readonly (ContentId | null)[];
+    mode: PageCacheInvalidationMode;
+    /** What happened to the records, for the log. */
+    reason: string;
+    sitemapMode?: PageCacheInvalidationMode;
+  },
+): Promise<EventEmitFailure | null> => {
   // The API's cached public reads go with the pages. After the commit: an
   // earlier bump would let a reader store the old row under the new generation.
   const dependents = contentDependentDefinitions(c, definition);
   // The sitemap files are cached with the HTML and expire on the same write.
-  const sitemapMode = noIndexChanged(definition, payload) ? "hard" : mode;
   const sitemapTags = [definition, ...dependents].flatMap(target =>
     contentSitemapPageCacheTags(target),
   );
@@ -248,7 +276,7 @@ export const invalidateContentPages = async (
     Promise.all([
       invalidatePageCacheTags(
         [
-          ...contentRecordPageCacheTags(definition, recordIdOf(payload)),
+          ...ids.flatMap(id => contentRecordPageCacheTags(definition, id)),
           ...contentListPageCacheTags(definition),
           ...dependents.flatMap(dependent =>
             contentListPageCacheTags(dependent),
@@ -279,7 +307,7 @@ export const invalidateContentPages = async (
 
     await logFailure(
       c,
-      `[content-public-cache] ${definition.id} ${action}: cached public reads could not be expired (${error}). They are served until they expire.`,
+      `[content-public-cache] ${definition.id} ${reason}: cached public reads could not be expired (${error}). They are served until they expire.`,
     );
 
     if (result.status !== "failed") {
@@ -299,7 +327,7 @@ export const invalidateContentPages = async (
 
   await logFailure(
     c,
-    `[page-cache] ${definition.id} ${action}: cached pages could not be invalidated (${error}). This server stops serving cached pages until they expire; other servers sharing the cache keep theirs.`,
+    `[page-cache] ${definition.id} ${reason}: cached pages could not be invalidated (${error}). This server stops serving cached pages until they expire; other servers sharing the cache keep theirs.`,
   );
 
   return {

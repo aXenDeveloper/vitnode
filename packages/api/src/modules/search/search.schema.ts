@@ -20,6 +20,9 @@ export const zodSearchHitAuthor = z.object({
   nameCode: z.string(),
   avatarColor: z.string(),
   avatarUrl: z.string().nullable(),
+  role: z
+    .object({ color: z.string().nullable(), prefix: z.string().nullable() })
+    .optional(),
 });
 
 export const zodSearchHitSchema = z.object({

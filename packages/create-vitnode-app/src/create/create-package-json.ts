@@ -230,7 +230,7 @@ const rootDevDeps = (oxlint: boolean) => ({
 const apiDeps = (runtime: Runtime) => ({
   ...(runtime === "bun"
     ? { "@hono/bun": versionsPackageJson.honoBun }
-    : { "@hono/node-server": "^2.0" }),
+    : { "@hono/node-server": "^2.2.0" }),
   "@hono/zod-openapi": versionsPackageJson.honoZodOpenapi,
   "@vitnode/api": "", // filled dynamically
   dotenv: versionsPackageJson.dotenv,
@@ -245,7 +245,9 @@ const apiDeps = (runtime: Runtime) => ({
 
 const apiDevDeps = (oxlint: boolean, runtime: Runtime) => ({
   "react-email": versionsPackageJson.reactEmail,
-  ...(runtime === "bun" ? { "@types/bun": versionsPackageJson.typesBun } : {}),
+  ...(runtime === "bun"
+    ? { "@types/bun": versionsPackageJson.typesBun }
+    : { "@types/ws": "^8" }),
   "@types/node": versionsPackageJson.typesNode,
   "@types/react": versionsPackageJson.typesReact,
   "@types/react-dom": versionsPackageJson.typesReactDom,
@@ -312,6 +314,11 @@ const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
   }),
 });
 
+/**
+ * The web workspace of a split deployment imports no API code of its own -
+ * core does, as its dependency - but it runs the `vitnode` CLI, which ships in
+ * `@vitnode/api`. A binary is only linked for a direct dependency.
+ */
 const webDevDeps = (oxlint: boolean) => ({
   ...tanstackWebDevDeps,
   "class-variance-authority": versionsPackageJson.cva,
