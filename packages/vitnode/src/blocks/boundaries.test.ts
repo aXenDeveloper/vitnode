@@ -252,9 +252,9 @@ describe("core's own blocks", () => {
     expect(offenders(entry, EDITOR_PACKAGES)).toStrictEqual([]);
   });
 
-  it("only imports Phosphor SSR components from third-party packages", () => {
-    expect(reachedSpecifiers(entry)).toStrictEqual([
-      "@phosphor-icons/react/ssr",
+  it("loads interactive community data only when a widget renders", () => {
+    expect(eagerSpecifiers(entry)).toStrictEqual([
+      "@phosphor-icons/react/ssr", "react",
     ]);
   });
 });

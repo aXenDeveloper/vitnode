@@ -1,3 +1,4 @@
+import {communityPeopleRoute,communityContentRoute} from "./routes/community.route";
 import { buildModule } from "@/builders";
 
 import { userBlocksModule } from "./blocks/blocks.module";
@@ -61,6 +62,8 @@ export const usersModule = buildModule({
   name: "users",
   routes: [
     sessionRoute,
+ communityPeopleRoute,
+ communityContentRoute,
     signInRoute,
     cancelDeletionSignInRoute,
     signInMfaRoute,

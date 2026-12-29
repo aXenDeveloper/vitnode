@@ -2360,6 +2360,25 @@
         "version_unknown": "Nieznana wersja",
         "mismatch": "Niezgodne wersje: aplikacja webowa używa {frontend}, a API {api}. Przebuduj i wdróż oba tak, aby były zgodne.",
         "core": {
+    "communityWidgets": {
+      "online": "Kto jest online",
+      "recent-members": "Aktywni w ciągu ostatnich {hours} godzin",
+      "staff-online": "Zespół online",
+      "role-legend": "Legenda ról",
+      "community-stats": "Statystyki społeczności",
+      "recent-activity": "Ostatnia aktywność",
+      "recently-viewed": "Ostatnio oglądane",
+      "members": "Użytkownicy",
+      "posts": "Treści w wyszukiwarce",
+      "empty": "Brak wyników do wyświetlenia.",
+      "clear": "Wyczyść historię",
+      "retry": "Spróbuj ponownie",
+      "error": "Nie udało się wczytać widgetu.",
+      "loading": "Wczytywanie…",
+      "staffHint": "Wybierz główne role zespołu w ustawieniach widgetu.",
+      "untitled": "Zobacz wpis",
+      "history": "Otwórz artykuł lub temat, aby zobaczyć go tutaj."
+    },
           "title": "VitNode",
           "desc": "Rdzeń, na którym działa każda wtyczka.",
           "badge": "Rdzeń"

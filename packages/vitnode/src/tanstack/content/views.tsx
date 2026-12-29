@@ -1,3 +1,5 @@
+import { useCachedSessionUser } from "@/components/tiptap/use-cached-session-user";
+import {rememberRecent} from "./recent";
 import { EyeIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -86,6 +88,7 @@ export const useContentView = ({
   initial?: number;
 }): number | undefined => {
   const locale = useLocale();
+  const reader=useCachedSessionUser(user=>String(user?.id??"guest"));
   const key = id === null ? null : `${contentTypeId}:${id}`;
   const [live, setLive] = React.useState<{ key: string; value: number }>();
 
@@ -95,14 +98,14 @@ export const useContentView = ({
 
     void recordContentView({ contentTypeId, itemId: id, locale }).then(
       result => {
-        if (isCurrent && result) setLive({ key, value: result.viewCount });
+        if (isCurrent && result){ setLive({ key, value: result.viewCount });rememberRecent(reader,{itemType:contentTypeId,itemId:String(id)});}
       },
     );
 
     return () => {
       isCurrent = false;
     };
-  }, [contentTypeId, id, key, locale]);
+  }, [contentTypeId, id, key, locale,reader]);
 
   return live !== undefined && live.key === key ? live.value : initial;
 };

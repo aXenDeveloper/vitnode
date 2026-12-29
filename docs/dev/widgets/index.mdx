@@ -11,6 +11,37 @@ A widget is a configurable page section: fields plus a React component, declared
 
 <ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="A Callout widget and its editable fields beside a Sidebar zone" />
 
+## Show community activity
+
+In the demo, open the forum as a moderator with permission to edit page widgets.
+Choose **Edit widgets**, select a zone, then add a Core widget and save the layout.
+
+| Widget | What it shows |
+| --- | --- |
+| Who's online | Members who share their active status |
+| Who was online | Visible members active in the past 24, 48 or 72 hours |
+| Staff online | Active members with the public primary roles you select |
+| Role legend | Localized names and colors for roles used on member profiles |
+| Community statistics | Member count and the number of searchable contributions available to the reader |
+| Recent activity | The latest visible results, optionally restricted to content type IDs |
+| Recently viewed | Links to content opened in the current tab |
+
+To preview all seven widgets together on a fresh demo, create the first
+administrator, then run `psql "$POSTGRES_URL" -f scripts/demo/community-widgets.sql`
+against the demo database. This leaves an existing forum home layout untouched.
+
+For **Staff online**, enter comma-separated primary role IDs in **Roles**.
+Choose the same IDs in **Role legend** to show just those roles.
+These labels do not grant any permissions. Leaving the list blank hides staff
+and shows all represented primary roles in the legend.
+
+Presence lists check up to 100 recently active accounts and show up to 20
+public entries. Anonymous browsing stays private, including on staff screens.
+Open a topic or article, return through in-app navigation and check **Recently viewed**.
+The widget keeps up to 20 references in memory per active reader and verifies
+visibility again before showing links. Clear the list with **Clear history** or
+reload the tab. It does not store titles, URLs or browser history on the server.
+
 ## How the pieces fit
 
 1. [Define the fields and component](/docs/dev/widgets/defining-a-block) and register the plugin's `blocks` with `buildApiPlugin`.

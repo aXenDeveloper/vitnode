@@ -1,3 +1,4 @@
+import {communityBlocks} from "./community";
 import { manifest } from "@vitnode/api/manifest";
 
 import type { BlockPluginSource } from "../types";
@@ -11,12 +12,12 @@ export { heroBlock } from "./hero";
 export { textBlock } from "./text";
 
 /**
- * Core's built-in widgets - Call to action, Hero and Text - under the `core`
+ * Core's built-in widgets under the `core`
  * namespace (`core:hero`, ...). Core registers them itself.
  */
 export const blocks = {
   pluginId: manifest.id,
-  blocks: [ctaBlock, heroBlock, textBlock],
+  blocks: [ctaBlock, heroBlock, textBlock,...communityBlocks],
   namespace: "core",
 } satisfies BlockPluginSource;
 
