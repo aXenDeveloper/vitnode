@@ -1,0 +1,151 @@
+---
+title: Grant plugin access
+description: Let a plugin read Discord roles or Google Calendar availability. Members grant everything at once when they sign in or connect an account.
+icon: Plugs
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import memberMobile from './integrations/connected-accounts-mobile.webp'
+import accountPreview from './integrations/connected-accounts.webp'
+
+Installing a plugin approves what it declares. Members see one request for everything your plugins need, on the provider’s own screen, when they sign in or connect an account. Someone who is already signed in selects **Update permissions** once per provider.
+
+## Configure the API
+
+1. Register the [Discord](/docs/dev/sso/discord) or [Google](/docs/dev/sso/google) callback at `https://your-domain.com/login/sso/discord` or `https://your-domain.com/login/sso/google`. For Google, enable the Calendar API for the project and configure the OAuth consent screen.
+2. Generate a random secret with `openssl rand -hex 32`. Put the result in `VITNODE_OAUTH_SECRET` on every API instance and worker. Keep the same value across deploys. Losing it requires disconnecting the encrypted grants and authorizing again. Never include it in `clientEnv`.
+3. Configure the adapters in `vitnode.api.config.ts`. If you already registered the provider in `authorization.ssoAdapters`, reuse that registration. For API access without a sign-in button, use `integrationAdapters` instead. Register each provider once.
+4. Apply the database migrations before enabling features. In this repository run `bun run db:migrate` from the root. When maintaining your own schema history, generate and review your migration first.
+
+```ts
+import { DiscordSSOApiPlugin } from '@vitnode/api/adapters/sso/discord'
+import { GoogleSSOApiPlugin } from '@vitnode/api/adapters/sso/google'
+
+const authorization = {
+  ssoAdapters: [
+    DiscordSSOApiPlugin({
+      clientId: process.env.DISCORD_CLIENT_ID,
+      clientSecret: process.env.DISCORD_CLIENT_SECRET,
+    }),
+  ],
+  integrationAdapters: [
+    GoogleSSOApiPlugin({
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    }),
+  ],
+}
+```
+
+Pass `authorization` to `buildApiConfig` alongside your existing options. Merge it with any passkey, password and two-factor settings.
+
+## Try the example plugin
+
+In a new plugin with its own generated manifest, use this API entry point. Register the plugin in the host as described in [Plugins](/docs/dev/plugins). The example is opt-in.
+
+```ts title="src/config.api.ts"
+import type { ApiPluginContract } from '@vitnode/api/lib/plugin'
+import { integrationExampleApiPlugin } from '@vitnode/api/integrations/example'
+import { manifest } from './manifest.gen'
+
+export const exampleApiPlugin = () => integrationExampleApiPlugin(manifest)
+export type VitNodeApiPlugin = ApiPluginContract<ReturnType<typeof exampleApiPlugin>>
+```
+
+The example registers three permissions. Its only data route is `GET /example/guilds` under the plugin’s API prefix. It returns the signed-in member’s server IDs and names.
+
+| Permission | Operation | Additional scope |
+| --- | --- | --- |
+| `servers` | `listGuilds` | `guilds` |
+| `roles` | `getGuildMember` | `guilds.members.read` |
+| `availability` | `freeBusy` | `https://www.googleapis.com/auth/calendar.freebusy` |
+
+## Grant access as a member
+
+1. Sign in with Discord, or open **Settings → Connected accounts** and select **Update permissions**. Discord asks for access to your servers and your roles on them.
+2. Check that the button is gone. The example route now returns your servers.
+3. Select **Disconnect** and retry the route. Expect a 403 response.
+
+<ImgDocs
+  alt="Connected accounts with an Update permissions button beside Discord"
+  src={accountPreview}
+/>
+
+Members don’t see plugin names in their settings. The provider’s screen lists what they share.
+
+## When permissions are updated
+
+| Moment | What happens |
+| --- | --- |
+| Sign-in, sign-up or **Connect** | VitNode adds every scope your plugins need to the request and saves what the provider grants. If saving fails, the member still signs in |
+| **Update permissions** | Asks for everything at once, or finishes in place when the account already covers it |
+| **Disconnect** | Removes the sign-in method and all plugin access to that account |
+| **Remove access** | Shown for an account that only plugins use |
+
+Without a plugin that declares a permission, sign-in keeps its usual scopes. With one, Discord’s sign-in asks for it too, and declining there cancels that sign-in. Google lets members untick a permission and still sign in. The button then stays until they grant it.
+
+Check what a plugin declares before you install or update it. There’s no separate approval step, and new scopes appear in the next sign-in request.
+
+Someone who links a provider by [confirming their password](/docs/dev/sso#how-accounts-link) or an emailed link gets the button after signing in.
+
+## Declare a permission
+
+For your own plugin, add `integrations` to `buildApiPlugin` alongside the plugin’s existing modules.
+
+```ts
+import type { IntegrationPermission } from '@vitnode/api/integrations/registry'
+
+export const integrations = [
+  {
+    provider: 'discord',
+    permission: 'roles',
+    operations: ['getGuildMember'],
+  },
+] as const satisfies readonly IntegrationPermission[]
+```
+
+The permission name is unique within the plugin. Core derives its scopes from the adapter. Changing the operations, provider or scopes brings **Update permissions** back until each member grants the new version. Until then, that permission doesn’t work. Releasing a new plugin version with the same declaration keeps the current consent. Use a new name for a new purpose.
+
+<details>
+<summary>Polish example on mobile</summary>
+
+<ImgDocs alt="The Update permissions button in Polish member settings" src={memberMobile} />
+
+</details>
+
+## Use the permission
+
+In a handler bound to the plugin, read the current member’s roles with the server client. The guild ID should come from the plugin’s validated configuration or a resource the member may access.
+
+```ts
+import { integrationClient } from '@vitnode/api/integrations/client'
+
+// Inside the plugin's route handler
+const client = integrationClient(c, manifest.id)
+const { roles } = await client.execute('roles', 'getGuildMember', { guildId })
+```
+
+`await client.hasPermission('roles')` checks local consent. Every execution checks it again and may refresh the credential. For Google, pass `{ timeMin, timeMax }` as RFC 3339 strings to `freeBusy`. It returns busy intervals with `start` and `end`, without event details.
+
+On the frontend, wrap the feature in the member permission component. It shows **Update permissions** until the member grants access.
+
+```tsx
+import { IntegrationPermission } from '@vitnode/core/tanstack/integrations'
+
+<IntegrationPermission plugin={manifest.id} provider="discord" permission="roles">
+  <RoleSyncButton />
+</IntegrationPermission>
+```
+
+## Expiration and revocation
+
+- The callback uses a one-time state bound to the provider, session and member for ten minutes. Core verifies the actual scopes and external account ID. **Update permissions** does not add a sign-in method.
+- Tokens are encrypted with AES-GCM. Concurrent refreshes serialize by member and provider. A revoked credential can require reconnecting multiple features. A temporary provider outage leaves stored permissions in place.
+- Members remove all access to a provider together. Core then attempts provider revocation if the account has no remaining grants and the provider has no pending authorization attempts. Providers can combine authorizations across clients. Check the provider’s own access settings when you need to remove all access.
+- Removing a plugin immediately removes its operations from the registry. Run [cron](/docs/dev/cron) to clean up obsolete permissions, unused credentials and expired attempts hourly.
+- The client exposes fixed operations and returns only their results. Install trusted backend plugins. Code in the same process can access the host’s database and environment.
+
+## Related
+
+- [Manage connected accounts](/docs/dev/sso/using-connected-accounts)
+- [Integration events](/docs/dev/events/built-in-events/plugins#integration-access)

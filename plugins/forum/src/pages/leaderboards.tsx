@@ -1,6 +1,7 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { ArrowLeftIcon, TrophyIcon } from "@phosphor-icons/react/ssr";
+import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { useTranslations } from "use-intl";
@@ -20,9 +21,7 @@ export const route = defineRoute<undefined, Board>({
 const Leaderboards = ({ search }: PluginRoutePageProps<undefined, Board>) => {
   const t = useTranslations("@vitnode/forum.leaderboards");
   const option = (active: boolean) =>
-    active
-      ? "bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium"
-      : "hover:bg-muted inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium";
+    buttonVariants({ variant: active ? "default" : "ghost" });
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 p-4 sm:py-8">
       <HrefLink
