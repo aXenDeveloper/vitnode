@@ -4838,7 +4838,7 @@
           },
           "read": {
             "label": "Read",
-            "desc": "Open and read what is filed in it, find it in search and Discover."
+            "desc": "Open its content and find it in search and Activity."
           },
           "create": {
             "label": "Create",

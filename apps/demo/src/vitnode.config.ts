@@ -1,8 +1,4 @@
-import {
-  ChatsIcon,
-  RowsIcon,
-  NewspaperIcon,
-} from '@phosphor-icons/react/ssr'
+import { ChatsIcon, RowsIcon, NewspaperIcon } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'

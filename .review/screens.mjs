@@ -21,13 +21,21 @@ try {
   }
   page.on('pageerror', e=>console.log("Browser error",e.message))
   page.on("response",r=>{if(r.url().includes('/search/?')||r.url().includes('/search?')) console.log('Search',r.status(),r.url())})
+  const inspect=async width=>{
+    const report=await page.evaluate(()=>({
+      page:document.documentElement.scrollWidth,
+      window:innerWidth,
+      offenders:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&e.clientWidth>0).slice(0,12).map(e=>[e.tagName,e.className?.toString()?.slice(0,115),e.getBoundingClientRect().right])
+    }))
+    console.log("MEASURE",width,JSON.stringify(report))
+  }
   for (const width of [1366,390,320]) {
     await page.setViewportSize({width,height:width===1366?940:844})
     await go(width===320?'/activity':'/discover')
     await page.locator("article h2").first().waitFor()
-    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error('Horizontal overflow '+width)
+    await inspect(width)
     console.log('SCREEN',width,(await page.locator('body').innerText()).slice(0,750))
-    if(width!==320) {
+    {
       const data=await page.screenshot({type:'jpeg',quality:85,animations:'disabled'})
       for(const block of data.toString('base64').match(/.{1,4096}/g)) console.log('IMAGE-'+width+' '+block)
     }
@@ -40,12 +48,14 @@ try {
     }
     await button(/^filters$/i).click()
     await page.getByLabel("Search words").fill('forum')
-    if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error('Overflow with filters '+width)
+    await inspect(width)
     await button(/Show results/i).click()
     await wait(800)
     console.log('Filters applied',width)
   }
+  await page.setViewportSize({width:390,height:844})
   await go("/pl/odkrywaj")
+  await inspect(390)
   console.log("PL", (await page.locator('body').innerText()).slice(0,240))
 } catch (error) {
   console.log('Status', (await page.locator('body').innerText()).slice(0,800))

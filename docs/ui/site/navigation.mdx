@@ -56,13 +56,13 @@ a `title`, the full message key. A new app has these two:
 
 ```ts title="src/vitnode.config.ts"
 import { buildConfig } from '@vitnode/core/vitnode.config'
-import { CompassIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
+import { RowsIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 
 export const vitNodeConfig = buildConfig({
   // ...
   navigation: {
     header: [
-      { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
+      { href: '/discover', icon: RowsIcon, title: 'app.menu.discover' },
       { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
     ],
   },
@@ -84,7 +84,7 @@ links with one **Community** item that holds them:
 ```ts title="src/vitnode.config.ts"
 import {
   ChatsIcon,
-  CompassIcon,
+  RowsIcon,
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react/ssr'
 
@@ -98,7 +98,7 @@ navigation: {
         {
           description: 'app.menu.discover_description',
           href: '/discover',
-          icon: CompassIcon,
+          icon: RowsIcon,
           title: 'app.menu.discover',
         },
         { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
@@ -156,7 +156,7 @@ npm run dev
 | `href`           | `string`                                 | Yes      | -       | A path on this site (`/discover`) or an `https://` address, at most 2048 characters        |
 | `title`          | `string`                                 | Yes      | -       | Message key of the link label, such as `app.menu.discover`                                 |
 | `description`    | `string`                                 | No       | -       | Message key of the text under the label inside a dropdown                                  |
-| `icon`           | `ComponentType<{ className?; weight? }>` | No       | -       | The component itself, such as `CompassIcon`. Phosphor icons render with `weight="duotone"` |
+| `icon`           | `ComponentType<{ className?; weight? }>` | No       | -       | The component itself, such as `RowsIcon`. Phosphor icons render with `weight="duotone"` |
 | `isOpenInNewTab` | `boolean`                                | No       | `false` | Opens the link in a new tab, with `rel="noopener noreferrer"`                              |
 | `items`          | item array                               | No       | -       | Header items only: the links of the dropdown                                               |
 

@@ -72,7 +72,9 @@ function MemberStreams({
   const t = useTranslations("core.search.streams");
   const storageKey = "vitnode.streams.v1." + viewer;
   const [saved, setSaved] = React.useState(() =>
-    viewer && restore ? readStreams(storageKey) : { items: [] as Stream[], preferred: "" },
+    viewer && restore
+      ? readStreams(storageKey)
+      : { items: [] as Stream[], preferred: "" },
   );
   const initial =
     saved.items.find(item => item.name === saved.preferred) ?? emptyStream;
@@ -108,11 +110,16 @@ function MemberStreams({
   const query = useInfiniteQuery(feedQueryOptions({ locale, params }));
   const selected = saved.items.find(item => item.name === active.name);
   const filtered = Boolean(
-    active.search || active.tags || active.types || active.from || active.to || active.sort === "oldest",
+    active.search ||
+    active.tags ||
+    active.types ||
+    active.from ||
+    active.to ||
+    active.sort === "oldest",
   );
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-3 px-2 pt-3 pb-24 wrap-anywhere sm:gap-4 sm:px-4 sm:pt-6">
+    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-3 px-2 pt-3 pb-24 wrap-anywhere sm:gap-4 sm:px-4 sm:pt-6">
       <header className="flex flex-wrap items-center justify-between gap-2 px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
           {title}
@@ -121,7 +128,12 @@ function MemberStreams({
           <select
             aria-label={t("saved")}
             className="bg-background text-foreground min-h-11 max-w-full rounded-lg border px-2 text-base sm:max-w-xs sm:text-sm"
-            onChange={event => choose(saved.items.find(item => item.name === event.target.value) ?? emptyStream)}
+            onChange={event =>
+              choose(
+                saved.items.find(item => item.name === event.target.value) ??
+                  emptyStream,
+              )
+            }
             value={selected?.name ?? ""}
           >
             <option value="">{t("saved")}</option>
@@ -134,8 +146,8 @@ function MemberStreams({
           </select>
         )}
       </header>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 items-center gap-1 sm:flex-wrap">
           <select
             aria-label={t("title")}
             className="bg-background text-foreground min-h-11 min-w-0 flex-1 rounded-lg border px-2 text-base sm:hidden"
@@ -146,7 +158,9 @@ function MemberStreams({
             value={active.scope}
           >
             {scopes.map(scope => (
-              <option key={scope} value={scope}>{t(scope)}</option>
+              <option key={scope} value={scope}>
+                {t(scope)}
+              </option>
             ))}
           </select>
           <div className="hidden flex-wrap gap-1 sm:flex">
@@ -177,15 +191,26 @@ function MemberStreams({
             <Button
               aria-pressed={saved.preferred === selected.name}
               variant="outline"
-              onClick={() => persist(saved.items, saved.preferred === selected.name ? "" : selected.name)}
+              onClick={() =>
+                persist(
+                  saved.items,
+                  saved.preferred === selected.name ? "" : selected.name,
+                )
+              }
             >
-              <StarIcon aria-hidden weight={saved.preferred === selected.name ? "fill" : "duotone"} />
+              <StarIcon
+                aria-hidden
+                weight={saved.preferred === selected.name ? "fill" : "duotone"}
+              />
               {t("defaults")}
             </Button>
             <Button
               variant="ghost"
               onClick={() => {
-                persist(saved.items.filter(row => row.name !== selected.name), saved.preferred === selected.name ? "" : saved.preferred);
+                persist(
+                  saved.items.filter(row => row.name !== selected.name),
+                  saved.preferred === selected.name ? "" : saved.preferred,
+                );
                 choose(emptyStream);
               }}
             >
@@ -196,94 +221,90 @@ function MemberStreams({
         )}
         {error && <p role="alert">{t("storageError")}</p>}
         <div id="stream-filters" hidden={!editing}>
-            <form
-              className="bg-card text-card-foreground grid grid-cols-1 gap-3 rounded-xl border p-4 sm:grid-cols-2"
-              onSubmit={event => {
-                event.preventDefault();
-                if (!invalid) choose({ ...draft, name: "" });
-              }}
-            >
-              {(["search", "tags", "types", "from", "to"] as const).map(
-                field => (
-                  <label key={field} className="grid min-w-0 gap-1 text-sm">
-                    {t(field)}
-                    <Input
-                      type={
-                        field === "from" || field === "to" ? "date" : "text"
-                      }
-                      maxLength={field === "search" ? 200 : 512}
-                      value={draft[field]}
-                      onChange={event =>
-                        setDraft({
-                          ...draft,
-                          [field]: event.target.value,
-                          scope:
-                            field === "from" && draft.scope === "recent"
-                              ? "all"
-                              : draft.scope,
-                        })
-                      }
-                    />
-                  </label>
-                ),
-              )}
-              <label className="grid min-w-0 gap-1 text-sm">
-                {t("sort")}
-                <select
-                  className="bg-background text-foreground rounded-md border p-2 text-base sm:text-sm"
-                  value={draft.sort}
-                  onChange={e =>
+          <form
+            className="bg-card text-card-foreground grid grid-cols-1 gap-3 rounded-xl border p-4 sm:grid-cols-2"
+            onSubmit={event => {
+              event.preventDefault();
+              if (!invalid) choose({ ...draft, name: "" });
+            }}
+          >
+            {(["search", "tags", "types", "from", "to"] as const).map(field => (
+              <label key={field} className="grid min-w-0 gap-1 text-sm">
+                {t(field)}
+                <Input
+                  type={field === "from" || field === "to" ? "date" : "text"}
+                  maxLength={field === "search" ? 200 : 512}
+                  value={draft[field]}
+                  onChange={event =>
                     setDraft({
                       ...draft,
-                      sort: e.target.value === "oldest" ? "oldest" : "newest",
+                      [field]: event.target.value,
+                      scope:
+                        field === "from" && draft.scope === "recent"
+                          ? "all"
+                          : draft.scope,
                     })
                   }
-                >
-                  <option value="newest">{t("newest")}</option>
-                  <option value="oldest">{t("oldest")}</option>
-                </select>
+                />
               </label>
+            ))}
+            <label className="grid min-w-0 gap-1 text-sm">
+              {t("sort")}
+              <select
+                className="bg-background text-foreground rounded-md border p-2 text-base sm:text-sm"
+                value={draft.sort}
+                onChange={e =>
+                  setDraft({
+                    ...draft,
+                    sort: e.target.value === "oldest" ? "oldest" : "newest",
+                  })
+                }
+              >
+                <option value="newest">{t("newest")}</option>
+                <option value="oldest">{t("oldest")}</option>
+              </select>
+            </label>
+            {viewer && (
+              <label className="grid min-w-0 gap-1 text-sm">
+                {t("name")}
+                <Input
+                  value={draft.name}
+                  maxLength={48}
+                  onChange={e => setDraft({ ...draft, name: e.target.value })}
+                />
+              </label>
+            )}
+            {invalid && <p role="alert">{t("invalid")}</p>}
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button type="submit" disabled={invalid}>
+                <CheckIcon aria-hidden />
+                {t("apply")}
+              </Button>
               {viewer && (
-                <label className="grid min-w-0 gap-1 text-sm">
-                  {t("name")}
-                  <Input
-                    value={draft.name}
-                    maxLength={48}
-                    onChange={e => setDraft({ ...draft, name: e.target.value })}
-                  />
-                </label>
-              )}
-              {invalid && <p role="alert">{t("invalid")}</p>}
-              <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <Button type="submit" disabled={invalid}>
-                  <CheckIcon aria-hidden />
-                  {t("apply")}
-                </Button>
-                {viewer && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!name || invalid || remaining.length >= 20}
-                    onClick={() => {
-                      const item = { ...draft, name };
-                      persist([...remaining, item], saved.preferred);
-                      choose(item);
-                    }}
-                  >
-                    <BookmarkSimpleIcon aria-hidden weight="duotone" />
-                    {t("save")}
-                  </Button>
-                )}
                 <Button
                   type="button"
-                  variant="ghost"
-                  onClick={() => choose(emptyStream)}
+                  variant="outline"
+                  disabled={!name || invalid || remaining.length >= 20}
+                  onClick={() => {
+                    const item = { ...draft, name };
+                    persist([...remaining, item], saved.preferred);
+                    choose(item);
+                  }}
                 >
-                  <ArrowClockwiseIcon aria-hidden />
-                  {t("reset")}
+                  <BookmarkSimpleIcon aria-hidden weight="duotone" />
+                  {t("save")}
                 </Button>
-              </div>
-            </form>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => choose(emptyStream)}
+              >
+                <ArrowClockwiseIcon aria-hidden />
+                {t("reset")}
+              </Button>
+            </div>
+          </form>
         </div>
       </div>
       <SearchFeedList

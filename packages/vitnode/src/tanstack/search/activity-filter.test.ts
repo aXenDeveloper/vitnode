@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 
+import { searchFeedQuery } from "@/views/search/search-feed-query";
+
 import { emptyStream, savedStreams, streamParams } from "./activity-filter";
 
 it("recomputes relative dates and keeps member cache keys separate", () => {
@@ -23,4 +25,14 @@ it("rejects malformed or oversized local collections", () => {
       items: Array.from({ length: 21 }, () => emptyStream),
     }).success,
   ).toBe(false);
+});
+
+it.each(["", "12"])("keeps viewer %s local on the first page", viewer => {
+  const params = streamParams(emptyStream, viewer, 0);
+  expect(searchFeedQuery({ cursor: null, locale: "en", params })).toEqual({
+    first: "20",
+    lang: "en",
+    previews: "true",
+    sort: "newest",
+  });
 });

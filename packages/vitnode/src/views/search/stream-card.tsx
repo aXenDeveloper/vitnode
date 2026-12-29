@@ -1,4 +1,9 @@
-import { ArrowUpRightIcon, ChatsIcon, EyeIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowUpRightIcon,
+  ChatsIcon,
+  EyeIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -43,6 +48,14 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
       : body;
   const excerpt = searchSnippetAround(text, pattern, 420);
   const { replies, views } = item.preview ?? {};
+  const compact =
+    reply &&
+    !excerpt &&
+    !item.image &&
+    !item.preview?.media.length &&
+    !item.tags?.length &&
+    replies === undefined &&
+    views === undefined;
 
   return (
     <Card render={<article />}>
@@ -76,11 +89,31 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
           <DateFormat date={item.createdAt} />
         </span>
       </header>
-      <CardContent className="flex flex-col gap-3 p-0">
-        <div className="flex min-w-0 flex-col gap-2 px-4 pt-3">
-          <h2 className="text-lg leading-snug font-semibold tracking-tight text-pretty sm:text-xl">
+      <CardContent
+        className={cn(
+          "flex min-w-0 flex-col p-0",
+          compact ? "sm:flex-row sm:items-center" : "gap-3",
+        )}
+      >
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col gap-2 px-4 pt-3",
+            compact && "sm:pb-3",
+          )}
+        >
+          <h2
+            className={cn(
+              "leading-snug text-pretty",
+              reply
+                ? "text-muted-foreground text-sm font-medium"
+                : "text-lg font-semibold tracking-tight sm:text-xl",
+            )}
+          >
             {href ? (
-              <ResultLink className="underline-offset-4 hover:underline" href={href}>
+              <ResultLink
+                className="underline-offset-4 hover:underline"
+                href={href}
+              >
                 <span {...resultTitlePart(href)}>
                   <Highlight text={title} />
                 </span>
@@ -98,7 +131,12 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
           <ContentTagLinks tags={item.tags} />
         </div>
         {(item.url || replies !== undefined || views !== undefined) && (
-          <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 border-t px-4 text-sm">
+          <footer
+            className={cn(
+              "text-muted-foreground flex flex-wrap items-center gap-x-4 px-4 text-sm",
+              compact ? "shrink-0" : "border-t",
+            )}
+          >
             {replies !== undefined && (
               <span className="inline-flex min-h-11 items-center gap-1.5">
                 <ChatsIcon aria-hidden className="size-4" weight="duotone" />

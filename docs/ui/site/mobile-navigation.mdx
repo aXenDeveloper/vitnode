@@ -27,7 +27,7 @@ Add `navigation.mobileBottomBar` next to `header` in the config:
 
 ```ts title="src/vitnode.config.ts"
 import {
-  CompassIcon,
+  RowsIcon,
   HouseIcon,
   MagnifyingGlassIcon,
 } from '@phosphor-icons/react/ssr'
@@ -41,7 +41,7 @@ export const vitNodeConfig = buildConfig({
     // [!code ++:5]
     mobileBottomBar: [
       { href: '/', icon: HouseIcon, title: 'app.menu.home' },
-      { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
+      { href: '/discover', icon: RowsIcon, title: 'app.menu.discover' },
       { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
     ],
   },
