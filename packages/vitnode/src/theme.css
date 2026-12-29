@@ -76,6 +76,22 @@
 
 :root {
   --radius: 0.75rem;
+
+  /* Panel and backdrop share the same timings, including interrupted closes. */
+  --motion-popup-enter: 200ms;
+  --motion-popup-exit: 100ms;
+  --motion-dialog-enter: 200ms;
+  --motion-dialog-exit: 150ms;
+  --motion-sheet-enter: 300ms;
+  --motion-sheet-exit: 200ms;
+  --motion-tooltip-enter: 150ms;
+  --motion-tooltip-exit: 75ms;
+  --motion-tooltip-glide: 200ms;
+  --motion-collapse: 200ms;
+  --motion-sidebar: 300ms;
+  --motion-swap: 150ms;
+  --motion-feedback-delay: 300ms;
+  --motion-ease-exit: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 /* Brand ramp, H 262. 600 is the brand color. AA text: 600+ on light surfaces, 400 and lighter on dark. */

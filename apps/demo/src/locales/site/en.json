@@ -1,0 +1,9 @@
+{
+  "site": {
+    "menu": {
+      "blog": "Blog",
+      "forum": "Forum",
+      "discover": "Discover"
+    }
+  }
+}

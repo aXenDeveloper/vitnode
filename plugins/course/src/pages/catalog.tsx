@@ -9,7 +9,9 @@ import {
   ChalkboardTeacherIcon,
   StarIcon,
 } from "@phosphor-icons/react/ssr";
+import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card as UiCard, CardContent } from "@vitnode/core/components/ui/card";
 import { Input } from "@vitnode/core/components/ui/input";
 import {
   NativeSelect,
@@ -52,74 +54,74 @@ function Tile({ course, category }: { course: Card; category?: string }) {
   const d = useTranslations("@vitnode/course.discover");
   const path = courseHref(course.id);
   return (
-    <li className="bg-card text-card-foreground group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border shadow-xs transition-shadow hover:shadow-md">
-      <Cover cover={course.cover} />
-      <div className="flex flex-1 flex-col gap-3 p-5">
-        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-medium">
-          {category && (
-            <span className="bg-secondary text-secondary-foreground rounded-md px-2 py-1">
-              {category}
+    <UiCard render={<li />} className="group relative hover:shadow-md">
+      <CardContent className="flex flex-col overflow-hidden p-0">
+        <Cover cover={course.cover} />
+        <div className="flex flex-1 flex-col gap-3 p-5">
+          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-medium">
+            {category && (
+              <Badge variant="secondary">{category}</Badge>
+            )}
+            {course.level}
+            <span className="ms-auto flex items-center gap-1">
+              <ClockIcon className="size-4" aria-hidden />
+              {t("minutes", { n: course.minutes })}
             </span>
-          )}
-          {course.level}
-          <span className="ms-auto flex items-center gap-1">
-            <ClockIcon className="size-4" aria-hidden />
-            {t("minutes", { n: course.minutes })}
-          </span>
-        </div>
-        <h2 className="text-xl leading-tight font-semibold tracking-tight">
-          <HrefLink
-            className="group-hover:underline after:absolute after:inset-0"
-            href={path}
-            {...sharedItemPart(path, "title")}
-          >
-            {course.title}
-          </HrefLink>
-        </h2>
-        <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
-          {course.description}
-        </p>
-        <div className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-sm">
-          {course.author && (
-            <span className="max-w-40 truncate">{course.author}</span>
-          )}
-          {!!course.ratings && (
-            <span className="ms-auto flex items-center gap-1 font-medium">
-              <StarIcon weight="fill" className="text-amber-500" aria-hidden />
-              {course.average?.toFixed(1)} ({course.ratings})
-            </span>
-          )}
-        </div>
-        {course.enrolled && (
-          <Progress value={course.progress}>
-            <ProgressLabel>{t("progress")}</ProgressLabel>
-            <ProgressValue />
-          </Progress>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
-          <span className="text-muted-foreground">
-            {d("learners", { n: course.students ?? 0 })}
-          </span>
-          {course.enrolled && course.resumeId ? (
+          </div>
+          <h2 className="text-xl leading-tight font-semibold tracking-tight">
             <HrefLink
-              className={buttonVariants({
-                variant: "outline",
-                className: "relative",
-              })}
-              href={itemHref(course.id, course.resumeId)}
+              className="group-hover:underline after:absolute after:inset-0"
+              href={path}
+              {...sharedItemPart(path, "title")}
             >
-              {t("resume")}
-              <ArrowRightIcon aria-hidden />
+              {course.title}
             </HrefLink>
-          ) : (
-            <span className="flex items-center gap-1 font-medium">
-              {t("overview")}
-              <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />
-            </span>
+          </h2>
+          <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
+            {course.description}
+          </p>
+          <div className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-sm">
+            {course.author && (
+              <span className="max-w-40 truncate">{course.author}</span>
+            )}
+            {!!course.ratings && (
+              <span className="ms-auto flex items-center gap-1 font-medium">
+                <StarIcon weight="fill" className="text-warn" aria-hidden />
+                {course.average?.toFixed(1)} ({course.ratings})
+              </span>
+            )}
+          </div>
+          {course.enrolled && (
+            <Progress value={course.progress}>
+              <ProgressLabel>{t("progress")}</ProgressLabel>
+              <ProgressValue />
+            </Progress>
           )}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
+            <span className="text-muted-foreground">
+              {d("learners", { n: course.students ?? 0 })}
+            </span>
+            {course.enrolled && course.resumeId ? (
+              <HrefLink
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "relative",
+                })}
+                href={itemHref(course.id, course.resumeId)}
+              >
+                {t("resume")}
+                <ArrowRightIcon aria-hidden />
+              </HrefLink>
+            ) : (
+              <span className="flex items-center gap-1 font-medium">
+                {t("overview")}
+                <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />
+              </span>
+            )}
+          </div>
         </div>
-      </div>
-    </li>
+      </CardContent>
+    </UiCard>
   );
 }
 function Controls({
