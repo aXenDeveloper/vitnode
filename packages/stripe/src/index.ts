@@ -365,4 +365,3 @@ export const StripePaymentAdapter = ({
     },
   };
 };
-
