@@ -1174,6 +1174,8 @@ describe("defineContentType", () => {
 
   describe("bookmarks", () => {
     const linked = {
+      id: "test.widget",
+      tableName: "test_widgets",
       fields: {
         title: field.text({ required: true }),
         slug: field.slug({ source: "title" }),
@@ -1189,13 +1191,17 @@ describe("defineContentType", () => {
       ["omitted", {}],
       ["`false`", { bookmarks: false }],
     ] as const)("is off when %s", (_, overrides) => {
-      expect(define({ ...linked, ...overrides }).bookmarks).toEqual({
+      const { bookmarks } = defineContentType({ ...linked, ...overrides });
+
+      expect(bookmarks).toEqual({
         enabled: false,
       });
     });
 
     it("takes the title from delivery and links through it", () => {
-      expect(define({ ...linked, bookmarks: true }).bookmarks).toEqual({
+      const { bookmarks } = defineContentType({ ...linked, bookmarks: true });
+
+      expect(bookmarks).toEqual({
         enabled: true,
         imageField: null,
         pathTemplate: null,

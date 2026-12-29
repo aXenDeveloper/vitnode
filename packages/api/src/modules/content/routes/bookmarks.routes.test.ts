@@ -132,7 +132,7 @@ const createWorld = () => {
   return { emitted, rowsOf, send };
 };
 
-const save = (itemId: unknown, contentTypeId = recipeType.id) => ({
+const save = (itemId: unknown, contentTypeId: string = recipeType.id) => ({
   body: { contentTypeId, itemId },
   user: MAYA,
 });
