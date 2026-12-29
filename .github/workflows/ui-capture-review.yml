@@ -6,13 +6,13 @@ on:
 permissions:
   contents: read
 jobs:
-  check3:
+  check5:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: df70a847085d8e702254f9e22acf9a34daaf5d7d
+          ref: e42a68b61f737dbedd88e706dede209130b16b38
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
@@ -45,280 +45,13 @@ jobs:
         if: always()
         run: |
           for pkg in packages/vitnode; do (cd "$pkg" && bun run typecheck); done
-  check4:
+  after5:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 69f523389c6e416421c9735b4b3d0ca1a6c38fb8
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Format and check changes
-        run: |
-          bun run turbo build:scripts build:plugins --concurrency=2 || true
-          git fetch --no-tags --depth=1 origin 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
-          for pkg in packages/vitnode plugins/forum; do (cd "$pkg" && bun run lint:fix) || true; done
-          git diff --name-only -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.ts' '*.tsx' '*.mdx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
-          node --input-type=module <<'JS'
-          import {execFileSync} from "node:child_process";
-          import {readFileSync} from "node:fs";
-          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx","*.mdx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
-            const c=readFileSync(p,"utf8");
-            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
-          }
-          JS
-          for pkg in packages/vitnode plugins/forum; do (cd "$pkg" && bun run lint); done
-      - name: Run changed DOM and navigation tests
-        if: always()
-        run: |
-          bun run turbo build:scripts build:plugins --concurrency=2
-          for pkg in packages/vitnode plugins/forum; do
-            (
-              cd "$pkg"
-              git diff --name-only --relative -z 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
-            )
-          done
-
-      - name: Check types
-        if: always()
-        run: |
-          for pkg in packages/vitnode plugins/forum; do (cd "$pkg" && bun run typecheck); done
-  after4:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 69f523389c6e416421c9735b4b3d0ca1a6c38fb8
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Start an isolated development database and demo
-        run: |
-          cp apps/api/.env.example apps/api/.env
-          cp apps/demo/.env.example apps/demo/.env
-          docker compose -f apps/api/docker-compose.yml up -d database cache
-          for i in {1..60}; do
-            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
-            sleep 2
-          done
-          export VITNODE_API_URL=http://localhost:8000 VITNODE_WEB_URL=http://localhost:3000
-          bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
-          (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          (cd apps/demo && bun run build && NODE_ENV=production PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/demo.pid"
-          cd "$RUNNER_TEMP"
-          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
-          google-chrome --version
-          for i in {1..170}; do
-            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
-            kill -0 "$(cat demo.pid)" || break
-            sleep 3
-          done
-          tail -n 100 demo.log
-          exit 1
-      - name: Register the first local member and prepare example content
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          node --input-type=module <<'JS'
-          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
-          console.log("CREATE",r.status);
-          if(!r.ok)throw Error("Registration failed");
-          JS
-          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
-          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
-      - name: Evaluate routes on isolated sessions
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          cd "$RUNNER_TEMP"
-          node --input-type=module <<'JS'
-          import { chromium } from "playwright";
-          import { readFileSync } from "node:fs";
-          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
-          const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
-          const browser=await chromium.launch({channel:"chrome"});
-          const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-          const operator=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-
-          
-          const credentials={email:"demo-admin@example.com",password:process.env.DEMO_PASS};
-          const sr=await member.request.post(api+"sign_in",{data:credentials,headers:{origin:base}});
-          console.log("MEMBER",sr.status());
-          const law=await member.request.get("http://localhost:8000/api/@vitnode/core/legal/terms/acceptance",{headers:{origin:base}});
-          if(law.ok()){const state=await law.json();if(state.standing?.status==="required"&&state.effective){const ack=await member.request.post("http://localhost:8000/api/@vitnode/core/legal/terms/accept",{headers:{origin:base},data:{accepted:true,languageCode:state.effective.languageCode,version:state.effective.version}});console.log("DEMO TERMS",ack.status())}}
-          const live=await operator.newPage();
-          const sign=async()=>{
-           await live.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
-           await live.waitForTimeout(1700);
-           if(!new URL(live.url()).pathname.startsWith('/admin/core')){
-            const pass=live.locator('input[type=password]').first();
-            await live.locator('input[type=email],input[name=email]').first().fill(credentials.email,{timeout:8500});
-            await pass.fill(credentials.password);
-            await live.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
-            await live.waitForURL(/\/admin\/core/,{timeout:16000});
-           }
-           await live.waitForTimeout(1500);
-           console.log('SIGNED',new URL(live.url()).pathname);
-          };
-          live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
-          for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["history","/terms","await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))"],["article","/admin/blog/articles/1/edit","await page.waitForTimeout(1000)"],["timeline","/admin/blog/categories","const row=page.locator(\"tbody tr\").first();console.log(\"ROW\",await row.locator(\"button\").evaluateAll(els=>els.map(e=>e.getAttribute(\"aria-label\")||e.textContent)));await row.locator('button[aria-haspopup=menu],button[data-slot=dropdown-menu-trigger]').last().click({timeout:2600});await page.getByText(/^Activity/).last().click({timeout:2200})"],["dashboard","/admin/core","await page.getByRole('button',{name:/More information.*Widgets/}).first().click({timeout:2400})"],["topic","/forum/topics/37-a-grinder-for-the-home-office-does-quiet-matter"]];
-          const probe=async ([key,path,act])=>{
-           const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
-           const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
-           try{
-            await page.setViewportSize({width:1366,height:900});
-            const response=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:35000});
-            await page.waitForLoadState("networkidle",{timeout:3500}).catch(()=>{});
-            await page.waitForTimeout(500);
-            if(act){
-             try{await (new Function("page","return (async()=>{"+act+"})()"))(page);await page.waitForTimeout(350)}
-             catch(e){console.log("ACTION",key,e.message.slice(0,100))}
-            }
-            await page.evaluate(axe);
-            const target=new URL(page.url()).pathname;const checks=[];
-            for(const [width,height] of [[1366,900],[390,844]]){
-             await page.setViewportSize({width,height});await page.waitForTimeout(400);
-             const v=await page.evaluate(async w=>{const d=document.documentElement;
-              const a=await window.axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]},resultTypes:["violations"]});
-              return [w,d.scrollWidth-d.clientWidth,a.violations.map(r=>[r.id,r.nodes.length,r.nodes[0]?.target[0]?.slice(0,90)])]},width);
-             checks.push(v);
-             const pic=(await page.screenshot({type:'jpeg',quality:76,animations:'disabled'})).toString("base64");
-             const name=key+"-"+width+".jpg";
-             console.log("SHOT",name,pic.length);
-             for(let i=0;i<pic.length;i+=3200)console.log("PIC",name,i,pic.slice(i,i+3200));
-            }
-            console.log("VIEW",JSON.stringify({key,path,target,status:response?.status(),checks,errors:errors.slice(0,3),title:(await page.locator("h1").allTextContents())[0],buttons:await page.locator("button").evaluateAll(els=>els.map(e=>e.getAttribute("aria-label")||e.textContent?.trim()).filter(Boolean).slice(0,20))}));
-           }catch(e){console.log("SKIP",key,e.message.slice(0,130))}finally{await page.close()}
-          };
-          for(let i=0;i<routes.length;i+=3)await Promise.all(routes.slice(i,i+3).map(probe));
-          await browser.close();
-          JS
-  diag2:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: df70a847085d8e702254f9e22acf9a34daaf5d7d
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Start an isolated development database and demo
-        run: |
-          cp apps/api/.env.example apps/api/.env
-          cp apps/demo/.env.example apps/demo/.env
-          docker compose -f apps/api/docker-compose.yml up -d database cache
-          for i in {1..60}; do
-            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
-            sleep 2
-          done
-          export VITNODE_API_URL=http://localhost:8000 VITNODE_WEB_URL=http://localhost:3000
-          bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
-          (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          (cd apps/demo && bun run build && NODE_ENV=production PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/demo.pid"
-          cd "$RUNNER_TEMP"
-          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
-          google-chrome --version
-          for i in {1..170}; do
-            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
-            kill -0 "$(cat demo.pid)" || break
-            sleep 3
-          done
-          tail -n 100 demo.log
-          exit 1
-      - name: Register the first local member and prepare example content
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          node --input-type=module <<'JS'
-          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
-          console.log("CREATE",r.status);
-          if(!r.ok)throw Error("Registration failed");
-          JS
-          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
-          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
-          docker exec -i vitnode_postgres_dev_bun psql -U root -d vitnode -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO core_queue ("pluginId", name, attempts, "availableAt", "lastError", "createdAt") VALUES ('@vitnode/core', 'sendDigest',2, now()+interval '1 hour','SMTP connection timed out',now()-interval '2 hours');
-          INSERT INTO core_logs ("pluginId", type, content, "ipAddress", path) SELECT '@vitnode/core','error',E'Error: Delivery timed out\n    at sendDigest (src/mail/digest.ts:52:11)\n    at runJob (src/queue/run.ts:29:8)\n    at async handler (src/index.ts:74:5)','127.0.0.1','/api/digest' FROM generate_series(1,3);
-          SQL
-      - name: Evaluate routes on isolated sessions
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          cd "$RUNNER_TEMP"
-          node --input-type=module <<'JS'
-          import { chromium } from "playwright";
-          import { readFileSync } from "node:fs";
-          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
-          const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
-          const browser=await chromium.launch({channel:"chrome"});
-          const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-          const operator=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-
-          
-          const credentials={email:"demo-admin@example.com",password:process.env.DEMO_PASS};
-          const sr=await member.request.post(api+"sign_in",{data:credentials,headers:{origin:base}});
-          console.log("MEMBER",sr.status());
-          const law=await member.request.get("http://localhost:8000/api/@vitnode/core/legal/terms/acceptance",{headers:{origin:base}});
-          if(law.ok()){const state=await law.json();if(state.standing?.status==="required"&&state.effective){const ack=await member.request.post("http://localhost:8000/api/@vitnode/core/legal/terms/accept",{headers:{origin:base},data:{accepted:true,languageCode:state.effective.languageCode,version:state.effective.version}});console.log("DEMO TERMS",ack.status())}}
-          const live=await operator.newPage();
-          const sign=async()=>{
-           await live.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
-           await live.waitForTimeout(1700);
-           if(!new URL(live.url()).pathname.startsWith('/admin/core')){
-            const pass=live.locator('input[type=password]').first();
-            await live.locator('input[type=email],input[name=email]').first().fill(credentials.email,{timeout:8500});
-            await pass.fill(credentials.password);
-            await live.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
-            await live.waitForURL(/\/admin\/core/,{timeout:16000});
-           }
-           await live.waitForTimeout(1500);
-           console.log('SIGNED',new URL(live.url()).pathname);
-          };
-          live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
-          for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["trace","/admin/core/debug/logs","await page.getByRole(\"button\",{name:\"Log details\"}).first().click();await page.waitForTimeout(400);await page.locator('[data-slot=\"stack-trace\"],#log-content').first().evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2500})"],["run","/admin/core/debug/logs","const b=page.getByText('Run logs',{exact:true});if(await b.count())await b.first().click();const sw=page.getByRole(\"switch\",{name:\"Errors only\"});await sw.click({timeout:2600});await page.waitForTimeout(500);console.log(\"CHECKED\",await sw.getAttribute('aria-checked'))"],["general","/admin/core/system/general","await page.getByText('No default image',{exact:true}).first().click({timeout:2500});await page.getByText('Review changes',{exact:true}).first().click({timeout:2500});await page.waitForTimeout(500);await page.locator('[data-slot=json-diff]').first().evaluate(el=>el.scrollIntoView({block:'center'}),null,{timeout:2000})"],["cron","/admin/core/debug/cron","let b=page.getByRole(\"button\",{name:/recheck/i}).first();for(let i=0;i<3;i++){await b.click({timeout:2000});await page.waitForTimeout(500)}await page.locator('[data-slot=cron-builder]').evaluate(el=>el.scrollIntoView({block:\"center\"}),null,{timeout:2500})"]];
-          const probe=async ([key,path,act])=>{
-           const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
-           const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
-           try{
-            await page.setViewportSize({width:1366,height:900});
-            const response=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:35000});
-            await page.waitForLoadState("networkidle",{timeout:3500}).catch(()=>{});
-            await page.waitForTimeout(500);
-            if(act){
-             try{await (new Function("page","return (async()=>{"+act+"})()"))(page);await page.waitForTimeout(350)}
-             catch(e){console.log("ACTION",key,e.message.slice(0,100))}
-            }
-            await page.evaluate(axe);
-            const target=new URL(page.url()).pathname;const checks=[];
-            for(const [width,height] of [[1366,900],[390,844]]){
-             await page.setViewportSize({width,height});await page.waitForTimeout(400);
-             const v=await page.evaluate(async w=>{const d=document.documentElement;
-              const a=await window.axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]},resultTypes:["violations"]});
-              return [w,d.scrollWidth-d.clientWidth,a.violations.map(r=>[r.id,r.nodes.length,r.nodes[0]?.target[0]?.slice(0,90)])]},width);
-             checks.push(v);
-             const pic=(await page.screenshot({type:'jpeg',quality:76,animations:'disabled'})).toString("base64");
-             const name=key+"-"+width+".jpg";
-             console.log("SHOT",name,pic.length);
-             for(let i=0;i<pic.length;i+=3200)console.log("PIC",name,i,pic.slice(i,i+3200));
-            }
-            console.log("VIEW",JSON.stringify({key,path,target,status:response?.status(),checks,errors:errors.slice(0,3),title:(await page.locator("h1").allTextContents())[0],buttons:await page.locator("button").evaluateAll(els=>els.map(e=>e.getAttribute("aria-label")||e.textContent?.trim()).filter(Boolean).slice(0,20))}));
-           }catch(e){console.log("SKIP",key,e.message.slice(0,130))}finally{await page.close()}
-          };
-          for(let i=0;i<routes.length;i+=3)await Promise.all(routes.slice(i,i+3).map(probe));
-          await browser.close();
-          JS
-  codesbase:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
+          ref: e42a68b61f737dbedd88e706dede209130b16b38
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -399,7 +132,119 @@ jobs:
           };
           live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
           for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
-          const routes=[["codes","/settings/security#example","await page.getByRole('button',{name:'Set up app'}).first().click();await page.waitForTimeout(500);await page.getByText('EXAMPLE-1000').first().waitFor({timeout:1800})"],["channels","/settings/notifications","const b=page.getByRole('button',{name:'Messages from administrators'}).first();await b.click({timeout:2000});await page.waitForTimeout(450);await b.evaluate(el=>el.scrollIntoView({block:'center'}))"]];
+          const routes=[["codes","/settings/security#example","await page.getByRole('button',{name:'Set up app'}).first().click();await page.waitForTimeout(500);await page.getByText('EXAMPLE-1000').first().waitFor({timeout:1800})"],["channels","/settings/notifications","const b=page.getByRole('button',{name:'Messages from administrators'}).first();await b.click({timeout:2000});await page.waitForTimeout(450);await b.evaluate(el=>el.scrollIntoView({block:'center'}))"],["devices","/settings/devices"],["login","/login"],["setup","/settings/security","await page.getByRole('button',{name:'Set up app'}).first().click();await page.waitForTimeout(600);await page.addStyleTag({content:'[role=dialog] img,[role=dialog] svg:not([class]),[role=dialog] canvas,[role=dialog] code,[role=dialog] input{visibility:hidden!important}'})"],["zone","/settings","await page.getByRole('button',{name:/time zone|UTC/i}).first().click({timeout:2600});await page.waitForTimeout(300)"]];
+          const probe=async ([key,path,act])=>{
+           const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
+           const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
+           try{
+            await page.setViewportSize({width:1366,height:900});
+            const response=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:35000});
+            await page.waitForLoadState("networkidle",{timeout:3500}).catch(()=>{});
+            await page.waitForTimeout(500);
+            if(act){
+             try{await (new Function("page","return (async()=>{"+act+"})()"))(page);await page.waitForTimeout(350)}
+             catch(e){console.log("ACTION",key,e.message.slice(0,100))}
+            }
+            await page.evaluate(axe);
+            const target=new URL(page.url()).pathname;const checks=[];
+            for(const [width,height] of [[1366,900],[390,844]]){
+             await page.setViewportSize({width,height});await page.waitForTimeout(400);
+             const v=await page.evaluate(async w=>{const d=document.documentElement;
+              const a=await window.axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]},resultTypes:["violations"]});
+              return [w,d.scrollWidth-d.clientWidth,a.violations.map(r=>[r.id,r.nodes.length,r.nodes[0]?.target[0]?.slice(0,90)])]},width);
+             checks.push(v);
+             const pic=(await page.screenshot({type:'jpeg',quality:76,animations:'disabled'})).toString("base64");
+             const name=key+"-"+width+".jpg";
+             console.log("SHOT",name,pic.length);
+             for(let i=0;i<pic.length;i+=3200)console.log("PIC",name,i,pic.slice(i,i+3200));
+            }
+            console.log("VIEW",JSON.stringify({key,path,target,status:response?.status(),checks,errors:errors.slice(0,3),title:(await page.locator("h1").allTextContents())[0],buttons:await page.locator("button").evaluateAll(els=>els.map(e=>e.getAttribute("aria-label")||e.textContent?.trim()).filter(Boolean).slice(0,20))}));
+           }catch(e){console.log("SKIP",key,e.message.slice(0,130))}finally{await page.close()}
+          };
+          for(let i=0;i<routes.length;i+=3)await Promise.all(routes.slice(i,i+3).map(probe));
+          await browser.close();
+          JS
+  meterbase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Start an isolated development database and demo
+        run: |
+          cp apps/api/.env.example apps/api/.env
+          cp apps/demo/.env.example apps/demo/.env
+          docker compose -f apps/api/docker-compose.yml up -d database cache
+          for i in {1..60}; do
+            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
+            sleep 2
+          done
+          export VITNODE_API_URL=http://localhost:8000 VITNODE_WEB_URL=http://localhost:3000
+          bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
+          (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          (cd apps/demo && bun run build && NODE_ENV=production PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/demo.pid"
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
+          google-chrome --version
+          for i in {1..170}; do
+            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
+            kill -0 "$(cat demo.pid)" || break
+            sleep 3
+          done
+          tail -n 100 demo.log
+          exit 1
+      - name: Register the first local member and prepare example content
+        env:
+          DEMO_PASS: DemoAdminQueue8-Local!
+        run: |
+          node --input-type=module <<'JS'
+          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
+          console.log("CREATE",r.status);
+          if(!r.ok)throw Error("Registration failed");
+          JS
+          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
+          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
+      - name: Evaluate routes on isolated sessions
+        env:
+          DEMO_PASS: DemoAdminQueue8-Local!
+        run: |
+          cd "$RUNNER_TEMP"
+          node --input-type=module <<'JS'
+          import { chromium } from "playwright";
+          import { readFileSync } from "node:fs";
+          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
+          const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
+          const browser=await chromium.launch({channel:"chrome"});
+          const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
+          const operator=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
+
+          
+          const credentials={email:"demo-admin@example.com",password:process.env.DEMO_PASS};
+          const sr=await member.request.post(api+"sign_in",{data:credentials,headers:{origin:base}});
+          console.log("MEMBER",sr.status());
+          const law=await member.request.get("http://localhost:8000/api/@vitnode/core/legal/terms/acceptance",{headers:{origin:base}});
+          if(law.ok()){const state=await law.json();if(state.standing?.status==="required"&&state.effective){const ack=await member.request.post("http://localhost:8000/api/@vitnode/core/legal/terms/accept",{headers:{origin:base},data:{accepted:true,languageCode:state.effective.languageCode,version:state.effective.version}});console.log("DEMO TERMS",ack.status())}}
+          const live=await operator.newPage();
+          const sign=async()=>{
+           await live.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
+           await live.waitForTimeout(1700);
+           if(!new URL(live.url()).pathname.startsWith('/admin/core')){
+            const pass=live.locator('input[type=password]').first();
+            await live.locator('input[type=email],input[name=email]').first().fill(credentials.email,{timeout:8500});
+            await pass.fill(credentials.password);
+            await live.locator("form").filter({has:pass}).getByRole("button",{name:"Sign in",exact:true}).first().click();
+            await live.waitForURL(/\/admin\/core/,{timeout:16000});
+           }
+           await live.waitForTimeout(1500);
+           console.log('SIGNED',new URL(live.url()).pathname);
+          };
+          live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
+          for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
+          const routes=[["zone","/settings","await page.getByRole('button',{name:/time zone|UTC/i}).first().click({timeout:2600});await page.waitForTimeout(300)"],["ask","/admin/blog/articles/1/edit","console.log('ASKTOOLS',await page.locator(\"button\").evaluateAll(els=>els.map(e=>e.getAttribute(\"aria-label\")||e.textContent?.trim()).filter(Boolean).slice(-65).join('|')))"],["role","/admin/core/users/roles","await page.locator('tbody tr button').first().click({timeout:2000})"],["aiDetail","/admin/core/ai/actions","await page.getByRole('button',{name:/Configure Quick Ask/}).first().click({timeout:2000})"],["forumMove","/forum/topics/37-a-grinder-for-the-home-office-does-quiet-matter","await page.getByRole('button',{name:/More topic actions/}).first().click({timeout:2500});await page.getByText(/^Move( topic)?$/).first().click({timeout:2400});await page.getByRole('combobox').last().click({timeout:1800})"]];
           const probe=async ([key,path,act])=>{
            const ctx=path.startsWith('/admin/')?operator:/^\/(login|register|two-factor)/.test(path)?guest:member;
            const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message.slice(0,125)));
