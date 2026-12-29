@@ -69,7 +69,7 @@ const CreateInvitation = ({
   data: Listing;
   created: (id: number, token: string | null) => void;
 }) => {
-  const t = useTranslations("@vitnode/invitations.admin");
+  const t = useTranslations("@vitnode/invitations.admin.manage");
   const locale = useLocale();
   const labels = [
     { value: "", label: t("none") },
@@ -185,7 +185,7 @@ const CreateInvitation = ({
 };
 
 const Revoke = ({ id, after }: { id: number; after: () => void }) => {
-  const t = useTranslations("@vitnode/invitations.admin");
+  const t = useTranslations("@vitnode/invitations.admin.manage");
   return (
     <ConfirmActionAlertDialog
       title={t("confirm", { id })}
@@ -218,7 +218,7 @@ const Revoke = ({ id, after }: { id: number; after: () => void }) => {
 };
 
 const ManageInvitations = () => {
-  const t = useTranslations("@vitnode/invitations.admin");
+  const t = useTranslations("@vitnode/invitations.admin.manage");
   const permission = useAdminPermission({
     plugin: manifest.id,
     module: "invitations",
@@ -432,12 +432,12 @@ const ManageInvitations = () => {
 };
 
 const BreadcrumbLabel = () => {
-  const t = useTranslations("@vitnode/invitations.admin");
+  const t = useTranslations("@vitnode/invitations.admin.manage");
   return <span>{t("title")}</span>;
 };
 
 const Breadcrumb = () => (
-  <RouteMessages namespaces={["@vitnode/invitations.admin"]}>
+  <RouteMessages namespaces={["@vitnode/invitations.admin.manage"]}>
     <BreadcrumbLabel />
   </RouteMessages>
 );

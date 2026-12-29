@@ -9,6 +9,6 @@ export const routes = definePluginRoutes([
   page("/admin/invitations", {
     area: "admin",
     component: lazy(() => import("./pages/manage")),
-    messages: ["@vitnode/invitations.admin"],
+    messages: ["@vitnode/invitations.admin.manage"],
   }),
 ]);
