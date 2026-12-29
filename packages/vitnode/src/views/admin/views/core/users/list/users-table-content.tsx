@@ -194,7 +194,7 @@ export const UsersAdminTableContent = ({
                 {...sharedItemPart(`/admin/core/users/${row.id}`, "avatar")}
               />
 
-              <div className="flex max-w-64 flex-col wrap-anywhere whitespace-normal">
+              <div className="flex max-w-64 min-w-32 flex-col wrap-anywhere whitespace-normal">
                 <div className="flex flex-wrap items-center gap-2">
                   <UserFormat
                     user={row}
@@ -237,6 +237,7 @@ export const UsersAdminTableContent = ({
         },
         {
           accessorKey: "email",
+          className: "min-w-52",
           cell: ({ row }) => {
             if (row.emailVerified) {
               return (
