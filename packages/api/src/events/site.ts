@@ -57,9 +57,63 @@ export const siteNavigationUpdatedEvent = defineEvent({
   }),
 });
 
+/**
+ * AdminCP → System → Cookies & privacy was saved with a change: integrations
+ * were enabled or disabled, or the wording, policy link or choice lifetime
+ * changed. Fires after the write has committed and the caches were expired.
+ * `policyChanged` is `true` when the policy version moved, so visitors are
+ * asked again about the purposes that changed.
+ */
+export const siteCookiesUpdatedEvent = defineEvent({
+  pluginId,
+  name: "site.cookies.updated",
+  payload: z.object({
+    /** The revision the save stored. */
+    revision: z.number().int(),
+    /** The policy version after the save. */
+    policyVersion: z.string(),
+    policyChanged: z.boolean(),
+    enabledIntegrations: z.array(z.string()),
+    updatedById: z.number().int().nullable(),
+  }),
+});
+
+/**
+ * A visitor saved, changed or withdrew their cookie choice. Pseudonymous on
+ * purpose: no member, receipt, IP address or URL - only what was chosen.
+ * Fires after the record has been stored.
+ */
+export const siteCookieConsentRecordedEvent = defineEvent({
+  pluginId,
+  name: "site.cookies.consent_recorded",
+  payload: z.object({
+    action: z.enum(["accept_all", "reject_optional", "save", "withdraw"]),
+    source: z.enum(["banner", "settings"]),
+    /** Purposes the visitor allowed. */
+    granted: z.array(z.enum(["preferences", "analytics", "marketing"])),
+    policyVersion: z.string(),
+  }),
+});
+
+/**
+ * A visitor asked to forget their cookie choice on this browser: its records
+ * were deleted and the decision cookie cleared. Pseudonymous.
+ */
+export const siteCookieConsentForgottenEvent = defineEvent({
+  pluginId,
+  name: "site.cookies.consent_forgotten",
+  payload: z.object({
+    /** How many stored records were deleted. */
+    records: z.number().int(),
+  }),
+});
+
 /** Every `site.*` event core defines. */
 export const siteEventDefinitions = [
   siteStatusUpdatedEvent,
   siteSettingsUpdatedEvent,
   siteNavigationUpdatedEvent,
+  siteCookiesUpdatedEvent,
+  siteCookieConsentRecordedEvent,
+  siteCookieConsentForgottenEvent,
 ];

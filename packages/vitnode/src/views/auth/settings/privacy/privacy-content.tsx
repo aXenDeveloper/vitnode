@@ -30,6 +30,7 @@ import { AuthFieldSkeleton } from "../../auth-card";
 import { DeletionCountdown, DeletionDate } from "../../deletion-countdown";
 import { SettingsGroup, SettingsRow } from "../settings-group";
 import { SettingsPageHeading } from "../settings-page-heading";
+import { CookiesGroup } from "./cookies-group";
 import { DeletionDialogContent } from "./deletion-dialog-content";
 import { DeletionScheduledDialog } from "./deletion-scheduled-dialog";
 
@@ -365,6 +366,7 @@ export const PrivacySettingsContent = ({
     <PrivacySettingsHeading />
     {visibility}
     {blocks}
+    <CookiesGroup />
     <DownloadDataGroup onDownload={onDownload} />
     <DeleteAccountGroup
       onCancelDeletion={onCancelDeletion}

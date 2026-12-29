@@ -9,6 +9,7 @@ import { VitNodeProviders } from "@/views/layouts/providers";
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
 import { IdentityConfirmationHost } from "../auth/identity-confirmation-host";
+import { CookieConsentHost } from "../cookie-consent/host";
 import { RememberUrlLocale } from "../i18n/remember-url-locale";
 import { RouteMessages } from "../i18n/route-messages";
 import { phosphorIconCollectorOf } from "../icons/ssr";
@@ -22,7 +23,7 @@ import { PageTransitions } from "../view-transitions/page-transitions";
  * toaster, tooltips, languages, editor config and logo from `config`, the
  * WebSocket connection with its realtime listeners, the top navigation
  * progress bar, page transitions, the "Confirm it's you" dialog for sensitive
- * requests, the shared user preview card, and SSR icon collection. Render it
+ * requests, cookie preferences, the shared user preview card, and SSR icon collection. Render it
  * once in the root route's component, around the `<Outlet />`. A header logo
  * published in AdminCP → System → General replaces `config.logo` once the root
  * loader has read the settings (`loadSiteSettings`).
@@ -52,6 +53,7 @@ export const VitNodeRootProviders = ({
               <NavigationProgress />
               <PageTransitions />
               <IdentityConfirmationHost />
+              <CookieConsentHost />
               <UserPreviewProvider>{children}</UserPreviewProvider>
             </VitNodeWebSocketProvider>
           </VitNodeProviders>

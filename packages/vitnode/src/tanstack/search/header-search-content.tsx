@@ -9,6 +9,7 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { REMEMBERED_INTEGRATION_ID } from "@vitnode/api/lib/cookie-consent-state";
 import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
@@ -21,6 +22,7 @@ import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { EmptyMessage } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
+import { canUseCookieConsentIntegration } from "@/lib/cookie-consent/store";
 import { getSearchTypeRenderer } from "@/views/search/registry";
 import {
   searchHighlightPattern,
@@ -104,6 +106,8 @@ const readRecentSearches = (): string[] => {
 };
 
 const rememberRecentSearch = (term: string) => {
+  // Optional storage: only with consent (AdminCP → System → Cookies & privacy).
+  if (!canUseCookieConsentIntegration(REMEMBERED_INTEGRATION_ID)) return;
   try {
     window.localStorage.setItem(
       RECENT_SEARCHES_KEY,

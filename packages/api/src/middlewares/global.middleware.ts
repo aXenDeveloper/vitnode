@@ -10,6 +10,7 @@ import type { ContentNotificationRegistry } from "@/content/server/notifications
 import type { RegisteredIntegration } from "@/integrations/registry";
 import type { PrivacySettings } from "@/lib/account-deletion/settings";
 import type { DomainCache } from "@/lib/cache";
+import type { ResolvedCookieConsentConfig } from "@/lib/cookie-consent.server";
 import type { LocaleRouting } from "@/lib/i18n/locale-routing";
 import type { LocaleConfig, MessagesSource } from "@/lib/i18n/types";
 import type { RegisteredPersonalData } from "@/lib/personal-data";
@@ -200,6 +201,8 @@ export interface EnvVariablesVitNode {
     /** Tag limits the plugins set, by content type id. Read with `contentTagLimitOf`. */
     contentTagLimits?: ReadonlyMap<string, number>;
     contentTypes: RegisteredContentType[];
+    /** Cookie preferences: registered integrations and record retention (`privacy` in the API config). */
+    cookieConsent: ResolvedCookieConsentConfig;
     cron: (BuildCronReturn & { module: string; pluginId: string })[];
     cronSecret?: string;
     /** Pages an editor may lay out, with the plugin that registered each. */

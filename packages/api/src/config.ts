@@ -258,6 +258,7 @@ export function VitNodeAPI({
       ogImage: vitNodeApiConfig.ogImage,
       activityLogs: vitNodeApiConfig.activityLogs,
       payments: vitNodeApiConfig.payments,
+      privacy: vitNodeApiConfig.privacy,
       queue: vitNodeApiConfig.queue,
       readOnly: vitNodeApiConfig.readOnly,
       search: vitNodeApiConfig.search,

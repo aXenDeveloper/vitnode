@@ -52,6 +52,7 @@ import { assertPluginManifest } from "@/lib/plugin-manifest";
 
 import type { SearchIndexer } from "../models/search";
 import type { AnyAiActionDefinition } from "./ai/action";
+import type { CookieConsentServerIntegration } from "./cookie-consent.server";
 import type { CronJobConfig } from "./cron";
 import type { RegisteredEditablePage } from "./editable-pages";
 import type { EventDefinition } from "./event-definition";
@@ -147,6 +148,8 @@ export interface BuildPluginApiReturn<
   personalData?: PersonalDataHandlers;
   /** The plugin's npm package name, taken from `manifest.id`. */
   pluginId: P;
+  /** Integrations the plugin offers behind cookie preferences. */
+  privacyIntegrations?: CookieConsentServerIntegration[];
   /** Content types the plugin serves public URLs for. */
   publicContentTypes?: AnyContentTypeDefinition[];
   /** Each task keeps its own `pluginId`, which always equals the plugin's. */
@@ -228,6 +231,7 @@ export function buildApiPlugin<
   ogImageTemplates,
   permissionStaff,
   personalData,
+  privacyIntegrations,
   reactions,
   roleSettings,
   searchIndexers,
@@ -320,6 +324,13 @@ export function buildApiPlugin<
    * anything about members - core's own tables are handled by core.
    */
   personalData?: PersonalDataHandlers;
+  /**
+   * Integrations the plugin offers behind cookie preferences, each from
+   * `defineCookieConsentServerIntegration`. The site enables them in AdminCP
+   * → System → Cookies & privacy; they never run before a visitor allows
+   * their purposes.
+   */
+  privacyIntegrations?: CookieConsentServerIntegration[];
   /** Reaction targets beyond those content models add (`reactions: true`). */
   reactions?: ReactionsPluginConfig;
   /**
@@ -536,6 +547,7 @@ export function buildApiPlugin<
     queueTasks: collectPluginQueueTasks(pluginId, queueTasks),
     notificationTypes: pluginNotificationTypes,
     personalData,
+    privacyIntegrations,
     roleSettings: roleSettings?.config,
     ogImageTemplates,
     searchIndexers: indexers,

@@ -36,6 +36,7 @@ import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { CacheModel, domainCacheOf } from "@/lib/cache";
 import { MemoryCacheStore } from "@/lib/cache-memory";
 import { CONFIG } from "@/lib/config";
+import { resolveCookieConsentConfig } from "@/lib/cookie-consent-registry";
 import { collectCronJobs } from "@/lib/cron";
 import {
   assertEditablePagePermissionsGrantable,
@@ -105,6 +106,7 @@ export type ServerServicesOptions = Pick<VitNodeApiConfig, "metadata"> &
     | "ogImage"
     | "payments"
     | "plugins"
+    | "privacy"
     | "queue"
     | "readOnly"
     | "search"
@@ -152,6 +154,7 @@ export const createServerServices = ({
   notifications,
   ogImage,
   payments,
+  privacy,
   queue,
   readOnly = false,
   search,
@@ -458,6 +461,7 @@ export const createServerServices = ({
         users?.personalInformation,
       ),
       privacy: resolvePrivacySettings(users),
+      cookieConsent: resolveCookieConsentConfig(privacy, plugins),
       hasCronAdapter: !!cron,
       plugins: pluginsMetadata,
       installedPlugins,

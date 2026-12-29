@@ -1,5 +1,7 @@
 import { buildModule } from "@/builders";
 
+import { showCookieConsentAdminRoute } from "./routes/cookies-show.route";
+import { updateCookieConsentAdminRoute } from "./routes/cookies-update.route";
 import { uploadSiteAppIconAdminRoute } from "./routes/general-app-icon.route";
 import { listSiteSettingsImagesAdminRoute } from "./routes/general-images.route";
 import { showSiteSettingsAdminRoute } from "./routes/general-show.route";
@@ -23,6 +25,8 @@ export const siteAdminModule = buildModule({
     uploadSiteAppIconAdminRoute,
     showSiteNavigationAdminRoute,
     updateSiteNavigationAdminRoute,
+    showCookieConsentAdminRoute,
+    updateCookieConsentAdminRoute,
     uploadSiteNavigationImageAdminRoute,
   ],
 });

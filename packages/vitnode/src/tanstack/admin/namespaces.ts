@@ -34,6 +34,12 @@ export const ADMIN_GENERAL_NAMESPACES = [
   "core.global",
 ] as const;
 
+export const ADMIN_COOKIES_NAMESPACES = [
+  "admin.system.cookies",
+  "core.cookies",
+  "core.global",
+] as const;
+
 export const ADMIN_NAVIGATION_NAMESPACES = [
   "admin.system.navigation",
   "admin.system.counter",

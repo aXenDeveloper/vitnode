@@ -5,6 +5,7 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { REMEMBERED_INTEGRATION_ID } from "@vitnode/api/lib/cookie-consent-state";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { cn } from "cn";
 import React from "react";
@@ -18,6 +19,7 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { EmptyMessage } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
+import { canUseCookieConsentIntegration } from "@/lib/cookie-consent/store";
 import {
   searchHighlightPattern,
   searchHighlightWords,
@@ -62,6 +64,8 @@ const readRecentPages = (): string[] => {
 };
 
 const rememberRecentPage = (href: string) => {
+  // Optional storage: only with consent (AdminCP → System → Cookies & privacy).
+  if (!canUseCookieConsentIntegration(REMEMBERED_INTEGRATION_ID)) return;
   try {
     window.localStorage.setItem(
       RECENT_PAGES_KEY,

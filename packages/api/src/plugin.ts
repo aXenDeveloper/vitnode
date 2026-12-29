@@ -50,6 +50,7 @@ import { notificationsModule } from "./modules/notifications/notifications.modul
 import { ogModule } from "./modules/og/og.module";
 import { pagesModule } from "./modules/pages/pages.module";
 import { paymentsModule } from "./modules/payments/payments.module";
+import { privacyModule } from "./modules/privacy/privacy.module";
 import { queueModule } from "./modules/queue/queue.module";
 import { reactionsModule } from "./modules/reactions/reactions.module";
 import { rolesModule } from "./modules/roles/roles.module";
@@ -107,6 +108,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     legalModule,
     pagesModule,
     paymentsModule,
+    privacyModule,
     queueModule,
     reactionsModule,
     rolesModule,
