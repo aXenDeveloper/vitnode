@@ -10,6 +10,7 @@ import {
 } from "@vitnode/core/content";
 import { richTextPreview } from "@vitnode/core/content/rich-text";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
 import { sessionQueryOptions } from "@vitnode/core/tanstack/auth";
 import {
   autoTranslateItem,
@@ -29,7 +30,7 @@ import {
 } from "@vitnode/core/tanstack/widgets";
 import { z } from "zod";
 
-import { commentRef, topicRef } from "@/content/refs";
+import { commentRef, forumRef, topicRef } from "@/content/refs";
 import { forumTopicPage } from "@/editable-pages/forum-topic";
 import { manifest } from "@/manifest.gen";
 
@@ -223,6 +224,11 @@ export const loadTopic = async (
     }
     const controls = viewer?.fetcher ?? fetcher;
     const shared = isSharedRenderRequest();
+    // A topic shows its forum's notices, as a page inside that forum.
+    const announcementPlacement = {
+      family: forumRef.id,
+      resourceId: String(topic.forum),
+    };
     const user = shared
       ? null
       : (await queryClient.query(sessionQueryOptions()).catch(() => null))
@@ -370,6 +376,7 @@ export const loadTopic = async (
           contentTarget(manifest.id, commentRef, record.id),
         ),
       ]),
+      loadAnnouncements({ locale, queryClient }, announcementPlacement),
     ]);
 
     const path = topicHref(topic.slug);
@@ -380,6 +387,7 @@ export const loadTopic = async (
 
     return {
       accessRequired: false as const,
+      announcementPlacement,
       canComment: forum?.container.access.canComment ?? true,
       canonicalUrl,
       commentCount: comments?.pages.at(-1)?.replyCount ?? 0,

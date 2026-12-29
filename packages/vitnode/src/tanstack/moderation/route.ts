@@ -5,6 +5,7 @@ import { notFound } from "@tanstack/react-router";
 import type { PluginRouteTranslator } from "@/routing";
 import type { BoardPerson } from "@/views/moderation/modcp/board/board-moves";
 
+import { announcementAccessQueryOptions } from "@/views/moderation/announcements/announcements-api";
 import {
   MODCP_BOARD_STATUSES,
   modcpApprovalFiltersQueryOptions,
@@ -75,8 +76,9 @@ const warmReportReasons = async (queryClient: QueryClient): Promise<void> => {
 };
 
 /**
- * The nav's open/pending counts, warmed with every ModCP page so the phone
- * chips don't widen (and push their neighbours) once the counts land.
+ * The nav's open/pending counts and whether it lists Announcements, warmed
+ * with every ModCP page so the phone chips don't widen (and push their
+ * neighbours) once they land.
  */
 export const warmModcpNavCounts = async (
   queryClient: QueryClient,
@@ -85,6 +87,8 @@ export const warmModcpNavCounts = async (
   await Promise.all([
     queryClient.query(approvals).catch(() => undefined),
     queryClient.query(reports).catch(() => undefined),
+    // Whether Announcements is in the nav: a 403 leaves it out.
+    queryClient.query(announcementAccessQueryOptions()).catch(() => undefined),
   ]);
 };
 

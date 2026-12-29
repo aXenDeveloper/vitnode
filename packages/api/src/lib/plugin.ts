@@ -52,6 +52,10 @@ import { assertPluginManifest } from "@/lib/plugin-manifest";
 
 import type { SearchIndexer } from "../models/search";
 import type { AnyAiActionDefinition } from "./ai/action";
+import type {
+  AnnouncementPlacementDefinition,
+  AnnouncementsPluginConfig,
+} from "./announcements/placements";
 import type { CronJobConfig } from "./cron";
 import type { RegisteredEditablePage } from "./editable-pages";
 import type { EventDefinition } from "./event-definition";
@@ -76,6 +80,10 @@ import type { WebSocketConfig } from "./websocket";
 
 import { validateSearchIndexers } from "../models/search";
 import { collectAiActions } from "./ai/registry";
+import {
+  announcementPermissionEntries,
+  contentContainerAnnouncementPlacement,
+} from "./announcements/placements";
 import { checkPluginId } from "./check-plugin-id";
 import { registerEditablePage, validateEditablePages } from "./editable-pages";
 import { collectEventDefinitions } from "./event-definition";
@@ -106,6 +114,8 @@ export interface BuildPluginApiReturn<
     readonly BaseBuildModuleReturn<P>[],
 > {
   aiActions?: AnyAiActionDefinition[];
+  /** Placement families scoped announcements can target, containers included. */
+  announcements?: { placements: AnnouncementPlacementDefinition[] };
   /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
   integrations?: readonly IntegrationPermission[];
   /** The audit actions the plugin records, for the Activity Logs filters. */
@@ -211,6 +221,7 @@ export function buildApiPlugin<
   const Modules extends readonly BuildModuleReturn<P, string>[] = readonly [],
 >({
   aiActions,
+  announcements,
   integrations,
   auditActions,
   blocks,
@@ -237,6 +248,14 @@ export function buildApiPlugin<
    * `runAsSystem()`; admins configure them and grant their permission per role.
    */
   aiActions?: AnyAiActionDefinition[];
+  /**
+   * Where moderators may place scoped announcements: container collections
+   * (each needs `policies`) and custom placement families. Every family adds
+   * `can_view_announcements`, `can_manage_announcements`,
+   * `can_publish_announcements` and `can_archive_announcements` to the
+   * family's moderator permission module, limited by its scope.
+   */
+  announcements?: AnnouncementsPluginConfig;
   /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
   integrations?: readonly IntegrationPermission[];
   /**
@@ -511,9 +530,17 @@ export function buildApiPlugin<
       .map(model => contentMentionTarget(model)),
   ];
 
+  const announcementPlacements: AnnouncementPlacementDefinition[] = [
+    ...(announcements?.placements ?? []),
+    ...(announcements?.containers ?? []).map(definition =>
+      contentContainerAnnouncementPlacement(definition, pluginId),
+    ),
+  ];
+
   return {
     pluginId,
     aiActions,
+    announcements: { placements: announcementPlacements },
     integrations,
     auditActions,
     blocks,
@@ -542,17 +569,20 @@ export function buildApiPlugin<
     webSockets,
     // Every content type contributes can_view/can_create/can_edit/can_delete
     // unless the plugin declared that module itself.
-    permissionStaff: withModerationPermissions(
-      withContainerPermissions(
-        withContentPermissions(
-          permissionStaff?.config,
-          registered,
-          publicContentTypes,
+    permissionStaff: withAnnouncementPermissions(
+      withModerationPermissions(
+        withContainerPermissions(
+          withContentPermissions(
+            permissionStaff?.config,
+            registered,
+            publicContentTypes,
+          ),
+          registeredContainers,
         ),
-        registeredContainers,
+        reportTargets,
+        new Set(Object.keys(permissionStaff?.config.moderator ?? {})),
       ),
-      reportTargets,
-      new Set(Object.keys(permissionStaff?.config.moderator ?? {})),
+      announcementPlacements,
     ),
     mentions: { targets: mentionTargets },
     reactions: { targets: reactionTargets },
@@ -590,6 +620,35 @@ function assertContentTagLimits(
       );
     }
   }
+}
+
+/**
+ * Adds the scoped announcement permissions of every placement family to its
+ * moderator permission module, next to whatever the module already holds.
+ */
+function withAnnouncementPermissions(
+  permissionStaff: PermissionStaffConfig | undefined,
+  placements: readonly AnnouncementPlacementDefinition[],
+): PermissionStaffConfig | undefined {
+  if (placements.length === 0) return permissionStaff;
+
+  const moderator = { ...permissionStaff?.moderator };
+  for (const placement of placements) {
+    const existing = moderator[placement.permissionModule] ?? [];
+    const taken = new Set(
+      existing.map(entry =>
+        typeof entry === "string" ? entry : entry.permission,
+      ),
+    );
+    moderator[placement.permissionModule] = [
+      ...existing,
+      ...announcementPermissionEntries(placement.id).filter(
+        entry => typeof entry !== "string" && !taken.has(entry.permission),
+      ),
+    ];
+  }
+
+  return { ...permissionStaff, moderator };
 }
 
 function withContainerPermissions(

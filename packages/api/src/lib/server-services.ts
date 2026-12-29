@@ -30,6 +30,7 @@ import { collectIntegrations } from "@/integrations/registry";
 import { resolvePrivacySettings } from "@/lib/account-deletion/settings";
 import { assertAiModelPricing } from "@/lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "@/lib/ai/registry";
+import { validateAnnouncementRegistry } from "@/lib/announcements/registry";
 import { collectAuditActions } from "@/lib/audit/registry";
 import { resolveAuditRetentionDays } from "@/lib/audit/settings";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
@@ -396,6 +397,11 @@ export const createServerServices = ({
     targets: definitionsOf(plugin => plugin.moderation?.reportTargets),
   });
 
+  const announcementsMetadata = validateAnnouncementRegistry({
+    moderation: moderationMetadata,
+    placements: definitionsOf(plugin => plugin.announcements?.placements),
+  });
+
   const mentionsMetadata = validateMentionsRegistry(
     definitionsOf(plugin => plugin.mentions?.targets),
   );
@@ -465,6 +471,7 @@ export const createServerServices = ({
       webSockets: webSocketsMetadata,
       permissionStaff: permissionStaffMetadata,
       moderation: moderationMetadata,
+      announcements: announcementsMetadata,
       notifications: notificationsMetadata,
       mentions: mentionsMetadata,
       reactions: reactionsMetadata,

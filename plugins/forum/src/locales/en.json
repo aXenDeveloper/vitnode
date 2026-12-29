@@ -869,5 +869,9 @@
   "@vitnode/forum:solutions": "Answers",
   "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark topic answers",
   "@vitnode/forum:polls": "Polls",
-  "@vitnode/forum:polls:can_manage": "Close and hide polls"
+  "@vitnode/forum:polls:can_manage": "Close and hide polls",
+  "@vitnode/forum:forum_forums:can_view_announcements": "View announcements in forums",
+  "@vitnode/forum:forum_forums:can_manage_announcements": "Create and edit draft announcements in forums",
+  "@vitnode/forum:forum_forums:can_publish_announcements": "Publish, schedule, pause and edit live announcements in forums",
+  "@vitnode/forum:forum_forums:can_archive_announcements": "Archive announcements in forums"
 }

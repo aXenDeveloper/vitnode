@@ -1,0 +1,1394 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "44ba7656-277b-4061-8aef-9acea60834c4",
+  "prevIds": [
+    "db8883a7-ff1b-4d99-a58f-2e18db79fa33"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements"
+      ],
+      "writes": [
+        "s|tbl|public.core_announcements",
+        "n|tbl|public.core_announcements",
+        "e|tbl|public.core_announcements",
+        "n|rel|public.core_announcements",
+        "n|type|public.core_announcements",
+        "n|rel|public.core_announcements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_dismissals"
+      ],
+      "writes": [
+        "s|tbl|public.core_announcements_dismissals",
+        "n|tbl|public.core_announcements_dismissals",
+        "e|tbl|public.core_announcements_dismissals",
+        "n|rel|public.core_announcements_dismissals",
+        "n|type|public.core_announcements_dismissals",
+        "n|rel|public.core_announcements_dismissals_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_roles"
+      ],
+      "writes": [
+        "s|tbl|public.core_announcements_roles",
+        "n|tbl|public.core_announcements_roles",
+        "e|tbl|public.core_announcements_roles",
+        "n|rel|public.core_announcements_roles",
+        "n|type|public.core_announcements_roles",
+        "n|rel|public.core_announcements_roles_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_targets"
+      ],
+      "writes": [
+        "s|tbl|public.core_announcements_targets",
+        "n|tbl|public.core_announcements_targets",
+        "e|tbl|public.core_announcements_targets",
+        "n|rel|public.core_announcements_targets",
+        "n|type|public.core_announcements_targets",
+        "n|rel|public.core_announcements_targets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements",
+        "core_announcements_active_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_active_idx",
+        "n|idx|public.core_announcements_active_idx",
+        "e|idx|public.core_announcements_active_idx",
+        "n|rel|public.core_announcements_active_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements.placement",
+        "n|col|public.core_announcements.startsAt",
+        "n|col|public.core_announcements.endsAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements",
+        "core_announcements_updated_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_updated_idx",
+        "n|idx|public.core_announcements_updated_idx",
+        "e|idx|public.core_announcements_updated_idx",
+        "n|rel|public.core_announcements_updated_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements.updatedAt",
+        "n|col|public.core_announcements.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements",
+        "core_announcements_author_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_author_idx",
+        "n|idx|public.core_announcements_author_idx",
+        "e|idx|public.core_announcements_author_idx",
+        "n|rel|public.core_announcements_author_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements.authorId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements",
+        "core_announcements_request_key_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_request_key_idx",
+        "n|idx|public.core_announcements_request_key_idx",
+        "e|idx|public.core_announcements_request_key_idx",
+        "n|rel|public.core_announcements_request_key_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements.authorId",
+        "n|col|public.core_announcements.requestKey"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements_dismissals",
+        "core_announcements_dismissals_announcement_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_dismissals_announcement_idx",
+        "n|idx|public.core_announcements_dismissals_announcement_idx",
+        "e|idx|public.core_announcements_dismissals_announcement_idx",
+        "n|rel|public.core_announcements_dismissals_announcement_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_dismissals",
+        "n|sch|public",
+        "n|col|public.core_announcements_dismissals.announcementId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements_roles",
+        "core_announcements_roles_role_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_roles_role_idx",
+        "n|idx|public.core_announcements_roles_role_idx",
+        "e|idx|public.core_announcements_roles_role_idx",
+        "n|rel|public.core_announcements_roles_role_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_roles",
+        "n|sch|public",
+        "n|col|public.core_announcements_roles.roleId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_announcements_targets",
+        "core_announcements_targets_resource_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_announcements_targets_resource_idx",
+        "n|idx|public.core_announcements_targets_resource_idx",
+        "e|idx|public.core_announcements_targets_resource_idx",
+        "n|rel|public.core_announcements_targets_resource_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_targets",
+        "n|sch|public",
+        "n|col|public.core_announcements_targets.family",
+        "n|col|public.core_announcements_targets.resourceId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements.core_announcements_publishedById_core_users_id_fkey",
+        "n|fk|public.core_announcements.core_announcements_publishedById_core_users_id_fkey",
+        "e|fk|public.core_announcements.core_announcements_publishedById_core_users_id_fkey",
+        "n|con|public.core_announcements.core_announcements_publishedById_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_announcements.publishedById",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements.core_announcements_authorId_core_users_id_fkey",
+        "n|fk|public.core_announcements.core_announcements_authorId_core_users_id_fkey",
+        "e|fk|public.core_announcements.core_announcements_authorId_core_users_id_fkey",
+        "n|con|public.core_announcements.core_announcements_authorId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_announcements.authorId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements.core_announcements_editorId_core_users_id_fkey",
+        "n|fk|public.core_announcements.core_announcements_editorId_core_users_id_fkey",
+        "e|fk|public.core_announcements.core_announcements_editorId_core_users_id_fkey",
+        "n|con|public.core_announcements.core_announcements_editorId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_announcements.editorId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_dismissals"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements_dismissals.core_announcements_dismissals_userId_core_users_id_fkey",
+        "n|fk|public.core_announcements_dismissals.core_announcements_dismissals_userId_core_users_id_fkey",
+        "e|fk|public.core_announcements_dismissals.core_announcements_dismissals_userId_core_users_id_fkey",
+        "n|con|public.core_announcements_dismissals.core_announcements_dismissals_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_dismissals",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_announcements_dismissals.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_dismissals"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements_dismissals.core_announcements_dismissals_l7BOidmfVzB1_fkey",
+        "n|fk|public.core_announcements_dismissals.core_announcements_dismissals_l7BOidmfVzB1_fkey",
+        "e|fk|public.core_announcements_dismissals.core_announcements_dismissals_l7BOidmfVzB1_fkey",
+        "n|con|public.core_announcements_dismissals.core_announcements_dismissals_l7BOidmfVzB1_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_dismissals",
+        "n|sch|public",
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements_dismissals.announcementId",
+        "n|col|public.core_announcements.id",
+        "e|uniqueness|public.core_announcements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_roles"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements_roles.core_announcements_roles_jMNGWYHH0sIQ_fkey",
+        "n|fk|public.core_announcements_roles.core_announcements_roles_jMNGWYHH0sIQ_fkey",
+        "e|fk|public.core_announcements_roles.core_announcements_roles_jMNGWYHH0sIQ_fkey",
+        "n|con|public.core_announcements_roles.core_announcements_roles_jMNGWYHH0sIQ_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_roles",
+        "n|sch|public",
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements_roles.announcementId",
+        "n|col|public.core_announcements.id",
+        "e|uniqueness|public.core_announcements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_roles"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements_roles.core_announcements_roles_roleId_core_roles_id_fkey",
+        "n|fk|public.core_announcements_roles.core_announcements_roles_roleId_core_roles_id_fkey",
+        "e|fk|public.core_announcements_roles.core_announcements_roles_roleId_core_roles_id_fkey",
+        "n|con|public.core_announcements_roles.core_announcements_roles_roleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_roles",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_announcements_roles.roleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_announcements_targets"
+      ],
+      "writes": [
+        "s|fk|public.core_announcements_targets.core_announcements_targets_CMewb1z7qFvf_fkey",
+        "n|fk|public.core_announcements_targets.core_announcements_targets_CMewb1z7qFvf_fkey",
+        "e|fk|public.core_announcements_targets.core_announcements_targets_CMewb1z7qFvf_fkey",
+        "n|con|public.core_announcements_targets.core_announcements_targets_CMewb1z7qFvf_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_announcements_targets",
+        "n|sch|public",
+        "n|tbl|public.core_announcements",
+        "n|sch|public",
+        "n|col|public.core_announcements_targets.announcementId",
+        "n|col|public.core_announcements.id",
+        "e|uniqueness|public.core_announcements.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_announcements",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_announcements_dismissals",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_announcements_roles",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_announcements_targets",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "title",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "body",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "ctaLabel",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "ctaHref",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "tone",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'info'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "dismissible",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "priority",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "placement",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'site'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "audience",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'everyone'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "startsAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "endsAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "publishedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "publishedById",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "pausedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "archivedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "contentRevision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "authorId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "editorId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "requestKey",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "updatedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "announcementId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "contentRevision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "dismissedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_roles",
+        "name": "announcementId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_roles",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "announcementId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "family",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "resourceId",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "includeDescendants",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_active_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "placement",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "startsAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "endsAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"publishedAt\" is not null and \"archivedAt\" is null and \"pausedAt\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_updated_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "updatedAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_author_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "authorId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_request_key_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "authorId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "requestKey",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"requestKey\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "core_announcements_dismissals_announcement_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "announcementId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_roles",
+        "name": "core_announcements_roles_role_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "roleId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "core_announcements_targets_resource_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "family",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "resourceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_publishedById_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "publishedById"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_authorId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "authorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_editorId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "editorId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "core_announcements_dismissals_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "core_announcements_dismissals_l7BOidmfVzB1_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "announcementId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_announcements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_roles",
+        "name": "core_announcements_roles_jMNGWYHH0sIQ_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "announcementId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_announcements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_roles",
+        "name": "core_announcements_roles_roleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "roleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "core_announcements_targets_CMewb1z7qFvf_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "announcementId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_announcements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_dismissals",
+        "name": "core_announcements_dismissals_pkey",
+        "columns": [
+          "userId",
+          "announcementId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_roles",
+        "name": "core_announcements_roles_pkey",
+        "columns": [
+          "announcementId",
+          "roleId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements_targets",
+        "name": "core_announcements_targets_pkey",
+        "columns": [
+          "announcementId",
+          "family",
+          "resourceId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_announcements",
+        "name": "core_announcements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

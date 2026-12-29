@@ -23,6 +23,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
 import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
 import {
   ContentAccessRequired,
@@ -41,6 +42,7 @@ import { cn } from "cn";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 
+import { forumRef } from "@/content/refs";
 import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 
 import type { ForumTreeStats } from "./forum-data";
@@ -91,6 +93,11 @@ const loadForum = async (
   // A forum the viewer may see but not read lists nothing - not even how
   // many topics it holds.
   const canRead = container.access.canRead;
+  // The forum's notices, and its ancestors' with descendants included.
+  const announcementPlacement = {
+    family: forumRef.id,
+    resourceId: String(container.id),
+  };
   const [feed, forumStats] = await Promise.all([
     canRead
       ? queryClient.infiniteQuery(
@@ -101,6 +108,7 @@ const loadForum = async (
     queryClient.query(forumStatsQueryOptions()),
     // Never throws: without a layout the page renders without its zones.
     loadPageWidgets(queryClient, forumPage),
+    loadAnnouncements({ locale, queryClient }, announcementPlacement),
   ]);
 
   // The cache serves every forum. Only this branch is rendered or hydrated.
@@ -111,6 +119,7 @@ const loadForum = async (
     .map(forumTreeStats);
   return {
     ancestors: ancestors.map(({ id, name, slug }) => ({ id, name, slug })),
+    announcementPlacement,
     canRead,
     children,
     container,

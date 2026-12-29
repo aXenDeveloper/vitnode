@@ -42,6 +42,7 @@ import { SessionAdminModel } from "@/models/session-admin";
 import { runWithRealtimeKeepAlive } from "@/ws/registry";
 
 import type { AiActionRegistry } from "../lib/ai/registry";
+import type { AnnouncementRegistry } from "../lib/announcements/registry";
 import type { RegisteredAuditAction } from "../lib/audit/registry";
 import type { BuildCronReturn } from "../lib/cron";
 import type { RegisteredEditablePage } from "../lib/editable-pages";
@@ -165,6 +166,8 @@ export interface EnvVariablesVitNode {
   core: {
     ai?: VitNodeApiConfig["ai"];
     aiActions: AiActionRegistry;
+    /** Placement families scoped announcements can target, from every plugin. */
+    announcements: AnnouncementRegistry;
     integrations?: readonly RegisteredIntegration[];
     /** Every declared audit action - core's, the Content Engine's and each plugin's. */
     auditActions: RegisteredAuditAction[];

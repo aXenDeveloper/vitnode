@@ -68,6 +68,9 @@ export interface ForumApiPluginOptions {
 export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
   buildApiPlugin({
     manifest,
+    // Moderators can pin a notice to a forum (and, optionally, everything
+    // below it); grants live in the `forum_forums` moderator module.
+    announcements: { containers: [forumContainers] },
     auditActions: [...forumAuditActions, ...forumPollAuditActions],
     contentMaintenance: [forumStatsMaintenance, forumPollMaintenance],
     contentNotifications: [commentNotifications, topicNotifications],
