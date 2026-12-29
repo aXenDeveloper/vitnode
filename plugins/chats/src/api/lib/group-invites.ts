@@ -51,10 +51,10 @@ export interface InviteOutcome {
 }
 
 /**
- * Invites members to a group whose row the transaction holds. Their "Allow
- * group invitations" switch, blocks in either direction and their account
- * decide; whoever does not pass is only listed as refused. Seats are not
- * reserved: accepting checks for one.
+ * Invites members to a group whose row the transaction holds, as it does the
+ * inviter's quota (`holdQuota`). Their "Allow group invitations" switch, blocks
+ * in either direction and their account decide; whoever does not pass is only
+ * listed as refused. Seats are not reserved: accepting checks for one.
  */
 export const inviteMembers = async (
   c: Context,

@@ -56,6 +56,7 @@ export const deliverChange = async (
       eventId: newEventId(),
       mutation,
       type: "messages",
+      ...(isReload && { reload: true as const }),
     } satisfies ChatsServerMessage;
     const senderId = row?.senderId ?? null;
     const alerts = new Map<number, AlertRecipient>(
@@ -98,10 +99,7 @@ export const deliverChange = async (
     const recipients = memberIds.filter(
       id => isShared || !relations?.blocked.has(id),
     );
-    publishTo(c, recipients, userId => ({
-      ...messageFor(userId),
-      ...(isReload && { reload: true }),
-    }));
+    publishTo(c, recipients, messageFor);
   } catch (error) {
     await c
       .get("log")

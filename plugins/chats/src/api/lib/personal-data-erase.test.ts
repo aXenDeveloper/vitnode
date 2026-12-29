@@ -19,6 +19,18 @@ it("queues news of an erased account with the erasure, for open windows", async 
   );
 });
 
+it("has open global chats read the pages again", async () => {
+  const world = createWorld({
+    kind: "global",
+    settings: { globalEnabled: true },
+  });
+  await announceChangesTask.handler(world.c, { conversationIds: [5] });
+
+  expect(world.rooms).toMatchObject([
+    { data: { reload: true, type: "messages" } },
+  ]);
+});
+
 it("has every member still there read the pages again", async () => {
   const world = createWorld({ kind: "group", members: [1, 2] });
   await announceChangesTask.handler(world.c, { conversationIds: [5] });

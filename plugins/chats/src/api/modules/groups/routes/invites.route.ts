@@ -15,6 +15,7 @@ import {
   assertSeat,
   loadGroup,
 } from "@/api/lib/groups";
+import { holdQuota } from "@/api/lib/limits";
 import { zodIdParam } from "@/api/lib/params";
 import { publishAccount } from "@/api/lib/publish";
 import { requireViewer } from "@/api/lib/viewer";
@@ -112,6 +113,8 @@ export const createInvitesRoute = buildRoute({
     const conversationId = c.req.valid("param").id;
     const outcome = await c.get("db").transaction(async tx => {
       await assertMayAct(tx, viewer);
+      // The daily number counts all of their groups, so no other invitation of theirs may run meanwhile.
+      await holdQuota(tx, viewer.id);
       const access = await loadGroup(c, tx, {
         conversationId,
         lock: true,
