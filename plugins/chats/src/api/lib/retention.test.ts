@@ -6,25 +6,40 @@ import { createWorld } from "@/tests/world";
 import { loadChanges } from "./history";
 import { deleteOldMessages } from "./retention";
 
-it("tells every member's open windows that old messages went, once each", async () => {
-  const world = createWorld({
-    tables: [
-      [
-        chats_messages,
+it.each([
+  ["that old messages went", [], undefined],
+  ["to read again when an older one was skipped", [{ id: 5 }], true],
+])(
+  "tells every member's open windows %s, once each",
+  async (_, skipped, reload) => {
+    const world = createWorld({
+      tables: [
         [
-          { conversationId: 5, id: 1 },
-          { conversationId: 5, id: 2 },
+          chats_messages,
+          fields =>
+            "sequence" in (fields ?? {})
+              ? [
+                  { conversationId: 5, id: 2, sequence: 2 },
+                  { conversationId: 5, id: 3, sequence: 3 },
+                ]
+              : skipped,
         ],
       ],
-    ],
-  });
+    });
 
-  expect(await deleteOldMessages(world.c, ["direct"], new Date())).toBe(2);
-  expect(world.sent.map(({ data, userId }) => [userId, data.type])).toEqual([
-    [1, "messages"],
-    [2, "messages"],
-  ]);
-});
+    expect(await deleteOldMessages(world.c, ["direct"], new Date())).toBe(2);
+    expect(
+      world.sent.map(({ data, userId }) => [
+        userId,
+        data.type,
+        (data as { reload?: true }).reload,
+      ]),
+    ).toEqual([
+      [1, "messages", reload],
+      [2, "messages", reload],
+    ]);
+  },
+);
 
 it.each([
   ["the oldest message left", [{ sequence: 12 }], 12],

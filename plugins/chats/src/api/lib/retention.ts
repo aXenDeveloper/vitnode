@@ -70,50 +70,79 @@ export const deleteOldMessages = async (
   kinds: readonly ConversationKind[],
   before: Date,
 ): Promise<number> => {
-  const { byConversation, total } = await c.get("db").transaction(async tx => {
-    const rows = await tx
-      .select({
-        conversationId: chats_messages.conversationId,
-        id: chats_messages.id,
-      })
-      .from(chats_messages)
-      .innerJoin(
-        chats_conversations,
-        eq(chats_conversations.id, chats_messages.conversationId),
-      )
-      .where(
-        and(
-          lt(chats_messages.createdAt, before),
-          inArray(chats_conversations.kind, [...kinds]),
-        ),
-      )
-      .orderBy(asc(chats_messages.createdAt))
-      .limit(BATCH)
-      .for("update", { of: chats_messages, skipLocked: true });
-    const byConversation = Map.groupBy(rows, row => row.conversationId);
-    for (const [conversationId, messages] of byConversation) {
-      await dropDerivedAi(tx, {
-        conversationId,
-        messageIds: messages.map(row => row.id),
-      });
-    }
-    const ids = rows.map(row => row.id);
-    if (ids.length > 0) {
-      await releaseMessageFiles(c, tx, ids);
-      await tx.delete(chats_messages).where(inArray(chats_messages.id, ids));
-    }
+  const { byConversation, withGaps } = await c
+    .get("db")
+    .transaction(async tx => {
+      const rows = await tx
+        .select({
+          conversationId: chats_messages.conversationId,
+          id: chats_messages.id,
+          sequence: chats_messages.sequence,
+        })
+        .from(chats_messages)
+        .innerJoin(
+          chats_conversations,
+          eq(chats_conversations.id, chats_messages.conversationId),
+        )
+        .where(
+          and(
+            lt(chats_messages.createdAt, before),
+            inArray(chats_conversations.kind, [...kinds]),
+          ),
+        )
+        .orderBy(asc(chats_messages.createdAt))
+        .limit(BATCH)
+        .for("update", { of: chats_messages, skipLocked: true });
+      const byConversation = Map.groupBy(rows, row => row.conversationId);
+      for (const [conversationId, messages] of byConversation) {
+        await dropDerivedAi(tx, {
+          conversationId,
+          messageIds: messages.map(row => row.id),
+        });
+      }
+      const ids = rows.map(row => row.id);
+      if (ids.length > 0) {
+        await releaseMessageFiles(c, tx, ids);
+        await tx.delete(chats_messages).where(inArray(chats_messages.id, ids));
+      }
 
-    return { byConversation, total: rows.length };
-  });
+      // Windows let go of everything before the oldest message left. Where a
+      // skipped one is older than those that went, that does not tell them.
+      const withGaps =
+        rows.length === 0
+          ? []
+          : await tx
+              .selectDistinct({ id: chats_messages.conversationId })
+              .from(chats_messages)
+              .where(
+                or(
+                  ...[...byConversation].map(([conversationId, messages]) =>
+                    and(
+                      eq(chats_messages.conversationId, conversationId),
+                      lt(
+                        chats_messages.sequence,
+                        Math.max(...messages.map(row => row.sequence)),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+
+      return { byConversation, withGaps: new Set(withGaps.map(row => row.id)) };
+    });
   for (const [conversationId, messages] of byConversation) {
     cancelAiRuns(
       conversationId,
       messages.map(row => row.id),
     );
-    await deliverChange(c, { conversationId, isNew: false });
+    await deliverChange(c, {
+      conversationId,
+      isNew: false,
+      isReload: withGaps.has(conversationId),
+    });
   }
 
-  return total;
+  return [...byConversation.values()].flat().length;
 };
 
 /** Which messages are past the age the site keeps them; `null` keeps that kind forever. */
