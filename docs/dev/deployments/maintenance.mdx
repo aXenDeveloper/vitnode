@@ -1,0 +1,71 @@
+---
+title: Security updates
+description: Patch VitNode packages, Ubuntu, Docker images, Caddy and Pritunl while keeping a tested recovery path.
+icon: ShieldCheck
+---
+
+Review updates weekly and investigate security advisories as soon as they arrive. VitNode's [update checks](/docs/dev/updates) report available versions. Deploying them still requires a reviewed build.
+
+## Update the application
+
+1. Create a branch from the deployed source. Review affected versions, release notes, plugin compatibility and [database changes](/docs/dev/deployments/migrations). Update compatible VitNode packages together.
+2. With a Bun lockfile, run `bun outdated` and [`bun audit`](https://bun.sh/docs/pm/cli/audit) from the repository root. Check `bun audit --prod` for runtime exposure too. Investigate development dependencies used by CI. A clean audit covers only known advisories.
+3. In the workspace declaring a dependency, run a [targeted update](https://bun.sh/docs/pm/cli/update) such as `bun update zod`. If the fixed version falls outside the declared range, review the breaking changes and adjust the range explicitly. Keep the project's package manager and lockfile.
+4. Review `git diff` for manifests, lockfile, new transitive packages and install scripts. Verify a clean build with the frozen lockfile. Run lint, type checks, tests and a production build. Repeat the audit. Review changes to CI actions and pin third-party actions to reviewed commit hashes.
+5. Test the actual release on staging. Check sign-in, a protected form, uploads and a migration from the previous schema. Merge after CI passes. Watch the [deployment](/docs/dev/deployments/auto-deploy) and verify the serving revision before starting another upgrade.
+
+Avoid combining a database major upgrade, VPN restart and application change in one release. Keep a working provider console, a tested restore and the previous images available.
+
+## Patch Ubuntu
+
+On the VPS, refresh the package index even if the SSH banner reports zero updates. Review repository errors, packages held back and planned service restarts.
+
+```bash
+sudo apt update
+apt list --upgradable
+sudo apt-get -s upgrade
+df -h /
+sudo docker system df
+```
+
+After reviewing the plan, run `sudo apt upgrade` during a maintenance window. Check `test -f /var/run/reboot-required && echo "Reboot required"`. Verify console access before an intentional reboot. Reconnect the VPN first, then SSH. Review [automatic security updates](https://documentation.ubuntu.com/server/how-to/software/automatic-updates/) and their allowed origins. Third-party repositories can require separate updates.
+
+## Check what runs outside Ubuntu packages
+
+| Component | How to update it |
+| --- | --- |
+| Docker Engine and Compose | Check their package sources. Plan for container restarts and verify restart policies, volumes and the management VPN after maintenance. |
+| Application images | Review base images and digests, rebuild in CI and publish a new revision. A pull alone leaves running containers unchanged. [Keep two complete releases](/docs/dev/deployments/auto-deploy#keep-two-releases-for-rollback) and preserve persistent volumes. |
+| PostgreSQL and Redis | Review the vendor's upgrade path and test a restore. Plan [PostgreSQL major upgrades](https://www.postgresql.org/docs/current/upgrading.html) separately. Never point a new major version at an old data directory without a supported upgrade. |
+| Pritunl and MongoDB | Confirm [supported versions](https://docs.pritunl.com/docs/installation) and preserve VPN data. For containerized MongoDB, replace the reviewed image with the same volume, authorization and loopback binding. Test VPN login before closing the recovery console. |
+| Host controller | Update any separately installed Bun binary from a verified build. Compare installed scripts, Compose definitions and systemd overrides with the reviewed release. Keep local proxy changes. |
+
+<Callout type="warn" title="Avoid global Docker cleanup">
+  On a shared VPS, removing volumes or unused images can destroy a recovery option or affect the VPN. Check disk use and identify the owning project before removing anything.
+</Callout>
+
+## Update Caddy with Cloudflare DNS
+
+The packaged `caddy` command can differ from the binary systemd runs. Check the service on the VPS.
+
+```bash
+sudo readlink -f "/proc/$(systemctl show -p MainPID --value caddy)/exe"
+sudo systemctl is-active caddy
+```
+
+For a [custom Caddy build](https://caddyserver.com/docs/build), review both Caddy and the [Cloudflare DNS module](https://github.com/caddy-dns/cloudflare). Stage the verified binary separately in a root-owned directory. Keep the previous binary and service configuration. For a service using the following credential file, check the candidate before switching.
+
+```bash
+sudo /opt/caddy-cloudflare/caddy.next version
+sudo /opt/caddy-cloudflare/caddy.next list-modules | grep -Fx dns.providers.cloudflare
+sudo /opt/caddy-cloudflare/caddy.next validate --config /etc/caddy/Caddyfile \
+  --envfile /etc/caddy/credentials/cloudflare.env
+```
+
+Stop if a check fails. Verify both `ExecStart` and `ExecReload` use the intended binary and credentials. Check the release controller's validation command too. Avoid [`--environ`](https://caddyserver.com/docs/command-line#caddy-run) on a service holding secrets. Test DNS validation against staging in isolation. Track token expiry and certificate renewal separately.
+
+Switch binaries during the maintenance window. Run `sudo systemctl daemon-reload` if unit files changed, then `sudo systemctl restart caddy` to run the new binary. A configuration reload keeps the old process. Check the live binary again. Restore the saved binary and unit settings if startup fails.
+
+## Check the result
+
+Check `systemctl --failed`, `timedatectl show -p NTPSynchronized` and `sudo docker ps`. Open a fresh VPN and SSH session. Check HTTPS, [readiness](/docs/dev/deployments/health-checks) and a real user flow from outside the VPS. Confirm direct origin restrictions and the deployment timer still work. Record versions and unresolved advisories without copying secrets.

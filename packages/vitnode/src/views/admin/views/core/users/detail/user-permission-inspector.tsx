@@ -17,11 +17,9 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  fieldControlClassName,
-  inputTextClassName,
-} from "@/components/ui/field-styles";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { loadStaffPermissionLabels } from "@/tanstack/admin/staff/edit-route";
@@ -243,6 +241,7 @@ const UserPermissionInspector = ({
 }) => {
   const t = useTranslations("admin.user.show.inspector");
   const locale = useLocale();
+  const scopeId = React.useId();
   const [container, setContainer] = React.useState("");
   const id = String(user.id);
   const queryKey = [...adminUserQueryKey({ adminUserId, id }), "inspector"];
@@ -313,21 +312,22 @@ const UserPermissionInspector = ({
         )
       }
     >
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">{t("scope")}</span>
-        <select
-          className={`${fieldControlClassName} ${inputTextClassName}`}
+      <Field>
+        <FieldLabel htmlFor={scopeId}>{t("scope")}</FieldLabel>
+        <NativeSelect
+          id={scopeId}
+          className="w-full"
           value={container}
           onChange={event => setContainer(event.currentTarget.value)}
         >
-          <option value="">{t("global")}</option>
+          <NativeSelectOption value="">{t("global")}</NativeSelectOption>
           {options.map(item => (
-            <option key={item.id} value={item.id}>
+            <NativeSelectOption key={item.id} value={item.id}>
               {item.name} · {item.definitionId} #{item.id}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </Field>
       {scopes.hasNextPage ? (
         <Button
           size="sm"

@@ -9,7 +9,13 @@ import type { TopicPageData } from "./topic-data";
 
 import { ForumCover, ForumIconTile } from "./forum-cover";
 import { FORUM_HREF, forumHref } from "./forum-links";
-import { BackLink, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import {
+  BackLink,
+  PersonAvatar,
+  PersonName,
+  PersonRole,
+  TimeAgo,
+} from "./forum-ui";
 import { TopicActionsMenu } from "./topic-actions-menu";
 import { TopicLabels } from "./topic-labels";
 import { TopicSolutionBadge } from "./topic-solution";
@@ -100,7 +106,7 @@ export const TopicByline = ({
     new Date(topic.updatedAt).getTime() - new Date(posted).getTime() >
     EDITED_AFTER_MS;
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+    <div className="flex items-center justify-between gap-3 px-4 py-3">
       <div className="flex min-w-0 items-center gap-3 text-sm leading-relaxed">
         <span
           className="flex shrink-0 rounded-full"
@@ -109,13 +115,16 @@ export const TopicByline = ({
           <PersonAvatar person={topic.author} size={40} />
         </span>
         <div className="flex min-w-0 flex-col">
-          {/* A flex row, so a long name truncates instead of overflowing. */}
-          <span className="flex min-w-0 font-medium">
-            <PersonName
-              attribution={topic.authorAttribution}
-              person={topic.author}
-            />
-          </span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+            {/* A flex row, so a long name truncates instead of overflowing. */}
+            <span className="flex min-w-0 font-medium">
+              <PersonName
+                attribution={topic.authorAttribution}
+                person={topic.author}
+              />
+            </span>
+            <PersonRole person={topic.author} />
+          </div>
           <span className="text-muted-foreground tabular-nums">
             <TimeAgo date={posted} />
             {edited ? ` · ${t("edited")}` : null}

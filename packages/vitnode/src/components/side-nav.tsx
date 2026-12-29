@@ -36,7 +36,7 @@ export const SideNav = ({
       <span
         aria-hidden
         className={cn(
-          "ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 data-pressed:scale-98 motion-reduce:transition-opacity",
+          "ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 motion-safe:data-pressed:scale-98 motion-reduce:transition-opacity",
           variant === "raised" ? "bg-foreground/5" : "bg-accent/70",
         )}
         data-sidebar="hover-indicator"
@@ -44,7 +44,7 @@ export const SideNav = ({
       <span
         aria-hidden
         className={cn(
-          "ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 shadow-xs inset-ring duration-200 data-pressed:scale-98 motion-reduce:transition-none",
+          "ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 shadow-xs inset-ring duration-200 motion-safe:data-pressed:scale-98 motion-reduce:transition-none",
           glideActive ? "transition-[translate,scale]" : "transition-[scale]",
           variant === "raised"
             ? "bg-card inset-ring-foreground/10 dark:bg-white/10"
@@ -100,7 +100,7 @@ export const SideNavLink = ({
       activeOptions={{ exact: true, includeSearch: false }}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-[color,background-color,scale] outline-none focus-visible:ring-3 active:scale-98 md:h-9",
+        "focus-visible:ring-ring/50 relative flex h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-[color,background-color,scale] outline-none focus-visible:ring-3 motion-safe:active:scale-98 md:h-9",
         isActive
           ? "bg-accent text-accent-foreground inset-ring-border font-medium shadow-xs inset-ring"
           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",

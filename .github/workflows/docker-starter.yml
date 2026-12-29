@@ -1,0 +1,65 @@
+name: Docker starter
+on:
+  pull_request:
+    paths:
+      - packages/create-vitnode-app/src/create/create-docker.ts
+      - .github/workflows/docker-starter.yml
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: apiMonorepo, runtime: bun, manager: bun }
+          - { mode: singleApp, runtime: bun, manager: bun }
+          - { mode: onlyApi, runtime: node, manager: npm }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Generate a project with Docker enabled
+        env:
+          MODE: ${{ matrix.mode }}
+          RUNTIME: ${{ matrix.runtime }}
+          MANAGER: ${{ matrix.manager }}
+        run: |
+          bun run --cwd packages/create-vitnode-app build:scripts
+          node --input-type=module <<'JS'
+          import {createVitNode} from './packages/create-vitnode-app/dist/src/create/create-vitnode.js'
+          await createVitNode({
+            root: process.env.RUNNER_TEMP + '/sample', appName: 'sample',
+            mode: process.env.MODE, packageManager: process.env.MANAGER, deploy: process.env.RUNTIME,
+            git: false, install: true, docker: true, oxlint: false, plugins: []
+          })
+          JS
+      - name: Build, migrate and check the running services
+        working-directory: ${{ runner.temp }}/sample
+        env:
+          POSTGRES_PASSWORD: temporary
+          REDIS_PASSWORD: temporary
+          VITNODE_WEB_URL: https://example.org
+          VITNODE_API_URL: https://api.example.org
+          CRON_SECRET: local-disposable-test-key-00000000000000000000000000000000000000
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=docker-compose.prod.yml
+          trap 'docker compose down -v' EXIT
+          docker compose build
+          for image in $(docker compose config --images | grep '^sample-'); do
+            docker image inspect --format '{{.RepoTags}} {{.Size}} bytes' "$image"
+          done
+          if ! docker compose up -d --wait --wait-timeout 180; then
+            docker compose logs --tail 40
+            exit 1
+          fi
+          port=8000
+          if [[ "$MODE" = singleApp ]]; then port=3000; fi
+          curl -fsS "http://127.0.0.1:$port/api/health/ready" | jq -e '.status == "ok"'

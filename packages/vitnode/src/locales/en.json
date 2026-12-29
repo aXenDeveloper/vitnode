@@ -1959,7 +1959,7 @@
           "disconnect": {
             "action": "Disconnect",
             "title": "Disconnect {provider}?",
-            "desc": "You’ll stop signing in and syncing with {provider}. Your name and avatar won’t change.",
+            "desc": "You’ll stop signing in and syncing with {provider}, and plugins stop using that account. Your name and avatar won’t change.",
             "provider_note": "To remove this site from {provider} too, open your connected apps there.",
             "confirm": "Disconnect {provider}",
             "success": "Account disconnected",
@@ -2077,10 +2077,6 @@
             "nothing_to_sync": {
               "title": "Nothing to sync",
               "desc": "Check at least one field to keep up to date from {provider}."
-            },
-            "reauthentication_required": {
-              "title": "Sign in again",
-              "desc": "For your security, connecting {provider} needs a recent sign-in. Sign out, sign back in, and connect it within the hour."
             }
           },
           "value_not_set": "Not set",
@@ -2514,6 +2510,40 @@
             "locked": "Too many wrong codes. Try again at {time}.",
             "submit": "Create new codes"
           }
+        },
+        "integrations": {
+          "title": "Other accounts",
+          "desc": "Plugins on this site use these accounts. You don’t sign in with them.",
+          "empty": "Plugins don’t need any of your accounts.",
+          "load_error": {
+            "title": "Couldn’t check your permissions",
+            "desc": "Your accounts still work. Check your connection and try again.",
+            "retry": "Try again"
+          },
+          "status": {
+            "none": "Not connected",
+            "outdated": "Permissions need an update",
+            "current": "Permissions are up to date"
+          },
+          "update": {
+            "action": "Update permissions",
+            "aria": "Update permissions for {provider}",
+            "success": "Permissions updated",
+            "success_desc": "Your {provider} permissions are up to date.",
+            "error": "Permissions not updated",
+            "error_desc": "{provider} didn’t confirm every permission. Select “Update permissions” to try again.",
+            "denied_desc": "You declined the request at {provider}, so nothing changed."
+          },
+          "remove": {
+            "action": "Remove access",
+            "aria": "Remove access to {provider}",
+            "title": "Remove access to {provider}?",
+            "desc": "Plugins on this site stop using your {provider} account. How you sign in stays the same.",
+            "success": "Access removed",
+            "success_desc": "Plugins no longer use your {provider} account.",
+            "error": "Access not removed",
+            "error_desc": "Plugins can still use your {provider} account. Try again in a moment."
+          }
         }
       },
       "verify_email": {
@@ -2551,7 +2581,8 @@
       "loading": "Loading comments",
       "empty": {
         "title": "No comments yet",
-        "desc": "Got a thought on this? Start the conversation."
+        "desc": "Got a thought on this? Start the conversation.",
+        "closed_title": "No comments"
       },
       "load_failed": {
         "title": "Couldn’t load comments",
@@ -7948,6 +7979,21 @@
           "mobile": "Mobile bottom bar",
           "has_errors": "Has problems to fix"
         },
+        "layout": {
+          "title": "Dropdown layout",
+          "tip": "Start a group on its first link. Drag links below it to include them. One featured card can appear on the right of each dropdown.",
+          "link": "Link",
+          "group": "Start group",
+          "featured": "Featured card",
+          "heading": "Group heading",
+          "group_name": "Group · {heading}",
+          "image": "Card image",
+          "image_error": "The image didn’t load. Replace it or remove it to show the icon.",
+          "image_tip": "The image fills the card behind the text. Uploads are public. Save changes to update the menu.",
+          "upload_error": "This image couldn’t be read. Choose another JPEG, PNG or WebP.",
+          "replace_image": "Drop or choose a replacement image",
+          "remove_image": "Remove image"
+        },
         "inspector": {
           "empty_title": "No link selected",
           "empty_desc": "Select a link to edit its label, destination and icon.",
@@ -8051,6 +8097,9 @@
           "label_over_limit": "Too long: {count} characters. The limit is {max}.",
           "description_over_limit": "Too long: {count} characters. The limit is {max}.",
           "href_empty": "Enter a destination.",
+          "heading_required": "Enter a group heading in {language}.",
+          "duplicate_feature": "This dropdown already has a featured card. Change one card to a link.",
+          "image_invalid": "Upload another image or remove this one.",
           "href_invalid": "Use a path that starts with / or an https:// address, without spaces.",
           "href_too_long": "Too long. The limit is {max} characters.",
           "icon_unknown": "This icon isn’t available. Choose another one.",

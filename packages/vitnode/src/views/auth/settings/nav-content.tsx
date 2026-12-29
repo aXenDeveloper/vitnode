@@ -101,7 +101,7 @@ const SettingsLink = ({
       {...link}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none md:pointer-fine:min-h-9",
+        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-98 motion-reduce:transition-none md:pointer-fine:min-h-9",
         isActive
           ? "bg-foreground/10 text-foreground"
           : "text-foreground/85 hover:text-foreground [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground",
