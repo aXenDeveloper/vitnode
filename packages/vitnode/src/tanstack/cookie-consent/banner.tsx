@@ -112,7 +112,7 @@ const CookieBanner = () => {
       </style>
       <section
         aria-labelledby={titleId}
-        className="bg-popover text-popover-foreground motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 fixed inset-x-4 z-40 mx-auto flex max-w-3xl flex-col ring-border max-h-[85dvh] gap-3 overflow-y-auto rounded-xl p-4 text-sm leading-relaxed shadow-lg ring-1 sm:flex-row sm:items-end sm:gap-4"
+        className="bg-popover text-popover-foreground ring-border motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 fixed inset-x-4 z-40 mx-auto flex max-h-[85dvh] max-w-3xl flex-col gap-3 overflow-y-auto rounded-xl p-4 text-sm leading-relaxed shadow-lg ring-1 sm:flex-row sm:items-end sm:gap-4"
         data-slot="cookie-banner"
       >
         <div className="flex min-w-0 flex-1 gap-3">

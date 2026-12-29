@@ -1,6 +1,5 @@
 import type {
   CookieConsentIntegrationDescriptor,
-  CookieConsentStorageItem,
   PublicCookieConsentConfig,
 } from "./cookie-consent";
 

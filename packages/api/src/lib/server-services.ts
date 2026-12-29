@@ -30,13 +30,13 @@ import { collectIntegrations } from "@/integrations/registry";
 import { resolvePrivacySettings } from "@/lib/account-deletion/settings";
 import { assertAiModelPricing } from "@/lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "@/lib/ai/registry";
-import { resolveCookieConsentConfig } from "@/lib/cookie-consent-registry";
 import { collectAuditActions } from "@/lib/audit/registry";
 import { resolveAuditRetentionDays } from "@/lib/audit/settings";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { CacheModel, domainCacheOf } from "@/lib/cache";
 import { MemoryCacheStore } from "@/lib/cache-memory";
 import { CONFIG } from "@/lib/config";
+import { resolveCookieConsentConfig } from "@/lib/cookie-consent-registry";
 import { collectCronJobs } from "@/lib/cron";
 import {
   assertEditablePagePermissionsGrantable,
