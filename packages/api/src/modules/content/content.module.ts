@@ -6,6 +6,13 @@ import { contentEditorialCleanupCron } from "./cron/content-editorial-cleanup.cr
 import { contentSearchAccessCron } from "./cron/content-search-access.cron";
 import { contentTranslationCleanupCron } from "./cron/content-translation-cleanup.cron";
 import {
+  memberScheduleCancelRoute,
+  memberScheduleEligibilityRoute,
+  memberSchedulePublishNowRoute,
+  memberSchedulesListRoute,
+  memberScheduleUpdateRoute,
+} from "./routes/member-schedules.routes";
+import {
   autoTranslateLookupRoute,
   autoTranslatePreferenceRoute,
   autoTranslateRequestRoute,
@@ -32,6 +39,11 @@ export const contentModule = buildModule({
     autoTranslateRequestRoute,
     contentViewRecordRoute,
     contentViewCountsRoute,
+    memberScheduleEligibilityRoute,
+    memberSchedulesListRoute,
+    memberScheduleUpdateRoute,
+    memberScheduleCancelRoute,
+    memberSchedulePublishNowRoute,
   ],
   cronJobs: [
     contentEditorialCleanupCron,

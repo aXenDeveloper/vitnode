@@ -76,6 +76,7 @@ export const zodNewRoleSettingsSchema = z.object({
   allowDeleteOwnContent: z.boolean().optional(),
   allowHideOwnContent: z.boolean().optional(),
   allowCloseOwnContent: z.boolean().optional(),
+  allowScheduleOwnContent: z.boolean().optional(),
   allowMentions: z.boolean().optional(),
   maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema.optional(),
   maxFollowing: zodRoleMaxFollowingSchema.optional(),

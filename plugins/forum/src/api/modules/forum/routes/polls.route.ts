@@ -337,6 +337,7 @@ export const createTopicWithPollRoute = buildRoute({
         model: topicContent,
         pluginId: manifest.id,
       }).create(topic.values, {
+        schedule: topic.schedule,
         contribution: {
           texts: pollTexts(poll),
           write: async (tx, { itemId, texts }) => {

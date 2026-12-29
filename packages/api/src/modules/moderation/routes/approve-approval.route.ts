@@ -11,9 +11,12 @@ export const approveApprovalRoute = buildRoute({
     method: "post",
     path: "/approvals/{id}/approve",
     description:
-      "Approve a submission: publish the new record, or apply the proposed edit. A new record that changed since `revision` was read answers 409 `stale`",
+      "Approve a submission: publish the new record, or apply the proposed edit. A requested publication time is preserved unless publishNow is true. A new record that changed since `revision` was read answers 409 `stale`",
     request: {
       params: idParams,
+      query: z.object({
+        publishNow: z.enum(["true", "false"]).optional(),
+      }),
       body: {
         required: true,
         content: {
@@ -41,6 +44,7 @@ export const approveApprovalRoute = buildRoute({
       const decided = await decideContentSubmission(c, {
         decision: "approve",
         id: row.id,
+        publishNow: c.req.valid("query").publishNow === "true",
         reviewerId: moderator.user.id,
         revision: c.req.valid("json").revision,
       });

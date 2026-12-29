@@ -23,6 +23,22 @@ const ISSUE_MESSAGE_KEYS = {
   unavailable: "issues.unavailable",
 } as const;
 
+// A refused schedule names its own reason on the `schedule` field.
+const SCHEDULE_ISSUE_MESSAGE_KEYS = {
+  CONTENT_MEMBER_SCHEDULE_INVALID_TIME: "schedule.invalid",
+  CONTENT_MEMBER_SCHEDULE_INVALID_TIME_ZONE: "schedule.invalid",
+  CONTENT_MEMBER_SCHEDULE_NOT_ALLOWED: "schedule.not_allowed",
+  CONTENT_MEMBER_SCHEDULE_QUOTA: "schedule.quota",
+  CONTENT_MEMBER_SCHEDULE_RUNNER_UNAVAILABLE: "schedule.runner",
+  CONTENT_MEMBER_SCHEDULE_TOO_LATE: "schedule.too_late",
+  CONTENT_MEMBER_SCHEDULE_TOO_SOON: "schedule.too_soon",
+} as const;
+
+const isScheduleIssueCode = (
+  code: string,
+): code is keyof typeof SCHEDULE_ISSUE_MESSAGE_KEYS =>
+  code in SCHEDULE_ISSUE_MESSAGE_KEYS;
+
 const FIELD_ISSUE_MESSAGE_KEYS = {
   forum: "issues.forum_unavailable",
   parent: "issues.parent_unavailable",
@@ -35,6 +51,7 @@ const REJECTION_MESSAGE_KEYS = {
   CONTENT_INVALID_INPUT: "invalid",
   CONTENT_NOT_FOUND: "not_found",
   CONTENT_UNAUTHENTICATED: "unauthenticated",
+  CONTENT_UNAVAILABLE: "unavailable",
 } as const satisfies Record<ContentPublicWriteRejection["code"], string>;
 
 const isKnownIssueCode = (
@@ -82,6 +99,7 @@ export const useForumRejection = (formFields: readonly string[]) => {
     // On a field it is about that value - a tag kept for other roles - and
     // not about the forum.
     if (code === "access_denied" && field !== null) return t("invalid");
+    if (isScheduleIssueCode(code)) return t(SCHEDULE_ISSUE_MESSAGE_KEYS[code]);
     if (isKnownIssueCode(code) && code !== "unavailable") {
       // `message` is what the text names: the words to remove, or the limit.
       return t(ISSUE_MESSAGE_KEYS[code], { words: message });
@@ -128,7 +146,8 @@ export const useForumRejection = (formFields: readonly string[]) => {
       description: rejection
         ? first &&
           (rejection.code === "CONTENT_INVALID_INPUT" ||
-            isKnownIssueCode(first.code))
+            isKnownIssueCode(first.code) ||
+            isScheduleIssueCode(first.code))
           ? messageOf(first.code, first.field, first.message)
           : t(REJECTION_MESSAGE_KEYS[rejection.code])
         : t("unknown"),

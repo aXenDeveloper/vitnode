@@ -57,6 +57,10 @@ import {
   partitionContentFields,
 } from "./localization";
 import {
+  zodContentMemberScheduleRequest,
+  zodContentMemberScheduleState,
+} from "./member-schedules";
+import {
   contentInnerFields,
   isContentReferenceCollection,
   splitContentFieldPath,
@@ -802,6 +806,7 @@ const buildPublicWriteSchemas = <TDefinition>({
     approval: zodContentApprovalState.nullable(),
     id: recordIdOutputSchema(idStrategy),
     publishedAt: z.date().nullable(),
+    schedule: zodContentMemberScheduleState.nullable(),
     slug: z.string().nullable(),
     status: z.enum(CONTENT_PUBLICATION_STATUSES),
     values: z.object({
@@ -823,9 +828,12 @@ const buildPublicWriteSchemas = <TDefinition>({
     create: create as unknown as z.ZodType<
       ContentPublicCreateInput<TDefinition>
     >,
-    createBody: z.strictObject({ values: create }) as unknown as z.ZodType<
-      ContentPublicCreateBody<TDefinition>
-    >,
+    createBody: z.strictObject({
+      ...(publicWrite.create.scheduling.enabled
+        ? { schedule: zodContentMemberScheduleRequest.optional() }
+        : {}),
+      values: create,
+    }) as unknown as z.ZodType<ContentPublicCreateBody<TDefinition>>,
     record: record as unknown as z.ZodType<
       ContentPublicWriteRecord<TDefinition>
     >,

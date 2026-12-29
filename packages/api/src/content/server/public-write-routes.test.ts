@@ -447,6 +447,7 @@ describe("GET /{id}/edit", () => {
       approval: null,
       id: TOPIC.DRAFT,
       publishedAt: null,
+      schedule: null,
       slug: `topic-${TOPIC.DRAFT}`,
       status: "draft",
       values: {

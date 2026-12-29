@@ -4,10 +4,12 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 import {
   ArrowLeftIcon,
   LockIcon,
+  CalendarCheckIcon,
   PaperPlaneTiltIcon,
   PencilLineIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
+import { useSelector } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
@@ -16,6 +18,10 @@ import {
   AutoFormSubmitButton,
   setFormFieldError,
 } from "@vitnode/core/components/form/auto-form";
+import {
+  ActionSwapIcon,
+  ActionSwapText,
+} from "@vitnode/core/components/ui/action-swap";
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -26,6 +32,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { useFormApi } from "@vitnode/core/components/ui/form";
 import { parseContentPublicWriteRejection } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
@@ -34,13 +41,14 @@ import {
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
-import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+import { defineAuthenticatedRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
   loadPageWidgets,
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
 import React, { useState } from "react";
+import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import {
@@ -56,7 +64,12 @@ import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
 import type { TopicDestination } from "./topic-destinations";
 
 import { isForumAccessLost, useForumRejection } from "./forum-errors";
-import { FORUM_HREF, topicEditHref, topicHref } from "./forum-links";
+import {
+  FORUM_HREF,
+  FORUM_SCHEDULED_HREF,
+  topicEditHref,
+  topicHref,
+} from "./forum-links";
 import {
   forumsQueryOptions,
   invalidateForumTopics,
@@ -82,22 +95,28 @@ import {
 } from "./topic-composer";
 import { ComposerFrame } from "./topic-composer-ui";
 import { canStartTopic, topicDestinations } from "./topic-destinations";
-import {
-  createTopicCreateFormSchema,
-  TOPIC_FORM_FIELDS,
-  type TopicCreateFormSchema,
-} from "./topic-form";
+import { createTopicCreateFormSchema, TOPIC_FORM_FIELDS } from "./topic-form";
 import { TopicForumField } from "./topic-forum-picker";
 import {
   NewTopicPollPreview,
   NewTopicPollSection,
   pollSettingsOfForum,
 } from "./topic-new-poll";
+import {
+  isTopicScheduleValue,
+  resolveTopicSchedule,
+  TOPIC_SCHEDULE_NOW,
+  type TopicScheduleEligibility,
+  topicScheduleEligibilityQueryOptions,
+  TopicScheduleField,
+  zodTopicScheduleValue,
+} from "./topic-schedule";
 import { TopicSimilarDropdown } from "./topic-similar";
 import { loadTopicTagsMax } from "./topic-tag-limit";
 
 interface TopicNewData {
   forums: Forum[];
+  schedule: null | TopicScheduleEligibility;
   tagsMax: number;
 }
 
@@ -107,16 +126,24 @@ const TopicNewBreadcrumb = () => {
   return <span>{t("title")}</span>;
 };
 
-export const route = defineRoute<TopicNewData, TopicNewSearch>({
+export const route = defineAuthenticatedRoute<TopicNewData, TopicNewSearch>({
   load: async ({ context }) => {
-    const [forums, tagsMax] = await Promise.all([
+    const [forums, tagsMax, schedule] = await Promise.all([
       context.queryClient.query(forumsQueryOptions(context.locale)),
       loadTopicTagsMax(context.queryClient),
+      // Private to the viewer: a request-scoped query on a route that is never
+      // publicly cached. A failure only hides the Schedule choice.
+      context.queryClient
+        .query({
+          ...topicScheduleEligibilityQueryOptions(context.auth.user.id),
+          staleTime: "static",
+        })
+        .catch(() => null),
       // Never throws: without a layout the page renders without its zones.
       loadPageWidgets(context.queryClient, forumNewTopicPage),
     ]);
 
-    return { forums, tagsMax };
+    return { forums, schedule, tagsMax };
   },
 
   head: ({ t }) => ({
@@ -184,6 +211,32 @@ const LiveForumField = (
 };
 
 /** No forum exists yet, or none takes topics from this member. */
+/** The submit button follows the choice: Post topic, or Schedule topic. */
+const SubmitLabel = () => {
+  const t = useTranslations("@vitnode/forum.topics");
+  const { form } = useFormApi();
+  const schedule = useSelector(form.store, state => {
+    const value = (state.values as { schedule?: unknown }).schedule;
+
+    return isTopicScheduleValue(value) ? value.mode : "now";
+  });
+
+  return (
+    <>
+      <ActionSwapIcon value={schedule}>
+        {schedule === "later" ? (
+          <CalendarCheckIcon aria-hidden="true" weight="duotone" />
+        ) : (
+          <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
+        )}
+      </ActionSwapIcon>
+      <ActionSwapText value={schedule}>
+        {schedule === "later" ? t("schedule.submit") : t("new.submit")}
+      </ActionSwapText>
+    </>
+  );
+};
+
 const NoForums = ({ reason }: { reason: "no_access" | "no_forums" }) => {
   const t = useTranslations("@vitnode/forum.topics.new");
 
@@ -225,11 +278,17 @@ const NoForums = ({ reason }: { reason: "no_access" | "no_forums" }) => {
  * forums that take topics from the member can be chosen.
  */
 const TopicNewPage = ({
-  loaderData: { forums, tagsMax },
+  loaderData: { forums, schedule, tagsMax },
   search,
 }: PluginRoutePageProps<TopicNewData, TopicNewSearch>) => {
   const isRestricted = useIsPostingRestricted();
   const t = useTranslations("@vitnode/forum.topics");
+  // Offered when a role allows it; shown disabled with a warning when the
+  // scheduler is down, so Schedule never quietly turns into Post now.
+  const scheduling =
+    schedule && (schedule.allowed || schedule.reason === "runner")
+      ? schedule
+      : null;
   const tForm = useTranslations("@vitnode/forum.topics.form");
   const tErrors = useTranslations("@vitnode/forum.forums.errors");
   const rejectTopic = useForumRejection(TOPIC_FORM_FIELDS);
@@ -252,7 +311,9 @@ const TopicNewPage = ({
         destinations.map(forum => String(forum.id)),
         search.forum === undefined ? undefined : String(search.forum),
         tagsMax,
-      ),
+      ).extend({
+        schedule: zodTopicScheduleValue.default(TOPIC_SCHEDULE_NOW),
+      }),
     // The destinations, the link's forum and the tag limit decide the schema;
     // `tForm` is stable.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -267,14 +328,30 @@ const TopicNewPage = ({
     return <NoForums reason={forums.length > 0 ? "no_access" : "no_forums"} />;
   }
 
-  const onSubmit: AutoFormOnSubmit<TopicCreateFormSchema> = async (
-    { forum, tags, ...values },
+  const onSubmit: AutoFormOnSubmit<typeof formSchema> = async (
+    { forum, schedule: choice, tags, ...values },
     form,
   ) => {
+    const resolved =
+      scheduling && choice.mode === "later"
+        ? resolveTopicSchedule(choice, scheduling)
+        : ({ kind: "now" } as const);
+    if (resolved.kind !== "now" && resolved.kind !== "ready") {
+      // The panel already says what is wrong; this keeps focus and screen
+      // readers on it instead of posting now by mistake.
+      setFormFieldError(form, "schedule", tForm(`schedule.${resolved.kind}`));
+
+      return;
+    }
+
     const topicValues = {
       ...values,
       forum: Number(forum),
       tags: tags.map(tag => tag.id),
+    };
+    const topic = {
+      values: topicValues,
+      ...(resolved.kind === "ready" ? { schedule: resolved.request } : {}),
     };
     const forumSettings = pollSettingsOfForum(forums, forum);
     if (poll && !forumSettings.polls) {
@@ -306,7 +383,7 @@ const TopicNewPage = ({
                 ...poll,
                 results: effectivePollResults(poll.results, forumSettings),
               }),
-              topic: { values: topicValues },
+              topic,
             },
           },
         })
@@ -315,13 +392,33 @@ const TopicNewPage = ({
           method: "post",
           module: "content/topics",
           path: "/",
-          args: { body: { values: topicValues } },
+          args: { body: topic },
         });
 
     if (res.status === 201) {
       const record = await res.json();
       setIsLeaving(true);
       await invalidateForumTopics(queryClient);
+      if (record.schedule) {
+        toast.success(
+          t(
+            record.schedule.status === "awaiting_approval"
+              ? "schedule.created.awaiting_title"
+              : "schedule.created.title",
+          ),
+          {
+            description: t(
+              record.schedule.status === "awaiting_approval"
+                ? "schedule.created.awaiting_desc"
+                : "schedule.created.desc",
+              { title: values.title },
+            ),
+          },
+        );
+        await navigate(FORUM_SCHEDULED_HREF);
+
+        return;
+      }
       // Only a published topic has a public page. A pending or draft one
       // opens its edit page, whose loader reads the approval state.
       await navigate(
@@ -420,6 +517,13 @@ const TopicNewPage = ({
               id: "tags",
               component: props => <TagsField {...props} max={tagsMax} />,
             },
+            {
+              id: "schedule",
+              component: props =>
+                scheduling ? (
+                  <TopicScheduleField {...props} eligibility={scheduling} />
+                ) : null,
+            },
           ]}
           formSchema={formSchema}
           layout={fields => (
@@ -473,6 +577,7 @@ const TopicNewPage = ({
                   >
                     {fields.forum}
                   </ComposerFrame>
+                  {fields.schedule}
                   <NewTopicReadyFrame poll={poll} />
                   <PageWidgetsZone
                     className="flex flex-col gap-4"
@@ -493,9 +598,11 @@ const TopicNewPage = ({
                     }
                     forums={forums}
                   />
-                  <AutoFormSubmitButton disabled={isLeaving || isRestricted}>
-                    <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
-                    {t("new.submit")}
+                  <AutoFormSubmitButton
+                    aria-keyshortcuts="Control+Enter Meta+Enter"
+                    disabled={isLeaving || isRestricted}
+                  >
+                    <SubmitLabel />
                   </AutoFormSubmitButton>
                 </div>
               </div>

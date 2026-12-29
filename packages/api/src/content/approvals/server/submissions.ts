@@ -125,6 +125,10 @@ export interface OpenContentSubmissionInput {
   itemId: ContentId;
   kind: ContentSubmissionKind;
   pluginId: string;
+  /** A new record's requested publication time; approving books it. */
+  requestedPublishAt?: Date | null;
+  /** The zone the author picked `requestedPublishAt` in. */
+  requestedTimeZone?: null | string;
   /** Set when the author may not approve it themselves. */
   requirement?: ContentSubmissionRequirement | null;
   values: Record<string, unknown>;
@@ -188,6 +192,8 @@ export const insertContentSubmission = async (
       itemId: contentIdKey(input.itemId),
       kind: input.kind,
       pluginId: input.pluginId,
+      requestedPublishAt: input.requestedPublishAt ?? null,
+      requestedTimeZone: input.requestedTimeZone ?? null,
       requirement: input.requirement ?? null,
       values: input.values,
     })

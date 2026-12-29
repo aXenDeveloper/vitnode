@@ -144,7 +144,7 @@ const textOf = (value: unknown): null | string => {
 };
 
 /** A one-line title for a queue row: the title field, else the start of the text. */
-const titleOf = (
+export const contentSubmissionTitleOf = (
   definition: AnyContentTypeDefinition | null,
   values: Record<string, unknown>,
 ): null | string => {
@@ -162,17 +162,18 @@ const titleOf = (
   return null;
 };
 
-interface ContainerLabel {
+export interface ContentContainerLabel {
   id: number;
   name: string;
   path: string[];
   slug: string;
 }
 
-const loadContainerLabels = async (
+/** Names, slugs and ancestor names of containers by id, in two reads. */
+export const loadContentContainerLabels = async (
   c: Context,
   ids: readonly (null | number)[],
-): Promise<Map<number, ContainerLabel>> => {
+): Promise<Map<number, ContentContainerLabel>> => {
   const wanted = [...new Set(ids.filter(id => id !== null))];
   if (wanted.length === 0) return new Map();
 
@@ -215,7 +216,7 @@ const loadContainerLabels = async (
 
 export interface ContentSubmissionListItem {
   author: null | PublicPerson;
-  container: ContainerLabel | null;
+  container: ContentContainerLabel | null;
   contentTypeId: string;
   createdAt: Date;
   decidedAt: Date | null;
@@ -226,6 +227,10 @@ export interface ContentSubmissionListItem {
   kind: ContentSubmissionKind;
   pluginId: string;
   reason: null | string;
+  /** The author's requested publication time for a new record, if any. */
+  requestedPublishAt: Date | null;
+  /** The zone the author picked `requestedPublishAt` in. */
+  requestedTimeZone: null | string;
   /** Set when another person has to decide, whatever its author may approve. */
   requirement: ContentSubmissionRequirement | null;
   reviewer: null | PublicPerson;
@@ -242,7 +247,7 @@ const toListItems = async (
       c,
       rows.flatMap(row => [row.authorId, row.reviewerId]),
     ),
-    loadContainerLabels(
+    loadContentContainerLabels(
       c,
       rows.map(row => row.containerId),
     ),
@@ -266,11 +271,16 @@ const toListItems = async (
       kind: row.kind,
       pluginId: row.pluginId,
       reason: row.reason,
+      requestedPublishAt: row.requestedPublishAt ?? null,
+      requestedTimeZone: row.requestedTimeZone ?? null,
       requirement: row.requirement,
       reviewer:
         row.reviewerId === null ? null : (people.get(row.reviewerId) ?? null),
       status: row.status,
-      title: titleOf(model ? contentDefinitionOf(model) : null, row.values),
+      title: contentSubmissionTitleOf(
+        model ? contentDefinitionOf(model) : null,
+        row.values,
+      ),
     };
   });
 };

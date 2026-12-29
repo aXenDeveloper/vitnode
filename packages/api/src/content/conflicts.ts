@@ -277,6 +277,7 @@ export const zodContentPublicWriteRejection = z.object({
     CONTENT_PUBLIC_WRITE_CODES.invalidInput,
     CONTENT_PUBLIC_WRITE_CODES.notFound,
     CONTENT_PUBLIC_WRITE_CODES.unauthenticated,
+    CONTENT_PUBLIC_WRITE_CODES.unavailable,
   ]),
   contentTypeId: z.string(),
   issues: z.array(

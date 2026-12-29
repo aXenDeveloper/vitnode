@@ -35,6 +35,16 @@ const setUp = () => {
   };
 };
 
+it("tracks a query on the wrong connection during an import", async () => {
+  const { inTransaction, outside } = createForumSite();
+
+  await inTransaction(async c => {
+    await c.get("db").select().from(forum_topic_pins);
+  });
+
+  expect(outside).toEqual(["select"]);
+});
+
 it("dates the pin and its timeline entry, and tells nobody", async () => {
   const { events, importTopic, outside, pin, rows, timeline } = setUp();
   const { id } = await importTopic();

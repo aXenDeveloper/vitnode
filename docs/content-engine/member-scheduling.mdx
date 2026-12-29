@@ -1,0 +1,122 @@
+---
+title: Member scheduling
+description: Let authorized members schedule their own new records with publicWrite.create.scheduling, the member-schedules API and the states a request moves through.
+icon: CalendarCheck
+---
+
+Member scheduling lets a signed-in author create a record now and have it published later, on the same scheduler as [staff scheduling](/docs/content-engine/editorial-scheduling). Forum topics use it. It is off on every other content type.
+
+A member's request keeps every rule of an ordinary [public create](/docs/content-engine/public-write): container access, approval, word filter, files and links. It is checked again, as the author, when it runs.
+
+## Before you begin
+
+The content type needs `publication`, `editorial: { scheduling: true }` and `publicWrite.create` with an `ownership` field. The definition throws when it loads without them. A running [`process-queue` cron job](/docs/dev/cron) publishes due records.
+
+## Turn it on
+
+Add `scheduling` to `publicWrite.create`. `path` is the author's private list page; held-schedule notifications link to it.
+
+```ts title="plugins/forum/src/content/topic.ts (excerpt)"
+editorial: { revisions: { retention: 20 }, scheduling: true },
+
+publicWrite: {
+  ownership: { field: "author" },
+  create: {
+    fields: ["title", "body", "forum"],
+    status: "published",
+    scheduling: { path: "/forum/me/scheduled" }, // [!code ++]
+  },
+  update: { fields: ["title", "body"] },
+},
+```
+
+Members also need a role with **Allow scheduling own content** (`core_roles.allowScheduleOwnContent`, default `false`). Staff `can_publish` is separate and unchanged.
+
+## Create a scheduled record
+
+Send `schedule` next to `values` on the public create route. `publishAt` must carry `Z` or an offset, so it names one instant; `timeZone` is the IANA zone the author picked it in and only labels it.
+
+```ts title="Composer submit (excerpt)"
+const res = await fetcher({
+  plugin: "@vitnode/forum",
+  method: "post",
+  module: "content/topics",
+  path: "/",
+  args: {
+    body: {
+      values: { title, body, forum: 5 },
+      schedule: {
+        publishAt: "2027-01-09T09:30:00+01:00",
+        timeZone: "Europe/Warsaw",
+      },
+    },
+  },
+});
+```
+
+The `201` record is a draft with `schedule: { status, publishAt, timeZone, holdReason }`. `status` is `scheduled` when the author could have published directly, or `awaiting_approval` when the container asks for review. `resolveContentScheduleWallTime` and `formatContentScheduleInstant` from `@vitnode/core/content` turn a wall-clock date and time into that string, and report a skipped (`gap`) or repeated (`ambiguous`) local time instead of guessing.
+
+| Refusal | Status | `issues[0].code` |
+| --- | --- | --- |
+| Under 5 minutes or over 365 days ahead | `400` | `CONTENT_MEMBER_SCHEDULE_TOO_SOON`, `_TOO_LATE` |
+| No offset, or an unknown zone | `400` | `CONTENT_MEMBER_SCHEDULE_INVALID_TIME`, `_INVALID_TIME_ZONE` |
+| 25 requests already waiting for this member | `400` | `CONTENT_MEMBER_SCHEDULE_QUOTA` |
+| No role allows it, or the type does not opt in | `403` | `CONTENT_MEMBER_SCHEDULE_NOT_ALLOWED` |
+| The queue cron has not run within its grace window | `503` | `CONTENT_MEMBER_SCHEDULE_RUNNER_UNAVAILABLE` |
+
+Nothing is written when a request is refused.
+
+## Manage a request
+
+Core's `content` module serves the author's own requests. Every route acts on the signed-in member's records only and answers `Cache-Control: private, no-store`.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /member-schedules/eligibility?contentTypeId=` | Whether the member may schedule, the starting time zone and the limits |
+| `GET /member-schedules?pluginId=` | The member's scheduled, awaiting, held and recently cancelled records |
+| `PUT /member-schedules/{contentTypeId}/{itemId}` | A new time; sends it for review again when the container now needs it |
+| `DELETE /member-schedules/{contentTypeId}/{itemId}` | Withdraws it; the record stays a private draft. No scheduling role needed |
+| `POST /member-schedules/{contentTypeId}/{itemId}/publish` | Publishes a held record now, after the same checks as a scheduled run |
+
+```ts title="Cancel a scheduled topic"
+const res = await fetcher({
+  plugin: "@vitnode/core",
+  method: "delete",
+  module: "content",
+  path: "/member-schedules/{contentTypeId}/{itemId}",
+  args: { params: { contentTypeId: "forum.topic", itemId: "42" } },
+});
+// 409 CONTENT_MEMBER_SCHEDULE_CONFLICT: it was already published.
+```
+
+## States
+
+| State | Stored as | Runs? |
+| --- | --- | --- |
+| `awaiting_approval` | A pending submission with `requestedPublishAt` | No. Approving books it; a late approval holds it |
+| `scheduled` | A `core_content_schedules` row, `origin = 'member'`, `status = 'pending'` | Yes, at `scheduledFor` |
+| `held` | The same row, `status = 'held'`, with `holdReason` | No, until the author acts |
+| `cancelled` | The same row, `status = 'cancelled'` | No |
+
+Each record has one member row. Every reschedule, cancel or edit moves its `generation`, so a task queued for an earlier plan does nothing. Staff rows keep `origin = 'staff'` and run exactly as before.
+
+When the time comes, the worker locks the row and the record, then holds instead of publishing if the author's account is gone or suspended, no effective role allows scheduling (expired temporary roles excluded), the record is hidden, trashed, moved or changed since `itemVersion`, the author lost access, a review is open, the container now asks for an approval the row never had, or the word filter flags the text. A transient database or queue failure is retried by the queue instead. The publish itself runs as the system, with the author and requested time in the audit metadata, and the usual first-publication notifications, mentions, search and cache effects run once. `publishedAt` is the actual time, so feeds order by when it went live.
+
+## Diagnose an overdue topic
+
+```sql
+select id, status, "scheduledFor", "holdReason", generation, "lastError", "effectsError"
+from core_content_schedules
+where origin = 'member' and "contentTypeId" = 'forum.topic' and "itemId" = '42';
+```
+
+- `pending` past its time: the `process-queue` cron is not running. Check the [Debug Panel](/docs/dev/cron#manage-cron-jobs-in-the-debug-panel).
+- `pending` with `lastError`: a transient failure; the queue retries it.
+- `held`: `holdReason` says why; the author was notified.
+- `completed` with `effectsError`: it is live, but an event, the search index or a cache origin failed; `content-schedule-effects` retries only those.
+
+## Related
+
+- [Scheduling](/docs/content-engine/editorial-scheduling)
+- [Let members schedule topics](/docs/guides/forum/schedule-topics-admin)
+- [Content Engine events](/docs/dev/events/built-in-events/content-engine#member-schedule-events)

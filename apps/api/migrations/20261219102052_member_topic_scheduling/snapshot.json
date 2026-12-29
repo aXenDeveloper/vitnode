@@ -1,0 +1,512 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d57c5dd-3541-4a5a-a462-2b904a6698cd",
+  "prevIds": [
+    "db8883a7-ff1b-4d99-a58f-2e18db79fa33"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_submissions",
+        "requestedPublishAt"
+      ],
+      "writes": [
+        "s|col|public.core_content_submissions.requestedPublishAt",
+        "n|col|public.core_content_submissions.requestedPublishAt",
+        "e|col|public.core_content_submissions.requestedPublishAt"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_submissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_submissions",
+        "requestedTimeZone"
+      ],
+      "writes": [
+        "s|col|public.core_content_submissions.requestedTimeZone",
+        "n|col|public.core_content_submissions.requestedTimeZone",
+        "e|col|public.core_content_submissions.requestedTimeZone"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_submissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "origin"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.origin",
+        "n|col|public.core_content_schedules.origin",
+        "e|col|public.core_content_schedules.origin"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "ownerId"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.ownerId",
+        "n|col|public.core_content_schedules.ownerId",
+        "e|col|public.core_content_schedules.ownerId"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "timeZone"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.timeZone",
+        "n|col|public.core_content_schedules.timeZone",
+        "e|col|public.core_content_schedules.timeZone"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "itemVersion"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.itemVersion",
+        "n|col|public.core_content_schedules.itemVersion",
+        "e|col|public.core_content_schedules.itemVersion"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "containerId"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.containerId",
+        "n|col|public.core_content_schedules.containerId",
+        "e|col|public.core_content_schedules.containerId"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "submissionId"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.submissionId",
+        "n|col|public.core_content_schedules.submissionId",
+        "e|col|public.core_content_schedules.submissionId"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "holdReason"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.holdReason",
+        "n|col|public.core_content_schedules.holdReason",
+        "e|col|public.core_content_schedules.holdReason"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_schedules",
+        "heldAt"
+      ],
+      "writes": [
+        "s|col|public.core_content_schedules.heldAt",
+        "n|col|public.core_content_schedules.heldAt",
+        "e|col|public.core_content_schedules.heldAt"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_roles",
+        "allowScheduleOwnContent"
+      ],
+      "writes": [
+        "s|col|public.core_roles.allowScheduleOwnContent",
+        "n|col|public.core_roles.allowScheduleOwnContent",
+        "e|col|public.core_roles.allowScheduleOwnContent"
+      ],
+      "reads": [
+        "n|tbl|public.core_roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_content_schedules",
+        "core_content_schedules_active_unique"
+      ],
+      "writes": [
+        "s|idx|public.core_content_schedules_active_unique",
+        "n|idx|public.core_content_schedules_active_unique",
+        "e|idx|public.core_content_schedules_active_unique",
+        "n|rel|public.core_content_schedules_active_unique"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public",
+        "n|col|public.core_content_schedules.contentTypeId",
+        "n|col|public.core_content_schedules.itemId",
+        "n|col|public.core_content_schedules.action"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "25559f8c745cfd0f"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_content_schedules",
+        "core_content_schedules_owner_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_content_schedules_owner_idx",
+        "n|idx|public.core_content_schedules_owner_idx",
+        "e|idx|public.core_content_schedules_owner_idx",
+        "n|rel|public.core_content_schedules_owner_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public",
+        "n|col|public.core_content_schedules.ownerId",
+        "n|col|public.core_content_schedules.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_content_schedules"
+      ],
+      "writes": [
+        "s|fk|public.core_content_schedules.core_content_schedules_ownerId_core_users_id_fkey",
+        "n|fk|public.core_content_schedules.core_content_schedules_ownerId_core_users_id_fkey",
+        "e|fk|public.core_content_schedules.core_content_schedules_ownerId_core_users_id_fkey",
+        "n|con|public.core_content_schedules.core_content_schedules_ownerId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_schedules",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_content_schedules.ownerId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_submissions",
+        "name": "requestedPublishAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_submissions",
+        "name": "requestedTimeZone",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "origin",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'staff'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "ownerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "timeZone",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "itemVersion",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "containerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "submissionId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "holdReason",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "heldAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_roles",
+        "name": "allowScheduleOwnContent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "core_content_schedules_owner_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ownerId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_schedules",
+        "name": "core_content_schedules_ownerId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ownerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"core_content_schedules_active_unique\"]",
+      "set": {
+        "where": "status in ('pending', 'held')"
+      }
+    }
+  ]
+}

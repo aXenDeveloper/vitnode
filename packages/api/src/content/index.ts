@@ -469,6 +469,29 @@ export {
 export type { ContentFieldPartition } from "./localization";
 export { zodContentPublicAttribution } from "./public-attribution";
 export type { ContentPublicAttribution } from "./public-attribution";
+export {
+  canonicalContentScheduleTimeZone,
+  CONTENT_MEMBER_SCHEDULE_CODES,
+  CONTENT_MEMBER_SCHEDULE_HOLD_REASONS,
+  CONTENT_MEMBER_SCHEDULE_LIMITS,
+  CONTENT_MEMBER_SCHEDULE_STATES,
+  contentMemberScheduleTimingError,
+  contentScheduleOffsetMinutes,
+  formatContentScheduleInstant,
+  parseContentMemberScheduleInstant,
+  resolveContentScheduleWallTime,
+  zodContentMemberScheduleRequest,
+  zodContentMemberScheduleState,
+} from "./member-schedules";
+export type {
+  ContentMemberScheduleCode,
+  ContentMemberScheduleHoldReason,
+  ContentMemberScheduleRequest,
+  ContentMemberScheduleState,
+  ContentMemberScheduleStatus,
+  ContentScheduleWallTime,
+  ContentScheduleZonedTime,
+} from "./member-schedules";
 export { isContentPublicPerson, zodContentPublicPerson } from "./public-person";
 export type { ContentPublicPerson } from "./public-person";
 export {
@@ -676,6 +699,7 @@ export type {
   ContentPublicWriteConfig,
   ContentPublicWriteCreateConfig,
   ContentPublicWriteRecord,
+  ContentPublicWriteSchedulingConfig,
   ContentPublicWriteUpdateConfig,
   ContentReferenceField,
   ContentReferenceFieldName,

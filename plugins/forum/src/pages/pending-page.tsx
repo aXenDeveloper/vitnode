@@ -2,6 +2,7 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
   ArrowLeftIcon,
+  CalendarDotsIcon,
   CaretLeftIcon,
   CaretRightIcon,
   TrayIcon,
@@ -34,6 +35,7 @@ import type { PendingSearch } from "./forum-links";
 
 import {
   FORUM_HREF,
+  FORUM_SCHEDULED_HREF,
   forumHref,
   pendingHref,
   topicEditHref,
@@ -195,7 +197,19 @@ const PendingPage = ({
   const t = useTranslations("@vitnode/forum.pending");
 
   return (
-    <ForumShell description={t("desc")} title={t("title")}>
+    <ForumShell
+      actions={
+        <HrefLink
+          className={buttonVariants({ variant: "outline" })}
+          href={FORUM_SCHEDULED_HREF}
+        >
+          <CalendarDotsIcon aria-hidden="true" weight="duotone" />
+          {t("scheduled_link")}
+        </HrefLink>
+      }
+      description={t("desc")}
+      title={t("title")}
+    >
       {items.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>

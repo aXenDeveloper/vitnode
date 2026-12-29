@@ -1,5 +1,13 @@
 {
   "title": "Forum",
   "icon": "Chats",
-  "pages": ["index", "topics", "solutions", "polls", "moderation"]
+  "pages": [
+    "index",
+    "topics",
+    "schedule-topics",
+    "schedule-topics-admin",
+    "solutions",
+    "polls",
+    "moderation"
+  ]
 }

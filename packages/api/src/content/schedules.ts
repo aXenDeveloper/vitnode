@@ -1,6 +1,7 @@
 import type {
   CONTENT_SCHEDULE_ACTIONS,
   CONTENT_SCHEDULE_CODES,
+  CONTENT_SCHEDULE_ORIGINS,
   CONTENT_SCHEDULE_STATUSES,
 } from "./const";
 
@@ -9,6 +10,8 @@ import { CONTENT_SCHEDULE_PAST_TOLERANCE_MS } from "./const";
 export type ContentScheduleAction = (typeof CONTENT_SCHEDULE_ACTIONS)[number];
 
 export type ContentScheduleStatus = (typeof CONTENT_SCHEDULE_STATUSES)[number];
+
+export type ContentScheduleOrigin = (typeof CONTENT_SCHEDULE_ORIGINS)[number];
 
 export type ContentScheduleCode =
   (typeof CONTENT_SCHEDULE_CODES)[keyof typeof CONTENT_SCHEDULE_CODES];
@@ -23,8 +26,12 @@ export interface ContentSchedule {
   createdBy: null | number;
 
   effectsError: null | string;
+  /** Why a member's schedule is `held`; `null` otherwise. */
+  holdReason?: null | string;
   id: number;
   lastError: null | string;
+  /** `member` for an author's own request; `staff` for the AdminCP. */
+  origin?: ContentScheduleOrigin;
   scheduledFor: Date | string;
   status: ContentScheduleStatus;
 }

@@ -14,6 +14,7 @@ import {
   CONTENT_ID_KEY_LENGTH,
   CONTENT_REVISION_OPERATIONS,
   CONTENT_SCHEDULE_ACTIONS,
+  CONTENT_SCHEDULE_ORIGINS,
   CONTENT_SCHEDULE_STATUSES,
   CONTENT_SLUG_DEFAULT_LENGTH,
 } from "../content/const";
@@ -147,6 +148,34 @@ export const core_content_schedules = camelCase.table.withRLS(
       .varchar({ enum: CONTENT_SCHEDULE_STATUSES, length: 16 })
       .notNull()
       .default("pending"),
+    /**
+     * `staff` for the AdminCP scheduler, `member` for an author's own publish
+     * request, which is re-authorized as `ownerId` when it runs. Never read
+     * from `createdBy`: a moderator approving a member's request books it.
+     */
+    origin: t
+      .varchar({ enum: CONTENT_SCHEDULE_ORIGINS, length: 16 })
+      .notNull()
+      .default("staff"),
+    /** The author a `member` schedule publishes for. `NULL` for staff. */
+    ownerId: t.integer().references(() => core_users.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    /** The IANA zone the author picked the time in. Display only. */
+    timeZone: t.varchar({ length: 64 }),
+    /**
+     * The record version a `member` schedule may publish: the draft as it was
+     * scheduled or approved. Any later edit has to move it, or the run holds.
+     */
+    itemVersion: t.integer(),
+    /** The container the record was in when it was booked, for `member`. */
+    containerId: t.integer(),
+    /** The approved submission behind a `member` schedule, if review was needed. */
+    submissionId: t.integer(),
+    /** Why a `held` schedule did not run. An author-safe code. */
+    holdReason: t.varchar({ length: 32 }),
+    heldAt: t.timestamp(),
     /** The human who asked for it. A schedule is never created by the system. */
     createdBy: t.integer().references(() => core_users.id, {
       onDelete: "set null",
@@ -169,14 +198,19 @@ export const core_content_schedules = camelCase.table.withRLS(
     // database. Rescheduling cancels the old row and inserts a new one in one
     // transaction, so this is what makes "cancel, then insert" safe against a
     // second request arriving between the two statements.
+    //
+    // A `held` row still counts: it is a publish request waiting for its
+    // author, and a second one beside it would mean two plans for one record.
     uniqueIndex("core_content_schedules_active_unique")
       .on(t.contentTypeId, t.itemId, t.action)
-      .where(sql`status = 'pending'`),
+      .where(sql`status in ('pending', 'held')`),
     // The queue worker's read: everything due, oldest first.
     index("core_content_schedules_due_idx").on(t.status, t.scheduledFor),
     index("core_content_schedules_item_idx").on(t.contentTypeId, t.itemId),
     index("core_content_schedules_plugin_id_idx").on(t.pluginId),
     index("core_content_schedules_created_by_idx").on(t.createdBy),
+    // A member's own list and their quota.
+    index("core_content_schedules_owner_idx").on(t.ownerId, t.status),
   ],
 );
 

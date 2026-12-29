@@ -3109,7 +3109,8 @@
         "status": {
           "pending": "Pending",
           "completed": "Done",
-          "cancelled": "Cancelled"
+          "cancelled": "Cancelled",
+          "held": "On hold"
         },
         "field": {
           "action": "What should happen",
@@ -3788,7 +3789,8 @@
               "status": "Status",
               "reviewer": "Reviewer",
               "submitted": "Submitted",
-              "decided": "Decided"
+              "decided": "Decided",
+              "publish_at": "Publish at"
             },
             "decided": {
               "approved": {
@@ -3815,13 +3817,35 @@
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the content after this was submitted. Reject the submission and ask the author to send it again."
             },
-            "own": "This is your own post, so another moderator has to approve it. You can still reject it."
+            "own": "This is your own post, so another moderator has to approve it. You can still reject it.",
+            "requested": {
+              "title": "The author scheduled this",
+              "desc": "Approving books this time. Nothing is public until then, and the author can still change or withdraw it.",
+              "late_title": "The requested time has passed",
+              "late_desc": "Approving now holds it for the author to pick a new time. To put it live straight away, use Approve and publish now.",
+              "your_time": "{time} your time"
+            }
           },
           "filter_reasons": {
             "filtered_word": "Filtered word: {words}",
             "new_member_link": "Link from a new member"
           },
-          "requirement": "Author needs approval"
+          "requirement": "Author needs approval",
+          "requested_chip": "Scheduled by author",
+          "approve_schedule": {
+            "button": "Approve and schedule",
+            "button_late": "Approve and hold",
+            "success": "Approved",
+            "success_desc": "“{title}” goes live at the time its author picked."
+          },
+          "approve_publish_now": {
+            "button": "Approve and publish now",
+            "title": "Publish it now?",
+            "desc": "The time its author picked has passed. This publishes it immediately instead of holding it for them.",
+            "confirm": "Publish now",
+            "success": "Approved and published",
+            "success_desc": "“{title}” is live now."
+          }
         },
         "reports": {
           "title": "Reports",
@@ -6747,6 +6771,10 @@
         "tags": {
           "suggest": "Suggest new tags",
           "suggest_desc": "They can add a tag that isn’t in the list yet. Others see it once staff approve it."
+        },
+        "schedule_own_content": {
+          "allow": "Allow scheduling own content",
+          "allow_desc": "Members can pick a later publication time for their own new forum topics. Forum access, approval and the word filter still apply, and are checked again when the time comes."
         }
       },
       "settings": {
@@ -6772,7 +6800,7 @@
         "sections": {
           "identity": "Identity",
           "own_content": "Their own content",
-          "own_content_desc": "What they can do with posts and topics they already published.",
+          "own_content_desc": "What they can do with the posts and topics they write.",
           "in_editors": "In editors",
           "in_editors_desc": "What they can add to posts and other rich text.",
           "profile": "Profile",

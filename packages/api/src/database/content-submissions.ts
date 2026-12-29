@@ -47,6 +47,13 @@ export const core_content_submissions = camelCase.table.withRLS(
     revisionId: t.integer(),
     /** Why the content filters sent it here; `null` when its container asked for review. */
     filterReasons: t.jsonb().$type<FilterReason[]>(),
+    /**
+     * A new record's author asked for it to go live at this instant rather
+     * than on approval. Approving books the schedule; it never publishes early.
+     */
+    requestedPublishAt: t.timestamp(),
+    /** The IANA zone the author picked `requestedPublishAt` in. Display only. */
+    requestedTimeZone: t.varchar({ length: 64 }),
     /** Another person has to decide, and why. Kept until it is decided. */
     requirement: t
       .varchar({ enum: CONTENT_SUBMISSION_REQUIREMENTS, length: 32 })

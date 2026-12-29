@@ -33,6 +33,7 @@ const all = [manifest.id] as const;
 const reads = [...all, "reads"] as const;
 const commentLinks = [...all, "comment-link"] as const;
 const submissions = [...all, "pending"] as const;
+const scheduled = [...all, "scheduled"] as const;
 const topicDetails = [...all, "topic"] as const;
 const topicLists = [...all, "topic-list"] as const;
 
@@ -53,6 +54,11 @@ export const forumQueryKeys = {
   pending: (userId: number, page: number) =>
     [...submissions, userId, { page }] as const,
   submissions: () => submissions,
+  /** The member's own scheduled topics and their scheduling eligibility. */
+  scheduled: () => scheduled,
+  scheduledList: (userId: number) => [...scheduled, "list", userId] as const,
+  scheduleEligibility: (userId: number) =>
+    [...scheduled, "eligibility", userId] as const,
   thread: (topicId: number) => [...all, "thread", topicId] as const,
   topic: (slug: string) => [...topicDetails, slug] as const,
   topicDetails: () => topicDetails,
@@ -435,6 +441,7 @@ export const invalidateForumCounts = async (
 ): Promise<void> => {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.submissions() }),
+    queryClient.invalidateQueries({ queryKey: forumQueryKeys.scheduled() }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.topicLists() }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.forumStats() }),
   ]);
