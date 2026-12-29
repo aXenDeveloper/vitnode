@@ -1,8 +1,8 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
 import { ContentTagLinks } from "@vitnode/core/components/tags/tag-links";
-import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
+import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { useTranslations } from "use-intl";
 
 import { topicRef } from "@/content/refs";
@@ -142,11 +142,7 @@ export const TopicByline = ({
         {/* Below `lg` the rail is in a drawer: Follow and Save stay at hand
           here. The full Follow control with its delivery panel is in the
           drawer. */}
-        <TopicFollowButton
-          className="lg:hidden"
-          iconOnly
-          topicId={topic.id}
-        />
+        <TopicFollowButton className="lg:hidden" iconOnly topicId={topic.id} />
         <ContentBookmarkButton
           className="lg:hidden"
           contentTypeId={topicRef.id}
