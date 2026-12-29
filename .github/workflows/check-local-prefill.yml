@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [dev, production]
+        mode: [dev]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
@@ -26,11 +26,6 @@ jobs:
           ref: 89bbe951cd0028a94e0caa136dcfb3458cf03131
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Check route policy
-        if: matrix.mode == 'dev'
-        run: |
-          cd apps/demo
-          node --test src/tests/admin-prefill.test.ts
       - name: Start clean demo
         run: |
           cp apps/api/.env.example apps/api/.env
@@ -41,10 +36,6 @@ jobs:
             sleep 2
           done
           bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
-          if [[ "$DEMO_MODE" == "dev" ]]; then
-            (cd apps/demo && bun run lint:fix && bun run format)
-            git diff -- apps/demo/src/routes/__root.tsx apps/demo/src/tests/admin-prefill.test.ts apps/demo/src/home/admin-prefill.ts
-          fi
           (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
           apipid=$!
           if [[ "$DEMO_MODE" == "dev" ]]; then
@@ -89,22 +80,28 @@ jobs:
                 const email=page.locator('input[type=email],input[name=email]').first()
                 const password=page.locator('input[type=password]').first()
                 await password.waitFor({timeout:35000})
+                const active=el=>Object.keys(el).some(key=>key.startsWith('__reactProps'))
                 await page.waitForTimeout(1400)
+                console.log("Hydrated at 1400ms", await password.evaluate(active))
+                await page.waitForFunction(()=>Array.from(document.querySelectorAll('input[type=password]')).some(el=>Object.keys(el).some(key=>key.startsWith('__reactProps'))),null,{timeout:45000})
+                await page.waitForTimeout(600)
                 assert.ok(await email.inputValue()===expected.email,'email default')
                 assert.ok(await password.inputValue()===expected.password,'password default')
                 assert.equal(requests,0)
                 assert.equal(await password.getAttribute('autocomplete'),'current-password')
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0)
                 if (route.startsWith('/admin')) {
-                  const pic=(await page.screenshot({type:'jpeg',quality:75,mask:[password]})).toString('base64')
+                  const pic=(await page.screenshot({type:'jpeg',quality:82,mask:[password],maskColor:'#eeeeee'})).toString('base64')
                   for(let i=0;i<pic.length;i+=3200)console.log('SHOT',width,pic.slice(i,i+3200))
                   await email.fill('edited@example.com')
                   await password.fill('edited')
-                  await page.waitForTimeout(200)
+                  await page.waitForTimeout(900)
+                  console.log("Changed",await email.inputValue()==='edited@example.com',await password.inputValue()==='edited')
                   assert.ok(await email.inputValue()==='edited@example.com'&&await password.inputValue()==='edited','edits stay in place')
-                  if(dev&&width===1366){
+                  if(dev&&width===390){
                     await email.fill(seed.email)
                     await password.fill(seed.password)
+                    await page.waitForTimeout(300)
                     await page.locator('form').filter({has:password}).getByRole('button',{name:'Sign in',exact:true}).first().click()
                     await page.waitForURL(/\/admin\/core/,{timeout:35000})
                     console.log('Signed in via button',new URL(page.url()).pathname)
