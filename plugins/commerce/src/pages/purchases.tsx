@@ -139,7 +139,7 @@ const Purchases = () => {
               {t(enabled ? "unavailable" : "closed")}
             </AlertDescription>
           </Alert>
-        )
+        )}
         {offers.map(item => {
           const selected = choice && matches(choice.item, item);
           return (
@@ -192,7 +192,7 @@ const Purchases = () => {
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
           </EmptyHeader>
         </Empty>
-      )
+      )}
       {orders.map(o => (
         <Card key={o.id} render={<article />}>
           <CardContent className="space-y-2">
