@@ -921,7 +921,8 @@ export const createContentPublicWriteService = <
     const resubmits =
       via === "owner" &&
       (flagged ||
-        (policy?.policy.publish === "approve" && !(await canApprove(container))));
+        (policy?.policy.publish === "approve" &&
+          !(await canApprove(container))));
     if (!resubmits) {
       if (requirement === null) return null;
       // Without a container that reviews, only a create that was turned down

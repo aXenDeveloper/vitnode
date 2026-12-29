@@ -30,11 +30,11 @@ import type {
   ContentIdOfStrategy,
   ContentIdStrategy,
 } from "./ids";
-import type { ContentPublicAttribution } from "./public-attribution";
 import type {
   ContentMemberScheduleRequest,
   ContentMemberScheduleState,
 } from "./member-schedules";
+import type { ContentPublicAttribution } from "./public-attribution";
 import type { ContentPublicPerson } from "./public-person";
 import type { RichTextDocument } from "./rich-text/document";
 import type { ContentSchemas } from "./schemas";
