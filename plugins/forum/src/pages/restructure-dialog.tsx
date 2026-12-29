@@ -224,7 +224,7 @@ const ReorganizeForm = ({ topicId, action, close }: Props) => {
                 {branches.map(({ id, count, excerpt }) => (
                   <label
                     key={id}
-                    className="hover:bg-muted/50 has-checked:bg-primary/5 flex min-h-11 cursor-pointer items-start gap-3 p-3 text-sm leading-relaxed"
+                    className="hover:bg-muted/50 has-checked:bg-primary/5 flex min-h-11 shrink-0 cursor-pointer items-start gap-3 p-3 text-sm leading-relaxed"
                   >
                     <Checkbox
                       className="mt-1 shrink-0"
