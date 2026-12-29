@@ -23,16 +23,14 @@ const fixture = async (
   if (canManage) permissions.push(staffPermissionArgs(queue.canManage));
   await grantStaffPermissions(cache, { permissions, userId: user.id });
 
-  const returning = () => {
+  const returning = async () => {
     if (outcome === "duplicate") {
-      return Promise.reject(
-        new Error("Write failed", { cause: { code: "23505" } }),
-      );
+      throw new Error("Write failed", { cause: { code: "23505" } });
     }
 
-    return Promise.resolve(
-      outcome === "stale" ? [] : [{ id: 12, name: "reindex" }],
-    );
+    const rows = outcome === "stale" ? [] : [{ id: 12, name: "reindex" }];
+
+    return await Promise.resolve(rows);
   };
   const set = vi.fn((_values: object) => ({ where: () => ({ returning }) }));
   const audit = vi.fn(() => ({ returning: () => [{ id: 1 }] }));
@@ -48,8 +46,8 @@ const fixture = async (
   });
   app.openapi(manageQueueTaskRoute.route, manageQueueTaskRoute.handler);
 
-  const submit = (action: string, revision = "2026-01-01 10:00:00") =>
-    app.request("/manage", {
+  const submit = async (action: string, revision = "2026-01-01 10:00:00") =>
+    await app.request("/manage", {
       body: JSON.stringify({ action, id: 12, revision }),
       headers: { "content-type": "application/json" },
       method: "POST",
