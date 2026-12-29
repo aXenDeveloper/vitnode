@@ -20,6 +20,7 @@ import {
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { HrefLink } from "@vitnode/core/tanstack/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useFormatter } from "use-intl";
@@ -149,6 +150,14 @@ const Purchases = () => {
         back={{ href: "/commerce", label: t("shop") }}
         h1={t("purchases")}
       />
+      {orders.some(o => o.item.sellerName) && (
+        <HrefLink
+          className="underline-offset-4 hover:underline"
+          href="/marketplace/purchases"
+        >
+          {t("marketplace_orders")}
+        </HrefLink>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         {(product ?? source) && !offers.length && (
           <Alert className="col-span-full" variant="info">
@@ -158,6 +167,7 @@ const Purchases = () => {
           </Alert>
         )}
         {offers.map(item => {
+          const store = item.sellerName ?? item.store;
           const selected = choice && matches(choice.item, item);
           return (
             <Card
@@ -169,7 +179,7 @@ const Purchases = () => {
                   {item.name} · {item.variant}
                 </h2>
                 <p>
-                  {item.store} · {item.days} {t("days")} ·{" "}
+                  {store} · {item.days} {t("days")} ·{" "}
                   {price(item.amount, item.currency)}
                 </p>
                 {item.until && (

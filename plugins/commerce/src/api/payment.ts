@@ -4,9 +4,10 @@ import {
   PAYMENT_ERROR_STATUS,
   PaymentError,
 } from "@vitnode/api/lib/payments/errors";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
+import type { Db } from "./common";
 import type { Enqueue } from "./fulfillment";
 
 import {
@@ -70,7 +71,20 @@ export const paymentTask = (enqueue: Enqueue) =>
         await changed(c, "settlement." + result.status, result.orderId);
     },
   });
-export const checkoutRoute = (allowed: Preflight) =>
+/** Resolve the immutable order split. A missing marketplace route must never charge the store. */
+export type CheckoutDestination = (
+  db: Db,
+  orderId: string,
+) => Promise<{
+  accountId: string | null;
+  fee: number;
+  providerId: string;
+} | null>;
+
+export const checkoutRoute = (
+  allowed: Preflight,
+  destination?: CheckoutDestination,
+) =>
   buildRoute({
     route: {
       method: "post",
@@ -105,10 +119,18 @@ export const checkoutRoute = (allowed: Preflight) =>
             });
           return c.json({ url: null }, 200);
         }
+        const market = item.seller.startsWith("marketplace:");
+        const split = market ? await destination?.(db, id) : null;
+        if (market && !split) throw new HTTPException(409);
         const provider = sandbox(c).find(
           p =>
-            !providerId ||
-            (p.id === providerId && p.type === row.order.providerType),
+            (!providerId ||
+              (p.id === providerId && p.type === row.order.providerType)) &&
+            (!split ||
+              (p.id === split.providerId &&
+                (split.accountId === null
+                  ? p.type === "fake"
+                  : !!split.accountId && !!p.connect))),
         );
         if (
           !provider ||
@@ -119,11 +141,26 @@ export const checkoutRoute = (allowed: Preflight) =>
         const [pinned] = await db
           .update(orders)
           .set({ providerId: provider.id, providerType: provider.type })
-          .where(and(eq(orders.id, id), eq(orders.state, "waiting")))
+          .where(
+            and(
+              eq(orders.id, id),
+              eq(orders.state, "waiting"),
+              or(
+                isNull(orders.providerId),
+                and(
+                  eq(orders.providerId, provider.id),
+                  eq(orders.providerType, provider.type),
+                ),
+              ),
+            ),
+          )
           .returning();
         if (!pinned) throw new HTTPException(409);
         const attempt = await model.createCheckout({
           providerId: provider.id,
+          ...(split?.accountId
+            ? { destination: { accountId: split.accountId, fee: split.fee } }
+            : {}),
           amount: item.amount,
           currency: item.currency,
           userId,

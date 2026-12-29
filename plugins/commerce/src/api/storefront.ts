@@ -2,7 +2,17 @@ import { z } from "@hono/zod-openapi";
 import { core_role_settings as settings } from "@vitnode/api/database/role-settings";
 import { core_roles as roles } from "@vitnode/api/database/roles";
 import { isStaffRoleCondition } from "@vitnode/api/models/role-grants";
-import { and, asc, count, desc, eq, exists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { Handler } from "./registry";
 
@@ -103,6 +113,7 @@ export const storefrontRoute = (handlers: Handler[]) =>
       )`;
       const visible = and(
         eq(products.storeId, 1),
+        isNull(products.marketplaceSellerId),
         eq(products.status, "active"),
         or(
           exists(availableRole),

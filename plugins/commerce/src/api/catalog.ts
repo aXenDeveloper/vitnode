@@ -87,6 +87,7 @@ export const saveProduct = async (
           .where(
             and(
               eq(products.source, data.source),
+              isNull(products.marketplaceSellerId),
               eq(products.revision, data.revision),
             ),
           )

@@ -50,6 +50,7 @@
       "archived": "Archiwalny",
       "manage": "Zarządzaj kategoriami, okresami dostępu i cenami.",
       "source_help": "Po włączeniu sprzedaży dla roli wpisz jej identyfikator, np. core:role:42.",
+      "marketplace_orders": "Zakupy i spory na Marketplace",
       "refresh_error": "Nie udało się odświeżyć danych. Widoczne informacje mogą być nieaktualne.",
       "load_error": {
         "title": "Nie udało się wczytać danych sklepu",

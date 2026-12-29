@@ -1,0 +1,131 @@
+---
+title: Run a marketplace
+description: Review publishers, sell digital releases, set commissions and reconcile seller balances.
+icon: Store
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import sellerDashboard from './marketplace-dashboard.webp'
+
+Marketplace lets multiple verified publishers use a single [Commerce store](/docs/dev/payments/commerce).
+The host can also enable [Downloads](/docs/dev/payments/downloads) to sell private releases.
+A buyer signs in and checks out with one seller at a time. The order records the
+seller, variant, price, currency and commission terms in effect when the buyer confirms.
+
+## Install the plugin
+
+Use matching workspace packages. Register `marketplacePlugin()` from
+`@vitnode/marketplace/config` on the web host, alongside Commerce and Downloads.
+Both example API configurations already include the integration.
+
+```ts
+import { commerceApiPlugin } from "@vitnode/commerce/config.api";
+import { commerceOffers } from "@vitnode/commerce/fulfillment";
+import { downloadsApiPlugin } from "@vitnode/downloads/config.api";
+import { downloadsCommerceHandler } from "@vitnode/downloads/commerce";
+import { marketplaceCommerce } from "@vitnode/marketplace/commerce";
+import { marketplaceApiPlugin } from "@vitnode/marketplace/config.api";
+import { marketplaceDownloads } from "@vitnode/marketplace/downloads";
+
+const plugins = [
+  commerceApiPlugin(
+    [downloadsCommerceHandler({ refundDays: 14, maxDownloads: 0 })],
+    marketplaceCommerce,
+  ),
+  marketplaceApiPlugin({ downloads: marketplaceDownloads }),
+  downloadsApiPlugin({
+    commerce: async (c, sources) => commerceOffers(c, sources, marketplaceCommerce),
+  }),
+];
+```
+
+Build the plugins, apply the database migrations and configure private storage.
+Keep Commerce orders disabled while you set the currency and test provider.
+Run the queue and scheduled jobs to deliver purchases and process refunds.
+
+For another product type, register a Commerce fulfillment handler for its source
+and supply `allowSource` to `marketplaceApiPlugin`. Look up the source in the
+transaction and verify its owner and availability. Moderators can only link a
+source the host explicitly allows. Omit the Downloads imports, adapter and
+handler when selling only custom products.
+
+## Review a publisher and a release
+
+1. Give reviewers **Review sellers and products** and the finance team **Manage commissions, payouts and disputes** separately.
+2. As a member, open `/marketplace/dashboard`, create a seller profile and submit it for review. Each member can own one profile and join other teams.
+3. At `/admin/marketplace`, verify the seller. A profile edit requires another review. Suspension pauses sales while retaining order history.
+4. The owner can invite an editor or a finance member by user ID. Editors submit products and replacements. Finance members can inspect orders, reply to disputes and request payouts. Only the owner manages the team and Stripe connection.
+5. Submit a listing with its price in the store currency and license duration. Upload a private ZIP or PDF up to 25 MiB. The reviewer can inspect that revision and approve it, reject it with feedback or archive it. Treat uploaded files as untrusted. File type checks do not scan for malware.
+6. Approval creates or updates the linked Commerce offer and Downloads release. Existing Downloads editions must belong to the seller, be published and use the paid edition path. A zero-price Marketplace offer uses a free Commerce order.
+7. Enable test orders. Browse `/marketplace`, open the seller profile and buy a product. Check `/commerce` and `/downloads/library` after fulfillment. A replacement release preserves the existing source and earlier grants.
+
+The **Products** tab shows the review status of each submission. This is the
+Northstar Studio demo shop after both products have been approved.
+
+<ImgDocs
+  src={sellerDashboard}
+  alt="Northstar Studio seller dashboard showing Navigation Pro and Member Cards after approval"
+  withoutBackground
+/>
+
+## Choose a test payment path
+
+**Stripe Connect.** Set `STRIPE_CONNECT=true` with a Stripe test secret key and
+the signed Checkout webhook secret described in [Stripe setup](/docs/dev/payments/stripe).
+The owner starts hosted onboarding from the Finance tab and refreshes the
+account status on return. A paid checkout uses a destination charge and an
+application fee. The adapter checks recipient readiness and verifies the
+destination and fee before recognizing a successful payment. A failed
+destination check blocks checkout. Keep live credentials out of this pilot.
+
+**Local simulation.** The web development host registers its fake provider when
+`PAYMENTS_FAKE_WEBHOOK_SECRET` is set outside production. Use it without Stripe
+to rehearse a payout request and staff review. No bank transfer is issued.
+A seller with neither an eligible provider nor a free offer cannot take a paid order.
+
+## Review balances and handle a dispute
+
+At `/admin/marketplace/finance`, select a seller. The starting commission is
+10%. Set a store default, override it for one seller or clear the override.
+Rates use basis points and amounts use minor currency units. Balances stay
+separate by currency. Refunds reprice the remaining amount with the original
+rate, so the final full refund leaves no commission.
+
+| Operation | Buyer payment remaining | Commission | Seller share |
+| --- | ---: | ---: | ---: |
+| Sale | PLN 199.00 | PLN 19.90 | PLN 179.10 |
+| Refund PLN 50.00 | PLN 149.00 | PLN 14.90 | PLN 134.10 |
+| Refund the rest | PLN 0.00 | PLN 0.00 | PLN 0.00 |
+
+These are gross allocations before operator fees and taxes. Connect proceeds
+count as routed to the linked account and cannot be requested again. A routed
+amount does not confirm a bank payout. Reconcile external refunds, fee
+reversals and bank payouts with the provider. A manual payout request reserves
+funds until staff reject it or record a completed settlement with a unique
+reference. An adjustment after payment may leave a negative balance.
+
+Buyers open a dispute against their own purchase at `/marketplace/purchases`.
+The seller replies and finance staff record the resolution. Open disputes,
+outstanding refunds and incomplete fulfillment hold the affected manual
+proceeds. Closing a dispute records a decision. Issue any refund separately
+in Commerce. For a Connect refund the adapter requests a transfer reversal
+and refunds the application fee if charged.
+
+## Try the demo
+
+Run `bun run demo:seed --only marketplace` on a disposable installation with
+private storage. The script submits three publishers and four sample PDFs
+through the member and staff APIs. It keeps existing store settings and creates
+a disabled PLN store if needed. Enable test orders to show offers. Use
+`bun run demo:seed --cleanup last` with database access to remove unused
+fixtures. Changed publishers and orders are retained.
+
+## Operations
+
+Listen for [Marketplace events](/docs/dev/events/built-in-events/plugins#marketplace-events).
+Before disabling Marketplace, pause new sales and finish outstanding deliveries,
+refunds and disputes. When an owner deletes their account, Marketplace suspends the shop, clears its
+profile and team, and removes the onboarding connection. Historical orders and
+splits remain available for reconciliation. Close the external account separately.
+Directory and statement views currently read complete lists. Load-test with the
+expected store size before opening to more publishers.

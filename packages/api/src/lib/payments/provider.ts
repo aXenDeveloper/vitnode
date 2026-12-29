@@ -1,10 +1,42 @@
 import type { PaymentStatus } from "./status";
 
+/** Server-side destination for one payment. The fee is in minor units. */
+export interface PaymentDestination {
+  accountId: string;
+  fee: number;
+}
+
+/** Status fetched from the provider, never taken from an onboarding redirect. */
+export interface ConnectedAccount {
+  accountId: string;
+  chargesEnabled: boolean;
+  detailsSubmitted: boolean;
+  payoutsEnabled: boolean;
+  transfersActive: boolean;
+}
+
+export interface ConnectAdapter {
+  create: (key: string) => Promise<ConnectedAccount>;
+  retrieve: (accountId: string) => Promise<ConnectedAccount>;
+  onboarding: (args: {
+    accountId: string;
+    returnUrl: string;
+    refreshUrl: string;
+  }) => Promise<string>;
+}
+
+export const sameDestination = (
+  a: PaymentDestination | null | undefined,
+  b: PaymentDestination | null | undefined,
+) => a?.accountId === b?.accountId && a?.fee === b?.fee;
+
 /**
  * A provider's view of one hosted checkout, normalized. Adapters map their own
  * objects to this shape; provider SDK types never leave the adapter.
  */
 export interface PaymentCheckoutState {
+  /** The provider-confirmed routing of this checkout. */
+  destination?: PaymentDestination;
   /** The total the provider will charge, in minor units. `null` when the provider did not say. */
   amount: null | number;
   /** The provider's checkout id, e.g. a Stripe Checkout Session id. */
@@ -36,6 +68,7 @@ export interface PaymentCheckoutState {
 
 /** What core hands an adapter to create a hosted checkout. Every value is decided on the server. */
 export interface PaymentCreateCheckoutArgs {
+  destination?: PaymentDestination;
   /** Positive integer in minor units, already validated. */
   amount: number;
   /** Where the provider sends a customer who gives up. Absolute, on the web origin. */
@@ -87,6 +120,8 @@ export type PaymentWebhookEvent =
  * come from `@vitnode/api/lib/payments/errors`.
  */
 export interface PaymentProviderApiPlugin {
+  /** Optional server-only connected accounts. Sandbox only. */
+  connect?: ConnectAdapter;
   /**
    * Creates a hosted checkout. Must be idempotent on `idempotencyKey`: core
    * calls it again with the same arguments after a timeout.

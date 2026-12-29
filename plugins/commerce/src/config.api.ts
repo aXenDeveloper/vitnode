@@ -3,6 +3,7 @@ import {
   buildApiPlugin,
 } from "@vitnode/api/lib/plugin";
 
+import type { Marketplace } from "./api/orders";
 import type { Handler } from "./api/registry";
 
 import { buildModule } from "./api/builders";
@@ -20,7 +21,10 @@ import messages from "./locales";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
 /** Register Commerce in the API host. Sales stay off until configured by staff. */
-export const commerceApiPlugin = (handlers: Handler[] = []) => {
+export const commerceApiPlugin = (
+  handlers: Handler[] = [],
+  marketplace?: Marketplace,
+) => {
   const engine = fulfillment([roleHandler, ...handlers]);
   const refund = refundModule(engine.entries);
   return buildApiPlugin({
@@ -38,12 +42,13 @@ export const commerceApiPlugin = (handlers: Handler[] = []) => {
         routes: [
           storefrontRoute(handlers),
           refund.memberRoute,
-          checkoutRoute(engine.allowed),
+          checkoutRoute(engine.allowed, marketplace?.destination),
           ...orderRoutes(
             engine.allowed,
             engine.plan,
             engine.enqueue,
             engine.entries,
+            marketplace,
           ),
         ],
       }),

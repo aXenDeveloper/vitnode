@@ -7,6 +7,7 @@ export const commerce_products = camelCase.table.withRLS(
   "commerce_products",
   t => ({
     id: t.serial().primaryKey(),
+    marketplaceSellerId: t.integer(),
     storeId: t
       .integer()
       .notNull()

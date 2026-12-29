@@ -10,6 +10,13 @@ import {
   PaymentWebhookVerificationError,
 } from "@vitnode/api/lib/payments/errors";
 
+import {
+  connectAdapter,
+  destinationFor,
+  refundRouting,
+  routing,
+} from "./connect";
+
 /**
  * The Stripe API version every request and webhook payload of this adapter is
  * pinned to: the version the installed `stripe` SDK was generated for. Select
@@ -110,6 +117,7 @@ const stateOf = (
   session: Session,
   status: PaymentCheckoutState["status"],
 ): PaymentCheckoutState => ({
+  destination: destinationFor(session),
   amount: session.amount_total,
   checkoutId: session.id,
   currency: session.currency,
@@ -160,10 +168,13 @@ const stateOf = (
  */
 export const StripePaymentAdapter = ({
   id,
+  connect = false,
   name = "Stripe",
   secretKey,
   webhookSecret,
 }: {
+  /** Opt into Stripe Connect destination charges using sandbox credentials only. */
+  connect?: boolean;
   /** The instance id, e.g. `stripe-main`. Unique across providers; never rename it while payments are open. */
   id: string;
   /** Shown to customers when several providers are offered. Defaults to `"Stripe"`. */
@@ -186,6 +197,8 @@ export const StripePaymentAdapter = ({
   }
 
   const livemode = keyMatch[1] === "live";
+  if (livemode && connect)
+    throw new Error("VitNode Connect requires Stripe test keys.");
   let client: Stripe | undefined;
   const stripe = (sdk: typeof Stripe): Stripe => {
     client ??= new sdk(secretKey, {
@@ -198,10 +211,15 @@ export const StripePaymentAdapter = ({
     return client;
   };
 
+  const accounts = connect
+    ? connectAdapter(async () => stripe((await import("stripe")).default))
+    : undefined;
   const intentFor = async (checkoutId: string) => {
     const { default: sdk } = await import("stripe");
     const api = stripe(sdk);
-    const session = await api.checkout.sessions.retrieve(checkoutId);
+    const session = await api.checkout.sessions.retrieve(checkoutId, {
+      expand: ["payment_intent"],
+    });
     const intent =
       typeof session.payment_intent === "string"
         ? session.payment_intent
@@ -212,7 +230,7 @@ export const StripePaymentAdapter = ({
       session.metadata?.[METADATA_PROVIDER_ID] !== id
     )
       throw new Error("Unmatched Stripe checkout");
-    return { api, intent };
+    return { api, intent, destination: destinationFor(session, true) };
   };
   const normalized = (refund: Stripe.Refund): ProviderRefund => ({
     id: refund.id,
@@ -237,7 +255,9 @@ export const StripePaymentAdapter = ({
           ? session.payment_intent
           : null;
 
-      return stateOf(session, statusOf(session, paymentIntent));
+      const status = statusOf(session, paymentIntent);
+      if (status === "succeeded") destinationFor(session, true);
+      return stateOf(session, status);
     } catch (error) {
       throw toProviderError(error, sdk);
     }
@@ -248,11 +268,17 @@ export const StripePaymentAdapter = ({
     name,
     type: "stripe",
     sandbox: !livemode,
+    connect: accounts,
     refunds: {
       create: async ({ checkoutId, key, amount }) => {
-        const { api, intent } = await intentFor(checkoutId);
+        const { api, intent, destination } = await intentFor(checkoutId);
         const result = await api.refunds.create(
-          { amount, payment_intent: intent, metadata: { vitnode_refund: key } },
+          {
+            amount,
+            payment_intent: intent,
+            ...refundRouting(destination),
+            metadata: { vitnode_refund: key },
+          },
           { idempotencyKey: key },
         );
         return normalized(result);
@@ -289,6 +315,9 @@ export const StripePaymentAdapter = ({
     createCheckout: async args => {
       const { default: sdk } = await import("stripe");
       try {
+        const split = args.destination
+          ? await routing(accounts, args.destination, args.amount)
+          : undefined;
         const session = await stripe(sdk).checkout.sessions.create(
           {
             mode: "payment",
@@ -305,11 +334,14 @@ export const StripePaymentAdapter = ({
             adaptive_pricing: { enabled: false },
             client_reference_id: args.paymentId,
             metadata: {
+              ...split?.metadata,
               [METADATA_PAYMENT_ID]: args.paymentId,
               [METADATA_PROVIDER_ID]: id,
             },
             payment_intent_data: {
+              ...split?.intent,
               metadata: {
+                ...split?.metadata,
                 [METADATA_PAYMENT_ID]: args.paymentId,
                 [METADATA_PROVIDER_ID]: id,
               },
@@ -320,6 +352,10 @@ export const StripePaymentAdapter = ({
           },
           { idempotencyKey: args.idempotencyKey },
         );
+
+        if (split && session.payment_status === "paid") {
+          return { ...(await retrieveCheckout(session.id)), url: "" };
+        }
 
         if (!session.url && session.status === "open") {
           throw new PaymentProviderError({
@@ -403,7 +439,10 @@ export const StripePaymentAdapter = ({
               : statusOf(session, null);
 
           return {
-            checkout: stateOf(session, status),
+            checkout:
+              status === "succeeded" && destinationFor(session)
+                ? await retrieveCheckout(session.id)
+                : stateOf(session, status),
             eventId: event.id,
             kind: "checkout",
             type: event.type,

@@ -7,6 +7,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import type { PaymentDestination } from "../lib/payments/provider";
+
 import { core_users } from "./users";
 
 /** Every status a payment attempt can be in. See `PAYMENT_TRANSITIONS`. */
@@ -33,6 +35,7 @@ export const core_payments = camelCase.table.withRLS(
       onDelete: "set null",
     }),
     providerId: t.varchar({ length: 100 }).notNull(),
+    destination: t.jsonb().$type<PaymentDestination>(),
     providerType: t.varchar({ length: 50 }).notNull(),
     amount: t.bigint({ mode: "number" }).notNull(),
     currency: t.varchar({ length: 3 }).notNull(),

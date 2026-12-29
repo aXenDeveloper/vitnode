@@ -50,6 +50,7 @@
       "archived": "Archived",
       "manage": "Manage categories, access periods and prices.",
       "source_help": "Enter a role reference such as core:role:42 after enabling sales for the role.",
+      "marketplace_orders": "Marketplace purchases and disputes",
       "refresh_error": "Refresh failed. The information shown may be out of date.",
       "load_error": {
         "title": "Could not load store data",
