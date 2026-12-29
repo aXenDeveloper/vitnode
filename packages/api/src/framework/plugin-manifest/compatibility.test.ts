@@ -19,7 +19,7 @@ describe("installed plugin requirements", () => {
     );
   });
 
-  it("distinguishes missing from unknown and never assumes host support", () => {
+  it("distinguishes a missing plugin from an unknown version", () => {
     const checks = checkRequirements(
       [
         { id: "blog", range: "^1" },

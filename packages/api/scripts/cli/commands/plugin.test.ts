@@ -407,7 +407,7 @@ describe("plugin compatibility", () => {
     const code = await runPluginCompatibilityCommand(
       context,
       { json: true, strict, target },
-      { loadIds: async () => ["@acme/blog"] },
+      { loadIds: () => Promise.resolve(["@acme/blog"]) },
     );
 
     return { code, output: runtime.output() };

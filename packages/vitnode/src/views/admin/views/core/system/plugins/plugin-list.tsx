@@ -276,11 +276,12 @@ const PluginListRow = ({
       defaultOpen={
         row.tone === "security" ||
         row.tone === "error" ||
-        [row.registrations?.api, row.registrations?.frontend].some(registration =>
-          registration?.checks?.some(
-            check =>
-              check.status === "incompatible" || check.status === "missing",
-          ),
+        [row.registrations?.api, row.registrations?.frontend].some(
+          registration =>
+            registration?.checks?.some(
+              check =>
+                check.status === "incompatible" || check.status === "missing",
+            ),
         )
       }
       render={<li />}
