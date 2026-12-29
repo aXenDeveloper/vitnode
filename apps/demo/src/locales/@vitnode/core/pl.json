@@ -6714,7 +6714,10 @@
         "toggle_active": "Filtry, aktywne: {count}",
         "all": "Wszystkie",
         "clear_all": "Wyczyść wszystkie",
-        "apply": "Pokaż wyniki"
+        "apply": "Pokaż wyniki",
+        "match_groups": "Zastosuj wszystkie filtry. W każdym wystarczy jedna z wybranych wartości.",
+        "add_group": "Dodaj filtr",
+        "remove_group": "Usuń filtr „{field}”"
       },
       "showing_range": "Wyświetlanie {from}–{to} z {total}",
       "rows_per_page": "Wierszy na stronę",
