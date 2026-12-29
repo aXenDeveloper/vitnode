@@ -173,6 +173,8 @@ const loadedThreads = (
 
 const running = new Map<string, Promise<void>>();
 const again = new Set<string>();
+/** Messages the server said the member no longer sees. Nothing shows a hidden one again. */
+const confirmedGone = new Set<number>();
 
 const syncOnce = async (
   queryClient: QueryClient,
@@ -192,6 +194,7 @@ const syncOnce = async (
 
         return;
       }
+      for (const id of changes.removedIds) confirmedGone.add(id);
       queryClient.setQueryData<ThreadData>(queryKey, current =>
         current ? mergeChanges(current, changes) : current,
       );
@@ -242,8 +245,11 @@ export const syncThread = async (
 const takes = (data: ThreadData, message: ChatMessage): boolean => {
   const held = messagesOf(data).find(({ id }) => id === message.id);
 
-  // An edited message that is not here any more was removed meanwhile.
-  return held ? held.version < message.version : message.editedAt === null;
+  // An edited message that is not here any more was removed meanwhile, and a
+  // slow answer to a send may come after the message was hidden elsewhere.
+  return held
+    ? held.version < message.version
+    : message.editedAt === null && !confirmedGone.has(message.id);
 };
 
 /** Puts one message the API answered with into the loaded pages, such as a sent or edited one. */

@@ -188,6 +188,17 @@ it.each<[string, ChatMessage[]]>([
   },
 );
 
+it("does not bring back a sent message that was hidden before its send was answered", async () => {
+  const sent = message(41, { senderId: VIEWER });
+  const { queryClient, read } = load(thread(messagePage([message(40), sent])));
+  stubApi({ [CHANGES]: changes({ removedIds: [sent.id] }) });
+  await syncThread(queryClient, VIEWER, CHAT);
+
+  placeMessage(queryClient, VIEWER, sent);
+
+  expect(sequences(read())).toEqual([40]);
+});
+
 it("lets go of quotes of a removed message, and names the range it shows and quotes", async () => {
   const quote = (id: number, sequence: number): ChatMessage["replyTo"] => ({
     id,
