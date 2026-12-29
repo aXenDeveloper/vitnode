@@ -1,0 +1,58 @@
+---
+title: Signed-in devices
+description: Help people recognize the browser they’re using and review other sessions.
+icon: Monitor
+---
+
+Use `SignedInDevices` for a short list of sessions. The current device gets an
+active badge. Other devices show their last activity and can include an action.
+Open **Settings → Devices** (`/settings/devices`) in a signed-in VitNode app to see
+the list alongside the account’s other devices.
+
+## Usage
+
+```tsx
+import { SignedInDevices } from '@vitnode/core/components/ui/signed-in-devices'
+
+export const SessionReview = () => (
+  <SignedInDevices
+    devices={[
+      {
+        publicId: 'desk',
+        name: 'Firefox on Linux',
+        deviceType: 'desktop',
+        ipAddress: '192.0.2.1',
+        isCurrent: true,
+        lastActive: 'Now',
+        expires: '28 May',
+      },
+      {
+        publicId: 'phone',
+        name: 'Safari on iOS',
+        deviceType: 'mobile',
+        ipAddress: '2001:db8::1',
+        isCurrent: false,
+        lastActive: 'Yesterday',
+        expires: '26 May',
+      },
+    ]}
+    labels={{
+      activeNow: 'Active now',
+      expires: 'Session expires',
+      ipAddress: 'IP address',
+      lastActive: 'Last active',
+    }}
+    renderName={device => device.name}
+    renderExpiry={device => device.expires}
+    renderLastActive={device => device.lastActive}
+  />
+)
+```
+
+Supply translated labels and format dates in the viewer’s locale. Use the
+server’s `isCurrent` flag even when two devices share an IP address. If the
+list is empty, the component renders nothing.
+
+For sign-out, `renderAction(device, nameId)` receives the other device and the
+ID of its visible name. Set `aria-describedby={nameId}` on the trigger. Confirm
+before ending all sessions on that device and refresh the list after success.

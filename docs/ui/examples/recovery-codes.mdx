@@ -1,0 +1,55 @@
+---
+title: Recovery codes
+description: Show a new set of recovery codes and ask the member to save them before continuing.
+icon: Key
+---
+
+Use `RecoveryCodes` after two-factor setup or when a member replaces their
+codes. Put `RecoveryCodeActions` in the footer to offer copying and downloading.
+
+## Usage
+
+Pass the same array to both components. Keep the array in the setup screen's
+local state and clear it when the screen closes. Avoid putting codes in URLs,
+logs or a query cache.
+
+```tsx
+import {
+  RecoveryCodeActions,
+  RecoveryCodes,
+} from '@vitnode/core/components/ui/recovery-codes'
+
+export const SaveCodes = ({
+  codes,
+  onDone,
+}: {
+  codes: readonly string[]
+  onDone: () => void
+}) => (
+  <div className="flex flex-col gap-4">
+    <RecoveryCodes
+      codes={codes}
+      description="Save these codes somewhere safe. Each code works once."
+      doneLabel="Done"
+      listLabel="Recovery codes"
+      onDone={onDone}
+      savedLabel="I saved my recovery codes"
+    />
+    <RecoveryCodeActions
+      codes={codes}
+      copyLabel="Copy codes"
+      downloadLabel="Download codes"
+    />
+  </div>
+)
+```
+
+## Check the result
+
+**Done** stays disabled until the member checks the box. Copying or downloading
+exports one code per line without the row numbers. Neither action checks the
+box. Pass `isLeaving` to `RecoveryCodes` while completing an asynchronous step.
+
+Keep the array reference stable across renders. Replacing the array resets the
+checkbox, even when its contents match. Both components render nothing for an
+empty array.

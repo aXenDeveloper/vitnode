@@ -1,0 +1,44 @@
+---
+title: Two-step setup
+description: Show which of two setup steps needs attention while the form controls when to advance.
+icon: ListNumbers
+---
+
+In **Settings → Security**, choose **Set up app** under **Authenticator app**.
+The first step confirms your identity. The second connects your app and
+checks its first code. If setup expires, the indicator returns to the first
+step. Once the code is accepted, the dialog replaces the indicator with
+instructions for saving recovery codes.
+
+## Show progress above a form
+
+Pass the same state to the indicator and the form. Update it only when the
+server accepts the current step. The labels are plain text so people cannot
+skip ahead by clicking the next step.
+
+```tsx
+import { TwoStepSetup } from '@vitnode/core/components/ui/two-step-setup'
+import type { ReactNode } from 'react'
+
+export const SetupPanel = ({
+  step,
+  children,
+}: {
+  step: 'verify' | 'connect'
+  children: ReactNode
+}) => (
+  <div className="flex flex-col gap-5">
+    <TwoStepSetup
+      label="Authenticator setup progress"
+      steps={['Verify identity', 'Connect app']}
+      completedLabel="Complete"
+      step={step === 'verify' ? 1 : 2}
+    />
+    {children}
+  </div>
+)
+```
+
+Translate `label`, `steps` and `completedLabel` in your app. The current item
+uses `aria-current="step"`. Screen readers get the completion text in place of
+the check mark. Keep field errors and focus management in the form.

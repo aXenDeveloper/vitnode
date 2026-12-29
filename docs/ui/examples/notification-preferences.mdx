@@ -1,0 +1,72 @@
+---
+title: Notification preferences
+description: Group delivery switches for one notification type and show a frequency control only when email is on.
+icon: Bell
+---
+
+Use `NotificationPreferences` below a visible notification type. Its `label`
+names the group for screen readers. Each channel has its own controlled
+[Switch](/docs/ui/switch). The cards stack when the panel gets narrow.
+
+## Choose how replies arrive
+
+This example keeps the choices in React state. Turn **Email** off and back
+on to see the last selected frequency again.
+
+```tsx
+import {
+  NotificationPreferenceChannel,
+  NotificationPreferences,
+} from "@vitnode/core/components/ui/notification-preferences";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@vitnode/core/components/ui/native-select";
+import { useState } from "react";
+
+export const ReplyPreferences = () => {
+  const [inApp, setInApp] = useState(true);
+  const [email, setEmail] = useState(true);
+  const [frequency, setFrequency] = useState("daily");
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-medium">Replies</h2>
+      <NotificationPreferences label="Replies">
+        <NotificationPreferenceChannel
+          checked={inApp}
+          description="Show replies in your notification list."
+          label="Notification list"
+          onCheckedChange={setInApp}
+        />
+        <NotificationPreferenceChannel
+          checked={email}
+          label="Email"
+          onCheckedChange={setEmail}
+        >
+          {email && (
+            <NativeSelect
+              aria-label="Email frequency for replies"
+              onChange={event => setFrequency(event.target.value)}
+              value={frequency}
+            >
+              <NativeSelectOption value="daily">Daily</NativeSelectOption>
+              <NativeSelectOption value="weekly">Weekly</NativeSelectOption>
+            </NativeSelect>
+          )}
+        </NotificationPreferenceChannel>
+      </NotificationPreferences>
+    </section>
+  );
+};
+```
+
+Omit channels that the member cannot use. For a required channel, pass
+`disabled` to the switch card and disable or omit any controls inside it.
+
+## Check the saved settings
+
+Sign in, open `/settings/notifications` and expand an entry under
+**Notification types**. Change an unlocked switch and reload the page to
+verify that the choice persists. The built-in screen handles saving and
+[delivery policies](/docs/dev/notifications/preferences) for registered types.

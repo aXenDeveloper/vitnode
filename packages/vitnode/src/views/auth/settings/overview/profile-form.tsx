@@ -30,9 +30,9 @@ import type { MyProfileFields } from "@/views/profile-fields/profile-fields-quer
 
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormStickyFooter } from "@/components/form/auto-form-sticky-footer";
-import { AutoFormCombobox } from "@/components/form/fields/combobox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
+import { AutoFormTimeZonePicker } from "@/components/form/fields/time-zone-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/card";
 import { setFormFieldError, useFormApi } from "@/components/ui/form";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { supportedTimeZones, timeZoneLabel } from "@/components/ui/time-zone-picker-utils";
 import {
   confirmedProfileFieldIds,
   profileFieldChanges,
@@ -66,11 +67,7 @@ import type { UpdateTimeZone } from "./time-zone-update";
 import { SettingsGroup } from "../settings-group";
 import { OverviewFact } from "./overview-fact";
 import { profileChanges } from "./profile-changes";
-import {
-  deviceTimeZone,
-  supportedTimeZones,
-  timeZoneLabel,
-} from "./time-zone-update";
+import { deviceTimeZone } from "./time-zone-update";
 
 const TEXT_INPUTS = {
   firstName: { autoComplete: "given-name" },
@@ -306,19 +303,9 @@ const ProfileFormInner = ({
   const tFields = useTranslations("core.profile_fields");
   const tError = useTranslations("core.global.errors");
   const headingId = React.useId();
-  const zones = React.useMemo(() => {
-    const options = supportedTimeZones();
-    if (user.timeZone && !options.includes(user.timeZone))
-      options.push(user.timeZone);
-    return ["auto", ...options];
-  }, [user.timeZone]);
-  const zoneLabels = React.useMemo(
-    () =>
-      zones.map(zone => ({
-        label: zone === "auto" ? t("timeZoneAuto") : timeZoneLabel(zone),
-        value: zone,
-      })),
-    [zones, t],
+  const zones = React.useMemo(
+    () => ["auto", ...supportedTimeZones(user.timeZone)],
+    [user.timeZone],
   );
   const hydrated = useHydrated();
   const device = React.useMemo(
@@ -523,11 +510,11 @@ const ProfileFormInner = ({
         ...profileFieldConfirmItems(customFields),
         {
           component: props => (
-            <AutoFormCombobox
+            <AutoFormTimeZonePicker
               {...props}
+              autoLabel={t("timeZoneAuto")}
               description={t("timeZoneDesc")}
               label={t("timeZone")}
-              labels={zoneLabels}
             />
           ),
           id: "timeZone",

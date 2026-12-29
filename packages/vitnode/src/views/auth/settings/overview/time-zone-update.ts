@@ -29,19 +29,6 @@ export const updateTimeZoneInBrowser: UpdateTimeZone = async timeZone => {
   }
 };
 
-export const timeZoneLabel = (timeZone: string): string =>
-  timeZone.replace(/_/g, " ");
-
-export const supportedTimeZones = (): string[] => {
-  try {
-    const zones = Intl.supportedValuesOf("timeZone");
-
-    return zones.includes("UTC") ? zones : ["UTC", ...zones];
-  } catch {
-    return ["UTC"];
-  }
-};
-
 export const deviceTimeZone = (): null | string => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;

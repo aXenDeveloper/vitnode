@@ -1,0 +1,41 @@
+---
+title: Passkey sign-in
+description: Offer a passkey alongside a password and explain how to sign in on unsupported devices.
+icon: Fingerprint
+---
+
+[Enable passkeys](/docs/dev/passkeys) to show **Sign in with a passkey** on `/login`. The built-in screen already checks browser support, handles cancellation and continues to a second factor when required.
+
+## Use a custom sign-in form
+
+Render `PasskeySignIn` only when your site offers passkeys. Keep your password form or another enabled method available beside it. Pass in the browser support check and the action that requests a challenge, opens the browser prompt and verifies the response on the server.
+
+```tsx
+import { PasskeySignIn } from "@vitnode/core/components/ui/passkey-sign-in"
+import { useTranslations } from "use-intl"
+
+export const PasskeyOption = ({
+  supported,
+  signIn,
+}: {
+  supported: boolean
+  signIn: () => Promise<void>
+}) => {
+  const t = useTranslations("core.auth.sign_in.passkey")
+
+  return (
+    <PasskeySignIn
+      isSupported={supported}
+      label={t("action")}
+      onSignIn={signIn}
+      unsupportedHint={t("unsupported_hint")}
+    />
+  )
+}
+```
+
+Include the `core.auth.sign_in` and `core.global` messages on your route. Handle cancellations and errors in `signIn`. The button stays busy until the promise settles.
+
+## Check the result
+
+On a supported device, open the prompt and cancel it. You can try again or use the password form. With `isSupported={false}`, the disabled button describes the fallback and never starts a prompt.

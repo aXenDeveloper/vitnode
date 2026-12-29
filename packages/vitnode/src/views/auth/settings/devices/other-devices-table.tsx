@@ -11,11 +11,13 @@ import {
   readTablePageSize,
 } from "@/components/table/url-state";
 
+import { deviceIcons } from "@/components/ui/signed-in-devices";
+
 import type { Device } from "./devices-query";
 import type { RevokeDevice } from "./devices-revoke";
 
 import { SettingsTable } from "../settings-table";
-import { deviceIcons, DeviceName } from "./device-item";
+import { DeviceName } from "./device-item";
 import { RevokeDeviceButton } from "./revoke-device-button";
 
 const PAGE_SIZES = [5, 10, 20, 40] as const;

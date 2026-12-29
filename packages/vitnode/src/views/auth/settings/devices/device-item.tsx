@@ -1,22 +1,14 @@
-import {
-  DeviceMobileIcon,
-  DeviceTabletIcon,
-  MonitorIcon,
-} from "@phosphor-icons/react/ssr";
+import { ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
+import { SignedInDevices } from "@/components/ui/signed-in-devices";
 
 import type { Device } from "./devices-query";
+import type { RevokeDevice } from "./devices-revoke";
 
-import { SettingsFacts, SettingsRow } from "../settings-group";
-
-export const deviceIcons = {
-  desktop: MonitorIcon,
-  mobile: DeviceMobileIcon,
-  tablet: DeviceTabletIcon,
-} as const;
+import { RevokeDeviceButton } from "./revoke-device-button";
 
 export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {
   const t = useTranslations("core.auth.settings.devices");
@@ -26,7 +18,8 @@ export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {
         {t("browser_on_os", { browser: device.browser, os: device.os })}
       </span>
       {device.sessionKinds.includes("admin") ? (
-        <Badge title={t("admin_session_desc")} variant="outline">
+        <Badge title={t("admin_session_desc")} variant="info">
+          <ShieldCheckIcon aria-hidden weight="duotone" />
           {t("admin_session")}
         </Badge>
       ) : null}
@@ -34,40 +27,35 @@ export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {
   );
 };
 
-export const CurrentDevice = ({ device }: { device: Device }) => {
+export const DeviceList = ({
+  devices,
+  onRevoke,
+}: {
+  devices: Device[];
+  onRevoke: RevokeDevice;
+}) => {
   const t = useTranslations("core.auth.settings.devices");
   return (
-    <SettingsRow
-      description={
-        <SettingsFacts
-          facts={[
-            {
-              hideLabel: true,
-              label: t("last_active"),
-              value: (
-                <span className="text-foreground">
-                  <span
-                    aria-hidden="true"
-                    className="bg-success me-1.5 inline-block size-1.5 rounded-full align-middle"
-                  />
-                  {t("active_now")}
-                </span>
-              ),
-            },
-            {
-              hideLabel: true,
-              label: t("ip_address"),
-              value: device.ipAddress,
-            },
-            {
-              label: t("session_expires"),
-              value: <DateFormat date={device.expiresAt} />,
-            },
-          ]}
+    <SignedInDevices
+      devices={devices}
+      labels={{
+        activeNow: t("active_now"),
+        expires: t("session_expires"),
+        ipAddress: t("ip_address"),
+        lastActive: t("last_active"),
+      }}
+      renderAction={(device, nameId) => (
+        <RevokeDeviceButton
+          browser={device.browser}
+          deviceNameId={nameId}
+          onRevoke={onRevoke}
+          os={device.os}
+          publicId={device.publicId}
         />
-      }
-      icon={deviceIcons[device.deviceType]}
-      label={<DeviceName device={device} />}
+      )}
+      renderExpiry={device => <DateFormat date={device.expiresAt} />}
+      renderLastActive={device => <DateFormat date={device.lastSeen} />}
+      renderName={device => <DeviceName device={device} />}
     />
   );
 };

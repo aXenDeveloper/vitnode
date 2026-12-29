@@ -1,0 +1,29 @@
+---
+title: Time Zone Picker
+description: Search by city or UTC offset and compare local times for the same instant.
+---
+
+Use `TimeZonePicker` to store an IANA identifier such as `America/New_York`. Open the list and type a city, region or offset such as `+05:30`. Use the arrow keys to highlight a choice, **Enter** to select it and **Escape** to close the list.
+
+```tsx
+import { TimeZonePicker } from '@vitnode/core/components/ui/time-zone-picker'
+import { useState } from 'react'
+
+export function MeetingZone() {
+  const [zone, setZone] = useState('Europe/Warsaw')
+
+  return (
+    <TimeZonePicker
+      aria-label="Meeting time zone"
+      name="timeZone"
+      value={zone}
+      onChange={setZone}
+      at={new Date('2026-07-15T12:00:00Z')}
+    />
+  )
+}
+```
+
+The example shows the local time at noon UTC on July 15, including daylight saving adjustments. Omit `at` to compare times when the list opens. Pass `zones` to limit the list to a set of identifiers.
+
+For account preferences, pass a translated `autoLabel` to add an automatic choice. It emits `"auto"`, which the account form converts to `null` on save.
