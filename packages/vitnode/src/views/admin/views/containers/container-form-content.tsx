@@ -48,6 +48,7 @@ import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-
 import { useLanguages } from "@/components/languages-provider";
 import { useDialog } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   SLUG_SYNC_SINGLE_LANGUAGE,
   syncSlugFromSource,
@@ -609,7 +610,7 @@ export const ContentContainerFormContent = ({
         return (
           <React.Suspense
             fallback={
-              <div aria-busy="true" className="h-36 rounded-lg border" />
+              <Skeleton className="h-36 w-full rounded-lg" />
             }
           >
             <ContainerDocumentEditor {...props} label={fieldSpec.label} />

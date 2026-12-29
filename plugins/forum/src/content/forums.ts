@@ -9,6 +9,7 @@ export const forumContainers = defineContentContainer({
   localization: { defaultLocale: "en" },
 
   fields: {
+    redirectUrl: field.text({ maxLength: 2048, nullable: true }),
     richDescription: {
       ...field.textarea({ localized: true, maxLength: 32000, nullable: true }),
       editor: "document" as const,
@@ -41,6 +42,7 @@ export const forumContainers = defineContentContainer({
     }),
   },
 
+  redirectField: "redirectUrl",
   hierarchy: { maxDepth: 4 },
 
   // Per-forum view, read, new topic, reply and download rules, set in the
@@ -69,6 +71,7 @@ export const forumContainers = defineContentContainer({
       "polls",
       "pollResultsBeforeVote",
       "richDescription",
+      "redirectUrl",
     ],
   },
 

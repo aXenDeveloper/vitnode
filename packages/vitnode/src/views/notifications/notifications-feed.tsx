@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/empty";
 import { glideSidebarIndicators } from "@/components/ui/sidebar-glide";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { NotificationFeedRow } from "./notification-days";
@@ -34,6 +35,7 @@ import type {
 
 import { buildNotificationFeedRows, localDayKey } from "./notification-days";
 import { NotificationItem } from "./notification-item";
+import { EMPTY_MOTION, notificationRowMotion } from "./notification-row-motion";
 
 const ROW_ESTIMATE_PX = 72;
 const DAY_HEADER_ESTIMATE_PX = 32;
@@ -64,40 +66,27 @@ const rowExitVariants = (id: number | undefined) => ({
       : ROW_SCROLLED_AWAY_EXIT,
 });
 
-const isAppendOnly = (previous: readonly number[], next: readonly number[]) =>
-  previous.every((id, index) => next[index] === id);
-
-const EMPTY_IDS: ReadonlySet<number> = new Set();
-
 const useRowMotion = (ids: readonly number[]) => {
   const [previousIds, setPreviousIds] = React.useState(ids);
-  const [entering, setEntering] = React.useState(EMPTY_IDS);
-  const [removed, setRemoved] = React.useState(EMPTY_IDS);
-  const [isShifting, setIsShifting] = React.useState(false);
+  const [motion, setMotion] = React.useState(EMPTY_MOTION);
 
   if (previousIds !== ids) {
-    const before = new Set(previousIds);
-    const after = new Set(ids);
     setPreviousIds(ids);
-    setEntering(new Set(ids.filter(id => !before.has(id))));
-    setRemoved(new Set(previousIds.filter(id => !after.has(id))));
-    setIsShifting(previousIds.length > 0 && !isAppendOnly(previousIds, ids));
+    setMotion(notificationRowMotion(previousIds, ids));
   }
 
   React.useEffect(() => {
-    if (entering.size === 0 && removed.size === 0 && !isShifting) return;
+    if (motion === EMPTY_MOTION) return;
     const timeout = window.setTimeout(() => {
-      setEntering(EMPTY_IDS);
-      setRemoved(EMPTY_IDS);
-      setIsShifting(false);
+      setMotion(EMPTY_MOTION);
     }, ROW_MOTION_WINDOW_MS);
 
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [entering, isShifting, removed]);
+  }, [motion]);
 
-  return { entering, isShifting, removed };
+  return motion;
 };
 
 export interface NotificationsFeedState {
@@ -317,7 +306,7 @@ export const NotificationsFeed = ({
     >
       <span
         aria-hidden
-        className="bg-accent/70 ease-fluid pointer-events-none absolute top-0 left-0 rounded-md opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 data-pressed:scale-98 motion-reduce:transition-opacity"
+        className="bg-accent/70 ease-fluid pointer-events-none absolute top-0 left-0 rounded-md opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 motion-safe:data-pressed:scale-98 motion-reduce:transition-opacity"
         data-sidebar="hover-indicator"
       />
       <span
