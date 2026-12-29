@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 
 import { OptionsError } from "../options-error";
 import { Button } from "../ui/button";
+import { FilterBuilder } from "../ui/filter-builder";
 import { Label } from "../ui/label";
 import {
   Select,
@@ -23,6 +24,7 @@ import { SlidingNumber } from "../ui/sliding-number";
 import {
   type FilterDataTable,
   type FilterOption,
+  FilterPickerDataTable,
   filterSelectionOf,
   withFilterSelection,
 } from "./filters";
@@ -186,7 +188,10 @@ const FilterField = ({
 
 const draftOf = (searchParams: URLSearchParams, filters: FilterDataTable[]) =>
   Object.fromEntries(
-    filters.map(filter => [filter.id, filterSelectionOf(filter, searchParams)]),
+    filters.flatMap(filter => {
+      const values = filterSelectionOf(filter, searchParams);
+      return values.length ? [[filter.id, values] as const] : [];
+    }),
   );
 
 /**
@@ -200,12 +205,14 @@ const draftOf = (searchParams: URLSearchParams, filters: FilterDataTable[]) =>
  * renders it under its own toolbar with a {@link FiltersPanelToggle}.
  */
 export const FiltersPanelDataTable = ({
+  builder = false,
   filters,
   id,
   isOpen,
   onApplied,
 }: {
   filters: FilterDataTable[];
+  builder?: boolean;
   /** Matches the toggle's `controls`. */
   id: string;
   isOpen: boolean;
@@ -264,6 +271,20 @@ export const FiltersPanelDataTable = ({
             close();
           }}
         >
+          {builder ? (
+            <FilterBuilder
+              fields={filters}
+              onChange={setDraft}
+              renderEditor={({ field, onChange, values }) => (
+                <FilterPickerDataTable
+                  filter={field}
+                  onChange={onChange}
+                  value={values}
+                />
+              )}
+              value={draft}
+            />
+          ) : (
           <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
             {filters.map(filter => (
               <FilterField
@@ -276,12 +297,11 @@ export const FiltersPanelDataTable = ({
               />
             ))}
           </div>
+          )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               onClick={() => {
-                setDraft(
-                  Object.fromEntries(filters.map(filter => [filter.id, []])),
-                );
+                setDraft({});
               }}
               type="button"
               variant="ghost"

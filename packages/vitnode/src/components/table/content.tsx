@@ -129,7 +129,7 @@ const ToolbarDataTable = ({
     return null;
   }
 
-  if (filtersLayout === "panel" && filters?.length) {
+  if (filtersLayout !== "inline" && filters?.length) {
     return (
       <div className="px-4 pt-1 pb-3">
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -146,6 +146,7 @@ const ToolbarDataTable = ({
           />
         </div>
         <FiltersPanelDataTable
+          builder={filtersLayout === "builder"}
           filters={filters}
           id={panelId}
           isOpen={isPanelOpen}

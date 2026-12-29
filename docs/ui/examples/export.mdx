@@ -1,0 +1,49 @@
+---
+title: Export
+description: Download selected rows as CSV or run a permission-checked export from a plugin.
+icon: Download
+---
+
+Use `Export` to download rows the viewer already has or to start a server export. The button ignores extra clicks while a request is pending and shows your error message if it fails.
+
+## Download selected rows
+
+Pass `csv` with the rows to include, the file name and a list of columns. Each column reads one value. The download keeps the row and column order you supply.
+
+```tsx
+import { Export } from '@vitnode/core/components/ui/export'
+
+const posts = [
+  { title: 'Launch notes', views: 42, selected: true },
+  { title: 'Roadmap', views: 19, selected: false },
+]
+
+export const ExportPosts = () => (
+  <Export
+    csv={{
+      rows: posts.filter(post => post.selected),
+      columns: [
+        { header: 'Title', value: post => post.title },
+        { header: 'Views', value: post => post.views },
+      ],
+      fileName: 'posts.csv',
+    }}
+    error={{
+      title: 'Couldn’t export posts',
+      description: 'Try again in a moment.',
+    }}
+  >
+    Export selected posts
+  </Export>
+)
+```
+
+Open `posts.csv` in a text editor. It contains the **Title** and **Views** columns and one row for **Launch notes**. The `selected` flag stays out of the file. An empty selection or column list disables the button.
+
+The file uses UTF-8. The CSV writer quotes cells, doubles embedded quotes and prefixes values that could start a spreadsheet formula with an apostrophe.
+
+## Export across pages
+
+Pass `onExport` in place of `csv` when the server prepares the file. The callback starts the download and returns a promise that rejects if the request fails. Pass translated text for the button and error in your plugin.
+
+In AdminCP, **Staff → Administrators → Logs** uses this mode. **Export CSV** sends the active filters across pages. The [activity log endpoint](/docs/dev/audit-logs/access-and-retention) checks `can_export` and includes IP addresses only for staff with `can_view_sensitive`. Apply equivalent permission checks in your own endpoint.

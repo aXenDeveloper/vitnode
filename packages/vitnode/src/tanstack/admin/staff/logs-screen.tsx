@@ -1,16 +1,13 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
-import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import React from "react";
-import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import type { ActivityFilterOptions } from "@/views/activity-logs/activity-query";
 import type { ActivityRouteSearch } from "@/views/activity-logs/activity-search";
 
-import { Button } from "@/components/ui/button";
+import { Export } from "@/components/ui/export";
 import { PageTitle } from "@/components/ui/page-title";
 import {
   activityPluginNamespaces,
@@ -49,28 +46,17 @@ const ExportButton = ({
 }) => {
   const t = useTranslations("admin.staff.logs");
   const filters = useActivityStaffFilters({ options, search, staff: type });
-  const [isExporting, setIsExporting] = React.useState(false);
 
   return (
-    <Button
-      isLoading={isExporting}
-      onClick={async () => {
-        setIsExporting(true);
-        try {
-          await downloadActivityExport(filters);
-        } catch {
-          toast.error(t("export_error"), {
-            description: t("export_error_desc"),
-          });
-        } finally {
-          setIsExporting(false);
-        }
+    <Export
+      error={{
+        description: t("export_error_desc"),
+        title: t("export_error"),
       }}
-      variant="outline"
+      onExport={() => downloadActivityExport(filters)}
     >
-      <DownloadIcon aria-hidden />
       {t("export")}
-    </Button>
+    </Export>
   );
 };
 
