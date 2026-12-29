@@ -31,7 +31,8 @@ export const AuthFrame = ({
 }) => (
   <div
     className={cn(
-      "mx-auto flex w-full max-w-120 flex-col justify-center px-4 py-8 md:py-12",
+      "mx-auto flex w-full min-w-0 max-w-120 flex-col justify-center px-3 py-5 wrap-anywhere sm:px-4 md:py-12",
+      "pointer-coarse:[&_[data-slot=input-group]]:min-h-11 pointer-coarse:[&_[data-slot=input-group-control]]:min-h-11",
       standalone
         ? "min-h-svh gap-7"
         : "min-h-[calc(100svh-8rem)] md:min-h-[calc(100svh-4rem)]",
@@ -76,10 +77,12 @@ export const AuthCardHeading = ({
     <div className="flex w-full flex-col gap-1">
       {/* `render` puts the text inside the heading. */}
       {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
-      <CardTitle className="text-2xl" render={<h1 />}>
+      <CardTitle className="text-2xl text-balance" render={<h1 />}>
         {title}
       </CardTitle>
-      {description ? <CardDescription>{description}</CardDescription> : null}
+      {description ? (
+        <CardDescription className="text-pretty">{description}</CardDescription>
+      ) : null}
     </div>
   </div>
 );
@@ -174,7 +177,7 @@ export const AuthFieldSkeleton = ({
       <Skeleton className={cn("h-3.5", labelClassName)} />
       {withLabelRight ? <Skeleton className="h-3.5 w-28" /> : null}
     </div>
-    <Skeleton className="h-9 w-full" />
+    <Skeleton className="h-9 w-full pointer-coarse:h-11" />
   </div>
 );
 

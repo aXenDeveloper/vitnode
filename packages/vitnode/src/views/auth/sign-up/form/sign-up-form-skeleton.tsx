@@ -19,10 +19,16 @@ export const SignUpFormSkeleton = ({
 }: {
   withNewsletter?: boolean;
 }) => (
-  <div className="flex flex-col gap-8">
+  <div className="flex flex-col gap-6">
     <AuthFieldSkeleton labelClassName="w-20" />
     <AuthFieldSkeleton labelClassName="w-12" />
-    <AuthFieldSkeleton labelClassName="w-20" />
+    <div className="flex flex-col gap-3">
+      <AuthFieldSkeleton labelClassName="w-20" />
+      <div className="flex flex-col gap-1">
+        <Skeleton className="h-5 w-44 max-w-full" />
+        <Skeleton className="h-5 w-72 max-w-full" />
+      </div>
+    </div>
     <CheckboxCardSkeleton className="h-24" />
     {withNewsletter ? <CheckboxCardSkeleton className="h-19" /> : null}
     <Skeleton className="h-9 w-full" />

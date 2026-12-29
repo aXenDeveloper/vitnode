@@ -1,9 +1,8 @@
-import { CheckIcon, LockIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { CheckIcon, CircleIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import {
   isBlockedPassword,
   PASSWORD_MIN_LENGTH,
 } from "@vitnode/api/lib/password-policy";
-import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
@@ -11,18 +10,12 @@ import type { Input } from "@/components/ui/input";
 
 import { AutoFormLabel } from "@/components/form/common/label";
 import { useTypedBeforeHydration } from "@/components/form/common/typed-before-hydration";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl, FormMessage, useFormField } from "@/components/ui/form";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 export const PasswordInput = ({
   label,
@@ -36,15 +29,16 @@ export const PasswordInput = ({
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof Input>, "type">) => {
   const t = useTranslations("core.auth.sign_up");
-  const [openTooltip, setOpenTooltip] = React.useState(false);
+  const { formDescriptionId } = useFormField();
   const typedRef = useTypedBeforeHydration(field);
   const value: string = field.value ?? "";
+  const longEnough = Array.from(value).length >= PASSWORD_MIN_LENGTH;
   const requirements = [
     {
-      met: Array.from(value).length >= PASSWORD_MIN_LENGTH,
+      met: longEnough,
       id: "min_length" as const,
     },
-    { met: !isBlockedPassword(value), id: "uncommon" as const },
+    { met: longEnough && !isBlockedPassword(value), id: "uncommon" as const },
   ];
 
   return (
@@ -53,71 +47,65 @@ export const PasswordInput = ({
         {label}
       </AutoFormLabel>
 
-      <TooltipProvider delay={0}>
-        <Tooltip open={openTooltip}>
-          <InputGroup>
-            <FormControl>
-              <TooltipTrigger
-                render={
-                  <InputGroupInput
-                    autoComplete="new-password"
-                    type="password"
-                    {...field}
-                    maxLength={maxLength ?? props.maxLength}
-                    minLength={minLength ?? props.minLength}
-                    onBlur={e => {
-                      setOpenTooltip(false);
-                      field.onBlur();
-                      props.onBlur?.(e);
-                    }}
-                    onChange={e => {
-                      setOpenTooltip(true);
-                      field.onChange(e);
-                      props.onChange?.(e);
-                    }}
-                    pattern={pattern ?? props.pattern}
-                    ref={typedRef}
-                    value={field.value ?? ""}
-                    {...props}
-                  />
-                }
+      <InputGroup>
+        <FormControl>
+          <InputGroupInput
+            autoComplete="new-password"
+            type="password"
+            {...field}
+            {...props}
+            maxLength={maxLength ?? props.maxLength}
+            minLength={minLength ?? props.minLength}
+            onBlur={event => {
+              field.onBlur();
+              props.onBlur?.(event);
+            }}
+            onChange={event => {
+              field.onChange(event);
+              props.onChange?.(event);
+            }}
+            pattern={pattern ?? props.pattern}
+            ref={typedRef}
+            value={value}
+          />
+        </FormControl>
+        <InputGroupAddon>
+          <LockIcon aria-hidden weight="duotone" />
+        </InputGroupAddon>
+      </InputGroup>
+      <ul
+        aria-label={t("password.requirements.label")}
+        aria-live="polite"
+        className="text-muted-foreground flex min-w-0 flex-col gap-1 text-sm leading-5 wrap-anywhere"
+        id={formDescriptionId}
+      >
+        {requirements.map(({ met, id }) => (
+          <li className="flex items-start gap-2" key={id}>
+            {met ? (
+              <CheckIcon
+                aria-hidden
+                className="text-success size-4 shrink-0"
               />
-            </FormControl>
-            <InputGroupAddon>
-              <LockIcon aria-hidden weight="duotone" />
-            </InputGroupAddon>
-          </InputGroup>
-          <TooltipContent
-            className="flex flex-col gap-2 text-sm"
-            sideOffset={8}
-          >
-            <span className="font-semibold">
-              {t("password.requirements.label")}
+            ) : (
+              <CircleIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
+            )}
+            <span>
+              <span className="sr-only">
+                {t(
+                  met
+                    ? "password.requirements.met"
+                    : "password.requirements.unmet",
+                )}{" "}
+              </span>
+              {t(`password.requirements.${id}`)}
             </span>
-            <ul className="flex flex-col gap-1">
-              {requirements.map(({ met, id }) => (
-                <li className="flex items-center gap-1" key={id}>
-                  {met ? (
-                    <CheckIcon aria-hidden="true" className="size-4" />
-                  ) : (
-                    <XIcon aria-hidden="true" className="size-4" />
-                  )}
-                  <span className="sr-only">
-                    {t(
-                      met
-                        ? "password.requirements.met"
-                        : "password.requirements.unmet",
-                    )}
-                  </span>
-
-                  {t(`password.requirements.${id}`)}
-                </li>
-              ))}
-            </ul>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-
+          </li>
+        ))}
+      </ul>
       <FormMessage />
     </>
   );

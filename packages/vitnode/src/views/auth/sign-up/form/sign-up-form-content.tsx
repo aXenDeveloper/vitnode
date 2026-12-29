@@ -24,7 +24,7 @@ import { type SignUpSubmit, useSignUpForm } from "./use-sign-up-form";
 export type { SignUpSubmit };
 
 const linkTo = (to: string) => (text: React.ReactNode) => (
-  <Link className="text-primary underline-offset-4 hover:underline" to={to}>
+  <Link className="text-primary underline underline-offset-4 hover:decoration-2" to={to}>
     {text}
   </Link>
 );
@@ -71,6 +71,7 @@ export const SignUpFormContent = ({
     <AutoForm
       canSubmitWhenInvalid
       captcha={captcha}
+      className="gap-6"
       fields={[
         {
           id: "name",
@@ -82,7 +83,11 @@ export const SignUpFormContent = ({
               <div className="flex flex-col">
                 <div className="flex flex-col gap-3">
                   <AutoFormInput
+                    autoCapitalize="none"
                     autoComplete="nickname"
+                    autoCorrect="off"
+                    enterKeyHint="next"
+                    spellCheck={false}
                     field={field}
                     label={t("username.label")}
                     {...props}
@@ -120,7 +125,11 @@ export const SignUpFormContent = ({
         {
           id: "email",
           component: props => (
-            <EmailInput label={t("email.label")} {...props} />
+            <EmailInput
+              enterKeyHint="next"
+              label={t("email.label")}
+              {...props}
+            />
           ),
         },
         {
