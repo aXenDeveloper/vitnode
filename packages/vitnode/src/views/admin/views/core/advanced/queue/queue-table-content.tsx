@@ -33,7 +33,7 @@ export const QueueTableContent = ({ data }: { data: QueuePage }) => {
           accessorKey: "queue",
           header: t("list.queue"),
           cell: ({ row }) => (
-            <span className="block min-w-20 max-w-48 wrap-anywhere">
+            <span className="block max-w-48 min-w-20 wrap-anywhere">
               {row.queue}
             </span>
           ),
