@@ -42,10 +42,11 @@ async function departments(c: Context, id: number) {
     .from(core_users)
     .where(eq(core_users.id, id))
     .limit(1);
+  if (!member) throw new HTTPException(401);
   const create = await getRoleSetting(c, roleSettings.tickets.create);
   const billing = await getRoleSetting(c, roleSettings.tickets.billing);
 
-  return allowedDepartments(Boolean(member?.verified), create, billing);
+  return allowedDepartments(member.verified, create, billing);
 }
 
 const list = buildRoute({
