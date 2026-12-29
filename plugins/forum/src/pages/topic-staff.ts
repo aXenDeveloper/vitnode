@@ -67,9 +67,13 @@ export const topicStaffQueryOptions = (
  * Whether a reply's author is staff, for the replies loaded so far. After a
  * failure (`isError`) some badges can be missing: say so and offer `retry`.
  */
-export const useTopicStaff = (topicId: number, replies: readonly Reply[]) => {
+export const useTopicStaff = (
+  topicId: number,
+  replies: readonly Reply[],
+  read = fetcher,
+) => {
   const { data, isError, isFetching, refetch } = useQuery({
-    ...topicStaffQueryOptions(topicId, replies),
+    ...topicStaffQueryOptions(topicId, replies, read),
     // A new author keeps the badges already shown.
     placeholderData: keepPreviousData,
   });

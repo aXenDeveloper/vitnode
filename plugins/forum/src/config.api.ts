@@ -2,6 +2,8 @@ import type { ApiPluginContract } from "@vitnode/api/lib/plugin";
 
 import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
+import { forumAnalyticsReport } from "@/api/analytics/report";
+import { forumAnalyticsSources } from "@/api/analytics/sources";
 import { forumAuditActions } from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
@@ -68,6 +70,10 @@ export interface ForumApiPluginOptions {
 export const forumApiPlugin = ({ topicTagsMax }: ForumApiPluginOptions = {}) =>
   buildApiPlugin({
     manifest,
+    analytics: {
+      sources: forumAnalyticsSources,
+      reports: [forumAnalyticsReport],
+    },
     auditActions: [...forumAuditActions, ...forumPollAuditActions],
     contentMaintenance: [forumStatsMaintenance, forumPollMaintenance],
     contentNotifications: [commentNotifications, topicNotifications],

@@ -68,14 +68,14 @@ const RoleGrantForm = ({
       .positive()
       .nullable()
       .default(defaultUser?.id ?? null)
-      .refine(value => value !== null, { message: t("user_required") }),
+      .refine(value => value !== null, { error: t("user_required") }),
     roleId: z
       .number()
       .int()
       .positive()
       .nullable()
       .default(null)
-      .refine(value => value !== null, { message: t("role_required") }),
+      .refine(value => value !== null, { error: t("role_required") }),
     slot: z.enum(["primary", "secondary"]).default("primary"),
     days: z.number().int().min(1).max(ROLE_GRANT_MAX_DAYS).default(30),
     note: z.string().max(500).default(""),

@@ -21,8 +21,8 @@ export const createSignInFormSchema = ({
   passwordRequired,
 }: SignInFormMessages) =>
   z.object({
-    email: z.email({ message: invalidEmail }).default(""),
-    password: z.string().min(1, { message: passwordRequired }).default(""),
+    email: z.email({ error: invalidEmail }).default(""),
+    password: z.string().min(1, { error: passwordRequired }).default(""),
   });
 
 export type SignInFormSchema = ReturnType<typeof createSignInFormSchema>;

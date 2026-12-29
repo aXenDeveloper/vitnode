@@ -14,14 +14,14 @@ export const useFormSendTestEmail = (onSend: SendTestEmail) => {
   const { setOpen, setIsDirty } = useDialog();
 
   const formSchema = z.object({
-    to: z.email({ message: t("to.invalid") }).default(""),
+    to: z.email({ error: t("to.invalid") }).default(""),
     subject: z
-      .string({ message: tError("field_required") })
+      .string({ error: tError("field_required") })
       .min(1, tError("field_required"))
       .max(200)
       .default(t("subject.default")),
     content: z
-      .string({ message: tError("field_required") })
+      .string({ error: tError("field_required") })
       .min(1, tError("field_required"))
       .max(5000)
       .default(t("content.default")),

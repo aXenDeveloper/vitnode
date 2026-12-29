@@ -29,16 +29,16 @@ export const isVersionRange = (value: string): boolean =>
 
 const httpsUrl = z
   .string()
-  .refine(isHttpsUrl, { message: "Expected an https:// URL" });
+  .refine(isHttpsUrl, { error: "Expected an https:// URL" });
 
 const version = z
   .string()
   .max(256)
-  .refine(isStrictVersion, { message: "Expected a SemVer version" });
+  .refine(isStrictVersion, { error: "Expected a SemVer version" });
 
 const range = z
   .string()
-  .refine(isVersionRange, { message: "Expected a SemVer range" });
+  .refine(isVersionRange, { error: "Expected a SemVer range" });
 
 export const updateReleaseSchema = z.strictObject({
   publishedAt: z.iso.datetime({ offset: true }).optional(),
@@ -48,7 +48,7 @@ export const updateReleaseSchema = z.strictObject({
 
 export const securityUpdateSchema = z.strictObject({
   id: z.string().regex(SECURITY_UPDATE_ID, {
-    message: "Expected letters, digits, '.', '_', ':' or '-' (max 100)",
+    error: "Expected letters, digits, '.', '_', ':' or '-' (max 100)",
   }),
   affected: range,
   fixed: version.optional(),
@@ -66,7 +66,7 @@ export const updatePackageSchema = z
       .record(version, updateReleaseSchema)
       .default({})
       .refine(releases => Object.keys(releases).length <= MAX_RELEASES, {
-        message: `At most ${MAX_RELEASES} releases per package`,
+        error: `At most ${MAX_RELEASES} releases per package`,
       }),
     securityUpdates: z
       .array(securityUpdateSchema)
@@ -111,13 +111,11 @@ export const updateManifestSchema = z.strictObject({
   schemaVersion: z.literal(UPDATE_MANIFEST_SCHEMA_VERSION),
   packages: z
     .record(
-      z
-        .string()
-        .refine(isPackageId, { message: "Expected an npm package name" }),
+      z.string().refine(isPackageId, { error: "Expected an npm package name" }),
       updatePackageSchema,
     )
     .refine(packages => Object.keys(packages).length <= MAX_PACKAGES, {
-      message: `At most ${MAX_PACKAGES} packages per manifest`,
+      error: `At most ${MAX_PACKAGES} packages per manifest`,
     }),
 });
 

@@ -269,7 +269,8 @@ export const insertHistoricalViews = async (
   const count =
     views === 0
       ? await readCount()
-      : await addContentViews(tx, { contentTypeId, itemId }, views);
+      : // Nobody knows which days they came from, so no day in Analytics gets them.
+        await addContentViews(tx, { contentTypeId, itemId }, views, null);
 
   return { before: count - views, count, status: "imported" };
 };

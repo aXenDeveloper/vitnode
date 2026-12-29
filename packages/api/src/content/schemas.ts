@@ -410,7 +410,7 @@ const relationSetSchema = (
   if (min !== undefined) schema = schema.min(min);
 
   return schema.refine(value => new Set(value).size === value.length, {
-    message:
+    error:
       fieldValue.kind === "file"
         ? "The same file cannot appear twice in one field."
         : "Relation targets must be distinct.",
@@ -472,7 +472,7 @@ const groupPatchSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
       ),
     )
     .refine(value => Object.keys(value).length > 0, {
-      message: "Provide at least one leaf to update, or send null.",
+      error: "Provide at least one leaf to update, or send null.",
     });
 
   return applyNullable(object, fieldValue).optional();
@@ -792,7 +792,7 @@ const buildPublicWriteSchemas = <TDefinition>({
       ...tagsShape,
     })
     .refine(value => Object.keys(value).length > 0, {
-      message: "Provide at least one field to update.",
+      error: "Provide at least one field to update.",
     });
   const readable = [
     ...new Set([...publicWrite.create.fields, ...publicWrite.update.fields]),
@@ -878,7 +878,7 @@ const buildTranslationSchemas = <TDefinition>({
   const update = z
     .strictObject(updateShape(localizedFields, names, idStrategy))
     .refine(value => Object.keys(value).length > 0, {
-      message: "Provide at least one localized field to update.",
+      error: "Provide at least one localized field to update.",
     });
 
   // Read-only on the wire: only `publish` / `unpublish` move them.
@@ -1039,7 +1039,7 @@ export const buildContentSchemas = <TDefinition>({
       ...tagsShape,
     })
     .refine(value => Object.keys(value).length > 0, {
-      message: "Provide at least one field to update.",
+      error: "Provide at least one field to update.",
     });
 
   const orderable = [

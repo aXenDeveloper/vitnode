@@ -37,7 +37,7 @@ export const createStaffAdminRoute = buildRoute({
               // Exactly one of role/user must be provided.
               .refine(
                 value => Boolean(value.roleId) !== Boolean(value.userId),
-                { message: "Provide exactly one of roleId or userId" },
+                { error: "Provide exactly one of roleId or userId" },
               ),
           },
         },

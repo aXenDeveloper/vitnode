@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { useForm } from "@tanstack/react-form";
 import { Form } from "@vitnode/core/components/ui/form";
 import React from "react";

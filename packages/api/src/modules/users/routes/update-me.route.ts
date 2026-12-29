@@ -59,7 +59,7 @@ export const zodUpdateMeSchema = z
       .string()
       .max(USER_PHONE_MAX_LENGTH)
       .refine(value => value === "" || USER_PHONE_PATTERN.test(value), {
-        message: "Invalid phone number",
+        error: "Invalid phone number",
       })
       .nullable()
       .openapi({ example: "+48 600 700 800" }),
@@ -75,7 +75,7 @@ export const zodUpdateMeSchema = z
   })
   .partial()
   .refine(body => Object.values(body).some(value => value !== undefined), {
-    message: "At least one field is required",
+    error: "At least one field is required",
   });
 
 export const zodPersonalInformation = z.object({

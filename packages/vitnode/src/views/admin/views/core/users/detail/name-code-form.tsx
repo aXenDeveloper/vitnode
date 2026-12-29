@@ -26,11 +26,11 @@ export const NameCodeForm = ({
 
   const formSchema = z.object({
     currentNameCode: z
-      .string({ message: tError("field_required") })
+      .string({ error: tError("field_required") })
       .refine(value => value === nameCode, t("nameCodeConfirmMismatch"))
       .default(""),
     newNameCode: z
-      .string({ message: tError("field_required") })
+      .string({ error: tError("field_required") })
       .min(3, tError("field_min_length", { min: 3 }))
       .max(255)
       .regex(/^[a-zA-Z0-9-]+$/, t("nameCodeInvalid"))

@@ -20,14 +20,14 @@ export const CreateUserForm = ({ onCreate }: { onCreate: CreateAdminUser }) => {
   const { setIsDirty, setOpen } = useDialog();
 
   const formSchema = z.object({
-    email: z.email({ message: t("email.invalid") }).default(""),
+    email: z.email({ error: t("email.invalid") }).default(""),
     name: z
-      .string({ message: tError("field_required") })
+      .string({ error: tError("field_required") })
       .min(3, t("name.min_length"))
       .max(32, t("name.max_length"))
       .default(""),
     password: z
-      .string({ message: tError("field_required") })
+      .string({ error: tError("field_required") })
       .refine(acceptsNewPassword, t("password.invalid"))
       .default(""),
   });

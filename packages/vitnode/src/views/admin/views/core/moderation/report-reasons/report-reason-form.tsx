@@ -40,7 +40,7 @@ export const ReportReasonForm = ({
       maxLength: MODERATION_LIMITS.reasonTitleMaxLength,
       minLength: 1,
     })
-      .min(1, { message: tErrors("field_required") })
+      .min(1, { error: tErrors("field_required") })
       .default(reason?.title ?? []),
     description: multiLangValueSchema({
       maxLength: MODERATION_LIMITS.reasonDescriptionMaxLength,

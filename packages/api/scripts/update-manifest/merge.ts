@@ -188,7 +188,7 @@ export const mergeRelease = (
 export const securityUpdatesInputSchema = z.strictObject({
   schemaVersion: z.literal(UPDATE_MANIFEST_SCHEMA_VERSION),
   securityUpdates: z.record(
-    z.string().refine(isPackageId, { message: "Expected an npm package name" }),
+    z.string().refine(isPackageId, { error: "Expected an npm package name" }),
     z.array(securityUpdateSchema),
   ),
 });

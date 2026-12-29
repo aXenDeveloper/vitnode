@@ -7,6 +7,7 @@ import type { PermissionStaffType } from "@/lib/permission-staff";
 
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
+import { recordMemberDay } from "@/lib/analytics/collect";
 import { cacheStore } from "@/lib/cache";
 import { checkStaffPermissionOfUser } from "@/lib/check-staff-permission";
 import { hashSessionToken } from "@/lib/session-token";
@@ -31,6 +32,13 @@ export interface PresenceViewer {
   type: PermissionStaffType;
   user: null | { id: number; roleId: number };
 }
+
+/**
+ * Where the visible tab is. `admin` (the AdminCP) keeps the member online but
+ * is not a visit to the site. The client says which, and may be wrong or lie:
+ * `admin` only ever lowers what is counted and grants nothing.
+ */
+export type PresenceArea = "admin" | "site";
 
 export const VIEW_HIDDEN_PRESENCE_PERMISSION = {
   module: "users",
@@ -270,12 +278,15 @@ export class UserPresenceModel {
    * Keeps one session online for {@link PRESENCE_LEASE_TTL_SECONDS} and, at
    * most once per {@link PRESENCE_PERSIST_INTERVAL_SECONDS}, moves the
    * member's `lastSeenAt` forward. Anonymous members are tracked the same way -
-   * hiding changes who may read it, not what is recorded.
+   * hiding changes who may read it, not what is recorded. The day also counts
+   * in Advanced Analytics (totals only), unless the tab shows the AdminCP.
    */
   async heartbeat({
+    area = "site",
     sessionId,
     userId,
   }: {
+    area?: PresenceArea;
     sessionId: string;
     userId: number;
   }): Promise<void> {
@@ -284,7 +295,9 @@ export class UserPresenceModel {
       sessionId,
       PRESENCE_LEASE_TTL_SECONDS,
     );
-    await this.persistLastSeen(userId, new Date());
+    const now = new Date();
+    await this.persistLastSeen(userId, now);
+    if (area === "site") await recordMemberDay(this.c, userId, now);
   }
 
   /**

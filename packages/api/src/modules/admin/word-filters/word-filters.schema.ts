@@ -30,7 +30,7 @@ export const wordFilterBody = z.object({
     .min(1)
     .max(WORD_FILTER_LIMITS.patternMaxLength)
     .refine(value => wordFilterPatternIssue(value) === null, {
-      message: `Enter some letters or digits, with at most ${WORD_FILTER_LIMITS.maxWildcards} "*" wildcards.`,
+      error: `Enter some letters or digits, with at most ${WORD_FILTER_LIMITS.maxWildcards} "*" wildcards.`,
     }),
   /** For `replace`; empty or `null` masks the match with `*`. */
   replacement: z
@@ -56,7 +56,7 @@ export const wordFilterBulkUpdateBody = z
     ids: wordFilterIds,
   })
   .refine(body => body.action !== undefined || body.enabled !== undefined, {
-    message: "Set `action`, `enabled` or both.",
+    error: "Set `action`, `enabled` or both.",
   });
 
 /** `POST /bulk-delete`. */

@@ -176,6 +176,32 @@ export const loadEffectiveSolutions = async (
 };
 
 /**
+ * The replies matching `where` that may be a solution: the reply and every
+ * comment above it, up to the root, are public. `where` may name a column of
+ * an enclosing query, so this also works as a correlated subquery.
+ */
+export const eligibleAnswersQuery = (
+  db: Database,
+  where: (reply: CommentAlias) => SQL | undefined,
+) => {
+  let query = db.select({ id: answer.id }).from(answer).$dynamic();
+  let child: CommentAlias = answer;
+  for (const parent of ancestors) {
+    query = query.leftJoin(parent, eq(parent.id, child.parent));
+    child = parent;
+  }
+
+  return query.where(
+    and(
+      where(answer),
+      commentPublic(answer),
+      ...ancestors.map(parent => or(isNull(parent.id), commentPublic(parent))),
+      isNull(child.parent),
+    ),
+  );
+};
+
+/**
  * Whether one comment may become the solution of one topic: the same rule
  * as {@link effectiveSolutionsQuery}, for a candidate that is not stored yet.
  */
@@ -183,25 +209,9 @@ export const isEligibleAnswer = async (
   db: Database,
   { commentId, topicId }: { commentId: number; topicId: number },
 ): Promise<boolean> => {
-  let query = db.select({ id: answer.id }).from(answer).$dynamic();
-  let child: CommentAlias = answer;
-  for (const parent of ancestors) {
-    query = query.leftJoin(parent, eq(parent.id, child.parent));
-    child = parent;
-  }
-  const [row] = await query
-    .where(
-      and(
-        eq(answer.id, commentId),
-        eq(answer.topic, topicId),
-        commentPublic(answer),
-        ...ancestors.map(parent =>
-          or(isNull(parent.id), commentPublic(parent)),
-        ),
-        isNull(child.parent),
-      ),
-    )
-    .limit(1);
+  const [row] = await eligibleAnswersQuery(db, reply =>
+    and(eq(reply.id, commentId), eq(reply.topic, topicId)),
+  ).limit(1);
 
   return row !== undefined;
 };

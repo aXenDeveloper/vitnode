@@ -63,7 +63,7 @@ export const zodContentDraftWrite = z.strictObject({
   values: z
     .record(z.string(), z.unknown())
     .refine(values => Object.keys(values).length > 0, {
-      message: "Provide at least one field.",
+      error: "Provide at least one field.",
     }),
 });
 

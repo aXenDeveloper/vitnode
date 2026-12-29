@@ -1,5 +1,66 @@
 {
   "@vitnode/blog": {
+    "analytics": {
+      "blog": {
+        "title": "Blog analytics",
+        "desc": "What gets published and which articles draw comments.",
+        "nav": {
+          "title": "Blog",
+          "desc": "Articles, views, comments and reactions by category.",
+          "keywords": "articles, blog, publishing, comments, discussions, views, reactions, categories"
+        },
+        "metrics": {
+          "roots": "New articles",
+          "replies": "Comments",
+          "views": "Article views",
+          "reactions": "Reactions",
+          "discussed": "Articles with comments"
+        },
+        "captions": {
+          "discussed": "Includes older articles"
+        },
+        "definitions": {
+          "roots": "Public articles first published in this period. Translations and edits don’t count again.",
+          "replies": "Public comments and replies posted in this period, including those on older articles.",
+          "views": "Views of public articles in this period. Repeat visits within 30 minutes count once.",
+          "reactions": "Reactions on public articles and comments that are still in place, counted when the member last chose them.",
+          "discussed": "Public articles that received at least one visible comment in this period, regardless of when the article was published."
+        },
+        "charts": {
+          "activity": "Comments and reactions",
+          "discussion": "Comments per article"
+        },
+        "units": {
+          "activity": "Comments and reactions",
+          "discussion": "Articles"
+        },
+        "table": {
+          "discussion": "Comments"
+        },
+        "distribution": {
+          "discussion": "Articles grouped by how many comments they received in this period."
+        },
+        "bins": {
+          "one": "1",
+          "two_to_four": "2–4",
+          "five_to_nine": "5–9",
+          "ten_to_nineteen": "10–19",
+          "twenty_plus": "20+"
+        },
+        "empty": {
+          "activity": "No comments or reactions in this period.",
+          "discussion": "No articles received comments in this period."
+        },
+        "breakdowns": {
+          "categories": {
+            "title": "Categories",
+            "column": "Category",
+            "desc": "An article in several categories counts in each one, but only once in the totals.",
+            "empty": "No activity in these categories for this period."
+          }
+        }
+      }
+    },
     "title": "Blog",
     "content": {
       "post": {

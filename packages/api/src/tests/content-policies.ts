@@ -265,6 +265,7 @@ export const createPolicyWorld = async ({
       },
     } as unknown as Context["var"]["events"]);
     c.set("core", {
+      analytics: { collect: true },
       contentModels: [
         { model: policyTopics, pluginId: POLICY_PLUGIN_ID },
         { model: policyReplies, pluginId: POLICY_PLUGIN_ID },

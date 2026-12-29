@@ -240,7 +240,7 @@ const textOverride = (field: SiteSettingsTextField) =>
     .string()
     .transform(normalizeSiteText)
     .refine(graphemeMax(field), {
-      message: `At most ${SITE_SETTINGS_LIMITS[field].max} characters.`,
+      error: `At most ${SITE_SETTINGS_LIMITS[field].max} characters.`,
     });
 
 /** Translatable text, one value per language. */
@@ -280,7 +280,7 @@ const isBlankText = (value: SiteTextValue): boolean =>
 /** A required name: non-empty, in at least one language. */
 const zodSiteNameOverride = translatedTextOverride("siteName").refine(
   value => !isBlankText(value),
-  { message: "The site name cannot be empty." },
+  { error: "The site name cannot be empty." },
 );
 
 /** An optional text: blank (in every language) is stored as an explicit clear. */
@@ -294,7 +294,7 @@ const zodXHandleOverride = z
   .nullable()
   .transform(value => (value === null ? "" : normalizeXHandle(value)))
   .refine(handle => handle === "" || isValidXHandle(handle), {
-    message: "Use 1-15 letters, digits or underscores.",
+    error: "Use 1-15 letters, digits or underscores.",
   })
   .transform(handle => (handle === "" ? null : handle));
 

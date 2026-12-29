@@ -1,5 +1,66 @@
 {
   "@vitnode/blog": {
+    "analytics": {
+      "blog": {
+        "title": "Analityka bloga",
+        "desc": "Co publikują autorzy i które artykuły wywołują dyskusję.",
+        "nav": {
+          "title": "Blog",
+          "desc": "Artykuły, wyświetlenia, komentarze i reakcje według kategorii.",
+          "keywords": "artykuły, blog, publikacje, komentarze, dyskusje, wyświetlenia, reakcje, kategorie"
+        },
+        "metrics": {
+          "roots": "Nowe artykuły",
+          "replies": "Komentarze",
+          "views": "Wyświetlenia artykułów",
+          "reactions": "Reakcje",
+          "discussed": "Artykuły z komentarzami"
+        },
+        "captions": {
+          "discussed": "W tym starsze artykuły"
+        },
+        "definitions": {
+          "roots": "Publiczne artykuły opublikowane po raz pierwszy w tym okresie. Tłumaczenia i zmiany w treści nie zwiększają wyniku.",
+          "replies": "Publiczne komentarze i odpowiedzi dodane w tym okresie, również pod starszymi artykułami.",
+          "views": "Wyświetlenia publicznych artykułów w tym okresie. Ponowne otwarcie tego samego artykułu w ciągu 30 minut liczy się raz.",
+          "reactions": "Nadal widoczne reakcje na publiczne artykuły i komentarze. Liczy się data ostatniego wyboru reakcji przez użytkownika.",
+          "discussed": "Publiczne artykuły, pod którymi w tym okresie pojawił się co najmniej jeden widoczny komentarz, niezależnie od daty publikacji artykułu."
+        },
+        "charts": {
+          "activity": "Komentarze i reakcje",
+          "discussion": "Komentarze na artykuł"
+        },
+        "units": {
+          "activity": "Komentarze i reakcje",
+          "discussion": "Artykuły"
+        },
+        "table": {
+          "discussion": "Komentarze"
+        },
+        "distribution": {
+          "discussion": "Podział artykułów według liczby komentarzy dodanych w tym okresie."
+        },
+        "bins": {
+          "one": "1",
+          "two_to_four": "2–4",
+          "five_to_nine": "5–9",
+          "ten_to_nineteen": "10–19",
+          "twenty_plus": "20+"
+        },
+        "empty": {
+          "activity": "W tym okresie nie było komentarzy ani reakcji.",
+          "discussion": "W tym okresie nie skomentowano żadnego artykułu."
+        },
+        "breakdowns": {
+          "categories": {
+            "title": "Kategorie",
+            "column": "Kategoria",
+            "desc": "Artykuł przypisany do kilku kategorii liczy się w każdej z nich, a w podsumowaniu tylko raz.",
+            "empty": "W tym okresie nie było aktywności w tych kategoriach."
+          }
+        }
+      }
+    },
     "admin": {
       "article": {
         "content": {

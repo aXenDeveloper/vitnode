@@ -41,7 +41,7 @@ export const ProfileCategorySheet = ({
       maxLength: PROFILE_FIELD_LIMITS.labelMaxLength,
     })
       .refine(items => items.some(item => item.value.trim()), {
-        message: errors("field_required"),
+        error: errors("field_required"),
       })
       .default(category?.label ?? []),
   });

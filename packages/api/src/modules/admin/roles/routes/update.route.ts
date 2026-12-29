@@ -59,7 +59,7 @@ export const zodUpdateRoleAdminSchema = z
   })
   .partial()
   .refine(body => Object.values(body).some(value => value !== undefined), {
-    message: "At least one field is required",
+    error: "At least one field is required",
   });
 
 export const updateRoleAdminRoute = buildRoute({

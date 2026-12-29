@@ -10,8 +10,8 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 
 import type { ActivityRange } from "./activity-search";
 
-import { OptionChip } from "./activity-filters-drawer";
 import { ACTIVITY_RANGES, activityRangeDays } from "./activity-search";
+import { OptionChip } from "./option-chip";
 
 type DatePreset = "any" | ActivityRange;
 

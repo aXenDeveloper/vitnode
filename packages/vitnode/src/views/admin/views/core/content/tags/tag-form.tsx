@@ -84,7 +84,7 @@ export const TagForm = ({ onSaved, tag }: TagFormProps) => {
     .refine(
       values => values.access === "everyone" || values.roleIds.length > 0,
       {
-        message: t("roles_required"),
+        error: t("roles_required"),
         path: ["roleIds"],
       },
     );

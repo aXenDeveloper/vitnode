@@ -287,7 +287,7 @@ const WarnForm = ({
             !isRichTextDocument(note) ||
             richTextToPlainText(note).length <= WARNING_LIMITS.noteMaxLength,
           {
-            message: t("form.staff_note_length", {
+            error: t("form.staff_note_length", {
               max: WARNING_LIMITS.noteMaxLength,
             }),
           },

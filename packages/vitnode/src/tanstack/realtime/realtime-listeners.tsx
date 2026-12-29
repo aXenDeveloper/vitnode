@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import React from "react";
 
 import { useUserPresenceHeartbeat } from "@/hooks/use-user-presence-heartbeat";
 import { NotificationListener } from "@/views/layouts/theme/notification-listener";
 import { WebSocketAuthSync } from "@/views/layouts/theme/web-socket-auth-sync";
 
+import { isAdminPathname } from "../admin/state";
 import { refreshIdentity } from "../auth/queries";
 import { useSessionQuery } from "../auth/session-query";
 import { NewNotificationToasts } from "../notifications/new-notification-toasts";
@@ -24,7 +26,12 @@ export const RealtimeListeners = () => {
     void refreshIdentity(queryClient);
   }, [queryClient]);
 
+  const isAdmin = useRouterState({
+    select: ({ location }) => isAdminPathname(location.pathname),
+  });
+
   useUserPresenceHeartbeat({
+    area: isAdmin ? "admin" : "site",
     onSignedOut,
     userId: session?.user?.id ?? null,
   });

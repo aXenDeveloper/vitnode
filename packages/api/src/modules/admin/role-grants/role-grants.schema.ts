@@ -45,7 +45,7 @@ export const zodGrantExpiry = z
   })
   .refine(
     body => (body.days === undefined) !== (body.expiresAt === undefined),
-    { message: "Give either days or expiresAt" },
+    { error: "Give either days or expiresAt" },
   );
 
 export const grantIdParams = z.object({

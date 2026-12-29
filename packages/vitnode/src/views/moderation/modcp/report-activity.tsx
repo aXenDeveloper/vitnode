@@ -180,7 +180,7 @@ const noteFormSchema = (message: string, initial: null | RichTextDocument) =>
       .default(initial as null | z.infer<typeof noteBodySchema>)
       .refine(
         doc => doc !== null && !isRichTextEmpty(doc as RichTextDocument),
-        { message },
+        { error: message },
       ),
   });
 

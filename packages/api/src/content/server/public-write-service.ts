@@ -29,6 +29,7 @@ import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
 import { core_files } from "../../database/files";
+import { recordMemberDay } from "../../lib/analytics/collect";
 import { resolveEditorUploadPolicy } from "../../lib/editor-upload-policy";
 import { formatBytes } from "../../lib/format-bytes";
 import {
@@ -1054,6 +1055,7 @@ export const createContentPublicWriteService = <
 
             return { autoFollow, created, opened, published };
           });
+        if (published) await recordMemberDay(c, actor.userId);
 
         await contentEditorialWriteEffects(c, model, {
           outcomes: [created, published],
@@ -1107,6 +1109,7 @@ export const createContentPublicWriteService = <
             status: decision.status,
           };
         });
+      if (status === "published") await recordMemberDay(c, actor.userId);
 
       await contentPlainWriteEffects(c, model, {
         operation: "create",

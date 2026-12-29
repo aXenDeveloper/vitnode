@@ -101,7 +101,7 @@ const createFormSchema = (data: AdminAiSettings, needsBudget: string) =>
       altBatchSize: z.number().int().min(1).max(100).default(data.altBatchSize),
     })
     .refine(values => !values.altEnabled || values.monthlyBudgetUsd !== null, {
-      message: needsBudget,
+      error: needsBudget,
       path: ["altEnabled"],
     });
 

@@ -76,6 +76,11 @@
       "import": "./dist/src/config.js",
       "default": "./dist/src/config.js"
     },
+    "./analytics": {
+      "types": "./dist/src/analytics.d.ts",
+      "import": "./dist/src/analytics.js",
+      "default": "./dist/src/analytics.js"
+    },
     "./blocks": {
       "types": "./dist/src/blocks/index.d.ts",
       "import": "./dist/src/blocks/index.js",

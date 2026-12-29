@@ -39,7 +39,7 @@ export const createRoleGrantAdminRoute = buildRoute({
           .refine(
             body =>
               (body.days === undefined) !== (body.expiresAt === undefined),
-            { message: "Give either days or expiresAt" },
+            { error: "Give either days or expiresAt" },
           ),
       ),
     },

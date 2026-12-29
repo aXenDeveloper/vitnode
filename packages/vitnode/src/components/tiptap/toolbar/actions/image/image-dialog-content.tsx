@@ -104,7 +104,7 @@ const RemotePanel = () => {
   const { setOpen } = useDialog();
   const formSchema = z.object({
     alt: z.string().max(EDITOR_IMAGE_MAX_ALT_LENGTH),
-    src: z.url().refine(isRemoteEditorImageUrl, { message: t("url.https") }),
+    src: z.url().refine(isRemoteEditorImageUrl, { error: t("url.https") }),
   });
 
   return (

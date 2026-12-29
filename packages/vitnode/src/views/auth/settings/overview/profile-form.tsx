@@ -365,7 +365,7 @@ const ProfileFormInner = ({
       .max(USER_PHONE_MAX_LENGTH)
       .refine(
         value => value.trim() === "" || USER_PHONE_PATTERN.test(value.trim()),
-        { message: tError("field_invalid_phone") },
+        { error: tError("field_invalid_phone") },
       )
       .default(user.phone ?? ""),
     headline: z

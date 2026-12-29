@@ -7,12 +7,15 @@ import {
   type ContentDatabase,
   type ContentHistoricalState,
 } from "@vitnode/api/content/server";
+import { core_analytics_coverage } from "@vitnode/api/database/analytics";
 import { core_content_containers } from "@vitnode/api/database/content-containers";
 import { core_languages } from "@vitnode/api/database/languages";
 import { core_moderators_permissions } from "@vitnode/api/database/moderators";
 import { core_roles } from "@vitnode/api/database/roles";
 import { core_tags } from "@vitnode/api/database/tags";
 import { core_users } from "@vitnode/api/database/users";
+import { ANALYTICS_COLLECTED } from "@vitnode/api/lib/analytics/contract";
+import { ANALYTICS_COLLECTOR } from "@vitnode/api/lib/analytics/coverage";
 import { SessionModel } from "@vitnode/api/models/session";
 import {
   type ServerContext,
@@ -124,6 +127,16 @@ const seed = (): [Table, object[]][] => [
       forum(FORUM.HELP, "Help", { solutions: "enabled" }),
       forum(FORUM.LOUNGE, "Lounge", { polls: false }),
     ],
+  ],
+  // Collection has been on for a while, so starting the API notes nothing.
+  [
+    core_analytics_coverage,
+    ANALYTICS_COLLECTED.map(series => ({
+      endsOn: null,
+      owner: ANALYTICS_COLLECTOR,
+      series,
+      startsOn: "2014-01-01",
+    })),
   ],
   [
     core_tags,

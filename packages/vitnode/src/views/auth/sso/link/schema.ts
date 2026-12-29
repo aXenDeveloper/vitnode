@@ -20,7 +20,7 @@ export const createSSOLinkFormSchema = ({
   passwordRequired,
 }: SSOLinkFormMessages) =>
   z.object({
-    password: z.string().min(1, { message: passwordRequired }).default(""),
+    password: z.string().min(1, { error: passwordRequired }).default(""),
   });
 
 export type SSOLinkFormSchema = ReturnType<typeof createSSOLinkFormSchema>;
