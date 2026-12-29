@@ -23,7 +23,9 @@ export const identityProblems = (
   const { manifest } = definition;
   if (isRecord(manifest)) {
     if (manifest.id !== id) {
-      problems.push(`${file}: manifest.id must match the package name "${id}".`);
+      problems.push(
+        `${file}: manifest.id must match the package name "${id}".`,
+      );
     }
     if (version && manifest.version !== version) {
       problems.push(
