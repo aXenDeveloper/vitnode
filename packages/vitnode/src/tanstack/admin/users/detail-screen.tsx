@@ -306,7 +306,10 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
             />
             {canEdit &&
             adminUserId !== user.id &&
-            hasStaffPermission(permissions, ADMIN_USER_PERMISSIONS.previewMerge) ? (
+            hasStaffPermission(
+              permissions,
+              ADMIN_USER_PERMISSIONS.previewMerge,
+            ) ? (
               <UserMergePreview key={user.id} source={user} />
             ) : null}
           </div>

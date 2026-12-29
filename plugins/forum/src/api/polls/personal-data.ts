@@ -26,10 +26,7 @@ export const forumPollPersonalData = definePersonalData({
       .select({ conflicts: count() })
       .from(ballots)
       .where(
-        and(
-          eq(ballots.userId, sourceId),
-          inArray(ballots.pollId, targetPolls),
-        ),
+        and(eq(ballots.userId, sourceId), inArray(ballots.pollId, targetPolls)),
       );
 
     return {
