@@ -307,8 +307,9 @@ export function VitNodeAPI({
 
   if (vitNodeApiConfig.mcp) {
     const mcp = createMcpHandler(plugins, vitNodeApiConfig.mcp.roles);
-    app.post("/mcp", async c =>
-      await mcp(c, async request => await app.fetch(request, c.env)),
+    app.post(
+      "/mcp",
+      async c => await mcp(c, async request => await app.fetch(request, c.env)),
     );
   }
 

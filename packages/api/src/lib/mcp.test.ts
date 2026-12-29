@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { manifest } from "../manifest";
 import { canUseMcp, mcpCatalog } from "./mcp";
 import { buildModule } from "./module";
-import { manifest } from "../manifest";
 import { buildApiPlugin } from "./plugin";
 import { buildRoute } from "./route";
 
@@ -18,14 +18,28 @@ describe("MCP access", () => {
 
   it("only lists opted-in routes", () => {
     const pluginId = "@example/news";
-    const route = (path: string, mcp?: boolean) => buildRoute({
+    const route = (path: string, mcp?: boolean) =>
+      buildRoute({
+        pluginId,
+        mcp,
+        route: {
+          method: "get",
+          path,
+          responses: { 200: { description: "OK" } },
+        },
+        handler: () => new Response(null),
+      });
+    const mod = buildModule({
       pluginId,
-      mcp,
-      route: { method: "get", path, responses: { 200: { description: "OK" } } },
-      handler: () => new Response(null),
+      name: "posts",
+      routes: [route("/private"), route("/latest", true)],
     });
-    const mod = buildModule({ pluginId, name: "posts", routes: [route("/private"), route("/latest", true)] });
-    const plugin = buildApiPlugin({ manifest: { ...manifest, id: pluginId, version: "1.0.0" }, modules: [mod] });
-    expect(mcpCatalog([plugin]).map(item => item.name)).toEqual(["example.news.posts.latest"]);
+    const plugin = buildApiPlugin({
+      manifest: { ...manifest, id: pluginId, version: "1.0.0" },
+      modules: [mod],
+    });
+    expect(mcpCatalog([plugin]).map(item => item.name)).toEqual([
+      "example.news.posts.latest",
+    ]);
   });
 });
