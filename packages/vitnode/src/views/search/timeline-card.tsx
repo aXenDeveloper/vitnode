@@ -26,7 +26,7 @@ import { searchSnippetAround, useSearchHighlight } from "./search-highlight";
 const CARD_LINK =
   "timeline-link after:absolute after:inset-0 after:z-1 focus-visible:outline-none";
 
-const Pictures = ({
+export const ResultPictures = ({
   item,
   cover,
 }: {
@@ -235,7 +235,7 @@ export const TimelineCard = ({
               : views === undefined && "@2xl:hidden",
           )}
         >
-          <Pictures cover={!activityKey} item={item} />
+          <ResultPictures cover={!activityKey} item={item} />
           {views !== undefined && replies !== undefined && (
             <span className="text-muted-foreground inline-flex items-center gap-3 text-sm">
               <span className="inline-flex items-center gap-1">

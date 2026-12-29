@@ -65,7 +65,11 @@ export const searchFeedQuery = ({
   };
 
   const { sort, ...filters } = params;
-  if (sort === "newest" && !Object.values(filters).some(Boolean)) {
+  if (
+    params.viewer === undefined &&
+    sort === "newest" &&
+    !Object.values(filters).some(Boolean)
+  ) {
     query.first = String(BROWSE_PAGE_SIZE);
   }
   // The single-author content browser renders a plain list, without previews.

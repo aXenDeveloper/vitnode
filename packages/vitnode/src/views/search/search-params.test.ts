@@ -170,7 +170,7 @@ describe("a search request, as the shared feed's parameters", () => {
   });
 
   it("is exactly the browse feed with an empty box", () => {
-    // An empty `/search` and `/discover` are one request, so one cache entry.
+    // Blank search terms share the same browse request.
     expect(searchFeedParamsFor({ search: "" })).toEqual({ sort: "newest" });
   });
 

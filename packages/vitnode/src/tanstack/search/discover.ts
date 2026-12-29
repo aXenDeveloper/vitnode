@@ -9,9 +9,14 @@ export const DISCOVER_FEED_PARAMS: SearchFeedParams = Object.freeze({
   sort: DISCOVER_FEED_SORT,
 });
 
-export const discoverFeedQueryKey = (locale: string) =>
-  feedQueryKey({ locale, params: DISCOVER_FEED_PARAMS });
+export const discoverFeedQueryKey = (locale: string, viewer = "") =>
+  feedQueryKey({ locale, params: { ...DISCOVER_FEED_PARAMS, viewer } });
 
-/** The Discover feed, as the one query definition every caller shares. */
-export const discoverFeedQueryOptions = ({ locale }: { locale: string }) =>
-  feedQueryOptions({ locale, params: DISCOVER_FEED_PARAMS });
+/** Warm the same viewer-specific page that the activity stream will read. */
+export const discoverFeedQueryOptions = ({
+  locale,
+  viewer = "",
+}: {
+  locale: string;
+  viewer?: string;
+}) => feedQueryOptions({ locale, params: { ...DISCOVER_FEED_PARAMS, viewer } });

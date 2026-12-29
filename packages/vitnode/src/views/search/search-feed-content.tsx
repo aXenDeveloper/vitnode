@@ -279,15 +279,28 @@ const RESULT_GAP_PX = 12;
  * The result cards, mounted only near the screen so a long session of
  * "load more" keeps a short DOM.
  */
-const SearchResultList = ({ items }: { items: SearchResultItem[] }) => {
+type ResultRenderer = (props: { item: SearchResultItem }) => React.ReactNode;
+
+const SearchResultList = ({
+  items,
+  renderCard: ResultCard = SearchResultCard,
+}: {
+  items: SearchResultItem[];
+  renderCard?: ResultRenderer;
+}) => {
   const list = useWindowVirtualList<HTMLUListElement>({
     count: items.length,
-    estimateSize: () => RESULT_CARD_ESTIMATE_PX,
+    estimateSize: index => {
+      if (ResultCard === SearchResultCard) return RESULT_CARD_ESTIMATE_PX;
+      const item = items.at(index);
+
+      return item?.image || item?.preview?.media.length ? 540 : 240;
+    },
     gap: RESULT_GAP_PX,
     getItemKey: index => {
       const item = items.at(index);
 
-      return item ? `${item.itemType}-${item.itemId}` : index;
+      return item ? `${item.pluginId}-${item.itemType}-${item.itemId}` : index;
     },
   });
 
@@ -299,7 +312,7 @@ const SearchResultList = ({ items }: { items: SearchResultItem[] }) => {
 
         return (
           <li key={row.key} {...list.rowProps(row)}>
-            <SearchResultCard item={item} />
+            <ResultCard item={item} />
           </li>
         );
       })}
@@ -328,6 +341,7 @@ export const SearchFeedList = ({
   chronological = true,
   highlight,
   owner,
+  renderCard,
   query: {
     data,
     fetchNextPage,
@@ -346,6 +360,7 @@ export const SearchFeedList = ({
   highlight?: string;
   owner?: SearchTimelineOwner;
   query: SearchFeedListQuery;
+  renderCard?: ResultRenderer;
   variant?: SearchFeedVariant;
 }) => {
   const t = useTranslations("core.search");
@@ -392,7 +407,10 @@ export const SearchFeedList = ({
     ) : (
       <div className="flex flex-col gap-3">
         {["a", "b", "c"].map(id => (
-          <Skeleton className="h-24 w-full rounded-xl" key={id} />
+          <Skeleton
+            className={cn("w-full rounded-xl", renderCard ? "h-56" : "h-24")}
+            key={id}
+          />
         ))}
       </div>
     );
@@ -448,7 +466,7 @@ export const SearchFeedList = ({
       <div className={cn("flex flex-col", items ? "gap-3" : "gap-6")}>
         {!isFetchNextPageError && errorAlert}
         {items ? (
-          <SearchResultList items={items} />
+          <SearchResultList items={items} renderCard={renderCard} />
         ) : (
           <SearchTimeline
             chronological={chronological}

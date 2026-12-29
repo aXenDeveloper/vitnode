@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { PluginRouteTranslator } from "@/routing";
 
+import { sessionQueryOptions } from "../auth/session-query";
 import { discoverFeedQueryOptions } from "./discover";
 
 export { DISCOVER_NAMESPACES } from "./namespaces";
@@ -25,8 +26,11 @@ export const loadDiscoverRoute = async ({
 }: DiscoverLoaderContext & {
   t: PluginRouteTranslator;
 }): Promise<DiscoverRouteData> => {
+  const session = queryClient.getQueryData(sessionQueryOptions().queryKey);
+  const viewer = String(session?.user?.id ?? "");
+
   await queryClient.infiniteQuery({
-    ...discoverFeedQueryOptions({ locale }),
+    ...discoverFeedQueryOptions({ locale, viewer }),
     staleTime: "static",
   });
 

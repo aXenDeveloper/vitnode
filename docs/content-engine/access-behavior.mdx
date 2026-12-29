@@ -45,9 +45,9 @@ The **Create**, **Comment** and **Download attachments** rules of an ancestor ar
 - A pending approval follows its record when the record moves, so it reaches the new container's moderators.
 - [Preview links](/docs/content-engine/editorial-previews) are signed by staff for one revision and show it whatever its scope's rules. Protected files inside it still need a reader the rules let in.
 
-## Search and Discover
+## Search and Activity
 
-Search, suggestions, Discover, popular items, facets, author lists and profile timelines all use the same rules, with every supported adapter:
+Search, suggestions, Activity, popular items, facets, author lists and profile timelines all use the same rules, with every supported adapter:
 
 1. Each search document stores the scopes its record is filed in, such as `forum.forums:12` or `blog.category:3`. They are read from the content tables whenever the document is written.
 2. A query keeps only documents whose every scope the reader may read. Postgres compares arrays; Elasticsearch uses a `terms_set` query.
