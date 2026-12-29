@@ -31,8 +31,8 @@ export type { VitNodeMetadata } from "./lib/metadata";
  * {@link buildApiConfig}. Server-only: it holds the database and secrets.
  */
 export interface VitNodeApiConfig {
-  /** Optional MCP access for signed-in members of these primary or secondary roles. */
-  mcp?: { roles: readonly number[] };
+  /** Mount the MCP endpoint. Members also need a role granted access in AdminCP. */
+  mcp?: boolean;
   /** The Activity Logs (audit log) the AdminCP shows under Staff. */
   activityLogs?: {
     /**

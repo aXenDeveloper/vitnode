@@ -184,7 +184,7 @@ export interface BuildRouteOptions<
   /** The Hono handler, typed from `route`: `c.req.valid(...)` and `c.json(...)` follow its schemas. */
   handler: RouteHandler<R & { path: P }, EnvVitNode>;
   hook?: RouteValidationHook;
-  /** Opt this read into MCP. Optional role IDs further narrow the host allowlist. */
+  /** Opt this read into MCP. Optional role IDs further narrow the AdminCP grant. */
   mcp?: boolean | { roles: readonly number[] };
   /**
    * Whether a member whose role requires two-factor sign-in must have set it

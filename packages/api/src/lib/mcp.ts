@@ -6,6 +6,8 @@ import type { VitNodeApiConfig } from "../vitnode.config";
 import type { BaseBuildModuleReturn } from "./module";
 import type { Route } from "./route";
 
+import { coreRoleSettings } from "./core-role-settings";
+import { getRoleSetting } from "./get-role-setting";
 import { getUserRoleIds } from "./user-roles";
 
 const envelope = z.object({
@@ -22,18 +24,19 @@ const invocation = z.object({
     .optional(),
 });
 
-/** Membership must pass both allowlists, even after an agent cached a previous catalog. */
-export function canUseMcp(
+/** Route restrictions can only narrow the role grant in AdminCP. */
+function allowsRoute(
   memberships: readonly number[],
-  allowed: readonly number[],
   optIn: Route["mcp"],
 ): boolean {
   if (!optIn) return false;
 
-  const has = (id: number) =>
-    Number.isSafeInteger(id) && id > 0 && memberships.includes(id);
-
-  return allowed.some(has) && (optIn === true || optIn.roles.some(has));
+  return (
+    optIn === true ||
+    optIn.roles.some(
+      id => Number.isSafeInteger(id) && id > 0 && memberships.includes(id),
+    )
+  );
 }
 
 interface Tool {
@@ -77,10 +80,7 @@ export function mcpCatalog(plugins: VitNodeApiConfig["plugins"]): Tool[] {
 }
 
 /** Create a stateless JSON-RPC endpoint behind VitNode's existing session and rate limits. */
-export function createMcpHandler(
-  plugins: VitNodeApiConfig["plugins"],
-  roles: readonly number[],
-) {
+export function createMcpHandler(plugins: VitNodeApiConfig["plugins"]) {
   const catalog = mcpCatalog(plugins);
 
   return async (
@@ -99,11 +99,13 @@ export function createMcpHandler(
 
     const user = c.get("user");
     if (!user) return c.body(null, 401);
+    // Never trust a client's previous tools/list. A revoked grant applies
+    // even when a client reuses a tool name from a cached catalog.
+    if (!(await getRoleSetting(c, coreRoleSettings.mcp.access, user))) {
+      return c.body(null, 403);
+    }
     const memberships = await getUserRoleIds(c, user);
-    if (!canUseMcp(memberships, roles, true)) return c.body(null, 403);
-    const tools = catalog.filter(t =>
-      canUseMcp(memberships, roles, t.entry.mcp),
-    );
+    const tools = catalog.filter(t => allowsRoute(memberships, t.entry.mcp));
     const input = envelope.safeParse(await c.req.json().catch(() => null));
     if (!input.success) {
       return c.json(

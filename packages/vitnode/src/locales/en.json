@@ -1,6 +1,15 @@
 {
   "@vitnode/core": {
-    "title": "Core"
+    "title": "Core",
+    "role_settings": {
+      "mcp": {
+        "title": "MCP",
+        "access": {
+          "label": "Allow MCP access",
+          "desc": "Members can use enabled MCP tools with their existing permissions when the API host enables MCP."
+        }
+      }
+    }
   },
   "@vitnode/core:dashboard": "Dashboard",
   "@vitnode/core:dashboard:can_view": "View own dashboard layout",

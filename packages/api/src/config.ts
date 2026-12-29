@@ -305,8 +305,8 @@ export function VitNodeAPI({
   // each isolate's first request opens a database connection for cold reads.
   if (!isWorkerdRuntime()) void registerCron();
 
-  if (vitNodeApiConfig.mcp) {
-    const mcp = createMcpHandler(plugins, vitNodeApiConfig.mcp.roles);
+  if (vitNodeApiConfig.mcp === true) {
+    const mcp = createMcpHandler(plugins);
     app.post(
       "/mcp",
       async c => await mcp(c, async request => await app.fetch(request, c.env)),

@@ -1,6 +1,15 @@
 {
   "@vitnode/core": {
-    "title": "Rdzeń"
+    "title": "Rdzeń",
+    "role_settings": {
+      "mcp": {
+        "title": "MCP",
+        "access": {
+          "label": "Zezwalaj na dostęp do MCP",
+          "desc": "Użytkownicy mogą korzystać z udostępnionych narzędzi w ramach swoich uprawnień, gdy na serwerze API włączono MCP."
+        }
+      }
+    }
   },
   "@vitnode/core:cron": "Zadania cron",
   "@vitnode/core:cron:can_run": "Uruchamianie zadań cron",

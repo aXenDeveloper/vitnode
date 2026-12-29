@@ -120,17 +120,26 @@ Add `mcp: true` next to `route` in a `buildRoute` call. For a smaller audience u
 query schema. Only static GET routes with scalar query parameters and JSON
 responses are supported. Do not opt in endpoints that set cookies or change data.
 
-Enable the host with `mcp: { roles: [7] }` in `buildApiConfig`. Use existing
-role IDs from your installation. Members must have an allowed primary or
-secondary role and satisfy the route restriction. Removing a role takes effect
-on the next call. The host checks both lists even for calls from a cached catalog.
+### Grant access in AdminCP
+
+Enable the development endpoint with `mcp: true` in `buildApiConfig`. The host
+switch only mounts the endpoint. Access starts off for every role.
+
+1. In **AdminCP → Core → Members → Roles**, edit the role you trust.
+2. Select **Core → MCP**, turn on **Allow MCP access** and save.
+3. Assign the role as a primary or secondary role to a dedicated test member.
+
+Guests cannot use MCP. One enabled role is enough. An optional route role list
+can narrow this grant further. The normal route permissions still apply.
+To revoke access, switch it off for every role that grants the member MCP
+access. Both discovery and invocation check the current grant on each request.
 
 ### Try it in the local demo
 
-1. Set `VITNODE_MCP_ROLES` on the demo API to a comma-separated list of local test role IDs. Restart the API.
+1. Set `VITNODE_MCP_ENABLED=true` on the demo API and restart it. Grant access in AdminCP as described above. Changes to role settings take effect without restarting.
 2. Sign in with a dedicated local test member. Supply its local member session and device cookies in the bridge process environment as `VITNODE_MCP_COOKIE`. Keep credentials out of source control, prompts, tool arguments and logs.
 3. In a trusted local MCP client, choose stdio and run `node packages/mcp/stdio.mjs` from the repository root. The bridge only contacts loopback. The default endpoint is `http://127.0.0.1:8000/api/mcp`.
 4. List the tools and call `vitnode.core.search` with `{"search":"forum"}`. Compare the result with what that member can read on the site.
-5. Remove the role and repeat the call. The server should deny access even when the client remembers the name.
+5. Turn off **Allow MCP access** in the role editor and repeat the call. The server should deny access even when the client remembers the name.
 
 Leave this development endpoint off on public hosts. Remote OAuth clients and writes are outside this preview.
