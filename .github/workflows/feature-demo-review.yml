@@ -1,0 +1,103 @@
+name: Review VitNode feature screens
+on:
+  push:
+    branches: [preview/vitnode-feature-review-1229]
+    paths: [.review/screens.mjs]
+permissions:
+  contents: read
+jobs:
+  preview:
+    name: Demo ${{ matrix.pr }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      max-parallel: 5
+      fail-fast: false
+      matrix:
+        include: [{"pr":1077,"sha":"ced54fbefc2801cc6582ca6e88b2c9bcdc4f1f7d"},{"pr":1076,"sha":"317d8cf8db892bb20ca8a95be1197d9563391439"},{"pr":1075,"sha":"1aa96a1d49741d51c451c7d1d6671b132df0535e"},{"pr":1074,"sha":"ca92ebafaa77ce93056de61e7092ec58377927e1"},{"pr":1073,"sha":"6940f6a9cac5a015dfdfb30189f65b8bde2564bc"},{"pr":1072,"sha":"4b1ba4372ff3433efc9d8995a156def79985f5a8"},{"pr":1071,"sha":"ee93ab26142f001833b5345f60312af4b51332c8"},{"pr":1070,"sha":"05e090c7a2bdcafb721f878f0d648b41bc8c4162"},{"pr":1069,"sha":"8097837aeb96edee0aba4995f08effec4e5baf86"},{"pr":1068,"sha":"81e96907b1cb22c39cb1614ead143d8c22730f0a"}]
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 12
+    env:
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      VITNODE_WEB_URL: http://localhost:3000
+      VITNODE_API_URL: http://localhost:8000
+      DEMO_PR: ${{ matrix.pr }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: harness
+          sparse-checkout: .review
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.sha }}
+          path: app
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: app/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build and migrate the disposable site
+        working-directory: app
+        run: |
+          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          bun install --frozen-lockfile
+          bun run build:scripts
+          bun run build:plugins
+          if [[ "$DEMO_PR" == 1077 || "$DEMO_PR" == 1076 ]]; then
+            for migration in apps/api/migrations/*/migration.sql; do
+              if [ ! -f "$(dirname "$migration")/snapshot.json" ]; then
+                mv "$(dirname "$migration")" "$RUNNER_TEMP/"
+              fi
+            done
+          fi
+          bun run db:prepare
+          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Install browser
+        working-directory: harness/.review
+        run: |
+          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
+          ./node_modules/.bin/playwright install chromium
+      - name: Check desktop and mobile
+        working-directory: app
+        run: |
+          if [ "$DEMO_PR" = 1068 ]; then
+            sudo apt-get update -qq >/dev/null
+            sudo apt-get install -y -qq clamav-daemon >/dev/null
+            sudo systemctl stop clamav-freshclam || true
+            sudo freshclam --quiet || true
+            sudo systemctl restart clamav-daemon
+            export VITNODE_CLAMD_SOCKET=/var/run/clamav/clamd.ctl
+          fi
+          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
+          for round in {1..45}; do
+            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
+          export VITNODE_MCP_ROLES="$(psql "$POSTGRES_URL" -Atc 'select "roleId" from core_users order by id limit 1')"
+          case "$DEMO_PR" in
+            1069)
+              (cd apps/api && PORT=8090 bun src/index.ts) > "$RUNNER_TEMP/mcp.log" 2>&1 &
+              sleep 6 ;;
+            1076) bun run scripts/demo/calendar.ts --demo ;;
+            1077)
+              psql "$POSTGRES_URL" -c "UPDATE core_users SET \"emailVerified\"=true; INSERT INTO core_role_settings (\"roleId\",\"pluginId\",key,value) SELECT \"roleId\",'@vitnode/support','tickets.create','true'::jsonb FROM core_users WHERE email='test@test.com' ON CONFLICT DO NOTHING";;
+            1070|1072|1073|1074|1075)
+              bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" || tail -10 "$RUNNER_TEMP/seed.log"
+              export SOURCE_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Maya Chen' limit 1")"
+              export TARGET_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Tomasz Nowak' limit 1")"
+              export RELATED_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Inês Duarte' limit 1")"
+              export SPAM_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Best Deals Shop' limit 1")" ;;
+          esac
+          node ../harness/.review/screens.mjs
