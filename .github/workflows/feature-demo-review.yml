@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1076,"sha":"317d8cf8db892bb20ca8a95be1197d9563391439"},{"pr":1077,"sha":"3cd2bdcd4b64b680e7d223bd9a5e2e57e803861b"}]
+        include: [{"pr":0,"sha":"5ead57a14c1671c4a86285f9fb8ff34fae424cfe"}]
     services:
       postgres:
         image: postgres:17
@@ -61,11 +61,29 @@ jobs:
             done
           fi
           bun run db:prepare
-          cd apps/api/migrations
-          for f in */snapshot.json; do
-            if ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
-              echo "Generated $f"
-              base64 -w 1024 "$f" | sed 's/^/SNAPSHOT /'
-              base64 -w 1024 "$(dirname "$f")/migration.sql" | sed 's/^/SQL /'
-            fi
+          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Install browser
+        working-directory: harness/.review
+        run: |
+          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
+          ./node_modules/.bin/playwright install chromium
+      - name: Check desktop and mobile
+        working-directory: app
+        run: |
+          if [ "$DEMO_PR" = 1068 ]; then
+            sudo apt-get update -qq >/dev/null
+            sudo apt-get install -y -qq clamav-daemon >/dev/null
+            sudo systemctl stop clamav-freshclam || true
+            sudo freshclam --quiet || true
+            sudo systemctl restart clamav-daemon
+            export VITNODE_CLAMD_SOCKET=/var/run/clamav/clamd.ctl
+          fi
+          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
+          for round in {1..45}; do
+            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
+            sleep 2
           done
+          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
+          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Maya Chen","email":"maya@example.org","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
+          node ../harness/.review/screens.mjs
