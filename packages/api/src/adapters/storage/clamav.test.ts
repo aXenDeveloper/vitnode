@@ -15,7 +15,7 @@ describe("ClamAV adapter", () => {
     const expected = Buffer.from("zINSTREAM\0\x00\x00\x00\x03abc\0\0\0\0");
     let received = Buffer.alloc(0);
     const server = createServer(socket => {
-      socket.on("data", chunk => {
+      socket.on("data", (chunk: Buffer) => {
         received = Buffer.concat([received, chunk]);
         if (received.length >= expected.length) {
           socket.write(reply.slice(0, 3));
