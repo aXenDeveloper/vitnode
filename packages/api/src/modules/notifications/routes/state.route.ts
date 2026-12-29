@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { getNotificationState } from "@/models/notifications/inbox";
+import { json } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -14,10 +15,7 @@ export const notificationStateRoute = buildRoute({
       "The signed-in user's unread count and its revision - one primary-key read, never a COUNT(*).",
     path: "/state",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodNotificationState } },
-        description: "Unread state",
-      },
+      200: json(zodNotificationState, "Unread state"),
       ...unauthorizedResponse,
     },
   },

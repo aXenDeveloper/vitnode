@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { PasskeyModel } from "@/models/passkey";
+import { json } from "@/modules/openapi";
 
 import { passkeyFailure } from "../lib/failure";
 import {
@@ -16,14 +17,10 @@ export const passkeyAuthenticationOptionsRoute = buildRoute({
       "Start signing in with a passkey. No email is needed - the browser offers the passkeys it holds for this site.",
     path: "/sign-in/options",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodPasskeyAuthenticationOptionsSchema,
-          },
-        },
-        description: "WebAuthn request options for the browser",
-      },
+      200: json(
+        zodPasskeyAuthenticationOptionsSchema,
+        "WebAuthn request options for the browser",
+      ),
       ...PASSKEY_ERROR_RESPONSES,
     },
   },

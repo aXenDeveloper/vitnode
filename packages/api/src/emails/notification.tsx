@@ -1,4 +1,4 @@
-import { Heading, Hr, Link, Section, Text } from "react-email";
+import { Heading, Hr, Link, Section, Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
@@ -71,7 +71,7 @@ export default function NotificationEmailTemplate({
 
 NotificationEmailTemplate.PreviewProps = {
   ...DefaultTemplateEmail.PreviewProps,
-  actionLabel: "View",
+  actionLabel: "View details",
   entries: [
     {
       body: "A new article was published in a category you follow.",

@@ -224,7 +224,6 @@ function Comparison({
   // already set targetRef, so their echo through the prop is a no-op.
   React.useEffect(() => {
     const next = clampPosition(controlledPosition ?? targetRef.current);
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (next === targetRef.current) return;
 
     targetRef.current = next;
@@ -271,7 +270,7 @@ function Comparison({
           aria-valuenow={valueNow}
           aria-valuetext={`${valueNow}%`}
           className={cn(
-            "group/comparison focus-visible:ring-ring/50 relative isolate w-full touch-pan-y overflow-hidden outline-none select-none focus-visible:ring-3",
+            "group/comparison focus-visible:outline-ring relative isolate w-full touch-pan-y overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-offset-2",
             mode === "drag" && !disabled && "cursor-ew-resize",
             isDragging && "cursor-grabbing",
             disabled && "opacity-60",
@@ -492,12 +491,10 @@ function ComparisonHandle({
                 <CaretLeftIcon
                   aria-hidden
                   className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:-translate-x-px group-data-dragging/comparison:-translate-x-0.5 motion-reduce:transition-none"
-                  weight="duotone"
                 />
                 <CaretRightIcon
                   aria-hidden
                   className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:translate-x-px group-data-dragging/comparison:translate-x-0.5 motion-reduce:transition-none"
-                  weight="duotone"
                 />
               </div>
             ))}

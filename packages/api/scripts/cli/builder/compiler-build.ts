@@ -149,6 +149,13 @@ const compileAndCheck = async ({
   if (ui.verbose && captured.trim() !== "") ui.line(captured.trimEnd());
 };
 
+interface CompilerBuildOptions {
+  loadTsdown?: LoadTsdown;
+  project: Project;
+  runStep?: StepRunner;
+  ui: Ui;
+}
+
 /**
  * A standalone API app's build for Node: tsdown compiles `src` into `dist`
  * with the `@/` aliases resolved, while `tsc` checks the types.
@@ -158,12 +165,7 @@ export const runApiBuild = async ({
   project,
   runStep = runStepWithNode,
   ui,
-}: {
-  loadTsdown?: LoadTsdown;
-  project: Project;
-  runStep?: StepRunner;
-  ui: Ui;
-}): Promise<void> => {
+}: CompilerBuildOptions): Promise<void> => {
   const tsdown = await loadTsdown(project.root);
 
   await compileAndCheck({
@@ -190,12 +192,7 @@ export const runPackageBuild = async ({
   project,
   runStep = runStepWithNode,
   ui,
-}: {
-  loadTsdown?: LoadTsdown;
-  project: Project;
-  runStep?: StepRunner;
-  ui: Ui;
-}): Promise<void> => {
+}: CompilerBuildOptions): Promise<void> => {
   const tsdown = await loadTsdown(project.root);
   const staging = declarationsStagingDir(project.root);
 

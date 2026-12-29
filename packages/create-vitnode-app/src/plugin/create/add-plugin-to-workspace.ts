@@ -99,41 +99,19 @@ export const addPluginToWorkspace = async ({
         continue;
       }
 
-      let workspaceReference: string;
-
-      switch (packageManager) {
-        case "bun":
-          workspaceReference = "workspace:*";
-          break;
-        case "npm":
-          workspaceReference = "*";
-          break;
-        case "pnpm":
-          workspaceReference = "workspace:*";
-          break;
-        case "yarn":
-          workspaceReference = "workspace:*";
-          break;
-        default:
-          workspaceReference = "workspace:*";
-      }
-
-      pkg.dependencies ??= {};
-
-      pkg.dependencies[pluginName] = workspaceReference;
-
-      pkg.dependencies = Object.keys(pkg.dependencies)
-        .sort()
-        .reduce<Record<string, string>>((acc, key) => {
-          acc[key] = pkg.dependencies?.[key] ?? "";
-
-          return acc;
-        }, {});
+      const dependencies: Record<string, string> = {
+        ...pkg.dependencies,
+        [pluginName]: packageManager === "npm" ? "*" : "workspace:*",
+      };
+      pkg.dependencies = Object.fromEntries(
+        Object.keys(dependencies)
+          .sort()
+          .map(name => [name, dependencies[name]]),
+      );
 
       await writeJson(packageJsonPath, pkg);
     } catch {
       // Skip files that can't be read or parsed
-      continue;
     }
   }
 };

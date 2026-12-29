@@ -44,7 +44,8 @@ export const searchSuggestQueryOptions = ({
         );
       }
 
-      return (await response.json()).items;
+      // Records and, beside them, the tags in use on readable records.
+      return await response.json();
     },
     queryKey: [...SEARCH_QUERY_ROOT, "suggest", locale, term] as const,
     staleTime: RECORD_STALE_TIME,

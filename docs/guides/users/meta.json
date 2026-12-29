@@ -1,0 +1,15 @@
+{
+  "title": "Members and roles",
+  "icon": "Users",
+  "defaultOpen": true,
+  "pages": [
+    "add-user",
+    "create-role",
+    "assign-role",
+    "profile-fields",
+    "administrators",
+    "temporary-roles",
+    "../../dev/working-with-users/promotions",
+    "account-deletion"
+  ]
+}

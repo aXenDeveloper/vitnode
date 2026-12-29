@@ -1,16 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import type {
   ContentRefreshClientMessage,
   ContentRefreshScope,
   ContentRefreshServerMessage,
 } from "@vitnode/api/content/live/refresh";
 
+import { act, render, screen } from "@testing-library/react";
 import {
   contentRefreshChannel,
   contentRefreshRoom,
 } from "@vitnode/api/content/live/refresh";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
 import type { ContentLiveRefreshHandlers } from "./live-refresh";

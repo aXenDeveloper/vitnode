@@ -12,7 +12,6 @@ import { useNow, useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -21,8 +20,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletion, AccountDeletionsPage } from "./deletions-query";
@@ -51,6 +51,7 @@ const Member = ({ row }: { row: AccountDeletion }) => {
     <Link
       className="text-foreground font-medium break-words underline-offset-4 hover:underline"
       to={`/admin/core/users/${row.user.id}`}
+      {...sharedItemPart(`/admin/core/users/${row.user.id}`, "title")}
     >
       {row.user.name}
     </Link>
@@ -84,9 +85,9 @@ const Step = ({
         )}
       >
         {tone === "done" ? (
-          <CheckIcon aria-hidden weight="duotone" />
+          <CheckIcon aria-hidden />
         ) : tone === "bad" ? (
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
         ) : null}
       </span>
       <span className="bg-border w-0.5 flex-1 rounded-full group-last:hidden" />
@@ -316,18 +317,15 @@ export const AccountDeletionsTable = ({
             header: "",
             align: "right",
             cell: ({ row }) => (
-              <TooltipWithContent text={t("details.open")}>
-                <Button
-                  aria-label={t("details.open_label", {
-                    ref: deletionRef(row.id),
-                  })}
-                  onClick={() => setOpenId(row.id)}
-                  size="icon"
-                  variant="ghost"
-                >
-                  <SidebarIcon aria-hidden weight="duotone" />
-                </Button>
-              </TooltipWithContent>
+              <IconAction
+                aria-label={t("details.open_label", {
+                  ref: deletionRef(row.id),
+                })}
+                onClick={() => setOpenId(row.id)}
+                tooltip={t("details.open")}
+              >
+                <SidebarIcon aria-hidden weight="duotone" />
+              </IconAction>
             ),
           },
         ]}

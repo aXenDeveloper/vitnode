@@ -22,6 +22,7 @@ import type {
   SsoProfileField,
 } from "@/lib/shared/sso-profile";
 
+import { emailMailboxKey } from "@/lib/email-mailbox-key";
 import {
   ROLE_GRANT_END_REASONS,
   ROLE_GRANT_SLOTS,
@@ -41,6 +42,26 @@ import {
 import { core_files } from "./files";
 import { core_languages } from "./languages";
 import { core_roles } from "./roles";
+
+/**
+ * What an authenticator that came with an imported account still needs:
+ *
+ * - `required`: the member has to replace it, and nothing starts a session.
+ * - `completed`: they proved the old one and confirmed a new one.
+ * - `reset`: it was removed on purpose, before or after that.
+ */
+export const MFA_ROTATION_STATES = ["required", "completed", "reset"] as const;
+
+export type MfaRotationState = (typeof MFA_ROTATION_STATES)[number];
+
+// Inlined, because a CHECK constraint's DDL cannot carry bind parameters.
+const inList = (values: readonly string[]): SQL =>
+  sql
+    .join(
+      values.map(value => sql`${value}`),
+      sql`, `,
+    )
+    .inlineParams();
 
 export const core_users = camelCase.table.withRLS(
   "core_users",
@@ -92,13 +113,30 @@ export const core_users = camelCase.table.withRLS(
     // Active rows of `core_user_follows`, kept in the follow's transaction.
     followersCount: t.integer().notNull().default(0),
     followingCount: t.integer().notNull().default(0),
+    /**
+     * Goes up when an account hold is placed or released, so a sign-in or a
+     * link that began before cannot finish after. Server-only: never select it
+     * into anything a client gets.
+     */
+    authRevision: t.integer().notNull().default(0),
+    /**
+     * `null` unless an authenticator was imported with the account. Kept here,
+     * not with the authenticator, so one that went missing still blocks every
+     * session. Server-only, like `authRevision`.
+     */
+    mfaRotationState: t.varchar({ enum: MFA_ROTATION_STATES, length: 16 }),
   }),
   t => [
+    check(
+      "core_users_mfa_rotation_state_check",
+      sql`${t.mfaRotationState} IN (${inList(MFA_ROTATION_STATES)})`,
+    ),
     index("core_users_avatar_id_idx").on(t.avatarId),
     index("core_users_cover_id_idx").on(t.coverId),
     index("core_users_created_at_id_idx").on(t.createdAt, t.id),
     index("core_users_role_id_idx").on(t.roleId),
     index("core_users_reputation_idx").on(t.reputation),
+    index("core_users_email_mailbox_idx").on(emailMailboxKey(t.email)),
   ],
 );
 
@@ -247,15 +285,6 @@ export const core_users_sso = camelCase.table.withRLS(
   ],
 );
 
-// Inlined, because a CHECK constraint's DDL cannot carry bind parameters.
-const inList = (values: readonly string[]): SQL =>
-  sql
-    .join(
-      values.map(value => sql`${value}`),
-      sql`, `,
-    )
-    .inlineParams();
-
 export const core_users_sso_profile_sources = camelCase.table.withRLS(
   "core_users_sso_profile_sources",
   t => ({
@@ -306,6 +335,8 @@ export const core_users_sso_operations = camelCase.table.withRLS(
     }>(),
     codeVerifier: t.varchar({ length: 128 }),
     nonce: t.varchar({ length: 128 }),
+    /** `core_users.authRevision` when the round trip began. */
+    authRevision: t.integer().notNull().default(0),
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
   }),
@@ -368,6 +399,7 @@ export const core_sso_pending = camelCase.table.withRLS(
     confirmExpiresAt: t.timestamp(),
     confirmSends: t.integer().notNull().default(0),
     confirmSentAt: t.timestamp(),
+    /** When the provider round trip began, not when this row was written. */
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
   }),
@@ -407,4 +439,16 @@ export const core_users_forgot_password = camelCase.table.withRLS(
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
   }),
+);
+
+/** One shared sign-in budget per canonical address, including unknown addresses. */
+export const core_password_attempts = camelCase.table.withRLS(
+  "core_password_attempts",
+  t => ({
+    identifier: t.varchar({ length: 64 }).primaryKey(),
+    attempts: t.integer().notNull(),
+    retryAt: t.timestamp().notNull(),
+    expiresAt: t.timestamp().notNull(),
+  }),
+  t => [index("core_password_attempts_expires_at_idx").on(t.expiresAt)],
 );

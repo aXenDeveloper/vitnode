@@ -2,10 +2,11 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { requireModerator } from "@/lib/moderation/access";
+import { json } from "@/modules/openapi";
 
 import { recordReportAudit } from "../lib/audit";
 import { appendReportEvent, authorizeReport } from "../lib/reports";
-import { json, reportIdParams, richNoteSchema } from "../moderation.schema";
+import { reportIdParams, richNoteSchema } from "../moderation.schema";
 import { body, mutationResponses } from "../report-workflow.schema";
 
 export const noteReportRoute = buildRoute({

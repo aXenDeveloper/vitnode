@@ -174,8 +174,7 @@ export const createSlugNormalizer = (
       for (const slugField of slugFields) {
         const supplied = next[slugField.name];
 
-        // A supplied value is normalised rather than trusted, so the same rules
-        // apply whether the slug came from the caller or from the source field.
+        // A supplied value follows the same rules as a derived one.
         if (typeof supplied === "string") {
           next[slugField.name] = toSlug(slugField, supplied, false, options);
           continue;
@@ -186,8 +185,7 @@ export const createSlugNormalizer = (
           continue;
         }
 
-        // `assertSlugSources` guarantees a source exists whenever the create
-        // schema lets the value be omitted, so this is the derived branch.
+        // `assertSlugSources` guarantees a source when the value is omitted.
         const source = slugField.source ?? "";
         const from = next[source];
 
@@ -207,9 +205,8 @@ export const createSlugNormalizer = (
 
       const next = { ...patch };
 
-      // A slug is never re-derived here: editing the title of a published
-      // article must not silently move its URL and 404 every link to it.
-      // Sending the slug is the only way to change it.
+      // Never re-derived: editing a published article's title must not move its
+      // URL. Sending the slug is the only way to change it.
       for (const slugField of slugFields) {
         const supplied = next[slugField.name];
         if (typeof supplied !== "string") continue;

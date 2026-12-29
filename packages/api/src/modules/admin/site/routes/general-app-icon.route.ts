@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodSiteAppIconUpload, zodSiteSettingsError } from "../general.schema";
 import { AppIconRejected, storeSiteAppIcons } from "../lib/app-icon";
@@ -27,14 +28,11 @@ export const uploadSiteAppIconAdminRoute = buildRoute({
       },
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteAppIconUpload } },
-        description: "Stored icons",
-      },
-      400: {
-        content: { "application/json": { schema: zodSiteSettingsError } },
-        description: "Not a PNG of the exact size, or too big",
-      },
+      200: json(zodSiteAppIconUpload, "Stored icons"),
+      400: json(
+        zodSiteSettingsError,
+        "Not a PNG of the exact size, or too big",
+      ),
     },
   },
   handler: async c => {

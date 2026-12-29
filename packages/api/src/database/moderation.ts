@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { camelCase, index } from "drizzle-orm/pg-core";
 
 import type {
@@ -65,6 +66,9 @@ export const core_moderation_reports = camelCase.table.withRLS(
     scopeFamily: t.varchar({ length: 100 }),
     scopeId: t.varchar({ length: 64 }),
     openKey: t.varchar({ length: 255 }).unique(),
+    // Set once a moderator moves the card by hand. Until then the report ranks
+    // by its creation time; `reportRank` in `lib/report-rank.ts` reads both.
+    boardRank: t.numeric(),
     version: t.integer().notNull().default(1),
     createdAt: t.timestamp().notNull().defaultNow(),
     updatedAt: t
@@ -80,6 +84,15 @@ export const core_moderation_reports = camelCase.table.withRLS(
       t.targetId,
     ),
     index("core_moderation_reports_status_idx").on(t.status, t.createdAt),
+    index("core_moderation_reports_board_idx").on(
+      t.status,
+      sql`(coalesce(${t.boardRank}, extract(epoch from ${t.createdAt})))`,
+      t.id,
+    ),
+    index("core_moderation_reports_rank_idx").on(
+      sql`(coalesce(${t.boardRank}, extract(epoch from ${t.createdAt})))`,
+      t.id,
+    ),
     // The "all" queue has no status to lead with.
     index("core_moderation_reports_created_at_id_idx").on(t.createdAt, t.id),
     index("core_moderation_reports_assignee_idx").on(t.assigneeId),

@@ -53,13 +53,17 @@ const installCommand = (pm: string): string => {
  * `node_modules` is removed first: an install over a dev one leaves the dev
  * packages behind in pnpm's store folder.
  */
-const prodInstallCommand = (pm: string): string => {
+const prodInstallCommand = (pm: string, split: boolean): string => {
   const clean =
     "find . -name node_modules -type d -prune -exec rm -rf {} + && ";
-  if (pm === "npm") return "npm ci --omit=dev";
-  if (pm === "bun") return `${clean}bun install --production --frozen-lockfile`;
+  if (pm === "npm") {
+    return `${clean}npm ci --omit=dev${split ? " --workspace=apps/api" : ""}`;
+  }
+  if (pm === "bun") {
+    return `${clean}bun install --production --frozen-lockfile${split ? " --filter ./apps/api" : ""}`;
+  }
 
-  return `${clean}pnpm install --prod --frozen-lockfile`;
+  return `${clean}pnpm install --prod --frozen-lockfile${split ? " --filter ./apps/api..." : ""}`;
 };
 
 const storeCache = (pm: string): string => {
@@ -135,7 +139,7 @@ export const dockerfile = ({
     "# and run `--target migrate` once per deploy, before the new version starts.",
     "# docker-compose.prod.yml does all of it.",
     "",
-    `FROM ${NODE_IMAGE} AS build`,
+    `FROM ${NODE_IMAGE} AS tools`,
     "WORKDIR /app",
   ];
 
@@ -154,6 +158,7 @@ export const dockerfile = ({
   }
   lines.push(
     "",
+    "FROM tools AS build",
     "COPY . .",
     `RUN --mount=type=cache,target=${storeCache(pm)} ${installCommand(pm)}`,
   );
@@ -171,12 +176,35 @@ export const dockerfile = ({
     lines.push("", "ENV NODE_ENV=production", `RUN ${pm} run build`);
   }
 
+  const split = layout.api !== undefined && layout.app !== undefined;
+  const discard = [
+    ".turbo",
+    "apps/*/.turbo",
+    "plugins/*/.turbo",
+    ...(split ? ["apps/web"] : []),
+    ...(layout.app?.embedsApi
+      ? [".output", ".nitro", ".tanstack"].map(
+          dir => `${workdir(layout.db)}/${dir}`,
+        )
+      : []),
+  ];
+
   lines.push(
     "",
-    "# Applies pending migrations and seeds what VitNode needs, then exits.",
-    "FROM build AS migrate",
+    "# Keep built plugins and workspace links, without web output or dev tools.",
+    "FROM build AS server-files",
+    "# Drizzle reads the shared tsconfig when loading the schema.",
+    "RUN mkdir /tmp/vitnode-config && cp node_modules/@vitnode/config/package.json node_modules/@vitnode/config/tsconfig.json /tmp/vitnode-config/",
+    `RUN --mount=type=cache,target=${storeCache(pm)} ${prodInstallCommand(pm, split)}`,
+    `RUN rm -rf ${discard.join(" ")}`,
+    "",
+    "# The migration CLI uses Node and the selected package manager.",
+    "FROM tools AS migrate",
+    "COPY --from=server-files --chown=node:node /app /app",
+    "COPY --from=server-files /tmp/vitnode-config /app/node_modules/@vitnode/config",
     `WORKDIR ${workdir(layout.db)}`,
     "ENV NODE_ENV=production",
+    "USER node",
     `CMD ["${pm}", "run", "db:migrate"]`,
   );
 
@@ -205,13 +233,9 @@ export const dockerfile = ({
     const entry = runtime === "bun" ? "src/index.ts" : "dist/index.js";
     lines.push(
       "",
-      "# The build without devDependencies: what the API needs at runtime.",
-      "FROM build AS api-deps",
-      `RUN --mount=type=cache,target=${storeCache(pm)} ${prodInstallCommand(pm)}`,
-      "",
       "# The API runs from the workspace with its production packages.",
       `FROM ${runtimeImage} AS api`,
-      `COPY --from=api-deps --chown=${user}:${user} /app /app`,
+      `COPY --from=server-files --chown=${user}:${user} /app /app`,
       `WORKDIR ${workdir(layout.api.dir)}`,
       `RUN mkdir -p ${UPLOADS} && chown ${user}:${user} public ${UPLOADS}`,
       "ENV NODE_ENV=production PORT=8000",
@@ -227,10 +251,13 @@ export const dockerfile = ({
 
 /** Keeps secrets, local data and anything the build regenerates out of the image. */
 export const DOCKERIGNORE = `# Never send secrets or local data to the build
-.env
-.env.*
-!.env.example
+# (a leading **/ covers the project root and every workspace folder)
+**/.env
+**/.env.*
+!**/.env.example
 docker/dev
+**/public/uploads
+**/storage/private
 
 # Rebuilt inside the image
 **/node_modules
@@ -315,7 +342,7 @@ ${build("api")}
     restart: unless-stopped
     environment: *server-env
     ports:
-      - '\${API_PORT:-8000}:8000'
+      - '\${API_BIND:-127.0.0.1}:\${API_PORT:-8000}:8000'
     volumes:
       - uploads:${uploadsPath(layout)}
 ${ready}`);
@@ -331,11 +358,15 @@ ${build("app")}
         ? `
       # The web app reaches the database only through the API.
       VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
-      VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}`
+      VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}
+      # Signs the visitor's address for the API, so rate limits stay per visitor.
+      CRON_SECRET: \${CRON_SECRET:?Set CRON_SECRET to a long random string}
+      # Proxies in front of this app. Write a number here if the API has another count.
+      VITNODE_TRUSTED_PROXY_HOPS: \${VITNODE_TRUSTED_PROXY_HOPS:-0}`
         : " *server-env"
     }
     ports:
-      - '\${APP_PORT:-3000}:3000'${
+      - '\${APP_BIND:-127.0.0.1}:\${APP_PORT:-3000}:3000'${
         split
           ? ""
           : `
@@ -351,9 +382,16 @@ ${
 }`);
   }
 
+  const binds = [
+    ...(layout.app ? ["APP_BIND=0.0.0.0"] : []),
+    ...(layout.api ? ["API_BIND=0.0.0.0"] : []),
+  ].join(" and ");
+
   return `# Production stack. Put the variables below in .env.production, then:
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-# PostgreSQL and Redis are not published; only the server ports are.
+# PostgreSQL and Redis are not published. The server ports listen on 127.0.0.1,
+# for a reverse proxy on this host. To let visitors reach them without a proxy,
+# set ${binds} and keep VITNODE_TRUSTED_PROXY_HOPS at 0.
 name: ${appName}
 
 x-server-env: &server-env
@@ -363,6 +401,7 @@ x-server-env: &server-env
   VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
   CRON_SECRET: \${CRON_SECRET:?Set CRON_SECRET to a long random string}
   # 0 when visitors reach the container directly, 1 behind one reverse proxy.
+  # Above 0, anyone who reaches the port around the proxy can forge an address.
   VITNODE_TRUSTED_PROXY_HOPS: \${VITNODE_TRUSTED_PROXY_HOPS:-0}
 
 services:

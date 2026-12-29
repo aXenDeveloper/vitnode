@@ -1,5 +1,6 @@
-import { Hr, Link, Section, Text } from "react-email";
 import { createTranslator } from "use-intl";
+
+import { Hr, Link, Section, Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
@@ -35,8 +36,6 @@ export const ActionLinkEmail = ({
 }: ActionLinkEmailProps) => {
   const t = createTranslator({ ...i18n, namespace });
 
-  const userName = user?.name ?? "there";
-
   return (
     <DefaultTemplateEmail
       i18n={i18n}
@@ -48,7 +47,11 @@ export const ActionLinkEmail = ({
     >
       <EmailCard>
         <EmailCardHeader>
-          <EmailCardTitle>{t("greeting", { name: userName })}</EmailCardTitle>
+          <EmailCardTitle>
+            {user?.name
+              ? t("greeting", { name: user.name })
+              : t("greeting_no_name")}
+          </EmailCardTitle>
           <EmailCardDescription>{t("intro")}</EmailCardDescription>
         </EmailCardHeader>
 

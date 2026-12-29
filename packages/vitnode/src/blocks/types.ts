@@ -81,7 +81,7 @@ export type AnyBlockDefinition = BlockDefinition;
 
 /**
  * A plugin's widgets as the browser registers them, collected into the app's
- * generated `src/blocks.gen.ts`. The API registers the same ids from schemas
+ * generated `src/generated/blocks.gen.ts`. The API registers the same ids from schemas
  * (`buildApiPlugin({ blocks })`), so both sides namespace them identically.
  */
 export type BlockPluginSource<

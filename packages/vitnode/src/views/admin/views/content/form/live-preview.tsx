@@ -22,17 +22,10 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import { useContentEditorialTransport } from "../actions/editorial-transport";
 import { useContentFormOptional } from "./context";
@@ -417,7 +410,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ArrowClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("open")}>
@@ -432,7 +425,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ArrowSquareOutIcon aria-hidden weight="duotone" />
+              <ArrowSquareOutIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("close")}>
@@ -443,7 +436,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </TooltipWithContent>
         </div>
@@ -466,30 +459,22 @@ export const ContentLivePreview = ({
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 items-center p-4">
-          <Empty role="alert">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MonitorIcon aria-hidden="true" weight="duotone" />
-              </EmptyMedia>
-              <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-              <EmptyDescription>
-                {unavailable ? tPreview("unavailable") : t("load_error.desc")}
-              </EmptyDescription>
-            </EmptyHeader>
-            {unavailable ? null : (
-              <EmptyContent>
-                <Button
-                  isLoading={link.isFetching}
-                  onClick={() => void link.refetch()}
-                  type="button"
-                  variant="outline"
-                >
-                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-                  {tErrors("try_again")}
-                </Button>
-              </EmptyContent>
-            )}
-          </Empty>
+          <LoadErrorEmpty
+            description={
+              unavailable ? tPreview("unavailable") : t("load_error.desc")
+            }
+            icon={<MonitorIcon aria-hidden="true" weight="duotone" />}
+            retry={
+              unavailable
+                ? undefined
+                : {
+                    isLoading: link.isFetching,
+                    label: tErrors("try_again"),
+                    onClick: () => void link.refetch(),
+                  }
+            }
+            title={t("load_error.title")}
+          />
         </div>
       )}
     </section>

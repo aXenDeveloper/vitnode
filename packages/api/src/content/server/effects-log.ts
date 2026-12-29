@@ -40,9 +40,8 @@ export const reportContentEventFailures = async (
   try {
     await c.get("log").error(message);
   } catch {
-    // The logger writes to the database, so it can fail for the same reason the
-    // transport did. Both are best effort *after* a committed write, and neither
-    // may turn it into a failed request - so the console is the last resort.
+    // The logger writes to the database, so it can fail like the transport did.
+    // Neither may turn a committed write into a failed request.
     // oxlint-disable-next-line no-console
     console.error(`[VitNode] ${message}`);
   }

@@ -17,9 +17,12 @@ import { z } from "zod";
 
 import type { ContentId } from "@/content/ids";
 import type { RegisteredContentType } from "@/content/registry";
+import type { ContentTagSummary } from "@/content/types";
 import type { SearchPopularitySignal } from "@/lib/search-popularity";
 import type { SearchSuggestion } from "@/lib/search-suggestions";
+import type { SearchTagSuggestion } from "@/lib/search-tags";
 
+import { PostgresSearchAdapter } from "@/adapters/search/postgres";
 import { defineCacheEntry } from "@/builders";
 import { contentProtectedFileUrl } from "@/content/access/server/files";
 import {
@@ -30,6 +33,7 @@ import {
 import { contentIdFromKey, contentIdKey } from "@/content/ids";
 import { contentLocalesMatch } from "@/content/locale";
 import { core_files } from "@/database/files";
+import { core_roles } from "@/database/roles";
 import { core_search_index, core_search_popularity } from "@/database/search";
 import { core_users } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
@@ -43,6 +47,11 @@ import {
   canonicalPopularSearchItems,
   canonicalSearchSuggestions,
 } from "@/lib/search-suggestions";
+import {
+  currentSearchHitTags,
+  searchTagSuggestions,
+  withContentSearchTags,
+} from "@/lib/search-tags";
 import { storageUrlOf } from "@/lib/storage-url";
 import { stripHtml } from "@/lib/strip-html";
 
@@ -127,6 +136,14 @@ export interface SearchDocument {
   // owning plugin's, so a rebuild (it runs in the core cron request) must set it
   // explicitly.
   pluginId?: string;
+  /**
+   * Ids of the item's active topic tags. Filled in by {@link SearchModel} from
+   * the tag table for every content type with `tags` - whatever a builder
+   * passes is replaced.
+   */
+  tagIds?: readonly number[];
+  /** The same tags' labels, matched by ordinary text search. Filled in with `tagIds`. */
+  tagLabels?: readonly string[];
   title: string;
   updatedAt?: Date;
   /** Where the hit links to. */
@@ -163,6 +180,13 @@ export interface SearchQueryParams {
    */
   skipAccess?: boolean;
   sort?: "newest" | "oldest" | "relevance";
+  /**
+   * Stable tag ids an item must **all** carry, ANDed with every other filter.
+   * Resolve shared slugs with `resolveContentTagSlugs` first. A provider
+   * without `capabilities.tagFilters` is not asked: {@link SearchModel}
+   * answers from the canonical table instead, never ignoring the filter.
+   */
+  tagIds?: readonly number[];
   term?: string;
 }
 
@@ -218,6 +242,8 @@ export interface SearchHitAuthor {
   id: number;
   name: string;
   nameCode: string;
+  /** Public role styling for timeline bylines. Older adapters may omit it. */
+  role?: { color: null | string; prefix: null | string };
 }
 
 export interface SearchHitImage {
@@ -250,6 +276,8 @@ export interface SearchHit {
   metadata: Record<string, unknown>;
   pluginId: string;
   score: null | number;
+  /** The record's current active tags; filled in by {@link SearchModel}. */
+  tags?: ContentTagSummary[];
   title: string;
   url: null | string;
 }
@@ -270,11 +298,16 @@ export interface SearchResult {
 
 export interface SearchProviderCapabilities {
   authorBoost: boolean;
-
   canonicalStorage?: boolean;
   facets: boolean;
-
   languageScopedDelete?: boolean;
+  /**
+   * `search` and `countByType` honour `SearchQueryParams.tagIds` (every id
+   * required) and the provider stores `tagIds`/`tagLabels` from indexed
+   * documents. Without it a tag-filtered query is answered by the Postgres
+   * adapter over the canonical table, so tags are never silently ignored.
+   */
+  tagFilters?: boolean;
   timeDecay: boolean;
 }
 
@@ -287,11 +320,8 @@ export interface SearchIndexerPage {
 export type LegacySearchIndexerPage = SearchDocument[];
 
 export type SearchIndexerLoadResult =
-  // The one intentional use of the deprecated shape: this union is what keeps
-  // pre-Stage-3 indexers compiling, so the lint rule has nothing to warn about
-  // here. Every *other* reference should be flagged.
-
-  LegacySearchIndexerPage | SearchIndexerPage;
+  | LegacySearchIndexerPage
+  | SearchIndexerPage;
 
 /**
  * Rebuilds one item type's search documents from its source, page by page,
@@ -385,6 +415,11 @@ export const assertSearchProviderCapabilities = (
   );
 };
 
+/** Some documents of a bulk write were refused; the rest were written. */
+export class SearchDocumentsRejectedError extends Error {
+  override name = "SearchDocumentsRejectedError";
+}
+
 /**
  * A pluggable search engine. The {@link SearchModel} owns the canonical
  * `core_search_index` table for every provider, so a provider that queries that
@@ -393,6 +428,7 @@ export const assertSearchProviderCapabilities = (
  * mutations into their own store and answer `search` from it.
  */
 export interface SearchProviderApiPlugin {
+  /** Throws {@link SearchDocumentsRejectedError} when only some were refused. */
   bulkIndex: (c: Context, docs: SearchDocument[]) => Promise<void>;
   capabilities?: SearchProviderCapabilities;
   clear: (c: Context, itemType?: string) => Promise<void>;
@@ -440,7 +476,7 @@ export interface SearchProviderApiPlugin {
    * that does not with a localized searchable content type refuses to boot. See
    * {@link assertSearchProviderCapabilities}.
    */
-  // eslint-disable-next-line @typescript-eslint/method-signature-style
+  // oxlint-disable-next-line typescript/method-signature-style
   delete(
     c: Context,
     itemType: string,
@@ -462,6 +498,21 @@ export interface SearchProviderApiPlugin {
   ping?: (c: Context) => Promise<boolean>;
   search: (c: Context, params: SearchQueryParams) => Promise<SearchResult>;
 }
+
+/**
+ * The provider that answers a query: `provider`, unless the query filters by
+ * tags and the provider does not declare `capabilities.tagFilters` - then the
+ * `fallback` (the Postgres adapter over the canonical table). A tag filter is
+ * never dropped, which would answer a broader question than the one asked.
+ */
+export const searchQueryProvider = (
+  provider: SearchProviderApiPlugin,
+  params: Pick<SearchQueryParams, "tagIds">,
+  fallback: () => SearchProviderApiPlugin,
+): SearchProviderApiPlugin =>
+  !params.tagIds?.length || provider.capabilities?.tagFilters
+    ? provider
+    : fallback();
 
 /** The authorized URL of a private image a hit shows, or `null`. */
 const searchPrivateImageUrl = (
@@ -485,7 +536,8 @@ const searchPrivateImageUrl = (
   });
 };
 
-const toRow = (doc: SearchDocument) => ({
+const toRow = (doc: SearchDocument, stemmingLocale: string) => ({
+  stemmingLocale,
   pluginId: doc.pluginId ?? "core",
   itemType: doc.itemType,
   itemId: contentIdKey(doc.itemId),
@@ -496,6 +548,8 @@ const toRow = (doc: SearchDocument) => ({
   containerType: doc.containerType ?? null,
   containerId: doc.containerId ?? null,
   accessScopes: [...new Set(doc.accessScopes ?? [])],
+  tagIds: [...new Set(doc.tagIds ?? [])],
+  tagLabels: [...new Set(doc.tagLabels ?? [])].join(" "),
   url: doc.url ?? null,
   isPublic: doc.isPublic ?? true,
   isHidden: doc.isHidden ?? false,
@@ -523,11 +577,24 @@ export class SearchModel {
   private async authorsById(ids: number[]) {
     const rows = await this.c
       .get("db")
-      .select(authorColumns)
+      .select({
+        ...authorColumns,
+        roleColor: core_roles.color,
+        rolePrefix: core_roles.prefix,
+      })
       .from(core_users)
+      .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
       .leftJoin(authorAvatarFile, eq(authorAvatarFile.id, core_users.avatarId))
       .where(inArray(core_users.id, ids));
-    return new Map(rows.map(row => [row.id, toAuthor(this.c, row)]));
+    return new Map(
+      rows.map(({ roleColor, rolePrefix, ...row }) => [
+        row.id,
+        toAuthor(this.c, {
+          ...row,
+          role: { color: roleColor, prefix: rolePrefix },
+        }),
+      ]),
+    );
   }
 
   private async hydrateAuthors(edges: SearchHit[]): Promise<SearchHit[]> {
@@ -546,11 +613,7 @@ export class SearchModel {
 
     return edges.map(edge => {
       const authorIds = idsOf(edge);
-      const authors = authorIds.flatMap(id => {
-        const author = byId.get(id);
-
-        return author ? [author] : [];
-      });
+      const authors = authorIds.flatMap(id => byId.get(id) ?? []);
 
       return {
         ...edge,
@@ -631,8 +694,26 @@ export class SearchModel {
     return { itemId: contentIdKey(doc.containerId), itemType: parentType };
   }
 
+  /** Documents as they are stored: plain text, owned, scoped and tagged. */
+  private async prepare(docs: SearchDocument[]): Promise<SearchDocument[]> {
+    return await withContentSearchTags(
+      this.c,
+      await withContentSearchAccessScopes(
+        this.c,
+        docs.map(doc =>
+          this.resolveOwner({ ...doc, content: stripHtml(doc.content) }),
+        ),
+      ),
+    );
+  }
+
   private provider(): SearchProviderApiPlugin {
     return this.c.get("core").search.adapter;
+  }
+
+  /** {@link searchQueryProvider} with the configured provider. */
+  private queryProvider(params: SearchQueryParams): SearchProviderApiPlugin {
+    return searchQueryProvider(this.provider(), params, PostgresSearchAdapter);
   }
 
   /**
@@ -654,14 +735,90 @@ export class SearchModel {
   }
 
   /**
+   * Reads the stored documents of `items`, passes them through `stamp`, and
+   * writes back the ones `isStale` flags, in the canonical table and the
+   * provider. Returns how many documents changed.
+   */
+  private async restampIndexed(
+    items: readonly { itemId: ContentId; itemType: string }[],
+    stamp: (docs: SearchDocument[]) => Promise<SearchDocument[]>,
+    isStale: (
+      row: typeof core_search_index.$inferSelect,
+      doc: SearchDocument,
+    ) => boolean,
+  ): Promise<number> {
+    if (items.length === 0) return 0;
+
+    const db = this.c.get("db");
+    const byType = new Map<string, Set<string>>();
+    for (const item of items) {
+      const key = contentIdKey(item.itemId);
+      const keys = byType.get(item.itemType);
+      if (keys) keys.add(key);
+      else byType.set(item.itemType, new Set([key]));
+    }
+
+    let changed = 0;
+    for (const [itemType, keys] of byType) {
+      const rows = await db
+        .select()
+        .from(core_search_index)
+        .where(
+          and(
+            eq(core_search_index.itemType, itemType),
+            inArray(core_search_index.itemId, [...keys]),
+          ),
+        );
+      if (rows.length === 0) continue;
+
+      const parse = parseItemKey(
+        this.c.get("core")?.contentTypes ?? [],
+        itemType,
+      );
+      const docs: SearchDocument[] = rows.map(row => ({
+        accessScopes: row.accessScopes,
+        authorIds: row.authorIds,
+        containerId: row.containerId ?? undefined,
+        containerType: row.containerType ?? undefined,
+        content: row.content,
+        createdAt: row.createdAt,
+        imageId: row.imageId,
+        isHidden: row.isHidden,
+        isPublic: row.isPublic,
+        itemId: parse(row.itemId),
+        itemType: row.itemType,
+        languageCode: row.languageCode,
+        metadata: row.metadata,
+        pluginId: row.pluginId,
+        tagIds: row.tagIds,
+        tagLabels: row.tagLabels === "" ? [] : [row.tagLabels],
+        title: row.title,
+        updatedAt: row.updatedAt ?? undefined,
+        url: row.url ?? undefined,
+      }));
+      const stamped = await stamp(docs);
+      const stale = stamped.filter((doc, index) => isStale(rows[index], doc));
+      if (stale.length === 0) continue;
+
+      changed += stale.length;
+      await this.upsertRows(stale);
+      await this.provider().bulkIndex(this.c, stale);
+    }
+
+    return changed;
+  }
+
+  /**
    * One multi-row upsert per chunk. A statement may not touch the same row
    * twice, so a batch that names one `(itemType, itemId, languageCode)` more
    * than once keeps the last copy - what writing them one by one would leave.
    */
   private async upsertRows(docs: SearchDocument[]): Promise<void> {
     const byKey = new Map<string, ReturnType<typeof toRow>>();
+    const defaultLocale =
+      this.c.get("core")?.i18n?.localeRouting?.defaultLocale ?? "en";
     for (const doc of docs) {
-      const row = toRow(doc);
+      const row = toRow(doc, defaultLocale);
       const key = JSON.stringify([row.itemType, row.itemId, row.languageCode]);
       byKey.delete(key);
       byKey.set(key, row);
@@ -683,6 +840,7 @@ export class SearchModel {
             // Included so a rebuild corrects the owner of a row written before
             // the indexer declared one, rather than leaving the first writer's
             // guess.
+            stemmingLocale: sql`excluded."stemmingLocale"`,
             pluginId: sql`excluded."pluginId"`,
             authorIds: sql`excluded."authorIds"`,
             title: sql`excluded."title"`,
@@ -690,6 +848,8 @@ export class SearchModel {
             containerType: sql`excluded."containerType"`,
             containerId: sql`excluded."containerId"`,
             accessScopes: sql`excluded."accessScopes"`,
+            tagIds: sql`excluded."tagIds"`,
+            tagLabels: sql`excluded."tagLabels"`,
             url: sql`excluded."url"`,
             isPublic: sql`excluded."isPublic"`,
             isHidden: sql`excluded."isHidden"`,
@@ -832,21 +992,12 @@ export class SearchModel {
     if (topAuthorIds.length === 0) return [];
 
     const byId = await this.authorsById(topAuthorIds);
-    return topAuthorIds.flatMap(authorId => {
-      const author = byId.get(authorId);
-
-      return author ? [author] : [];
-    });
+    return topAuthorIds.flatMap(id => byId.get(id) ?? []);
   }
 
   /** {@link SearchModel.index} for many documents at once. */
   async bulkIndex(docs: SearchDocument[]): Promise<void> {
-    const clean = await withContentSearchAccessScopes(
-      this.c,
-      docs.map(doc =>
-        this.resolveOwner({ ...doc, content: stripHtml(doc.content) }),
-      ),
-    );
+    const clean = await this.prepare(docs);
 
     await this.upsertRows(clean);
     await this.provider().bulkIndex(this.c, clean);
@@ -865,7 +1016,7 @@ export class SearchModel {
   async countByType(
     params: SearchQueryParams,
   ): Promise<null | Record<string, number>> {
-    const provider = this.provider();
+    const provider = this.queryProvider(params);
     if (!provider.countByType) return null;
 
     return await provider.countByType(
@@ -1031,13 +1182,7 @@ export class SearchModel {
    * `core_search_index`; the provider mirrors it.
    */
   async index(doc: SearchDocument): Promise<void> {
-    const [clean] = await withContentSearchAccessScopes(this.c, [
-      this.resolveOwner({
-        ...doc,
-        content: stripHtml(doc.content),
-      }),
-    ]);
-
+    const [clean] = await this.prepare([doc]);
     const commentParent = await this.newCommentParent(clean);
 
     await this.upsertRows([clean]);
@@ -1128,76 +1273,53 @@ export class SearchModel {
   async refreshAccessScopes(
     items: readonly { itemId: ContentId; itemType: string }[],
   ): Promise<number> {
-    if (items.length === 0) return 0;
-
-    const db = this.c.get("db");
-    const byType = new Map<string, Set<string>>();
-    for (const item of items) {
-      const key = contentIdKey(item.itemId);
-      const keys = byType.get(item.itemType);
-      if (keys) keys.add(key);
-      else byType.set(item.itemType, new Set([key]));
-    }
-
-    let changed = 0;
-    for (const [itemType, keys] of byType) {
-      const rows = await db
-        .select()
-        .from(core_search_index)
-        .where(
-          and(
-            eq(core_search_index.itemType, itemType),
-            inArray(core_search_index.itemId, [...keys]),
-          ),
-        );
-      if (rows.length === 0) continue;
-
-      const parse = parseItemKey(
-        this.c.get("core")?.contentTypes ?? [],
-        itemType,
-      );
-      const docs: SearchDocument[] = rows.map(row => ({
-        accessScopes: row.accessScopes,
-        authorIds: row.authorIds,
-        containerId: row.containerId ?? undefined,
-        containerType: row.containerType ?? undefined,
-        content: row.content,
-        createdAt: row.createdAt,
-        imageId: row.imageId,
-        isHidden: row.isHidden,
-        isPublic: row.isPublic,
-        itemId: parse(row.itemId),
-        itemType: row.itemType,
-        languageCode: row.languageCode,
-        metadata: row.metadata,
-        pluginId: row.pluginId,
-        title: row.title,
-        updatedAt: row.updatedAt ?? undefined,
-        url: row.url ?? undefined,
-      }));
-      const stamped = await withContentSearchAccessScopes(this.c, docs);
-      const stale = stamped.filter((doc, index) => {
-        const previous = rows[index].accessScopes ?? [];
+    return await this.restampIndexed(
+      items,
+      async docs => await withContentSearchAccessScopes(this.c, docs),
+      (row, doc) => {
+        const previous = row.accessScopes ?? [];
         const next = doc.accessScopes ?? [];
         if (previous.length !== next.length) return true;
         if (previous.every((value, i) => value === next[i])) return false;
         const sorted = [...next].sort();
         return [...previous].sort().some((value, i) => value !== sorted[i]);
-      });
-      if (stale.length === 0) continue;
+      },
+    );
+  }
 
-      changed += stale.length;
-      await this.upsertRows(stale);
-      await this.provider().bulkIndex(this.c, stale);
-    }
+  /**
+   * Re-stamps the tags of indexed items from the tag table, in the canonical
+   * table and the provider - after a tag was renamed, archived, restored or
+   * merged, or a search found a hit whose stored tags were stale. Reads the
+   * stored documents rather than the content, so it needs no content model.
+   * Returns how many documents changed.
+   */
+  async refreshTags(
+    items: readonly { itemId: ContentId; itemType: string }[],
+  ): Promise<number> {
+    return await this.restampIndexed(
+      items,
+      async docs =>
+        await withContentSearchTags(
+          this.c,
+          docs.map(({ tagIds: _ids, tagLabels: _labels, ...doc }) => doc),
+        ),
+      (row, doc) => {
+        const ids = doc.tagIds ?? [];
 
-    return changed;
+        return (
+          row.tagIds.length !== ids.length ||
+          row.tagIds.some((id, i) => id !== ids[i]) ||
+          row.tagLabels !== (doc.tagLabels ?? []).join(" ")
+        );
+      },
+    );
   }
 
   /** Runs a query on the search adapter and attaches each hit's authors and image. */
   async search(params: SearchQueryParams): Promise<SearchResult> {
     const scoped = await this.withAccess(params);
-    const result = await this.provider().search(
+    const result = await this.queryProvider(params).search(
       this.c,
       this.withFallbacks(scoped),
     );
@@ -1208,20 +1330,41 @@ export class SearchModel {
     // total no longer counts it. Counts are therefore an upper bound only
     // while such stale entries exist - they never include a hit this viewer
     // was shown.
-    const { dropped, kept } = params.skipAccess
+    const { dropped, kept: readable } = params.skipAccess
       ? { dropped: [], kept: result.edges }
       : await verifyContentSearchHits(this.c, result.edges);
     if (dropped.length > 0) {
       await this.refreshAccessScopes(dropped).catch(() => 0);
     }
+
+    // The hit's tags as they are now, not as they were indexed. A hit that no
+    // longer carries every requested tag (renamed, archived or removed since)
+    // is dropped like an access-stale one, and its document re-stamped.
+    const currentTags = await currentSearchHitTags(this.c, readable);
+    const required = params.tagIds ?? [];
+    const staleTags: SearchHit[] = [];
+    const kept: SearchHit[] = [];
+    readable.forEach((edge, index) => {
+      const tags = currentTags[index] ?? [];
+      if (required.every(id => tags.some(tag => tag.id === id))) {
+        kept.push({ ...edge, tags });
+      } else {
+        staleTags.push(edge);
+      }
+    });
+    if (staleTags.length > 0) {
+      await this.refreshTags(staleTags).catch(() => 0);
+    }
+
+    const removed = dropped.length + staleTags.length;
     const pageInfo =
-      dropped.length > 0
+      removed > 0
         ? {
             ...result.pageInfo,
             count: kept.length,
             totalCount: Math.max(
               kept.length,
-              result.pageInfo.totalCount - dropped.length,
+              result.pageInfo.totalCount - removed,
             ),
           }
         : result.pageInfo;
@@ -1255,5 +1398,24 @@ export class SearchModel {
     });
 
     return await this.withSuggestionImages(await this.verified(items));
+  }
+
+  /**
+   * Tags used on records this viewer may read, with the count they can read -
+   * for the suggestions' Tags group and the results screen's tag filter.
+   */
+  async tagSuggestions({
+    limit,
+    term,
+    ...params
+  }: Omit<SearchQueryParams, "term"> & {
+    limit: number;
+    term?: string;
+  }): Promise<SearchTagSuggestion[]> {
+    return await searchTagSuggestions(this.c, {
+      limit,
+      params: this.withFallbacks(await this.withAccess(params)),
+      term,
+    });
   }
 }

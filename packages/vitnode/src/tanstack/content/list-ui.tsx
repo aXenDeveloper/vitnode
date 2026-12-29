@@ -78,21 +78,13 @@ export const ContentListPagination = ({
     const content =
       direction === "previous" ? (
         <>
-          <CaretLeftIcon
-            aria-hidden="true"
-            className="rtl:rotate-180"
-            weight="duotone"
-          />
+          <CaretLeftIcon aria-hidden="true" className="rtl:rotate-180" />
           <span className="hidden sm:block">{t("previous")}</span>
         </>
       ) : (
         <>
           <span className="hidden sm:block">{t("next")}</span>
-          <CaretRightIcon
-            aria-hidden="true"
-            className="rtl:rotate-180"
-            weight="duotone"
-          />
+          <CaretRightIcon aria-hidden="true" className="rtl:rotate-180" />
         </>
       );
     const className = buttonVariants({ variant: "ghost" });

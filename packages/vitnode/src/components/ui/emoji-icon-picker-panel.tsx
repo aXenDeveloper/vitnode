@@ -1,6 +1,10 @@
-import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
+import type {
+  EmojiIconValue,
+  PhosphorIconWeight,
+} from "@vitnode/api/lib/emoji-icon";
 
 import { ShapesIcon, SmileyIcon } from "@phosphor-icons/react/ssr";
+import { phosphorIconValue } from "@vitnode/api/lib/emoji-icon";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -8,7 +12,10 @@ import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import type { EmojiIconPickerKind } from "./emoji-icon-picker-kinds";
 
-import { EMOJI_ICON_PICKER_KINDS } from "./emoji-icon-picker-kinds";
+import {
+  EMOJI_ICON_PICKER_KINDS,
+  initialPickerKind,
+} from "./emoji-icon-picker-kinds";
 import { EmojiPicker } from "./emoji-picker";
 import { IconPicker } from "./icon-picker";
 import { Tabs, TabsContent, TabsList, TabsPanels, TabsTrigger } from "./tabs";
@@ -28,11 +35,13 @@ const EmojiPanel = ({
 );
 
 const IconPanel = ({
+  iconWeights,
   icons,
   onChange,
   value,
 }: {
   icons?: readonly string[];
+  iconWeights?: readonly PhosphorIconWeight[];
   onChange: (value: EmojiIconValue) => void;
   value?: EmojiIconValue;
 }) => (
@@ -40,27 +49,30 @@ const IconPanel = ({
     autoFocus={!isCoarsePointer()}
     height={PANEL_HEIGHT}
     icons={icons}
-    onSelect={name => onChange({ type: "icon", value: name })}
+    onSelect={(name, weight) => onChange(phosphorIconValue(name, weight))}
     value={value?.type === "icon" ? value.value : undefined}
+    weight={value?.type === "icon" ? (value.weight ?? "duotone") : undefined}
+    weights={iconWeights}
   />
 );
 
 export const EmojiIconPickerPanel = ({
   allow = EMOJI_ICON_PICKER_KINDS,
+  iconWeights,
   icons,
   onChange,
   value,
 }: {
   allow?: readonly EmojiIconPickerKind[];
   icons?: readonly string[];
+  /** The icon weights to choose from; both by default. */
+  iconWeights?: readonly PhosphorIconWeight[];
   onChange: (value: EmojiIconValue | undefined) => void;
   value?: EmojiIconValue;
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");
-  const [mode, setMode] = React.useState<string>(
-    allow.includes(value?.type ?? "emoji")
-      ? (value?.type ?? "emoji")
-      : allow[0],
+  const [mode, setMode] = React.useState<string>(() =>
+    initialPickerKind(allow, value?.type),
   );
 
   // One kind on its own needs no tab strip to switch between.
@@ -68,7 +80,12 @@ export const EmojiIconPickerPanel = ({
     return allow[0] === "emoji" ? (
       <EmojiPanel onChange={onChange} />
     ) : (
-      <IconPanel icons={icons} onChange={onChange} value={value} />
+      <IconPanel
+        icons={icons}
+        iconWeights={iconWeights}
+        onChange={onChange}
+        value={value}
+      />
     );
   }
 
@@ -78,7 +95,7 @@ export const EmojiIconPickerPanel = ({
       onValueChange={next => setMode(String(next))}
       value={mode}
     >
-      <div className="flex items-center gap-2 border-b p-2">
+      <div className="flex items-center gap-2 px-2 pt-2">
         <TabsList className="flex-1">
           <TabsTrigger value="emoji">
             <SmileyIcon aria-hidden weight="duotone" />
@@ -91,13 +108,18 @@ export const EmojiIconPickerPanel = ({
         </TabsList>
       </div>
 
-      <TabsPanels>
+      <TabsPanels className="m-0 p-0">
         <TabsContent value="emoji">
           <EmojiPanel onChange={onChange} />
         </TabsContent>
 
         <TabsContent value="icon">
-          <IconPanel icons={icons} onChange={onChange} value={value} />
+          <IconPanel
+            icons={icons}
+            iconWeights={iconWeights}
+            onChange={onChange}
+            value={value}
+          />
         </TabsContent>
       </TabsPanels>
     </Tabs>

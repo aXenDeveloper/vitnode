@@ -1,0 +1,223 @@
+---
+title: Attachment
+description: Upload one file or a sortable gallery, with drag and drop, progress, cancel, retry and undo.
+icon: Paperclip
+---
+
+## Dropzone
+
+<Preview name="attachment-auto-form" />
+
+Drop up to 4 files on **Attachments**, or select **browse**. This demo keeps files
+on your device. Try a spreadsheet (XLSX) to see an interrupted upload, then
+use the retry arrow to finish it. Drop a ZIP file to see a rejection before upload.
+
+## Attachment card
+
+<Playground
+  name="attachment"
+  type={{
+    state: {
+      description:
+        'Upload state of `Attachment`. Dashed while `idle`, red on `error`. In `error`, say what went wrong.',
+      type: 'idle | uploading | processing | done | error',
+      default: 'done',
+    },
+    size: {
+      description: 'Smaller sizes fit chat composers and tight lists.',
+      type: 'default | sm | xs',
+      default: 'default',
+    },
+    orientation: {
+      description:
+        '`vertical` turns the attachment into a card with a big preview.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    variant: {
+      description:
+        'What `AttachmentMedia` holds. `image` dims the thumbnail until the upload is done.',
+      type: 'icon | image',
+      default: 'icon',
+    },
+    children: {
+      description:
+        'File name in `AttachmentTitle` (the extension stays visible while the rest truncates) and secondary text in `AttachmentDescription`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Manual']}>
+  <Tab value="Auto Form">
+
+`AutoFormFile` takes one file and stores its **file id** (a number).
+`AutoFormFiles` takes many and stores an array of ids.
+
+```ts
+import { z } from 'zod'
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormFile } from '@vitnode/core/components/form/fields/file'
+import { AutoFormFiles } from '@vitnode/core/components/form/fields/files'
+
+const formSchema = z.object({
+  avatar: z.number().nullable().default(null),
+  gallery: z.array(z.number()).max(4).default([]),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'avatar',
+      component: (props) => (
+        <AutoFormFile
+          {...props}
+          allowedExtensions={['.png', '.jpg', '.webp']}
+          label="Avatar"
+          maxBytes={5 * 1024 * 1024}
+          onUpload={uploadFile}
+        />
+      ),
+    },
+    {
+      id: 'gallery',
+      component: (props) => (
+        <AutoFormFiles
+          {...props}
+          allowedExtensions={['.pdf', '.png', '.jpg', '.xlsx']}
+          label="Attachments"
+          maxBytes={5 * 1024 * 1024}
+          maxItems={4}
+          onUpload={uploadFile}
+        />
+      ),
+    },
+  ]}
+/>
+```
+
+  </Tab>
+
+  <Tab value="Manual">
+
+```ts
+import {
+  Attachment,
+  AttachmentAction,
+  AttachmentActions,
+  AttachmentContent,
+  AttachmentDescription,
+  AttachmentFileIcon,
+  AttachmentMedia,
+  AttachmentTitle,
+} from '@vitnode/core/components/ui/attachment'
+```
+
+  </Tab>
+</Tabs>
+
+## Uploading
+
+`onUpload(file, { onProgress, signal })` uploads the picked `File` and returns
+the stored file (`{ id, name, size, url, mimeType? }`). The field saves its `id`.
+
+- Call `onProgress(fraction)` with a value between `0` and `1` to show a bar and
+  percentage. On wider rows, `AutoFormFiles` estimates time left from the
+  transfer rate. Without progress reports, the bar shows activity only.
+- Pass `signal` to your request. Cancelling from the card aborts it, and any late
+  response is ignored.
+- Throw if the upload fails. The row shows a localized error and a retry action.
+  A file rejected before upload can only be dismissed.
+
+While a file uploads, the form doesn't submit and a toast says why. If you call
+`form.handleSubmit` yourself, check `canSubmit()` from `useFormApi` first.
+
+`fetch` can't report upload progress, so use `XMLHttpRequest` for the bar:
+
+```ts
+import type {
+  AutoFormFileValue,
+  FileUploadOptions,
+} from '@vitnode/core/components/form/fields/file'
+
+const uploadFile = async (
+  file: File,
+  { onProgress, signal }: FileUploadOptions,
+): Promise<AutoFormFileValue> =>
+  await new Promise((resolve, reject) => {
+    const body = new FormData()
+    body.append('file', file)
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', '/api/my-plugin/uploads')
+    xhr.responseType = 'json'
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total)
+    }
+    xhr.onload = () =>
+      xhr.status < 300
+        ? resolve(xhr.response)
+        : reject(new Error('Upload failed'))
+    xhr.onerror = () => reject(new Error('Upload failed'))
+    signal.addEventListener('abort', () => xhr.abort())
+    xhr.send(body)
+  })
+```
+
+## Removing and existing files
+
+Removing a file from `AutoFormFiles` shows a toast with **Undo**, which puts it
+back in the same spot without uploading it again. **Clear files** appears when
+at least 2 rows remain, all transfers have stopped and `minItems` is 0.
+**Undo** restores the uploaded files if there’s still room.
+
+To show the files of a record you are editing, pass `file={existing}` or
+`files={existing}`.
+
+## Limits
+
+Files are checked **before** upload. The drop zone prints the limits under its
+prompt, for example `PNG, JPG, WEBP · Maximum file size: 5 MB · 2 of 4 files`.
+Once `AutoFormFiles` holds `maxItems` files, the drop zone says **File limit
+reached** and accepts no more files until one is removed.
+
+| Prop                | Field           | Example                        |
+| ------------------- | --------------- | ------------------------------ |
+| `maxBytes`          | both, required  | `5 * 1024 * 1024`              |
+| `allowedExtensions` | both            | `['.pdf', '.png']` (lowercase) |
+| `allowedMimeTypes`  | both            | `['image/png']`                |
+| `maxItems`          | files, required | `4`                            |
+| `minItems`          | files           | `1`                            |
+| `ordered`           | files           | `false` turns off reordering   |
+
+Files reorder by drag or keyboard. Check the same limits on your server too,
+since a browser check can be bypassed.
+
+## Layouts
+
+<Preview name="attachment-layouts" className="*:max-w-full" />
+
+| Part                | Does                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `AttachmentFileIcon` | Shows a folded document and a short extension badge from `name`. Put the full file name in `AttachmentTitle`. |
+| `AttachmentGroup`   | A horizontal scroll row that fades at the edges                                                           |
+| `AttachmentTrigger` | Makes the whole attachment clickable. Render it as a link to open the file. Focus shows one ring, not two |
+
+## Accessibility
+
+- Give every `AttachmentAction` an `aria-label` that names the file, such as
+  "Remove report.pdf", not just "Remove".
+- Previews sit next to the file name, so `alt=""` is right.
+- The gallery announces upload counts and reordering. Each rejected file shows the reason.
+- The drop zone is one button: Tab to it and press Enter or Space to browse.
+  It only lights up when the drag carries files.
+- Each upload row exposes its percentage as a `progressbar` named after the
+  file.
+- On touch screens, actions and drag handles grow to a 40px hit area.

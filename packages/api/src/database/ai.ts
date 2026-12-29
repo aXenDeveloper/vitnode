@@ -21,6 +21,7 @@ export const core_ai_settings = camelCase.table.withRLS(
     userRequestsPerMinute: t.integer().notNull().default(10),
     userConcurrency: t.integer().notNull().default(2),
     systemConcurrency: t.integer().notNull().default(2),
+    systemRequestsPerMinute: t.integer().notNull().default(15),
     historyRetentionDays: t.integer().notNull().default(365),
     altEnabled: t.boolean().notNull().default(false),
     altBatchSize: t.integer().notNull().default(10),

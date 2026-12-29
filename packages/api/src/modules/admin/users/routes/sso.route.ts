@@ -1,6 +1,7 @@
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json } from "@/modules/openapi";
 import { zodSsoConnectionsOverview } from "@/modules/users/sso/connections/connections.schema";
 
 import {
@@ -20,12 +21,10 @@ export const listUserSsoAdminRoute = buildRoute({
       params: zodTargetUserParams,
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodSsoConnectionsOverview },
-        },
-        description: "Providers, connections and profile sources",
-      },
+      200: json(
+        zodSsoConnectionsOverview,
+        "Providers, connections and profile sources",
+      ),
       403: {
         description: "Access Denied",
       },

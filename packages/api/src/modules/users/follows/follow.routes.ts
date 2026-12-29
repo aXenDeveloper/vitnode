@@ -16,16 +16,17 @@ import { core_users } from "@/database/users";
 import { userFollowedEvent, userUnfollowedEvent } from "@/events/users";
 import {
   followMember,
+  MemberFollowLimitError,
   readMemberFollow,
   unfollowMember,
 } from "@/lib/member-follows/follows";
 import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@/lib/member-follows/limits";
 import { newFollowerNotification } from "@/lib/member-follows/notification";
 import { maxFollowingOf } from "@/lib/member-follows/policy";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   findFollowTarget,
-  json,
   requireFollowViewer,
   zodFollowError,
   zodFollowUserParams,
@@ -92,10 +93,7 @@ export const saveMemberFollowRoute = buildRoute({
     description:
       "Follow a member: `{}` with the account follow defaults, or a `delivery` and `anonymous` to save. Refused with 403 `follow_unavailable` for yourself or a member who does not accept followers, and `follow_limit` when your roles allow no more follows",
     request: {
-      body: {
-        content: { "application/json": { schema: zodContentFollowBody } },
-        required: true,
-      },
+      body: jsonBody(zodContentFollowBody),
       params: zodFollowUserParams,
     },
     responses: {
@@ -117,40 +115,40 @@ export const saveMemberFollowRoute = buildRoute({
 
     const key = { followerId: viewer.id, followingId: target.id };
     const current = await readMemberFollow(c.get("db"), key);
-    if (!current.following) {
-      // A member who turned followers off keeps existing follows, takes no new ones.
-      if (!target.allowFollowers) {
-        return c.json({ error: "follow_unavailable" }, 403);
-      }
-      const [cap, [counts]] = await Promise.all([
-        maxFollowingOf(c, viewer),
-        c
-          .get("db")
-          .select({ following: core_users.followingCount })
-          .from(core_users)
-          .where(eq(core_users.id, viewer.id))
-          .limit(1),
-      ]);
-      if (cap !== null && (counts?.following ?? 0) >= cap) {
-        return c.json({ error: "follow_limit" }, 403);
-      }
+    // A member who turned followers off keeps existing follows, takes no new ones.
+    if (!current.following && !target.allowFollowers) {
+      return c.json({ error: "follow_unavailable" }, 403);
     }
+    const maxFollowing = current.following
+      ? null
+      : await maxFollowingOf(c, viewer);
 
     const defaultAnonymous =
       anonymous ?? (await followsAnonymouslyByDefault(c, viewer.id));
     const [result, availableDelivery] = await Promise.all([
-      followMember(c.get("db"), key, { anonymous, defaultAnonymous, delivery }),
+      followMember(c.get("db"), key, {
+        anonymous,
+        defaultAnonymous,
+        delivery,
+        maxFollowing,
+      }).catch((error: unknown) => {
+        if (error instanceof MemberFollowLimitError) return null;
+        throw error;
+      }),
       contentFollowAvailability(c, MEMBER_FOLLOW_CONTEXT_TYPE),
     ]);
+    if (!result) return c.json({ error: "follow_limit" }, 403);
 
     if (result.started) {
       await c.get("events").emit(userFollowedEvent, key);
       // An anonymous follow stays anonymous, to the member followed as well.
       if (!result.state.anonymous) {
+        // Once a UTC day for each pair, however often they unfollow and return.
+        const day = new Date().toISOString().slice(0, 10);
         await c.get("notifications").publish({
           actorId: viewer.id,
           data: { followerId: viewer.id, followerNameCode: viewer.nameCode },
-          idempotencyKey: `new_follower:${viewer.id}:${target.id}:${Date.now()}`,
+          idempotencyKey: `new_follower:${viewer.id}:${target.id}:${day}`,
           recipients: [target.id],
           type: newFollowerNotification,
         });

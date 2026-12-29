@@ -44,7 +44,6 @@ export const UnreadCountBadge = ({
     const previous = previousCount.current;
     previousCount.current = count;
     // Pulses the committed DOM node when the count grows, from any source.
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shouldReduceMotion || previous === 0 || count <= previous) return;
 
     const pulse = badge.current?.animate(

@@ -10,6 +10,7 @@ export interface ModcpReportsFilter {
   page: number;
   pageSize: number;
   search?: string;
+  sort?: "board" | "newest";
   status: "all" | "done" | "in_progress" | "new" | "open";
 }
 
@@ -73,6 +74,7 @@ export const modcpBoardColumnQueryOptions = (
         ...filter,
         page: pageParam,
         pageSize: MODCP_BOARD_PAGE_SIZE,
+        sort: "board",
         status,
       }),
     queryKey: [...MODCP_ROOT, "board", status, filter],
@@ -111,7 +113,9 @@ const fetchAssignees = async (id: number) => {
     module: "moderation",
     path: "/reports/{id}/assignees",
   });
-  if (!response.ok) return [];
+  if (!response.ok) {
+    throw new ModcpRequestError(response.status, "a report's assignees");
+  }
 
   return await response.json();
 };

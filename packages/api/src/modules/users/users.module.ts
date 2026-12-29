@@ -35,11 +35,17 @@ import { personalDataExportRoute } from "./routes/personal-data.route";
 import { presenceBatchRoute } from "./routes/presence-batch.route";
 import { presenceHeartbeatRoute } from "./routes/presence-heartbeat.route";
 import { presenceRoute } from "./routes/presence.route";
+import {
+  myProfileFieldsRoute,
+  publicProfileFieldsRoute,
+  viewerProfileFieldsRoute,
+} from "./routes/profile-fields.route";
 import { profileRoute } from "./routes/profile.route";
 import { resendVerificationRoute } from "./routes/resend-verification.route";
 import { resetPasswordRoute } from "./routes/reset-password.route";
 import { revokeDeviceRoute } from "./routes/revoke-device.route";
 import { sessionRoute } from "./routes/session.route";
+import { signInMfaRotationRoute } from "./routes/sign-in-mfa-rotation.route";
 import { signInMfaRoute } from "./routes/sign-in-mfa.route";
 import { signInRoute } from "./routes/sign-in.route";
 import { signOutRoute } from "./routes/sign-out.route";
@@ -58,6 +64,7 @@ export const usersModule = buildModule({
     signInRoute,
     cancelDeletionSignInRoute,
     signInMfaRoute,
+    signInMfaRotationRoute,
     signOutRoute,
     signUpRoute,
     resetPasswordRoute,
@@ -69,6 +76,9 @@ export const usersModule = buildModule({
     revokeDeviceRoute,
     profileRoute,
     mePolicyRoute,
+    myProfileFieldsRoute,
+    publicProfileFieldsRoute,
+    viewerProfileFieldsRoute,
     updateMeRoute,
     updateMyTimeZoneRoute,
     updateMyPrivacyRoute,

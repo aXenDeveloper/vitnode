@@ -21,7 +21,10 @@ import type {
 } from "@/views/layouts/theme/header/header-nav";
 
 import { isNavActionItem } from "@/lib/nav-items";
-import { isNavigationItemConfig } from "@/lib/navigation";
+import {
+  isNavigationItemConfig,
+  isValidNavigationHref,
+} from "@/lib/navigation";
 import { headerNavItemsFrom } from "@/views/layouts/theme/header/header-nav";
 
 /** Both menus as the header, the mobile bar and its menu render them. */
@@ -109,14 +112,28 @@ const entryOf = (
 };
 
 /** A header row or dropdown link: actions and missing items render nothing. */
-const linkOf = (
+export const resolveHeaderNavLink = (
   link: SiteNavigationDropdownLink,
   language: Language,
   items: NavItemResolver,
 ): HeaderNavChildItem | null => {
   const entry = entryOf(link, language, items);
 
-  return entry && !("action" in entry) ? entry : null;
+  if (!entry || "action" in entry) return null;
+  const layout = link.presentation;
+  if (!layout) return entry;
+  if (layout.type === "group") {
+    const heading = resolveSiteNavigationText(layout.heading, language);
+    return heading
+      ? { ...entry, presentation: { type: "group", heading } }
+      : entry;
+  }
+  // Drafts can contain incomplete or unsafe addresses while typing.
+  const image =
+    layout.image && isValidNavigationHref(layout.image)
+      ? layout.image
+      : undefined;
+  return { ...entry, presentation: { type: "featured", image } };
 };
 
 /**
@@ -135,10 +152,10 @@ export const publishedNavigationModel = (
     link => entryOf(link, language, items) ?? [],
   ),
   header: navigation.header.flatMap(item => {
-    const entry = linkOf(item, language, items);
+    const entry = resolveHeaderNavLink(item, language, items);
     if (!entry) return [];
     const children = (item.items ?? []).flatMap(
-      child => linkOf(child, language, items) ?? [],
+      child => resolveHeaderNavLink(child, language, items) ?? [],
     );
 
     return [children.length > 0 ? { ...entry, items: children } : entry];
@@ -185,7 +202,7 @@ export const configNavigationModel = (
   header: headerNavItemsFrom({
     items: config?.header,
     resolveItem: (ref, id) =>
-      linkOf(configuredItem(ref, id), NO_LANGUAGE, items),
+      resolveHeaderNavLink(configuredItem(ref, id), NO_LANGUAGE, items),
     translate,
   }),
 });

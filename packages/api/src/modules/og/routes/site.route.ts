@@ -53,6 +53,9 @@ export const siteOgImageRoute = buildRoute({
         description: `A ${OG_IMAGE_WIDTH} × ${OG_IMAGE_HEIGHT} PNG`,
       },
       404: { description: "Social cards are off" },
+      429: {
+        description: "Too many cards drawn for this address; retry later",
+      },
       503: { description: "The renderer failed; retry later" },
     },
   },

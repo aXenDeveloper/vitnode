@@ -1,8 +1,4 @@
-import {
-  ArrowRightIcon,
-  LockIcon,
-  ShieldCheckIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -13,9 +9,8 @@ import {
   AutoFormSubmitButton,
   setFormFieldError,
 } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { CurrentPasswordInput } from "@/views/auth/auth-inputs";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -67,17 +62,11 @@ export const SetupVerification = ({
                 {
                   id: "password",
                   component: props => (
-                    <AutoFormInput
+                    <CurrentPasswordInput
                       {...props}
-                      autoComplete="current-password"
                       autoFocus={autoFocus}
                       label={t("password")}
-                      type="password"
-                    >
-                      <InputGroupAddon>
-                        <LockIcon aria-hidden weight="duotone" />
-                      </InputGroupAddon>
-                    </AutoFormInput>
+                    />
                   ),
                 },
               ]
@@ -90,7 +79,7 @@ export const SetupVerification = ({
             <AutoFormSubmitButton className="w-full" disabled={disabled}>
               {submitLabel ?? (
                 <>
-                  <ArrowRightIcon aria-hidden weight="duotone" />
+                  <ArrowRightIcon aria-hidden />
                   {t("continue")}
                 </>
               )}
@@ -115,17 +104,25 @@ export const SetupVerification = ({
 
             return;
           }
+          if (result.error === "too_many_attempts") {
+            setFormFieldError(form, "password", t("password_locked"));
+
+            return;
+          }
           if (result.error === "reauthentication_required") {
             setNeedsSignIn(true);
 
             return;
           }
-          toast.error(tErrors("title"), {
-            description:
-              result.error === "already_enabled"
+          const isEnabled = result.error === "already_enabled";
+          toast.error(
+            isEnabled ? t("already_enabled_title") : tErrors("title"),
+            {
+              description: isEnabled
                 ? t("already_enabled")
                 : tErrors("internal_server_error"),
-          });
+            },
+          );
         }}
       />
     </div>
@@ -137,12 +134,15 @@ export const SetupScan = ({
   standalone = false,
   onEnable,
   onEnabled,
+  onExpired,
   secret,
   uri,
 }: AuthenticatorSecret & {
   disabled?: boolean;
   onEnable: TwoFactorActions["enable"];
   onEnabled: (codes: string[]) => void;
+  /** The secret ran out of time or tries. Go back to where a new one starts. */
+  onExpired: () => void;
   standalone?: boolean;
 }) => {
   const t = useTranslations("core.auth.settings.two_factor.setup");
@@ -169,6 +169,12 @@ export const SetupScan = ({
             return;
           }
           if (result.error === "mfa_invalid") return result.error;
+          if (result.error === "setup_required") {
+            onExpired();
+            toast.error(t("expired.title"), { description: t("expired.desc") });
+
+            return;
+          }
 
           toast.error(tErrors("title"), {
             description: tErrors("internal_server_error"),

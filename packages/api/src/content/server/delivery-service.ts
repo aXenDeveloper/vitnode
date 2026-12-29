@@ -437,9 +437,8 @@ export const createContentDeliveryService = <
       host,
     );
 
-    // Unpublished, deleted, or published only in another language: a historical URL
-    // must not become a way to reach content that is not public. 404 rather than a
-    // redirect to a page that would itself 404.
+    // A historical URL must not become a way to reach content that is not
+    // public: 404 rather than a redirect to a page that would itself 404.
     if (destination === null || destination.slug === owner.slug) {
       return { type: "not_found" };
     }
@@ -506,10 +505,8 @@ export const createContentDeliveryService = <
 
       const entries = await slugHistory.list({
         itemId,
-        // `undefined` - not `null` - when the caller named no locale, so the query
-        // is unscoped rather than scoped to the shared rows. A shared slug's
-        // history really is `languageId IS NULL`, and asking for "everything" has
-        // to stay distinguishable from asking for "the shared ones".
+        // `undefined` leaves the query unscoped; `null` asks for the shared
+        // rows, whose `languageId` really is NULL.
         languageId:
           definition.delivery.slugScope === "localized" && locale === undefined
             ? undefined

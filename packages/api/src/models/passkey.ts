@@ -13,6 +13,14 @@ import {
   userPasskeyDeletedEvent,
   userPasskeyUpdatedEvent,
 } from "@/events/users";
+import {
+  ACCOUNT_ON_HOLD,
+  AccountHeldError,
+  AccountOnHoldError,
+  assertProvenMemberCanAuthenticate,
+  bindAuthProof,
+  lockEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { isStaff } from "@/lib/check-staff-permission";
 import { CONFIG } from "@/lib/config";
@@ -197,6 +205,7 @@ export class PasskeyModel {
     await store.saveChallenge({
       ceremony,
       challenge,
+      createdAt: now,
       expiresAt,
       tokenHash: await hashSessionToken(token),
       userId,
@@ -204,6 +213,17 @@ export class PasskeyModel {
     });
 
     setAuthCookie(this.c, cookieName, token, { expires: expiresAt });
+  }
+
+  /**
+   * Stops a member's own change once their account is on hold. Staff changing
+   * someone else's passkeys are not the ones on hold, so they pass.
+   */
+  private memberGuard(userId: number) {
+    return this.c.get("user")?.id === userId && !this.c.get("admin")
+      ? async (tx: Omit<Context["var"]["db"], "$client">) =>
+          await lockEligibleAccount(this.c, tx, userId)
+      : undefined;
   }
 
   private warnInDevelopment(ceremony: PasskeyCeremony, error: unknown) {
@@ -258,18 +278,21 @@ export class PasskeyModel {
   async deletePasskey({ id, userId }: { id: number; userId: number }) {
     this.enabledConfig();
     const passwordEnabled = isPasswordSignInEnabled(this.c);
-    const outcome = await this.store.deletePasskey({
-      canDelete: facts =>
-        keepsRecoveryMethod({
-          ...facts,
-          hasPassword: passwordEnabled && facts.hasPassword,
-        }),
-      id,
-      ssoProviderIds: this.c
-        .get("core")
-        .authorization.ssoAdapters.map(adapter => adapter.id),
-      userId,
-    });
+    const outcome = await this.store.deletePasskey(
+      {
+        canDelete: facts =>
+          keepsRecoveryMethod({
+            ...facts,
+            hasPassword: passwordEnabled && facts.hasPassword,
+          }),
+        id,
+        ssoProviderIds: this.c
+          .get("core")
+          .authorization.ssoAdapters.map(adapter => adapter.id),
+        userId,
+      },
+      this.memberGuard(userId),
+    );
 
     if (outcome === "not_found") throw new PasskeyError("not_found", 404);
     if (outcome === "blocked") {
@@ -407,6 +430,22 @@ export class PasskeyModel {
 
     if (!verification?.verified) throw denied;
 
+    // The first moment the member is known: a sign-in challenge names nobody.
+    // Checked before the use is recorded, against holds since it was issued.
+    bindAuthProof(this.c, passkey.userId, { issuedAt: challenge.createdAt });
+    try {
+      await assertProvenMemberCanAuthenticate(this.c, passkey.userId);
+    } catch (error) {
+      // Only the public sign-in names the hold.
+      if (
+        error instanceof AccountOnHoldError &&
+        ceremony === "authentication"
+      ) {
+        throw new PasskeyError(ACCOUNT_ON_HOLD, 403);
+      }
+      throw error instanceof AccountHeldError ? denied : error;
+    }
+
     const { credentialBackedUp, credentialDeviceType, newCounter } =
       verification.authenticationInfo;
 
@@ -465,25 +504,28 @@ export class PasskeyModel {
     const knownAaguid = aaguid && aaguid !== ZERO_AAGUID ? aaguid : null;
     const chosenName = name ? normalizePasskeyName(name) : "";
 
-    const passkey = await this.store.createPasskey({
-      aaguid: knownAaguid,
-      backedUp: credentialBackedUp,
-      counter: credential.counter,
-      credentialId: credential.id,
-      deviceType: credentialDeviceType,
-      name:
-        chosenName ||
-        defaultPasskeyName({
-          aaguid: knownAaguid,
-          userAgent: this.c.req.header("user-agent"),
-        }),
-      publicKey: isoBase64URL.fromBuffer(credential.publicKey),
-      transports: (credential.transports ?? [])
-        .filter(isTransport)
-        .slice(0, TRANSPORTS.length),
-      userId,
-      webauthnUserId: challenge.webauthnUserId,
-    });
+    const passkey = await this.store.createPasskey(
+      {
+        aaguid: knownAaguid,
+        backedUp: credentialBackedUp,
+        counter: credential.counter,
+        credentialId: credential.id,
+        deviceType: credentialDeviceType,
+        name:
+          chosenName ||
+          defaultPasskeyName({
+            aaguid: knownAaguid,
+            userAgent: this.c.req.header("user-agent"),
+          }),
+        publicKey: isoBase64URL.fromBuffer(credential.publicKey),
+        transports: (credential.transports ?? [])
+          .filter(isTransport)
+          .slice(0, TRANSPORTS.length),
+        userId,
+        webauthnUserId: challenge.webauthnUserId,
+      },
+      this.memberGuard(userId),
+    );
 
     if (!passkey) throw new PasskeyError("already_registered", 409);
 

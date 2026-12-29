@@ -15,7 +15,7 @@ export { allowedBlocks, isBlockAllowed } from "@vitnode/api/blocks/registry";
 /**
  * Builds the renderer registry from every plugin's widgets - definitions with
  * their components - prefixing each id with its namespace, exactly as the API
- * does for the schemas. The app's generated `src/blocks.gen.ts` calls this and
+ * does for the schemas. The app's generated `src/generated/blocks.gen.ts` calls this and
  * installs the result as the default.
  *
  * @throws {BlockError} When two plugins claim one namespace, one plugin uses
@@ -29,7 +29,7 @@ let processDefault: BlockRegistry | undefined;
 
 /**
  * Installs the process-wide renderer registry - widgets with their components -
- * used when none is passed explicitly. The app's generated `src/blocks.gen.ts`
+ * used when none is passed explicitly. The app's generated `src/generated/blocks.gen.ts`
  * calls it when it is evaluated.
  *
  * It also becomes the default that widget validation reads (the API's

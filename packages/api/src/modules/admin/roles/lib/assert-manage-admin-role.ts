@@ -19,9 +19,8 @@ import {
 export const isStaffRole = async (
   c: Context,
   roleId: number,
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ): Promise<boolean> => {
-  const db = c.get("db");
-
   const [rootRoles, adminEntries, moderatorEntries] = await Promise.all([
     db
       .select({ id: core_roles.id })
@@ -56,8 +55,9 @@ export const assertCanManageAdminRole = async (
     permission: "can_delete_admin" | "can_edit_admin";
     roleId: number;
   },
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ): Promise<void> => {
-  if (!(await isStaffRole(c, roleId))) return;
+  if (!(await isStaffRole(c, roleId, db))) return;
 
   await assertStaffPermission(c, {
     type: "admin",

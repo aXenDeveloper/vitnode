@@ -9,6 +9,11 @@ import {
   retryAccountDeletionAdminRoute,
 } from "./routes/deletions.route";
 import { listUserDevicesAdminRoute } from "./routes/devices.route";
+import {
+  listUserHoldsAdminRoute,
+  placeUserHoldAdminRoute,
+  releaseUserHoldAdminRoute,
+} from "./routes/holds.route";
 import { deleteUserImageAdminRoute } from "./routes/image-delete.route";
 import { uploadUserImageAdminRoute } from "./routes/image-upload.route";
 import { listUsersAdminRoute } from "./routes/list.route";
@@ -21,6 +26,10 @@ import { renameUserPasskeyAdminRoute } from "./routes/passkey-rename.route";
 import { listUserPasskeysAdminRoute } from "./routes/passkeys.route";
 import { setPasswordUserAdminRoute } from "./routes/password.route";
 import { presenceUserAdminRoute } from "./routes/presence.route";
+import {
+  updateUserProfileFieldsAdminRoute,
+  userProfileFieldsAdminRoute,
+} from "./routes/profile-fields.route";
 import { revokeUserDeviceAdminRoute } from "./routes/revoke-device.route";
 import { revokeUserDevicesAdminRoute } from "./routes/revoke-devices.route";
 import { showUserAdminRoute } from "./routes/show.route";
@@ -46,6 +55,8 @@ export const usersAdminModule = buildModule({
     presenceUserAdminRoute,
     timelineUserAdminRoute,
     updateUserAdminRoute,
+    userProfileFieldsAdminRoute,
+    updateUserProfileFieldsAdminRoute,
     verifyEmailUserAdminRoute,
     setPasswordUserAdminRoute,
     listUserDevicesAdminRoute,
@@ -56,6 +67,9 @@ export const usersAdminModule = buildModule({
     deleteUserPasskeyAdminRoute,
     userMfaAdminRoute,
     resetUserMfaAdminRoute,
+    listUserHoldsAdminRoute,
+    placeUserHoldAdminRoute,
+    releaseUserHoldAdminRoute,
     listUserSsoAdminRoute,
     disconnectUserSsoAdminRoute,
     updateUserSsoPreferencesAdminRoute,

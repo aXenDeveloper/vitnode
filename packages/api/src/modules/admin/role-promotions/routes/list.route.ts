@@ -14,7 +14,7 @@ import { resolveRoleNames } from "@/lib/resolve-role-names";
 import { toPromotionRule } from "@/lib/role-promotions/engine";
 import { flattenConditions } from "@/lib/shared/role-automation";
 import { storageUrlOf } from "@/lib/storage-url";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { zodPromotionRule, zodRuleRole } from "../role-promotions.schema";
 

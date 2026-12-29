@@ -1,0 +1,315 @@
+---
+title: Combobox
+description: Pick one or many options from a searchable list, with groups, chips and async server search.
+icon: CaretUpDown
+---
+
+## Preview
+
+Type a name to filter the reviewers. Use the arrow keys to move through the
+list and press **Enter** to add or remove a reviewer. The count includes
+selections hidden by the current search.
+
+<Playground
+  name="combobox"
+  type={{
+    label: {
+      description: 'Shown above the input.',
+      type: 'ReactNode',
+    },
+    description: {
+      description: 'Shown below the input.',
+      type: 'ReactNode',
+    },
+    labels: {
+      description: 'Readable label and optional group for each enum value.',
+      type: '{ value: string; label: string; group?: string }[]',
+      default: '[]',
+    },
+    placeholder: {
+      description: 'Input placeholder.',
+      type: 'string',
+      default: 'Select an option',
+    },
+    fetchData: {
+      description:
+        'Loads options for the search text. Turns on async search and requires `id` and `queryKey`.',
+      type: '({ search }) => { value: string; label: string }[] | Promise<...>',
+    },
+    id: {
+      description: 'Stable id. Required with `fetchData`.',
+      type: 'string',
+    },
+    queryKey: {
+      description:
+        'TanStack Query key prefix for cached results. Required with `fetchData`.',
+      type: 'readonly unknown[]',
+    },
+    searchPlaceholder: {
+      description:
+        'Input placeholder with `fetchData`. Falls back to `placeholder`.',
+      type: 'string',
+    },
+    renderItem: {
+      description: 'Custom row content for enum values or async results.',
+      type: '(item: { value: string; label: string }) => ReactNode',
+    },
+    multiple: {
+      description: 'Allows many picks, shown as chips. Works with `fetchData`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    maxVisibleChips: {
+      description: 'With `multiple`, shows this many chips and a count of the remaining picks.',
+      type: 'number',
+    },
+    renderChip: {
+      description: 'With `multiple`, custom content for each chip.',
+      type: '(item: { value: string; label: string }) => ReactNode',
+    },
+    showClear: {
+      description: 'Single select only. Shows a button that clears the value.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'Disables the combobox.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Manual']}>
+  <Tab value="Auto Form">
+
+Options come from the `z.enum`. `labels` gives each value a readable name.
+
+```ts
+import { z } from 'zod'
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormCombobox } from '@vitnode/core/components/form/fields/combobox'
+
+const formSchema = z.object({
+  category: z.enum(['general', 'support']),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'category',
+      component: (props) => (
+        <AutoFormCombobox
+          {...props}
+          label="Category"
+          labels={[
+            { value: 'general', label: 'General discussion' },
+            { value: 'support', label: 'Help & support' },
+          ]}
+        />
+      ),
+    },
+  ]}
+/>
+```
+
+  </Tab>
+
+  <Tab value="Manual">
+
+```tsx
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from '@vitnode/core/components/ui/combobox'
+
+const categories = ['General', 'Support', 'Showcase']
+
+;<Combobox items={categories}>
+  <ComboboxInput aria-label="Category" placeholder="Pick a category" />
+  <ComboboxContent>
+    <ComboboxEmpty>No categories found.</ComboboxEmpty>
+    <ComboboxList>
+      {(item) => (
+        <ComboboxItem key={item} value={item}>
+          {item}
+        </ComboboxItem>
+      )}
+    </ComboboxList>
+  </ComboboxContent>
+</Combobox>
+```
+
+  </Tab>
+</Tabs>
+
+## Groups and clear button
+
+Give options a `group` to sort them under headings. Groups follow the order in
+which their first value appears in the enum. Options without a group share
+an unlabeled section.
+
+```tsx
+<AutoFormCombobox
+  {...props}
+  labels={[
+    { group: 'Europe', label: 'Warsaw', value: 'europe-warsaw' },
+    { group: 'Americas', label: 'New York', value: 'america-new-york' },
+  ]}
+  showClear
+/>
+```
+
+## Custom rows
+
+Use `renderItem` for the option and `renderChip` for its compact version.
+Plain text options highlight the search automatically. Wrap the searchable
+part of a custom row in `ComboboxMatch` to keep that behavior.
+
+```tsx
+import { ComboboxMatch } from '@vitnode/core/components/ui/combobox'
+
+;<AutoFormCombobox
+  {...props}
+  label="Reviewers"
+  multiple
+  renderItem={({ label, value }) => (
+    <>
+      <span><ComboboxMatch>{label}</ComboboxMatch></span>
+      <span className="text-muted-foreground truncate text-xs">{value}</span>
+    </>
+  )}
+  renderChip={({ label }) => <span>{label}</span>}
+/>
+```
+
+## Async search
+
+<Preview name="combobox-async" />
+
+`fetchData` loads options from your API as people type, debounced by 500ms.
+Each selection stores a `{ value, label }` object.
+If `fetchData` throws, the list shows an error with a **Try again** button.
+
+```tsx
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const formSchema = z.object({
+  moderators: z
+    .array(z.object({ value: z.string(), label: z.string() }))
+    .min(1)
+    .default([]),
+})
+
+;<AutoFormCombobox
+  {...props}
+  fetchData={async ({ search }) => {
+    const res = await fetcher({
+      plugin: '@acme/forum',
+      method: 'get',
+      module: 'members',
+      path: '/',
+      args: { query: { search } },
+    })
+    const data = await res.json()
+
+    return data.edges.map((member) => ({
+      label: member.name,
+      value: member.id.toString(),
+    }))
+  }}
+  id="moderators"
+  multiple
+  queryKey={['forum', 'members']}
+  renderItem={(item) => <UserRow name={item.label} />}
+  searchPlaceholder="Find a member…"
+/>
+```
+
+## Multiple
+
+Add `multiple` and use an array in the schema. Picks become chips, and the box
+wraps when full. `.min()` and `.max()` on the array become the validation
+messages.
+
+```ts
+const formSchema = z.object({
+  topics: z
+    .array(z.enum(['news', 'guides', 'releases']))
+    .min(1, 'Pick at least one topic.')
+    .max(3, 'Pick up to 3 topics.'),
+})
+```
+
+```tsx
+<AutoFormCombobox {...props} labels={topics} maxVisibleChips={2} multiple />
+```
+
+- `maxVisibleChips` limits the visible chips. The form still saves every pick.
+- <kbd>Backspace</kbd> in an empty search removes the last visible chip.
+- <kbd>Escape</kbd> closes the list. With the list closed, it clears the selection.
+- Reduced motion keeps fades and skips movement.
+
+For a manual multi-select, anchor the popup to `ComboboxChips` so it follows
+the field as chips wrap. `ComboboxChipList` keeps a removed chip visible until
+its exit animation finishes.
+
+```tsx
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChipList,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+  useComboboxAnchor,
+} from '@vitnode/core/components/ui/combobox'
+
+const topics = ['News', 'Guides', 'Releases']
+
+export const TopicPicker = () => {
+  const anchor = useComboboxAnchor()
+
+  return (
+    <Combobox items={topics} multiple>
+      <ComboboxChips ref={anchor}>
+        <ComboboxValue>
+          {(values: string[]) => (
+            <ComboboxChipList>
+              {values.map((value) => (
+                <ComboboxChip key={value}>{value}</ComboboxChip>
+              ))}
+            </ComboboxChipList>
+          )}
+        </ComboboxValue>
+        <ComboboxChipsInput aria-label="Topics" placeholder="Add a topic…" />
+      </ComboboxChips>
+      <ComboboxContent anchor={anchor}>
+        <ComboboxEmpty>No topics found.</ComboboxEmpty>
+        <ComboboxList>
+          {(item: string) => (
+            <ComboboxItem key={item} value={item}>
+              {item}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+```

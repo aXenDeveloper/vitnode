@@ -75,6 +75,18 @@ const logError = (message: string, error: unknown): void => {
   console.error(message, error);
 };
 
+/** Closes a socket that may already be closed. */
+const closeQuietly = (
+  raw: CloudflareServerWebSocket,
+  ...args: [code?: number, reason?: string]
+): void => {
+  try {
+    raw.close(...args);
+  } catch {
+    // Already closed.
+  }
+};
+
 const frameBytes = (data: ArrayBuffer | string): number =>
   typeof data === "string" ? data.length * 3 : data.byteLength;
 
@@ -115,6 +127,11 @@ interface ReplayData {
 interface SocketAttachment {
   deviceId: null | number;
   id: string;
+  /**
+   * The socket's session is still being checked. A hub that wakes up with one
+   * lost the check, so it asks the client to reconnect.
+   */
+  pending?: boolean;
   replay?: ReplayData;
   userId: null | number;
   v: 1;
@@ -151,59 +168,52 @@ interface Sql {
  * gone are dropped on the next wake.
  */
 const createRoomStore = (sql: Sql) => {
-  sql
-    .exec(
-      "CREATE TABLE IF NOT EXISTS vitnode_socket_rooms (socket TEXT NOT NULL, room TEXT NOT NULL, member TEXT NOT NULL, PRIMARY KEY (socket, room, member))",
-    )
-    .toArray();
-  sql
-    .exec(
-      "CREATE TABLE IF NOT EXISTS vitnode_hub_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-    )
-    .toArray();
+  const run = (query: string, ...bindings: unknown[]) =>
+    sql.exec(query, ...bindings).toArray();
+
+  run(
+    "CREATE TABLE IF NOT EXISTS vitnode_socket_rooms (socket TEXT NOT NULL, room TEXT NOT NULL, member TEXT NOT NULL, PRIMARY KEY (socket, room, member))",
+  );
+  run(
+    "CREATE TABLE IF NOT EXISTS vitnode_hub_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  );
 
   return {
     add: (socket: string, room: string, member: string): void => {
-      sql
-        .exec(
-          "INSERT OR IGNORE INTO vitnode_socket_rooms (socket, room, member) VALUES (?, ?, ?)",
-          socket,
-          room,
-          member,
-        )
-        .toArray();
+      run(
+        "INSERT OR IGNORE INTO vitnode_socket_rooms (socket, room, member) VALUES (?, ?, ?)",
+        socket,
+        room,
+        member,
+      );
     },
-    all: (): { member: string; room: string; socket: string }[] =>
-      sql
-        .exec("SELECT socket, room, member FROM vitnode_socket_rooms")
-        .toArray() as { member: string; room: string; socket: string }[],
+    all: () =>
+      run("SELECT socket, room, member FROM vitnode_socket_rooms") as {
+        member: string;
+        room: string;
+        socket: string;
+      }[],
     getMeta: (key: string): string | undefined =>
-      sql
-        .exec("SELECT value FROM vitnode_hub_meta WHERE key = ?", key)
-        .toArray()[0]?.value as string | undefined,
+      run("SELECT value FROM vitnode_hub_meta WHERE key = ?", key)[0]?.value as
+        | string
+        | undefined,
     remove: (socket: string, room: string, member: string): void => {
-      sql
-        .exec(
-          "DELETE FROM vitnode_socket_rooms WHERE socket = ? AND room = ? AND member = ?",
-          socket,
-          room,
-          member,
-        )
-        .toArray();
+      run(
+        "DELETE FROM vitnode_socket_rooms WHERE socket = ? AND room = ? AND member = ?",
+        socket,
+        room,
+        member,
+      );
     },
     removeSocket: (socket: string): void => {
-      sql
-        .exec("DELETE FROM vitnode_socket_rooms WHERE socket = ?", socket)
-        .toArray();
+      run("DELETE FROM vitnode_socket_rooms WHERE socket = ?", socket);
     },
     setMeta: (key: string, value: string): void => {
-      sql
-        .exec(
-          "INSERT OR REPLACE INTO vitnode_hub_meta (key, value) VALUES (?, ?)",
-          key,
-          value,
-        )
-        .toArray();
+      run(
+        "INSERT OR REPLACE INTO vitnode_hub_meta (key, value) VALUES (?, ?)",
+        key,
+        value,
+      );
     },
   };
 };
@@ -307,24 +317,19 @@ export const createVitNodeRealtimeHub = ({
     }
     #activity = 0;
     readonly #hibernate: boolean;
-    readonly #idByWs = new WeakMap<WSContext, string>();
     #idleTimer: ReturnType<typeof setTimeout> | undefined;
     readonly #instanceListeners = createListenerSet<
       [{ data: unknown; origin: string; topic: string }]
     >("Realtime hub instance message");
     readonly #keepAlive = (task: Promise<unknown>): void => {
       this.#begin();
-      const settled = task.then(
-        () => {
-          this.#end();
-        },
-        () => {
-          this.#end();
-        },
-      );
-      this.ctx.waitUntil(settled);
+      const end = () => {
+        this.#end();
+      };
+      this.ctx.waitUntil(task.then(end, end));
     };
     #name: string | undefined;
+    readonly #recordByWs = new WeakMap<WSContext, SocketRecord>();
     readonly #records = new Map<CloudflareServerWebSocket, SocketRecord>();
     readonly #registry: WebSocketRegistry;
     readonly #resources = new Map<unknown, ScopedResource>();
@@ -355,7 +360,6 @@ export const createVitNodeRealtimeHub = ({
         send: socket.send,
         url,
       });
-      this.#idByWs.set(ws, attachment.id);
       const record: SocketRecord = {
         attachment,
         queue: Promise.resolve(),
@@ -363,6 +367,7 @@ export const createVitNodeRealtimeHub = ({
         ws,
       };
       this.#records.set(raw, record);
+      this.#recordByWs.set(ws, record);
 
       return record;
     }
@@ -397,14 +402,6 @@ export const createVitNodeRealtimeHub = ({
         return await work();
       } finally {
         this.#end();
-      }
-    }
-
-    #close(record: SocketRecord, code: number, reason: string): void {
-      try {
-        record.raw.close(code, reason);
-      } catch {
-        // Already closed.
       }
     }
 
@@ -514,11 +511,7 @@ export const createVitNodeRealtimeHub = ({
         // Also for a socket whose handlers never came back after a wake.
         this.#registry.remove(record.ws);
       });
-      try {
-        raw.close();
-      } catch {
-        // Already closed.
-      }
+      closeQuietly(raw);
     }
 
     #onError(raw: CloudflareServerWebSocket, error: unknown): void {
@@ -539,7 +532,7 @@ export const createVitNodeRealtimeHub = ({
       const record = this.#records.get(raw);
       if (!record) return;
       if (frameBytes(data) > VITNODE_HUB_MAX_FRAME_BYTES) {
-        this.#close(record, 1009, "Message too big");
+        closeQuietly(record.raw, 1009, "Message too big");
 
         return;
       }
@@ -581,14 +574,35 @@ export const createVitNodeRealtimeHub = ({
       return vitNodeHubTargets(this.env).filter(target => target.name !== name);
     }
 
-    /** Wraps a registry so room changes are written to storage. */
+    #persistActive(ws: WSContext): void {
+      const record = this.#recordByWs.get(ws);
+      if (!this.#hibernate || !record?.attachment.pending) return;
+      record.attachment.pending = undefined;
+      try {
+        record.raw.serializeAttachment(record.attachment);
+      } catch (error) {
+        // Still marked pending in storage: after a wake it has to reconnect.
+        logError("[VitNode] Realtime hub attachment error:", error);
+      }
+    }
+
+    /**
+     * Wraps a registry so room changes and the end of a session check are
+     * written to storage.
+     */
     #persisted(base: WebSocketRegistry): WebSocketRegistry {
       const store = this.#store;
       if (!store) return base;
-      const idOf = (ws: WSContext) => this.#idByWs.get(ws);
+      const idOf = (ws: WSContext) => this.#recordByWs.get(ws)?.attachment.id;
 
       return {
         ...base,
+        activate: ws => {
+          const activated = base.activate(ws);
+          if (activated) this.#persistActive(ws);
+
+          return activated;
+        },
         join: (ws, room, member) => {
           const joined = base.join(ws, room, member);
           const id = idOf(ws);
@@ -650,11 +664,11 @@ export const createVitNodeRealtimeHub = ({
           attachment = undefined;
         }
         if (!isAttachment(attachment)) {
-          try {
-            raw.close(1011, "Unknown socket");
-          } catch {
-            // Already gone.
-          }
+          closeQuietly(raw, 1011, "Unknown socket");
+          continue;
+        }
+        if (attachment.pending) {
+          closeQuietly(raw, 1012, "Reconnect");
           continue;
         }
         const record = this.#adopt(raw, attachment);
@@ -682,14 +696,14 @@ export const createVitNodeRealtimeHub = ({
       if (record.connection) return record.connection;
       const { deviceId, replay, userId } = record.attachment;
       if (!replay) {
-        this.#close(record, 1012, "Reconnect");
+        closeQuietly(record.raw, 1012, "Reconnect");
 
         return undefined;
       }
 
       const handler = await this.#api(replay.url);
       if (!handler) {
-        this.#close(record, 1013, "Try again later");
+        closeQuietly(record.raw, 1013, "Try again later");
 
         return undefined;
       }
@@ -701,8 +715,8 @@ export const createVitNodeRealtimeHub = ({
       );
       if (accepted instanceof Response) {
         await accepted.body?.cancel();
-        this.#close(
-          record,
+        closeQuietly(
+          record.raw,
           accepted.status === 401 || accepted.status === 403 ? 1008 : 1013,
           "Reconnect",
         );
@@ -715,10 +729,16 @@ export const createVitNodeRealtimeHub = ({
         identity &&
         (identity.userId !== userId || identity.deviceId !== deviceId)
       ) {
-        this.#close(record, 1008, "Session changed");
+        closeQuietly(record.raw, 1008, "Session changed");
 
         return undefined;
       }
+      // Closed or signed out while the handshake ran.
+      if (
+        this.#records.get(record.raw) !== record ||
+        record.raw.readyState !== 1
+      )
+        return undefined;
       if (record.connection) return record.connection;
 
       const connection = createVitNodeConnection(accepted.events);
@@ -827,6 +847,9 @@ export const createVitNodeRealtimeHub = ({
       const attachment: SocketAttachment = {
         deviceId: identity?.deviceId ?? null,
         id: crypto.randomUUID(),
+        // `handleVitNodeWebSocket` checks a signed-in socket's session before
+        // it activates it.
+        pending: identity?.userId ? true : undefined,
         replay: replayDataOf(request.url, headers, accepted.cookieNames, {
           ip: clientAddress,
         }),

@@ -3,12 +3,14 @@ import { camelCase, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 import type {
   ContentSubmissionKind,
+  ContentSubmissionRequirement,
   ContentSubmissionStatus,
 } from "../content/approvals/const";
 import type { FilterReason } from "../lib/moderation/spam/const";
 
 import {
   CONTENT_SUBMISSION_KINDS,
+  CONTENT_SUBMISSION_REQUIREMENTS,
   CONTENT_SUBMISSION_STATUSES,
 } from "../content/approvals/const";
 import { core_users } from "./users";
@@ -45,6 +47,10 @@ export const core_content_submissions = camelCase.table.withRLS(
     revisionId: t.integer(),
     /** Why the content filters sent it here; `null` when its container asked for review. */
     filterReasons: t.jsonb().$type<FilterReason[]>(),
+    /** Another person has to decide, and why. Kept until it is decided. */
+    requirement: t
+      .varchar({ enum: CONTENT_SUBMISSION_REQUIREMENTS, length: 32 })
+      .$type<ContentSubmissionRequirement>(),
     decidedAt: t.timestamp(),
     createdAt: t.timestamp().notNull().defaultNow(),
     updatedAt: t

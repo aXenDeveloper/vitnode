@@ -12,9 +12,7 @@ import { buildContentPublicRoutes } from "./public-routes";
 const LANGUAGE_ROWS = [
   { code: "en", id: 1, isDefault: true },
   { code: "pl", id: 2, isDefault: false },
-  // Present in `core_languages` but switched off in this app's config. Readable
-  // in the AdminCP, unreachable in public - the read-side half of the rule that
-  // already stops content being written into one.
+  // In `core_languages` but switched off in this app's config.
   { code: "de", id: 3, isDefault: false },
 ];
 
@@ -142,8 +140,6 @@ describe("locale precedence on a public route", () => {
   it("404s an explicit locale this install does not serve", async () => {
     const { app, service } = harness();
 
-    // Not an empty list, and not a silent substitution: an empty list would say
-    // "this language has no pages", which is a different and untrue thing.
     expect((await app.request("/?locale=fr")).status).toBe(404);
     expect(service.findMany).not.toHaveBeenCalled();
   });
@@ -191,8 +187,6 @@ describe("locale headers", () => {
     const explicit = await app.request("/?locale=pl");
 
     expect(negotiated.headers.get("Vary")).toBe("Accept-Language");
-    // Keyed by its URL, so varying on a header that decided nothing would
-    // fragment every shared cache for free.
     expect(explicit.headers.get("Vary")).toBeNull();
   });
 });

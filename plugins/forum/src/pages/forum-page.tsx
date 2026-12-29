@@ -6,6 +6,7 @@ import {
   MagnifyingGlassMinusIcon,
   NotePencilIcon,
 } from "@phosphor-icons/react/ssr";
+import { redirect } from "@tanstack/react-router";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -13,6 +14,7 @@ import {
   BreadcrumbSeparator,
 } from "@vitnode/core/components/ui/breadcrumb";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -22,12 +24,15 @@ import {
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
 import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
+import { AutoTranslateScope } from "@vitnode/core/tanstack/auto-translate";
 import {
   ContentAccessRequired,
   contentPageItem,
 } from "@vitnode/core/tanstack/content";
+import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import {
   loadPageWidgets,
   PageWidgets,
@@ -43,11 +48,13 @@ import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 import type { ForumTreeStats } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
 
+import { loadFeedTranslations } from "./feed-translations";
 import {
   forumBranchSummary,
   forumColor,
   ForumCover,
   ForumIconTile,
+  ForumCounts,
 } from "./forum-cover";
 import { forumTreeStats, indexBy } from "./forum-data";
 import { ForumFollowButton } from "./forum-follow-button";
@@ -58,7 +65,9 @@ import {
   forumStatsQueryOptions,
   queryForum,
 } from "./forum-queries";
+import { forumRedirect } from "./forum-redirect";
 import { ForumSidebar } from "./forum-sidebar";
+import { canStartTopic } from "./topic-destinations";
 import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
 
 const loadForum = async (
@@ -70,6 +79,17 @@ const loadForum = async (
     await queryForum(queryClient, slug, locale),
   );
 
+  const destination = forumRedirect(container, locale);
+  if (destination) {
+    // oxlint-disable-next-line typescript/only-throw-error
+    throw redirect({
+      href: destination.startsWith("/")
+        ? localizeHref(destination, locale)
+        : destination,
+      statusCode: 302,
+    });
+  }
+
   // A forum the viewer may see but not read lists nothing - not even how
   // many topics it holds.
   const canRead = container.access.canRead;
@@ -78,7 +98,7 @@ const loadForum = async (
     family: forumRef.id,
     resourceId: String(container.id),
   };
-  const [, forumStats] = await Promise.all([
+  const [feed, forumStats] = await Promise.all([
     canRead
       ? queryClient.infiniteQuery(
           feedInfiniteQueryOptions({ ...search, forumId: container.id }),
@@ -94,16 +114,24 @@ const loadForum = async (
   // The cache serves every forum. Only this branch is rendered or hydrated.
   const branch = new Set(children.map(child => child.id));
   branch.add(container.id);
+  const branchStats = forumStats
+    .filter(item => branch.has(item.forumId))
+    .map(forumTreeStats);
   return {
     ancestors: ancestors.map(({ id, name, slug }) => ({ id, name, slug })),
     announcementPlacement,
     canRead,
     children,
     container,
-    forumStats: forumStats
-      .filter(item => branch.has(item.forumId))
-      .map(forumTreeStats),
+    forumStats: branchStats,
     search,
+    translations: feed
+      ? await loadFeedTranslations(queryClient, {
+          locale,
+          stats: branchStats,
+          topics: feed.pages.flatMap(page => page.topics),
+        })
+      : null,
   };
 };
 
@@ -127,6 +155,7 @@ const ForumNotFound = () => {
             className={buttonVariants({ variant: "outline" })}
             href={FORUM_HREF}
           >
+            <ArrowLeftIcon aria-hidden="true" />
             {t("back")}
           </HrefLink>
         </EmptyContent>
@@ -189,11 +218,7 @@ export const route = defineRoute<ForumPageData, ForumSearch>({
   notFound: ForumNotFound,
 });
 
-/**
- * The forum's cover (its newest topic's picture, or its color), its icon on a
- * tile over it, name, description, counts and New topic. A parent counts its
- * subforums and takes the newest cover among them.
- */
+/** Use the forum color behind the avatar when no readable cover is available. */
 const ForumHeader = ({
   canRead,
   container,
@@ -210,62 +235,65 @@ const ForumHeader = ({
     { ...container, children: subforums },
     stats,
   );
-  const number = (chunks: React.ReactNode) => (
-    <span className="text-foreground font-medium">{chunks}</span>
-  );
-
   return (
-    <header className="bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs">
-      <ForumCover
-        className="h-32 md:h-44"
-        color={forumColor(container)}
-        media={summary.cover}
-      />
-      <div className="relative -mt-10 flex flex-col gap-4 px-4 pb-5 md:-mt-12 md:flex-row md:items-end md:justify-between md:gap-6 md:px-6 md:pb-6">
-        <div className="flex min-w-0 flex-col gap-3">
+    <Card render={<header />} className="@container/forum-header">
+      <CardContent className="p-0">
+        <ForumCover
+          className={cn(
+            "rounded-t-lg",
+            summary.cover ? "h-32 md:h-44" : "h-20 md:h-24",
+          )}
+          color={forumColor(container)}
+          media={summary.cover}
+        />
+        <div className="relative -mt-10 flex min-w-0 flex-col gap-3 px-4 pb-4 sm:-mt-12 sm:px-6 sm:pb-6">
           <ForumIconTile
-            className="bg-card size-20 md:size-24"
+            className="bg-card dark:bg-popover size-20 sm:size-24"
             forum={container}
-            glyphClassName="*:size-9 *:text-4xl md:*:size-11 md:*:text-5xl"
+            glyphClassName="*:size-9 *:text-4xl sm:*:size-11 sm:*:text-5xl"
+            {...sharedPagePart("avatar")}
           />
-          <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
-              {container.name}
-            </h1>
-            {container.metadata.description ? (
-              <p className="text-muted-foreground leading-relaxed text-pretty">
-                {container.metadata.description}
-              </p>
+          <div className="flex min-w-0 flex-col gap-4 @2xl/forum-header:flex-row @2xl/forum-header:items-end @2xl/forum-header:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1
+                className="text-foreground w-fit max-w-full text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
+                {...sharedPagePart("title")}
+              >
+                {container.name}
+              </h1>
+              {container.metadata.description ? (
+                <p className="text-muted-foreground leading-relaxed text-pretty">
+                  {container.metadata.description}
+                </p>
+              ) : null}
+              {canRead ? (
+                <ForumCounts
+                  comments={summary.comments}
+                  topics={summary.topics}
+                />
+              ) : null}
+            </div>
+            {canRead ? (
+              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 @max-xs/forum-header:*:grow @max-xs/forum-header:[&>[data-slot=button-group]>*:first-child]:grow">
+                <ForumFollowButton forumId={container.id} />
+                {canStartTopic(container) ? (
+                  <HrefLink
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                    href={topicNewHref(container.id)}
+                  >
+                    <NotePencilIcon aria-hidden="true" weight="duotone" />
+                    {t("new_topic")}
+                  </HrefLink>
+                ) : null}
+              </div>
             ) : null}
           </div>
-          {canRead ? (
-            <div className="text-muted-foreground flex flex-wrap gap-1.5 text-sm tabular-nums">
-              <span className="bg-muted rounded-full px-3 py-1">
-                {t.rich("card.topics", { count: summary.topics, n: number })}
-              </span>
-              <span className="bg-muted rounded-full px-3 py-1">
-                {t.rich("card.comments", {
-                  count: summary.comments,
-                  n: number,
-                })}
-              </span>
-            </div>
-          ) : null}
         </div>
-        {canRead ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-end">
-            <ForumFollowButton forumId={container.id} />
-            <HrefLink
-              className={buttonVariants()}
-              href={topicNewHref(container.id)}
-            >
-              <NotePencilIcon aria-hidden="true" weight="duotone" />
-              {t("new_topic")}
-            </HrefLink>
-          </div>
-        ) : null}
-      </div>
-    </header>
+      </CardContent>
+    </Card>
   );
 };
 
@@ -285,15 +313,21 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
       >
         {({ selectAll, selectTopic }) => (
           <>
-            <div className="bg-background text-foreground sticky top-14 z-10 flex min-h-14 min-w-0 items-center justify-between gap-2 py-1 sm:top-16">
-              <div className="min-w-0 max-sm:w-full max-sm:[&_[role=tab]]:px-1 max-sm:[&_[role=tablist]]:gap-0">
-                <FeedSortNav hrefFor={hrefFor} search={search} />
+            <div className="bg-background text-foreground @container/filters sticky top-14 z-10 flex min-h-14 min-w-0 items-center justify-between gap-2 py-1 sm:top-16 sm:items-start sm:py-1.5">
+              <div className="min-w-0 max-sm:w-full sm:pt-1">
+                <FeedSortNav
+                  hrefFor={hrefFor}
+                  search={search}
+                  solutions={feed.solutions}
+                />
               </div>
               {selectAll}
             </div>
             <TopicFeed
+              canCreate={canStartTopic(container)}
               forumId={container.id}
-              forums={indexBy([container, ...children], item => item.id)}
+              forums={indexBy(children, item => item.id)}
+              hrefFor={hrefFor}
               request={request}
               selectTopic={selectTopic}
               state={feed}
@@ -314,50 +348,52 @@ const ForumPage = ({
   const parent = ancestors.at(-1);
   const stats = indexBy(forumStats, item => item.forumId);
   return (
-    <PageWidgets page={forumPage}>
-      <div
-        className={cn(
-          "mx-auto flex w-full flex-col gap-3 px-4 pt-3 pb-28",
-          hasSubforums ? "max-w-7xl" : "max-w-4xl",
-        )}
-      >
-        <HrefLink
-          className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
-          href={parent ? forumHref(parent.slug) : FORUM_HREF}
-        >
-          <ArrowLeftIcon
-            aria-hidden
-            className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
-            weight="duotone"
-          />
-          {t("back", { name: parent?.name ?? t("title") })}
-        </HrefLink>
-        <ForumHeader
-          canRead={canRead}
-          container={container}
-          stats={stats}
-          subforums={children}
-        />
-        <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
+    <AutoTranslateScope initial={page.translations}>
+      <PageWidgets page={forumPage}>
         <div
           className={cn(
-            "grid min-w-0 grid-cols-1 items-start gap-4",
-            hasSubforums && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
+            "mx-auto flex w-full flex-col gap-3 px-4 pt-3 pb-28",
+            hasSubforums ? "max-w-7xl" : "max-w-4xl",
           )}
         >
-          <ForumSidebar stats={stats} subforums={children} />
-          <div className="flex min-w-0 flex-col gap-3">
-            <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.beforeFeed} />
-            {canRead ? (
-              <ForumTopics page={page} />
-            ) : (
-              <ContentAccessRequired headingLevel="h2" />
+          <HrefLink
+            className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+            data-page-transition="back"
+            href={parent ? forumHref(parent.slug) : FORUM_HREF}
+          >
+            <ArrowLeftIcon
+              aria-hidden
+              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
+            />
+            {t("back", { name: parent?.name ?? t("title") })}
+          </HrefLink>
+          <ForumHeader
+            canRead={canRead}
+            container={container}
+            stats={stats}
+            subforums={children}
+          />
+          <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
+          <div
+            className={cn(
+              "grid min-w-0 grid-cols-1 items-start gap-4",
+              hasSubforums && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
             )}
-            <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.footer} />
+          >
+            <ForumSidebar stats={stats} subforums={children} />
+            <div className="flex min-w-0 flex-col gap-3">
+              <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.beforeFeed} />
+              {canRead ? (
+                <ForumTopics page={page} />
+              ) : (
+                <ContentAccessRequired headingLevel="h2" />
+              )}
+              <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.footer} />
+            </div>
           </div>
         </div>
-      </div>
-    </PageWidgets>
+      </PageWidgets>
+    </AutoTranslateScope>
   );
 };
 

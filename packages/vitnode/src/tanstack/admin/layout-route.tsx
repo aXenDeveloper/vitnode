@@ -17,7 +17,7 @@ import {
 } from "./state";
 import { ADMIN_TWO_FACTOR_SETUP_PATH } from "./two-factor/route";
 
-/** Lazily imports the app's generated `src/admin-nav.gen.ts`. */
+/** Lazily imports the app's generated `src/generated/admin-nav.gen.ts`. */
 export type AdminNavModule = () => Promise<{ adminNav: AdminNavBundle }>;
 
 /**
@@ -34,7 +34,7 @@ export type AdminNavModule = () => Promise<{ adminNav: AdminNavBundle }>;
  * import { adminLayoutRoute } from "@vitnode/core/tanstack/admin";
  *
  * export const Route = createFileRoute("/_admin")(
- *   adminLayoutRoute(async () => await import("@/admin-nav.gen")),
+ *   adminLayoutRoute(async () => await import("@/generated/admin-nav.gen")),
  * );
  * ```
  */

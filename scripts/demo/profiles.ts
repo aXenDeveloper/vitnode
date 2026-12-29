@@ -6,7 +6,7 @@
 import type { DemoImageStore } from "./lib/images";
 import type { DemoMember } from "./types";
 
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 import { DEMO_PEOPLE } from "./people";
 
 /**
@@ -42,7 +42,7 @@ export const seedDemoProfileImages = async ({
       );
       if (!result.ok) {
         log(
-          `profile images: upload failed (${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}). Check the storage adapter; members keep the default avatar and no cover.`,
+          `profile images: upload failed (${answerOf(result)}). Check the storage adapter; members keep the default avatar and no cover.`,
         );
 
         return;

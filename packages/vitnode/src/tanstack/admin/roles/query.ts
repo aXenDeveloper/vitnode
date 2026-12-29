@@ -12,6 +12,7 @@ import { updateAdminAiRoleAccess } from "@/views/admin/views/core/ai/ai-mutation
 import { updateAdminRoleReactions } from "@/views/admin/views/core/reactions/reactions-mutations";
 import { adminReactionsQueryRoot } from "@/views/admin/views/core/reactions/reactions-query";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
+import { updateAdminRolePluginSettings } from "@/views/admin/views/core/users/roles/role-plugin-settings-query";
 import {
   createAdminRole,
   deleteAdminRole,
@@ -86,6 +87,7 @@ export const useAdminRoleMutations = (): {
           allowMentions: values.allowMentions,
           maxMentionsPerItem: values.maxMentionsPerItem,
           maxFollowing: values.maxFollowing,
+          allowSuggestTags: values.allowSuggestTags,
           newMemberLinks: values.newMemberLinks,
           bypassWordFilter: values.bypassWordFilter,
           requireMfa: values.requireMfa,
@@ -126,6 +128,14 @@ export const useAdminRoleMutations = (): {
           if (isAdminMutationError(reactionsResult)) return reactionsResult;
         }
 
+        if (values.pluginSettings?.length) {
+          const settingsResult = await updateAdminRolePluginSettings(
+            result.data.id,
+            values.pluginSettings,
+          );
+          if (isAdminMutationError(settingsResult)) return settingsResult;
+        }
+
         if (values.ai) {
           const aiResult = await updateAdminAiRoleAccess({
             ...values.ai,
@@ -138,8 +148,7 @@ export const useAdminRoleMutations = (): {
         return result;
       },
       onSaved: () => {
-        // The dialogs already invalidated on success, and a router with a query
-        // cache needs nothing more.
+        // The dialogs already invalidated on success.
       },
     }),
     [adminUserId, queryClient],

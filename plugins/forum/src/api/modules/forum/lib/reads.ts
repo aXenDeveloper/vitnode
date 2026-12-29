@@ -98,6 +98,52 @@ export const loadReadCounts = async (
   return result;
 };
 
+/**
+ * When the member last read one topic: their own read of it, or their "mark
+ * all read" when that is later or the topic was published before it. `null`
+ * for a topic they have never read.
+ */
+export const loadLastReadAt = async (
+  c: Context,
+  userId: number,
+  topicId: number,
+): Promise<Date | null> => {
+  const db = c.get("db");
+  const topics = topicContent.table;
+  const [[row], [marker]] = await Promise.all([
+    db
+      .select({ readAt: forum_topic_reads.readAt })
+      .from(forum_topic_reads)
+      .where(
+        and(
+          eq(forum_topic_reads.userId, userId),
+          eq(forum_topic_reads.topicId, topicId),
+        ),
+      )
+      .limit(1),
+    db
+      .select({
+        allReadAt: forum_read_markers.allReadAt,
+        topicPublishedAt: topics.publishedAt,
+      })
+      .from(forum_read_markers)
+      .leftJoin(topics, eq(topics.id, topicId))
+      .where(eq(forum_read_markers.userId, userId))
+      .limit(1),
+  ]);
+
+  if (row) {
+    return marker && marker.allReadAt > row.readAt
+      ? marker.allReadAt
+      : row.readAt;
+  }
+  if (marker?.topicPublishedAt && marker.topicPublishedAt <= marker.allReadAt) {
+    return marker.allReadAt;
+  }
+
+  return null;
+};
+
 /** Public comment count per topic, counted now (not from a cache). */
 export const countPublicComments = async (
   c: Context,

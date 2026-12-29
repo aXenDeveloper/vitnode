@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { markAllNotificationsRead } from "@/models/notifications/inbox";
+import { json } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -26,14 +27,10 @@ export const markAllNotificationsReadRoute = buildRoute({
       },
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodNotificationState.extend({ marked: z.number() }),
-          },
-        },
-        description: "The unread state after the change",
-      },
+      200: json(
+        zodNotificationState.extend({ marked: z.number() }),
+        "The unread state after the change",
+      ),
       ...unauthorizedResponse,
     },
   },

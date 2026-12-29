@@ -79,7 +79,7 @@ const buildContainerRegistry = (
 /**
  * Collects the `contentTypes` and `containers` of every frontend plugin
  * (`buildPlugin()`) into one registry. Called by the app's generated
- * `src/content-registry.gen.ts`; plugin code rarely needs it.
+ * `src/generated/content-registry.gen.ts`; plugin code rarely needs it.
  *
  * @throws A `ContentEngineError` when two content types clash - the same id,
  * table, admin path or delivery path - as `validateContentTypes` reports, or
@@ -130,11 +130,11 @@ export const buildContentFrontendRegistry = (
 };
 
 export const CONTENT_FRONTEND_REGISTRY_MISSING =
-  "No Content Engine registry is registered. src/content-registry.gen.ts calls setContentFrontendRegistry() when it is evaluated, so the application has to load that module before any AdminCP content route runs - the router's `loadContentRegistry` import is what does it.";
+  "No Content Engine registry is registered. src/generated/content-registry.gen.ts calls setContentFrontendRegistry() when it is evaluated, so the application has to load that module before any AdminCP content route runs - the router's `loadContentRegistry` import is what does it.";
 
 let registered: ContentFrontendRegistry | undefined;
 
-/** Installs the app-wide registry. Done by the generated `src/content-registry.gen.ts`. */
+/** Installs the app-wide registry. Done by the generated `src/generated/content-registry.gen.ts`. */
 export const setContentFrontendRegistry = (
   registry: ContentFrontendRegistry,
 ): void => {

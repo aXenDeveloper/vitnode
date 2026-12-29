@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/core",
-  "version": "2.0.0-canary.14",
+  "version": "2.0.0-canary.21",
   "description": "The VitNode frontend: React components, TanStack Start integration, the AdminCP and the Vite plugin. The API lives in @vitnode/api.",
   "author": {
     "name": "VitNode",
@@ -77,7 +77,6 @@
     "oxlint-tsgolint": "^7.0.2009",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "tsdown": "^0.23.10",
@@ -108,11 +107,6 @@
       "types": "./dist/src/content/index.d.ts",
       "default": "./dist/src/content/index.js"
     },
-    "./content/server": {
-      "import": "./dist/src/content/server/index.js",
-      "types": "./dist/src/content/server/index.d.ts",
-      "default": "./dist/src/content/server/index.js"
-    },
     "./content/rich-text": {
       "import": "./dist/src/content/rich-text/index.js",
       "types": "./dist/src/content/rich-text/index.d.ts",
@@ -132,11 +126,6 @@
       "import": "./dist/src/views/admin/views/content/form/index.js",
       "types": "./dist/src/views/admin/views/content/form/index.d.ts",
       "default": "./dist/src/views/admin/views/content/form/index.js"
-    },
-    "./content/fingerprint": {
-      "import": "./dist/src/content/hash.js",
-      "types": "./dist/src/content/hash.d.ts",
-      "default": "./dist/src/content/hash.js"
     },
     "./editor": {
       "import": "./dist/src/editor/index.js",
@@ -198,11 +187,6 @@
       "types": "./dist/src/tanstack/*/index.d.ts",
       "default": "./dist/src/tanstack/*/index.js"
     },
-    "./tanstack/*/client": {
-      "import": "./dist/src/tanstack/*/client.js",
-      "types": "./dist/src/tanstack/*/client.d.ts",
-      "default": "./dist/src/tanstack/*/client.js"
-    },
     "./tanstack/*/server": {
       "import": "./dist/src/tanstack/*/server.js",
       "types": "./dist/src/tanstack/*/server.d.ts",
@@ -214,6 +198,8 @@
       "default": "./dist/src/*.js"
     },
     "./locales/*.json": "./src/locales/*.json",
+    "./styles/shadcn.css": "./src/shadcn.css",
+    "./styles/theme.css": "./src/theme.css",
     "./styles/tiptap.css": "./src/tiptap.css",
     "./styles/view-transitions.css": "./src/view-transitions.css"
   },
@@ -225,7 +211,8 @@
     "test:watch": "vitest --project unit --project isolated --project dom",
     "test:coverage": "vitest run --project unit --project isolated --project dom --coverage",
     "lint": "oxlint --type-aware",
-    "lint:fix": "oxlint --type-aware --fix"
+    "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit"
   },
   "type": "module",
   "engines": {
@@ -243,6 +230,7 @@
     "@tanstack/react-virtual": "^3.15.0",
     "@tanstack/router-core": "^1.172.0",
     "@tiptap/extension-audio": "^3.35.2",
+    "@tiptap/extension-code-block": "^3.35.2",
     "@tiptap/extension-collaboration": "^3.35.2",
     "@tiptap/extension-collaboration-caret": "^3.35.2",
     "@tiptap/extension-drag-handle": "^3.35.2",
@@ -273,6 +261,7 @@
     "jiti": "^2.7.0",
     "motion": "^15.0.3",
     "ocache": "^0.3.2",
+    "parse5": "^8.1.1",
     "react-day-picker": "^10.0.3",
     "react-resizable-panels": "^4.27.5",
     "reflect-metadata": "^0.2.2",

@@ -44,6 +44,7 @@ export const NotificationToastBanner = ({
     <>
       <button
         className="focus-visible:ring-ring/50 relative flex w-full cursor-pointer items-start gap-3 rounded-xl text-start font-normal outline-none after:absolute after:-inset-3 focus-visible:ring-3"
+        data-page-transition="fade"
         onClick={onOpen}
         type="button"
       >

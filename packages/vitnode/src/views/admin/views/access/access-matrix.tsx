@@ -13,11 +13,13 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
+import { isContentAccessAudienceNobody } from "@vitnode/api/content/access/policy";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { roleOptionName } from "@/components/form/fields/roles";
+import { RoleFormat } from "@/components/role-format";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
@@ -39,6 +41,7 @@ import {
   audienceIncludes,
   audienceIncludesViaWiderGroup,
   blockingRequirementOf,
+  toggleAllAudienceRoles,
   toggleAudienceRow,
 } from "./matrix";
 import {
@@ -53,21 +56,13 @@ export type ContentAccessRuleValue = "inherit" | ContentAccessAudience;
 const IMPLIED_CHECKBOX =
   "data-checked:border-primary/40 data-checked:bg-primary/40 dark:data-checked:bg-primary/40";
 
-const RoleDot = ({ color }: { color: null | string }) => (
-  <span
-    aria-hidden="true"
-    className="bg-muted-foreground/40 size-2 shrink-0 rounded-full"
-    style={color ? { backgroundColor: color } : undefined}
-  />
-);
-
 const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
   <Tooltip>
     <TooltipTrigger
       render={
         <button
           aria-label={`${title}. ${desc}`}
-          className="text-warn hover:bg-warn/10 focus-visible:ring-ring/50 relative flex size-6 items-center justify-center rounded-md transition-colors duration-150 outline-none after:absolute after:-inset-1 focus-visible:ring-3"
+          className="text-warn hover:bg-warn/10 focus-visible:ring-ring/50 relative flex h-6 w-4 items-center justify-center rounded-md transition-colors duration-150 outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-3 sm:w-6 sm:after:-inset-x-1"
           type="button"
         >
           <LockIcon aria-hidden="true" className="size-3.5" weight="duotone" />
@@ -82,24 +77,22 @@ const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
 );
 
 /**
- * Who may view, read, comment on and download from one scope, as a matrix of
- * groups by action. Roles fold into one row until expanded. A ticked group
+ * Who may view, read, create, comment and download in one scope, as a matrix
+ * of groups by action. Roles fold into one row until expanded. A ticked group
  * that a parent or a prerequisite still keeps out gets a lock explaining why,
  * from the server's preview of the unsaved rules.
  */
 export const ContentAccessMatrix = ({
   audienceText,
   disabledActions,
-  errors,
   onChange,
   preview,
   scopeNames,
   values,
 }: {
   audienceText: (audience: ContentAccessAudience) => string;
-  /** Actions whose groups cannot be picked, only inherited or opened. */
+  /** Actions whose groups cannot be picked, only inherited or left as saved. */
   disabledActions: ReadonlySet<ContentAccessAction>;
-  errors: readonly ContentAccessAction[];
   onChange: (action: ContentAccessAction, rule: ContentAccessRuleValue) => void;
   preview: ContentAccessAdminResponse;
   scopeNames: ReadonlyMap<string, string>;
@@ -128,10 +121,21 @@ export const ContentAccessMatrix = ({
     return value === "inherit" ? report.actions[action].inherited : value;
   };
 
-  const shortAudience = (audience: ContentAccessAudience) =>
-    audience.mode === "roles"
-      ? tMatrix("short.roles", { count: audience.roleIds.length })
-      : tMatrix(`short.${audience.mode}`);
+  const shortAudience = (audience: ContentAccessAudience) => {
+    if (audience.mode !== "roles") return tMatrix(`short.${audience.mode}`);
+    if (isContentAccessAudienceNobody(audience)) return tMatrix("short.nobody");
+    const count = audience.roleIds.length;
+    if (!audience.includeGuests) return tMatrix("short.roles", { count });
+
+    return count === 0
+      ? tMatrix("short.guests")
+      : tMatrix("short.guests_roles", { count });
+  };
+
+  // The boxes already show these two; the other rules need the word.
+  const isWorthNaming = (audience: ContentAccessAudience) =>
+    isContentAccessAudienceNobody(audience) ||
+    (audience.mode === "roles" && audience.includeGuests === true);
 
   const sourceText = (action: ContentAccessAction) => {
     const source = report.actions[action].inheritedSource;
@@ -208,7 +212,7 @@ export const ContentAccessMatrix = ({
             }}
           />
           {blocker ? (
-            <span className="absolute start-full ms-1">
+            <span className="absolute start-full sm:ms-1">
               <BlockedLock desc={blocker.desc} title={blocker.title} />
             </span>
           ) : null}
@@ -249,7 +253,11 @@ export const ContentAccessMatrix = ({
               const inherits = values[action] === "inherit";
 
               return (
-                <div className="self-start px-1 py-3" key={action} role="cell">
+                <div
+                  className="self-start py-3 sm:px-1"
+                  key={action}
+                  role="cell"
+                >
                   <span className="flex flex-col items-center gap-1 text-center">
                     <Switch
                       aria-label={tMatrix("inherit.toggle", {
@@ -269,7 +277,12 @@ export const ContentAccessMatrix = ({
                     <span className="hidden h-8 w-full min-w-0 flex-col text-xs leading-snug sm:flex">
                       {inherits ? (
                         <>
-                          <span className="truncate font-medium">
+                          <span
+                            className="truncate font-medium"
+                            title={audienceText(
+                              report.actions[action].inherited,
+                            )}
+                          >
                             {shortAudience(report.actions[action].inherited)}
                           </span>
                           <span
@@ -280,9 +293,19 @@ export const ContentAccessMatrix = ({
                           </span>
                         </>
                       ) : (
-                        <span className="text-muted-foreground truncate">
-                          {tMatrix("inherit.set_here")}
-                        </span>
+                        <>
+                          {isWorthNaming(audienceOf(action)) ? (
+                            <span
+                              className="truncate font-medium"
+                              title={audienceText(audienceOf(action))}
+                            >
+                              {shortAudience(audienceOf(action))}
+                            </span>
+                          ) : null}
+                          <span className="text-muted-foreground truncate">
+                            {tMatrix("inherit.set_here")}
+                          </span>
+                        </>
                       )}
                     </span>
                   </span>
@@ -330,7 +353,6 @@ export const ContentAccessMatrix = ({
                       "text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none",
                       expanded && "rotate-90",
                     )}
-                    weight="duotone"
                   />
                   <span className="flex flex-col">
                     <span className="font-medium">
@@ -366,16 +388,23 @@ export const ContentAccessMatrix = ({
                         }
                         indeterminate={ticked.length > 0 && !all}
                         onCheckedChange={next => {
-                          onChange(action, {
-                            mode: "roles",
-                            roleIds: next ? assignableRoleIds : [],
-                          });
+                          onChange(
+                            action,
+                            toggleAllAudienceRoles(
+                              audience,
+                              next,
+                              assignableRoleIds,
+                            ),
+                          );
                         }}
                       />
                       <span
                         className={cn(
                           "text-xs tabular-nums",
                           blocked ? "text-warn" : "text-muted-foreground",
+                          // The checkbox already says all or none; the word
+                          // does not fit a phone's column in every language.
+                          (all || ticked.length === 0) && "max-sm:sr-only",
                         )}
                       >
                         {all
@@ -445,12 +474,14 @@ export const ContentAccessMatrix = ({
                       className={cn(MATRIX_GROUP_CELL, "ps-6 sm:ps-12")}
                       role="rowheader"
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <RoleDot color={role.color} />
-                        <span className="line-clamp-3 min-w-0 text-pretty">
-                          {nameOf(role)}
-                        </span>
-                      </span>
+                      <RoleFormat
+                        className={cn(
+                          "max-w-full max-sm:*:whitespace-normal",
+                          !role.color && "text-foreground",
+                        )}
+                        role={role}
+                        title={nameOf(role)}
+                      />
                     </div>
                     {CONTENT_ACCESS_ACTIONS.map(action =>
                       renderCell(action, nameOf(role), role.id),
@@ -461,14 +492,6 @@ export const ContentAccessMatrix = ({
             </div>
           </CollapsibleContent>
         </Collapsible>
-
-        {errors.length > 0 ? (
-          <p className="text-destructive px-6 pt-3 text-sm" role="alert">
-            {tMatrix("pick_group", {
-              actions: errors.map(actionLabel).join(", "),
-            })}
-          </p>
-        ) : null}
       </div>
     </TooltipProvider>
   );

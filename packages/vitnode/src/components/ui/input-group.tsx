@@ -1,15 +1,17 @@
+import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+
+import { inputTextClassName } from "./field-styles";
+import { type Textarea, TextareaControl } from "./textarea";
 
 export { InputGroup, InputGroupAddon } from "./input-group-layout";
 
 const inputGroupButtonVariants = cva(
-  "flex items-center gap-2 text-sm shadow-none",
+  "flex items-center gap-1.5 text-sm shadow-none focus-visible:-outline-offset-2",
   {
     variants: {
       size: {
@@ -56,7 +58,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "text-muted-foreground flex items-center gap-2 text-sm [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+        "text-muted-foreground flex min-w-0 items-center gap-1.5 truncate text-sm [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -64,15 +66,16 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-/** The group's {@link Input}, styled to sit flush inside it. */
+/** A Base UI input whose parent group owns the surface and focus outline. */
 function InputGroupInput({
   className,
   ...props
 }: React.ComponentProps<"input">) {
   return (
-    <Input
+    <InputPrimitive
       className={cn(
-        "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 autofill:bg-clip-text focus-visible:ring-0 disabled:opacity-100 aria-invalid:ring-0 dark:bg-transparent [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+        inputTextClassName,
+        "flex-1 border-0 bg-transparent outline-none autofill:bg-clip-text [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
         className,
       )}
       data-slot="input-group-control"
@@ -81,22 +84,10 @@ function InputGroupInput({
   );
 }
 
-/** The group's textarea, styled to sit flush inside it. */
-function InputGroupTextarea({
-  className,
-  ...props
-}: React.ComponentProps<"textarea">) {
-  return (
-    <Textarea
-      className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 disabled:opacity-100 aria-invalid:ring-0 dark:bg-transparent",
-        className,
-      )}
-      data-slot="input-group-control"
-      {...props}
-    />
-  );
-}
+/** A flush textarea with the same row limits and expand button as {@link Textarea}. */
+const InputGroupTextarea = (props: React.ComponentProps<typeof Textarea>) => (
+  <TextareaControl {...props} grouped />
+);
 
 export {
   InputGroupButton,

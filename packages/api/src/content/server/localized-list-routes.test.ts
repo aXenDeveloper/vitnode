@@ -3,6 +3,7 @@ import type { MiddlewareHandler } from "hono";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import { testLocalizedGuideContentType } from "@/tests/content-fixtures";
 import {
@@ -34,29 +35,6 @@ const languageDatabase = {
 };
 
 const guides = createContentModel(testLocalizedGuideContentType);
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 const pageInfo = {
   count: 3,

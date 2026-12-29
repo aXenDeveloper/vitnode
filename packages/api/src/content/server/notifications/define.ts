@@ -266,7 +266,7 @@ export interface ContentModerationDecisionPreset<
 
 /**
  * Tells moderators that a new record or a proposed edit waits for them in the
- * Moderator CP approval queue, and links to the submission there.
+ * ModCP approval queue, and links to the submission there.
  *
  * Only moderators who may decide it hear about it: those whose `can_approve`
  * for the content type covers the container the record is filed in - own and
@@ -614,7 +614,7 @@ export interface ContentAuthorPublicationNotificationData {
   title: string;
 }
 
-/** Where an `approvalPending` notification leads: the submission in the Moderator CP. */
+/** Where an `approvalPending` notification leads: the submission in the ModCP. */
 export const contentApprovalPendingTarget = (submissionId: number): string =>
   `/modcp/approvals/${submissionId}`;
 

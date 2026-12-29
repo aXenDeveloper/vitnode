@@ -37,7 +37,7 @@ export const ItalicAction = () => {
           pressed={isItalic}
           size="sm"
         >
-          <TextItalicIcon aria-hidden weight="duotone" />
+          <TextItalicIcon aria-hidden />
         </Toggle>
       </div>
     </TooltipWithContent>

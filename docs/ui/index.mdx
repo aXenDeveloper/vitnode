@@ -1,0 +1,157 @@
+---
+title: Introduction
+description: VitNode UI is the accessible React component library behind every VitNode screen, built on Base UI and Tailwind CSS v4.
+icon: Power
+---
+
+VitNode UI is the component library behind every VitNode screen, from the AdminCP
+to your plugin pages. Its components share one set of colors, type, spacing and
+motion, so a plugin looks like part of the app.
+
+## Use a component
+
+Import any component from `@vitnode/core/components/ui/<name>`. Your app already
+depends on `@vitnode/core`, so there is nothing to install or copy.
+
+```tsx
+import { PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@vitnode/core/components/ui/button'
+
+export const PublishButton = () => (
+  <Button>
+    <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+    Publish post
+  </Button>
+)
+```
+
+Components are styled with [design tokens](#foundations), so they follow your
+theme and dark mode.
+
+## What it's built on
+
+| Library                                                | Used for                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------ |
+| [Base UI](https://base-ui.com) (`@base-ui/react`)      | Behavior: focus management, keyboard support, ARIA and positioning |
+| [shadcn/ui](https://ui.shadcn.com) (`base-vega` style) | The starting look of each component                                |
+| [Tailwind CSS v4](https://tailwindcss.com)             | Styling, driven by CSS variables                                   |
+| [Motion](https://motion.dev)                           | Spring animations: rolling numbers, toggle groups, image zoom   |
+
+## Design principles
+
+Keep the page neutral so the main action and any change of state stand out.
+
+| Principle                 | In practice                                               | Page                                                                        |
+| ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Respond on press          | Elements react the moment the pointer goes down           | [Motion](/docs/ui/motion)                                                   |
+| Move with purpose         | Short, interruptible animations, no decorative bounce     | [Motion](/docs/ui/motion)                                                   |
+| Respect people's settings | Reduced motion, reduced transparency, touch-sized targets | [Accessibility](/docs/ui/accessibility)                                     |
+| Get the details right     | Steady numbers and nested corners                         | [Typography](/docs/ui/typography), [Radius & Elevation](/docs/ui/elevation) |
+
+## Foundations
+
+The starter imports `@vitnode/core/styles/theme.css` in `src/styles.css`.
+Plugins inherit the same colors, type, corners and shadows. Switch themes
+to compare the surfaces below.
+
+<Preview name="colors-layers" />
+
+import {
+  PaletteIcon,
+  PersonArmsSpreadIcon,
+  RulerIcon,
+  ShapesIcon,
+  StackIcon,
+  TextTIcon,
+  WavesIcon,
+} from '@phosphor-icons/react/ssr'
+
+<Cards>
+  <Card
+    icon={<PaletteIcon aria-hidden weight="duotone" />}
+    title="Colors"
+    href="/docs/ui/colors"
+    description="Semantic OKLCH tokens for surfaces, brand, status and charts."
+  />
+  <Card
+    icon={<TextTIcon aria-hidden />}
+    title="Typography"
+    href="/docs/ui/typography"
+    description="Sans and mono fonts, tracking, hierarchy and live numbers."
+  />
+  <Card
+    icon={<WavesIcon aria-hidden weight="duotone" />}
+    title="Motion"
+    href="/docs/ui/motion"
+    description="Press feedback, interruptible transitions, springs, reduced motion."
+  />
+  <Card
+    icon={<RulerIcon aria-hidden weight="duotone" />}
+    title="Spacing & Layout"
+    href="/docs/ui/spacing"
+    description="Spacing scale, gap rules, breakpoints and line length."
+  />
+  <Card
+    icon={<StackIcon aria-hidden weight="duotone" />}
+    title="Radius & Elevation"
+    href="/docs/ui/elevation"
+    description="VitNode’s corner scale, surface shadows and overlay stacking."
+  />
+  <Card
+    icon={<ShapesIcon aria-hidden weight="duotone" />}
+    title="Icons"
+    href="/docs/ui/icons"
+    description="Size and color Phosphor Duotone icons and label icon-only buttons."
+  />
+  <Card
+    icon={<PersonArmsSpreadIcon aria-hidden weight="duotone" />}
+    title="Accessibility"
+    href="/docs/ui/accessibility"
+    description="Focus rings, touch targets, contrast and announcements."
+  />
+</Cards>
+
+## Popular components
+
+<Cards>
+  <Card
+    title="Button"
+    href="/docs/ui/button"
+    description="Actions in every variant, from primary to destructive."
+  />
+  <Card
+    title="Dialog"
+    href="/docs/ui/dialog"
+    description="Focused tasks in a modal window."
+  />
+  <Card
+    title="Auto Form"
+    href="/docs/ui/auto-form"
+    description="Forms generated from a Zod schema, with validation."
+  />
+  <Card
+    title="Data Table"
+    href="/docs/ui/data-table"
+    description="Search, filters, pagination and bulk actions."
+  />
+  <Card
+    title="Select"
+    href="/docs/ui/select"
+    description="Pick one option from a list."
+  />
+  <Card
+    title="Toast"
+    href="/docs/ui/toast"
+    description="Quick feedback after a create, edit or delete."
+  />
+  <Card
+    title="Sheet"
+    href="/docs/ui/sheet"
+    description="A side panel for details and secondary forms."
+  />
+  <Card
+    title="Editor"
+    href="/docs/ui/editor"
+    description="Rich text editing for posts and pages."
+  />
+</Cards>

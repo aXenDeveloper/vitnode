@@ -38,7 +38,6 @@ describe("localeFilesFromDeclaration", () => {
     ).toEqual(["de", "en", "pl"]);
   });
 
-  /** Most plugins ship no translations, and that is not a misconfiguration. */
   it.each([undefined, {}])("treats %j as no manifest at all", value => {
     expect(localeFilesFromDeclaration(value, WHERE)).toBeUndefined();
   });
@@ -85,8 +84,8 @@ describe("localeFilesFromDeclaration", () => {
   });
 
   /**
-   * A JavaScript object cannot hold the same key twice, so the duplicate that
-   * can actually reach here is the one a lookup would fold together.
+   * An object cannot hold the same key twice, so only a case variant can reach
+   * here.
    */
   it("rejects one locale declared twice under different casing", () => {
     expect(() =>

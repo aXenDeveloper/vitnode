@@ -1,7 +1,3 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as Y from "yjs";
-
 import type {
   ContentLiveClientMessage,
   ContentLiveDocRef,
@@ -10,7 +6,11 @@ import type {
 } from "@vitnode/api/content/live/protocol";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { contentLiveChannel } from "@vitnode/api/content/live/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as Y from "yjs";
+
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
 import type { ContentLiveContextValue } from "./context";

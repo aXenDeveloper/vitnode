@@ -20,7 +20,16 @@ export const AUTO_TRANSLATE_QUERY_ROOT = [
 /** One record and the fields a page renders of it. */
 export interface AutoTranslateItemRequest {
   contentTypeId: string;
-  fields: { fingerprint: string; name: string }[];
+  fields: {
+    /**
+     * Set when the page shows only an excerpt of a rich-text field, of at most
+     * this many characters. The page then has no full text to match, so
+     * `fingerprint` is the excerpt's own and stays in the browser.
+     */
+    excerpt?: number;
+    fingerprint: string;
+    name: string;
+  }[];
   id: number | string;
 }
 
@@ -42,6 +51,14 @@ export const chunkAutoTranslateItems = (
         (index + 1) * AUTO_TRANSLATE_MAX_ITEMS,
       ),
   );
+
+const requestItems = (items: AutoTranslateItemRequest[]) =>
+  items.map(item => ({
+    ...item,
+    fields: item.fields.map(({ excerpt, fingerprint, name }) =>
+      excerpt === undefined ? { fingerprint, name } : { excerpt, name },
+    ),
+  }));
 
 /**
  * The site switch and this reader's choice. Keyed by viewer, so a sign-in or
@@ -88,7 +105,7 @@ export const lookupAutoTranslations = async ({
     method: "post",
     module: "content",
     path: "/translations/lookup",
-    args: { body: { items, locale } },
+    args: { body: { items: requestItems(items), locale } },
     options: { signal },
   });
 
@@ -112,7 +129,7 @@ export const requestAutoTranslations = async ({
     method: "post",
     module: "content",
     path: "/translations/request",
-    args: { body: { items, locale, mode } },
+    args: { body: { items: requestItems(items), locale, mode } },
     options: { signal },
   });
 

@@ -1,0 +1,73 @@
+---
+title: Configure moderators
+description: Give a member or role permission to moderate posts and limit access to specific categories.
+icon: UserGear
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import scopeEditor from "./moderation-scope-editor.webp";
+import scopeDialog from "./moderation-scope-dialog.webp";
+
+import add from './add-moderator.webp'
+
+Open **AdminCP → Core → Staff → Moderators**. You need **View moderators** and **Edit moderator permissions**. New entries also require **Add moderators**.
+
+## Choose a moderator
+
+Select **Add moderator**. Choose **Member** for one person or **Role** for all members of a role. Make your selection and choose **Add staff member**. To change an existing moderator, open their permissions from the list.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={add} alt="Add moderator with Role selected and the role picker below it" />
+
+You can only grant permissions you hold. Only root administrators can grant **Unrestricted**.
+
+## Grant report permissions
+
+Keep **Restricted** selected. For Blog, choose **Articles** and enable **View article reports** and **Claim, assign and resolve article reports**. To allow hiding posts, enable **Open hidden articles** before **Hide and unhide articles**.
+
+## Choose where a scoped permission applies
+
+Choose **Change scope** under a permission. For example, a Newsroom moderator can view reports in two categories but resolve them in only one.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={scopeEditor}
+  alt="Edit permissions for the Regular role with the Forum plugin selected and its Topics module open. Edit topics shows 1 selected with a Change scope button"
+/>
+
+Select **All resources** to include future categories or **Selected resources** to pick specific ones. Choose **Apply scope**.
+
+<ImgDocs
+  src={scopeDialog}
+  alt="Where can they Edit topics? dialog with Selected resources chosen, Espresso selected, a Search forums box, and Cancel and Apply scope buttons"
+/>
+
+Tick **Apply to every scoped permission in this module** to copy the same scope to the module's other scoped permissions. Each permission still saves its own scope, so you can narrow one afterwards.
+
+Choose **Save changes**. The moderator can open **ModCP → Reports** from their account menu on the public site.
+
+## Grant announcement permissions
+
+Announcements are managed in the Moderator CP, so they are moderator permissions, not admin ones. An administrator can't use their AdminCP session in their place.
+
+| Grant                       | Where in the editor                                    | Permissions                                                                                                            |
+| --------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Site-wide notices           | **Core → Announcements**                               | **View**, **Create and edit draft**, **Publish, schedule, pause and edit live**, **Archive** site-wide announcements    |
+| Notices in selected forums  | **Forum → Forums**, then **Change** to pick the forums | **View**, **Create and edit draft**, **Publish, schedule, pause and edit live**, **Archive** announcements in forums     |
+
+For a moderator of the Espresso forum, open **Forum → Forums**, enable the four announcement permissions and choose **Change** to select **Espresso**. Selecting an entry such as **Brewing › \*** also covers its subforums and lets the moderator use **Include subforums**.
+
+A scoped permission is narrowed to the forums its dependency covers. To let someone draft in a whole category but publish in one forum, keep that forum selected for **Create and edit draft** as well.
+
+Grant only **Create and edit draft** to someone who writes notices for another moderator to publish. Removing a publish permission also stops the notices that person published until someone else publishes them again. See [Post announcements](/docs/guides/moderation/announcements).
+
+## When saving is refused
+
+Each problem is shown under the permission it belongs to:
+
+| Message                                                    | What to change                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------- |
+| Choose where *permission* applies                          | Open **Change scope** and pick **All resources** or some resources |
+| Pick at least one resource for *permission*                | A selection cannot be empty                                    |
+| *Permission* reaches further than *dependency*             | Narrow the permission, or widen its dependency first           |
+| *Permission* names resources that no longer exist          | Remove the resources marked **Deleted**                        |

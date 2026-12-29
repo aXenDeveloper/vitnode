@@ -133,11 +133,6 @@ describe("the same module registering again after a hot reload", () => {
 });
 
 describe("which actions the row menu may offer", () => {
-  /**
-   * Read from the registry rather than from a list, so an action whose panel is
-   * registered later becomes offerable without anything else changing - and one
-   * whose panel nobody registered is never in the menu.
-   */
   it("names exactly the actions something can open", () => {
     const slots: ContentAdminSlots = { rowPanels: { history: panel("h") } };
 
@@ -148,10 +143,7 @@ describe("which actions the row menu may offer", () => {
     expect(registeredContentRowPanels({ rowPanels: {} })).toEqual([]);
   });
 
-  /**
-   * `delete` is never in here and never needs to be: the list implements it
-   * itself, so it is always renderable and the caller adds it.
-   */
+  /** The list implements `delete` itself, so the caller adds it. */
   it("never claims delete, which the list owns", () => {
     setContentAdminSlots({ rowPanels: { history: panel("h") } });
 

@@ -1,8 +1,15 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { ArrowLeftIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@vitnode/core/components/ui/alert";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import {
   AutoTranslateNote,
   AutoTranslateScope,
@@ -21,7 +28,7 @@ import {
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -30,20 +37,31 @@ import {
   FORUM_TOPIC_ZONE_IDS,
   forumTopicPage,
 } from "@/editable-pages/forum-topic";
+import { forumPollSettingsOf } from "@/polls/forum-settings";
 
 import type { TopicSearch } from "./forum-links";
 import type { TopicPageData } from "./topic-data";
 
 import { useMarkTopicRead } from "./feed-reads";
+import { FoldReveal } from "./fold-reveal";
 import { forumColor } from "./forum-cover";
 import { FORUM_HREF, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
+import { HiddenTopicPoll } from "./poll/hidden-topic-poll";
+import { TopicPollPending } from "./poll/topic-poll-pending";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
 import { TopicFollowButton } from "./topic-follow-button";
-import { TOPIC_TITLE_ID, TopicHeader } from "./topic-header";
+import { TOPIC_TITLE_ID, TopicHeader, TopicByline } from "./topic-header";
 import { TopicJsonLd } from "./topic-json-ld";
-import { TopicRail } from "./topic-rail";
+import { TopicDetails, TopicRail } from "./topic-rail";
+import {
+  TopicSolutionClosedNote,
+  TopicSolutionSummary,
+} from "./topic-solution";
+
+// Only topics with a poll load its code.
+const TopicPoll = React.lazy(async () => await import("./poll/topic-poll"));
 
 export const route = defineRoute<TopicPageData, TopicSearch>({
   load: async ({ context, params }) =>
@@ -100,6 +118,7 @@ const TopicAccessRequired = () => {
           className={buttonVariants({ variant: "outline" })}
           href={FORUM_HREF}
         >
+          <ArrowLeftIcon aria-hidden="true" />
           {t("not_found.back")}
         </HrefLink>
       </ContentAccessRequired>
@@ -111,7 +130,12 @@ const TopicPage = (props: PluginRoutePageProps<TopicPageData, TopicSearch>) =>
   props.loaderData.accessRequired ? (
     <TopicAccessRequired />
   ) : (
-    <TopicView {...props} loaderData={props.loaderData} />
+    // A fresh view for each topic: an unsent comment or vote stays with its own.
+    <TopicView
+      {...props}
+      key={props.loaderData.topic.id}
+      loaderData={props.loaderData}
+    />
   );
 
 type TopicViewProps = Omit<
@@ -135,7 +159,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const closed = topic.closedAt !== null;
   // A closed topic stays open to moderators with `can_comment_closed`, which
   // only the permissions route knows. The loader asks it on the server; on a
-  // page shared by every visitor the composer waits in a skeleton instead.
+  // page shared by every visitor the composer appears once they are known.
   const permissions = useTopicPermissions([topic.id]);
   const topicPermissions = permissions.of(topic.id);
   const created = search.created === true;
@@ -154,7 +178,6 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   });
 
   useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the event happened on the previous page; landing here is all that is left of it
     if (!created || announcedRef.current) return;
     announcedRef.current = true;
 
@@ -185,7 +208,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   };
 
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
+    <div className="container mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
       <TopicJsonLd data={loaderData} />
 
       {/* Full width, above the rail too: the first thing on the page. */}
@@ -194,45 +217,107 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
         id={FORUM_TOPIC_ZONE_IDS.header}
       />
 
-      <TopicHeader
-        permissions={topicPermissions}
-        railProps={railProps}
-        title={translation.values.title}
-        topic={topic}
-      />
+      {/* The hidden notice belongs to the header: it opens below it when a
+        moderator hides the topic and folds away again on Unhide. */}
+      <div className="flex flex-col">
+        <TopicHeader
+          banner={
+            forumMetadata
+              ? {
+                  color: color ?? "var(--primary)",
+                  media: loaderData.forumStats?.cover ?? null,
+                  metadata: forumMetadata,
+                }
+              : undefined
+          }
+          forum={trail.at(-1)}
+          title={translation.values.title}
+          topic={topic}
+        />
+        <FoldReveal className="pt-4" open={loaderData.hidden}>
+          <Alert
+            icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+            variant="warning"
+          >
+            <AlertTitle>{t("hidden_notice.title")}</AlertTitle>
+            <AlertDescription>{t("hidden_notice.desc")}</AlertDescription>
+          </Alert>
+        </FoldReveal>
+      </div>
 
       {/* Not `items-start`: the aside stretches to the post and comments'
         height, which is the room its sticky rail travels in. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-8">
-          <article
-            aria-labelledby={TOPIC_TITLE_ID}
-            className="flex min-w-0 flex-col gap-6"
-            ref={elementRef}
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card
+            render={
+              <article aria-labelledby={TOPIC_TITLE_ID} ref={elementRef} />
+            }
           >
-            {/* An ignored or blocked starter's post folds to one line, its
+            <TopicByline
+              hidden={loaderData.hidden}
+              permissions={topicPermissions}
+              forum={trail.at(-1)}
+              topic={topic}
+            />
+            <CardContent className="flex flex-col text-base">
+              {/* An ignored or blocked starter's post folds to one line, its
               reactions with it; the title above stays. */}
-            <IgnoredContent
-              authorId={topic.author?.id}
-              className="rounded-lg border border-dashed px-4"
-            >
-              <RichTextContent
-                className="text-foreground leading-relaxed text-pretty"
-                content={translation.values.body}
-              />
-              <AutoTranslateNote translation={translation} />
-
-              {/* The `#reactions` target of the points; clears the sticky site
-                header and takes focus after the jump, like `#comments`. */}
-              <footer
-                className="border-border flex scroll-mt-24 flex-wrap items-center gap-3 border-t pt-4 outline-none"
-                id="reactions"
-                tabIndex={-1}
+              <IgnoredContent
+                authorId={topic.author?.id}
+                className="rounded-lg border border-dashed px-4"
               >
-                <ReactionBar target={topicTarget(topic.id)} />
-              </footer>
-            </IgnoredContent>
-          </article>
+                <RichTextContent
+                  className="text-foreground leading-relaxed text-pretty"
+                  content={translation.values.body}
+                />
+                <AutoTranslateNote translation={translation} />
+
+                {loaderData.poll ? (
+                  <React.Suspense
+                    fallback={<TopicPollPending poll={loaderData.poll} />}
+                  >
+                    <TopicPoll
+                      allowResultsBeforeVote={
+                        forumPollSettingsOf(forumMetadata).resultsBeforeVote
+                      }
+                      initial={loaderData.poll}
+                      topicId={topic.id}
+                    />
+                  </React.Suspense>
+                ) : (
+                  <HiddenTopicPoll
+                    allowResultsBeforeVote={
+                      forumPollSettingsOf(forumMetadata).resultsBeforeVote
+                    }
+                    authorId={topic.author?.id ?? null}
+                    topicId={topic.id}
+                  />
+                )}
+
+                {/* The `#reactions` target of the points; clears the sticky site
+                header and takes focus after the jump, like `#comments`. */}
+                <footer
+                  className="flex scroll-mt-24 flex-wrap items-center gap-3 pt-3 outline-none"
+                  id="reactions"
+                  tabIndex={-1}
+                >
+                  <ReactionBar target={topicTarget(topic.id)} />
+                </footer>
+              </IgnoredContent>
+
+              {/* The answer in short, closing the question; its link leads to
+              the answer in its place in the replies. */}
+              <TopicSolutionSummary topicId={topic.id} />
+            </CardContent>
+            <TopicDetails className="px-2 py-1 lg:hidden" {...railProps} />
+          </Card>
+
+          <TopicSolutionClosedNote
+            closed={closed}
+            starterId={topic.author?.id ?? null}
+            topicId={topic.id}
+          />
 
           <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.afterPost} />
 
@@ -261,7 +346,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
           <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.footer} />
         </div>
 
-        <aside className="flex flex-col gap-6 max-lg:hidden">
+        <aside className="flex min-w-0 flex-col gap-4 max-lg:hidden">
           {/* Rides beside the comments while reading. Widgets under it would
             scroll beneath a stuck rail, so it sticks only when there are none. */}
           <div className={cn(!sidebar && "lg:sticky lg:top-24")}>

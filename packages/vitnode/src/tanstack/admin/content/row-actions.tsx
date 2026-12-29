@@ -5,7 +5,7 @@ import {
   CalendarDotsIcon,
   ClockCounterClockwiseIcon,
   CopySimpleIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   EyeIcon,
   FileIcon,
   FolderOpenIcon,
@@ -69,6 +69,7 @@ import {
   CONTENT_VISIBILITY_ICONS,
   ContentVisibilityDialog,
 } from "@/views/admin/views/content/actions/visibility-dialog";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import { contentDuplicateErrorMessage } from "@/views/admin/views/content/lib/duplicate-feedback";
 import { contentErrorKey } from "@/views/admin/views/content/lib/mutation-feedback";
 import { contentRowTitle } from "@/views/admin/views/content/table/columns";
@@ -166,9 +167,7 @@ const PublishRowAction = ({
   const t = published ? tUnpublish : tPublish;
   const label = tActions(action);
   const Icon = published ? FileIcon : PaperPlaneTiltIcon;
-  const description = t.rich("desc", {
-    title: () => <span className="text-foreground font-bold">{title}</span>,
-  });
+  const description = t("desc");
 
   return (
     <ConfirmActionAlertDialog
@@ -202,8 +201,8 @@ const PublishRowAction = ({
         onClose();
       }}
       submitVariant={published ? "destructive" : "default"}
-      textSubmit={t("confirm")}
-      title={t("title", { name: singular })}
+      textSubmit={t("confirm", contentNounArgs(singular))}
+      title={t("title", { title })}
     >
       <TooltipGroupTrigger
         content={label}
@@ -267,8 +266,7 @@ const EditRowAction = ({
   }
 
   // Dialog mode with nothing registered to open: no control at all, rather than
-  // a pencil that does nothing. The record is still reachable - `admin.edit.mode`
-  // only decides where the form appears, and the API is unchanged either way.
+  // a pencil that does nothing.
   if (!formDialog) return null;
 
   return (
@@ -291,11 +289,11 @@ const ACTION_ICONS: Record<
   React.ReactNode
 > = {
   access: <LockIcon aria-hidden weight="duotone" />,
-  activity: <PulseIcon aria-hidden weight="duotone" />,
+  activity: <PulseIcon aria-hidden />,
   delete: <TrashIcon aria-hidden weight="duotone" />,
-  delivery: <LinkIcon aria-hidden weight="duotone" />,
+  delivery: <LinkIcon aria-hidden />,
   duplicate: <CopySimpleIcon aria-hidden weight="duotone" />,
-  history: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
+  history: <ClockCounterClockwiseIcon aria-hidden />,
   move: <FolderOpenIcon aria-hidden weight="duotone" />,
   preview: <EyeIcon aria-hidden weight="duotone" />,
   schedule: <CalendarDotsIcon aria-hidden weight="duotone" />,
@@ -474,9 +472,10 @@ const MoveRowPanel = ({
   const queryClient = useQueryClient();
   const showError = useMutationToast();
   const target = contentApiTarget(definition, pluginId);
-  const field = definition.move.field ?? "";
-  const fieldLabel = labelField(field);
-  const current = row[field];
+  const fieldName = definition.move.field ?? "";
+  const fieldLabel = labelField(fieldName);
+  const field = contentNounArgs(fieldLabel).noun;
+  const current = row[fieldName];
 
   const move = async (to: ContentId): Promise<boolean> => {
     const result = await moveContentRow(queryClient, {
@@ -505,7 +504,7 @@ const MoveRowPanel = ({
     }
 
     if (result.changed === false) {
-      toast.info(tMove("unchanged", { field: fieldLabel }), {
+      toast.info(tMove("unchanged", { field }), {
         description: title,
       });
 
@@ -522,10 +521,7 @@ const MoveRowPanel = ({
   return (
     <ContentMoveDialog
       definition={definition}
-      description={tMove.rich("desc", {
-        field: fieldLabel,
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={tMove("desc", { field })}
       fieldLabel={fieldLabel}
       finalFocus={finalFocus}
       {...(typeof current === "number" || typeof current === "string"
@@ -535,7 +531,7 @@ const MoveRowPanel = ({
       onOpenChange={onOpenChange}
       open={open}
       target={target}
-      title={tMove("title", { name: singular })}
+      title={tMove("title", { title })}
     />
   );
 };
@@ -573,9 +569,7 @@ const DeleteRowPanel = ({
 
   return (
     <ConfirmActionAlertDialog
-      description={tDelete.rich("desc", {
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={tDelete("desc", contentNounArgs(singular))}
       finalFocus={finalFocus}
       icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
@@ -608,8 +602,8 @@ const DeleteRowPanel = ({
         onClose();
       }}
       open={open}
-      textSubmit={tDelete("confirm")}
-      title={tDelete("title", { name: singular })}
+      textSubmit={tDelete("confirm", contentNounArgs(singular))}
+      title={tDelete("title", { title })}
     />
   );
 };
@@ -631,6 +625,8 @@ const ContentRowActionsMenu = ({
   const [panel, setPanel] = React.useState<null | {
     id: ContentRowActionId;
     open: boolean;
+    /** New on every open, so a dialog still closing never lends its form. */
+    session: number;
   }>(null);
 
   const {
@@ -691,16 +687,32 @@ const ContentRowActionsMenu = ({
     setPanel(current => (current ? { ...current, open: false } : null));
   };
 
+  const openPanel = (id: ContentRowActionId) => {
+    setPanel(current => ({
+      id,
+      open: true,
+      session: (current?.session ?? 0) + 1,
+    }));
+  };
+
   const openInline =
     (id: ContentRowActionId) => (event: React.MouseEvent<HTMLElement>) => {
       triggerRef.current = event.currentTarget as HTMLButtonElement;
-      setPanel({ id, open: true });
+      openPanel(id);
     };
 
   const rowPanel =
     panel && isEditorialAction(panel.id)
       ? slots.rowPanels?.[panel.id]
       : undefined;
+  const panelProps = {
+    entry,
+    finalFocus: triggerRef,
+    onOpenChange: closePanel,
+    open: panel?.open ?? false,
+    singular,
+    title,
+  };
 
   return (
     <>
@@ -738,7 +750,11 @@ const ContentRowActionsMenu = ({
               />
             }
           >
-            <DotsThreeIcon aria-hidden className="size-4" weight="duotone" />
+            <DotsThreeOutlineIcon
+              aria-hidden
+              className="size-4"
+              weight="duotone"
+            />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-64">
@@ -751,7 +767,7 @@ const ContentRowActionsMenu = ({
                 <DropdownMenuItem
                   onClick={() => {
                     triggerRef.current = menuTriggerRef.current;
-                    setPanel({ id: item.id, open: true });
+                    openPanel(item.id);
                   }}
                   variant={item.destructive ? "destructive" : "default"}
                 >
@@ -766,48 +782,29 @@ const ContentRowActionsMenu = ({
 
       {panel?.id === "duplicate" ? (
         <DuplicateRowPanel
-          entry={entry}
-          finalFocus={triggerRef}
+          {...panelProps}
           labelField={labelField}
           locale={locale}
           onDuplicated={onDuplicated}
-          onOpenChange={closePanel}
-          open={panel.open}
           row={row}
-          singular={singular}
-          title={title}
         />
       ) : null}
 
       {panel?.id === "move" ? (
-        <MoveRowPanel
-          entry={entry}
-          finalFocus={triggerRef}
-          labelField={labelField}
-          onOpenChange={closePanel}
-          open={panel.open}
-          row={row}
-          singular={singular}
-          title={title}
-        />
+        <MoveRowPanel {...panelProps} labelField={labelField} row={row} />
       ) : null}
 
       {panel?.id === "visibility" ? (
         <VisibilityRowPanel
+          {...panelProps}
           action={visibility.action}
-          entry={entry}
-          finalFocus={triggerRef}
-          onOpenChange={closePanel}
-          open={panel.open}
           row={row}
-          singular={singular}
-          title={title}
         />
       ) : null}
 
       {panel?.id === "access" ? (
         <ContentAccessDialog
-          formKey={0}
+          formKey={panel.session}
           onOpenChange={closePanel}
           onSaved={async () => {
             await invalidateContentList(queryClient, definition.id);
@@ -825,29 +822,16 @@ const ContentRowActionsMenu = ({
       ) : null}
 
       {panel?.id === "delete" ? (
-        <DeleteRowPanel
-          entry={entry}
-          finalFocus={triggerRef}
-          onOpenChange={closePanel}
-          open={panel.open}
-          row={row}
-          singular={singular}
-          title={title}
-        />
+        <DeleteRowPanel {...panelProps} row={row} />
       ) : null}
 
       {rowPanel && panel ? (
         <ContentRowPanelSlot
+          {...panelProps}
           currentVersion={versionOf(row)}
-          entry={entry}
-          finalFocus={triggerRef}
           itemId={row.id}
           {...(definition.localization.enabled ? { locale } : {})}
-          onOpenChange={closePanel}
-          open={panel.open}
           panel={rowPanel}
-          singular={singular}
-          title={title}
           {...(definition.editorial.enabled ? { version: versionOf(row) } : {})}
         />
       ) : null}

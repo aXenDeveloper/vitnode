@@ -1,6 +1,6 @@
 import type { PluginRouteTranslator } from "@/routing";
 
-import { navigationIntlQueryOptions } from "@/tanstack/layout/header";
+import { navigationIntlQueryOptions } from "@/tanstack/layout/navigation-messages";
 import { adminSiteNavigationQueryOptions } from "@/views/admin/views/core/system/navigation/navigation-query";
 import { getVitNodeConfig } from "@/vitnode.config";
 

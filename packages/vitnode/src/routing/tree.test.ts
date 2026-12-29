@@ -259,9 +259,7 @@ describe("the shape of a tree", () => {
   });
 
   /**
-   * A catch-all matches every remaining segment, so a layout ending in one would
-   * match before any of its children and then match everything - the children
-   * would be unreachable rather than nested.
+   * The layout would match everything, so its children would be unreachable.
    */
   it("refuses a layout whose path ends in a catch-all", () => {
     const error = thrownBy(() =>

@@ -290,8 +290,6 @@ describe("contentDeliveryEffects", () => {
         pluginId: "@vitnode/test",
       });
 
-      // An expected success is not an error, and a log full of them is a log
-      // nobody reads.
       expect(logged).toStrictEqual([]);
     });
   });
@@ -315,9 +313,7 @@ describe("contentDeliveryInvalidation", () => {
   });
 
   it("expires no sitemap for a mutation that reported no delivery outcome", () => {
-    // The delivery metadata tag still goes out - a shared SEO field moving changes
-    // what every locale's `<head>` renders - but a mutation that touched no
-    // slug-bearing path has nothing to say about the sitemap.
+    // A shared SEO field moving still changes every locale's `<head>`.
     expect(contentDeliveryInvalidation(articleType, undefined)).toStrictEqual({
       sitemap: { contentChanged: false, indexChanged: false },
     });

@@ -9,9 +9,9 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Spinner } from "@/components/ui/spinner";
 
+import { DeletedUploadNodeView } from "../uploads/deleted-upload-node-view";
 import { editorUploadPreview, finishedEditorUpload } from "../uploads/flow";
 import { EditorImageSettings } from "./image-settings";
 
@@ -129,14 +129,7 @@ export const EditorImageNodeView = ({
   };
 
   if (node.attrs.deleted === true) {
-    return (
-      <NodeViewWrapper
-        data-drag-handle=""
-        data-selected={selected ? "" : undefined}
-      >
-        <DeletedUpload attrs={node.attrs} type={node.type.name} />
-      </NodeViewWrapper>
-    );
+    return <DeletedUploadNodeView node={node} selected={selected} />;
   }
 
   return (

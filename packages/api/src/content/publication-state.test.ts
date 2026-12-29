@@ -32,9 +32,7 @@ describe("reading a status off the wire", () => {
   });
 
   it("defaults to the state the column defaults to", () => {
-    // Not merely "some status": an unknown state must never be treated as
-    // published, because that is what decides whether the row is offered a
-    // control the API would refuse.
+    // An unknown state must never be treated as published.
     expect(CONTENT_DEFAULT_PUBLICATION_STATUS).toBe("draft");
   });
 });
@@ -57,9 +55,8 @@ describe("the transition a row is offered", () => {
   });
 
   it("offers an unreadable status the publish half", () => {
-    // The safe direction: publishing something already published is a `200` the
-    // API answers idempotently, while offering "Unpublish" for a state nobody
-    // recognises is a button whose request is refused.
+    // Publishing twice is an idempotent `200`; "Unpublish" for an unknown state
+    // is a request the API refuses.
     expect(contentPublicationTransition(undefined).action).toBe("publish");
   });
 
@@ -80,8 +77,6 @@ describe("the transition a row is offered", () => {
   });
 
   it("marks exactly the transition that removes a public page destructive", () => {
-    // The confirmation dialog's button variant is read from this, and it is
-    // carried rather than recomputed so two hosts cannot disagree about it.
     expect(contentPublicationTransition("published").destructive).toBe(true);
     expect(contentPublicationTransition("draft").destructive).toBe(false);
   });

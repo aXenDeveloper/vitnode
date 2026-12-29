@@ -1,6 +1,7 @@
 import {
   ArrowSquareOutIcon,
   EnvelopeSimpleIcon,
+  LockKeyIcon,
   SealCheckIcon,
   ShieldIcon,
 } from "@phosphor-icons/react/ssr";
@@ -17,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserCoverImage } from "@/components/user-cover-image";
+import { sharedPagePart } from "@/tanstack/view-transitions/shared";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -62,6 +64,7 @@ const VerifyEmailButton = ({
       }}
       variant="outline"
     >
+      <SealCheckIcon aria-hidden weight="duotone" />
       {t("action")}
     </Button>
   );
@@ -114,6 +117,7 @@ export const UserIdentityCard = ({
             loading="eager"
             size={112}
             user={user}
+            {...sharedPagePart("avatar")}
           />
           {canEdit && (
             <div className="absolute inset-e-0 bottom-0">
@@ -139,6 +143,7 @@ export const UserIdentityCard = ({
             label={t("editName")}
             onUpdate={onUpdate}
             value={user.name}
+            valueAttributes={sharedPagePart("title")}
             valueClassName="text-foreground inline text-2xl font-semibold"
           />
           <div className="flex min-w-0 items-center gap-1">
@@ -160,6 +165,12 @@ export const UserIdentityCard = ({
                 {t("badges.staff")}
               </Badge>
             )}
+            {user.isHeld ? (
+              <Badge variant="warning">
+                <LockKeyIcon aria-hidden weight="duotone" />
+                {t("badges.held")}
+              </Badge>
+            ) : null}
             {user.emailVerified ? (
               <Badge variant="success">
                 <SealCheckIcon aria-hidden weight="duotone" />
@@ -202,8 +213,7 @@ export const UserIdentityCard = ({
                 render={<Link target="_blank" to={`/users/${user.nameCode}`} />}
                 variant="outline"
               >
-                {t("goToProfile")}{" "}
-                <ArrowSquareOutIcon aria-hidden weight="duotone" />
+                {t("goToProfile")} <ArrowSquareOutIcon aria-hidden />
               </Button>
             ) : null}
           </div>

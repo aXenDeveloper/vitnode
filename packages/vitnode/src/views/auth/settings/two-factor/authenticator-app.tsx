@@ -35,12 +35,11 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
     <div className="flex flex-col items-center gap-3">
       <QrCode className="size-48" label={t("qr_label")} value={uri} />
       <Collapsible className="w-full text-sm">
-        <CollapsibleTrigger className="group/manual text-primary focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3">
+        <CollapsibleTrigger className="group/manual text-primary focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11">
           {t("manual")}
           <CaretDownIcon
             aria-hidden="true"
             className="ease-fluid size-4 shrink-0 transition-transform duration-200 group-aria-expanded/manual:rotate-180 motion-reduce:transition-none"
-            weight="duotone"
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
@@ -60,14 +59,20 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
 export const FirstCodeForm = ({
   autoFocus,
   disabled,
+  label,
   onSubmit,
   submitLabel,
+  wrongCode,
 }: {
   autoFocus?: boolean;
   disabled?: boolean;
+  /** Names the app when the member has two at hand. */
+  label?: string;
   /** `"mfa_invalid"` marks the code as wrong; handle anything else inside. */
   onSubmit: (code: string) => Promise<"mfa_invalid" | undefined>;
   submitLabel: React.ReactNode;
+  /** What the field says after `"mfa_invalid"`. */
+  wrongCode?: string;
 }) => {
   const t = useTranslations("core.auth.settings.two_factor.setup.scan");
 
@@ -81,7 +86,8 @@ export const FirstCodeForm = ({
             <AuthenticatorCodeInput
               {...props}
               autoFocus={autoFocus}
-              label={t("code")}
+              label={label ?? t("code")}
+              submitOnComplete={!disabled}
             />
           ),
         },
@@ -100,7 +106,7 @@ export const FirstCodeForm = ({
       mode="onSubmit"
       onSubmit={async ({ code }, form) => {
         if ((await onSubmit(code)) === "mfa_invalid") {
-          setFormFieldError(form, "code", t("code_wrong"));
+          setFormFieldError(form, "code", wrongCode ?? t("code_wrong"));
         }
       }}
     />

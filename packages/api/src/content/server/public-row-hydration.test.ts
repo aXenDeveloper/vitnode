@@ -181,8 +181,7 @@ describe("the file fields", () => {
       testFileGalleryContentType,
     )([{ id: 1 }]);
 
-    // A `multiple: true` file field has no column: its identifiers only exist
-    // on the row once `loadMany` has put them there.
+    // No column: `loadMany` puts the identifiers on the row.
     expect(order).toEqual(["collections", "files"]);
     expect(rows[0].gallery).toEqual([descriptor(10)]);
   });

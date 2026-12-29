@@ -30,10 +30,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AddPick } from "./navigation-model";
 
 import { useNavItemCatalog } from "./navigation-items";
+
+const LinkLineIcon = lineIcon(LinkIcon);
 
 /** A header row the bottom bar's dialog can copy as a shortcut. */
 export interface CopyableHeaderLink {
@@ -70,6 +73,11 @@ const matches = (card: Card, query: string) => {
   );
 };
 
+const unpickedCardStyle = (card: Card, disabled: boolean) =>
+  card.isCustom
+    ? cn("border-dashed", !disabled && "hover:bg-accent")
+    : cn("bg-card", !disabled && "hover:border-foreground/15");
+
 const PickCard = ({
   card,
   isDisabled,
@@ -90,13 +98,11 @@ const PickCard = ({
       aria-pressed={isPicked}
       className={cn(
         "relative flex min-h-20 items-start gap-3 rounded-xl border p-3 text-start",
-        "transition-[background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out",
+        "transition-[background-color,border-color,scale] duration-150 ease-out",
         "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-        isPicked && "border-primary bg-primary/5 ring-primary ring-1",
-        !isPicked &&
-          (card.isCustom
-            ? "hover:bg-accent border-dashed"
-            : "bg-card hover:border-foreground/15"),
+        isPicked
+          ? "border-primary bg-primary/5 ring-primary ring-1"
+          : unpickedCardStyle(card, isDisabled),
         isDisabled
           ? "cursor-not-allowed opacity-50"
           : "motion-safe:active:scale-97",
@@ -133,11 +139,7 @@ const PickCard = ({
         ) : null}
         {card.isUsed ? (
           <span className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-            <CheckIcon
-              aria-hidden="true"
-              className="size-3.5"
-              weight="duotone"
-            />
+            <CheckIcon aria-hidden="true" className="size-3.5" />
             {t("in_menu")}
           </span>
         ) : null}
@@ -155,7 +157,6 @@ const PickCard = ({
           <CheckIcon
             aria-hidden
             className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150"
-            weight="duotone"
           />
         ) : null}
       </span>
@@ -224,7 +225,7 @@ export const AddDialog = ({
         .filter(option => includeActions || !option.isAction)
         .map((option): Card => ({
           ...(option.description ? { description: option.description } : {}),
-          icon: option.icon ?? LinkIcon,
+          icon: option.icon ?? LinkLineIcon,
           id: option.key,
           isAction: option.isAction,
           isUsed: usedKeys.has(option.key),
@@ -302,15 +303,15 @@ export const AddDialog = ({
         {children}
       </DialogTrigger>
       <DialogContent
-        className="gap-0 p-0 sm:max-w-2xl"
+        className="flex flex-col gap-0 p-0 sm:max-w-2xl"
         finalFocus={() => added.current === null}
       >
-        <DialogHeader className="p-5 pe-14 pb-4">
+        <DialogHeader className="shrink-0 p-5 pe-14 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t("dialog_desc")}</DialogDescription>
         </DialogHeader>
 
-        <div className="border-b px-5 pb-4">
+        <div className="shrink-0 border-b px-5 pb-4">
           <InputGroup>
             <InputGroupAddon>
               <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
@@ -328,7 +329,7 @@ export const AddDialog = ({
           </InputGroup>
         </div>
 
-        <div className="flex max-h-[min(28rem,58dvh)] flex-col gap-5 overflow-y-auto overscroll-contain p-5">
+        <div className="flex max-h-112 min-h-40 flex-col gap-5 overflow-y-auto overscroll-contain p-5">
           {shown.map(section => (
             <section
               aria-label={section.title}
@@ -374,14 +375,14 @@ export const AddDialog = ({
           )}
         </div>
 
-        <div className="bg-muted/40 flex items-center justify-between gap-3 rounded-b-md border-t px-5 py-3">
+        <div className="bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-b-md border-t px-5 py-3">
           <p
             aria-live="polite"
             className="text-muted-foreground text-sm tabular-nums"
           >
             {status}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             {picked.length > 0 ? (
               <Button
                 onClick={() => {
@@ -407,7 +408,7 @@ export const AddDialog = ({
               }}
               type="button"
             >
-              <PlusIcon aria-hidden="true" weight="duotone" />
+              <PlusIcon aria-hidden="true" />
               {t("add")}
               <SlidingNumber value={picked.length} />
             </Button>

@@ -36,7 +36,7 @@ export const BoldAction = () => {
           pressed={isBold}
           size="sm"
         >
-          <TextBIcon aria-hidden weight="duotone" />
+          <TextBIcon aria-hidden />
         </Toggle>
       </div>
     </TooltipWithContent>

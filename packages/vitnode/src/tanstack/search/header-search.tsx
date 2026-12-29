@@ -1,6 +1,7 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,6 +19,8 @@ import type { HeaderSearchDialog } from "./header-search-dialog";
 import { useLocale } from "../i18n/locale";
 import { useSearchDialog } from "./use-search-dialog";
 
+const subscribeToNothing = () => () => undefined;
+
 const importHeaderSearchDialog = async () =>
   await import("./header-search-dialog");
 
@@ -27,9 +30,9 @@ const HeaderSearchSkeleton = () => {
   return (
     <div
       aria-busy
-      className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
+      className="bg-muted ring-border rounded-xl p-1 shadow-xl ring-1"
     >
-      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
+      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 shadow-xs ring-1 sm:h-16 sm:px-5">
         <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
@@ -63,7 +66,34 @@ const isOpenShortcut = (event: KeyboardEvent): boolean => {
   );
 };
 
-export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
+/**
+ * How the search trigger looks: `auto` is an icon button on phones and a
+ * field from `md` up, `field` is always the field, `button` always the icon.
+ */
+export type HeaderSearchVariant = "auto" | "button" | "field";
+
+const BUTTON_CLASS_NAMES: Record<HeaderSearchVariant, string | undefined> = {
+  auto: "md:hidden",
+  button: undefined,
+  field: "hidden",
+};
+
+const FIELD_CLASS_NAMES: Record<HeaderSearchVariant, string> = {
+  auto: "hidden w-48 md:flex lg:w-64",
+  button: "hidden",
+  field: "flex w-full",
+};
+
+export const HeaderSearch = ({
+  className,
+  firstSourceId,
+  variant = "auto",
+}: {
+  /** Classes for the field, e.g. its width. */
+  className?: string;
+  firstSourceId?: string;
+  variant?: HeaderSearchVariant;
+}) => {
   const t = useTranslations("core.global");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -82,12 +112,11 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         ? document.activeElement
         : null;
   };
-  const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect, react-you-might-not-need-an-effect/no-initialize-state
-    setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
-  }, []);
+  const isApple = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => undefined,
+  );
 
   const prepare = async () => {
     prepareRef.current ??= importHeaderSearchDialog()
@@ -142,7 +171,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K /"
         aria-label={t("search_dialog.open")}
-        className="md:hidden"
+        className={BUTTON_CLASS_NAMES[variant]}
         onClick={event => {
           returnFocusRef.current = event.currentTarget;
           changeOpen(true);
@@ -156,7 +185,11 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
       </Button>
 
       <InputGroup
-        className="hidden w-48 cursor-text select-none md:flex lg:w-64"
+        className={cn(
+          "cursor-text select-none",
+          FIELD_CLASS_NAMES[variant],
+          className,
+        )}
         onClick={event => {
           returnFocusRef.current =
             event.currentTarget.querySelector<HTMLElement>("button");

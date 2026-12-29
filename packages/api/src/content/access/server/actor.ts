@@ -65,8 +65,9 @@ export const loadContentAccessActors = async (
 /**
  * Who the current request is for, as access rules see them: a guest, or a
  * member with their primary and secondary roles. Root roles follow the rules
- * like any other role. Read once per request (or page render, see
- * `requestScopeOf`). Server-only.
+ * like any other role. A session whose user no longer exists reads as a guest;
+ * a write must refuse it instead of using what guests are granted. Read once
+ * per request (or page render, see `requestScopeOf`). Server-only.
  */
 export const resolveContentAccessActor = async (
   c: Context,

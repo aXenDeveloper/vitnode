@@ -18,6 +18,7 @@ import {
   mfaEnrollmentGuard,
 } from "../middlewares/mfa.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
+import { contentWriteRateLimitGuard } from "../middlewares/rate-limiter.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
 import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
 import { assertStaffPermission } from "./check-staff-permission";
@@ -80,6 +81,30 @@ const unwrapHandler = (handler: unknown): unknown =>
     ? unwrapHandler(handler.__COMPOSED_HANDLER)
     : handler;
 
+/** `METHOD /path` labels of the `isGuardable` routes no handler of `guards` covers. */
+const findUnguardedRoutes = (
+  routes: readonly MountedRoute[],
+  guards: WeakSet<MiddlewareHandler>,
+  isGuardable: (route: MountedRoute) => boolean,
+): string[] => {
+  const guarded = new Map<string, boolean>();
+  for (const route of routes) {
+    if (route.method === "ALL" || !isGuardable(route)) continue;
+
+    const label = `${route.method} ${route.path}`;
+    const handlerFn = unwrapHandler(route.handler);
+    const isGuard =
+      typeof handlerFn === "function" &&
+      guards.has(handlerFn as MiddlewareHandler);
+    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
+  }
+
+  return [...guarded]
+    .filter(([, isGuarded]) => !isGuarded)
+    .map(([label]) => label)
+    .sort();
+};
+
 /**
  * Every non-read route outside `/admin/` that does not enforce the Terms
  * acceptance policy, as sorted `METHOD /path` labels. Use it in a test to keep
@@ -88,29 +113,13 @@ const unwrapHandler = (handler: unknown): unknown =>
  */
 export const findWriteRoutesExemptFromTerms = (hono: {
   routes: readonly MountedRoute[];
-}): string[] => {
-  const guarded = new Map<string, boolean>();
-  for (const { handler, method, path } of hono.routes) {
-    if (
-      method === "ALL" ||
-      READ_METHODS.has(method.toLowerCase()) ||
-      isAdminApiPath(path)
-    ) {
-      continue;
-    }
-    const label = `${method} ${path}`;
-    const handlerFn = unwrapHandler(handler);
-    const isGuard =
-      typeof handlerFn === "function" &&
-      termsGuards.has(handlerFn as MiddlewareHandler);
-    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
-  }
-
-  return [...guarded]
-    .filter(([, isGuarded]) => !isGuarded)
-    .map(([label]) => label)
-    .sort();
-};
+}): string[] =>
+  findUnguardedRoutes(
+    hono.routes,
+    termsGuards,
+    ({ method, path }) =>
+      !READ_METHODS.has(method.toLowerCase()) && !isAdminApiPath(path),
+  );
 
 /**
  * Every route under an `admin` path segment without an `adminStaffPermission`
@@ -119,25 +128,10 @@ export const findWriteRoutesExemptFromTerms = (hono: {
  */
 export const findAdminRoutesWithoutStaffPermission = (hono: {
   routes: readonly MountedRoute[];
-}): string[] => {
-  const guarded = new Map<string, boolean>();
-
-  for (const { handler, method, path } of hono.routes) {
-    if (method === "ALL" || !isAdminApiPath(path)) continue;
-
-    const label = `${method} ${path}`;
-    const handlerFn = unwrapHandler(handler);
-    const isGuard =
-      typeof handlerFn === "function" &&
-      staffPermissionGuards.has(handlerFn as MiddlewareHandler);
-    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
-  }
-
-  return [...guarded]
-    .filter(([, isGuarded]) => !isGuarded)
-    .map(([label]) => label)
-    .sort();
-};
+}): string[] =>
+  findUnguardedRoutes(hono.routes, staffPermissionGuards, ({ path }) =>
+    isAdminApiPath(path),
+  );
 
 /** A `@hono/zod-openapi` route definition, plus VitNode's own options. */
 export type BuildRouteConfig<P extends string> = Omit<RouteConfig, "path"> & {
@@ -209,6 +203,13 @@ export interface BuildRouteOptions<
    * plugin that declares it.
    */
   moderatorStaffPermission?: ModeratorStaffPermissionRef;
+  /**
+   * `"contentWrite"` also counts the request against `rateLimiter.contentWrite`.
+   * Set it on a route that writes public content outside `/content/`, such as
+   * one that creates a record together with something else. Routes under
+   * `/content/` count by themselves.
+   */
+  rateLimit?: "contentWrite";
   route: R;
   /**
    * Whether a signed-in member must have accepted the required Terms of
@@ -277,6 +278,7 @@ export const buildRoute = <
   confirmIdentity = false,
   mfaEnrollment,
   moderatorStaffPermission,
+  rateLimit,
   termsAcceptance,
 }: BuildRouteOptions<P, R> & {
   pluginId: Plugin;
@@ -284,6 +286,8 @@ export const buildRoute = <
   const tags = [pluginTag(pluginId), ...(route.tags ?? [])];
 
   const middleware: MiddlewareHandler[] = [pluginMiddleware(pluginId)];
+
+  if (rateLimit === "contentWrite") middleware.push(contentWriteRateLimitGuard);
 
   if (!allowWhenOffline && !adminStaffPermission) {
     middleware.push(siteOfflineGuard);

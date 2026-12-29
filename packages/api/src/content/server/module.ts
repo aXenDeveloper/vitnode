@@ -29,9 +29,8 @@ export const buildContentAdminModule = <P extends string>({
   pluginId: P;
 }): BuildModuleReturn<NoInfer<P>, "content"> => {
   const modules = contentTypes.map(model => {
-    // Every `src/database/*.ts` has loaded by the time this module is built, so
-    // it is the first safe moment to check that each relation points at the
-    // table its descriptor promised.
+    // Every `src/database/*.ts` has loaded by now, so this is the first safe
+    // moment to check each relation's target table.
     assertContentReferences(model.table);
 
     return buildModule({
@@ -56,20 +55,16 @@ export const buildContentAdminModule = <P extends string>({
     modules: [...modules, ...containerModules],
     contentContainers: containers,
     contentTypes: contentTypes.map(model => model.definition),
-    // The models themselves, not just the definitions. Background work - the
-    // scheduled-publication task - needs the table and the editorial service,
-    // and it runs in a cron request that knows nothing but a content type id.
+    // The models, not just the definitions: the scheduled-publication task
+    // needs the table and the editorial service from a content type id.
     contentModels: contentTypes,
-    // A content type without `search` contributes nothing, so the two module
-    // builders can keep taking the same array. The plugin id travels with the
-    // indexer so a rebuild - which runs in the core cron request - still stores
-    // the owning plugin on every document.
+    // The plugin id travels with the indexer, so a rebuild in the core cron
+    // request still stores the owning plugin on every document.
     searchIndexers: contentTypes
       .filter(model => model.definition.search.enabled)
-      // A localized content type is indexed once per published translation, so
-      // its rebuild pages over translations rather than over records. Chosen here
-      // rather than inside one indexer because the two page differently -
-      // keyset over `(itemId, languageId)` against offset over `id`.
+      // A localized content type has a document per published translation, so
+      // its rebuild pages by keyset over `(itemId, languageId)`, not by offset
+      // over `id`.
       .map(model =>
         model.definition.localization.enabled
           ? createContentLocalizedSearchIndexer(model, { pluginId })

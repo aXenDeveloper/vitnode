@@ -1,3 +1,4 @@
+import type { Context } from "hono";
 import type { MiddlewareHandler } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -5,8 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import { testStrictLocalizedPageContentType } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
   ROOT_STAFF_PERMISSIONS,
@@ -24,29 +27,6 @@ const emitted = vi.fn<
     payload: unknown,
   ) => { failures: never[]; listeners: number }
 >(() => ({ failures: [], listeners: 0 }));
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
-
 const row = (overrides: Record<string, unknown> = {}) => ({
   createdAt: new Date("2026-01-01T00:00:00Z"),
   itemId: 7,
@@ -69,9 +49,7 @@ const harness = async (
     create: vi.fn(),
     delete: vi.fn(),
     exists: vi.fn(),
-    // Stage 8 reads the base row's publication state to decide whether a
-    // translation's address is publicly reachable. Resolved as "published" so
-    // these suites keep exercising what they were written for.
+    // Published, so a translation's address counts as publicly reachable.
     findBasePublication: vi
       .fn()
       .mockResolvedValue({ publishedAt: new Date(0), status: "published" }),
@@ -96,6 +74,7 @@ const harness = async (
 
   const app = new OpenAPIHono();
   const context: MiddlewareHandler = async (c, next) => {
+    c.set("db", createMemoryDb([]).db as unknown as Context["var"]["db"]);
     c.set("admin", { user: adminUser });
     c.set("cache", cache);
     c.set("events", { emit: emitted } as never);
@@ -140,8 +119,6 @@ describe("route registration without editorial", () => {
   });
 
   it("generates no history routes", () => {
-    // Publication moves a status; editorial records what the values were. A
-    // content type that asked for the first must not be given the second.
     expect(paths().some(path => path.includes("revisions"))).toBe(false);
   });
 
@@ -190,6 +167,7 @@ describe("publishing a translation without editorial", () => {
     });
     expect(translations.publish).toHaveBeenCalledWith(7, "pl", {
       expectedVersion: 1,
+      tx: expect.anything(),
     });
     expect(emitted).toHaveBeenCalledTimes(1);
     expect(emitted.mock.calls[0][0].name).toBe(
@@ -207,8 +185,6 @@ describe("publishing a translation without editorial", () => {
 
     await post(app, "/7/translations/pl/publish");
 
-    // Absent rather than null: a listener checks `"revisionId" in payload`
-    // before acting on one, and this content type never writes any.
     expect(emitted.mock.calls[0][1]).not.toHaveProperty("revisionId");
     expect(emitted.mock.calls[0][1]).toMatchObject({
       contentId: 7,
@@ -229,8 +205,6 @@ describe("publishing a translation without editorial", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ changed: false });
-    // No version bump, and therefore no event: a double-clicked button must not
-    // look like two publications.
     expect(emitted).not.toHaveBeenCalled();
   });
 

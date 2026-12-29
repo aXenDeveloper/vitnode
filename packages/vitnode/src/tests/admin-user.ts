@@ -19,6 +19,7 @@ export const adminUserFixture = (
     avatar: { allowed: true, maxBytes: 1_000_000 },
     cover: { allowed: true, maxBytes: 1_000_000 },
   },
+  isHeld: false,
   isStaff: false,
   language: "en",
   lastName: null,

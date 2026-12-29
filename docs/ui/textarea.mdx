@@ -1,0 +1,191 @@
+---
+title: Textarea
+description: A multi-line text input that grows with its content, for bios, replies and descriptions, with AutoForm validation or as a plain field.
+icon: Notepad
+---
+
+## Preview
+
+<Playground
+  name="textarea"
+  type={{
+    minRows: {
+      description: 'Starting height in lines. Falls back to the native `rows` prop, then 3.',
+      type: 'number',
+    },
+    maxRows: {
+      description: 'Line limit before the field scrolls. Defaults to 10 with row sizing.',
+      type: 'number',
+    },
+    expandable: {
+      description: 'Show a button to expand and collapse the field.',
+      type: 'boolean',
+      default: 'false',
+    },
+    expandedRows: {
+      description: 'Height in lines while expanded.',
+      type: 'number',
+      default: '16',
+    },
+    expanded: {
+      description: 'Control the expanded state from the parent.',
+      type: 'boolean',
+    },
+    onExpandedChange: {
+      description: 'Called when someone presses the expand or collapse button.',
+      type: '(expanded: boolean) => void',
+    },
+    placeholder: {
+      description: 'Hint shown while empty.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Dims the textarea and blocks typing.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'Error style. Point `aria-describedby` at the error.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Manual']}>
+  <Tab value="Auto Form">
+
+<Preview name="textarea" />
+
+```tsx
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormTextarea } from '@vitnode/core/components/form/fields/textarea'
+import { z } from 'zod'
+
+const formSchema = z.object({
+  about: z.string().min(10, 'Use at least 10 characters.').max(500).default(''),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'about',
+      component: (props) => (
+        <AutoFormTextarea
+          {...props}
+          expandable
+          label="About"
+          maxRows={6}
+          description="Shown at the top of your community’s home page."
+        />
+      ),
+    },
+  ]}
+/>
+```
+
+  </Tab>
+  <Tab value="Manual">
+
+```tsx
+import { Textarea } from '@vitnode/core/components/ui/textarea'
+```
+
+```tsx
+<Textarea aria-label="Reply" placeholder="Keep it kind." />
+```
+
+  </Tab>
+</Tabs>
+
+## Resize the field
+
+By default, the textarea grows with its content from `min-h-16`. Set `minRows`,
+`maxRows` or `expandable` to size it by line count. Use equal limits for a fixed
+height. These props also work on `InputGroupTextarea` and `AutoFormTextarea`.
+
+Use `expandable` on its own for a built-in toggle. To control the height from
+a parent, pair `expanded` with `onExpandedChange`.
+
+```tsx
+import { Textarea } from '@vitnode/core/components/ui/textarea'
+import { useState } from 'react'
+
+export const Reply = () => {
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <Textarea
+      aria-label="Reply"
+      expandable
+      expanded={expanded}
+      expandedRows={12}
+      maxRows={6}
+      minRows={2}
+      onExpandedChange={setExpanded}
+    />
+  )
+}
+```
+
+## States
+
+Set `aria-invalid` for the error style and `disabled` to dim the field.
+
+```tsx
+<Textarea aria-invalid aria-describedby="report-error" id="report" />
+```
+
+## Character counter
+
+Pass `InputGroupAddon` children to `AutoFormTextarea` for a footer, like a
+live counter. See [Input Group](/docs/ui/input-group#with-autoform).
+
+## Multi-language
+
+`multiLang` works here too. A language select appears next to the label. See
+[Auto Form - Multi-language fields](/docs/ui/auto-form#multi-language-fields).
+
+```tsx
+<AutoFormTextarea {...props} label="Rules" multiLang />
+```
+
+## Props
+
+`AutoFormTextarea` also accepts every native `<textarea>` prop.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    label: {
+      description: 'Shown above the textarea.',
+      type: 'ReactNode',
+    },
+    labelRight: {
+      description: "Content pinned to the label's right edge.",
+      type: 'ReactNode',
+    },
+    description: {
+      description: "Shown below. Defaults to the schema's `.describe()`.",
+      type: 'ReactNode',
+    },
+    multiLang: {
+      description:
+        'Collect one value per language as `{ languageCode, value }[]`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    children: {
+      description:
+        '`InputGroupAddon` elements, rendered inside an input group.',
+      type: 'ReactNode',
+    },
+  }}
+/>

@@ -9,11 +9,9 @@ import type {
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export {
   ADMIN_FILES_ORDER_BY,
@@ -69,15 +67,11 @@ export const fetchAdminFilesPage: AdminFilesPageFetcher = async params => {
     path: "/",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the uploaded files list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the uploaded files list",
+    describeAdminParams(params),
+  );
 };
 
 /** The root every cached page of the admin file list hangs off. */

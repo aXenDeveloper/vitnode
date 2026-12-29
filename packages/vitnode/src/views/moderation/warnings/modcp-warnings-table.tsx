@@ -13,6 +13,7 @@ import { useDataTableUrl } from "@/components/table/navigation";
 import type { ModcpWarningsPage } from "./warnings-api";
 
 import { Person } from "../modcp/report-tone";
+import { pageInfoOf } from "../page-info";
 import { resolveReasonText } from "../report-reasons-query";
 import { revealMemberBand, useMemberFilter } from "./modcp-warnings-member";
 import { WarningStatusBadge } from "./warning-format";
@@ -36,7 +37,7 @@ const MemberCell = ({ row }: { row: WarningRow }) => {
       {user ? (
         <button
           aria-label={t("list.show_member", { name: user.name })}
-          className="focus-visible:ring-ring/50 flex min-w-0 cursor-pointer rounded-md text-start underline-offset-4 outline-none hover:underline focus-visible:ring-3 [&>*]:max-w-full"
+          className="focus-visible:ring-ring/50 flex min-w-0 cursor-pointer items-center rounded-md text-start underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11 [&>*]:max-w-full"
           onClick={event => {
             event.stopPropagation();
             if (user.id === userId) revealMemberBand();
@@ -149,7 +150,6 @@ export const ModcpWarningsTable = ({
 }) => {
   const t = useTranslations("core.moderation.warn");
   const { isPending } = useDataTableUrl();
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const columns: ColumnDef<WarningRow>[] = [
     {
       cell: ({ row }) => <MemberCell row={row} />,
@@ -216,17 +216,7 @@ export const ModcpWarningsTable = ({
         header={header}
         id="modcp-warnings"
         order={{ defaultOrder: { column: "issuedAt", order: "desc" } }}
-        pageInfo={{
-          count: data.items.length,
-          currentPage: data.page,
-          endCursor: null,
-          hasNextPage: data.page < totalPages,
-          hasPreviousPage: data.page > 1,
-          pageSize: data.pageSize,
-          startCursor: null,
-          totalCount: data.total,
-          totalPages,
-        }}
+        pageInfo={pageInfoOf(data)}
       />
     </div>
   );

@@ -25,10 +25,10 @@ import { useToolbarEditor } from "../use-toolbar-editor";
 
 const ICONS = {
   paragraph: <ParagraphIcon aria-hidden weight="duotone" />,
-  heading_1: <TextHOneIcon aria-hidden weight="duotone" />,
-  heading_2: <TextHTwoIcon aria-hidden weight="duotone" />,
-  heading_3: <TextHThreeIcon aria-hidden weight="duotone" />,
-  heading_4: <TextHFourIcon aria-hidden weight="duotone" />,
+  heading_1: <TextHOneIcon aria-hidden />,
+  heading_2: <TextHTwoIcon aria-hidden />,
+  heading_3: <TextHThreeIcon aria-hidden />,
+  heading_4: <TextHFourIcon aria-hidden />,
 };
 
 export const HeadingsAction = () => {
@@ -64,13 +64,17 @@ export const HeadingsAction = () => {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button className="w-32 justify-between" size="sm" variant="ghost" />
+          <Button
+            className="bg-card text-card-foreground ring-border ms-0.5 w-32 justify-between shadow-xs ring-1"
+            size="sm"
+            variant="ghost"
+          />
         }
       >
         {activeOption.icon}
         {activeOption.label}
 
-        <CaretDownIcon aria-hidden className="ml-auto" weight="duotone" />
+        <CaretDownIcon aria-hidden className="ml-auto" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent className="min-w-56">

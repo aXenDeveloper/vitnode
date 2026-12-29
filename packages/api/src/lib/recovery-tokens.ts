@@ -8,11 +8,9 @@ import {
 } from "@/database/users";
 
 export const revokeAccountRecoveryTokens = async (
-  c: Context,
+  db: Omit<Context["var"]["db"], "$client">,
   userId: number,
 ): Promise<void> => {
-  const db = c.get("db");
-
   await Promise.all([
     db
       .delete(core_users_forgot_password)

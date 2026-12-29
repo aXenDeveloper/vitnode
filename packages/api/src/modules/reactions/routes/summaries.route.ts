@@ -3,9 +3,10 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { REACTIONS_LIMITS } from "@/lib/reactions/const";
 import { readReactionSummaries } from "@/lib/reactions/service";
+import { json } from "@/modules/openapi";
 
 import { parseReactionIds, reactionTargetOf } from "../lib/target";
-import { json, reactionSummarySchema, targetFields } from "../reactions.schema";
+import { reactionSummarySchema, targetFields } from "../reactions.schema";
 
 export const reactionsSummariesRoute = buildRoute({
   route: {

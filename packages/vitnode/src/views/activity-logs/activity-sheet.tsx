@@ -49,7 +49,7 @@ export const ActivitySheet = ({
 
   return (
     <Sheet onOpenChange={onOpenChange} open={entryId !== null}>
-      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
+      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(42rem,calc(100%-1.5rem))]">
         <SheetHeader className="border-b">
           <SheetTitle className="text-balance">
             {shownEntry ? labels.action(shownEntry) : t("title")}

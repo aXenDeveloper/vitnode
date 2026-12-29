@@ -18,6 +18,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { pluginUpdatesQueryOptions } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
 import { installedPluginsQueryOptions } from "@/views/admin/views/core/system/plugins/plugins-query";
 import {
@@ -30,6 +31,8 @@ import type { UpdateEntry } from "./update-entries";
 import { AdminLink } from "./admin-link";
 import { ADMIN_PLUGINS_HREF } from "./sidebar/nav/nav-model";
 import { updateGroupsOf } from "./update-entries";
+
+const DownloadLineIcon = lineIcon(DownloadIcon);
 
 const GROUP_LIMIT = 4;
 
@@ -80,7 +83,7 @@ const UpdateGroup = ({
                       version: entry.version,
                     })
               }
-              className="hover:bg-muted focus-visible:bg-muted flex items-center justify-between gap-3 rounded-md px-2 py-1.5 transition-[background-color] duration-150 ease-out outline-none"
+              className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset"
               href={ADMIN_PLUGINS_HREF}
               onClick={onNavigate}
             >
@@ -157,7 +160,10 @@ const SecurityPillContent = ({
       </div>
 
       {updates.isError ? (
-        <p className="text-muted-foreground px-4 py-3 text-sm leading-relaxed text-pretty">
+        <p
+          className="text-muted-foreground px-4 py-3 text-sm leading-relaxed text-pretty"
+          role="alert"
+        >
           {t("load_error")}
         </p>
       ) : groups === null ? (
@@ -174,7 +180,7 @@ const SecurityPillContent = ({
           />
           <UpdateGroup
             entries={groups.other}
-            icon={DownloadIcon}
+            icon={DownloadLineIcon}
             id="admin-security-pill-other"
             onNavigate={onNavigate}
             title={t("other")}
@@ -195,7 +201,7 @@ const SecurityPillContent = ({
       ) : null}
 
       <AdminLink
-        className="text-primary hover:bg-muted focus-visible:bg-muted rounded-b-xl border-t px-4 py-2.5 text-center text-sm font-medium transition-[background-color] duration-150 ease-out outline-none"
+        className="text-primary hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 rounded-b-xl border-t px-4 py-2.5 text-center text-sm font-medium transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset"
         href={ADMIN_PLUGINS_HREF}
         onClick={onNavigate}
       >
@@ -218,7 +224,7 @@ export const AdminUpdateSecurityPill = () => {
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
         aria-label={label}
-        className="bg-destructive/10 text-destructive hover:bg-destructive/15 aria-expanded:bg-destructive/15 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-97"
+        className="bg-destructive/10 text-destructive hover:bg-destructive/15 aria-expanded:bg-destructive/15 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-97"
       >
         <ShieldWarningIcon aria-hidden className="size-4" weight="duotone" />
         <span aria-hidden className="tabular-nums sm:hidden">
@@ -228,7 +234,11 @@ export const AdminUpdateSecurityPill = () => {
           {label}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-0 p-0">
+      <PopoverContent
+        align="end"
+        className="w-80 gap-0 p-0"
+        data-page-transition="fade"
+      >
         <SecurityPillContent onNavigate={() => setOpen(false)} summary={data} />
       </PopoverContent>
     </Popover>

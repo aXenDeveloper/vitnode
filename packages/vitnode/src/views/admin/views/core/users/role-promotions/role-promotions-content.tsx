@@ -1,5 +1,5 @@
 import {
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   PencilIcon,
   PlayIcon,
   PlusIcon,
@@ -47,9 +47,9 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { KnownRoles } from "./promotion-shared";
@@ -78,9 +78,10 @@ const PromotionMembers = React.lazy(
 const PromotionCheck = React.lazy(
   async () => await import("./promotion-check"),
 );
-const PromotionSortable = React.lazy(
-  async () => await import("./promotion-sortable"),
-);
+const PromotionSortable = React.lazy(async () => ({
+  default: (await import("@/components/table/sortable-list"))
+    .default<AdminPromotionRule>,
+}));
 
 const CARD_CLASS = "bg-card ring-foreground/10 rounded-xl ring-1";
 const SHOWN_CONDITIONS = 3;
@@ -156,110 +157,109 @@ const RuleCard = ({
   const t = useTranslations("admin.role_automation.promotions");
 
   return (
-    <div className="flex gap-1 p-2 pe-3 sm:items-center sm:gap-2">
-      {handle}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <div
-          className={
-            rule.enabled
-              ? "flex min-w-0 flex-1 flex-col gap-0.5 py-1 transition-opacity duration-200"
-              : "flex min-w-0 flex-1 flex-col gap-0.5 py-1 opacity-60 transition-opacity duration-200"
-          }
-        >
-          <RuleSentence known={known} rule={rule} />
-          <ConditionsSentence
-            className="text-sm"
-            conditions={rule.conditions}
-            criteria={criteria}
-            known={known}
-            limit={SHOWN_CONDITIONS}
-          />
-        </div>
-        <div className="flex items-center gap-1">
-          {rule.appliedCount > 0 ? (
-            <Button
-              className="text-muted-foreground me-auto font-normal max-sm:-ms-2 sm:me-2"
-              onClick={() => {
-                onOpen("members");
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              <span aria-hidden="true" className="flex">
-                {rule.recentMembers.map(member => (
-                  <Avatar
-                    alt=""
-                    className="ring-card ring-2 not-first:-ms-1.5"
-                    key={member.id}
-                    size={22}
-                    user={member}
-                  />
-                ))}
-              </span>
-              {t("promoted", { count: rule.appliedCount })}
-            </Button>
-          ) : null}
-          <span className="flex items-center px-1.5 max-sm:first:ms-auto">
-            <EnabledSwitch label={label} onSave={onSave} rule={rule} />
-          </span>
-          <TooltipWithContent text={t("edit")}>
-            <Button
-              aria-label={t("edit")}
+    <div className="@container/rule">
+      <div className="flex gap-1 p-2 pe-3 @2xl/rule:items-center @2xl/rule:gap-2">
+        {handle}
+        <div className="flex min-w-0 flex-1 flex-col gap-2 @2xl/rule:flex-row @2xl/rule:items-center @2xl/rule:gap-4">
+          <div
+            className={
+              rule.enabled
+                ? "flex min-w-0 flex-1 flex-col gap-0.5 py-1 transition-opacity duration-200"
+                : "flex min-w-0 flex-1 flex-col gap-0.5 py-1 opacity-60 transition-opacity duration-200"
+            }
+          >
+            <RuleSentence known={known} rule={rule} />
+            <ConditionsSentence
+              className="text-sm"
+              conditions={rule.conditions}
+              criteria={criteria}
+              known={known}
+              limit={SHOWN_CONDITIONS}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {rule.appliedCount > 0 ? (
+              <Button
+                className="text-muted-foreground me-auto font-normal @max-2xl/rule:-ms-2 @2xl/rule:me-2"
+                onClick={() => {
+                  onOpen("members");
+                }}
+                size="sm"
+                variant="ghost"
+              >
+                <span aria-hidden="true" className="flex">
+                  {rule.recentMembers.map(member => (
+                    <Avatar
+                      alt=""
+                      className="ring-card ring-2 not-first:-ms-1.5"
+                      key={member.id}
+                      size={22}
+                      user={member}
+                    />
+                  ))}
+                </span>
+                {t("promoted", { count: rule.appliedCount })}
+              </Button>
+            ) : null}
+            <span className="flex items-center px-1.5 @max-2xl/rule:first:ms-auto">
+              <EnabledSwitch label={label} onSave={onSave} rule={rule} />
+            </span>
+            <IconAction
               onClick={() => {
                 onOpen("edit");
               }}
               size="icon-sm"
-              variant="ghost"
+              tooltip={t("edit")}
             >
               <PencilIcon aria-hidden="true" weight="duotone" />
-            </Button>
-          </TooltipWithContent>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  aria-label={t("more_actions", { rule: label })}
-                  isLoading={isRunning}
-                  size="icon-sm"
-                  variant="ghost"
-                />
-              }
-            >
-              <DotsThreeIcon aria-hidden="true" weight="duotone" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem disabled={isRunDisabled} onClick={onRun}>
-                <PlayIcon aria-hidden="true" weight="duotone" />
-                {t("run.button")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  onOpen("members");
-                }}
+            </IconAction>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    aria-label={t("more_actions", { rule: label })}
+                    isLoading={isRunning}
+                    size="icon-sm"
+                    variant="ghost"
+                  />
+                }
               >
-                <UsersIcon aria-hidden="true" weight="duotone" />
-                {t("history.button")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  onOpen("check");
-                }}
-              >
-                <UserFocusIcon aria-hidden="true" weight="duotone" />
-                {t("check.button")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  onOpen("delete");
-                }}
-                variant="destructive"
-              >
-                <TrashIcon aria-hidden="true" weight="duotone" />
-                {t("delete.button")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem disabled={isRunDisabled} onClick={onRun}>
+                  <PlayIcon aria-hidden="true" weight="duotone" />
+                  {t("run.button")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onOpen("members");
+                  }}
+                >
+                  <UsersIcon aria-hidden="true" weight="duotone" />
+                  {t("history.button")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    onOpen("check");
+                  }}
+                >
+                  <UserFocusIcon aria-hidden="true" weight="duotone" />
+                  {t("check.button")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => {
+                    onOpen("delete");
+                  }}
+                  variant="destructive"
+                >
+                  <TrashIcon aria-hidden="true" weight="duotone" />
+                  {t("delete.button")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
     </div>
@@ -387,7 +387,7 @@ export const RolePromotionsContent = ({
     <div className="flex flex-col gap-6">
       <RolesTabHeader tab="promotions">
         <Button onClick={create}>
-          <PlusIcon aria-hidden="true" weight="duotone" />
+          <PlusIcon aria-hidden="true" />
           {t("create")}
         </Button>
       </RolesTabHeader>
@@ -396,14 +396,14 @@ export const RolePromotionsContent = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TrendUpIcon aria-hidden="true" weight="duotone" />
+              <TrendUpIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={create} variant="outline">
-              <PlusIcon aria-hidden="true" weight="duotone" />
+              <PlusIcon aria-hidden="true" />
               {t("create")}
             </Button>
           </EmptyContent>
@@ -422,10 +422,10 @@ export const RolePromotionsContent = ({
           >
             <PromotionSortable
               itemClassName={CARD_CLASS}
+              items={rules}
               labelOf={textOf}
               onMove={reorder}
-              renderRule={renderRule}
-              rules={rules}
+              renderItem={renderRule}
             />
           </React.Suspense>
         </ul>
@@ -506,19 +506,22 @@ export const RolePromotionsContent = ({
             return;
           }
           toast.success(t("delete.success"), {
-            description: t("delete.success_desc"),
+            description: t("delete.success_desc", {
+              rule: textOf(shown.rule),
+            }),
           });
           onClose();
         }}
         open={dialog?.type === "delete"}
-        submitVariant="destructive"
         textSubmit={
           <>
             <TrashIcon aria-hidden="true" weight="duotone" />
             {t("delete.button")}
           </>
         }
-        title={t("delete.title")}
+        title={t("delete.title", {
+          rule: shown?.rule ? textOf(shown.rule) : "",
+        })}
       />
     </div>
   );

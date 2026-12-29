@@ -1,0 +1,173 @@
+---
+title: Import avatars
+description: Give VitNode members the avatar or cover they had in another system, without replacing a newer picture or publishing a private file.
+icon: ImageSquare
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import profile from './profile-header.webp'
+
+`checkHistoricalUserImage` checks a stored file, and `attachHistoricalUserImage` makes it a member's avatar or cover inside a transaction you already have. Use them in an import script. They check no permission, so never call them with values from a request.
+
+## Before you begin
+
+- [Import the accounts](/docs/dev/working-with-users/import-accounts) first. A file can only belong to a member whose account is committed.
+- Avatars and covers are public. Import only pictures that everybody could see in the old system.
+- Turn off [automatic alt text](/docs/dev/ai/automatic-alt) while you import, or every upload queues an AI job.
+
+## Import a picture
+
+Keep a table that says which file each source picture became. This one belongs to a plugin called `archive`:
+
+```ts title="plugins/archive/src/database/avatars.ts"
+import { camelCase } from 'drizzle-orm/pg-core'
+
+export const archive_avatars = camelCase.table.withRLS('archive_avatars', t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(), // "avatar:42"
+  fileId: t.integer().notNull(),
+  outcome: t.varchar({ length: 32 }).notNull(),
+}))
+```
+
+Upload the file, check it, then attach it and store the outcome in one transaction:
+
+```ts title="plugins/archive/src/lib/import-avatar.ts"
+import type { Context } from 'hono'
+
+import {
+  USER_IMAGE_FOLDERS,
+  USER_IMAGE_MIME_TYPES,
+} from '@vitnode/api/lib/user-images'
+import { findStoredFile } from '@vitnode/api/models/storage/stored-files'
+import {
+  attachHistoricalUserImage,
+  checkHistoricalUserImage,
+} from '@vitnode/api/models/user/import-image'
+import { eq } from 'drizzle-orm'
+
+import { archive_avatars } from '@/database/avatars'
+
+/** What happened, or `null` when an earlier run handled this picture. */
+export const importAvatar = async (
+  c: Context,
+  { file, sourceId, userId }: { file: File; sourceId: string; userId: number },
+): Promise<null | string> => {
+  const db = c.get('db')
+  const [known] = await db
+    .select({ fileId: archive_avatars.fileId })
+    .from(archive_avatars)
+    .where(eq(archive_avatars.sourceId, sourceId))
+  if (known) return null
+
+  // An earlier run may have stopped after the upload.
+  const folder = USER_IMAGE_FOLDERS.avatar
+  const earlier = await findStoredFile(c, {
+    find: { marker: { key: 'archiveAvatar', value: sourceId } },
+    folder,
+    userId,
+    visibility: 'public',
+  })
+  if (earlier.status !== 'found' && earlier.status !== 'absent') {
+    return earlier.status
+  }
+  const fileId =
+    earlier.status === 'found'
+      ? earlier.file.id
+      : (
+          await c.get('storage').upload({
+            allowedMimeTypes: [...USER_IMAGE_MIME_TYPES],
+            file,
+            folder,
+            metadata: { archiveAvatar: sourceId },
+            userId,
+          })
+        ).id
+
+  const checked = await checkHistoricalUserImage(c, {
+    fileId,
+    kind: 'avatar',
+    userId,
+  })
+  if (checked.status === 'invalid') return checked.problem
+  if (checked.status !== 'ready') return checked.status
+
+  const result = await db.transaction(async tx => {
+    const attached = await attachHistoricalUserImage(c, tx, checked.image)
+    await tx
+      .insert(archive_avatars)
+      .values({ fileId, outcome: attached.status, sourceId })
+
+    return attached
+  })
+  if (result.status === 'linked') await result.afterCommit()
+
+  return result.status
+}
+```
+
+A search by marker reads the whole file table. For many pictures, record each upload in your own table instead and search only for the ones in doubt.
+
+The member's profile then shows the picture:
+
+<ImgDocs withoutBackground src={profile} alt="Public profile with a cover and the member's avatar beside their name" />
+
+## Results
+
+Both calls take the same view of the member's current picture:
+
+| `status` | Meaning |
+| --- | --- |
+| `ready` | Only from the check. Pass `image` on, the object itself and not a copy |
+| `linked` | Only from the attach. Call `afterCommit()` after your commit, or the member sees their old picture for up to a minute |
+| `already_linked` | The file is their picture already |
+| `occupied` | They have another picture, `fileId`. It is never replaced or deleted |
+| `invalid` | The file can't be the picture. `problem` says why |
+
+| `problem` | When |
+| --- | --- |
+| `member_missing`, `file_missing` | No such account or file |
+| `not_public` | The file is private. It never becomes a public picture |
+| `other_owner` | It belongs to another member, or to nobody |
+| `other_folder` | It wasn't uploaded to `USER_IMAGE_FOLDERS[kind]` |
+| `in_use` | Another member, the member's other picture, a content file field or its history, the site's branding or a reaction uses it |
+| `type_unsupported` | It isn't JPEG, PNG or WebP |
+| `type_mismatch` | The stored bytes are another format than the file says |
+| `too_large` | It is over the [size limit of the member's roles](/docs/dev/working-with-users/avatars#role-settings). Whether they may upload doesn't matter |
+| `too_many_pixels` | It is over `storage.image.maxPixels`, 40 million by default |
+| `damaged` | The bytes changed since the upload, or don't say how large the image is |
+| `unreadable` | The storage gave nothing. Ask again before you call it lost: a storage that is down looks the same |
+
+The check reads the stored bytes, so run it before the transaction. The attach compares everything that can change in between, and locks the member and the file until your transaction ends. The image isn't decoded, so one that was cut off in the old system passes.
+
+`UserImageImportError` means that the call is wrong: `invalid`, `not_checked` or `transaction_required`.
+
+A picture the member removed looks like one that was never there. Check your own table first, as above, and don't call this again for a picture it names.
+
+## Files that stay behind
+
+The storage isn't part of your transaction. After a rollback, and for a picture that wasn't linked, the file stays. The next run finds it by its marker. To remove one for good, make sure that nobody uses it:
+
+```ts title="plugins/archive/src/lib/discard-avatar.ts"
+import type { Context } from 'hono'
+
+import { findUserImageHolders } from '@vitnode/api/lib/user-images'
+
+export const discardAvatar = async (
+  c: Context,
+  { fileId, userId }: { fileId: number; userId: number },
+): Promise<boolean> => {
+  const holders = await findUserImageHolders(c.get('db'), fileId)
+  if (holders.length > 0) return false
+  await c.get('storage').deleteFile(fileId, { ownerId: userId })
+
+  return true
+}
+```
+
+Don't skip the first step. Deleting a picture in use removes it from the profile.
+
+An upload that dies between the object and its record leaves an object nobody can find: VitNode can't list public objects. Uploading again is safe. Compare the bucket with `core_files` yourself if you need the space.
+
+## What stays quiet
+
+No event, notification or [Activity Logs](/docs/dev/audit-logs) entry is created. A plugin that listens to [`user.avatar.updated`](/docs/dev/events/built-in-events/users-and-roles#useravatarupdated-and-usercoverupdated) doesn't hear about it. When the member later uploads a new picture, VitNode deletes the imported file as usual.

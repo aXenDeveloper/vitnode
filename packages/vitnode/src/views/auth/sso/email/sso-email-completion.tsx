@@ -9,10 +9,9 @@ import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { EmailInput } from "@/views/auth/auth-inputs";
 
 import type { SSOSendEmailLinkResult } from "./sso-email-mutations";
 
@@ -104,7 +103,13 @@ export const SSOEmailCompletion = ({
                   onClick={async () => {
                     setIsResending(true);
                     try {
-                      if (await send(address)) toast.success(t("sent.resent"));
+                      if (await send(address)) {
+                        toast.success(t("sent.resent"), {
+                          description: t("sent.resent_desc", {
+                            email: address,
+                          }),
+                        });
+                      }
                     } finally {
                       setIsResending(false);
                     }
@@ -112,7 +117,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
+                  <ArrowClockwiseIcon aria-hidden />
                   {t("sent.resend")}
                 </Button>
                 <Button
@@ -149,18 +154,12 @@ export const SSOEmailCompletion = ({
                 {
                   id: "email",
                   component: props => (
-                    <AutoFormInput
+                    <EmailInput
                       {...props}
-                      autoComplete="email"
                       autoFocus
-                      inputMode="email"
                       label={t("email.label")}
                       type="email"
-                    >
-                      <InputGroupAddon>
-                        <EnvelopeIcon aria-hidden weight="duotone" />
-                      </InputGroupAddon>
-                    </AutoFormInput>
+                    />
                   ),
                 },
               ]}

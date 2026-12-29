@@ -6,6 +6,7 @@ import { core_ai_user_overrides } from "@/database/ai";
 import { userAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 export const deleteAiUserOverrideAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.ai.canManage,
@@ -15,12 +16,7 @@ export const deleteAiUserOverrideAdminRoute = buildRoute({
     path: "/access/users",
     request: { query: z.object({ userId: z.coerce.number().int() }) },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Removed",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Removed"),
     },
   },
   handler: async c => {

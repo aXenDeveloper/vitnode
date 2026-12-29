@@ -157,6 +157,7 @@ describe("GET /{idOrSlug}", () => {
       expect(body.container).toEqual({
         access: {
           canComment: true,
+          canCreate: true,
           canDownloadAttachments: true,
           canRead: true,
           canView: true,
@@ -246,6 +247,7 @@ describe("with access rules", () => {
       body.items.find(item => item.id === ACCESS_BOARD.READERS)?.access,
     ).toEqual({
       canComment: false,
+      canCreate: false,
       canDownloadAttachments: false,
       canRead: false,
       canView: true,

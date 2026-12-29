@@ -1,0 +1,270 @@
+---
+title: Emoji & Icon Picker
+description: One picker for an emoji or a Phosphor icon that stores the choice as a short string, like emoji:🚀 or icon:rocket.
+icon: Smiley
+---
+
+## Preview
+
+<Playground
+  name="emoji-icon-picker"
+  type={{
+    value: {
+      description: 'The current selection.',
+      type: 'EmojiIconValue | undefined',
+      default: 'undefined',
+    },
+    onChange: {
+      description:
+        'Called with the new selection, or `undefined` when cleared. Picking closes the popover.',
+      type: '(value: EmojiIconValue | undefined) => void',
+      required: true,
+    },
+    allow: {
+      description: 'Which tabs to offer. One kind shows that picker alone.',
+      type: "readonly ('emoji' | 'icon')[]",
+      default: "['emoji', 'icon']",
+    },
+    allowRemove: {
+      description: 'Shows a clear button once something is picked.',
+      type: 'boolean',
+      default: 'false',
+    },
+    placeholder: {
+      description: 'Trigger text while nothing is picked.',
+      type: 'string',
+      default: '"Pick an emoji or icon"',
+    },
+    disabled: {
+      description: 'Disables the trigger.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+Other `button` props go to the trigger. `AutoFormEmojiIcon` takes the same props
+except `value` and `onChange`.
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Standalone']}>
+
+  <Tab value="Auto Form">
+
+<Preview name="emoji-icon-picker-auto-form" />
+
+The field stores the serialized string, so use a plain `z.string()`.
+
+```ts
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormEmojiIcon } from '@vitnode/core/components/form/fields/emoji-icon'
+import { EMOJI_ICON_MAX_LENGTH } from '@vitnode/core/lib/emoji-icon'
+
+const formSchema = z.object({
+  prefix: z.string().max(EMOJI_ICON_MAX_LENGTH).default(''),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'prefix',
+      component: (props) => (
+        <AutoFormEmojiIcon {...props} allowRemove label="Prefix" />
+      ),
+    },
+  ]}
+/>
+```
+
+  </Tab>
+
+  <Tab value="Standalone">
+
+```ts
+import { EmojiIconPicker } from '@vitnode/core/components/ui/emoji-icon-picker'
+import type { EmojiIconValue } from '@vitnode/core/lib/emoji-icon'
+```
+
+  </Tab>
+
+</Tabs>
+
+## The value
+
+```ts
+type EmojiIconValue =
+  | { type: 'emoji'; value: string }
+  | { type: 'icon'; value: string; weight?: 'regular' }
+```
+
+An emoji value is the character (`🚀`). An icon value is a kebab-case
+[Phosphor](https://phosphoricons.com/) name (`shield-check`) that any Phosphor
+renderer can use. Its `weight` is the style picked in the **Icon** tab: missing
+for Duotone, `'regular'` for the outline without the fill.
+
+For storage, serialize it to `emoji:🚀`, `icon:rocket` or
+`icon:rocket:regular`. It fits a `varchar(64)` column.
+
+```ts
+import {
+  parseEmojiIcon,
+  serializeEmojiIcon,
+} from '@vitnode/core/lib/emoji-icon'
+
+serializeEmojiIcon({ type: 'icon', value: 'rocket', weight: 'regular' })
+parseEmojiIcon('emoji:🚀')
+parseEmojiIcon('icon:../../etc/passwd')
+```
+
+These return `"icon:rocket:regular"`, `{ type: 'emoji', value: '🚀' }` and
+`undefined`.
+`parseEmojiIcon` is also the validator: anything that isn't exactly one emoji or
+one icon name comes back `undefined`.
+
+<Callout type="warn" title="Validate on the server too">
+  The picker only produces valid values, but a request body can hold anything.
+  Parse it before you write it:
+
+```ts
+prefix: serializeEmojiIcon(parseEmojiIcon(body.prefix)) || null
+```
+
+</Callout>
+
+## Rendering a stored value
+
+<Preview name="emoji-icon-picker-render" />
+
+`EmojiIcon` renders a parsed value: a glyph for an emoji, an SVG for an icon.
+An invalid value renders nothing.
+
+```ts
+import { EmojiIcon } from '@vitnode/core/components/ui/emoji-icon'
+```
+
+```tsx
+<EmojiIcon value={parseEmojiIcon(role.prefix)} />
+```
+
+For icon names only, use [`DynamicIcon`](/docs/ui/icons#icons-by-name). Icons
+rendered on the server arrive in the first HTML, and the browser never loads the
+whole icon library. This needs one line in `getRouter()`, already in the
+scaffold:
+
+```tsx title="src/router.tsx"
+import { setupPhosphorIconSsr } from '@vitnode/core/tanstack/icons'
+
+setupPhosphorIconSsr({ router })
+```
+
+Without it, `DynamicIcon` still works but loads icons in the browser after the
+page renders.
+
+Both are `aria-hidden`, since they decorate nearby text. An icon-only control
+needs its own `aria-label`.
+
+## Role prefixes
+
+A role's **Prefix** field (General tab of its edit dialog) uses this picker. The
+prefix shows before the role name and before every member's name wherever
+[`RoleFormat`](/docs/ui/role-format) or [`UserFormat`](/docs/ui/user-format) renders. It arrives as `role.prefix`
+(`null | string`), and both components parse it for you.
+
+```tsx
+<UserFormat format user={user} />
+```
+
+## Icon style
+
+The **Icon** tab has a **Duotone** / **Regular** switch under the search. The
+grid redraws in that style and the pick keeps it. Line-only icons, such as
+`funnel-simple` or `list`, usually look better in Regular.
+
+When your column stores only the icon name, offer Duotone alone so the switch
+is hidden and no weight is lost:
+
+```tsx
+<EmojiIconPicker
+  allow={['icon']}
+  iconWeights={['duotone']}
+  onChange={next => setIcon(next?.type === 'icon' ? next.value : null)}
+  value={icon ? { type: 'icon', value: icon } : undefined}
+/>
+```
+
+## Performance and keyboard
+
+- Only the trigger ships with your page. Emoji data loads when the popover
+  opens. The **Icon** tab loads a searchable index of over 1,500 Phosphor icons.
+- The grid renders only the visible rows and a few nearby rows. It loads the
+  SVG paths for those icons in small groups. Both styles share one set of
+  paths, plus a Regular path for the icons whose outline differs.
+- The grid is one tab stop. Arrows move (up and down jump a row),
+  <kbd>Home</kbd> / <kbd>End</kbd> go to the row's ends, <kbd>Enter</kbd> or
+  <kbd>Space</kbd> picks.
+- The emoji picker here and in the editor toolbar share grid size, search and
+  skin tone switch.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### EmojiPicker and IconPicker
+
+<Preview name="emoji-icon-picker-panels" />
+
+The bare panels, with no popover or trigger, for a dialog, sidebar or toolbar.
+
+```ts
+import { EmojiPicker } from '@vitnode/core/components/ui/emoji-picker'
+import { IconPicker } from '@vitnode/core/components/ui/icon-picker'
+```
+
+```tsx
+<IconPicker
+  onSelect={(name, weight) => setIcon({ name, weight })}
+  value={icon?.name}
+  weight={icon?.weight}
+/>
+```
+
+<TypeTable
+  type={{
+    onSelect: {
+      description:
+        'Called with the emoji character, or with the Phosphor icon name and the picked style.',
+      type: "(value: string, weight: 'duotone' | 'regular') => void",
+      required: true,
+    },
+    value: {
+      description: 'IconPicker only. Highlights the current icon.',
+      type: 'string',
+    },
+    weight: {
+      description: 'IconPicker only. The style the grid opens with.',
+      type: "'duotone' | 'regular'",
+      default: "'duotone'",
+    },
+    weights: {
+      description:
+        'IconPicker only. The styles to switch between; one hides the switch.',
+      type: "readonly ('duotone' | 'regular')[]",
+      default: "['duotone', 'regular']",
+    },
+    height: {
+      description: 'Height of the scrollable list, in pixels.',
+      type: 'number',
+      default: '288',
+    },
+    autoFocus: {
+      description: 'Focuses the search input on mount.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>

@@ -98,11 +98,11 @@ function Slider<Value extends number | readonly number[]>({
         data-slot="slider-control"
       >
         <SliderPrimitive.Track
-          className="bg-muted relative grow overflow-hidden rounded-full select-none data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5"
+          className="bg-foreground/10 relative grow overflow-hidden rounded-full select-none data-[orientation=horizontal]:h-1 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1"
           data-slot="slider-track"
         >
           <SliderPrimitive.Indicator
-            className="bg-primary group-aria-invalid/slider:bg-destructive ease-fluid select-none group-data-gliding/slider:transition-[width,height,inset-inline-start,bottom] group-data-gliding/slider:duration-200 data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full motion-reduce:transition-none!"
+            className="bg-primary group-aria-invalid/slider:bg-destructive ease-fluid rounded-full select-none group-data-gliding/slider:transition-[width,height,inset-inline-start,bottom] group-data-gliding/slider:duration-200 data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full motion-reduce:transition-none!"
             data-slot="slider-range"
           />
         </SliderPrimitive.Track>
@@ -112,7 +112,7 @@ function Slider<Value extends number | readonly number[]>({
             // not the root.
             aria-describedby={ariaDescribedBy}
             aria-label={ariaLabel}
-            className="group/thumb border-primary ring-ring/50 bg-background ease-fluid group-aria-invalid/slider:border-destructive group-aria-invalid/slider:ring-destructive/20 relative block size-4 shrink-0 rounded-full border shadow-sm transition-[color,box-shadow,scale] duration-150 select-none group-data-gliding/slider:transition-[color,box-shadow,scale,inset-inline-start,bottom] group-data-gliding/slider:duration-200 after:absolute after:-inset-3.5 hover:ring-4 active:scale-110 has-focus-visible:ring-4 data-disabled:pointer-events-none data-disabled:opacity-50 data-dragging:scale-110 data-dragging:ring-4 motion-reduce:transition-none!"
+            className="group/thumb bg-primary-foreground ring-foreground/10 ease-fluid group-aria-invalid/slider:ring-destructive hover:ring-foreground/20 has-focus-visible:outline-ring data-dragging:ring-primary/30 relative block size-4 shrink-0 cursor-grab rounded-full shadow-xs ring-1 transition-[color,box-shadow,scale] duration-150 select-none group-data-gliding/slider:transition-[color,box-shadow,scale,inset-inline-start,bottom] group-data-gliding/slider:duration-200 after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-1/2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 data-dragging:cursor-grabbing motion-safe:data-dragging:scale-110 motion-reduce:transition-none! pointer-coarse:size-5"
             data-slot="slider-thumb"
             index={index}
             key={index}
@@ -121,7 +121,7 @@ function Slider<Value extends number | readonly number[]>({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "bg-foreground text-background ease-fluid pointer-events-none absolute z-10 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap opacity-0 shadow-md transition-[opacity,scale] duration-100 group-hover/thumb:opacity-100 group-hover/thumb:duration-150 group-has-focus-visible/thumb:opacity-100 group-has-focus-visible/thumb:duration-150 group-data-disabled/thumb:hidden group-data-dragging/thumb:opacity-100 group-data-dragging/thumb:duration-150 motion-safe:scale-90 motion-safe:group-hover/thumb:scale-100 motion-safe:group-has-focus-visible/thumb:scale-100 motion-safe:group-data-dragging/thumb:scale-100",
+                  "bg-foreground text-background ease-fluid pointer-events-none absolute z-10 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap tabular-nums opacity-0 shadow-lg transition-[opacity,scale] duration-100 group-hover/thumb:opacity-100 group-hover/thumb:duration-150 group-has-focus-visible/thumb:opacity-100 group-has-focus-visible/thumb:duration-150 group-data-disabled/thumb:hidden group-data-dragging/thumb:opacity-100 group-data-dragging/thumb:duration-150 motion-safe:scale-90 motion-safe:group-hover/thumb:scale-100 motion-safe:group-has-focus-visible/thumb:scale-100 motion-safe:group-data-dragging/thumb:scale-100",
                   vertical
                     ? "start-full top-1/2 ms-3 origin-left -translate-y-1/2 rtl:origin-right"
                     : "bottom-full left-1/2 mb-3 origin-bottom -translate-x-1/2",

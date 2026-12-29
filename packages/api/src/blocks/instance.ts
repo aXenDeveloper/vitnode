@@ -73,6 +73,7 @@ export const isBlockInstance = (value: unknown): value is AnyBlockInstance => {
 
   return (
     isBlockInstanceId(instance.id) &&
+    (instance.locked === undefined || typeof instance.locked === "boolean") &&
     typeof instance.type === "string" &&
     (instance.variant === undefined || typeof instance.variant === "string") &&
     typeof instance.data === "object" &&

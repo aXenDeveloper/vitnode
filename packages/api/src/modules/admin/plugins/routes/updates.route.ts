@@ -2,6 +2,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { MANUAL_UPDATE_CHECK_COOLDOWN_MS } from "@/lib/updates/lock";
 import { loadUpdatesOverview } from "@/lib/updates/status";
+import { json } from "@/modules/openapi";
 
 import { serializeComponentUpdate } from "../lib/serialize-update";
 import { updatesOverviewSchema } from "../updates.schema";
@@ -14,10 +15,7 @@ export const pluginUpdatesAdminRoute = buildRoute({
       "Stored update and security-update results for core and every installed plugin. Never contacts a publisher.",
     path: "/updates",
     responses: {
-      200: {
-        content: { "application/json": { schema: updatesOverviewSchema } },
-        description: "Update status",
-      },
+      200: json(updatesOverviewSchema, "Update status"),
       403: { description: "Access Denied" },
     },
   },

@@ -18,6 +18,7 @@ import type {
   TwoFactorChangeResult,
   TwoFactorCodesResult,
   TwoFactorDisableResult,
+  TwoFactorEnableResult,
   TwoFactorLocked,
   TwoFactorSetupResult,
   TwoFactorStatus,
@@ -40,7 +41,7 @@ export interface TwoFactorActions {
     code: string;
     password?: string;
   }) => Promise<TwoFactorDisableResult>;
-  enable: (body: { code: string }) => Promise<TwoFactorCodesResult>;
+  enable: (body: { code: string }) => Promise<TwoFactorEnableResult>;
   regenerate: (body: {
     code: string;
   }) => Promise<TwoFactorCodesResult | TwoFactorLocked>;
@@ -97,13 +98,16 @@ export const TwoFactorContent = ({
     }
     if (result.error === "cancelled") return;
 
-    toast.error(tErrors("title"), {
-      description:
-        result.error === "not_enabled"
+    const isNotEnabled = result.error === "not_enabled";
+    toast.error(
+      isNotEnabled ? t("change.not_enabled_title") : tErrors("title"),
+      {
+        description: isNotEnabled
           ? t("change.not_enabled")
           : tErrors("internal_server_error"),
-    });
-    if (result.error === "not_enabled") await onChanged();
+      },
+    );
+    if (isNotEnabled) await onChanged();
   };
 
   return (
@@ -155,7 +159,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowsClockwiseIcon aria-hidden="true" />
                 {t("regenerate.button")}
               </Button>
               <Button

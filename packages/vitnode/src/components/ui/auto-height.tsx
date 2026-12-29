@@ -7,9 +7,12 @@ import React from "react";
  */
 export const AutoHeight = ({
   children,
+  instant = false,
   open = true,
 }: {
   children: React.ReactNode;
+  /** Skip resizing motion for keyboard navigation. */
+  instant?: boolean;
   open?: boolean;
 }) => {
   const innerRef = React.useRef<HTMLDivElement>(null);
@@ -30,7 +33,10 @@ export const AutoHeight = ({
   return (
     <div
       className="overflow-hidden transition-[height] duration-180 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
-      style={{ height: open ? (height ?? "auto") : 0 }}
+      style={{
+        height: open ? (height ?? "auto") : 0,
+        transition: instant ? "none" : undefined,
+      }}
     >
       <div ref={innerRef}>{children}</div>
     </div>

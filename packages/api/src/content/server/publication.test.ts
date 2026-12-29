@@ -37,9 +37,7 @@ describe("publishedCondition", () => {
   it("compiles the full published invariant", () => {
     const { params, sql } = compile(publishedCondition(posts.columns));
 
-    // All three clauses, in one predicate. Dropping `IS NOT NULL` would leak a
-    // row whose timestamp was cleared by hand, which is the whole reason this
-    // is exported rather than written out at each call site.
+    // Without `IS NOT NULL` a row whose timestamp was cleared by hand leaks.
     expect(sql).toBe(
       '(("test_posts"."status" = $1) and (("test_posts"."publishedAt" is not null)) and ("test_posts"."publishedAt" <= now()))',
     );
@@ -73,8 +71,6 @@ describe("publishedCondition", () => {
 
 describe("publicationColumns", () => {
   it("picks the two columns out of an erased map", () => {
-    // Generic code holds `Record<string, PgColumn>`, which does not satisfy the
-    // narrowed parameter type. This is the runtime step that makes it true.
     const narrowed = publicationColumns(testPostContentType, posts.columns);
 
     expect(Object.keys(narrowed).sort()).toEqual(["publishedAt", "status"]);
@@ -88,8 +84,6 @@ describe("publicationColumns", () => {
   });
 
   it("throws when the columns are missing, whatever the flag says", () => {
-    // Belt and braces: the presence check is what stops `undefined` reaching
-    // Drizzle if a caller hands over the wrong column map.
     expect(() => publicationColumns(testPostContentType, {})).toThrow(
       ContentEngineError,
     );

@@ -1,6 +1,10 @@
 import type { ModerationReportResolution } from "@vitnode/api/lib/moderation/const";
 
 import {
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   MODERATION_LIMITS,
   MODERATION_REPORT_RESOLUTIONS,
 } from "@vitnode/api/lib/moderation/const";
@@ -13,16 +17,19 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useLastPresent } from "@/hooks/use-last-present";
 
 import type { ModerationResult, ReportState } from "../moderation-mutations";
 
 import { reopenReport, resolveReport } from "../moderation-mutations";
-
-const noteField = z
-  .string()
-  .trim()
-  .min(MODERATION_LIMITS.explanationMinLength)
-  .max(MODERATION_LIMITS.noteMaxLength);
+import { useReasonSchema } from "../use-reason-schema";
 
 export const useReportFailure = () => {
   const t = useTranslations("core.moderation.modcp.detail.errors");
@@ -42,7 +49,7 @@ export const useReportFailure = () => {
     const key = (known as readonly string[]).includes(result.failure)
       ? (result.failure as (typeof known)[number])
       : "unknown";
-    toast.error(t(key));
+    toast.error(t("title"), { description: t(key) });
 
     return true;
   };
@@ -123,7 +130,14 @@ export const ResolveReportForm = ({
       ]}
       formSchema={formSchema}
       onSubmit={onSubmit}
-      submitButtonProps={{ children: t("modcp.detail.resolve.submit") }}
+      submitButtonProps={{
+        children: (
+          <>
+            <CheckCircleIcon aria-hidden="true" weight="duotone" />
+            {t("modcp.detail.resolve.submit")}
+          </>
+        ),
+      }}
     />
   );
 };
@@ -141,7 +155,12 @@ export const ReopenReportForm = ({
 }) => {
   const t = useTranslations("core.moderation.modcp.detail.reopen");
   const fail = useReportFailure();
-  const formSchema = z.object({ reason: noteField });
+  const formSchema = z.object({
+    reason: useReasonSchema(
+      MODERATION_LIMITS.explanationMinLength,
+      MODERATION_LIMITS.noteMaxLength,
+    ),
+  });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const result = await reopenReport({
@@ -150,7 +169,7 @@ export const ReopenReportForm = ({
       reason: values.reason,
     });
     if (!fail(result)) {
-      toast.success(t("success"));
+      toast.success(t("success"), { description: t("success_desc") });
       if (result.ok) await onReopened?.(result.data);
     }
     await onDone();
@@ -173,7 +192,75 @@ export const ReopenReportForm = ({
       ]}
       formSchema={formSchema}
       onSubmit={onSubmit}
-      submitButtonProps={{ children: t("submit") }}
+      submitButtonProps={{
+        children: (
+          <>
+            <ArrowCounterClockwiseIcon aria-hidden="true" />
+            {t("submit")}
+          </>
+        ),
+      }}
     />
+  );
+};
+
+/** The resolve or reopen form of one report, in a dialog. */
+export const ReportFormDialog = ({
+  defaultResolution,
+  kind: openKind,
+  onClose,
+  report: openReport,
+  ...actions
+}: Pick<
+  React.ComponentProps<typeof ReopenReportForm>,
+  "onDone" | "onReopened"
+> &
+  Pick<React.ComponentProps<typeof ResolveReportForm>, "defaultResolution"> & {
+    kind: "reopen" | "resolve" | null;
+    onClose: () => void;
+    report: null | { id: number; version: number };
+  }) => {
+  const t = useTranslations("core.moderation.modcp.detail");
+  const kind = useLastPresent(openKind);
+  const report = useLastPresent(openReport);
+  const id = report?.id ?? 0;
+
+  return (
+    <Dialog
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+      open={openKind !== null}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {kind === "reopen"
+              ? t("reopen.dialog_title", { id })
+              : t("resolve.dialog_title", { id })}
+          </DialogTitle>
+          <DialogDescription>
+            {kind === "reopen"
+              ? t("reopen.dialog_desc")
+              : t("resolve.success_desc")}
+          </DialogDescription>
+        </DialogHeader>
+        {report && kind === "reopen" ? (
+          <ReopenReportForm
+            {...actions}
+            expectedVersion={report.version}
+            id={id}
+          />
+        ) : null}
+        {report && kind === "resolve" ? (
+          <ResolveReportForm
+            defaultResolution={defaultResolution}
+            expectedVersion={report.version}
+            id={id}
+            onDone={actions.onDone}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 };

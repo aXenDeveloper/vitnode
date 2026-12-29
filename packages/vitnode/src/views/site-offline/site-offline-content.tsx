@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { RichTextContent } from "@/components/rich-text";
-import { FrameDescription, FrameTitle } from "@/components/ui/frame";
+import { CardDescription, CardTitle } from "@/components/ui/card";
 
 import { AuthCard } from "../auth/auth-card";
 import { SiteOpening } from "./countdown";
@@ -70,17 +70,17 @@ export const SiteOfflineContent = ({
             <div className="flex w-full flex-col gap-1">
               {/* `render` puts the text inside the heading. */}
               {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
-              <FrameTitle className="text-2xl" render={<h1 />}>
+              <CardTitle className="text-2xl" render={<h1 />}>
                 <span className="sr-only">{t("badge")}. </span>
                 {t("title")}
-              </FrameTitle>
+              </CardTitle>
               {message ? (
                 <RichTextContent
                   className="text-muted-foreground text-center text-sm leading-relaxed text-pretty"
                   content={message}
                 />
               ) : (
-                <FrameDescription>{t("desc")}</FrameDescription>
+                <CardDescription>{t("desc")}</CardDescription>
               )}
             </div>
           </div>

@@ -40,7 +40,9 @@ import type {
 
 import { elapsedShare } from "./standing";
 import {
+  LiftLabel,
   reasonTextOf,
+  RestrictionStatus,
   SuspensionLength,
   SuspensionNode,
   SuspensionTitle,
@@ -107,7 +109,6 @@ const LinkedCard = ({
     <CaretRightIcon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0 rtl:-scale-x-100"
-      weight="duotone"
     />
   </button>
 );
@@ -204,7 +205,6 @@ const WarningBody = ({
               <ArrowSquareOutIcon
                 aria-hidden="true"
                 className="mt-1 size-3.5 shrink-0"
-                weight="duotone"
               />
             </a>
           ) : (
@@ -282,7 +282,6 @@ const WarningBody = ({
             <ArrowUUpLeftIcon
               aria-hidden="true"
               className="text-muted-foreground mt-0.5 size-4 shrink-0"
-              weight="duotone"
             />
             <p>
               {tList.rich("revoked", {
@@ -313,7 +312,6 @@ const SuspensionBody = ({
   suspension: StandingSuspension;
 }) => {
   const t = useTranslations("core.moderation.profile_card.sheet");
-  const tCard = useTranslations("core.moderation.profile_card");
   const tSanctions = useTranslations("core.moderation.warn.sanctions");
   const tList = useTranslations("core.moderation.warn.list");
   const tStatus = useTranslations("core.moderation.account_status");
@@ -337,15 +335,15 @@ const SuspensionBody = ({
               FEEDBACK_TONE_TEXT.destructive,
             )}
           >
-            {endsAt
-              ? tCard("suspended_until", {
-                  relative: format.relativeTime(endsAt, now),
-                })
-              : tCard("suspended_indefinitely")}
+            <RestrictionStatus restriction={suspension} />
           </p>
           {served === null ? (
             <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-              {t("no_end_desc")}
+              {t(
+                suspension.type === "suspension"
+                  ? "no_end_desc"
+                  : "no_end_other",
+              )}
             </p>
           ) : (
             <Progress
@@ -399,9 +397,13 @@ const SuspensionBody = ({
       {suspension.active ? (
         <Section title={t("blocks")}>
           <p className="text-foreground text-sm leading-relaxed text-pretty">
-            {standing.own
-              ? tStatus("suspended_restrictions")
-              : t("blocks_desc")}
+            {suspension.type === "suspension"
+              ? standing.own
+                ? tStatus("suspended_restrictions")
+                : t("blocks_desc")
+              : standing.own
+                ? tStatus(`restricted.${suspension.type}.effect`)
+                : tSanctions(`effects.${suspension.type}`)}
           </p>
         </Section>
       ) : null}
@@ -511,9 +513,14 @@ const StandingSheetContent = ({
                   relative: format.relativeTime(warning.issuedAt, now),
                 })
               : suspension
-                ? tSheet("suspension_desc", {
-                    relative: format.relativeTime(suspension.startsAt, now),
-                  })
+                ? suspension.type === "suspension"
+                  ? tSheet("suspension_desc", {
+                      relative: format.relativeTime(suspension.startsAt, now),
+                    })
+                  : tSheet("restriction_desc", {
+                      relative: format.relativeTime(suspension.startsAt, now),
+                      type: tWarn(`sanctions.types.${suspension.type}`),
+                    })
                 : null}
           </SheetDescription>
         </div>
@@ -544,7 +551,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowCounterClockwiseIcon aria-hidden="true" />
             {t("revoke")}
           </Button>
         </SheetFooter>
@@ -558,7 +565,7 @@ const StandingSheetContent = ({
             variant="outline"
           >
             <ShieldSlashIcon aria-hidden="true" weight="duotone" />
-            {t("lift")}
+            <LiftLabel type={suspension.type} />
           </Button>
         </SheetFooter>
       ) : null}

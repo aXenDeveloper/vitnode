@@ -2,13 +2,13 @@ import { ChatsIcon, EyeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { Avatar } from "@/components/avatar";
+import { ContentTagLinks } from "@/components/tags/tag-links";
 import { Badge } from "@/components/ui/badge";
 import { LightboxGroup, LightboxImage } from "@/components/ui/lightbox";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { userProfileHref } from "@/components/user-profile-href";
+import { UserFormat } from "@/components/user-format";
 
-import type { SearchResultItem } from "./types";
+import type { SearchResultItem, SearchTimelineOwner } from "./types";
 
 import { getSearchTypeRenderer } from "./registry";
 import {
@@ -18,6 +18,7 @@ import {
   Highlight,
   ItemHiddenIcon,
   ResultLink,
+  resultTitlePart,
 } from "./search-feed-primitives";
 import { searchSnippetAround, useSearchHighlight } from "./search-highlight";
 
@@ -66,7 +67,7 @@ const Pictures = ({
             className={cn(
               "group/photo bg-muted text-muted-foreground outline-foreground/10 focus-visible:ring-ring pointer-events-auto relative shrink-0 overflow-hidden rounded-xl outline-1 -outline-offset-1 focus-visible:z-10 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-98",
               cover && index === 0
-                ? "aspect-video w-full rounded-2xl @2xl:aspect-5/2"
+                ? "aspect-video w-full rounded-lg @2xl:aspect-5/2"
                 : "ring-card size-12 shadow-xs ring-2 hover:z-10 motion-safe:hover:-translate-y-0.5 @2xl:size-14",
               index > (cover ? 1 : 0) && "-ms-2",
             )}
@@ -88,16 +89,15 @@ const Pictures = ({
 /** Activity text and media. The rail supplies the content type and event icon. */
 export const TimelineCard = ({
   item,
-  ownerId,
+  owner,
 }: {
   item: SearchResultItem;
-  ownerId?: number;
+  owner?: SearchTimelineOwner;
 }) => {
   const pattern = useSearchHighlight();
   const format = useFormatter();
   const t = useTranslations("core.search");
   const authors = authorsOf(item);
-  const own = authors.length === 1 && authors[0].id === ownerId;
   const { labelKey, activityKey } = getSearchTypeRenderer(
     item.itemType,
     item.metadata,
@@ -131,7 +131,7 @@ export const TimelineCard = ({
 
   return (
     <article className="min-w-0 px-3 @2xl:px-4">
-      <div className="flex min-w-0 flex-col gap-1.5 py-4">
+      <div className="flex min-w-0 flex-col gap-1.5 py-3 @2xl:py-3.5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-muted-foreground text-sm leading-relaxed text-pretty">
             <ItemHiddenIcon
@@ -140,23 +140,23 @@ export const TimelineCard = ({
               item={item}
             />
             {!item.isPublic && <Badge variant="warning">{t("draft")}</Badge>}
-            {!own && authors.length ? (
+            {authors.length ? (
               <>
-                <Avatar
-                  alt=""
-                  className="me-1.5 inline-flex align-middle"
-                  size={22}
-                  user={authors[0]}
-                />
                 {authors.map((author, i) => (
                   <span key={author.id}>
                     {i > 0 && ", "}
-                    <ResultLink
-                      className="text-foreground focus-visible:outline-ring relative z-10 rounded-sm py-1 font-semibold underline-offset-4 hover:underline"
-                      href={userProfileHref(author.nameCode)}
-                    >
-                      {author.name}
-                    </ResultLink>
+                    <UserFormat
+                      avatar={i === 0 && !owner}
+                      avatarSize={22}
+                      className="text-foreground relative z-10 align-middle font-semibold"
+                      format
+                      link
+                      user={
+                        owner?.id === author.id
+                          ? owner
+                          : { ...author, role: author.role ?? { color: null } }
+                      }
+                    />
                   </span>
                 ))}{" "}
                 {t(
@@ -173,7 +173,9 @@ export const TimelineCard = ({
             {parent && item.url && parent !== item.url ? (
               <>
                 <ActivityLink href={parent}>
-                  <Highlight text={title} />
+                  <span {...resultTitlePart(parent)}>
+                    <Highlight text={title} />
+                  </span>
                 </ActivityLink>
                 <ResultLink className={CARD_LINK} href={item.url}>
                   <span className="sr-only">
@@ -189,7 +191,9 @@ export const TimelineCard = ({
                 )}
                 href={item.url}
               >
-                <Highlight text={title} />
+                <span {...resultTitlePart(item.url)}>
+                  <Highlight text={title} />
+                </span>
               </ResultLink>
             ) : (
               <Highlight text={title} />
@@ -202,7 +206,9 @@ export const TimelineCard = ({
                   className="relative z-10 underline-offset-4 hover:underline"
                   href={activity.context.url}
                 >
-                  <Highlight text={activity.context.title} />
+                  <span {...resultTitlePart(activity.context.url)}>
+                    <Highlight text={activity.context.title} />
+                  </span>
                 </ResultLink>
               </>
             )}
@@ -219,6 +225,8 @@ export const TimelineCard = ({
             <Highlight text={excerpt} />
           </p>
         )}
+        {/* Above the row's link, so a tag opens its search, not the result. */}
+        <ContentTagLinks className="relative z-10" tags={item.tags} />
         <div
           className={cn(
             "flex flex-wrap items-center justify-between gap-2",

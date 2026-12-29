@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-form";
 import { cn } from "cn";
 import React from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { useBeforeUnload } from "../../hooks/use-before-unload";
@@ -58,8 +59,15 @@ export interface FormFieldState {
 }
 
 interface FormContextValue {
+  /**
+   * Whether the form may submit now: `false`, with a toast saying why, while a
+   * file is still uploading. Check it before calling `form.handleSubmit`
+   * yourself; the form's own submit already does.
+   */
+  canSubmit: () => boolean;
   form: AnyFormApi;
   mode: FormMode;
+  trackUpload: () => () => void;
 }
 
 const FormContext = React.createContext<FormContextValue | null>(null);
@@ -72,6 +80,20 @@ const useFormApi = () => {
   }
 
   return context;
+};
+
+/**
+ * Holds back the surrounding form's submit while `isPending`: a file still
+ * uploading has no id to save yet. Does nothing outside a form.
+ */
+const useFormPendingUpload = (isPending: boolean) => {
+  const trackUpload = React.use(FormContext)?.trackUpload;
+
+  React.useEffect(() => {
+    if (!isPending) return;
+
+    return trackUpload?.();
+  }, [isPending, trackUpload]);
 };
 
 const valueOfChange = (change: unknown): unknown => {
@@ -240,10 +262,29 @@ function Form({
     `${t("are_you_sure_want_to_leave_form.title")} ${t("are_you_sure_want_to_leave_form.desc")}`,
   );
   const { setIsDirty } = useDialog();
-  const context = React.useMemo(() => ({ form, mode }), [form, mode]);
+  const pendingUploads = React.useRef(0);
+  const trackUpload = React.useCallback(() => {
+    pendingUploads.current += 1;
+
+    return () => {
+      pendingUploads.current -= 1;
+    };
+  }, []);
+  const canSubmit = React.useCallback(() => {
+    if (pendingUploads.current === 0) return true;
+    toast.warning(t("file.pending_submit"), {
+      description: t("file.pending_submit_desc"),
+      id: "form-pending-upload",
+    });
+
+    return false;
+  }, [t]);
+  const context = React.useMemo(
+    () => ({ canSubmit, form, mode, trackUpload }),
+    [canSubmit, form, mode, trackUpload],
+  );
 
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (disableBeforeUnload) return;
 
     setIsDirty?.(formIsDirty);
@@ -252,6 +293,8 @@ function Form({
   return (
     <FormContext value={context}>
       <form
+        // Before hydration, native submission must keep credentials out of the URL.
+        method="post"
         className={cn("flex flex-col gap-8", className)}
         // The schema validates; the browser's own checks (type="email") would
         // block the submit before the form can reveal and shake its errors.
@@ -259,6 +302,7 @@ function Form({
         onSubmit={event => {
           event.preventDefault();
           event.stopPropagation();
+          if (!canSubmit()) return;
 
           const meta: FormSubmitMeta = { intent: submitIntentOf(event) };
           void form.handleSubmit(meta);
@@ -362,14 +406,17 @@ function FormControl({ children, ...props }: React.ComponentProps<"div">) {
  * The field's error messages, once the form's `mode` reveals them; renders
  * nothing otherwise. Duplicate messages are shown once. Use inside `FormField`.
  */
-function FormMessage(props: React.ComponentProps<typeof FieldError>) {
+function FormMessage({
+  children,
+  ...props
+}: React.ComponentProps<typeof FieldError>) {
   const { errors, formMessageId } = useFormField();
 
-  if (!errors.length) {
-    return null;
-  }
-
-  return <FieldError errors={errors} id={formMessageId} {...props} />;
+  return (
+    <FieldError errors={errors} id={formMessageId} {...props}>
+      {errors.length ? children : null}
+    </FieldError>
+  );
 }
 
 export {
@@ -384,4 +431,5 @@ export {
   useFormApi,
   useFormDescriptionId,
   useFormField,
+  useFormPendingUpload,
 };

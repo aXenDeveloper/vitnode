@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { CONTENT_SUBMISSION_LIMITS } from "@/content/approvals/const";
 import { decideContentSubmission } from "@/content/approvals/server/decide";
+import { jsonBody } from "@/modules/openapi";
 
 import { decisionResponses, idParams } from "../approvals.schema";
 import { decisionError, reviewableSubmission } from "../lib/approvals";
@@ -15,21 +16,16 @@ export const rejectApprovalRoute = buildRoute({
       "Reject a submission. The record stays as it is: a new one stays unpublished, a published one keeps its live version",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              reason: z
-                .string()
-                .trim()
-                .max(CONTENT_SUBMISSION_LIMITS.reasonMaxLength)
-                .nullable()
-                .optional(),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          reason: z
+            .string()
+            .trim()
+            .max(CONTENT_SUBMISSION_LIMITS.reasonMaxLength)
+            .nullable()
+            .optional(),
+        }),
+      ),
     },
     responses: decisionResponses,
   },

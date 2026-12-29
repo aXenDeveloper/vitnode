@@ -6,7 +6,7 @@ import {
   listWarningReasons,
   warningReasonSchema,
 } from "@/lib/moderation/warnings/reasons";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 export const listWarningReasonsAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.warning_settings.canView,

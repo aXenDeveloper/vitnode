@@ -13,7 +13,6 @@ import type {
 } from "@/lib/moderation/warnings";
 import type { WarningReason } from "@/lib/moderation/warnings/reasons";
 
-import { core_users } from "@/database/users";
 import {
   core_moderation_sanctions,
   core_moderation_warning_thresholds,
@@ -22,15 +21,14 @@ import {
 import {
   moderationReportResolvedEvent,
   moderationSanctionAppliedEvent,
-  moderationSanctionRevokedEvent,
   moderationWarningIssuedEvent,
   moderationWarningRevokedEvent,
 } from "@/events/moderation";
-import { userAuditLabel } from "@/lib/audit/labels";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { canOnReport } from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
 import { findReportTarget } from "@/lib/moderation/registry";
+import { insertAccountSanction } from "@/lib/moderation/sanctions/write";
 import {
   activeWarningPoints,
   evaluateWarningThresholds,
@@ -50,7 +48,6 @@ import { listWarningReasons } from "@/lib/moderation/warnings/reasons";
 import { forgetSuspension } from "@/lib/moderation/warnings/suspension";
 import {
   accountSuspendedNotification,
-  suspensionRevokedNotification,
   warningIssuedNotification,
   warningRevokedNotification,
 } from "@/lib/notifications/core-types";
@@ -64,6 +61,7 @@ import {
   reportError,
   updateReport,
 } from "./reports";
+import { loadMember } from "./sanctions";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -128,24 +126,6 @@ interface ResolvedWarningDraft {
   report: null | ReportRow;
   user: WarningTargetUser;
 }
-
-const loadTargetUser = async (
-  c: Context,
-  userId: number,
-): Promise<null | WarningTargetUser> => {
-  const [user] = await c
-    .get("db")
-    .select({
-      id: core_users.id,
-      name: core_users.name,
-      roleId: core_users.roleId,
-    })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .limit(1);
-
-  return user ?? null;
-};
 
 const resolveContent = async (
   c: Context,
@@ -223,9 +203,7 @@ export const resolveWarningDraft = async (
   moderator: ModeratorContext,
   input: WarningDraftInput,
 ): Promise<ResolvedWarningDraft> => {
-  const user = await loadTargetUser(c, input.userId);
-  if (!user) throw reportError(404, { error: "user_not_found" });
-
+  const user = await loadMember(c, input.userId);
   const refusal = await warningTargetRefusal(c, moderator, user);
   if (refusal) throw reportError(403, { error: refusal });
 
@@ -616,24 +594,23 @@ export const issueWarning = async (
       let sanction: IssuedWarning["sanction"] = null;
       if (applied) {
         const endsAt = thresholdSuspensionEnd(applied, now);
-        const [row] = await tx
-          .insert(core_moderation_sanctions)
-          .values({
-            createdById: moderator.user.id,
-            endsAt,
-            source: "threshold",
-            startsAt: now,
-            thresholdId: applied.id,
-            thresholdSnapshot: {
+        const row = await insertAccountSanction(tx, {
+          actor: { type: "staff", userId: moderator.user.id },
+          endsAt,
+          source: "threshold",
+          startsAt: now,
+          threshold: {
+            id: applied.id,
+            snapshot: {
               action: applied.action,
               durationMinutes: applied.durationMinutes,
               points: applied.points,
             },
-            type: "suspension",
-            userId: draft.user.id,
             warningId: warning.id,
-          })
-          .returning({ id: core_moderation_sanctions.id });
+          },
+          type: "suspension",
+          userId: draft.user.id,
+        });
         sanction = { endsAt, id: row.id, thresholdId: applied.id };
         await recordWarningAudit(c, tx, {
           action: "sanction.applied",
@@ -727,7 +704,7 @@ export const issueWarning = async (
   if (result.duplicate) return result;
 
   if (result.sanction) {
-    await forgetSuspension(c, draft.user.id, { disconnect: true });
+    forgetSuspension(c, draft.user.id, { disconnect: true });
   }
   const events = c.get("events");
   await events.emit(moderationWarningIssuedEvent, {
@@ -764,7 +741,8 @@ export const issueWarning = async (
 
 /**
  * Revokes a warning: its points stop counting at once, the record stays.
- * Sanctions it led to stay too - lifting them is a separate action.
+ * Sanctions it led to stay too - lifting them is a separate action. Nobody
+ * revokes their own, and only root revokes another staff member's.
  */
 export const revokeWarning = async (
   c: Context,
@@ -782,6 +760,12 @@ export const revokeWarning = async (
   }
   if (!hasWarningPermission(moderator.set, WARNING_PERMISSIONS.revoke)) {
     throw reportError(403, { error: "forbidden" });
+  }
+  const user = await loadMember(c, warning.userId);
+  const refusal = await warningTargetRefusal(c, moderator, user);
+  // As with a sanction, one root member may still help another.
+  if (refusal === "self" || (refusal && !moderator.set.root)) {
+    throw reportError(403, { error: refusal });
   }
   if (warning.revokedAt) throw reportError(409, { error: "already_revoked" });
 
@@ -810,10 +794,7 @@ export const revokeWarning = async (
         warning.scopeFamily && warning.scopeId
           ? { family: warning.scopeFamily, id: warning.scopeId }
           : null,
-      user: {
-        id: warning.userId,
-        name: await userAuditLabel(c, warning.userId),
-      },
+      user: { id: user.id, name: user.name },
     });
     await c.get("notifications").publish({
       actorId: null,
@@ -839,78 +820,4 @@ export const revokeWarning = async (
   });
 
   return { userId: warning.userId, warningId: id };
-};
-
-/**
- * Lifts one sanction. Other active sanctions of the same user keep applying.
- */
-export const revokeSanction = async (
-  c: Context,
-  moderator: ModeratorContext,
-  { id, reason }: { id: number; reason: string },
-) => {
-  if (
-    !hasWarningPermission(moderator.set, WARNING_PERMISSIONS.manageSanctions)
-  ) {
-    throw reportError(403, { error: "forbidden" });
-  }
-  const db = c.get("db");
-  const [sanction] = await db
-    .select()
-    .from(core_moderation_sanctions)
-    .where(eq(core_moderation_sanctions.id, id))
-    .limit(1);
-  if (!sanction) throw reportError(404, { error: "not_found" });
-  if (sanction.revokedAt) throw reportError(409, { error: "already_revoked" });
-
-  const revoked = await db.transaction(async (tx: Db) => {
-    const [row] = await tx
-      .update(core_moderation_sanctions)
-      .set({
-        revokedAt: new Date(),
-        revokedById: moderator.user.id,
-        revokeReason: reason.trim(),
-      })
-      .where(
-        and(
-          eq(core_moderation_sanctions.id, id),
-          isNull(core_moderation_sanctions.revokedAt),
-        ),
-      )
-      .returning({ id: core_moderation_sanctions.id });
-    if (!row) return false;
-
-    await recordWarningAudit(c, tx, {
-      action: "sanction.revoked",
-      metadata: {
-        sanctionId: id,
-        type: sanction.type,
-        warningId: sanction.warningId,
-      },
-      user: {
-        id: sanction.userId,
-        name: await userAuditLabel(c, sanction.userId),
-      },
-    });
-    await c.get("notifications").publish({
-      actorId: null,
-      data: { sanctionId: id },
-      idempotencyKey: `sanction-revoked:${id}`,
-      recipients: [sanction.userId],
-      tx,
-      type: suspensionRevokedNotification,
-    });
-
-    return true;
-  });
-  if (!revoked) throw reportError(409, { error: "already_revoked" });
-
-  await forgetSuspension(c, sanction.userId, { disconnect: false });
-  await c.get("events").emit(moderationSanctionRevokedEvent, {
-    revokedById: moderator.user.id,
-    sanctionId: id,
-    userId: sanction.userId,
-  });
-
-  return { sanctionId: id, userId: sanction.userId };
 };

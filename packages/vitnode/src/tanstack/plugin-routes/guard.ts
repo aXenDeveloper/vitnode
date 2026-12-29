@@ -57,15 +57,12 @@ export const pluginRouteGuard = (
         return { auth };
       }
 
-      // TanStack Router's own control-flow signal: `redirect()` returns a typed
-      // redirect object the router catches and turns into a navigation, or a
-      // 302 during SSR. Throwing it is what stops the guard.
+      // `redirect()` returns an object the router turns into a navigation, or a
+      // 302 during SSR.
       // oxlint-disable-next-line typescript/only-throw-error
       throw redirect({
-        // The *internal* path - the locale has already been stripped by the
-        // rewrite - so the value that round-trips through the login URL carries
-        // no language, and the prefix is written back exactly once, by the
-        // rewrite, when the router builds the way home.
+        // The internal path carries no locale prefix, so the rewrite writes it
+        // back exactly once, on the way home.
         search: { returnTo: returnToFor(location) },
         to: LOGIN_PATH,
       });
@@ -74,10 +71,9 @@ export const pluginRouteGuard = (
 
   if (requires === "admin-guest") {
     return async ({ context, search }) => {
-      // `prefetch` rather than `ensure`, and the difference is the whole guard:
-      // this is the page somebody lands on *because* they have no admin session,
-      // so a read that throws when there is none would break the only route that
-      // can fix it. No session, or one that cannot enter, means stay here.
+      // `prefetch` rather than `ensure`: this is the page somebody lands on
+      // because they have no admin session, so a read that throws when there is
+      // none would break the only route that can fix it.
       const access = await prefetchAdminAccess(context.queryClient);
 
       if (!access || !canEnterAdmin(access)) return undefined;
@@ -102,11 +98,9 @@ export const pluginRouteGuard = (
 
     const { returnTo } = (search ?? {}) as { returnTo?: unknown };
 
-    // `to`/`search`/`hash` rather than `href`: a redirect carrying `href` is
-    // used verbatim by `Router.resolveRedirect`, so it never reaches
-    // `buildLocation` and never runs the locale rewrite - a Polish visitor would
-    // land on the English page. `postAuthDestination` has already refused every
-    // origin, scheme and login-loop spelling, and falls back to `/`.
+    // Not `href`: `Router.resolveRedirect` uses it verbatim and skips the
+    // locale rewrite. `postAuthDestination` has already refused every origin,
+    // scheme and login-loop spelling.
     // oxlint-disable-next-line typescript/only-throw-error
     throw redirect(parseInternalDestination(postAuthDestination(returnTo)));
   };

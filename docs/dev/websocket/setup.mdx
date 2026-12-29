@@ -1,0 +1,173 @@
+---
+title: Setup
+description: Serve VitNode's /api/ws WebSocket from a single TanStack Start app with Nitro, Vercel included, or from a standalone Node or Bun API.
+icon: Plug
+---
+
+VitNode's WebSocket lives at `/api/ws`, served by Nitro in a single app or by the server of a standalone API. Both run the same handshake and handlers, so plugins and `useVitNodeWebSocket` work the same either way.
+
+Apps from `create-vitnode-app` already include this setup. On Cloudflare Workers, finish this page, then follow [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare).
+
+## Single app
+
+Nitro owns the `/api/ws` upgrade and passes the handshake to the embedded Hono API as a `GET /api/ws`. The Origin check, rate limiter and session cookie apply before the socket opens.
+
+<Steps>
+<Step>
+
+### Enable WebSockets in the Vite config
+
+Tell VitNode this app serves its own socket:
+
+```ts title="vite.config.ts"
+plugins: [
+  vitnode({ appRoot: import.meta.dirname, webSocket: true }), // [!code highlight]
+  nitro(),
+  devtools(),
+  tailwindcss(),
+  tanstackStart(),
+  viteReact(),
+],
+```
+
+The flag turns on Nitro's WebSocket support and mounts VitNode's `/api/ws` route from `@vitnode/core`. Without it, the browser never connects in an app that embeds the API.
+
+The route hands every handshake to the API your server bundle registered with `configureInProcessApi`. If that bundle cannot load, the handshake gets `503` and the client retries.
+
+<Callout type="warn">
+If your app mounts its own `src/server/websocket.ts` through `nitro({ handlers })`, delete that file and its `handlers` entry, or two handlers fight over `/api/ws`. Keep the `nitro()` call.
+</Callout>
+
+</Step>
+<Step>
+
+### Mount the handshake on the embedded API
+
+Add the `/ws` route after `VitNodeAPI`, so the API's middleware runs first:
+
+```ts title="src/server/vitnode-api.server.ts"
+import { websocketOriginMiddleware } from "@vitnode/api/middlewares/websocket-origin.middleware" // [!code ++]
+import { upgradeWebSocket } from "@vitnode/api/ws/crossws.server" // [!code ++]
+import { handleVitNodeWebSocket } from "@vitnode/api/ws/handle" // [!code ++]
+
+const createVitNodeApi = () => {
+  const app = new OpenAPIHono().basePath("/api")
+
+  VitNodeAPI({ app, vitNodeApiConfig })
+
+  // [!code ++:5]
+  app.get(
+    "/ws",
+    websocketOriginMiddleware(),
+    upgradeWebSocket(handleVitNodeWebSocket()),
+  )
+
+  return app
+}
+```
+
+This `upgradeWebSocket` only hands the handlers back to the Nitro route, which opens the socket. A plain `GET /api/ws` gets `426 Upgrade Required`.
+
+</Step>
+</Steps>
+
+## Standalone API
+
+On Node, a standalone API upgrades with `@hono/node-server` and a `ws` server. Mount the route after `VitNodeAPI`, and pass the web app's origin to `websocketOriginMiddleware` when it is not `VITNODE_WEB_URL`:
+
+```ts title="apps/api/src/index.ts (excerpt)"
+import { serve, upgradeWebSocket } from "@hono/node-server"
+import { websocketOriginMiddleware } from "@vitnode/api/middlewares/websocket-origin.middleware"
+import { handleVitNodeWebSocket } from "@vitnode/api/ws/handle"
+import { type WebSocket, WebSocketServer } from "ws"
+
+// `app` is your OpenAPIHono app, already passed to VitNodeAPI({ app, ... })
+const webOrigin = process.env.VITNODE_WEB_URL ?? "http://localhost:3000"
+const wss = new WebSocketServer({ maxPayload: 4 * 1024 * 1024, noServer: true })
+
+// Ping every 30 s and drop sockets that did not answer the previous ping.
+const awaitingPong = new WeakSet<WebSocket>()
+wss.on("connection", ws => {
+  ws.on("pong", () => awaitingPong.delete(ws))
+})
+const heartbeat = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (awaitingPong.has(ws)) {
+      ws.terminate()
+      continue
+    }
+    awaitingPong.add(ws)
+    ws.ping()
+  }
+}, 30_000)
+heartbeat.unref()
+wss.on("close", () => clearInterval(heartbeat))
+
+app.get(
+  "/ws",
+  websocketOriginMiddleware({ origin: [webOrigin] }),
+  upgradeWebSocket(handleVitNodeWebSocket()),
+)
+
+serve({
+  fetch: app.fetch,
+  port: Number(process.env.PORT ?? 8000),
+  websocket: { server: wss },
+})
+```
+
+The `ws` server does not ping on its own. Without the heartbeat, a client that vanished without a close frame stays in the registry forever.
+
+A web app pointed at this API with `VITNODE_API_URL` connects to it directly, with no `webSocket` option and no Nitro route.
+
+### On Bun
+
+On Bun, use the helpers from `@hono/bun` and export Bun's server object instead of calling `serve`:
+
+```ts title="apps/api/src/index.ts (excerpt)"
+import { websocketOriginMiddleware } from "@vitnode/api/middlewares/websocket-origin.middleware"
+import { handleVitNodeWebSocket } from "@vitnode/api/ws/handle"
+import { upgradeWebSocket, websocket } from "@hono/bun"
+
+// `app` is your OpenAPIHono app, already passed to VitNodeAPI({ app, ... })
+app.get("/ws", websocketOriginMiddleware(), upgradeWebSocket(handleVitNodeWebSocket()))
+
+export default {
+  fetch: app.fetch,
+  hostname: process.env.HOST,
+  port: Number(process.env.PORT ?? 8000),
+  websocket: { ...websocket, maxPayloadLength: 4 * 1024 * 1024 },
+}
+```
+
+Bun pings idle sockets and drops dead ones itself, so you write no heartbeat.
+
+## Who may connect
+
+Both setups check every handshake before a socket opens:
+
+| Check | Rule |
+| --- | --- |
+| Origin | Allowed: the configured web and API origins, any extra `origin` you pass, and the handshake's own origin (such as a preview deployment). No `Origin` header means not a browser, also allowed. Anything else gets `403` |
+| Session | The session cookie decides the user. Guests connect as `null`, so a handler that needs a user checks `c.get("user")`. Live editing checks the AdminCP session and the edit permission as messages arrive, and trusts one answer for 15 seconds |
+| Session, once open | A signed-in socket has its session read once more. Until that ends it receives nothing and its messages wait in order, then reach your handlers. If the session was revoked meanwhile, the socket closes with `1008` |
+| Redis | With `REDIS_URL`, the instance answers `503` until it is subscribed to the realtime channel. The client retries. Cloudflare uses its hub instead |
+
+A rejected handshake registers nothing. Identity is fixed for the life of a socket, so the client reconnects after sign-in or sign-out.
+
+## Message limits
+
+`handleVitNodeWebSocket` closes a connection that sends too much, before it parses the message:
+
+| Limit | Signed in | Guest | Closes with |
+| --- | --- | --- | --- |
+| One message | 4 MiB | 64 KiB | `1009` |
+| Messages in 10 seconds | 3,000 | 300 | `1008` |
+
+All tabs of a browser share one connection, so they share its limits. The client reconnects on its own, and the message that broke a limit isn't sent again. Send larger data over HTTP.
+
+The server buffers a frame before VitNode sees it, so cap it there too, as `maxPayload` (Node) and `maxPayloadLength` (Bun) do in the examples above. On Cloudflare the [hub](/docs/dev/websocket/cloudflare) refuses oversized frames itself.
+
+## Check the result
+
+Open the site with the browser's network panel open. `/api/ws` shows `101 Switching Protocols`, then `vitnode_ping` and `vitnode_pong` frames every 25 seconds. **Debug Panel → Services** (`/admin/core/debug/services`) shows WebSocket as active.

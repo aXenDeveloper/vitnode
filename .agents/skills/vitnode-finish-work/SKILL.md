@@ -27,7 +27,7 @@ skill is missing" below.
 
 Unless the user names a narrower scope, work on what the current branch
 changed against `canary` (`git diff --name-only origin/canary...HEAD` plus
-uncommitted changes), and the screens those files render: in `apps/web`,
+uncommitted changes), and the screens those files render: in `apps/demo`,
 `packages/vitnode`, and `plugins/*`. With no changes, ask which screens or
 packages to cover instead of sweeping the whole monorepo.
 

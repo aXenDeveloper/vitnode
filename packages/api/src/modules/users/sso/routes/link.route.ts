@@ -2,9 +2,15 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
+import {
+  ACCOUNT_ON_HOLD_BODY,
+  unlessOnHold,
+  zodAccountOnHold,
+} from "@/lib/account-holds/auth-state";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { SSOModel } from "@/models/sso";
 import { completeSignIn } from "@/models/user/complete-sign-in";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../../lib/credential-limits";
 import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
@@ -20,6 +26,7 @@ export const zodSsoLinkSchema = z.object({
 
 export const linkRoute = buildRoute({
   termsAcceptance: "exempt",
+  allowWhenOffline: true,
   route: {
     method: "post",
     description:
@@ -29,36 +36,22 @@ export const linkRoute = buildRoute({
       params: z.object({
         providerId: z.string(),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSsoLinkSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSsoLinkSchema),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-            }),
-          },
-        },
-        description: "Identity linked and user signed in",
-      },
+      201: json(
+        z.object({
+          id: z.number(),
+        }),
+        "Identity linked and user signed in",
+      ),
       400: {
         description: "The link token is invalid or has expired",
       },
-      403: {
-        content: {
-          "application/json": { schema: zodAccountDeletionHold },
-        },
-        description:
-          "Wrong password (no body). For an account scheduled for deletion the identity is linked but no session starts: `{ error: 'account_deletion_pending', scheduledAt, token }` until `POST /sign_in/cancel-deletion` confirms with that token",
-      },
+      403: json(
+        z.union([zodAccountOnHold, zodAccountDeletionHold]),
+        "Wrong password (no body). `{ error: 'account_on_hold' }` when the password is right and the account is on hold; nothing is linked. For an account scheduled for deletion the identity is linked but no session starts: `{ error: 'account_deletion_pending', scheduledAt, token }` until `POST /sign_in/cancel-deletion` confirms with that token",
+      ),
       ...MFA_REQUIRED_RESPONSE,
       409: {
         description: "The provider account is already linked to another user",
@@ -69,11 +62,11 @@ export const linkRoute = buildRoute({
     assertPasswordSignInEnabled(c);
     const { providerId } = c.req.valid("param");
     const { password, token } = c.req.valid("json");
-    const { userId } = await new SSOModel(c).link({
-      password,
-      providerId,
-      token,
-    });
+    const linked = await unlessOnHold(
+      new SSOModel(c).link({ password, providerId, token }),
+    );
+    if (!linked) return c.json(ACCOUNT_ON_HOLD_BODY, 403);
+    const { userId } = linked;
     const result = await completeSignIn(c, {
       admin: false,
       method: "sso",

@@ -223,9 +223,7 @@ export class CacheModel {
 
   private async readKey<T>(fullKey: string): Promise<null | T> {
     try {
-      const raw = this.client
-        ? await this.client.get(fullKey)
-        : (this.memory?.get(fullKey) ?? null);
+      const raw = await this.readRaw(fullKey);
 
       return raw === null ? null : (JSON.parse(raw) as T);
     } catch {
@@ -305,16 +303,13 @@ export class CacheModel {
       return this.memory?.acquireLock(key, ttlSeconds) ?? true;
     }
 
-    try {
-      const result = await this.client.set(this.systemKey(`lock:${key}`), "1", {
-        condition: "NX",
-        expiration: { type: "EX", value: ttlSeconds },
-      });
-
-      return result === "OK";
-    } catch {
-      return false;
-    }
+    return (
+      (await this.putKeyIfAbsent(
+        this.systemKey(`lock:${key}`),
+        1,
+        ttlSeconds,
+      )) ?? false
+    );
   }
 
   /**

@@ -70,18 +70,22 @@ const harness = async (
   permissions:
     | PermissionsStaffArgs[]
     | typeof ROOT_STAFF_PERMISSIONS = ROOT_STAFF_PERMISSIONS,
-) => {
-  const memory = createMemoryDb([
-    [
-      core_content_containers,
-      [
-        row(BOARD.ROOT, "root", null, 0),
-        row(BOARD.CHILD, "child", BOARD.ROOT, 0),
-        row(BOARD.FULL, "full", null, 1),
-        row(BOARD.ELSEWHERE, "elsewhere", null, 0, "test.sections"),
-      ],
+  {
+    contentModels,
+    mounted = routes,
+    rows = [
+      row(BOARD.ROOT, "root", null, 0),
+      row(BOARD.CHILD, "child", BOARD.ROOT, 0),
+      row(BOARD.FULL, "full", null, 1),
+      row(BOARD.ELSEWHERE, "elsewhere", null, 0, "test.sections"),
     ],
-  ]);
+  }: {
+    contentModels?: unknown[];
+    mounted?: ReturnType<typeof buildContentContainerAdminRoutes>;
+    rows?: Record<string, unknown>[];
+  } = {},
+) => {
+  const memory = createMemoryDb([[core_content_containers, rows]]);
   const cache = createTestCache();
   await grantStaffPermissions(cache, { permissions, userId: adminUser.id });
 
@@ -93,6 +97,9 @@ const harness = async (
     c.set("events", {
       emit: async () => await Promise.resolve({ failures: [] }),
     } as unknown as Context["var"]["events"]);
+    if (contentModels) {
+      c.set("core", { contentModels } as unknown as Context["var"]["core"]);
+    }
     await next();
   };
   app.use("*", context);
@@ -101,7 +108,7 @@ const harness = async (
       ? error.getResponse()
       : c.json({ error: String(error) }, 500),
   );
-  for (const { handler, hook, route } of routes) {
+  for (const { handler, hook, route } of mounted) {
     app.openapi(route, handler, hook as never);
   }
 
@@ -318,65 +325,26 @@ describe("publishing policies", () => {
     permissions:
       | PermissionsStaffArgs[]
       | typeof ROOT_STAFF_PERMISSIONS = ROOT_STAFF_PERMISSIONS,
-  ) => {
-    const memory = createMemoryDb([
-      [
-        core_content_containers,
-        [
-          {
-            ...row(PARENT, "parent", null, 0, testPolicyBoardContainers.id),
-            pluginId: POLICY_PLUGIN_ID,
-            policies: { [TOPIC]: { publish: "approve" } },
-          },
-          {
-            ...row(CHILD, "child", PARENT, 0, testPolicyBoardContainers.id),
-            pluginId: POLICY_PLUGIN_ID,
-            policies: { [TOPIC]: { authorEdit: "never" } },
-          },
-        ],
+  ) =>
+    await harness(permissions, {
+      contentModels: [
+        { model: policyTopics, pluginId: POLICY_PLUGIN_ID },
+        { model: policyReplies, pluginId: POLICY_PLUGIN_ID },
       ],
-    ]);
-    const cache = createTestCache();
-    await grantStaffPermissions(cache, { permissions, userId: adminUser.id });
-
-    const app = new OpenAPIHono();
-    app.use("*", async (c, next) => {
-      c.set("admin", { user: adminUser } as unknown as Context["var"]["admin"]);
-      c.set("cache", cache);
-      c.set("db", memory.db as unknown as Context["var"]["db"]);
-      c.set("events", {
-        emit: async () => await Promise.resolve({ failures: [] }),
-      } as unknown as Context["var"]["events"]);
-      c.set("core", {
-        contentModels: [
-          { model: policyTopics, pluginId: POLICY_PLUGIN_ID },
-          { model: policyReplies, pluginId: POLICY_PLUGIN_ID },
-        ],
-      } as unknown as Context["var"]["core"]);
-      await next();
+      mounted: policyRoutes,
+      rows: [
+        {
+          ...row(PARENT, "parent", null, 0, testPolicyBoardContainers.id),
+          pluginId: POLICY_PLUGIN_ID,
+          policies: { [TOPIC]: { publish: "approve" } },
+        },
+        {
+          ...row(CHILD, "child", PARENT, 0, testPolicyBoardContainers.id),
+          pluginId: POLICY_PLUGIN_ID,
+          policies: { [TOPIC]: { authorEdit: "never" } },
+        },
+      ],
     });
-    app.onError((error, c) =>
-      error instanceof HTTPException
-        ? error.getResponse()
-        : c.json({ error: String(error) }, 500),
-    );
-    for (const { handler, hook, route } of policyRoutes) {
-      app.openapi(route, handler, hook as never);
-    }
-
-    const send = async (method: string, path: string, body?: unknown) =>
-      await app.request(path, {
-        method,
-        ...(body === undefined
-          ? {}
-          : {
-              body: JSON.stringify(body),
-              headers: { "content-type": "application/json" },
-            }),
-      });
-
-    return { rows: () => memory.rows(core_content_containers), send };
-  };
 
   const grantOf = (permissions: readonly string[]): PermissionsStaffArgs[] =>
     permissions.map(permission => ({

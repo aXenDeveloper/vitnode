@@ -3,8 +3,11 @@ import { z } from "@hono/zod-openapi";
 import type { SsoConnectionErrorCode } from "@/models/sso-connection";
 
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
+import { json } from "@/modules/openapi";
 
 const ERROR_CODES = [
+  "access_denied",
+  "account_held",
   "account_mismatch",
   "account_taken",
   "invalid_fields",
@@ -17,28 +20,18 @@ const ERROR_CODES = [
   "provider_already_connected",
   "provider_error",
   "provider_not_found",
-  "reauthentication_required",
 ] as const satisfies readonly SsoConnectionErrorCode[];
 
 export const zodSsoConnectionErrorSchema = z.object({
   error: z.enum(ERROR_CODES),
 });
 
-const errorResponse = (description: string) => ({
-  content: {
-    "application/json": {
-      schema: zodSsoConnectionErrorSchema,
-    },
-  },
-  description,
-});
+const errorResponse = (description: string) =>
+  json(zodSsoConnectionErrorSchema, description);
 
 export const SSO_CONNECTION_ERROR_RESPONSES = {
   400: errorResponse("The request or its state was rejected"),
   401: { description: "Not signed in" },
-  403: errorResponse(
-    "Connecting a new account needs a recent sign-in - sign in again first",
-  ),
   404: errorResponse("The provider, connection or import is unknown"),
   409: errorResponse("The request conflicts with the account's connections"),
   502: errorResponse("The provider did not answer as expected"),

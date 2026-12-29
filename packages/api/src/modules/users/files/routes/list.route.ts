@@ -1,5 +1,4 @@
 import { and, eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 import z from "zod";
 
 import { buildRoute } from "@/builders";
@@ -13,6 +12,8 @@ import { parseImageDimensions } from "@/lib/api/upload";
 import { CONFIG } from "@/lib/config";
 import { notAttachedAsUserImage } from "@/lib/user-images";
 import { withPagination, zodPaginationPageInfo } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const listUserFilesRoute = buildRoute({
   route: {
@@ -21,27 +22,20 @@ export const listUserFilesRoute = buildRoute({
     path: "/",
     request: listFilesRequest,
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(listedFile),
-              pageInfo: zodPaginationPageInfo,
-            }),
-          },
-        },
-        description: "List of the current user's files",
-      },
+      200: json(
+        z.object({
+          edges: z.array(listedFile),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of the current user's files",
+      ),
       401: {
         description: "Not signed in",
       },
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const query = c.req.valid("query");
     const hasAdapter = !!c.get("core").storage?.adapter;

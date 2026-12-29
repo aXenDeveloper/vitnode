@@ -18,6 +18,7 @@ import {
   loadLegalSnapshot,
   readAcceptedTermsVersions,
 } from "@/lib/legal.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   comparisonLanguage,
@@ -47,19 +48,15 @@ export const termsAcceptanceRoute = buildRoute({
     path: "/terms/acceptance",
     request: { query: zodLegalLocaleQuery },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              effective: zodLegalVersionDetail.nullable(),
-              lastAccepted: zodLegalVersionDetail.nullable(),
-              languageMismatch: z.boolean(),
-              standing: zodTermsStanding,
-            }),
-          },
-        },
-        description: "Acceptance state",
-      },
+      200: json(
+        z.object({
+          effective: zodLegalVersionDetail.nullable(),
+          lastAccepted: zodLegalVersionDetail.nullable(),
+          languageMismatch: z.boolean(),
+          standing: zodTermsStanding,
+        }),
+        "Acceptance state",
+      ),
       401: { description: "Not signed in" },
     },
   },
@@ -132,40 +129,29 @@ export const acceptTermsRoute = buildRoute({
       "Accept the effective Terms of Service version. The version and language must be the ones displayed; a superseded version answers 409 with the current one. Retrying the same version is idempotent (private).",
     path: "/terms/accept",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              /** Explicit acceptance: the member pressed the accept button. */
-              accepted: z.literal(true),
-              languageCode: z.string().min(1).max(20),
-              version: z.number().int().min(1),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          /** Explicit acceptance: the member pressed the accept button. */
+          accepted: z.literal(true),
+          languageCode: z.string().min(1).max(20),
+          version: z.number().int().min(1),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              created: z.boolean(),
-              languageCode: z.string(),
-              version: z.number().int(),
-            }),
-          },
-        },
-        description: "Accepted (or already accepted)",
-      },
+      200: json(
+        z.object({
+          created: z.boolean(),
+          languageCode: z.string(),
+          version: z.number().int(),
+        }),
+        "Accepted (or already accepted)",
+      ),
       401: { description: "Not signed in" },
-      409: {
-        content: {
-          "application/json": { schema: zodTermsVersionSupersededError },
-        },
-        description: "The version is no longer the effective one",
-      },
+      409: json(
+        zodTermsVersionSupersededError,
+        "The version is no longer the effective one",
+      ),
     },
   },
   handler: async c => {

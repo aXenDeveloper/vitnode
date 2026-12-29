@@ -34,9 +34,6 @@ describe("the shared config is browser-safe and build-time cheap", () => {
   });
 
   it("loads without touching the server-only config", async () => {
-    // The claim. If `vitnode.config.ts` ever imports its server companion -
-    // directly, or through a `locales/` barrel that does - this is the assertion
-    // that goes red.
     await expect(load(sharedConfig)).resolves.toBeDefined();
   });
 
@@ -48,11 +45,7 @@ describe("the shared config is browser-safe and build-time cheap", () => {
     );
   });
 
-  /**
-   * The whole path a locale file takes, over a config file on disk: declared in
-   * the shared config, read without evaluating anything the plugin ships, and
-   * written out as a literal an app's bundler can follow.
-   */
+  /** The whole path a locale file takes, over a config file on disk. */
   it("turns the declared locale files into literal imports", async () => {
     const source = generatePackageMessagesSource(
       resolvePackageMessagesModules(

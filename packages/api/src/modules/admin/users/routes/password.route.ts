@@ -8,20 +8,18 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { passwordChangedNotification } from "@/lib/notifications/core-types";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
-import { revokeAccountRecoveryTokens } from "@/lib/recovery-tokens";
 import { sendSecurityAlert } from "@/lib/security-alerts";
 import { PasswordModel } from "@/models/password";
-import { revokeSessions } from "@/models/session-revoke";
-import { USER_PASSWORD_MAX_LENGTH } from "@/modules/users/lib/credential-limits";
+import { finishSessionRevocation } from "@/models/session-revoke";
+import { resetCredentials } from "@/models/user/reset-credentials";
+import { json, jsonBody } from "@/modules/openapi";
+import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const zodSetPasswordUserAdminSchema = z.object({
-  password: z
-    .string()
-    .min(8)
-    .max(USER_PASSWORD_MAX_LENGTH)
-    .openapi({ example: "Test123!" }),
+  password: zodNewPassword,
 });
 
 export const setPasswordUserAdminRoute = buildRoute({
@@ -36,38 +34,20 @@ export const setPasswordUserAdminRoute = buildRoute({
       params: z.object({
         id: z.string().openapi({ example: "1" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSetPasswordUserAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSetPasswordUserAdminSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ ok: z.literal(true) }),
-          },
-        },
-        description: "Password set and every session revoked",
-      },
+      200: json(
+        z.object({ ok: z.literal(true) }),
+        "Password set and every session revoked",
+      ),
       400: {
         description: "Invalid password",
       },
       403: {
         description: "Access Denied, or password sign-in is disabled",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {
@@ -94,11 +74,12 @@ export const setPasswordUserAdminRoute = buildRoute({
     await assertCanEditAdminTarget(c, user.id);
 
     const hashedPassword = await new PasswordModel().encryptPassword(password);
-    await db.transaction(async tx => {
-      await tx
+    const revoked = await db.transaction(async tx => {
+      const [owner] = await tx
         .update(core_users)
         .set({ password: hashedPassword })
-        .where(eq(core_users.id, user.id));
+        .where(eq(core_users.id, user.id))
+        .returning({ id: core_users.id, email: core_users.email });
       // That it was reset, and by whom - the password itself is never an
       // audit field, hashed or not.
       await writeAuditLog(
@@ -110,7 +91,9 @@ export const setPasswordUserAdminRoute = buildRoute({
         },
         tx,
       );
+      return await resetCredentials(tx, owner);
     });
+    await finishSessionRevocation(c, revoked);
     await sendSecurityAlert(c, async notifications =>
       notifications.publish({
         actorId: null,
@@ -121,9 +104,6 @@ export const setPasswordUserAdminRoute = buildRoute({
       }),
     );
     await c.get("events").emit(userPasswordUpdatedEvent, { userId: user.id });
-
-    await revokeAccountRecoveryTokens(c, user.id);
-    await revokeSessions(c, { userId: user.id });
 
     return c.json({ ok: true as const }, 200);
   },

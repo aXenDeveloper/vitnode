@@ -6,6 +6,7 @@ import { reactionImageSchema } from "@/lib/reactions/catalog";
 import { REACTION_KINDS } from "@/lib/reactions/const";
 import { readReactionTimeline } from "@/lib/reactions/timeline";
 import { isBlockedByMember } from "@/lib/user-blocks/server";
+import { json } from "@/modules/openapi";
 import { readSearchPreviews } from "@/modules/search/lib/previews";
 import { searchTimeline } from "@/modules/search/lib/timeline";
 import {
@@ -94,33 +95,25 @@ export const userTimelineRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.discriminatedUnion("kind", [
-                  contentEdgeSchema,
-                  reactionEdgeSchema,
-                ]),
-              ),
-              pageInfo: z.object({
-                endCursor: z.string().nullable(),
-                hasNextPage: z.boolean(),
-              }),
-            }),
-          },
-        },
-        description: "Timeline",
-      },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.literal("blocked_by_member") }),
-          },
-        },
-        description: "The member blocked the signed-in visitor",
-      },
+      200: json(
+        z.object({
+          edges: z.array(
+            z.discriminatedUnion("kind", [
+              contentEdgeSchema,
+              reactionEdgeSchema,
+            ]),
+          ),
+          pageInfo: z.object({
+            endCursor: z.string().nullable(),
+            hasNextPage: z.boolean(),
+          }),
+        }),
+        "Timeline",
+      ),
+      403: json(
+        z.object({ error: z.literal("blocked_by_member") }),
+        "The member blocked the signed-in visitor",
+      ),
     },
   },
   handler: async c => {

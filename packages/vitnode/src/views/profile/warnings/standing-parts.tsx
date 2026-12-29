@@ -1,12 +1,18 @@
+import type { SanctionType } from "@vitnode/api/lib/moderation/warnings";
+
 import { ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { useTranslations } from "use-intl";
+import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 import { WarningDuration } from "@/views/moderation/warnings/warning-format";
 
-import type { StandingSuspension, StandingWarning } from "./standing";
+import type {
+  StandingRestriction,
+  StandingSuspension,
+  StandingWarning,
+} from "./standing";
 
 import { suspensionHours } from "./standing";
 
@@ -79,8 +85,18 @@ export const SuspensionTitle = ({
   suspension: StandingSuspension;
 }) => {
   const t = useTranslations("core.moderation.warn.sanctions");
+  if (suspension.type !== "suspension") {
+    return <>{t(`types.${suspension.type}`)}</>;
+  }
 
   return <>{suspension.endsAt ? t("temporary") : t("indefinite")}</>;
+};
+
+/** The name of lifting a sanction of this type, for a button. */
+export const LiftLabel = ({ type }: { type: SanctionType }) => {
+  const t = useTranslations("core.moderation.warn.sanctions.lift_types");
+
+  return <>{t(`${type}.button`)}</>;
 };
 
 export const SuspensionLength = ({
@@ -92,4 +108,26 @@ export const SuspensionLength = ({
   if (hours === null) return null;
 
   return <WarningDuration hours={hours} />;
+};
+
+/** What a restriction stops now and until when. */
+export const RestrictionStatus = ({
+  restriction: { endsAt, type },
+}: {
+  restriction: Pick<StandingRestriction, "endsAt" | "type">;
+}) => {
+  const t = useTranslations("core.moderation.profile_card");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+  const relative = endsAt ? format.relativeTime(endsAt, now) : null;
+
+  if (type === "suspension") {
+    return relative
+      ? t("suspended_until", { relative })
+      : t("suspended_indefinitely");
+  }
+
+  return relative
+    ? t(`restricted_until.${type}`, { relative })
+    : t(`restricted_indefinitely.${type}`);
 };

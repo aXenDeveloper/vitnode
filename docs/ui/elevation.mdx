@@ -1,0 +1,69 @@
+---
+title: Radius & Elevation
+description: Choose corner radii and shadows for controls, panels and overlays.
+icon: Stack
+---
+
+Use the size of the part to choose its corners. Use its position on the page to
+choose its shadow. Shared components already set both.
+
+## Radius scale
+
+<Preview name="elevation-radius-scale" className="min-h-0 *:max-w-full" />
+
+Drag the slider to change the base radius. VitNode scales all seven sizes
+from `--radius`. The default is 0.75rem, or 12px at a 16px root.
+
+| Part | Class | Share of `--radius` |
+| --- | --- | --- |
+| Menu item or key | `rounded-sm` | 60% |
+| Button, field or standard dialog | `rounded-md` | 80% |
+| Menu or inner frame panel | `rounded-lg` | 100% |
+| Card, popover or framed dialog | `rounded-xl` | 140% |
+| Large panel | `rounded-2xl` | 180% |
+| Hero media | `rounded-3xl` | 220% |
+| Showcase block | `rounded-4xl` | 260% |
+
+To adjust the scale for your app, set the base radius after the theme import
+in `src/styles.css`.
+
+```css
+:root {
+  --radius: 0.75rem;
+}
+```
+
+## Corners nest
+
+<Preview name="elevation-concentric" className="min-h-0 *:max-w-full" />
+
+Subtract the inset from the outer radius. A 12px corner around a 1px border
+and 4px of padding leaves 7px for the row. Stop at zero when the inset exceeds
+the outer radius.
+
+## Shadow scale
+
+<Preview name="elevation-shadows" className="min-h-0 *:max-w-full" />
+
+Use `shadow-xs` for a card or field, `shadow-lg` for a menu or popover and
+`shadow-xl` for a modal dialog. Keep rows inside a panel flat. Buttons and
+segmented controls provide their own highlights and shadows.
+
+## Where things live
+
+<Preview name="elevation-layers" className="*:max-w-full" />
+
+Switch to dark mode and select each layer. The page, card and popover get
+progressively lighter. A dialog casts a deeper shadow than a menu. Its scrim
+dims the page.
+
+Use the built-in portal for overlays. It places the popup outside clipping
+containers. Keep a sticky header below the overlay and use `isolate` to
+contain local stacking, such as a selected tab above its track.
+
+## Border or shadow?
+
+<Preview name="elevation-border-shadow" className="*:max-w-full" />
+
+Separate settings rows with a single border. Give floating content a
+`ring-1 ring-border` edge so its outline stays visible in dark mode.

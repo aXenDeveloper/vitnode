@@ -28,7 +28,6 @@ export interface PluginRouteNode {
   route: PluginRoute;
 }
 
-/** A manifest, as the tree it describes. */
 export interface PluginRouteGraph {
   byId: ReadonlyMap<string, PluginRouteNode>;
 
@@ -85,9 +84,8 @@ export const buildPluginRouteGraph = (
 
   const roots: PluginRouteNode[] = [];
 
-  // Pass one: who hangs from whom. Nothing about paths yet - a cycle has to be
-  // ruled out before anything walks the tree, and "not inside its parent" is a
-  // confusing thing to say about two routes that are each other's parent.
+  // Pass one: who hangs from whom. A cycle has to be ruled out before anything
+  // walks the tree or compares paths.
   for (const node of byId.values()) {
     const { route } = node;
     const { parentId } = route;
@@ -135,18 +133,10 @@ export const buildPluginRouteGraph = (
       );
     }
 
-    // A subtree renders in one shell, because nesting *is* how a shell is
-    // chosen: a nested route is mounted under its layout, and its layout is
-    // mounted under its area's shell. So a child's declared area is never
-    // consulted again once it has a parent - which means a mismatch here is not
-    // a route in two shells, it is a route whose `area` says one thing and does
-    // another. Silently, and in the direction that matters most: a page marked
-    // `admin` under a `main` layout would render on the public site, outside the
-    // AdminCP session guard, wearing the site header.
-    //
-    // Refused rather than inherited. Filling the field in from the parent would
-    // make two manifests that read differently behave identically, and the one
-    // that reads wrong is the one somebody will review.
+    // A child renders in its layout's shell, so its own area is never
+    // consulted. A page marked `admin` under a `main` layout would render on
+    // the public site, outside the AdminCP session guard. Refused rather than
+    // inherited, so the manifest always says what the route does.
     if (parent.route.area !== route.area) {
       fail(
         "cross-area-parent",
@@ -161,9 +151,7 @@ export const buildPluginRouteGraph = (
   }
 
   // Pass two: depth, ordering and the requirement rule, walking down from the
-  // roots. A node this never reaches has a parent and no chain of parents that
-  // ends at one, which is exactly what a cycle is - and because the walk starts
-  // only from roots, it cannot enter the cycle to loop in it.
+  // roots. A node this never reaches is part of a cycle.
   const nodes: PluginRouteNode[] = [];
 
   const compareNodes = (a: PluginRouteNode, b: PluginRouteNode) =>
@@ -189,11 +177,8 @@ export const buildPluginRouteGraph = (
       );
     }
 
-    // The *effective* requirement, passed down and never written back onto the
-    // route: a manifest says what its plugin declared, and what a nested route
-    // inherits is this graph's reading of it. A node that declares nothing
-    // forwards its ancestor's, which is what makes a neutral layout transparent
-    // rather than a reset.
+    // The effective requirement is passed down and never written back onto the
+    // route. A node that declares nothing forwards its ancestor's.
     const source = declared === null ? inheritedFrom : node;
 
     node.children.sort(compareNodes);
@@ -215,8 +200,8 @@ export const buildPluginRouteGraph = (
     );
   }
 
-  // Pass three: what each child adds to its parent's path, which is also where
-  // a child that is not inside its parent at all is refused.
+  // Pass three: what each child adds to its parent's path. A child that is not
+  // inside its parent is refused.
   for (const node of byId.values()) {
     const { parent, route } = node;
 
@@ -262,31 +247,16 @@ export const buildPluginRouteGraph = (
     }
   }
 
-  // Pass four: two routes that answer the same URLs.
+  // Pass four: two routes that answer the same URLs. `buildPluginRouteManifest`
+  // already refuses two routes of the same kind at one path. Across kinds only
+  // one pair is legal: a layout, which claims no URL, and its own index child.
+  // The router would refuse the rest too, but without naming either plugin.
   //
-  // `buildPluginRouteManifest` already refuses two routes of the *same* kind at
-  // one path, which is where a plugin's own duplicate and the ordinary
-  // plugin-versus-plugin clash are caught. What it cannot decide is the
-  // cross-kind case, because exactly one spelling of it is legal and telling
-  // them apart needs the tree rather than the list: a layout claims no URL, so
-  // it shares its path with its own index child and with nothing else.
+  // Runs here, not only in the manifest builder, because the runtime rebuilds
+  // the graph from the generated file with this same function.
   //
-  // Anything else that shares a match key is two routes competing for one URL.
-  // Left here, it reached the router - which refuses it too, but as
-  // `Invariant failed: Duplicate routes found with id: /_plugins/foo`, naming
-  // neither plugin and pointing at an internal container. Two plugins cannot be
-  // asked to work that out between them.
-  //
-  // In this pass rather than in the manifest builder so it also holds for a
-  // manifest nobody built here - the generated file is a literal, and the
-  // runtime rebuilds the graph from it with this same function.
-  //
-  // Keyed on the URL alone, with no `area` in it, for the reason the manifest
-  // builder states: every shell a host mounts these under is *pathless*, so an
-  // area chooses the frame around a page and never the URL it answers. A layout
-  // in the AdminCP and a page on the public site that spell one pathname are two
-  // routes competing for one URL, and only the router's ranking would separate
-  // them.
+  // Keyed on the URL without `area`: every shell is pathless, so an area picks
+  // the frame around a page and never the URL it answers.
   const byMatchKey = Map.groupBy(byId.values(), node =>
     routeMatchKey(node.route.segments),
   );

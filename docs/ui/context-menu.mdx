@@ -1,0 +1,206 @@
+---
+title: Context Menu
+description: Open actions for a file or row with a right-click, a long press or Shift+F10.
+icon: CursorClick
+---
+
+Use a context menu for actions on the item under the pointer. In the preview,
+choose **Move to → Archive** and check the folder under the file name.
+
+## Preview
+
+<Playground
+  name="context-menu"
+  type={{
+    side: {
+      description: 'Preferred side of the cursor. Flips when there is no room.',
+      type: 'top | bottom | left | right | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Alignment against the cursor.',
+      type: 'start | center | end',
+      default: 'start',
+    },
+    sideOffset: {
+      description: 'Gap from the cursor in pixels.',
+      type: 'number',
+      default: '4',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    variant: {
+      description: 'Sets the style of the Move to trash action.',
+      type: 'default | destructive',
+      default: 'default',
+    },
+    inset: {
+      description:
+        'Aligns a label with the text of nearby items that have icons.',
+      type: 'boolean',
+      default: 'false',
+    },
+    checked: {
+      description: 'Controls the check mark on the Pin file item.',
+      type: 'boolean',
+    },
+    disabled: {
+      description: 'Keeps Copy file name visible and prevents selection.',
+      type: 'boolean',
+      default: 'false',
+    },
+    closeOnClick: {
+      description:
+        'On `ContextMenuItem`: close the menu when the item is chosen.',
+      type: 'boolean',
+      default: 'true',
+    },
+    onClick: {
+      description:
+        'On `ContextMenuItem`: called on click, tap or keyboard select.',
+      type: '(event) => void',
+    },
+  }}
+/>
+
+## Usage
+
+Right-click or long-press a trigger to open the menu at the pointer. Give a
+plain trigger `tabIndex={0}` so people can focus it and press
+<kbd>Shift</kbd>+<kbd>F10</kbd> or the Menu key.
+
+```tsx
+import {
+  CopyIcon,
+  FileTextIcon,
+  FolderIcon,
+  PushPinIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
+import {
+  ContextMenu,
+  ContextMenuCheckboxItem,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from '@vitnode/core/components/ui/context-menu'
+import { useState } from 'react'
+```
+
+For the playground example, keep the folder and pin state in the component
+that renders the file. The menu unmounts when it closes.
+
+```tsx
+const [folder, setFolder] = useState('Documents')
+const [pinned, setPinned] = useState(true)
+const copyName = () => navigator.clipboard.writeText('forum-rules.pdf')
+```
+
+## Submenus and choices
+
+Nest a `ContextMenuSub` inside `ContextMenuContent`. Hover over **Move to**,
+click it or press the right arrow key to open its submenu.
+
+```tsx
+<ContextMenuSub>
+  <ContextMenuSubTrigger>
+    <FolderIcon aria-hidden weight="duotone" />
+    Move to
+  </ContextMenuSubTrigger>
+  <ContextMenuSubContent>
+    <ContextMenuRadioGroup onValueChange={setFolder} value={folder}>
+      <ContextMenuRadioItem value="Documents">Documents</ContextMenuRadioItem>
+      <ContextMenuRadioItem value="Archive">Archive</ContextMenuRadioItem>
+    </ContextMenuRadioGroup>
+  </ContextMenuSubContent>
+</ContextMenuSub>
+```
+
+Use a radio group for one choice and a checkbox for an independent setting.
+Both reserve space at the end of the row for the check mark. Use `inset` on
+rows without an icon to line up their labels.
+
+```tsx
+<ContextMenuCheckboxItem checked={pinned} onCheckedChange={setPinned}>
+  <PushPinIcon aria-hidden weight="duotone" />
+  Pin file
+</ContextMenuCheckboxItem>
+```
+
+## Shortcuts and destructive items
+
+`ContextMenuShortcut` displays a hint. Bind the shortcut in your app.
+Use `variant="destructive"` for actions that remove data.
+
+```tsx
+<ContextMenuItem onClick={() => setFolder('Trash')} variant="destructive">
+  <TrashIcon aria-hidden weight="duotone" />
+  Move to trash
+  <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
+</ContextMenuItem>
+```
+
+## Always offer another way
+
+<Preview name="context-menu-fallback" />
+
+People may miss the context menu. Offer the same actions through a visible
+control, like the `⋯`
+[Dropdown Menu](/docs/ui/dropdown-menu) on each row above.
+
+## Accessibility
+
+- Once the menu is open, arrow keys move between items, the right arrow opens a
+  submenu, a letter jumps to a match and <kbd>Escape</kbd> closes it.
+- The trigger sets `select-none`, so a long-press doesn't start a text
+  selection. Rows grow to a 44px tap target on touch screens.
+- The popup grows from its anchor in 200ms and closes in 100ms. The highlight
+  moves between rows with the mouse and jumps directly on keyboard navigation.
+  Reduced motion skips the scale and the moving highlight.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### ContextMenu
+
+<TypeTable
+  type={{
+    open: {
+      description: 'Controls whether the menu is open.',
+      type: 'boolean',
+    },
+    defaultOpen: {
+      description: 'Open on the first render.',
+      type: 'boolean',
+      default: 'false',
+    },
+    onOpenChange: {
+      description: 'Called when the menu opens or closes.',
+      type: '(open: boolean, eventDetails) => void',
+    },
+    disabled: {
+      description: 'Stops the menu from opening.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+`ContextMenuCheckboxItem` takes `checked`, `defaultChecked` and
+`onCheckedChange`. `ContextMenuRadioGroup` takes `value`, `defaultValue` and
+`onValueChange`. Both item types accept `inset` and `disabled` too.
+
+## API Reference
+
+[Base UI - Context Menu](https://base-ui.com/react/components/context-menu#api-reference)

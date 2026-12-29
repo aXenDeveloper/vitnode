@@ -92,6 +92,7 @@ const CircleCropMask = () => (
 
 const CropStage = ({
   aspect,
+  instructionsId,
   offset,
   onOffsetChange,
   onZoomChange,
@@ -100,6 +101,7 @@ const CropStage = ({
   zoom,
 }: {
   aspect: number;
+  instructionsId: string;
   offset: Offset;
   onOffsetChange: ImageCrop["updateOffset"];
   onZoomChange: ImageCrop["updateZoom"];
@@ -154,8 +156,8 @@ const CropStage = ({
 
   return (
     <div
+      aria-describedby={instructionsId}
       aria-label={t("stage_label")}
-      aria-roledescription={t("stage_instructions")}
       className="bg-muted focus-visible:ring-ring/50 relative mx-auto w-full cursor-move touch-none overflow-hidden rounded-xl select-none focus-visible:ring-4 focus-visible:outline-hidden"
       onKeyDown={event => {
         switch (event.key) {
@@ -255,6 +257,7 @@ export const ImageCropFields = ({
   shape,
 }: ImageCropFieldsProps) => {
   const t = useTranslations("core.global.image_crop");
+  const instructionsId = React.useId();
 
   if (!crop.source) {
     return (
@@ -278,6 +281,7 @@ export const ImageCropFields = ({
     <div className="flex flex-col gap-4">
       <CropStage
         aspect={aspect}
+        instructionsId={instructionsId}
         offset={crop.offset}
         onOffsetChange={crop.updateOffset}
         onZoomChange={crop.updateZoom}
@@ -311,7 +315,10 @@ export const ImageCropFields = ({
         />
       </div>
 
-      <p className="text-muted-foreground text-sm leading-relaxed">
+      <p
+        className="text-muted-foreground text-sm leading-relaxed"
+        id={instructionsId}
+      >
         {t("stage_instructions")}
       </p>
 

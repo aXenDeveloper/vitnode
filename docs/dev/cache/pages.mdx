@@ -1,0 +1,139 @@
+---
+title: Cache pages
+description: Serve one server-rendered copy of a public page to every visitor with a route cache policy, refreshed when Content Engine content changes.
+icon: File
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+The page cache stores the HTML a public page renders and sends that copy to the next visitors. Use it for database-backed pages that look the same for everyone, such as the blog's article page, `/blog/article/:slug`.
+
+## Before you begin
+
+- The `@vitnode/blog` plugin installed, with at least one published article. The check below uses the slug `hello-world`; use one of your own articles' slugs.
+
+<Steps>
+<Step>
+
+### Declare a cache policy on the route
+
+Add `cache` to the page in your plugin's `src/routes.ts`. Both durations are in seconds:
+
+```ts title="plugins/blog/src/routes.ts"
+import { definePluginRoutes, lazy, page } from '@vitnode/core/routing'
+
+export const routes = definePluginRoutes([
+  page('/blog/article/:slug', {
+    cache: { maxAge: 300, staleWhileRevalidate: 60 }, // [!code ++]
+    component: lazy(() => import('./pages/post-page')),
+    messages: ['@vitnode/blog.post'],
+  }),
+])
+```
+
+- `maxAge: 300` keeps a rendered article fresh for 5 minutes.
+- `staleWhileRevalidate: 60` adds one minute in which a visitor may get the previous copy while a fresh one renders. See the [timeline](/docs/dev/cache/pages-invalidation#ttl-and-stale-while-revalidate).
+
+The blog already ships this policy on `/blog/article/:slug`, `/blog` and `/blog/category/:slug`. Write the same `cache` on a public page of your own plugin. `index()` routes accept it too. A layout, an AdminCP page or a route with `requires` that declares a policy fails the build.
+
+</Step>
+<Step>
+
+### Serve pages through the cache
+
+Wrap TanStack Start's server entry in your app's `src/server.ts`. Apps from `create-vitnode-app` already have this file:
+
+```ts title="apps/web/src/server.ts"
+import handler from '@tanstack/react-start/server-entry'
+import { withPageCache } from '@vitnode/core/tanstack/page-cache/server'
+
+import { pageCacheBuildId, pageCacheRoutes } from './generated/server.gen'
+import { vitNodeConfig } from './vitnode.config'
+
+export default withPageCache(handler, {
+  buildId: pageCacheBuildId,
+  config: vitNodeConfig,
+  routes: pageCacheRoutes,
+})
+```
+
+VitNode's Vite plugin writes `src/generated/server.gen.ts`, with every page route and its policy, on each `vitnode dev` and `vitnode build`. Don't edit it.
+
+</Step>
+<Step>
+
+### Choose the storage and override plugin policies
+
+Configure the cache once, in the host app. Every key is optional:
+
+```ts title="apps/web/src/vitnode.config.ts"
+export const vitNodeConfig = buildConfig({
+  // ...
+  pageCache: {
+    storage: 'redis', // reads REDIS_URL when the server starts
+    routes: {
+      '/blog/article/:slug': { maxAge: 600, staleWhileRevalidate: 120 },
+      '/events/:slug': false,
+    },
+  },
+})
+```
+
+| Storage    | Where entries live                    | Use it when                                                                                            |
+| ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `"memory"` | Inside each server process (default)  | You run one server process. A restart empties the cache, and each process would keep its own copy.     |
+| `"redis"`  | The Redis at the `REDIS_URL` variable | You run more than one instance. All of them share entries, and an invalidation reaches every instance. |
+
+- `routes` keys are route paths as declared. A policy replaces the plugin's, `false` turns caching off, and you can opt in your app's own route files. A key that matches no page route fails the build.
+- `enabled: false` turns the whole cache off.
+- `REDIS_URL` and `REDIS_PASSWORD` stay in the runtime environment, never in the build. With `storage: "redis"` and no `REDIS_URL`, the server logs an error and serves pages uncached.
+
+The [page cache reference](/docs/dev/cache/pages-reference) lists every option.
+
+</Step>
+<Step>
+
+### Build and start the app
+
+The cache runs only in production. Development always renders fresh.
+
+<Tabs groupId="package-manager" persist items={['bun', 'pnpm', 'npm']} label="Build and start">
+
+```bash tab="bun"
+bun run build && bun start
+```
+
+```bash tab="pnpm"
+pnpm build && pnpm start
+```
+
+```bash tab="npm"
+npm run build && npm start
+```
+
+</Tabs>
+
+The build's route summary shows the policy each route got. See [Build and start for production](/docs/dev/cli/build#see-how-each-page-is-served).
+
+</Step>
+</Steps>
+
+## Check the result
+
+Request a published article twice and read the `x-vitnode-cache` header. Replace `hello-world` with your article's slug:
+
+```bash
+curl -s -o /dev/null -D - http://localhost:3000/blog/article/hello-world | grep -i 'x-vitnode-cache\|cache-control'
+curl -s -o /dev/null -D - http://localhost:3000/blog/article/hello-world | grep -i 'x-vitnode-cache\|cache-control'
+```
+
+```text
+cache-control: no-cache
+x-vitnode-cache: MISS
+cache-control: no-cache
+x-vitnode-cache: HIT
+```
+
+The first request rendered the page, the second came from the cache. Edit the article in the AdminCP and request it again: you get `STALE` once, then the new text. Hide it and the next request answers `404` at once.
+
+`BYPASS` means the request skipped the cache, for example for a `?preview=` link. See [every reason](/docs/dev/cache/pages-reference#when-a-request-skips-the-cache). For pages that change only between deploys, [prerender](/docs/dev/deployments/prerendering) them instead.

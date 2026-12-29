@@ -9,9 +9,18 @@ export const ADMIN_USER_PERMISSIONS = {
   delete: admin.users.canDelete,
   edit: admin.users.canEdit,
   editAdmin: admin.users.canEditAdmin,
+  manageHolds: admin.users.canManageHolds,
   resetMfa: admin.users.canResetMfa,
   view: admin.users.canView,
   viewHiddenPresence: admin.users.canViewHiddenPresence,
+  viewProfileFields: admin.users.canViewProfileFields,
+  editProfileFields: admin.users.canEditProfileFields,
+} as const;
+
+export const ADMIN_PROFILE_FIELD_PERMISSIONS = {
+  delete: admin.profile_fields.canDelete,
+  manage: admin.profile_fields.canManage,
+  view: admin.profile_fields.canView,
 } as const;
 
 export const ADMIN_DEBUG_PERMISSIONS = {
@@ -42,6 +51,7 @@ export const ADMIN_ROLE_PERMISSIONS = {
   edit: admin.roles.canEdit,
   editAdmin: admin.roles.canEditAdmin,
   promotions: admin.roles.canManagePromotions,
+  sanctions: admin.roles.canManageSanctions,
   temporary: admin.roles.canManageTemporaryRoles,
   view: admin.roles.canView,
 } as const;
@@ -56,6 +66,14 @@ export const ADMIN_REPORT_REASON_PERMISSIONS = {
   delete: admin.report_reasons.canDelete,
   edit: admin.report_reasons.canEdit,
   view: admin.report_reasons.canView,
+} as const;
+
+export const ADMIN_TAG_PERMISSIONS = {
+  archive: admin.tags.canArchive,
+  create: admin.tags.canCreate,
+  edit: admin.tags.canEdit,
+  merge: admin.tags.canMerge,
+  view: admin.tags.canView,
 } as const;
 
 export const ADMIN_WARNING_PERMISSIONS = {

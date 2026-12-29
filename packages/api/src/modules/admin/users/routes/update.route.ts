@@ -11,9 +11,11 @@ import {
 } from "@/database/users";
 import { roleGrantEndedEvent } from "@/events/roles";
 import { userUpdatedEvent } from "@/events/users";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { canonicalizeEmail } from "@/lib/email-canonical";
+import { disconnectSuspendedMembers } from "@/lib/moderation/sanctions/connections";
 import { isValidTimeZone } from "@/lib/notifications/digest-period";
 import { revokeAccountRecoveryTokens } from "@/lib/recovery-tokens";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
@@ -26,18 +28,22 @@ import {
   USER_PHONE_MAX_LENGTH,
   USER_PHONE_PATTERN,
 } from "@/lib/user-personal-information";
+import { getUserRoleIds } from "@/lib/user-roles";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
-import { readRunningPrimaryGrant } from "@/models/role-grants";
+import { readRunningPrimaryGrant, RoleGrantsModel } from "@/models/role-grants";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
+import { json, jsonBody } from "@/modules/openapi";
+import { USER_NAME_PATTERN } from "@/modules/users/lib/credential-limits";
 
 import {
   assertCanAssignRoles,
   assertCanEditAdminTarget,
 } from "../lib/assert-edit-user-permission";
 import { adminUserAuditChanges } from "../lib/audit-changes";
+import { userNotFoundResponse } from "../lib/target-user";
 
-const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
 const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const nullableText = (max: number) => z.string().max(max).nullable();
@@ -62,7 +68,7 @@ export const zodUpdateUserAdminSchema = z
     name: z
       .string()
       .min(3)
-      .refine(val => nameRegex.test(val), {
+      .refine(val => USER_NAME_PATTERN.test(val), {
         error: "Invalid name",
       })
       .openapi({ example: "test" }),
@@ -130,57 +136,30 @@ export const updateUserAdminRoute = buildRoute({
       params: z.object({
         id: z.string().openapi({ example: "1" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodUpdateUserAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodUpdateUserAdminSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              name: z.string(),
-              email: z.email(),
-              nameCode: z.string(),
-            }),
-          },
-        },
-        description: "User updated",
-      },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Invalid role, language or time zone",
-      },
+      200: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          email: z.email(),
+          nameCode: z.string(),
+        }),
+        "User updated",
+      ),
+      400: json(
+        z.object({ error: z.string() }),
+        "Invalid role, language or time zone",
+      ),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "User not found",
-      },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description:
-          "Email or name already exists, or `temporaryPrimaryRole` is needed",
-      },
+      404: userNotFoundResponse,
+      409: json(
+        z.object({ error: z.string() }),
+        "Email or name already exists, `temporaryPrimaryRole` is needed, or `account_held`: the email of an account on hold cannot change, because that would free the address",
+      ),
     },
   },
   handler: async c => {
@@ -313,14 +292,9 @@ export const updateUserAdminRoute = buildRoute({
       if (roleIdsToValidate.some(id => !assignableRoleIds.has(id))) {
         return c.json({ error: "Invalid role" }, 400);
       }
-    }
 
-    // Every role being attached, in one check, before any of them is written.
-    // Secondary roles carry the same weight as the primary one -
-    // `loadStaffPermissions` reads them all - so guarding only `body.roleId`
-    // left `secondaryRoleIds` as a way to hand out root without holding
-    // `can_edit_admin`.
-    if (roleIdsToValidate.length > 0) {
+      // Secondary roles carry the same weight as the primary one
+      // (`loadStaffPermissions` reads them all), so all are checked.
       await assertCanAssignRoles(c, roleIdsToValidate);
     }
 
@@ -409,9 +383,44 @@ export const updateUserAdminRoute = buildRoute({
       }
     }
 
+    const changesRoles =
+      body.roleId !== undefined || secondaryRoleIds !== undefined;
+    if (changesRoles) {
+      const before = new Set(await getUserRoleIds(c, user));
+      const after = new Set([
+        body.roleId ?? user.roleId,
+        ...(secondaryRoleIds ?? [...before].filter(id => id !== user.roleId)),
+      ]);
+      // Whichever way it goes, the role the temporary one would have given back
+      // does not come back.
+      const { removed: dropped } = runningPrimaryGrant
+        ? await new RoleGrantsModel(c).previewKeep(runningPrimaryGrant.id)
+        : { removed: [] };
+      await assertCanChangeSanctionedMembership(c, {
+        added: [...after].filter(id => !before.has(id)),
+        removed: [...before, ...dropped].filter(id => !after.has(id)),
+        userId: user.id,
+      });
+    }
+
     // The role writes, the profile write and their audit entry commit together:
     // a role change is exactly what an audit trail is for.
     const updated = await db.transaction(async tx => {
+      const changesEmail =
+        values.email !== undefined && values.email !== user.email;
+      if (changesEmail || changesRoles) {
+        // The same lock a hold or a sanction takes, and a content write waits
+        // for, so none slips past the other.
+        await tx
+          .select({ id: core_users.id })
+          .from(core_users)
+          .where(eq(core_users.id, user.id))
+          .for("update");
+      }
+      if (changesEmail && (await isAccountHeld(tx, user.id))) {
+        return "account_held";
+      }
+
       if (secondaryRoleIds !== undefined) {
         await tx
           .delete(core_users_secondary_roles)
@@ -500,14 +509,17 @@ export const updateUserAdminRoute = buildRoute({
         );
       }
 
+      if (row && values.email !== undefined)
+        await revokeAccountRecoveryTokens(tx, user.id);
       return row ?? null;
     });
+    if (updated === "account_held") return c.json({ error: updated }, 409);
 
     // A role change moves which staff entries apply to this user, so their
     // cached permission set has to go. Only this user's - the roles themselves
     // are untouched, so everyone else's stays warm.
-    const rolesChanged =
-      body.roleId !== undefined || secondaryRoleIds !== undefined;
+    // A role they were given may be suspended.
+    if (changesRoles) await disconnectSuspendedMembers(c, [user.id]);
 
     for (const { id, roleId } of endedGrants) {
       await c.get("events").emit(roleGrantEndedEvent, {
@@ -520,10 +532,6 @@ export const updateUserAdminRoute = buildRoute({
     }
 
     if (updated) {
-      if (values.email !== undefined) {
-        await revokeAccountRecoveryTokens(c, user.id);
-      }
-
       await new SsoConnectionModel(c).clearSourcesAfterManualEdit({
         fields: (["firstName", "lastName"] as const).filter(
           field => field in personalValues,
@@ -531,7 +539,7 @@ export const updateUserAdminRoute = buildRoute({
         userId: user.id,
       });
 
-      if (rolesChanged) {
+      if (changesRoles) {
         // Both caches, not just the permission one. `resolveStaffPermissions`
         // reads the primary role off the *cached user object*, so recomputing
         // from a stale `roleId` reaches the same answer it just discarded - and
@@ -565,7 +573,7 @@ export const updateUserAdminRoute = buildRoute({
       .where(eq(core_users.id, user.id))
       .limit(1);
 
-    if (rolesChanged) {
+    if (changesRoles) {
       // The same pair as above - and this is the likelier path of the two, since
       // a request that changes only roles never reaches the `values` branch.
       await Promise.all([

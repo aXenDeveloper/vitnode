@@ -51,6 +51,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { AnnouncementNotice } from "@/views/announcements/announcement-notice";
@@ -140,21 +141,23 @@ const LivePreview = ({
       >
         {t("editor.preview")}
       </h2>
-      <div className="bg-muted/40 ring-foreground/5 rounded-xl p-3 ring-1">
-        <AnnouncementNotice
-          body={pickAnnouncementText(values.body, locale)}
-          cta={
-            href && ctaLabel && isInternalAnnouncementHref(href)
-              ? { href, label: ctaLabel }
-              : null
-          }
-          dismissLabel=""
-          previewDismiss={values.dismissible}
-          regionLabel={tPublic("region_label")}
-          title={title || t("editor.preview_empty")}
-          tone={values.tone}
-        />
-      </div>
+      <Card size="sm">
+        <CardContent>
+          <AnnouncementNotice
+            body={pickAnnouncementText(values.body, locale)}
+            cta={
+              href && ctaLabel && isInternalAnnouncementHref(href)
+                ? { href, label: ctaLabel }
+                : null
+            }
+            dismissLabel=""
+            previewDismiss={values.dismissible}
+            regionLabel={tPublic("region_label")}
+            title={title || t("editor.preview_empty")}
+            tone={values.tone}
+          />
+        </CardContent>
+      </Card>
       <dl className="text-muted-foreground flex flex-col gap-1 text-sm leading-relaxed">
         <div className="flex gap-2">
           <dt className="font-medium">{t("editor.summary_where")}</dt>
@@ -479,12 +482,11 @@ const AnnouncementEditorForm = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle className="mb-0" desc={description} h1={title} />
+      <PageTitle className="mb-0" desc={description} h1={title}>
         {announcement ? (
           <AnnouncementStatusBadge status={announcement.status} />
         ) : null}
-      </div>
+      </PageTitle>
 
       {conflict ? (
         <Alert role="alert" variant="warning">

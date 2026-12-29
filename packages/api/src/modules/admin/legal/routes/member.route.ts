@@ -14,6 +14,7 @@ import {
   resolveMemberTermsStates,
 } from "@/lib/legal";
 import { readLegalClock } from "@/lib/legal.server";
+import { json } from "@/modules/openapi";
 
 const { legal } = coreStaffPermissions.admin;
 
@@ -58,10 +59,7 @@ export const showMemberTermsAdminRoute = buildRoute({
       query: z.object({ locale: z.string().min(1).max(20).optional() }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAdminMemberTerms } },
-        description: "The member's Terms",
-      },
+      200: json(zodAdminMemberTerms, "The member's Terms"),
       403: { description: "Access Denied" },
       404: { description: "User not found" },
     },

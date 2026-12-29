@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { DEFAULT_AI_MODEL_CAPABILITIES } from "@/lib/ai/capabilities";
 import { providerIdOf, providerModelIdOf } from "@/lib/ai/runner";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodAiModel } from "../ai.schema";
 
@@ -14,14 +15,7 @@ export const listAiModelsAdminRoute = buildRoute({
     description: "Configured AI models, their capabilities and pricing.",
     path: "/models",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ models: z.array(zodAiModel) }),
-          },
-        },
-        description: "AI models",
-      },
+      200: json(z.object({ models: z.array(zodAiModel) }), "AI models"),
     },
   },
   handler: c => {

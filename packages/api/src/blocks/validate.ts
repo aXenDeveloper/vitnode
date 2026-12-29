@@ -17,6 +17,9 @@ import {
   AREA_LEGACY_SPACINGS,
   AREA_SPACING_MAX,
   AREA_SPACING_MIN,
+  AREA_SPLITS,
+  AREA_TITLE_MAX_LENGTH,
+  AREA_VISIBILITIES,
   BLOCK_INSTANCE_ID_MAX_LENGTH,
   BLOCK_INSTANCE_ID_PATTERN,
   BLOCK_VARIANT_ID_MAX_LENGTH,
@@ -53,6 +56,7 @@ const zodInstanceId = z
 const zodBlockEnvelope = z.strictObject({
   data: z.record(z.string(), z.unknown()),
   id: zodInstanceId,
+  locked: z.boolean().optional(),
   type: z.string(),
   variant: z.string().max(BLOCK_VARIANT_ID_MAX_LENGTH).optional(),
 });
@@ -78,6 +82,9 @@ const zodAreaLayout = z.strictObject({
   justify: z.enum(AREA_JUSTIFIES).optional(),
   marginX: zodAreaSpacing,
   marginY: zodAreaSpacing,
+  sectionTitle: z.string().max(AREA_TITLE_MAX_LENGTH).optional(),
+  split: z.literal(AREA_SPLITS).optional(),
+  visibility: z.enum(AREA_VISIBILITIES).optional(),
 });
 
 const areaShape = {
@@ -146,7 +153,7 @@ export const parseContentNodes = ({
       );
     }
 
-    const { id, type, variant } = envelope.data;
+    const { id, locked, type, variant } = envelope.data;
 
     if (seen.has(id)) {
       return refuse(
@@ -200,6 +207,7 @@ export const parseContentNodes = ({
       data: parsed.data as Record<string, unknown>,
       id,
       type,
+      ...(locked ? { locked } : {}),
       ...(variant === undefined ? {} : { variant }),
     };
   };

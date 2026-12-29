@@ -15,7 +15,7 @@ import {
   useAdminStaffPermission,
 } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
-import { Frame, FramePanel } from "@/components/ui/frame";
+import { Card, CardPanel } from "@/components/ui/card";
 import { cronHealthQueryOptions } from "@/views/admin/views/core/advanced/cron/cron-query";
 import { CronSchedulerStatus } from "@/views/admin/views/core/advanced/cron/cron-scheduler-status";
 import { CronTableContent } from "@/views/admin/views/core/advanced/cron/cron-table-content";
@@ -189,13 +189,13 @@ export const DebugCronTab = ({
     <div className="flex flex-col gap-6">
       <AreaHeader area={report.areas.find(area => area.id === "cron")} />
       {issues.length > 0 ? (
-        <Frame>
-          <FramePanel>
+        <Card variant="secondary">
+          <CardPanel>
             {issues.map(issue => (
               <IssueRow issue={issue} key={issue.id} />
             ))}
-          </FramePanel>
-        </Frame>
+          </CardPanel>
+        </Card>
       ) : null}
       <CronSchedulerStatus health={health} />
       <DataTableNavigationProvider value={navigation}>

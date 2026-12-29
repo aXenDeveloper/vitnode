@@ -86,9 +86,8 @@ export const readDeliveryAlternatesMany = async <
     translationColumns,
   );
 
-  // The slug comes off whichever table owns it. A shared slug gives every language
-  // the same segment, which is a legitimate shape - the locale prefix is what makes
-  // the two URLs different - so it is read from the base row for all of them.
+  // A shared slug gives every language the same segment, read from the base
+  // row; the locale prefix is what makes the URLs differ.
   const slugColumn: PgColumn =
     definition.delivery.slugScope === "localized"
       ? translationColumns[slugField]
@@ -117,19 +116,15 @@ export const readDeliveryAlternatesMany = async <
         publishedCondition(translation),
       ),
     )
-    // Deterministic: two processes rendering the same `hreflang` set - or the same
-    // sitemap - produce the same document, which is what makes a byte comparison a
-    // usable test rather than a flake. Sorted again by locale below, because the
-    // canonical code is resolved in JavaScript.
+    // Deterministic, so two renders of one `hreflang` set or sitemap compare
+    // equal. Sorted again by locale below, once the canonical code is resolved.
     .orderBy(
       asc(translationColumns.itemId),
       asc(translationColumns.languageId),
     );
 
   for (const row of rows) {
-    // The selected keys come back as `unknown` through the generic column map, so
-    // each one is narrowed here rather than asserted - the same treatment the
-    // sitemap query gives its own projection.
+    // The generic column map returns the keys as `unknown`, so narrow them.
     const itemId = parseContentId(definition.idStrategy, row.itemId);
     const languageId =
       typeof row.languageId === "number" ? row.languageId : null;

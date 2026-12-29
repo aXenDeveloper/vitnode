@@ -11,7 +11,7 @@ import {
   PROMOTION_INPUT_KINDS,
   PROMOTION_OPERATORS,
 } from "@/lib/shared/role-automation";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 export const promotionCriteriaAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.roles.canManagePromotions,

@@ -1,0 +1,91 @@
+---
+title: Limit access
+description: Hide VitNode notifications from members who cannot see the content with a batched access check, and remove them when the content is deleted.
+icon: ShieldCheck
+---
+
+Add an `access` check to a notification type when the content behind it is private, such as a topic in a members-only forum. Core runs the check before delivery, before each push and email, and on every inbox load, so a member who loses access stops seeing the item.
+
+This guide extends the `forum.topic_reply` type from [Publish notifications](/docs/dev/notifications/publishing).
+
+<Steps>
+
+<Step>
+
+### Add the access check
+
+Add `access` to the type. It receives a batch of candidate user ids and returns those that may see the notification. `forum_topic_members` stands for your plugin's membership table:
+
+```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
+import { buildNotificationType } from "@vitnode/api/lib/notifications/registry";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+
+import { forum_topic_members } from "@/database/topic-members";
+
+export const topicReplyNotification = buildNotificationType({
+  id: "forum.topic_reply",
+  // other options unchanged
+  // [!code ++:14]
+  access: async ({ c, data, userIds }) => {
+    const members = await c
+      .get("db")
+      .select({ userId: forum_topic_members.userId })
+      .from(forum_topic_members)
+      .where(
+        and(
+          eq(forum_topic_members.topicId, data.topicId),
+          inArray(forum_topic_members.userId, userIds),
+        ),
+      );
+
+    return members.map(member => member.userId);
+  },
+});
+```
+
+Answer the whole batch with one query: a batch holds up to 500 ids by default. When every candidate shares one answer, such as "is the topic still public?", check once and return `userIds` or `[]`.
+
+</Step>
+
+<Step>
+
+### Remove notifications when content goes away
+
+Call `remove()` in the route that deletes the topic to take its notifications out of every inbox:
+
+```ts title="plugins/acme-forum/src/api/modules/topics/routes/delete.route.ts"
+await c.get("notifications").remove({
+  subject: { type: "forum.topic", id: topic.id },
+});
+```
+
+[`remove()`](/docs/dev/notifications/reference#remove) matches the `subject` you passed to `publish()`, lowers unread counts in the same transaction and returns how many items it deleted. To remove items for some members only, such as after kicking them from a private topic, add `type` and `userIds`:
+
+```ts title="plugins/acme-forum/src/api/modules/topics/routes/kick.route.ts"
+await c.get("notifications").remove({
+  subject: { type: "forum.topic", id: topic.id },
+  type: "forum.topic_reply",
+  userIds: removedMemberIds,
+});
+```
+
+`remove()` cleans up right away but is not needed for privacy: an item that `access` now rejects is deleted the next time the inbox loads.
+
+</Step>
+
+</Steps>
+
+<Callout type="warn" title="A throwing access check delays delivery">
+  If `access` throws during delivery, the whole batch fails and the queue
+  retries it later. Before a push, a throw sends nothing and
+  the queue tries those devices again. On inbox load, it hides that one item
+  until the check works again. Let real database errors throw, but return fewer ids for "no
+  access".
+</Callout>
+
+## Check the result
+
+1. Publish a reply in a private topic with two members and one non-member listed in `recipients`. Only the two members get an inbox item.
+2. Remove one member from the topic and reload their notifications. The item is gone, and their unread count drops if it was unread.
+3. Delete the topic. The item disappears from the remaining member's inbox, and their unread count drops at the same moment.

@@ -10,7 +10,8 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { WORD_FILTER_LIMITS } from "@/lib/moderation/spam/const";
 import { forgetWordFilters } from "@/lib/moderation/spam/settings";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { wordFilterValues } from "../lib/values";
 import { wordFilterBody } from "../word-filters.schema";
@@ -22,10 +23,7 @@ export const createWordFilterAdminRoute = buildRoute({
     path: "/create",
     description: `Add a word filter (Admin only). It applies to the next save. There can be at most ${WORD_FILTER_LIMITS.maxFilters} filters`,
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: wordFilterBody } },
-      },
+      body: jsonBody(wordFilterBody),
     },
     responses: {
       201: json(z.object({ id: z.number() }), "Word filter created"),

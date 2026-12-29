@@ -10,6 +10,7 @@ import {
 } from "@/lib/legal";
 import { legalVersionSummaryOf, loadLegalSnapshot } from "@/lib/legal.server";
 import { setPageCacheTags } from "@/lib/page-cache";
+import { json } from "@/modules/openapi";
 
 import {
   comparisonLanguage,
@@ -27,11 +28,10 @@ import {
   zodLegalVersionParam,
 } from "../lib/schema";
 
-const notFound = {
-  content: { "application/json": { schema: zodLegalNotFound } },
-  description:
-    "No announced version with that number, or it is archived (archived versions are read in the AdminCP only)",
-};
+const notFound = json(
+  zodLegalNotFound,
+  "No announced version with that number, or it is archived (archived versions are read in the AdminCP only)",
+);
 
 /**
  * Footer links exist from the first announcement, including a scheduled one.
@@ -45,14 +45,10 @@ export const legalLinksRoute = buildRoute({
     description: "Which legal documents have an announced version.",
     path: "/links",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ privacy: z.boolean(), terms: z.boolean() }),
-          },
-        },
-        description: "Available legal links, independent of language",
-      },
+      200: json(
+        z.object({ privacy: z.boolean(), terms: z.boolean() }),
+        "Available legal links, independent of language",
+      ),
     },
   },
   handler: async c => {
@@ -88,11 +84,10 @@ export const currentLegalDocumentRoute = buildRoute({
     path: "/{kind}",
     request: { params: zodLegalKindParam, query: zodLegalLocaleQuery },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodLegalCurrent } },
-        description:
-          "The current document; `effective` is `null` until the first version takes effect",
-      },
+      200: json(
+        zodLegalCurrent,
+        "The current document; `effective` is `null` until the first version takes effect",
+      ),
     },
   },
   handler: async c => {
@@ -139,10 +134,7 @@ export const legalHistoryRoute = buildRoute({
     path: "/{kind}/versions",
     request: { params: zodLegalKindParam, query: zodLegalLocaleQuery },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodLegalHistory } },
-        description: "History",
-      },
+      200: json(zodLegalHistory, "History"),
     },
   },
   handler: async c => {
@@ -191,10 +183,7 @@ export const legalVersionRoute = buildRoute({
     path: "/{kind}/versions/{version}",
     request: { params: zodLegalVersionParam, query: zodLegalLocaleQuery },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodLegalVersionDetail } },
-        description: "The version",
-      },
+      200: json(zodLegalVersionDetail, "The version"),
       404: notFound,
     },
   },
@@ -241,10 +230,7 @@ export const legalChangesRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodLegalComparison } },
-        description: "Both versions",
-      },
+      200: json(zodLegalComparison, "Both versions"),
       404: notFound,
     },
   },

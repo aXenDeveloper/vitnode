@@ -82,9 +82,8 @@ describe("compilePluginRoutes", () => {
   });
 
   it("imports a plugin that resolves a routes module but declares none", () => {
-    // Importing it is harmless and keeps the dev server's watcher meaningful:
-    // the file exists, so adding the first route to it regenerates rather than
-    // requiring a restart.
+    // The file exists, so the dev server's watcher regenerates when its first
+    // route is added.
     const compiled = compile(source("@vitnode/example"));
 
     expect(compiled.manifest).toEqual([]);

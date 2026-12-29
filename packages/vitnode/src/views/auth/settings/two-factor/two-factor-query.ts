@@ -50,7 +50,8 @@ export const twoFactorQueryOptions = ({ userId }: { userId: number }) =>
 export type TwoFactorProofError =
   | "invalid_password"
   | "password_required"
-  | "reauthentication_required";
+  | "reauthentication_required"
+  | "too_many_attempts";
 
 export type TwoFactorSetupResult =
   | {
@@ -64,7 +65,8 @@ export const isProofError = (
 ): value is TwoFactorProofError =>
   value === "invalid_password" ||
   value === "password_required" ||
-  value === "reauthentication_required";
+  value === "reauthentication_required" ||
+  value === "too_many_attempts";
 
 /** Creates a pending authenticator secret. Browser-only. */
 export const setupTwoFactor = async ({
@@ -181,12 +183,31 @@ export type TwoFactorCodesResult =
   | { error: "mfa_invalid" | "server_error"; ok: false }
   | { ok: true; recoveryCodes: string[] };
 
+export type TwoFactorEnableResult =
+  | TwoFactorCodesResult
+  | { error: "setup_required"; ok: false };
+
+/** The failure behind a `/totp/enable` answer other than `201`. */
+export const enableErrorOf = async (
+  response: Response,
+): Promise<Extract<TwoFactorEnableResult, { ok: false }>> => {
+  if (response.status === 400) return { error: "mfa_invalid", ok: false };
+
+  return {
+    error:
+      (await errorCodeOf(response)) === "setup_required"
+        ? "setup_required"
+        : "server_error",
+    ok: false,
+  };
+};
+
 /** Confirms the pending secret with a code; answers the recovery codes. Browser-only. */
 export const enableTwoFactor = async ({
   code,
 }: {
   code: string;
-}): Promise<TwoFactorCodesResult> => {
+}): Promise<TwoFactorEnableResult> => {
   try {
     const response = await fetcherClient({
       plugin: manifest.id,
@@ -203,10 +224,7 @@ export const enableTwoFactor = async ({
       return { ok: true, recoveryCodes };
     }
 
-    return {
-      error: response.status === 400 ? "mfa_invalid" : "server_error",
-      ok: false,
-    };
+    return await enableErrorOf(response);
   } catch {
     return { error: "server_error", ok: false };
   }

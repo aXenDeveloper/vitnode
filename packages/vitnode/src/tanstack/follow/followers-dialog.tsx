@@ -116,19 +116,24 @@ const FollowersList = ({
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   messages,
+  retryLabel,
   total,
 }: {
   edges: Edge[];
   fetchNextPage: () => unknown;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   messages: FollowListMessages;
+  retryLabel: string;
   total: number;
 }) => {
   const t = useTranslations(messages);
   const scrollRef = React.useRef<HTMLDivElement>(null);
-  const rowCount = edges.length + (hasNextPage ? SKELETON_ROWS : 0);
+  const pendingRows = isFetchNextPageError ? 1 : SKELETON_ROWS;
+  const rowCount = edges.length + (hasNextPage ? pendingRows : 0);
   // React Compiler skips this component; nothing memoized reads the virtualizer.
   // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
@@ -145,12 +150,12 @@ const FollowersList = ({
   const shouldLoadMore =
     hasNextPage &&
     !isFetchingNextPage &&
+    !isFetchNextPageError &&
     lastIndex >= edges.length - PREFETCH_ROWS;
 
   // Not an event: the rendered range also reaches the end without a scroll
   // (a short first page), so this follows the virtualizer.
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shouldLoadMore) void fetchNextPage();
   }, [fetchNextPage, shouldLoadMore]);
 
@@ -179,6 +184,23 @@ const FollowersList = ({
             >
               {edge ? (
                 <FollowerRow edge={edge} messages={messages} />
+              ) : isFetchNextPageError ? (
+                <div
+                  className="flex h-14 items-center justify-between gap-3"
+                  role="alert"
+                >
+                  <span className="text-muted-foreground min-w-0 text-sm">
+                    {t("load_error.title")}
+                  </span>
+                  <Button
+                    onClick={() => void fetchNextPage()}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <ArrowClockwiseIcon aria-hidden="true" />
+                    {retryLabel}
+                  </Button>
+                </div>
               ) : (
                 <RowSkeleton />
               )}
@@ -231,7 +253,7 @@ const FollowersBody = ({
     );
   }
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     const forbidden =
       query.error instanceof ContentFollowRequestError &&
       query.error.status === 403;
@@ -252,7 +274,7 @@ const FollowersBody = ({
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tFollow("retry")}
             </Button>
           </EmptyContent>
@@ -286,7 +308,9 @@ const FollowersBody = ({
           fetchNextPage={query.fetchNextPage}
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
           messages={listMessages}
+          retryLabel={tFollow("retry")}
           total={followerCount - anonymousCount}
         />
       ) : null}

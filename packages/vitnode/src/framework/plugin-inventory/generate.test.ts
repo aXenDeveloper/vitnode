@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { generateApiConfigSource } from "../api-config/generate.js";
 import {
-  generatePluginInventorySource,
+  frontendPluginsDeclaration,
   pluginInventoryFromLoadedConfig,
 } from "./generate.js";
 
@@ -96,7 +97,7 @@ describe("pluginInventoryFromLoadedConfig", () => {
   });
 });
 
-describe("generatePluginInventorySource", () => {
+describe("frontendPlugins in api-config.gen.ts", () => {
   const blog: FrontendPluginInventoryEntry = {
     id: "@acme/blog",
     manifest: {
@@ -114,15 +115,21 @@ describe("generatePluginInventorySource", () => {
   };
 
   it("writes the same bytes whatever order the plugins are configured in", () => {
-    expect(generatePluginInventorySource([forum, shop, blog])).toBe(
-      generatePluginInventorySource([shop, blog, forum]),
+    expect(frontendPluginsDeclaration([forum, shop, blog])).toBe(
+      frontendPluginsDeclaration([shop, blog, forum]),
     );
   });
 
   it("evaluates to the entries, sorted by id", async () => {
     const dir = mkdtempSync(join(tmpdir(), "vitnode-plugin-inventory-"));
-    const path = join(dir, "plugin-inventory.gen.ts");
-    writeFileSync(path, generatePluginInventorySource([shop, blog, forum]));
+    const path = join(dir, "api-config.gen.ts");
+    writeFileSync(
+      path,
+      generateApiConfigSource({
+        contentModules: [],
+        frontendPlugins: [shop, blog, forum],
+      }),
+    );
 
     try {
       const module = (await import(path)) as { frontendPlugins: unknown };

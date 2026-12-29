@@ -4,6 +4,7 @@ import z from "zod";
 import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { activeQueueCounts, countWhere } from "../../status-counts";
 
@@ -22,34 +23,30 @@ export const queueDebugAdminRoute = buildRoute({
       "Currently active (pending/processing) queue tasks and per-status counts.",
     path: "/queue",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              counts: z.object({
-                pending: z.number(),
-                processing: z.number(),
-                completed: z.number(),
-                failed: z.number(),
-              }),
-              active: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  pluginId: z.string(),
-                  queue: z.string(),
-                  status: z.enum(QUEUE_STATUSES),
-                  attempts: z.number(),
-                  maxAttempts: z.number(),
-                  availableAt: z.date(),
-                  createdAt: z.date(),
-                }),
-              ),
+      200: json(
+        z.object({
+          counts: z.object({
+            pending: z.number(),
+            processing: z.number(),
+            completed: z.number(),
+            failed: z.number(),
+          }),
+          active: z.array(
+            z.object({
+              id: z.number(),
+              name: z.string(),
+              pluginId: z.string(),
+              queue: z.string(),
+              status: z.enum(QUEUE_STATUSES),
+              attempts: z.number(),
+              maxAttempts: z.number(),
+              availableAt: z.date(),
+              createdAt: z.date(),
             }),
-          },
-        },
-        description: "Queue status",
-      },
+          ),
+        }),
+        "Queue status",
+      ),
     },
   },
   handler: async c => {

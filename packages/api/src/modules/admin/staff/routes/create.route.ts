@@ -7,6 +7,7 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
+import { json } from "@/modules/openapi";
 
 import { tableByType } from "../lib/staff-entry";
 import {
@@ -43,14 +44,7 @@ export const createStaffAdminRoute = buildRoute({
       },
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Staff entry created",
-      },
+      201: json(z.object({ id: z.number() }), "Staff entry created"),
       400: {
         description: "The default and guest roles cannot be given staff access",
       },
@@ -60,14 +54,7 @@ export const createStaffAdminRoute = buildRoute({
       404: {
         description: "Role not found",
       },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Staff entry already exists",
-      },
+      409: json(z.object({ error: z.string() }), "Staff entry already exists"),
     },
   },
   handler: async c => {
