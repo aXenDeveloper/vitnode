@@ -13,6 +13,7 @@ const QUEUE_STATUSES = [
   "processing",
   "completed",
   "failed",
+  "cancelled",
 ] as const;
 
 export const queueDebugAdminRoute = buildRoute({

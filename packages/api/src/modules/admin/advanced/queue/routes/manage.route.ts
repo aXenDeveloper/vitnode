@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 import z from "zod";
 
 import { buildRoute } from "@/builders";
@@ -18,7 +18,9 @@ export const isQueueConflict = (error: unknown): boolean => {
   if (!error || typeof error !== "object") return false;
   if ("code" in error && error.code === "23505") return true;
 
-  return "cause" in error && error.cause !== error && isQueueConflict(error.cause);
+  return (
+    "cause" in error && error.cause !== error && isQueueConflict(error.cause)
+  );
 };
 
 export const manageQueueTaskRoute = buildRoute({
@@ -30,7 +32,10 @@ export const manageQueueTaskRoute = buildRoute({
     request: { body: jsonBody(request) },
     responses: {
       200: json(z.object({ id: z.number() }), "Job updated"),
-      409: json(z.object({ error: z.string() }), "State or deduplication conflict"),
+      409: json(
+        z.object({ error: z.string() }),
+        "State or deduplication conflict",
+      ),
     },
   },
   handler: async c => {
@@ -54,6 +59,7 @@ export const manageQueueTaskRoute = buildRoute({
             }
           : {
               completedAt: now,
+              lastError: null,
               payload: {},
               reservedAt: null,
               status: "cancelled",
@@ -62,6 +68,12 @@ export const manageQueueTaskRoute = buildRoute({
       .where(
         and(
           eq(core_queue.id, id),
+          retry
+            ? undefined
+            : or(
+                ne(core_queue.pluginId, "@vitnode/core"),
+                ne(core_queue.name, "storage-recovery"),
+              ),
           eq(core_queue.status, retry ? "failed" : "pending"),
           sql`${core_queue.updatedAt}::text = ${revision}`,
         ),

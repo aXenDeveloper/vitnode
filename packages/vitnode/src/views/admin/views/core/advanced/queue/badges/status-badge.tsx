@@ -8,7 +8,12 @@ import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 
-export type QueueTaskStatus = "cancelled" | "completed" | "failed" | "pending" | "processing";
+export type QueueTaskStatus =
+  | "cancelled"
+  | "completed"
+  | "failed"
+  | "pending"
+  | "processing";
 
 export const QueueStatusBadge = ({ status }: { status: QueueTaskStatus }) => {
   const t = useTranslations("admin.advanced.queue.status");

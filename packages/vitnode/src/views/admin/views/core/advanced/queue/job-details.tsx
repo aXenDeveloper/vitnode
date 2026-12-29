@@ -30,6 +30,13 @@ const JobAction = ({ row }: { row: QueueTaskRow }) => {
   const { revision, status } = row;
   if (!revision || (status !== "failed" && status !== "pending")) return null;
 
+  if (
+    status === "pending" &&
+    row.pluginId === "@vitnode/core" &&
+    row.name === "storage-recovery"
+  )
+    return null;
+
   const action = status === "failed" ? "retry" : "cancel";
   const Icon = action === "retry" ? ArrowClockwiseIcon : StopCircleIcon;
 
@@ -54,7 +61,11 @@ const JobAction = ({ row }: { row: QueueTaskRow }) => {
         </AlertDialogHeader>
         <ContentConfirmAction
           onSubmit={async ({ onClose }) => {
-            const result = await manageQueueTask({ action, id: row.id, revision });
+            const result = await manageQueueTask({
+              action,
+              id: row.id,
+              revision,
+            });
             if (isAdminMutationError(result)) {
               if (result.error.status !== 409) {
                 toast.error(t("error"), {
@@ -104,13 +115,17 @@ export const JobDetails = ({ row }: { row: QueueTaskRow }) => {
         {row.reservedAt && (
           <div>
             <dt className="text-muted-foreground">{t("started")}</dt>
-            <dd><DateFormat date={row.reservedAt} showFullDate /></dd>
+            <dd>
+              <DateFormat date={row.reservedAt} showFullDate />
+            </dd>
           </div>
         )}
         {row.completedAt && (
           <div>
             <dt className="text-muted-foreground">{t("finished")}</dt>
-            <dd><DateFormat date={row.completedAt} showFullDate /></dd>
+            <dd>
+              <DateFormat date={row.completedAt} showFullDate />
+            </dd>
           </div>
         )}
       </dl>

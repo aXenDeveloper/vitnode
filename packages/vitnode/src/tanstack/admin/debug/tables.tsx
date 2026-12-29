@@ -304,18 +304,27 @@ export const DebugQueueTab = ({
       />
       {queueCounts && (
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          {(["pending", "processing", "failed", "completed", "cancelled"] as const).map(
-            status => (
-              <div className="bg-muted/40 min-w-0 rounded-xl border p-3" key={status}>
-                <dt className="text-muted-foreground text-sm wrap-anywhere">
-                  {t(`status.${status}`)}
-                </dt>
-                <dd className="text-xl font-semibold">
-                  <SlidingNumber value={queueCounts[status] ?? 0} />
-                </dd>
-              </div>
-            ),
-          )}
+          {(
+            [
+              "pending",
+              "processing",
+              "failed",
+              "completed",
+              "cancelled",
+            ] as const
+          ).map(status => (
+            <div
+              className="bg-muted/40 min-w-0 rounded-xl border p-3"
+              key={status}
+            >
+              <dt className="text-muted-foreground text-sm wrap-anywhere">
+                {t(`status.${status}`)}
+              </dt>
+              <dd className="text-xl font-semibold">
+                <SlidingNumber value={queueCounts[status] ?? 0} />
+              </dd>
+            </div>
+          ))}
         </dl>
       )}
       <DataTableNavigationProvider value={navigation}>

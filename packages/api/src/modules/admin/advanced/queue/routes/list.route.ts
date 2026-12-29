@@ -11,7 +11,10 @@ import {
   zodPaginationQuery,
 } from "@/lib/with-pagination";
 import { json } from "@/modules/openapi";
-import { normalizeProgress, queueProgressKey } from "@/modules/queue/lib/progress";
+import {
+  normalizeProgress,
+  queueProgressKey,
+} from "@/modules/queue/lib/progress";
 
 const QUEUE_STATUSES = [
   "pending",

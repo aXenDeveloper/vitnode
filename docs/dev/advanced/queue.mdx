@@ -274,7 +274,7 @@ Expand a row to inspect its priority, timestamps and last error. Access requires
 Grant `queue.can_manage` separately to operators who can take these actions.
 
 - **Retry job** returns a failed task to its worker. Attempts remain visible and an exhausted task gets one more attempt. Check for external side effects before retrying.
-- **Cancel job** removes the input of a pending task and keeps its history. A running task cannot be interrupted.
+- **Cancel job** removes the input of a pending task and keeps its history. A running task cannot be interrupted. Core storage recovery cannot be cancelled because it finishes file operations that have already committed.
 
 The server checks the displayed revision and status in the same update. A stale action or a retry that collides with an active deduplication key returns HTTP 409. Successful changes go to the audit log and emit `queue.managed`.
 
