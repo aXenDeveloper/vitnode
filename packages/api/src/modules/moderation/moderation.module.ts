@@ -35,6 +35,8 @@ import { showReportRoute } from "./routes/show-report.route";
 import { editReportNoteRoute } from "./routes/update-report-note.route";
 import { spamHideContentQueueTask } from "./tasks/spam-hide-content.task";
 
+import { spamReviewRoute } from "./routes/spam-review.route";
+
 export const moderationModule = buildModule({
   name: "moderation",
   routes: [
@@ -71,6 +73,7 @@ export const moderationModule = buildModule({
     accountStatusRoute,
     accountStatusHistoryRoute,
     markSpammerRoute,
+    spamReviewRoute,
   ],
   queueTasks: [spamHideContentQueueTask],
 });

@@ -78,3 +78,26 @@ Until then, each role decides what happens to their posts with links in **AdminC
 - **Reject**: the save is refused.
 
 The most generous of a member's roles wins. A link is a URL in the text (`https://` or `www.`) or a link in rich text, including an image, video or attachment from another site.
+
+
+## Review a suspected spammer
+
+In **ModCP → Approvals**, open a pending submission and choose **Mark author as spammer**.
+You can also select a member in **Warnings**. You need permission to manage restrictions.
+
+The preview shows visible published posts and the submissions you may review among that member's oldest 100 pending entries.
+It flags three submissions within ten minutes, matching normalized text of at least 30 characters and repeated HTTP link hosts in separate submissions.
+This analysis runs on demand and never suspends someone automatically. Shared links can be legitimate.
+
+Add a private staff note. Confirming suspends the member indefinitely.
+The dialog leaves two additional actions off by default.
+
+- **Hide everything they posted** queues a background task for the account across content types. The visible count is an estimate.
+- **Reject pending requests** handles eligible entries in the sample. This is irreversible. Review the remaining queue separately.
+
+To lift this suspension, open the member in Warnings and revoke the corresponding restriction.
+The worker checks for revocation between batches. Restore already hidden items individually after checking why each was hidden.
+Other restrictions stay in place. Older spam marks without a review identifier cannot be distinguished from manual suspensions.
+
+On a disposable demo site, seed the Forum and inspect the three held promotional topics by `deals`.
+Check the counts and repeated destination signal. Close the preview without confirming to leave the demo intact.

@@ -13,7 +13,7 @@ export const markSpammerRoute = buildRoute({
     method: "post",
     path: "/members/{userId}/spammer",
     description:
-      "Mark a member as a spammer: suspend the account indefinitely, reject their pending submissions and queue every published record of theirs for hiding",
+      "Mark a member as a spammer: suspend the account indefinitely, optionally reject pending submissions and queue every published record of theirs for hiding",
     request: {
       params: z.object({
         userId: z.coerce.number().int().positive().openapi({ example: 512 }),
@@ -21,6 +21,8 @@ export const markSpammerRoute = buildRoute({
       ...body(
         z.object({
           hideContent: z.boolean().default(true),
+          rejectPending: z.boolean().optional(),
+          staffNote: z.string().trim().max(1000).optional(),
         }),
       ),
     },
@@ -35,17 +37,20 @@ export const markSpammerRoute = buildRoute({
       ),
       401: { description: "Sign in first" },
       403: json(errorSchema, "Not allowed, or a staff member or yourself"),
+      409: json(errorSchema, "Already marked as spammer"),
       404: json(errorSchema, "No such member"),
     },
   },
   handler: async c => {
     const moderator = await requireModerator(c);
     const { userId } = c.req.valid("param");
-    const { hideContent } = c.req.valid("json");
+    const { hideContent, rejectPending, staffNote } = c.req.valid("json");
 
     return c.json(
       await markAsSpammer(c, moderator, {
         hideContent,
+        rejectPending: rejectPending ?? true,
+        staffNote: staffNote ?? "",
         userId,
       }),
       202,

@@ -8663,16 +8663,31 @@
         },
         "from_role": "Z roli: {type}"
       },
+      "spam_review": {
+        "loading": "Sprawdzanie ostatnich publikacji…",
+        "error": "Nie udało się pobrać podglądu. Otwórz okno ponownie.",
+        "published": "Widoczne publikacje",
+        "pending": "Do sprawdzenia w Twoim zakresie¹",
+        "filtered": "Zatrzymane przez filtr",
+        "hint": "¹ Do 100 najstarszych wpisów. Powtarzające się linki i treści to jedynie sygnały do sprawdzenia.",
+        "burst": "Co najmniej 3 wpisy w ciągu 10 minut",
+        "duplicate": "Powtarzająca się treść",
+        "links": "Powtarzający się adres linku",
+        "reason": "Notatka dla zespołu",
+        "reject": "Odrzuć oczekujące wpisy w moim zakresie",
+        "warning": "Zdjęcie ograniczenia nie przywraca odrzuconych wpisów.",
+        "active": "Konto oznaczono już jako spamerskie. Aby cofnąć zawieszenie, zdejmij odpowiednie ograniczenie w ostrzeżeniach."
+      },
       "spammer": {
         "button": "Oznacz jako spamera",
         "button_author": "Oznacz autora jako spamera",
         "title": "Oznaczyć {name} jako spamera?",
-        "desc": "Konto zostanie zawieszone, dopóki moderator nie zdejmie zawieszenia. Oczekujące propozycje, które możesz sprawdzać, zostaną odrzucone.",
+        "desc": "Konto pozostanie zawieszone do zdjęcia ograniczenia przez moderatora. Poniżej możesz wybrać dodatkowe działania.",
         "hide_content": "Ukryj wszystko, co opublikował",
         "hide_content_desc": "Działa w tle. Każdy post można później przywrócić.",
         "submit": "Oznacz jako spamera",
         "success": "{name} oznaczono jako spamera",
-        "success_desc": "{hidden, plural, =0 {Nie ma nic do ukrycia} one {Ukrywanie # posta} few {Ukrywanie # postów} many {Ukrywanie # postów} other {Ukrywanie # posta}}, {rejected, plural, =0 {brak oczekujących propozycji} one {odrzucono # oczekującą propozycję} few {odrzucono # oczekujące propozycje} many {odrzucono # oczekujących propozycji} other {odrzucono # oczekującej propozycji}}.",
+        "success_desc": "Wpisy do ukrycia: {hidden}. Odrzucone wpisy: {rejected}.",
         "error": "Nie udało się oznaczyć użytkownika jako spamera",
         "errors": {
           "forbidden": "Nie masz uprawnień do zawieszania użytkowników.",

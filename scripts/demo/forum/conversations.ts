@@ -3754,6 +3754,35 @@ Nie mam z tego nic, po prostu lubię ich myte Etiopie.`,
     ],
   },
   {
+    // Three pending submissions from one fictional advertiser in ten minutes.
+    forum: "offtopic",
+    by: "deals",
+    title: "Coffee club bonus",
+    daysAgo: 2.203,
+    translation: {
+      locale: "pl",
+      title: "Bonus dla klubu kawowego",
+      text: "Kod promocyjny dla członków klubu na https://coffee.example/member",
+    },
+    text: "Promo code for our coffee club at https://coffee.example/member",
+    filtered: { keepInQueue: true },
+    replies: [],
+  },
+  {
+    forum: "offtopic",
+    by: "deals",
+    title: "Members get a bonus",
+    daysAgo: 2.201,
+    translation: {
+      locale: "pl",
+      title: "Premia dla członków",
+      text: "Kod promocyjny dla członków klubu na https://coffee.example/join",
+    },
+    text: "Promo code for our coffee club at https://coffee.example/join",
+    filtered: { keepInQueue: true },
+    replies: [],
+  },
+  {
     // Two held words at once; it waits in Approvals for a moderator.
     forum: "offtopic",
     by: "deals",

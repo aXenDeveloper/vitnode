@@ -4441,16 +4441,31 @@
         },
         "from_role": "From a role: {type}"
       },
+      "spam_review": {
+        "loading": "Checking recent submissions…",
+        "error": "Couldn’t load the preview. Reopen this dialog to try again.",
+        "published": "Published and visible",
+        "pending": "Pending in your scope¹",
+        "filtered": "Held by a filter",
+        "hint": "¹ Up to 100 oldest requests. Shared links or repeated posts are signals for review only.",
+        "burst": "3 or more requests within 10 minutes",
+        "duplicate": "Repeated content",
+        "links": "Repeated link destination",
+        "reason": "Staff note",
+        "reject": "Reject pending requests in my scope",
+        "warning": "Rejected requests cannot be restored by lifting the restriction.",
+        "active": "Already marked as a spammer. Lift the related restriction in Warnings to reverse the suspension."
+      },
       "spammer": {
         "button": "Mark as spammer",
         "button_author": "Mark author as spammer",
         "title": "Mark {name} as a spammer?",
-        "desc": "Their account is suspended until a moderator lifts the suspension. Pending submissions you can review are rejected.",
+        "desc": "The account stays suspended until a moderator lifts this restriction. Choose any additional actions below.",
         "hide_content": "Hide everything they posted",
         "hide_content_desc": "Runs in the background. Each post can be restored later.",
         "submit": "Mark as spammer",
         "success": "{name} is marked as a spammer",
-        "success_desc": "{hidden, plural, =0 {Nothing to hide} one {# post is being hidden} other {# posts are being hidden}}, {rejected, plural, =0 {no pending submissions} one {# pending submission rejected} other {# pending submissions rejected}}.",
+        "success_desc": "Posts queued for hiding: {hidden}. Submissions rejected: {rejected}.",
         "error": "Couldn’t mark the member as a spammer",
         "errors": {
           "forbidden": "You don’t have permission to suspend members.",
