@@ -11,17 +11,32 @@ try {
    if(!response?.ok()) throw Error('HTTP '+response?.status());
    await page.waitForTimeout(1200);
   };
+  if (route.startsWith('/admin') || JSON.parse(steps).includes('login')) {
+    for(const admin of (route.startsWith('/admin') ? [false,true] : [false])){
+      const r=await page.request.post('http://localhost:8000/api/@vitnode/core/users/sign_in',{headers:{origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',...(admin?{isAdmin:true}:{})}});
+      if(!r.ok())throw Error('Sign-in status '+r.status());
+    }
+  }
   await go(route);
   for (const step of JSON.parse(steps)) {
-   if(step==='login') {
-     await page.locator('input[type=email]').first().fill('test@test.com');
-     await page.locator('input[type=password]').first().fill('Test123!');
-     await page.locator('form:has(input[type=password]) button[type=submit]').first().click();
+   if(step==='login') continue;
+   if(step.startsWith('role:')){
+     const [,role,...name]=step.split(':');
+     await page.getByRole(role,{name:new RegExp(name.join(':'),'i')}).first().click();
+   } else if(step.startsWith('scroll:')){
+     await page.getByText(new RegExp(step.slice(7),'i')).filter({visible:true}).first().evaluate(e=>e.scrollIntoView({block:'center'}));
+   } else if(step.startsWith('editForum')){
+     const row=page.locator('tr,[data-slot=item],[role=treeitem]').filter({hasText:/Espresso/i}).last();
+     if(!await row.isVisible())await page.getByText('Brewing',{exact:true}).first().click();
+     await row.getByRole('button',{name:/edit|actions|more/i}).first().click();
+     const edit=page.getByRole('menuitem',{name:/edit/i});
+     if(await edit.isVisible())await edit.click();
    } else if(step.startsWith('/')) await go(step);
-   else await page.getByText(new RegExp(step,'i')).first().click();
+   else await page.getByText(new RegExp(step,'i')).filter({visible:true}).first().click();
    await page.waitForTimeout(1200);
   }
-  await page.getByText(new RegExp(expected,'i')).first().waitFor({state:'visible'});
+  console.log('VIEW',page.url().split('?')[0],(await page.locator('body').innerText()).slice(0,480));
+  await page.getByText(new RegExp(expected,'i')).filter({visible:true}).first().waitFor({state:'visible'});
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForTimeout(500);
   const summary = await page.evaluate(()=>({width:document.documentElement.scrollWidth,title:document.title,heading:document.querySelector('h1')?.innerText}));

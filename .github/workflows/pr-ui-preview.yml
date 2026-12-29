@@ -78,6 +78,9 @@ jobs:
         run: |
           bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
           curl --retry 45 --retry-connrefused --retry-delay 4 --max-time 60 -fsS http://localhost:3000/ -o /dev/null
+          case "$PR" in
+            1024|1034|1038|1039|1043|1044|1045|1047|1048|1049|1050|1056|987|992) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
+          esac
           node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS"
       - uses: actions/upload-artifact@v7.0.2
         with:

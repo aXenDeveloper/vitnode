@@ -1,33 +1,84 @@
 [
   {
-    "id": 1056,
-    "sha": "1fffe417b34bef2a57eb916d3fad992ec853cf1f",
-    "route": "/forum",
-    "expected": "forum|discussions|topics",
-    "steps": []
-  },
-  {
     "id": 1021,
     "sha": "4e0b8f2dbcb0d0028e7a17a79f23ef9ae27486e0",
-    "route": "/login",
-    "expected": "messages|new message",
+    "route": "/chats",
+    "expected": "messages|new message|inbox",
     "steps": [
-      "login",
-      "/chats"
+      "login"
     ]
   },
   {
-    "id": 1042,
-    "sha": "e9fe467787c026d7512e10168b0818654b0ef5be",
-    "route": "/downloads",
-    "expected": "downloads|release",
+    "id": 1037,
+    "sha": "13c86febc209d71873050cc80c9b47b5ee62f61a",
+    "route": "/admin/invitations",
+    "expected": "invitations",
     "steps": []
   },
   {
-    "id": 1055,
-    "sha": "a1b24350100e33368c513b16a7230a396801a25b",
-    "route": "/marketplace",
-    "expected": "marketplace|seller",
+    "id": 1040,
+    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
+    "route": "/admin/core/users/1",
+    "expected": "permission",
+    "steps": [
+      "^Permissions$"
+    ]
+  },
+  {
+    "id": 1035,
+    "sha": "07b25745ef3ee3ab94913594f5cb335028252b06",
+    "route": "/achievements",
+    "expected": "achievements|badges",
+    "steps": [
+      "login"
+    ]
+  },
+  {
+    "id": 1041,
+    "sha": "653829d18a57a3a1fd441e53957591f0bb5a4cc1",
+    "route": "/commerce",
+    "expected": "purchases|orders|commerce",
+    "steps": [
+      "login"
+    ]
+  },
+  {
+    "id": 1051,
+    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
+    "route": "/hr/team",
+    "expected": "schedule|team|staff|roster",
+    "steps": [
+      "login"
+    ]
+  },
+  {
+    "id": 1052,
+    "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
+    "route": "/files",
+    "expected": "files|folder",
+    "steps": [
+      "login"
+    ]
+  },
+  {
+    "id": 1033,
+    "sha": "5e029a6bef4bda7794dc8b70f4df1f493053c6aa",
+    "route": "/courses",
+    "expected": "courses|catalog",
+    "steps": []
+  },
+  {
+    "id": 1057,
+    "sha": "474a99603eaa5fe6510f33e47da0db30a8ac7fed",
+    "route": "/help/guides/welcome",
+    "expected": "welcome",
+    "steps": []
+  },
+  {
+    "id": 1066,
+    "sha": "245ffd9f1e567ef8d6ba13aede40655958f4b43f",
+    "route": "/",
+    "expected": "demo|test account|sign in",
     "steps": []
   }
 ]
