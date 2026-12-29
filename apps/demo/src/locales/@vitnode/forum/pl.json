@@ -4,7 +4,7 @@
       "forums": {
         "fields": {
           "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
-          "countInProfile": "Wliczaj tematy i odpowiedzi do licznika treści użytkowników"
+          "countInProfile": "Licz posty w profilu"
         }
       }
     },

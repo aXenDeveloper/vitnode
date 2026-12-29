@@ -14,7 +14,7 @@
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
           "redirectUrl": "Redirect URL (https://… or /path)",
-          "countInProfile": "Count topics and replies toward members’ content totals"
+          "countInProfile": "Count posts on profiles"
         },
         "enums": {
           "solutions": {
