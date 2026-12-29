@@ -19,6 +19,7 @@ import {
   EmptyMedia,
 } from "@vitnode/core/components/ui/empty";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { RouteMessages } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { lazy, Suspense } from "react";
@@ -33,10 +34,16 @@ import { blankCourse } from "@/admin/model";
 import { admin } from "@/client";
 
 const Workspace = lazy(async () => import("@/admin/workspace"));
-const Breadcrumb = () => {
+const BreadcrumbLabel = () => {
   const t = useBuilder();
   return <span>{t("courses")}</span>;
 };
+
+const Breadcrumb = () => (
+  <RouteMessages namespaces={["@vitnode/course.admin"]}>
+    <BreadcrumbLabel />
+  </RouteMessages>
+);
 
 export const route = defineRoute<undefined, CourseSearch>({
   breadcrumb: Breadcrumb,
