@@ -59,7 +59,8 @@ interface LiveCache {
   /** The global chat's room is open here, which it was not until now. */
   joinedGlobal: () => void;
   messages: (id: number, mutation: number, isReload: boolean) => void;
-  reconcile: () => void;
+  /** `hasMissedEvents`: the socket was gone for a while and is back. */
+  reconcile: (hasMissedEvents: boolean) => void;
   /** The member read something in another tab or on another device. */
   readElsewhere: () => void;
   revoke: (id: number) => void;
@@ -183,6 +184,16 @@ const createLiveCache = (
     );
   };
 
+  /**
+   * Reads the loaded pages again. What the viewer may see changed without the
+   * messages changing, as after an unblock, so asking for changes finds nothing.
+   */
+  const reload = (id: number): void => {
+    const queryKey = chatsKeys.threads(viewerId, id);
+    queryClient.removeQueries({ queryKey, type: "inactive" });
+    quietly(invalidate(queryKey));
+  };
+
   // A thread that was not on screen while things changed catches up as soon as
   // it is shown, and so does one whose page was read before a change that
   // arrived first.
@@ -296,6 +307,7 @@ const createLiveCache = (
         .some(query => query.state.data === undefined);
       if (isLoading) behind.add(id);
       if (!isAgain) return;
+      reload(id);
       staleLists.add(id);
       lists.schedule();
     },
@@ -305,14 +317,12 @@ const createLiveCache = (
       staleLists.add(id);
       lists.schedule();
       sync(id);
-      if (!isReload) return;
-      const queryKey = chatsKeys.threads(viewerId, id);
-      queryClient.removeQueries({ queryKey, type: "inactive" });
-      quietly(invalidate(queryKey));
+      if (isReload) reload(id);
     },
     // Reads again whatever may have changed unheard: the server replays nothing.
-    reconcile: () => {
+    reconcile: hasMissedEvents => {
       readElsewhere();
+      if (hasMissedEvents) loadedIds().forEach(reload);
       recheckRevoked();
       quietly(
         Promise.all([
@@ -348,6 +358,7 @@ export const useChatsLive = ({
 }): void => {
   const queryClient = useQueryClient();
   const cacheRef = React.useRef<LiveCache | null>(null);
+  const hasConnectedRef = React.useRef(false);
 
   const onMessage = (message: ChatsServerMessage): void => {
     const cache = cacheRef.current;
@@ -412,7 +423,10 @@ export const useChatsLive = ({
     const cache = cacheRef.current;
     cache?.setConnected(connectionId !== null);
     setLiveConnection(connectionId, send);
-    if (connectionId !== null) cache?.reconcile();
+    if (connectionId !== null) {
+      cache?.reconcile(hasConnectedRef.current);
+      hasConnectedRef.current = true;
+    }
 
     return () => setLiveConnection(null, null);
   }, [connectionId, send, viewerId]);
@@ -420,7 +434,9 @@ export const useChatsLive = ({
   React.useEffect(() => {
     if (connectionId !== null) return;
     const refresh = (): void => {
-      if (document.visibilityState === "visible") cacheRef.current?.reconcile();
+      if (document.visibilityState === "visible") {
+        cacheRef.current?.reconcile(false);
+      }
     };
     const timer = setInterval(refresh, POLL_MS);
     window.addEventListener("focus", refresh);

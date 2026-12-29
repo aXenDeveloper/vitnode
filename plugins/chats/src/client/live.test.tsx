@@ -128,9 +128,11 @@ const mount = async (hasThread = true) => {
   await wait(0);
   socket.open();
   await wait(2000);
+  const pageReads = count(`GET messages/${CHAT}`);
   calls.length = 0;
 
   return {
+    pageReads,
     queryClient,
     showThread: (isOpen: boolean) => rerender(page(isOpen)),
   };
@@ -226,6 +228,20 @@ it("catches up on what was missed while the connection was down", async () => {
   expect(
     messagesOf(queryClient.getQueryData(threadOptions.queryKey))[0].version,
   ).toBe(2);
+});
+
+it("reads the loaded pages again after the connection was down, not on the first one", async () => {
+  const { pageReads, queryClient } = await mount();
+  expect(pageReads).toBe(1);
+  socket.drop();
+  // Someone unblocked on another device: no message changed.
+  server = messagePage([message(1), message(2)], { mutation: 1 });
+
+  await wait(1500);
+  socket.open();
+  await wait(0);
+
+  expect(shown(queryClient)).toEqual([1, 2]);
 });
 
 it("asks now and then without a socket, but not in a hidden tab", async () => {
