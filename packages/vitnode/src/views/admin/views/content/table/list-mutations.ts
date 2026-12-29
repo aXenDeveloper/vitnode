@@ -199,15 +199,14 @@ export const untrashContentInBrowser = async ({
 }: ContentRowMutationArgs & {
   operationId: string;
 }): Promise<ContentRowMutationResult> =>
-  await readResult(
-    async () =>
-      await contentApiFetch({
-        body: { operationId },
-        method: "post",
-        path: `/${id}/untrash`,
-        target,
-      }),
-  );
+  (
+    await mutate({
+      body: { operationId },
+      method: "post",
+      path: `/${id}/untrash`,
+      target,
+    })
+  ).result;
 
 export type ContentMoveMutationResult = ContentRowMutationResult & {
   /** `false` when the record was already filed where it was moved to. */
