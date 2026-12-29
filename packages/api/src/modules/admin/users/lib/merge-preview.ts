@@ -2,6 +2,8 @@ import type { Context } from "hono";
 
 import { and, count, eq, gt, isNull, or } from "drizzle-orm";
 
+import type { EnvVitNode } from "@/middlewares/global.middleware";
+
 import { core_files } from "@/database/files";
 import { core_payments } from "@/database/payments";
 import { core_reactions_entries } from "@/database/reactions";
@@ -17,7 +19,10 @@ export const validMergePair = (
   targetId: number,
 ) => sourceId !== targetId && adminId !== sourceId && adminId !== targetId;
 
-export const inspectMergeMember = async (c: Context, id: number) => {
+export const inspectMergeMember = async (
+  c: Context<EnvVitNode>,
+  id: number,
+) => {
   const db = c.get("db");
   const [user] = await db
     .select({
