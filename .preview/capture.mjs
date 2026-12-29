@@ -8,13 +8,13 @@ try {
   page.setDefaultTimeout(15000);
   const go = async route=>{
    const response = await page.goto('http://localhost:3000'+route,{timeout:60000});
-   if(!response?.ok()) throw Error('HTTP '+response?.status());
+   if(!response?.ok()) throw Error('HTTP '+response?.status()+' '+(await page.locator('body').innerText()).slice(0,320));
    await page.waitForTimeout(1200);
   };
   if (route.startsWith('/admin') || JSON.parse(steps).includes('login')) {
     for(const admin of (route.startsWith('/admin') ? [false,true] : [false])){
       const r=await page.request.post('http://localhost:8000/api/@vitnode/core/users/sign_in',{headers:{origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',...(admin?{isAdmin:true}:{})}});
-      if(!r.ok())throw Error('Sign-in status '+r.status());
+      if(!r.ok())throw Error('Sign-in status '+r.status()+' '+(await r.text()).slice(0,100));
     }
   }
   await go(route);

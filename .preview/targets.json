@@ -1,96 +1,50 @@
 [
   {
-    "id": 1021,
-    "sha": "339534a75d07f052bea7443d5059ce8c39d745e8",
-    "route": "/chats",
-    "expected": "messages|new message|inbox",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1037,
-    "sha": "13c86febc209d71873050cc80c9b47b5ee62f61a",
-    "route": "/admin/invitations",
-    "expected": "invitations",
+    "id": 1057,
+    "sha": "c3aefe133ad3311f46d0fc8def9f955104cd59f6",
+    "route": "/help/guides/welcome",
+    "expected": "welcome",
     "steps": []
   },
   {
-    "id": 1040,
-    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
-    "route": "/admin/core/users/1",
-    "expected": "permission",
-    "steps": [
-      "^Permissions$"
-    ]
-  },
-  {
-    "id": 1035,
-    "sha": "06c4bf0c615364b7eb3c9b55df06c3326d0f64fd",
-    "route": "/achievements",
-    "expected": "achievements|badges",
+    "id": 993,
+    "sha": "00c67d8e4205cbdb0ea8e32cd6e651b595beac85",
+    "route": "/modcp/trash",
+    "expected": "recycle bin|trash",
     "steps": [
       "login"
     ]
   },
   {
-    "id": 1041,
-    "sha": "2ad072aba60964944019760cbda99526521f210c",
-    "route": "/commerce",
-    "expected": "purchases|orders|commerce",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1051,
-    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
-    "route": "/hr/team",
-    "expected": "schedule|team|staff|roster",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1052,
-    "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
-    "route": "/files",
-    "expected": "files|folder",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1024,
-    "sha": "0da8d7e07a1cc9e1f2d7cb56f65bbdace2f69266",
-    "route": "/admin/core/analytics/overview",
-    "expected": "active members|views|sign-ups",
+    "id": 991,
+    "sha": "972c23a9baca6d0eafb10d39faeef7da3da457ef",
+    "route": "/admin/core/system/cookies",
+    "expected": "cookies|cookie settings",
     "steps": []
   },
   {
-    "id": 1039,
-    "sha": "477edd71c3ffe0116dca3952877f5c6b9e366d09",
-    "route": "/leaderboards?metric=topics&period=all",
-    "expected": "leaderboards|top authors",
-    "steps": []
-  },
-  {
-    "id": 1056,
-    "sha": "1aade312bb8a69c1ffbe22e37770d0535ff6a813",
-    "route": "/forum",
-    "expected": "forum|discussions|topics",
-    "steps": []
-  },
-  {
-    "id": 1038,
-    "sha": "91d28fd9869fd8ddf023fe1f62ca44472170f971",
-    "route": "/forum/introductions",
-    "expected": "split topic",
+    "id": 988,
+    "sha": "3bf7e0cb7a631726090c4430efa49e397b58a737",
+    "route": "/modcp/announcements",
+    "expected": "announcements",
     "steps": [
-      "login",
-      "Hello from Lisbon",
-      "role:button:more topic actions",
-      "^split topic$"
+      "login"
     ]
+  },
+  {
+    "id": 987,
+    "sha": "d199b697a76e4b700cfa6794be20d1a0431dcfce",
+    "route": "/bookmarks",
+    "expected": "bookmarks",
+    "steps": [
+      "login"
+    ]
+  },
+  {
+    "id": 965,
+    "sha": "72d0ea6b6ad4a8cb4161904b5dc62b80812e95df",
+    "route": "/admin/core/users/bulk-mail",
+    "expected": "bulk mail|bulk email",
+    "steps": []
   }
 ]
