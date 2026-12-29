@@ -1,0 +1,46 @@
+---
+title: Inline edit
+description: Use InlineEdit to change a single text or email value in place and keep the draft when saving fails.
+---
+
+Use `InlineEdit` for a standalone value, such as a section title. It opens its own form, so place it outside any other form.
+
+## Edit a title
+
+This example keeps the saved title in React state. The `label` names both the pencil button and the input.
+
+```tsx
+import { InlineEdit } from "@vitnode/core/components/ui/inline-edit";
+import { useState } from "react";
+
+export const SectionTitle = () => {
+  const [title, setTitle] = useState("News");
+
+  return (
+    <InlineEdit
+      inline
+      label="Edit title"
+      minLength={3}
+      onSave={next => {
+        setTitle(next);
+        return true;
+      }}
+      value={title}
+    >
+      <h2 className="inline text-xl font-semibold">{title}</h2>
+    </InlineEdit>
+  );
+};
+```
+
+Select **Edit title**, enter `Arts` and press Enter. The heading changes to **Arts** and focus returns to the pencil. Edit again and press Escape to discard the draft.
+
+Omit the children to display the value as plain text. Omit `inline` to place the pencil at the end of the row. For an email address, set `type="email"` to enable browser validation.
+
+## Save to a server
+
+`onSave` receives the trimmed value only when it has changed. Empty values and values shorter than `minLength` cannot be saved. While your promise is pending, the field is read-only and Cancel is disabled.
+
+Update `value` after the server accepts the change. Return `false` after handling an error or cancelled confirmation to keep the draft open. If the promise rejects, the editor shows a generic error and keeps the draft for another attempt.
+
+Set `readOnly` to hide editing controls when the member lacks permission. Check permission on the server for every update.

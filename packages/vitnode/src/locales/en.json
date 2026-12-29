@@ -6899,6 +6899,8 @@
         "no_permissions": "No plugin offers staff permissions yet.",
         "select_all": "Enable all",
         "clear_all": "Disable all",
+        "saved_grants": "Saved",
+        "draft_grants": "Draft",
         "search_plugins": "Search plugins",
         "search_empty": "No plugins match “{query}”. Try another name.",
         "granted": "{granted}/{total} granted",

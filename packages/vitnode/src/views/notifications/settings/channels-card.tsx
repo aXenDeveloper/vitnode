@@ -10,11 +10,9 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { SettingsRow } from "@/components/ui/settings-row";
 import { Switch } from "@/components/ui/switch";
-import {
-  SettingsGroup,
-  SettingsRow,
-} from "@/views/auth/settings/settings-group";
+import { SettingsGroup } from "@/views/auth/settings/settings-group";
 
 import type { EmailChannelState } from "./email-channel";
 
@@ -37,7 +35,6 @@ const EMAIL_STATUS = {
 
 const SoundRow = () => {
   const t = useTranslations("core.auth.settings.notifications.channels.sound");
-  const switchId = React.useId();
   const enabled = useNotificationSoundEnabled();
 
   return (
@@ -45,19 +42,20 @@ const SoundRow = () => {
       description={t("desc")}
       icon={SpeakerHighIcon}
       label={t("title")}
-      labelFor={switchId}
     >
-      <Switch
-        checked={enabled}
-        id={switchId}
-        onCheckedChange={on => {
-          setNotificationSoundEnabled(on);
-          if (on) previewNotificationSound();
-          toast.success(on ? t("on_toast") : t("off_toast"), {
-            description: on ? t("on_toast_desc") : t("off_toast_desc"),
-          });
-        }}
-      />
+      {control => (
+        <Switch
+          {...control}
+          checked={enabled}
+          onCheckedChange={on => {
+            setNotificationSoundEnabled(on);
+            if (on) previewNotificationSound();
+            toast.success(on ? t("on_toast") : t("off_toast"), {
+              description: on ? t("on_toast_desc") : t("off_toast_desc"),
+            });
+          }}
+        />
+      )}
     </SettingsRow>
   );
 };

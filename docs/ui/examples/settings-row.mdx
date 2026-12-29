@@ -1,0 +1,53 @@
+---
+title: Settings row
+description: Pair a setting with a switch, a status or a group of actions in a responsive list.
+icon: SlidersHorizontal
+---
+
+Use `SettingsRow` inside a `ul` or `ol`. Each row renders a list item. On narrow
+screens, the description moves below the label and switch so it can use the full
+width of the row.
+
+## Connect a switch
+
+Pass a function as the child and spread its props onto the [Switch](/docs/ui/switch).
+The row generates a unique ID for the control and links the description with
+`aria-describedby`. Your component owns the setting and decides when to save it.
+
+```tsx title="notification-settings.tsx"
+import { SpeakerHighIcon } from "@phosphor-icons/react/ssr";
+import { SettingsRow } from "@vitnode/core/components/ui/settings-row";
+import { Switch } from "@vitnode/core/components/ui/switch";
+import { useState } from "react";
+
+export const NotificationSettings = () => {
+  const [sound, setSound] = useState(false);
+
+  return (
+    <ul>
+      <SettingsRow
+        icon={SpeakerHighIcon}
+        label="Play a sound"
+        description="When a new reply arrives"
+      >
+        {control => (
+          <Switch {...control} checked={sound} onCheckedChange={setSound} />
+        )}
+      </SettingsRow>
+    </ul>
+  );
+};
+```
+
+## Show a status or actions
+
+Pass a badge or buttons directly as children. Each button needs its own
+accessible name. Use `stacked` for wide actions that should move below the
+description when space is tight. To show a provider logo or avatar, pass it
+as `media` and omit `icon`.
+
+## Check the result
+
+Click **Play a sound**, then focus the switch and press Space. Both actions
+should toggle the switch. Reloading resets this example because it uses local
+React state.

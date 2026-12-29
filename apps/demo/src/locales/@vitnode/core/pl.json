@@ -1323,6 +1323,8 @@
         "requires": "Wymaga {permission}",
         "save": "Zapisz zmiany",
         "search_empty": "Żadna wtyczka nie pasuje do „{query}”. Spróbuj innej nazwy.",
+        "saved_grants": "Zapisane",
+        "draft_grants": "Robocze",
         "search_plugins": "Szukaj wtyczek",
         "select_all": "Włącz wszystkie",
         "self": "Nie możesz edytować własnych uprawnień zespołu, w tym wpisów dla swoich ról.",
