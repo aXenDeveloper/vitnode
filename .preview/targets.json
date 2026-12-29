@@ -1,34 +1,73 @@
 [
   {
-    "id": 1022,
-    "sha": "90e7a2a35297e63ff8088656bf3259b4f7f05f90",
-    "route": "context",
-    "expected": "context",
-    "steps": [],
-    "note": "cli"
+    "id": 1034,
+    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
+    "route": "/admin/forum/forums",
+    "expected": "close unpinned topics",
+    "steps": [
+      "createForum",
+      "scroll:close unpinned topics"
+    ]
   },
   {
-    "id": 1023,
-    "sha": "efca49d7b77da15c4104047a8b3bc2048dc8a3e8",
-    "route": "skills list",
-    "expected": "skills",
-    "steps": [],
-    "note": "cli"
+    "id": 1043,
+    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
+    "route": "/admin/forum/forums",
+    "expected": "count topics and replies",
+    "steps": [
+      "createForum",
+      "scroll:count topics and replies"
+    ]
   },
   {
-    "id": 1025,
-    "sha": "77e803975bbb31ce3573ec6476c1cea1aa366fd7",
-    "route": "upgrade --help",
-    "expected": "upgrade",
-    "steps": [],
-    "note": "cli"
+    "id": 1044,
+    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
+    "route": "/admin/forum/forums",
+    "expected": "forum rules",
+    "steps": [
+      "createForum",
+      "scroll:forum rules"
+    ]
   },
   {
-    "id": 1027,
-    "sha": "7127a2cd0c6bb04c0cf700292f8da25562efc6e1",
-    "route": "upgrade plan --help",
-    "expected": "plan",
-    "steps": [],
-    "note": "cli"
+    "id": 1047,
+    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
+    "route": "/admin/forum/forums",
+    "expected": "topic prefixes",
+    "steps": [
+      "createForum",
+      "scroll:topic prefixes"
+    ]
+  },
+  {
+    "id": 1048,
+    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
+    "route": "/admin/forum/forums",
+    "expected": "formatted description",
+    "steps": [
+      "createForum",
+      "scroll:formatted description"
+    ]
+  },
+  {
+    "id": 966,
+    "sha": "dc75383476909d439f6758915151f01e6939034e",
+    "route": "/admin/core/users/bans",
+    "expected": "bans|ban management",
+    "steps": []
+  },
+  {
+    "id": 965,
+    "sha": "bed9983ffbda6f44a0b9ad3871630664f8e43a8c",
+    "route": "/admin/core/users/bulk-mail",
+    "expected": "bulk mail|bulk email",
+    "steps": []
+  },
+  {
+    "id": 1051,
+    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
+    "route": "/admin/hr",
+    "expected": "workforce|employees|department",
+    "steps": []
   }
 ]

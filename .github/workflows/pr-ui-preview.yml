@@ -26,6 +26,19 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['5432:5432']
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: vitnode
+        options: --health-cmd "pg_isready -U root -d vitnode" --health-interval 5s --health-timeout 4s --health-retries 10
+    env:
+      POSTGRES_URL: postgresql://root:root@localhost:5432/vitnode
+      VITNODE_WEB_URL: http://localhost:3000
+      VITNODE_API_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,19 +55,16 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
-      - name: Run CLI
+      - name: Prepare disposable demo
         working-directory: app
-        env:
-          COMMAND: ${{ matrix.route }}
-          NO_COLOR: 1
         run: |
+          export CRON_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$CRON_SECRET"
+          echo "CRON_SECRET=$CRON_SECRET" >> "$GITHUB_ENV"
           bun install --frozen-lockfile
           bun run build:scripts
-          cd apps/demo
-          case "$COMMAND" in
-            "context"|"skills list"|"upgrade --help"|"upgrade plan --help") node ../../packages/api/cli.mjs $COMMAND > "$GITHUB_WORKSPACE/review/.preview/output.txt" ;;
-            *) exit 1 ;;
-          esac
+          bun run build:plugins
+          bun run db:prepare
       - name: Install Chromium
         working-directory: review/.preview
         run: |
@@ -68,6 +78,15 @@ jobs:
           EXPECTED: ${{ matrix.expected }}
           STEPS: ${{ toJSON(matrix.steps) }}
         run: |
+          bun run dev > "$RUNNER_TEMP/demo.log" 2>&1 &
+          curl --retry 35 --retry-connrefused --retry-delay 4 --max-time 60 -sS http://localhost:3000/ -o /dev/null
+          curl --retry 5 --retry-connrefused --retry-delay 3 --fail-with-body --silent --show-error \
+            -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+            -d '{"email":"test@test.com","name":"Alex","password":"Test123!","language":"en"}' \
+            http://localhost:8000/api/@vitnode/core/users/sign_up -o "$RUNNER_TEMP/registered.json"
+          case "$PR" in
+            1024|1038|1039|1045|1049|1050|1056) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
+          esac
           node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS"
       - uses: actions/upload-artifact@v7.0.2
         with:
