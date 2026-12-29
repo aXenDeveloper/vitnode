@@ -135,6 +135,7 @@ const Purchases = () => {
       <div className="grid gap-3 md:grid-cols-2">
         {!offers.length && <p>{t(enabled ? "unavailable" : "closed")}</p>}
         {offers.map(item => {
+          const store = item.sellerName ?? item.store;
           const selected = choice && matches(choice.item, item);
           return (
             <Card
@@ -146,8 +147,8 @@ const Purchases = () => {
                   {item.name} · {item.variant}
                 </h2>
                 <p>
-                  {item.sellerName ?? item.store} · {item.days} {t("days")}{" "}
-                  · {price(item.amount, item.currency)}
+                  {store} · {item.days} {t("days")} ·{" "}
+                  {price(item.amount, item.currency)}
                 </p>
                 {item.until && (
                   <p>
