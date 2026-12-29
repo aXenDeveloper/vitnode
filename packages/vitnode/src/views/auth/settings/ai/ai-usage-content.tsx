@@ -3,7 +3,7 @@ import {
   ClockCounterClockwiseIcon,
 } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { AI_USAGE_TONE_BAR, aiUsageTone } from "@vitnode/api/lib/ai/usage-tone";
+import { aiUsageTone } from "@vitnode/api/lib/ai/usage-tone";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { AiActionIcon } from "@/components/ai/action-icon";
@@ -17,8 +17,8 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UsageMeter } from "@/components/ui/usage-meter";
 import {
   type AiActionTranslate,
   translateAiActionText,
@@ -91,7 +91,6 @@ export const AiPointsContent = ({ usage }: { usage: AiUsage }) => {
   const locale = useLocale();
   const format = useFormatter();
   const { available, reserved, total, used } = usage.points;
-  const usedLabel = formatAiPoints(used, locale);
 
   if (total === null) {
     return (
@@ -103,7 +102,12 @@ export const AiPointsContent = ({ usage }: { usage: AiUsage }) => {
   }
 
   const totalValue = Number(total);
-  if (totalValue <= 0) {
+  const spent = Number(used) + Number(reserved);
+  if (
+    !Number.isFinite(totalValue) ||
+    totalValue <= 0 ||
+    !Number.isFinite(spent)
+  ) {
     return (
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t("none")}
@@ -111,51 +115,35 @@ export const AiPointsContent = ({ usage }: { usage: AiUsage }) => {
     );
   }
 
-  const spent = Number(used) + Number(reserved);
-  const share = spent / totalValue;
-  const tone = aiUsageTone(share);
-  const usedOf = t("used_of", {
-    total: formatAiPoints(total, locale),
-    used: usedLabel,
-  });
+  const current = Math.min(Math.max(spent, 0), totalValue);
+  const share = current / totalValue;
+  const totalLabel = formatAiPoints(total, locale);
 
   return (
-    <Progress
-      getAriaValueText={() => usedOf}
-      indicatorClassName={AI_USAGE_TONE_BAR[tone]}
-      max={totalValue}
-      min={0}
-      value={Math.min(Math.max(spent, 0), totalValue)}
-    >
-      <ProgressLabel className="tabular-nums">
-        {t("left", {
-          available: formatAiPoints(available, locale),
-          total: formatAiPoints(total, locale),
-        })}
-      </ProgressLabel>
-      <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm tabular-nums sm:ms-auto">
-        <span
-          className={
-            tone === "critical" ? "text-destructive font-medium" : undefined
-          }
-        >
-          {t("percent_used", {
-            percent: format.number(Math.min(share, 1), {
-              maximumFractionDigits: 0,
-              style: "percent",
-            }),
-          })}
-        </span>
-        <span aria-hidden>·</span>
-        <span>
-          {t("renews", {
-            date: format.dateTime(new Date(usage.resetsAt), {
-              dateStyle: "long",
-            }),
-          })}
-        </span>
-      </span>
-    </Progress>
+    <UsageMeter
+      description={t("renews", {
+        date: format.dateTime(new Date(usage.resetsAt), {
+          dateStyle: "long",
+        }),
+      })}
+      label={t("left", {
+        available: formatAiPoints(available, locale),
+        total: totalLabel,
+      })}
+      limit={totalValue}
+      summary={t("percent_used", {
+        percent: format.number(share, {
+          maximumFractionDigits: 0,
+          style: "percent",
+        }),
+      })}
+      tone={aiUsageTone(share)}
+      value={current}
+      valueText={t("used_of", {
+        total: totalLabel,
+        used: formatAiPoints(String(current), locale),
+      })}
+    />
   );
 };
 
