@@ -40,7 +40,7 @@ const BreadcrumbLabel = () => {
 };
 
 const Breadcrumb = () => (
-  <RouteMessages namespaces={["@vitnode/course.admin"]}>
+  <RouteMessages namespaces={["@vitnode/course.admin.builder"]}>
     <BreadcrumbLabel />
   </RouteMessages>
 );

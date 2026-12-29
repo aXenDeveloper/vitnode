@@ -56,7 +56,8 @@ export const routes = definePluginRoutes([
     component: lazy(() => import("./pages/admin/teaching")),
     requires: "authenticated",
     messages: [
-      "@vitnode/course.admin",
+      "@vitnode/course.admin.builder",
+      "@vitnode/course.admin.nav",
       "@vitnode/course.instructors",
       "@vitnode/course.learn",
       "@vitnode/course.media",
@@ -70,7 +71,8 @@ export const routes = definePluginRoutes([
     search: adminCourseSearch,
     component: lazy(() => import("./pages/admin/index")),
     messages: [
-      "@vitnode/course.admin",
+      "@vitnode/course.admin.builder",
+      "@vitnode/course.admin.nav",
       "@vitnode/course.instructors",
       "@vitnode/course.learn",
       "@vitnode/course.media",
