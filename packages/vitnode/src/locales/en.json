@@ -6,6 +6,8 @@
         "title": "MCP",
         "access": {
           "label": "Allow MCP access",
+          "granted": "Granted by this role",
+          "ungranted": "No grant from this role",
           "desc": "Members can use enabled MCP tools with their existing permissions when the API host enables MCP."
         }
       }
@@ -8522,6 +8524,20 @@
       }
     },
     "debug": {
+      "tool_catalog": {
+        "title": "MCP tool catalog",
+        "read_only": "Read only",
+        "desc": "Tools your account can discover. Expand a tool to inspect its inputs.",
+        "refresh": "Refresh tools",
+        "error": "Couldn’t load tools. Try refreshing the catalog.",
+        "denied": "Your account doesn’t have access to MCP tools.",
+        "unavailable": "MCP is unavailable on this site.",
+        "empty": "No tools are available to your account.",
+        "no_inputs": "No inputs",
+        "no_matches": "No tools match your search.",
+        "required": "Required",
+        "search": "Search tools and inputs"
+      },
       "title": "Debug Panel",
       "desc": "Check the health of your install, its logs and its background work.",
       "unavailable": "Couldn’t load this section. Try again in a moment.",

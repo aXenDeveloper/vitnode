@@ -3,6 +3,9 @@ import { z } from "zod";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
+import { AgentPermissions } from "@/components/ui/agent-permissions";
+import { FormControl, FormMessage } from "@/components/ui/form";
+
 import type {
   AdminRolePluginSetting,
   AdminRolePluginSettingInput,
@@ -11,6 +14,7 @@ import type {
 import type { RoleSettingsCategory } from "./role-settings-layout";
 
 import {
+  RoleControlField,
   RoleNumberField,
   RoleSelectField,
   RoleSwitchField,
@@ -101,6 +105,36 @@ export const rolePluginSettingsForm = ({
     const { setting } = entry;
 
     if (setting.type === "boolean") {
+      if (entry.pluginId === "@vitnode/core" && setting.key === "mcp.access") {
+        const labels = {
+          granted: t(`${prefix}.granted`),
+          ungranted: t(`${prefix}.ungranted`),
+        };
+
+        return ({ field }: ItemAutoFormComponentProps) => (
+          <RoleControlField
+            control={
+              <>
+                <FormControl>
+                  <AgentPermissions
+                    checked={field.value === true}
+                    disabled={field.disabled}
+                    labels={labels}
+                    onCheckedChange={value => {
+                      field.onChange(value);
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </>
+            }
+            controlClassName="@xl/role-row:w-60 @2xl/role-row:w-60"
+            description={description}
+            label={label}
+          />
+        );
+      }
+
       return (props: ItemAutoFormComponentProps) => (
         <RoleSwitchField {...props} description={description} label={label} />
       );
