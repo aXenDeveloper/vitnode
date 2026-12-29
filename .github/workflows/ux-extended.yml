@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: d3f6206e2348bbd1884a6c2c7e05547df3e1b811
+          ref: 526384488b3d3cf40b44c7f4c822dca5f75cffba
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -87,6 +87,40 @@ jobs:
           live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
           for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
           const extras=new Map();
+          for(const [i,delay] of [0,1300,3200,0,2000,1100,0,6000].entries()){
+            const page=await operator.newPage();
+            const errors=[];
+            page.on("pageerror",err=>errors.push(err.message.slice(0,120)));
+            page.on("console",m=>{if(m.type()==="error"&&/hydrat|match|react\.dev\/errors/.test(m.text()))errors.push(m.text().slice(0,120))});
+            try {
+             if(delay){
+              let gate;
+              await page.route("**/*.js*",async r=>{
+                if(r.request().resourceType()==="script"){
+                 gate??=new Promise(done=>setTimeout(done,delay));
+                 await gate;
+                }
+                return r.continue();
+              });
+             }
+             const response=await page.goto(base+"/admin/core/debug",{waitUntil:"domcontentloaded",timeout:25000});
+             await page.waitForTimeout(1000);
+             const html=await response.text();
+             const diff=await page.evaluate(html=>{
+               const lines=root=>{
+                 let w=root.ownerDocument.createTreeWalker(root,NodeFilter.SHOW_TEXT),r=[];
+                 for(let n=w.nextNode();n;n=w.nextNode()){
+                   if(n.parentElement?.closest('style,script,noscript,template,svg')||!n.data.trim())continue;
+                   r.push(n.data.trim().slice(0,110));
+                 }
+                 return r;
+               };
+               const a=lines(new DOMParser().parseFromString(html,"text/html").body),b=lines(document.body);
+               return [a.length,b.length,a.filter(l=>/ago|^Last run|^Never|last ran|Ran /i.test(l)).slice(0,8),a.filter(l=>!b.includes(l)).slice(0,9),b.filter(l=>!a.includes(l)).slice(0,9)];
+             },html);
+             console.log("DEBUGTEST",i,delay,new URL(page.url()).pathname,JSON.stringify([errors,diff]));
+            }catch(e){console.log("DEBUGFAIL",e.message.slice(0,110));}finally{await page.close()}
+          }
           const done=new Set(),messages=new Set();
           const probe=async path=>{
            const page=await (path.startsWith('/admin/')?operator:/^\/(login|register|terms|privacy|admin$)/.test(path)?guest:member).newPage();
@@ -193,35 +227,3 @@ jobs:
           await browser.close();
           
           JS
-  format:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: d3f6206e2348bbd1884a6c2c7e05547df3e1b811
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Format and check changes
-        run: |
-          git fetch --no-tags --depth=1 origin 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1
-          git diff --name-only -z 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
-          node --input-type=module <<'JS'
-          import {execFileSync} from "node:child_process";
-          import {readFileSync} from "node:fs";
-          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
-            const c=readFileSync(p,"utf8");
-            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
-          }
-          JS
-          git diff --name-only -z 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
-      - name: Run changed DOM and navigation tests
-        if: always()
-        run: |
-          bun run turbo build:scripts build:plugins --concurrency=2
-          for pkg in packages/vitnode plugins/forum plugins/blog; do
-            (
-              cd "$pkg"
-              git diff --name-only --relative -z 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1 HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
-            )
-          done
