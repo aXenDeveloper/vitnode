@@ -1,0 +1,37 @@
+name: Check VitNode comparison captures
+on:
+  push:
+    branches: [docs/ux-comparison-20261229]
+    paths: ['.github/workflows/review-captures.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52497342654
+          pattern: vitnode-ux-*
+          path: previews
+          merge-multiple: true
+      - name: Verify the public demo screenshots for the PR gallery
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          for (const name of readdirSync("previews").sort()) {
+            if (!/^(before|after)-(register|login|search|admin|forum|blog|discover)-(390|1366)\.png$/.test(name)) continue;
+            const bytes = readFileSync("previews/"+name);
+            const width = bytes.readUInt32BE(16);
+            const height = bytes.readUInt32BE(20);
+            if (!name.endsWith("-"+width+".png") || height !== (width === 390 ? 844 : 900)) throw Error(name);
+            const sha = createHash("sha256").update(bytes).digest("hex");
+            console.log("SCREEN",name,width,height,bytes.length,sha);
+            const data = bytes.toString("base64");
+            for (let i=0;i<data.length;i+=4096) console.log("PNG",name,i,data.slice(i,i+4096));
+          }
+          JS
