@@ -21,7 +21,10 @@ describe("queue diagnostics", () => {
   ])("returns $status for $grants", async ({ grants, status }) => {
     const cache = createTestCache();
     const user = { id: 1, roleId: 1 };
-    await grantStaffPermissions(cache, { permissions: grants, userId: user.id });
+    await grantStaffPermissions(cache, {
+      permissions: grants,
+      userId: user.id,
+    });
 
     const counts = { completed: 0, failed: 0, pending: 0, processing: 0 };
     const select = vi
