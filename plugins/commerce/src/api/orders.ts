@@ -105,7 +105,10 @@ export const orderRoutes = (
         request: {
           query: z.object({
             source: z.string().max(180).optional(),
-            product: z.string().regex(/^[1-9]\d{0,8}$/).optional(),
+            product: z
+              .string()
+              .regex(/^[1-9]\d{0,8}$/)
+              .optional(),
             history: z.literal("1").optional(),
           }),
         },

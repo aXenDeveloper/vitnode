@@ -2,7 +2,17 @@ import { z } from "@hono/zod-openapi";
 import { core_role_settings as settings } from "@vitnode/api/database/role-settings";
 import { core_roles as roles } from "@vitnode/api/database/roles";
 import { isStaffRoleCondition } from "@vitnode/api/models/role-grants";
-import { and, asc, count, desc, eq, exists, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { Handler } from "./registry";
 
@@ -25,8 +35,14 @@ const query = z.object({
   category: z.string().max(100).optional(),
   price: z.enum(prices).optional(),
   sort: z.enum(sorts).optional(),
-  page: z.string().regex(/^\d{1,6}$/).optional(),
-  id: z.string().regex(/^[1-9]\d{0,8}$/).optional(),
+  page: z
+    .string()
+    .regex(/^\d{1,6}$/)
+    .optional(),
+  id: z
+    .string()
+    .regex(/^[1-9]\d{0,8}$/)
+    .optional(),
 });
 
 const listing = z.object({
