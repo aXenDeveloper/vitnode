@@ -1,11 +1,10 @@
 import { z } from "@hono/zod-openapi";
-
 import { and, eq, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
-import { core_user_follows } from "@/database/user-follows";
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { core_user_follows } from "@/database/user-follows";
 import { json } from "@/modules/openapi";
 
 import { zodPaginationQuery } from "../../../lib/with-pagination";
@@ -67,10 +66,16 @@ export const searchRoute = buildRoute({
       if (query.scope === "mine") {
         authorId = user.id;
       } else {
-        const follows = await c.get("db")
+        const follows = await c
+          .get("db")
           .select({ id: core_user_follows.followingId })
           .from(core_user_follows)
-          .where(and(eq(core_user_follows.followerId, user.id), isNull(core_user_follows.unfollowedAt)))
+          .where(
+            and(
+              eq(core_user_follows.followerId, user.id),
+              isNull(core_user_follows.unfollowedAt),
+            ),
+          )
           .limit(5001);
         // An empty author list means unrestricted search. Never send it downstream.
         if (!follows.length) return c.json({ ...emptySearchResult(), ...echo });
