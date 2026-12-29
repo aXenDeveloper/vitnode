@@ -16,7 +16,7 @@ publishing their own in [**AdminCP → Core → System → Navigation**](/docs/u
 
 ## Add a dropdown to the header
 
-A new app ships two header links, **Discover** and **Search**, with labels in
+A new app ships two header links, **Activity** and **Search**, with labels in
 `src/locales/app/en.json`. These steps group them under a **Community**
 dropdown.
 
@@ -35,7 +35,7 @@ for the dropdown and a description for one of its links:
     // ...
     "menu": {
       "community": "Community", // [!code ++]
-      "discover": "Discover",
+      "discover": "Activity",
       "discover_description": "Fresh posts from every corner of the site.", // [!code ++]
       "search": "Search"
     }
@@ -115,7 +115,7 @@ navigation: {
 />
 
 The screenshot shows the vitnode.com header, with a **Browse** link from
-another plugin. Yours shows **Discover** with its description, then **Search**.
+another plugin. Yours shows **Activity** with its description, then **Search**.
 Dropdowns are one level deep: a child with `items` is a TypeScript error.
 
 </Step>

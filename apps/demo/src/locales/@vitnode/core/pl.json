@@ -6730,7 +6730,7 @@
       "nav_items": {
         "home": "Strona główna",
         "home_desc": "Strona główna Twojej witryny.",
-        "discover": "Odkrywaj",
+        "discover": "Aktywność",
         "discover_desc": "Najnowsze posty z całej społeczności.",
         "search": "Szukaj",
         "search_desc": "Znajdź posty, tematy i ludzi.",
@@ -6932,7 +6932,9 @@
         "all": "Cała aktywność",
         "mine": "Moje wpisy",
         "following": "Obserwowane osoby",
-        "custom": "Własny strumień",
+        "custom": "Filtry",
+        "read": "Czytaj dalej",
+        "openReply": "Zobacz odpowiedź",
         "search": "Szukane słowa",
         "tags": "Identyfikatory tagów oddzielone przecinkami",
         "from": "Od",
@@ -6952,7 +6954,7 @@
         "defaults": "Ustaw jako domyślny",
         "types": "Typy treści oddzielone przecinkami"
       },
-      "discoverTitle": "Odkrywaj",
+      "discoverTitle": "Aktywność",
       "draft": "Szkic",
       "hidden": "{type} (ukryte)",
       "more_authors": "{count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}}",
@@ -6964,7 +6966,7 @@
       "loadMore": "Wczytaj więcej",
       "loading": "Wczytywanie…",
       "nav": {
-        "discover": "Odkrywaj",
+        "discover": "Aktywność",
         "search": "Szukaj"
       },
       "placeholder": "Szukaj…",
@@ -9047,7 +9049,7 @@
           },
           "read": {
             "label": "Czytanie",
-            "desc": "Otwieranie i czytanie tego, co jest w nim umieszczone, oraz znajdowanie tego w wyszukiwarce i w sekcji Odkrywaj."
+            "desc": "Otwieranie i czytanie tego, co jest w nim umieszczone, oraz znajdowanie tego w wyszukiwarce i w sekcji Aktywność."
           },
           "create": {
             "label": "Tworzenie",

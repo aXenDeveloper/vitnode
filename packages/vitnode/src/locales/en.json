@@ -113,7 +113,9 @@
         "all": "All activity",
         "mine": "My posts",
         "following": "People I follow",
-        "custom": "Custom stream",
+        "custom": "Filters",
+        "read": "Read more",
+        "openReply": "View reply",
         "search": "Search words",
         "tags": "Tag slugs, separated by commas",
         "from": "From",
@@ -133,11 +135,11 @@
         "defaults": "Use as default",
         "types": "Content types, separated by commas"
       },
-      "discoverTitle": "Discover",
+      "discoverTitle": "Activity",
       "discoverDesc": "See the latest activity across the community.",
       "nav": {
         "search": "Search",
-        "discover": "Discover"
+        "discover": "Activity"
       },
       "placeholder": "Search…",
       "dialog": {
@@ -1145,7 +1147,7 @@
       "nav_items": {
         "home": "Home",
         "home_desc": "The front page of your site.",
-        "discover": "Discover",
+        "discover": "Activity",
         "discover_desc": "The latest from across the community.",
         "search": "Search",
         "search_desc": "Find posts, topics and people.",

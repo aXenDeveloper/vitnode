@@ -340,11 +340,15 @@ An engine should also honour `authorIds`, or the author filter has no effect.
 
 ## Browse activity
 
-Open `/activity` in the demo. Choose **Last 7 days** or sign in and choose
+Open **Activity** in the demo. It replaces Discover at `/discover`, so existing navigation links and localized paths still work. The `/activity` alias opens the same feed.
+
+Scroll to load more cards, or choose **Load more**. For replies, the heading opens the discussion and **View reply** opens the specific comment.
+
+Choose **Last 7 days** or sign in and choose
 **People I follow**. With no active follows, this view is empty. Follow a
 member with published posts and refresh to see their public entries.
 
-Open **Custom stream** to filter by search text, tag slugs, content types or
+Open **Filters** to filter by search text, tag slugs, content types or
 dates. Give the stream a name and choose **Save stream**. A member can keep
 up to 20 named streams in the current browser. Saving an existing name replaces
 its filters. Mark one as the default to reopen it on the next visit. Clearing
@@ -354,4 +358,4 @@ devices.
 The search API derives `scope=mine` and `scope=following` from the session.
 It refuses explicit author filters for these scopes. The following view handles
 up to 5,000 active follows and returns 422 above that limit. Visibility and
-previews use the same search service as Discover.
+previews use the same search service as `/search`.

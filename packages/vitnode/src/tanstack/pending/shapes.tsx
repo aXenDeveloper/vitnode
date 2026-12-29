@@ -50,18 +50,7 @@ export const FeedPendingSkeleton = ({
   </PendingFrame>
 );
 
-export const DiscoverPendingSkeleton = ({
-  className,
-  label,
-}: Pick<RoutePendingSkeletonProps, "className" | "label">) => (
-  <PendingFrame
-    className={cn("container mx-auto max-w-4xl", className)}
-    label={label}
-  >
-    <PendingHeading />
-    <SearchTimelineSkeleton />
-  </PendingFrame>
-);
+export const DiscoverPendingSkeleton = FeedPendingSkeleton;
 
 const SEARCH_FILTER_GROUPS = [
   { id: "content", rows: 4 },

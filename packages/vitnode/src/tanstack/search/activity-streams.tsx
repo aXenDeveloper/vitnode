@@ -1,9 +1,19 @@
+import {
+  ArrowClockwiseIcon,
+  BookmarkSimpleIcon,
+  CheckIcon,
+  FunnelSimpleIcon,
+  StarIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SearchFeedContent } from "@/views/search/search-feed-content";
+import { SearchFeedList } from "@/views/search/search-feed-content";
+import { StreamCard } from "@/views/search/stream-card";
 
 import { useSessionQuery } from "../auth/session-query";
 import { useLocale } from "../i18n/locale";
@@ -30,24 +40,39 @@ function readStreams(key: string) {
   return { items: [] as Stream[], preferred: "" };
 }
 
-export function ActivityStreams() {
+export function ActivityStreams({ title }: { title: string }) {
   const session = useSessionQuery();
   const hydrated = React.useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
-  const viewer = hydrated ? String(session.data?.user?.id ?? "") : "";
+  const viewer = String(session.data?.user?.id ?? "");
 
-  return <MemberStreams key={viewer} viewer={viewer} />;
+  return (
+    <MemberStreams
+      key={viewer && hydrated ? viewer : "initial"}
+      restore={hydrated}
+      title={title}
+      viewer={viewer}
+    />
+  );
 }
 
-function MemberStreams({ viewer }: { viewer: string }) {
+function MemberStreams({
+  restore,
+  title,
+  viewer,
+}: {
+  restore: boolean;
+  title: string;
+  viewer: string;
+}) {
   const locale = useLocale();
   const t = useTranslations("core.search.streams");
   const storageKey = "vitnode.streams.v1." + viewer;
   const [saved, setSaved] = React.useState(() =>
-    viewer ? readStreams(storageKey) : { items: [] as Stream[], preferred: "" },
+    viewer && restore ? readStreams(storageKey) : { items: [] as Stream[], preferred: "" },
   );
   const initial =
     saved.items.find(item => item.name === saved.preferred) ?? emptyStream;
@@ -56,7 +81,10 @@ function MemberStreams({ viewer }: { viewer: string }) {
   const [error, setError] = React.useState(false);
   const [now] = React.useState(() => Date.now());
 
+  const [editing, setEditing] = React.useState(false);
+
   const choose = (stream: Stream) => {
+    setEditing(false);
     setDraft(stream);
     setActive(stream);
   };
@@ -73,95 +101,111 @@ function MemberStreams({ viewer }: { viewer: string }) {
   const invalid = Boolean(draft.from && draft.to && draft.from > draft.to);
   const name = draft.name.trim();
   const remaining = saved.items.filter(item => item.name !== name);
-  const scopes = viewer
-    ? (["all", "recent", "mine", "following"] as const)
-    : (["all", "recent"] as const);
+  const scopes: Stream["scope"][] = viewer
+    ? ["all", "recent", "mine", "following"]
+    : ["all", "recent"];
   const params = streamParams(active, viewer, now);
+  const query = useInfiniteQuery(feedQueryOptions({ locale, params }));
+  const selected = saved.items.find(item => item.name === active.name);
+  const filtered = Boolean(
+    active.search || active.tags || active.types || active.from || active.to || active.sort === "oldest",
+  );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-      <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-1 md:flex-col">
+    <div className="mx-auto flex max-w-3xl flex-col gap-3 px-2 pt-3 pb-24 wrap-anywhere sm:gap-4 sm:px-4 sm:pt-6">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          {title}
+        </h1>
+        {saved.items.length > 0 && (
+          <select
+            aria-label={t("saved")}
+            className="bg-background text-foreground min-h-11 max-w-full rounded-lg border px-2 text-base sm:max-w-xs sm:text-sm"
+            onChange={event => choose(saved.items.find(item => item.name === event.target.value) ?? emptyStream)}
+            value={selected?.name ?? ""}
+          >
+            <option value="">{t("saved")}</option>
+            {saved.items.map(item => (
+              <option key={item.name} value={item.name}>
+                {saved.preferred === item.name ? "★ " : ""}
+                {item.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </header>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-1">
+          <select
+            aria-label={t("title")}
+            className="bg-background text-foreground min-h-11 min-w-0 flex-1 rounded-lg border px-2 text-base sm:hidden"
+            onChange={event => {
+              const scope = scopes.find(value => value === event.target.value);
+              if (scope) choose({ ...emptyStream, scope });
+            }}
+            value={active.scope}
+          >
+            {scopes.map(scope => (
+              <option key={scope} value={scope}>{t(scope)}</option>
+            ))}
+          </select>
+          <div className="hidden flex-wrap gap-1 sm:flex">
             {scopes.map(scope => (
               <Button
+                aria-pressed={active.scope === scope}
                 key={scope}
-                className="justify-start"
-                variant={
-                  active.scope === scope && !active.name ? "secondary" : "ghost"
-                }
+                variant={active.scope === scope ? "secondary" : "ghost"}
                 onClick={() => choose({ ...emptyStream, scope })}
               >
                 {t(scope)}
               </Button>
             ))}
           </div>
-          {saved.items.length > 0 && (
-            <section className="space-y-1 border-t pt-3">
-              <h2 className="text-muted-foreground text-xs">{t("saved")}</h2>
-              {saved.items.map(item => (
-                <div key={item.name} className="flex flex-wrap gap-1">
-                  <Button
-                    variant={active.name === item.name ? "secondary" : "ghost"}
-                    className="w-full justify-start"
-                    onClick={() => choose(item)}
-                  >
-                    <span className="truncate">
-                      {saved.preferred === item.name && "★ "}
-                      {item.name}
-                    </span>
-                  </Button>
-                  {active.name === item.name && (
-                    <>
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          persist(
-                            saved.items,
-                            saved.preferred === item.name ? "" : item.name,
-                          )
-                        }
-                      >
-                        {t("defaults")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          persist(
-                            saved.items.filter(row => row.name !== item.name),
-                            saved.preferred === item.name
-                              ? ""
-                              : saved.preferred,
-                          );
-                          choose(emptyStream);
-                        }}
-                      >
-                        {t("remove")}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ))}
-            </section>
-          )}
-          {error && <p role="alert">{t("storageError")}</p>}
-        </aside>
-        <section className="min-w-0 space-y-4">
-          <details className="bg-card rounded-xl border p-4">
-            <summary className="cursor-pointer font-medium">
-              {t("custom")}
-            </summary>
+          <Button
+            aria-controls="stream-filters"
+            aria-expanded={editing}
+            className="ms-auto min-h-11"
+            onClick={() => setEditing(!editing)}
+            variant={filtered || editing ? "secondary" : "ghost"}
+          >
+            <FunnelSimpleIcon aria-hidden />
+            {t("custom")}
+          </Button>
+        </div>
+        {selected && (
+          <div className="flex flex-wrap gap-1">
+            <Button
+              aria-pressed={saved.preferred === selected.name}
+              variant="outline"
+              onClick={() => persist(saved.items, saved.preferred === selected.name ? "" : selected.name)}
+            >
+              <StarIcon aria-hidden weight={saved.preferred === selected.name ? "fill" : "duotone"} />
+              {t("defaults")}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                persist(saved.items.filter(row => row.name !== selected.name), saved.preferred === selected.name ? "" : saved.preferred);
+                choose(emptyStream);
+              }}
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+              {t("remove")}
+            </Button>
+          </div>
+        )}
+        {error && <p role="alert">{t("storageError")}</p>}
+        <div id="stream-filters" hidden={!editing}>
             <form
-              className="mt-4 grid gap-3 sm:grid-cols-2"
+              className="bg-card text-card-foreground grid grid-cols-1 gap-3 rounded-xl border p-4 sm:grid-cols-2"
               onSubmit={event => {
                 event.preventDefault();
-                if (!invalid) choose(draft);
+                if (!invalid) choose({ ...draft, name: "" });
               }}
             >
               {(["search", "tags", "types", "from", "to"] as const).map(
                 field => (
-                  <label key={field} className="space-y-1 text-sm">
+                  <label key={field} className="grid min-w-0 gap-1 text-sm">
                     {t(field)}
                     <Input
                       type={
@@ -183,10 +227,10 @@ function MemberStreams({ viewer }: { viewer: string }) {
                   </label>
                 ),
               )}
-              <label className="grid gap-1 text-sm">
+              <label className="grid min-w-0 gap-1 text-sm">
                 {t("sort")}
                 <select
-                  className="bg-background rounded-md border p-2"
+                  className="bg-background text-foreground rounded-md border p-2 text-base sm:text-sm"
                   value={draft.sort}
                   onChange={e =>
                     setDraft({
@@ -200,7 +244,7 @@ function MemberStreams({ viewer }: { viewer: string }) {
                 </select>
               </label>
               {viewer && (
-                <label className="space-y-1 text-sm">
+                <label className="grid min-w-0 gap-1 text-sm">
                   {t("name")}
                   <Input
                     value={draft.name}
@@ -212,6 +256,7 @@ function MemberStreams({ viewer }: { viewer: string }) {
               {invalid && <p role="alert">{t("invalid")}</p>}
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button type="submit" disabled={invalid}>
+                  <CheckIcon aria-hidden />
                   {t("apply")}
                 </Button>
                 {viewer && (
@@ -225,6 +270,7 @@ function MemberStreams({ viewer }: { viewer: string }) {
                       choose(item);
                     }}
                   >
+                    <BookmarkSimpleIcon aria-hidden weight="duotone" />
                     {t("save")}
                   </Button>
                 )}
@@ -233,17 +279,18 @@ function MemberStreams({ viewer }: { viewer: string }) {
                   variant="ghost"
                   onClick={() => choose(emptyStream)}
                 >
+                  <ArrowClockwiseIcon aria-hidden />
                   {t("reset")}
                 </Button>
               </div>
             </form>
-          </details>
-          <SearchFeedContent
-            queryOptions={feedQueryOptions({ locale, params })}
-            variant="timeline"
-          />
-        </section>
+        </div>
       </div>
-    </main>
+      <SearchFeedList
+        highlight={params.search}
+        query={query}
+        renderCard={StreamCard}
+      />
+    </div>
   );
 }

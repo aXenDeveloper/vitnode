@@ -1,6 +1,6 @@
 import type { SiteNavigationItemRef } from "@vitnode/api/lib/site-navigation";
 
-import { CompassIcon, HouseIcon } from "@phosphor-icons/react/ssr";
+import { RowsIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import { siteNavigationItemKey } from "@vitnode/api/lib/site-navigation-display";
 import { manifest } from "@vitnode/api/manifest";
 
@@ -29,7 +29,7 @@ const CORE_NAVIGATION = {
     defineNavItem({
       description: "core.global.nav_items.discover_desc",
       href: "/discover",
-      icon: CompassIcon,
+      icon: RowsIcon,
       id: "discover",
       title: "core.global.nav_items.discover",
     }),
