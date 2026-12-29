@@ -11,7 +11,7 @@ import type { Capabilities, Conversation } from "@/contract/conversations";
 import type { ContentReference, SendMessageInput } from "@/contract/messages";
 
 import { startDirect } from "@/client/api";
-import { readDraft, useDraft, writeDraft } from "@/client/drafts";
+import { moveDraft, readDraft, useDraft, writeDraft } from "@/client/drafts";
 import { useChatsErrorText } from "@/client/error-text";
 import {
   chatsKeys,
@@ -20,6 +20,7 @@ import {
   useViewerProfile,
 } from "@/client/queries";
 
+import { EMPTY_BODY, trimBody } from "../composer/body";
 import { Composer } from "../composer/composer";
 import { NOT_SHARED } from "../message/avatar-props";
 import { newClientId } from "./client-id";
@@ -102,7 +103,17 @@ export const NewThreadView = ({
         message: { body, clientId: lastTry.current.clientId, context: about },
         userId,
       });
-      writeDraft(target, null);
+      // What changed while the message was on its way was not sent: it goes along.
+      const left = readDraft(target);
+      const isBodySent =
+        JSON.stringify(trimBody(left?.body ?? null) ?? EMPTY_BODY) ===
+        JSON.stringify(body);
+      const unsent = {
+        body: isBodySent ? null : (left?.body ?? null),
+        context: left?.context === about ? null : (left?.context ?? null),
+      };
+      writeDraft(target, unsent.body || unsent.context ? unsent : null);
+      moveDraft(userId, conversation.id);
       queryClient.setQueryData(
         chatsKeys.conversation(viewerId, conversation.id),
         conversation,
