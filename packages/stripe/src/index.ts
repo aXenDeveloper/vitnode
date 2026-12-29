@@ -18,7 +18,7 @@ import {
  * startup. A new SDK API version must pass review before the adapter builds.
  */
 export const STRIPE_API_VERSION =
-  "2026-12-16.endive" satisfies typeof Stripe.API_VERSION;
+  "2026-11-18.endive" satisfies typeof Stripe.API_VERSION;
 
 const THREE_DECIMAL_CURRENCIES = new Set(["bhd", "jod", "kwd", "omr", "tnd"]);
 const MAX_AMOUNT = 99_999_999;
@@ -365,3 +365,4 @@ export const StripePaymentAdapter = ({
     },
   };
 };
+
