@@ -14,7 +14,9 @@ jobs:
         with:
           ref: 3038eb47356517c4ddccb5ba20fa5d0c169df839
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
       - name: Inspect all frontend sources
         run: |
           npm install --prefix "$RUNNER_TEMP/ast" --no-audit --no-fund --ignore-scripts typescript@5.9.3
@@ -56,118 +58,4 @@ jobs:
           for(const dir of ['packages/vitnode/src','plugins','apps/demo/src','packages/create-vitnode-app'])scan(dir);
           console.log("SOURCE",JSON.stringify(stats));
           for(const [rule,paths] of Object.entries(results))for(let i=0;i<paths.length;i+=30)console.log('CHECK',JSON.stringify([rule,paths.slice(i,i+30)]));
-          JS
-      - name: Start an isolated development database and demo
-        run: |
-          cp apps/api/.env.example apps/api/.env
-          cp apps/demo/.env.example apps/demo/.env
-          docker compose -f apps/api/docker-compose.yml up -d database cache
-          for i in {1..60}; do
-            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
-            sleep 2
-          done
-          bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/demo.pid"
-          cd "$RUNNER_TEMP"
-          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1 axe-core@4.10.3
-          google-chrome --version
-          for i in {1..120}; do
-            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
-            kill -0 "$(cat demo.pid)" || break
-            sleep 3
-          done
-          tail -n 100 demo.log
-          exit 1
-      - name: Register the first local member and prepare example content
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          node --input-type=module <<'JS'
-          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
-          console.log("CREATE",r.status);
-          if(!r.ok)throw Error("Registration failed");
-          JS
-          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum --no-backdate > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
-          grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
-      - name: Evaluate routes on isolated sessions
-        env:
-          DEMO_PASS: DemoAdminQueue8-Local!
-        run: |
-          cd "$RUNNER_TEMP"
-          node --input-type=module <<'JS'
-          import { chromium } from "playwright";
-          import { readFileSync } from "node:fs";
-          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
-          const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
-          const browser=await chromium.launch({channel:"chrome"});
-          const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-          const operator=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
-          const routes=["/admin/core/moderation/warnings/actions","/admin/core/staff/admins/create","/admin/core/staff/admins/logs","/admin/core/staff/moderators/create","/admin/core/staff/moderators/logs","/admin/core/system/legal/privacy","/admin/core/users/roles/promotions","/admin/core/users/roles/temporary","/admin/core/ai/actions","/admin/core/content/tags","/admin/core/debug/ai","/admin/core/debug/cache","/admin/core/debug/cron","/admin/core/debug/deletions","/admin/core/debug/logs","/admin/core/debug/plugins","/admin/core/debug/queue","/admin/core/debug/search","/admin/core/debug/services","/admin/core/debug/vitnode","/admin/core/moderation/report-reasons","/admin/core/moderation/warnings","/admin/core/moderation/word-filter","/admin/core/staff/admins","/admin/core/staff/moderators","/admin/core/system/files","/admin/core/system/general","/admin/core/system/legal","/admin/core/system/navigation","/admin/core/system/plugins","/admin/core/users/notifications","/admin/core/users/profile-fields","/admin/core/users/reactions","/admin/core/users/roles","/admin/core/ai","/admin/core/debug","/admin/core/users","/forum/create/topic","/forum/me/pending","/login/reset-password","/login/verify-email","/modcp/approvals","/modcp/reports","/modcp/warnings","/settings/ai","/settings/devices","/settings/memberships","/settings/notifications","/settings/privacy","/settings/security","/settings/sso","/settings/standing","/admin/core","/admin","/blog","/discover","/files","/forum","/login","/modcp","/privacy","/register","/search","/settings","/terms","/"];
-          const selected=new Set(["/settings","/settings/privacy","/settings/security","/settings/notifications","/settings/devices","/admin/core","/admin/core/users","/admin/core/system/navigation","/admin/core/users/roles","/admin/core/debug","/modcp/reports","/forum","/blog","/forum/create/topic","/files","/search","/users/demo-admin","/modcp/warnings"]);
-          const extra=new Set();
-          for (const [ctx,admin] of [[member,false],[operator,true]]){
-            const res=await ctx.request.post(api+'sign_in',{data:{email:"demo-admin@example.com",password:process.env.DEMO_PASS,...(admin?{isAdmin:true}:{})},headers:{origin:base}});
-            console.log("SESSION",admin,res.status());
-            if (!res.ok()) throw Error("Session creation failed");
-          }
-          const capture=async (page,route,width)=>{
-           const data=(await page.screenshot({type:'png',animations:'disabled',caret:'hide'})).toString("base64");
-           const name=(route.slice(1).replaceAll('/','-')||'home')+'-'+width+'.png';
-           console.log("SHOT",name,data.length);
-           for(let i=0;i<data.length;i+=3200)console.log("PIC",name,i,data.slice(i,i+3200));
-          };
-          let completed=0,errors=0;
-          async function audit(route){
-           const mode=route.startsWith('/admin')&&route!='/admin'?'admin':route.startsWith('/login')||route==='/register'||route==='/admin'?'guest':'member';
-           const ctx=mode==="admin"?operator:mode==="guest"?guest:member;
-           const page=await ctx.newPage();
-           page.setDefaultTimeout(18000);
-           const pageErrors=[];
-           page.on('pageerror', e=>pageErrors.push(e.name));
-           try{
-            await page.setViewportSize({width:1366,height:900});
-            const response=await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:45000});
-            await page.locator("main, h1, form").first().waitFor({state:"attached",timeout:6500}).catch(()=>{});
-            await page.waitForLoadState('networkidle',{timeout:2400}).catch(()=>{});
-            await page.evaluate(()=>document.fonts.ready);
-            const target=new URL(page.url()).pathname;
-            if(route==="/forum"||route==="/blog"||route==="/discover"||route==="/settings"||route==="/admin/core/users"){
-              const links=await page.locator('a[href]').evaluateAll(els=>els.map(e=>new URL(e.href).pathname));
-              for(const re of [/^\/forum\/topics\/[^/]+$/, /^\/forum\/[^/]+$/, /^\/blog\/article\/[^/]+$/, /^\/blog\/category\/[^/]+$/, /^\/users\/[^/]+$/, /^\/admin\/core\/users\/\d+$/]){
-                const one=links.find(url=>re.test(url));
-                if(one&&!routes.includes(one))extra.add(one);
-              }
-            }
-            const findings=[];
-            for(const [width,height] of [[1366,900],[320,640],[390,844]]){
-             await page.setViewportSize({width,height});
-             await page.waitForTimeout(260);
-             const layout=await page.evaluate(()=>{
-               const d=document.documentElement;
-               const overflow=d.scrollWidth-d.clientWidth;
-               const offenders=overflow>1?[...document.querySelectorAll("main *")].filter(el=>el.getBoundingClientRect().right>d.clientWidth+1&&el.clientWidth).slice(0,4).map(el=>el.tagName+"."+String(el.className).slice(0,100)):[];
-               return {overflow,offenders,heads:document.querySelectorAll("h1").length,buttons:document.querySelectorAll("button").length};
-             });
-             if(width!==390){
-               try {
-                 if(!await page.evaluate(()=>Boolean(window.axe))) await page.evaluate(axe);
-                 const result=await page.evaluate(async()=> {
-                    const report=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
-                    return report.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes.slice(0,2).map(n=>n.target.join(' ').slice(0,180))]);
-                 });
-                 findings.push([width,layout,result]);
-               } catch(e) {findings.push([width,layout,["audit-failed",e.message.slice(0,90)]])}
-             }else findings.push([width,layout]);
-             if((width===390||width===1366)&&(selected.has(route)||extra.has(route))&&target===route)await capture(page,route,width);
-            }
-            console.log('REPORT',JSON.stringify({route,target,mode,status:response?.status(),findings,pageErrors}));
-            completed++;
-           }catch(e){console.log("SKIPPED",route,e.message.slice(0,140));errors++}
-           finally{await page.close()}
-          }
-          try{
-           for(let i=0;i<routes.length;i+=2)await Promise.all(routes.slice(i,i+2).map(audit));
-           for(const path of [...extra].slice(0,9))await audit(path);
-           console.log('DONE',completed,errors);
-          }finally{await browser.close()}
           JS
