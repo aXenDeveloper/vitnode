@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 
-import { randomUUID } from "node:crypto";
 import { and, asc, eq, isNull, like } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 
 import type { ModeratorContext } from "@/lib/moderation/access";
 
@@ -14,8 +14,8 @@ import {
   reviewableContentTypes,
 } from "@/content/approvals/server/queue";
 import { core_content_submissions } from "@/database/content-submissions";
-import { core_moderation_sanctions as sanctions } from "@/database/warnings";
 import { core_users } from "@/database/users";
+import { core_moderation_sanctions as sanctions } from "@/database/warnings";
 import { moderationSanctionAppliedEvent } from "@/events/moderation";
 import { spammerMarkedEvent } from "@/events/spam";
 import { insertAccountSanction } from "@/lib/moderation/sanctions/write";
@@ -136,16 +136,30 @@ export const markAsSpammer = async (
   const hiddenCount = hideContent ? await countSpammerContent(c, userId) : 0;
   const sanctionId = await db.transaction(async tx => {
     // Serialize concurrent moderator confirmations on the same account.
-    await tx.select({ id: core_users.id }).from(core_users).where(eq(core_users.id, userId)).for("update");
-    const [marked] = await tx.select({ id: sanctions.id }).from(sanctions)
-      .where(and(eq(sanctions.userId, userId), eq(sanctions.type, "suspension"),
-        isNull(sanctions.revokedAt), isNull(sanctions.endsAt), like(sanctions.idempotencyKey, "spam:%"))).limit(1);
+    await tx
+      .select({ id: core_users.id })
+      .from(core_users)
+      .where(eq(core_users.id, userId))
+      .for("update");
+    const [marked] = await tx
+      .select({ id: sanctions.id })
+      .from(sanctions)
+      .where(
+        and(
+          eq(sanctions.userId, userId),
+          eq(sanctions.type, "suspension"),
+          isNull(sanctions.revokedAt),
+          isNull(sanctions.endsAt),
+          like(sanctions.idempotencyKey, "spam:%"),
+        ),
+      )
+      .limit(1);
     if (marked) throw reportError(409, { error: "already_marked" });
     const row = await insertAccountSanction(tx, {
       actor: { type: "staff", userId: moderator.user.id },
       endsAt: null,
       idempotencyKey: "spam:" + randomUUID(),
-      reason: staffNote?.trim() || null,
+      reason: staffNote?.trim() ?? null,
       type: "suspension",
       userId,
     });
@@ -183,7 +197,9 @@ export const markAsSpammer = async (
   });
 
   forgetSuspension(c, userId, { disconnect: true });
-  const rejectedCount = rejectPending ? await rejectPendingSubmissions(c, moderator, userId) : 0;
+  const rejectedCount = rejectPending
+    ? await rejectPendingSubmissions(c, moderator, userId)
+    : 0;
 
   const events = c.get("events");
   await events.emit(moderationSanctionAppliedEvent, {

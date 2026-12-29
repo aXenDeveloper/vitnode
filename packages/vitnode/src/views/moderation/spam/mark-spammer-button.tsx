@@ -43,7 +43,10 @@ const markSpammer = async ({
   try {
     const response = await fetcherClient({
       plugin: manifest.id,
-      args: { body: { hideContent, rejectPending, staffNote }, params: { userId } },
+      args: {
+        body: { hideContent, rejectPending, staffNote },
+        params: { userId },
+      },
       method: "post",
       module: "moderation",
       options: { credentials: "include" },
@@ -122,8 +125,10 @@ export const MarkSpammerButton = ({
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const result = await markSpammer({
-      userId, hideContent: values.hideContent ?? false,
-      rejectPending: values.rejectPending ?? false, staffNote: values.staffNote ?? "",
+      userId,
+      hideContent: values.hideContent ?? false,
+      rejectPending: values.rejectPending ?? false,
+      staffNote: values.staffNote ?? "",
     });
     if (!result.ok) {
       toast.error(t("error"), { description: t(`errors.${result.failure}`) });
@@ -182,49 +187,49 @@ export const MarkSpammerButton = ({
                 )}
               </ul>
               <p className="text-muted-foreground text-xs">{review("hint")}</p>
-            <AutoForm
-              className="flex flex-col gap-4"
-              fields={[
-                {
-                  id: "staffNote",
-                  component: props => (
-                    <AutoFormTextarea {...props} label={review("reason")} maxLength={1000} rows={2} />
-                  ),
-                },
-                {
-                  id: "rejectPending",
-                  component: props => (
-                    <AutoFormSwitch {...props} label={review("reject")} description={review("warning")} />
-                  ),
-                },
-                {
-                  id: "hideContent",
-                  component: props => (
-                    <AutoFormSwitch
-                      {...props}
-                      description={t("hide_content_desc")}
-                      label={t("hide_content")}
-                    />
-                  ),
-                },
-              ]}
-              formSchema={formSchema}
-              layout={({ hideContent, rejectPending, staffNote }) => (
-                <>
-                  {staffNote}
-                  {rejectPending}
-                  {hideContent}
-                  <AutoFormSubmitButton
-                    className="w-full"
-                    variant="destructive"
-                  >
-                    <ProhibitIcon aria-hidden weight="duotone" />
-                    {t("submit")}
-                  </AutoFormSubmitButton>
-                </>
-              )}
-              onSubmit={onSubmit}
-            />
+                  <AutoForm
+                    className="flex flex-col gap-4"
+                    fields={[
+                      {
+                        id: "staffNote",
+                        component: props => (
+                          <AutoFormTextarea {...props} label={review("reason")} maxLength={1000} rows={2} />
+                        ),
+                      },
+                      {
+                        id: "rejectPending",
+                        component: props => (
+                          <AutoFormSwitch {...props} label={review("reject")} description={review("warning")} />
+                        ),
+                      },
+                      {
+                        id: "hideContent",
+                        component: props => (
+                          <AutoFormSwitch
+                            {...props}
+                            description={t("hide_content_desc")}
+                            label={t("hide_content")}
+                          />
+                        ),
+                      },
+                    ]}
+                    formSchema={formSchema}
+                    layout={({ hideContent, rejectPending, staffNote }) => (
+                      <>
+                        {staffNote}
+                        {rejectPending}
+                        {hideContent}
+                        <AutoFormSubmitButton
+                          className="w-full"
+                          variant="destructive"
+                        >
+                          <ProhibitIcon aria-hidden weight="duotone" />
+                          {t("submit")}
+                        </AutoFormSubmitButton>
+                      </>
+                    )}
+                    onSubmit={onSubmit}
+                  />
             </>
             )}
             </div>
