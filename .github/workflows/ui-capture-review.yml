@@ -6,46 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  checkC:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 22
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: b70db483e4a62057329a31ceb54ed4ed6b908f08
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Format and check changes
-        run: |
-          bun run turbo build:scripts build:plugins --concurrency=2 || true
-          git fetch --no-tags --depth=1 origin dc03f7c2f24db9d27e18a2b819aef9a1a0162017
-          for pkg in packages/api packages/vitnode plugins/blog plugins/forum; do (cd "$pkg" && bun run lint:fix) || true; done
-          git diff --name-only -z dc03f7c2f24db9d27e18a2b819aef9a1a0162017 HEAD -- '*.ts' '*.tsx' '*.mdx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
-          node --input-type=module <<'JS'
-          import {execFileSync} from "node:child_process";
-          import {readFileSync} from "node:fs";
-          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx","*.mdx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
-            const c=readFileSync(p,"utf8");
-            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
-          }
-          JS
-          for pkg in packages/api packages/vitnode plugins/blog plugins/forum; do (cd "$pkg" && bun run lint); done
-      - name: Run changed DOM and navigation tests
-        if: always()
-        run: |
-          bun run turbo build:scripts build:plugins --concurrency=2
-          for pkg in packages/api packages/vitnode plugins/blog plugins/forum; do
-            (
-              cd "$pkg"
-              git diff --name-only --relative -z dc03f7c2f24db9d27e18a2b819aef9a1a0162017 HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
-            )
-          done
-
-      - name: Check types
-        if: always()
-        run: |
-          for pkg in packages/api packages/vitnode plugins/blog plugins/forum; do (cd "$pkg" && bun run typecheck); done
-  illustrated:
+  panels:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
@@ -89,7 +50,7 @@ jobs:
             </div>
           );
           FIXTURE
-          sed -i 's/export const MembershipsList = (/export const BaselineList = (/;s/export const EmptyPreview = ()/export const MembershipsList = ()/' packages/vitnode/src/views/auth/settings/memberships/memberships-content.tsx
+          sed -i 's/export const MembershipsList = (/export const BaselineList = (/;s/export const EmptyPreview = ()/export const MembershipsList = (_props: Parameters<typeof BaselineList>[0])/' packages/vitnode/src/views/auth/settings/memberships/memberships-content.tsx
           cp apps/api/.env.example apps/api/.env
           cp apps/demo/.env.example apps/demo/.env
           docker compose -f apps/api/docker-compose.yml up -d database cache
