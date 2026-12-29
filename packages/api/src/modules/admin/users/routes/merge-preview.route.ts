@@ -77,7 +77,7 @@ export const previewAccountMergeAdminRoute = buildRoute({
     const target = await inspectMergeMember(c, targetId);
     if (!source || !target) return c.json(USER_NOT_FOUND, 404);
 
-    const reports = [];
+    const reports: (z.infer<typeof contribution> & { pluginId: string })[] = [];
     for (const { pluginId, previewMerge } of c.get("core").personalData) {
       if (!previewMerge) continue;
       const result = await previewMerge({ c, sourceId, targetId });

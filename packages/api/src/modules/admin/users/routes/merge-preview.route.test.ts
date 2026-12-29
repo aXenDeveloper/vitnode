@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
 import { writeAuditLog } from "@/lib/audit/write";
+import { createTestCache } from "@/tests/cache";
+import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 import { inspectMergeMember } from "../lib/merge-preview";
@@ -20,11 +22,28 @@ vi.mock("../lib/merge-preview", async importOriginal => ({
   inspectMergeMember: vi.fn(),
 }));
 
-const request = async (id: number, targetId: number) => {
+const request = async (id: number, targetId: number, allowed = true) => {
+  const cache = createTestCache();
+  await grantStaffPermissions(cache, {
+    permissions: allowed
+      ? [
+          {
+            module: "users",
+            permission: "can_preview_merge",
+            plugin: "@vitnode/core",
+          },
+        ]
+      : [],
+    userId: 1,
+  });
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
-    c.set("admin", { user: { id: 1 } } as unknown as Context["var"]["admin"]);
+    c.set("cache", cache);
+    c.set("admin", {
+      user: { id: 1, roleId: 2 },
+    } as unknown as Context["var"]["admin"]);
     c.set("core", {
+      authorization: { password: { enabled: true } },
       personalData: [
         {
           pluginId: "test",
@@ -50,6 +69,12 @@ const request = async (id: number, targetId: number) => {
 };
 
 describe("account merge preview", () => {
+  it("denies admins without the preview permission", async () => {
+    vi.clearAllMocks();
+    expect((await request(2, 3, false)).status).toBe(403);
+    expect(inspectMergeMember).not.toHaveBeenCalled();
+  });
+
   it.each([
     [1, 2],
     [2, 1],
