@@ -21,6 +21,7 @@ import {
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { is, Table as DrizzleTable } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core/dialect";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 import { type ForumApiPluginOptions, forumApiPlugin } from "@/config.api";
 import { forumContainers } from "@/content/forums";
@@ -156,7 +157,9 @@ export const createForumSite = ({
   const events: string[] = [];
   const outside: string[] = [];
   const dialect = new PgDialect();
-  let open = 0;
+  // Startup can register cron jobs while a historical import runs. Only
+  // count calls that escape a transaction from its own async scope.
+  const transactionScope = new AsyncLocalStorage<boolean>();
   const connect = (session: object, inTransaction = false): object =>
     new Proxy(session, {
       get: (target, property) => {
@@ -173,18 +176,17 @@ export const createForumSite = ({
               { id: 101 + memory.rows(forum_topics).length },
             ]);
           }
-          if (open > 0 && !inTransaction) outside.push(String(property));
+          if (transactionScope.getStore() && !inTransaction) {
+            outside.push(String(property));
+          }
           if (property === "transaction") {
             const [run] = args as [(tx: object) => Promise<unknown>];
-            open++;
 
-            return (
+            return transactionScope.run(true, () =>
               Reflect.apply(value, target, [
                 async (tx: object) => await run(connect(tx, true)),
-              ]) as Promise<unknown>
-            ).finally(() => {
-              open--;
-            });
+              ]) as Promise<unknown>,
+            );
           }
           const [table] = args;
           const statement: unknown = Reflect.apply(value, target, args);
