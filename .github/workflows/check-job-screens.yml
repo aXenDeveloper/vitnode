@@ -1,0 +1,106 @@
+name: Review background job controls
+on:
+  push:
+    branches: [docs/ux-comparison-20261229]
+    paths: ['.github/workflows/check-job-screens.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.version == 'before' && '5ead57a14c1671c4a86285f9fb8ff34fae424cfe' || '7919a2f58e8ff50a07c644fd08ff5e626256cc12' }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Start an isolated development database and demo
+        run: |
+          cp apps/api/.env.example apps/api/.env
+          cp apps/demo/.env.example apps/demo/.env
+          docker compose -f apps/api/docker-compose.yml up -d database cache
+          for i in {1..60}; do
+            if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
+            sleep 2
+          done
+          bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/demo.pid"
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          google-chrome --version
+          for i in {1..120}; do
+            if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
+            kill -0 "$(cat demo.pid)" || break
+            sleep 3
+          done
+          tail -n 100 demo.log
+          exit 1
+      - name: Exercise local seeded administrator and disposable queue
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          docker exec -i vitnode_postgres_dev_bun psql -v ON_ERROR_STOP=1 -U root -d vitnode <<'SQL'
+          INSERT INTO core_queue ("pluginId",name,queue,status,attempts,"availableAt","updatedAt","reservedAt","completedAt","lastError") VALUES
+            ('@vitnode/blog','publish-digest','newsletter','pending',0,now()+interval '1 hour',now(),null,null,null),
+            ('@vitnode/forum','index-topics','search','processing',1,now(),now(),now(),null,null),
+            ('@vitnode/core','prepare-preview','media','failed',3,now(),now(),null,now(),'The image service timed out.'),
+            ('@vitnode/core','clean-cache','default','completed',1,now(),now(),null,now(),null);
+          SQL
+          cd "$RUNNER_TEMP"
+          node --input-type=module <<'JS'
+          import { chromium } from "playwright";
+          import { createHash } from 'node:crypto';
+          const browser = await chromium.launch({ channel: 'chrome' });
+          const version = process.env.VERSION;
+          try {
+            const context = await browser.newContext({ reducedMotion:'reduce', locale:'en-US', viewport:{ width:1366, height:900 } });
+            const page = await context.newPage();
+            page.setDefaultTimeout(45000);
+            const base = "http://localhost:3000/admin";
+            await page.goto(base, { waitUntil:"domcontentloaded" });
+            await page.locator('input[type=email],input[name=email]').first().fill("test@test.com");
+            const pass = page.locator('input[type=password]').first();
+            await pass.fill("Test123!");
+            await page.waitForTimeout(1200);
+            await pass.press("Enter");
+            await pass.waitFor({state:'hidden'});
+            await page.goto(base+"/core/debug/queue",{waitUntil:'domcontentloaded'});
+            await page.getByText("prepare-preview",{exact:false}).first().waitFor();
+            const row = label => page.getByRole("row").filter({hasText:label}).first();
+            if(version === 'after'){
+              await row("prepare-preview").locator("button[aria-expanded]").first().click();
+              await page.getByRole("button",{name:"Retry job"}).first().waitFor();
+            }
+            for(const [width,height] of [[1366,900],[390,844]]){
+              await page.setViewportSize({width,height});
+              await page.evaluate(()=>document.fonts.ready);
+              await page.waitForTimeout(800);
+              const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+              const name=version+"-jobs-"+width+".png";
+              const bytes=await page.screenshot({ animations:"disabled", caret:"hide" });
+              console.log("SCREEN",name,width,height,bytes.length,createHash("sha256").update(bytes).digest("hex"));
+              console.log("OVERFLOW",name,overflow);
+              const data=bytes.toString("base64");
+              for(let i=0;i<data.length;i+=4096) console.log("PNG",name,i,data.slice(i,i+4096));
+            }
+            if(version === "after"){
+              await page.setViewportSize({width:1366,height:900});
+              for(const [job,action] of [["publish-digest","Cancel job"],["prepare-preview","Retry job"]]){
+                const button=page.getByRole("button",{name:action,exact:true});
+                if(!await button.count()) await row(job).locator("button[aria-expanded]").first().click();
+                await button.first().click();
+                const response=page.waitForResponse(r=>r.request().method()==="POST"&&r.url().includes("/queue/manage"));
+                await page.getByRole("alertdialog").getByRole("button",{name:action,exact:true}).click();
+                const status=(await response).status();
+                console.log("RESULT",action,status);
+                if(status!==200) throw Error(action);
+                await page.getByRole("alertdialog").waitFor({state:'hidden'});
+              }
+            }
+          } finally { await browser.close(); }
+          JS
