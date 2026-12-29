@@ -43,20 +43,66 @@ try {
       const data=await result.json()
       if(!data.result?.tools?.length) throw Error('Missing tools')
       console.log('CATALOG',data.result.tools.map(t=>t.name))
-      const session=(await context.cookies('http://localhost:8090')).map(c=>c.name+'='+c.value).join('; ')
-      const {spawnSync}=await import('node:child_process')
-      const input=[{id:1,method:"initialize",params:{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"demo",version:"0.1.0"}}},{id:2,method:"tools/list"},{id:3,method:"tools/call",params:{name:"vitnode.core.search",arguments:{search:"forum"}}}].map(m=>JSON.stringify({...m,jsonrpc:'2.0'})).join('\n')+'\n'
-      const child=spawnSync('node',['packages/mcp/stdio.mjs'],{input,encoding:'utf8',env:{...process.env,VITNODE_MCP_URL:'http://localhost:8090/api/mcp',VITNODE_MCP_COOKIE:session}})
-      if(child.status!==0) throw Error('Bridge failed')
-      const results=child.stdout.trim().split('\n').map(l=>JSON.parse(l))
-      console.log('Bridge checks',results.map(r=>[r.id,!!r.result,!!r.result?.isError]))
-      if(results.length!==3||!results[0].result?.serverInfo||!results[1].result?.tools?.length||!results[2].result?.content?.length||results[2].result.isError)throw Error('Bridge result missing')
-      for(const method of ['tools/list','tools/call']){
-        const r=await page.request.post('http://localhost:8091/api/mcp',{headers:{origin:'http://localhost:8091'},data:{jsonrpc:'2.0',id:4,method,params:{name:'vitnode.core.search',arguments:{search:'forum'}}}})
-        console.log('Unlisted role',method,r.status())
-        if(r.status()!==403)throw Error('Role was not denied')
+      await page.goto('data:text/plain;charset=utf-8,'+encodeURIComponent(JSON.stringify(data,null,2)))
+    }else{
+      await go(route)
+      if(admin && await page.locator('input[type=password]:visible').count()){
+        await page.locator('input[type=email]:visible').first().fill('test@test.com')
+        await page.locator('input[type=password]:visible').first().fill('Test123!')
+        await button(/^sign in$/i).click()
+        await wait(4000)
+        if(new URL(page.url()).pathname!==route)await go(route)
       }
-      break
+      if(id===1077)await page.getByText('Download link expired').first().click()
+      if(id===1073)await page.getByText('Custom stream',{exact:true}).first().click()
+      if(id===1076 && width===390)await button(/agenda/i).click()
+      if(id===1071){
+        const item=button(/@vitnode\/blog/i)
+        if(await item.getAttribute('aria-expanded')!=='true')await item.click()
+        await page.getByText(/Requirements for the installed version/i).first().scrollIntoViewIfNeeded()
+      }
+      if(id===1074){
+        await page.getByRole('tab',{name:/Password & passkeys|Security/i}).first().click()
+        await page.getByLabel('ID of the account to keep').fill(process.env.TARGET_ID)
+        await button(/Compare accounts/i).click()
+        await page.getByText(/Compare another account/i).first().scrollIntoViewIfNeeded()
+      }
+      if(id===1068)await page.locator('[aria-label^="Metadata ("]').first().click()
+      if(id===1070)await button(/check ips/i).click()
+      if(id===1072)await button(/related accounts/i).click()
+      if(id===1075)await button(/mark as spammer/i).click()
     }
+    await wait(2200)
+    if(id===1068){
+      await page.evaluate(()=>{
+        const el=[...document.querySelectorAll('pre,code')].find(x=>x.textContent.includes('uploadScan'))
+        let found=false
+        for(let child=el; child && child!==document.body;child=child.parentElement){
+          if(child.scrollHeight>child.clientHeight && child.clientHeight>0) {
+            child.scrollTop=child.scrollHeight
+            if (child.scrollTop>0)found=true
+          }
+        }
+        console.log(found)
+      })
+      await wait(500)
+    }
+    await page.evaluate(()=>document.fonts.ready)
+    console.log('SCREEN',width,(await page.locator('body').innerText()).slice(0,1250))
+    const data=await page.screenshot({type:'jpeg',quality:85,animations:'disabled'})
+    for(const block of data.toString('base64').match(/.{1,4096}/g)) console.log('IMAGE-'+width+' '+block)
   }
-} finally { await browser.close() }
+  if(id===1068){
+    const {execFileSync}=await import('node:child_process')
+    execFileSync('sudo',['systemctl','stop','clamav-daemon.socket','clamav-daemon'])
+    const file=await page.screenshot()
+    const r=await page.request.post(api+'/core/admin/files/editor',{headers,multipart:{file:{name:'example2.png',mimeType:'image/png',buffer:file}}})
+    console.log("Scanner unavailable",r.status())
+    if(r.status()!==503)throw Error("Expected 503 for scanner offline")
+  }
+} catch (error) {
+  console.log('Status', (await page.locator('body').innerText()).slice(0,800))
+  throw error
+} finally {
+  await browser.close()
+}

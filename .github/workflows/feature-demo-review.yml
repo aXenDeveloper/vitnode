@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1069,"sha":"8097837aeb96edee0aba4995f08effec4e5baf86"}]
+        include: [{"pr":1068,"sha":"81e96907b1cb22c39cb1614ead143d8c22730f0a"}]
     services:
       postgres:
         image: postgres:17
@@ -89,8 +89,7 @@ jobs:
           case "$DEMO_PR" in
             1069)
               (cd apps/api && PORT=8090 bun src/index.ts) > "$RUNNER_TEMP/mcp.log" 2>&1 &
-              (cd apps/api && VITNODE_MCP_ROLES=99999 PORT=8091 bun src/index.ts) > "$RUNNER_TEMP/other.log" 2>&1 &
-              sleep 7 ;;
+              sleep 6 ;;
             1076) bun run scripts/demo/calendar.ts --demo ;;
             1077)
               psql "$POSTGRES_URL" -c "UPDATE core_users SET \"emailVerified\"=true; INSERT INTO core_role_settings (\"roleId\",\"pluginId\",key,value) SELECT \"roleId\",'@vitnode/support','tickets.create','true'::jsonb FROM core_users WHERE email='test@test.com' ON CONFLICT DO NOTHING";;
