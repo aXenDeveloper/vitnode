@@ -141,7 +141,11 @@ const BookmarkCardView = ({
   return (
     <article
       aria-labelledby={titleId}
-      className="group bg-card text-card-foreground ring-border has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-background relative flex gap-3 rounded-xl p-3 shadow-sm ring-1 transition-shadow duration-150 ease-out hover:ring-foreground/20 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-offset-2 sm:p-4"
+      className={cn(
+        "group bg-card text-card-foreground ring-border relative flex gap-3 rounded-xl p-3 shadow-sm ring-1 sm:p-4",
+        "hover:ring-foreground/20 transition-shadow duration-150 ease-out",
+        "has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-background has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-offset-2",
+      )}
     >
       <Thumbnail card={card} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
