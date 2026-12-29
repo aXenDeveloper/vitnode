@@ -1,0 +1,4 @@
+@import './styles.css';
+@import '@vitnode/docs/styles.css';
+
+@source '../node_modules/fumadocs-ui/dist/**/*.js';

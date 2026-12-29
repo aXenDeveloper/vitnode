@@ -6,7 +6,10 @@ import {
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
+import { docsPlugin } from '@vitnode/docs/config'
 import { forumPlugin } from '@vitnode/forum/config'
+
+import { help } from './help.config.ts'
 
 export const vitNodeConfig = buildConfig({
   documentSecurity: {
@@ -51,6 +54,7 @@ export const vitNodeConfig = buildConfig({
   },
   navigation: {
     header: [
+      { item: { itemId: 'documentation', pluginId: '@vitnode/docs' } },
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
@@ -62,7 +66,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), forumPlugin()],
+  plugins: [blogPlugin(), forumPlugin(), docsPlugin(help)],
   theme: {
     defaultTheme: 'system',
   },

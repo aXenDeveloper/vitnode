@@ -36,6 +36,7 @@ import type {
 } from "./types";
 
 import { blogDemo } from "./blog";
+import { docsDemo } from "./docs";
 import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
 import { forumDemo } from "./forum";
 import { legalDemo } from "./legal";
@@ -63,6 +64,7 @@ import { cleanupDemoWarningReasons, seedDemoWarningReasons } from "./warnings";
 const MODULES: DemoModule[] = [
   forumDemo as DemoModule,
   blogDemo as DemoModule,
+  docsDemo as DemoModule,
   // After the modules that post: promotion rules look at what members wrote.
   roleAutomationDemo as DemoModule,
   // Last: once a Terms version requiring acceptance is in effect, members who
