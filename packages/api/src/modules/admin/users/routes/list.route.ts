@@ -1,7 +1,5 @@
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
-
 import { z } from "@hono/zod-openapi";
-import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { buildRoute } from "@/builders";
@@ -24,10 +22,6 @@ import { json } from "@/modules/openapi";
 import { roleReferenceSchema } from "../../roles/lib/role-reference";
 
 const avatarFile = alias(core_files, "user_avatar_file");
-
-/** One column of the user's newest open deletion request, as a scalar subquery. */
-const openDeletion = (column: AnyPgColumn) =>
-  sql`select ${column} from ${core_users_deletions} where ${core_users_deletions.userId} = ${core_users.id} and ${core_users_deletions.status} in ('pending', 'failed') order by ${core_users_deletions.createdAt} desc limit 1`;
 
 export const listUsersAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canView,
@@ -91,6 +85,25 @@ export const listUsersAdminRoute = buildRoute({
       (status): status is (typeof OPEN_ACCOUNT_DELETION_STATUSES)[number] =>
         (OPEN_ACCOUNT_DELETION_STATUSES as readonly string[]).includes(status),
     );
+    // Only pending requests are unique. Select one open request per user
+    // before joining, so failed attempts cannot multiply rows or split the
+    // status and scheduled time across two different requests.
+    const requests = core_users_deletions;
+    const openDeletion = c
+      .get("db")
+      .selectDistinctOn([requests.userId], {
+        userId: requests.userId,
+        status: requests.status,
+        scheduledAt: requests.scheduledAt,
+      })
+      .from(requests)
+      .where(inArray(requests.status, OPEN_ACCOUNT_DELETION_STATUSES))
+      .orderBy(
+        asc(requests.userId),
+        desc(requests.createdAt),
+        desc(requests.id),
+      )
+      .as("open_deletion");
     const data = await withPagination({
       params: {
         query,
@@ -133,15 +146,11 @@ export const listUsersAdminRoute = buildRoute({
             birthday: core_users.birthday,
             language: core_users.language,
             avatarKey: avatarFile.key,
-            deletionStatus: sql<
-              null | string
-            >`(${openDeletion(core_users_deletions.status)})`,
-            deletionScheduledAt:
-              sql<Date | null>`(${openDeletion(core_users_deletions.scheduledAt)})`.mapWith(
-                core_users_deletions.scheduledAt,
-              ),
+            deletionStatus: openDeletion.status,
+            deletionScheduledAt: openDeletion.scheduledAt,
           })
           .from(core_users)
+          .leftJoin(openDeletion, eq(openDeletion.userId, core_users.id))
           .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
           .leftJoin(avatarFile, eq(avatarFile.id, core_users.avatarId))
           .where(where)
@@ -161,23 +170,25 @@ export const listUsersAdminRoute = buildRoute({
     // Secondary roles are a user<->role join, so collect every assignment for
     // the listed users in a single query (with the role color alongside).
     const userIds = data.edges.map(user => user.id);
-    const heldUserIds = await findHeldUserIds(c, userIds);
-    const secondaryRoleRows = userIds.length
-      ? await c
-          .get("db")
-          .select({
-            userId: core_users_secondary_roles.userId,
-            roleId: core_users_secondary_roles.roleId,
-            roleColor: core_roles.color,
-            rolePrefix: core_roles.prefix,
-          })
-          .from(core_users_secondary_roles)
-          .innerJoin(
-            core_roles,
-            eq(core_roles.id, core_users_secondary_roles.roleId),
-          )
-          .where(inArray(core_users_secondary_roles.userId, userIds))
-      : [];
+    const [heldUserIds, secondaryRoleRows] = await Promise.all([
+      findHeldUserIds(c, userIds),
+      userIds.length
+        ? c
+            .get("db")
+            .select({
+              userId: core_users_secondary_roles.userId,
+              roleId: core_users_secondary_roles.roleId,
+              roleColor: core_roles.color,
+              rolePrefix: core_roles.prefix,
+            })
+            .from(core_users_secondary_roles)
+            .innerJoin(
+              core_roles,
+              eq(core_roles.id, core_users_secondary_roles.roleId),
+            )
+            .where(inArray(core_users_secondary_roles.userId, userIds))
+        : [],
+    ]);
 
     const secondaryByUser = Map.groupBy(secondaryRoleRows, row => row.userId);
 

@@ -2,9 +2,16 @@ import type { Context } from "hono";
 
 import { eq, inArray, or } from "drizzle-orm";
 
+import type { ReportScopeRef } from "@/lib/moderation/access";
+
 import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
+import { loadStaffPermissionsOfUsers } from "@/lib/check-staff-permission";
+import { canOnReport, isReportedAuthor } from "@/lib/moderation/access";
+import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
+
+import type { ReportRow } from "./reports";
 
 const LIMIT = 100;
 
@@ -28,8 +35,6 @@ export const listModeratorCandidates = async (c: Context) => {
     .with(roles)
     .select({
       id: core_users.id,
-      name: core_users.name,
-      nameCode: core_users.nameCode,
       roleId: core_users.roleId,
     })
     .from(core_users)
@@ -47,4 +52,25 @@ export const listModeratorCandidates = async (c: Context) => {
       ),
     )
     .limit(LIMIT);
+};
+
+/** Check live grants for a page without changing candidate order. */
+export const eligibleReportAssignees = async (
+  c: Context,
+  report: Pick<ReportRow, "reporterId" | "snapshot"> & ReportScopeRef,
+  candidates: readonly { id: number; roleId: number }[],
+): Promise<number[]> => {
+  const sets = await loadStaffPermissionsOfUsers(c, {
+    type: "moderator",
+    userIds: candidates.map(user => user.id),
+  });
+
+  return candidates.flatMap(user => {
+    const set = sets.get(user.id);
+    if (!set?.staff || isReportedAuthor({ set, user }, report)) return [];
+
+    return canOnReport(c, set, report, MODERATION_PERMISSIONS.manageReports)
+      ? [user.id]
+      : [];
+  });
 };
