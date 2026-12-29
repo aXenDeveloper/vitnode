@@ -90,6 +90,7 @@ export const ContentTestStorage = () => {
 
       <input
         accept="image/*"
+        aria-label={t("upload.label")}
         className="hidden"
         onChange={event => {
           const file = event.target.files?.[0];
@@ -126,7 +127,9 @@ export const ContentTestStorage = () => {
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>{fileName ?? t("upload.label")}</AttachmentTitle>
-          <AttachmentDescription>{description}</AttachmentDescription>
+          <AttachmentDescription role="status">
+            {description}
+          </AttachmentDescription>
         </AttachmentContent>
         {upload.data ? (
           <AttachmentActions>
@@ -144,6 +147,7 @@ export const ContentTestStorage = () => {
           </AttachmentActions>
         ) : (
           <AttachmentTrigger
+            aria-label={t("upload.label")}
             disabled={upload.isPending}
             onClick={() => inputRef.current?.click()}
           />

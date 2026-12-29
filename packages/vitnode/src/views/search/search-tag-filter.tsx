@@ -24,9 +24,9 @@ import { searchTagFacetsQueryOptions } from "./search-filters-query";
 import { SEARCH_TERM_DEBOUNCE_MS } from "./search-params";
 
 const chipClassName =
-  "bg-muted text-foreground flex h-7 max-w-full min-w-0 items-center gap-1 rounded-full ps-2.5 pe-0.5 text-sm";
+  "bg-muted text-foreground flex h-7 pointer-coarse:h-11 max-w-full min-w-0 items-center gap-1 rounded-full ps-2.5 pe-0.5 text-sm";
 const removeClassName =
-  "hover:bg-background focus-visible:ring-ring relative flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 [&_svg_path[opacity]]:hidden";
+  "hover:bg-background focus-visible:ring-ring relative flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11 [&_svg_path[opacity]]:hidden";
 
 /** The label of a selected slug: resolved by the API, else the slug itself. */
 const searchTagLabel = (
@@ -73,15 +73,17 @@ const TagOptions = ({
   term: string;
 }) => {
   const t = useTranslations("core.tags");
+  const tSearch = useTranslations("core.search");
   const locale = useLocale();
   const [debounced] = useDebounce(term.trim(), SEARCH_TERM_DEBOUNCE_MS / 2);
   const { data, isError, isPending } = useQuery(
     searchTagFacetsQueryOptions({ locale, tags: selected, term: debounced }),
   );
 
-  if (isPending) {
+  if (isPending || term.trim() !== debounced) {
     return (
-      <div className="flex flex-col gap-1 p-1">
+      <div className="flex flex-col gap-1 p-1" role="status">
+        <span className="sr-only">{tSearch("loading")}</span>
         <Skeleton className="h-8 rounded-md" />
         <Skeleton className="h-8 rounded-md" />
         <Skeleton className="h-8 rounded-md" />
@@ -100,7 +102,7 @@ const TagOptions = ({
   }
   if (!data.tags.length) {
     return (
-      <p className="text-muted-foreground px-2 py-3 text-sm leading-relaxed">
+      <p className="text-muted-foreground px-2 py-3 text-sm leading-relaxed" role="status">
         {t("filter_none")}
       </p>
     );
@@ -108,7 +110,7 @@ const TagOptions = ({
 
   return data.tags.map(tag => (
     <button
-      className="hover:bg-muted focus-visible:bg-muted flex min-h-9 items-center gap-2 rounded-md px-2 text-start text-sm focus-visible:outline-none pointer-coarse:min-h-11"
+      className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset flex min-h-9 items-center gap-2 rounded-md px-2 text-start text-sm focus-visible:outline-none pointer-coarse:min-h-11"
       key={tag.id}
       onClick={() => onPick(tag)}
       type="button"
@@ -242,7 +244,7 @@ export const SearchMissingTags = ({
       <WarningIcon aria-hidden="true" weight="duotone" />
       <AlertTitle>{t("missing_title")}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-3">
-        <span>
+        <span className="wrap-anywhere">
           {t("missing_desc", {
             count: missing.length,
             tags: missing.map(slug => `#${slug}`).join(", "),

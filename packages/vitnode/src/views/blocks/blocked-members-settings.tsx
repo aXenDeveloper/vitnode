@@ -141,6 +141,7 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
         ))}
       </NativeSelect>
       <Button
+        aria-description={`${user.name} (@${user.nameCode})`}
         disabled={busy === "level"}
         isLoading={busy === "remove"}
         onClick={() => void remove()}
@@ -208,14 +209,20 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
       ) : null}
       {query.isPending ? (
         SKELETON_ROWS.map(id => (
-          <li aria-hidden className={SETTINGS_ROW} key={id}>
+          <li
+            aria-hidden
+            className={cn(SETTINGS_ROW, "flex-wrap")}
+            key={id}
+          >
             <Skeleton className="size-9 shrink-0 rounded-full" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Skeleton className="h-5 w-32 max-w-full" />
               <Skeleton className="h-5 w-24 max-w-full" />
             </div>
-            <Skeleton className="h-8 w-24" />
-            <Skeleton className="h-8 w-24" />
+            <div className="flex w-full flex-wrap gap-2 @lg:w-auto">
+              <Skeleton className="h-8 w-24" />
+              <Skeleton className="h-8 w-24" />
+            </div>
           </li>
         ))
       ) : entries.length === 0 ? (

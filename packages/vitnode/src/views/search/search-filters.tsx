@@ -56,7 +56,7 @@ export const activeSearchFilterCount = ({
   types.length + authors.length + (range === "all" ? 0 : 1);
 
 const ROW =
-  "ease-fluid hover:bg-muted/70 flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 text-sm transition-colors duration-150 motion-reduce:transition-none";
+  "ease-fluid hover:bg-muted/70 flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 text-sm wrap-anywhere transition-colors duration-150 motion-reduce:transition-none";
 
 const middayOf = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
@@ -225,6 +225,7 @@ const DateGroup = ({
       }
     >
       <RadioGroup
+        aria-label={t("filters.date")}
         className="gap-0"
         onValueChange={value => {
           const next = value as SearchDateRange;
@@ -291,14 +292,14 @@ const AuthorGroup = ({
         <div className={filterFieldClassName}>
           {authors.map(author => (
             <span
-              className="bg-muted text-foreground flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full px-0.5 text-sm"
+              className="bg-muted text-foreground flex h-7 pointer-coarse:h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full px-0.5 text-sm"
               key={author.id}
             >
               <Avatar alt="" size={24} user={author} />
               <span className="min-w-0 truncate">{author.name}</span>
               <button
                 aria-label={t("removeAuthor", { name: author.name })}
-                className="hover:bg-background focus-visible:ring-ring relative flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 [&_svg_path[opacity]]:hidden"
+                className="hover:bg-background focus-visible:ring-ring relative flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11 [&_svg_path[opacity]]:hidden"
                 onClick={() => toggle(author)}
                 type="button"
               >

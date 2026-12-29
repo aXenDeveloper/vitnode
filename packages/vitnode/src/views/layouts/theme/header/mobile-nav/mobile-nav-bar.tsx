@@ -13,7 +13,7 @@ import { MobileNavIcon, MobileNavLink } from "./mobile-nav-parts";
 
 // The floating bar is 4rem tall and sits 1rem (or the safe area) above the edge.
 // Other bars fixed to the bottom add `--mobile-nav-offset` to clear it.
-const BODY_CLEARANCE_CSS = `@media (width < 40rem){body:has([data-slot="mobile-nav"]){--mobile-nav-offset:4.5rem;padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}}`;
+const BODY_CLEARANCE_CSS = `@media (width < 40rem){html:has([data-slot="mobile-nav"]){scroll-padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}body:has([data-slot="mobile-nav"]){--mobile-nav-offset:4.5rem;padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}}`;
 
 // Frosted glass, the same as the default tooltip: the popover color at 70%,
 // blurred, with a hairline and a soft shadow. Solid when blur is unsupported or
@@ -29,7 +29,7 @@ const GLASS_CSS = `.vn-mobile-nav-glass{background:color-mix(in oklab,var(--popo
 const tabClassName =
   "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-foreground/75 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
 
-const tabLabelClassName = "w-full truncate text-center text-xs font-medium";
+const tabLabelClassName = "line-clamp-2 w-full text-center text-xs leading-tight font-medium wrap-anywhere";
 
 /** The bar's built-in Menu tab, which opens the rest of the navigation. */
 export const MobileNavMenuButton = ({

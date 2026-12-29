@@ -35,7 +35,7 @@ export const EditorPanelHeader = ({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <h2 className="truncate text-base leading-6 font-semibold">{title}</h2>
+        <h2 className="text-base leading-6 font-semibold wrap-anywhere">{title}</h2>
 
         {description === undefined ? null : (
           <p className="text-muted-foreground text-xs leading-relaxed text-pretty wrap-anywhere">

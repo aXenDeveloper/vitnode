@@ -50,7 +50,7 @@ export const RecoveryCodes = ({
   const [saved, setSaved] = React.useState(false);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex min-w-0 flex-col gap-4">
       {!standalone ? (
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t("desc")}
@@ -58,15 +58,15 @@ export const RecoveryCodes = ({
       ) : null}
       <ul
         aria-label={t("list_label")}
-        className="bg-muted text-foreground grid grid-cols-2 gap-x-2 gap-y-2 rounded-lg p-3 font-mono text-sm tabular-nums sm:gap-x-4 sm:p-4"
+        className="bg-muted text-foreground grid grid-cols-1 gap-2 @2xs:grid-cols-2 rounded-lg p-3 font-mono text-sm tabular-nums sm:gap-x-4 sm:p-4"
       >
         {codes.map(code => (
-          <li className="select-all" key={code}>
+          <li className="wrap-anywhere select-all" key={code}>
             {code}
           </li>
         ))}
       </ul>
-      <label className="flex items-start gap-3 text-sm leading-relaxed">
+      <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed pointer-coarse:min-h-11">
         <Checkbox
           checked={saved}
           className="mt-1"

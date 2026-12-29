@@ -2,16 +2,16 @@ import { useTranslations } from "use-intl";
 
 /**
  * The unread marker; pressing it marks the topic read without opening it. It
- * hangs in the card's left padding, so the title starts at the same edge
- * whether the dot is there or not.
+ * sits beside the heading so the action is not read as part of the title.
  */
-export const UnreadDot = ({ onPress }: { onPress: () => void }) => {
+export const UnreadDot = ({ onPress, titleId }: { onPress: () => void; titleId: string }) => {
   const t = useTranslations("@vitnode/forum.forums.feed");
 
   return (
     <button
+      aria-describedby={titleId}
       aria-label={t("mark_read")}
-      className="group/dot focus-visible:outline-ring relative me-2 inline-flex size-2 items-center justify-center rounded-full align-middle before:absolute before:-inset-2 focus-visible:outline-2 focus-visible:outline-offset-4 pointer-coarse:before:-inset-y-5 pointer-coarse:before:-start-4"
+      className="group/dot focus-visible:outline-ring -ms-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 pointer-coarse:-ms-3 pointer-coarse:size-11 pointer-coarse:-my-2"
       onClick={onPress}
       title={t("mark_read")}
       type="button"

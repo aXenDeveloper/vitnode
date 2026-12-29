@@ -298,7 +298,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 {/* The `#reactions` target of the points; clears the sticky site
                 header and takes focus after the jump, like `#comments`. */}
                 <footer
-                  className="flex scroll-mt-24 flex-wrap items-center gap-3 pt-3 outline-none"
+                  className="flex scroll-mt-24 flex-wrap items-center gap-3 pt-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   id="reactions"
                   tabIndex={-1}
                 >
@@ -326,7 +326,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             scrolled to, and takes focus after the jump so the next Tab moves
             into the comments. */}
           <div
-            className="scroll-mt-24 outline-none"
+            className="scroll-mt-24 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
             id="comments"
             tabIndex={-1}
           >

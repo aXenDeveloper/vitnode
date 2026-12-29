@@ -1,4 +1,5 @@
 import {
+  ArrowCounterClockwiseIcon,
   CaretRightIcon,
   ClipboardTextIcon,
   FolderIcon,
@@ -13,6 +14,7 @@ import { FiltersDataTable } from "@/components/table/filters";
 import { useDataTableUrl } from "@/components/table/navigation";
 import { PaginationDataTable } from "@/components/table/pagination";
 import { withTableFilter } from "@/components/table/url-state";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -74,6 +76,17 @@ const StatusTabs = ({ status }: { status: ModcpApprovalStatus }) => {
                 )}
                 href={next ? `?${next}` : "?"}
                 onClick={event => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
+
                   event.preventDefault();
                   navigate(next);
                 }}
@@ -170,7 +183,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
 
         <span
           className={cn(
-            "line-clamp-2 w-fit max-w-full leading-snug font-medium text-pretty",
+            "line-clamp-2 w-fit max-w-full leading-snug font-medium text-pretty wrap-anywhere",
             item.title ? "text-foreground" : "text-muted-foreground italic",
           )}
           {...sharedItemPart(`/modcp/approvals/${item.id}`, "title")}
@@ -204,7 +217,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
         </span>
 
         {item.status === "rejected" && item.reason ? (
-          <span className="text-muted-foreground line-clamp-2 text-sm leading-relaxed">
+          <span className="text-muted-foreground line-clamp-2 text-sm leading-relaxed wrap-anywhere">
             {t("reason_preview", { reason: item.reason })}
           </span>
         ) : null}
@@ -212,7 +225,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
 
       <CaretRightIcon
         aria-hidden
-        className="text-muted-foreground mt-1 size-4 shrink-0"
+        className="text-muted-foreground mt-1 size-4 shrink-0 rtl:rotate-180"
       />
     </Link>
   );
@@ -221,7 +234,8 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
 const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
   const t = useTranslations("core.moderation.modcp.approvals");
   const { data } = useSuspenseQuery(modcpApprovalsQueryOptions(filter));
-  const { isPending } = useDataTableUrl();
+  const global = useTranslations("core.global");
+  const { isPending, navigate, searchParams } = useDataTableUrl();
   const isFiltered =
     filter.contentTypeId !== undefined || filter.containerId !== undefined;
 
@@ -248,6 +262,23 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
               )}
             </EmptyDescription>
           </EmptyHeader>
+          {isFiltered && (
+            <Button
+              isLoading={isPending}
+              onClick={() => {
+                const next = withTableFilter(searchParams, {
+                  id: "type",
+                  values: [],
+                });
+                navigate(withTableFilter(next, { id: "container", values: [] }));
+              }}
+              type="button"
+              variant="outline"
+            >
+              <ArrowCounterClockwiseIcon aria-hidden />
+              {global("clear_filters")}
+            </Button>
+          )}
         </Empty>
       ) : (
         <ul

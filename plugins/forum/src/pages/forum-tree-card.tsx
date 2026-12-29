@@ -66,7 +66,7 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-relaxed">
         <HrefLink
-          className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
+          className="text-foreground focus-visible:ring-ring w-fit max-w-full line-clamp-2 wrap-anywhere rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
           href={href}
           title={title}
           {...sharedItemPart(topicHref(post.topic.slug), "title")}
@@ -141,7 +141,7 @@ export const ForumTreeCard = ({
         />
         <div className="flex flex-col gap-1">
           <HrefLink
-            className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-foreground focus-visible:ring-ring w-fit max-w-full wrap-anywhere rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
             href={forumHref(node.slug)}
             {...sharedItemPart(forumHref(node.slug), "title")}
           >
@@ -190,7 +190,7 @@ export const ForumTreeCard = ({
                   {node.children.map(child => (
                     <li key={child.id}>
                       <HrefLink
-                        className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg p-1.5 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none"
+                        className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg p-1.5 pointer-coarse:min-h-11 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none"
                         href={
                           forumRedirect(child, locale) ?? forumHref(child.slug)
                         }

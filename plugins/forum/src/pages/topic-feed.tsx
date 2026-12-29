@@ -935,6 +935,7 @@ const FeedCard = ({
             ) : null}
             <div className="flex items-start">
               {topic.closed ? <ClosedMark /> : null}
+              {isUnread ? <UnreadDot onPress={onMarkRead} titleId={titleId} /> : null}
               <h3
                 className={cn(
                   "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere md:text-xl",
@@ -942,8 +943,6 @@ const FeedCard = ({
                 )}
                 id={titleId}
               >
-                {/* Part of the title's first line, so a long title wraps under it. */}
-                {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
                 <HrefLink
                   className="underline-offset-4 group-hover:underline focus-visible:outline-none"
                   data-card-link=""
@@ -1257,6 +1256,7 @@ export const TopicFeed = ({
           className="pointer-events-auto rounded-full shadow-lg"
           onClick={() => {
             reveal();
+            listRef.current?.focus({ preventScroll: true });
             listRef.current?.scrollIntoView({
               behavior: prefersReducedMotion() ? "auto" : "smooth",
               block: "start",
@@ -1271,7 +1271,7 @@ export const TopicFeed = ({
 
   if (topics.length === 0 && fresh.length === 0) {
     return (
-      <div className="flex flex-col gap-3" ref={listRef}>
+      <div className="flex scroll-mt-32 flex-col gap-3 rounded-lg focus-visible:outline-ring focus-visible:outline-2" ref={listRef} tabIndex={-1}>
         {newTopicsButton}
         <FeedEmpty
           canCreate={canCreate}
@@ -1286,8 +1286,9 @@ export const TopicFeed = ({
   return (
     <div
       aria-busy={feed.isFetching}
-      className="flex scroll-mt-24 flex-col gap-3"
+      className="flex scroll-mt-32 flex-col gap-3 rounded-lg focus-visible:outline-ring focus-visible:outline-2"
       ref={listRef}
+      tabIndex={-1}
     >
       {newTopicsButton}
       <ul className="flex flex-col gap-3" {...list.listProps}>
@@ -1297,10 +1298,8 @@ export const TopicFeed = ({
 
           return topic === null ? (
             <li
-              aria-label={t("feed.earlier")}
               className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
               key={item.key}
-              role="separator"
               {...list.rowProps(item)}
             >
               {t("feed.earlier")}

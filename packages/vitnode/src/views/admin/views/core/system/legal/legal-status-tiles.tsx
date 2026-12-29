@@ -117,7 +117,7 @@ const Tile = ({
         >
           <Icon aria-hidden weight="duotone" />
         </span>
-        <h3 className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-medium tracking-wide uppercase">
+        <h3 className="text-muted-foreground min-w-0 flex-1 text-xs font-medium tracking-wide uppercase wrap-anywhere">
           {label}
           {subtitle ? (
             <span className="tabular-nums">
@@ -143,7 +143,7 @@ const VersionTitle = ({
 }) => (
   <p
     className={cn(
-      "line-clamp-2 font-semibold text-balance",
+      "line-clamp-2 font-semibold text-balance wrap-anywhere",
       size === "lg" ? "text-lg leading-snug" : "text-base leading-snug",
     )}
     title={version.title}

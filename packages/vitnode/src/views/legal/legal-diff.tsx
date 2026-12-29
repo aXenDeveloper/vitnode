@@ -10,7 +10,7 @@ import { RichTextContent } from "@/components/rich-text";
 
 const Block = ({ node }: { node: RichTextNode }) => (
   <RichTextContent
-    className="leading-relaxed"
+    className="min-w-0 leading-relaxed wrap-anywhere"
     content={{ content: [node], type: "doc" }}
     zoomImages={false}
   />
@@ -79,7 +79,7 @@ export const LegalDiff = ({
             if (!showUnchanged) return null;
 
             return (
-              <li className="px-4 py-1 opacity-80" key={id}>
+              <li className="px-4 py-1" key={id}>
                 <Block node={block.node} />
               </li>
             );

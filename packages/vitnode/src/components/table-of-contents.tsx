@@ -115,6 +115,16 @@ const scrollToHeading = (
   id: string,
   navigate: Navigate,
 ) => {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey
+  )
+    return;
+
   const target = document.getElementById(id);
   if (!target) return;
 
@@ -256,7 +266,7 @@ export const TableOfContents = ({
             <a
               aria-current={index === from ? "location" : undefined}
               className={cn(
-                "block py-1.5 text-sm leading-snug wrap-anywhere transition-colors duration-150",
+                "focus-visible:outline-ring flex items-center rounded-sm py-1.5 text-sm leading-snug wrap-anywhere transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-11 motion-reduce:transition-none",
                 index === 0 && "pt-0",
                 index === headings.length - 1 && "pb-0",
                 index >= from && index <= to

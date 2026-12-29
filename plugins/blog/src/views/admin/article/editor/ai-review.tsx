@@ -96,7 +96,7 @@ const SuggestionCard = ({
   if (state === "applied" || state === "dismissed") {
     return (
       <li
-        className="text-muted-foreground flex items-center gap-2 py-1 text-sm outline-none"
+        className="text-muted-foreground flex items-center gap-2 rounded-lg py-1 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         ref={cardRef}
         tabIndex={-1}
       >
@@ -107,7 +107,7 @@ const SuggestionCard = ({
             state === "applied" && "text-success",
           )}
         />
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-0 flex-1 wrap-anywhere">
           {t(`fix.${state}`)}: {suggestion.message}
         </span>
         {state === "dismissed" ? (
@@ -129,11 +129,11 @@ const SuggestionCard = ({
 
   return (
     <li
-      className="flex flex-col gap-3 rounded-lg p-3 ring-1 ring-black/8 outline-none dark:ring-white/10"
+      className="flex flex-col gap-3 rounded-lg p-3 ring-1 ring-black/8 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:ring-white/10"
       ref={cardRef}
       tabIndex={-1}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">
           {t(`areas.${suggestion.area}`)}
         </span>
@@ -141,7 +141,7 @@ const SuggestionCard = ({
           <Badge variant="warning">{t("high")}</Badge>
         ) : null}
       </div>
-      <p className="text-sm leading-relaxed text-pretty">
+      <p className="text-sm leading-relaxed text-pretty wrap-anywhere">
         {suggestion.message}
       </p>
       {state === "open" && fix ? (

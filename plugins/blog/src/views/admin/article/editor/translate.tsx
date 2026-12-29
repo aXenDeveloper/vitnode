@@ -249,6 +249,7 @@ const focusField = (field: TranslatedField) => {
   for (const animation of target.getAnimations()) {
     if (animation.id === FIELD_HIGHLIGHT) animation.cancel();
   }
+  if (reduce) return;
   target.animate(
     [
       {
@@ -298,7 +299,7 @@ export const TranslationChecklist = ({
           <li className="flex min-h-8 items-center gap-2.5" key={row.field}>
             <CheckMark ok={row.state === "done"} />
             <button
-              className="flex-1 text-start text-sm underline-offset-4 hover:underline"
+              className="min-w-0 flex-1 text-start text-sm wrap-anywhere rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
               onClick={() => {
                 focusField(row.field);
               }}
@@ -374,14 +375,16 @@ export const ContentSourceLine = ({
 }) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
   const [expanded, setExpanded] = React.useState(false);
+  const sourceId = React.useId();
   const text = fieldText(editor.values, "content", editor.source);
   if (!text) return null;
 
   return (
     <div className="flex flex-col gap-2">
       <button
+        aria-controls={expanded ? sourceId : undefined}
         aria-expanded={expanded}
-        className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-1 text-start text-xs"
+        className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-1 text-start text-xs rounded-sm focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
         onClick={() => {
           setExpanded(value => !value);
         }}
@@ -397,7 +400,7 @@ export const ContentSourceLine = ({
         <span className="shrink-0 font-medium">
           {t("source_label", { language: editor.sourceName })}
         </span>
-        <span className="truncate" lang={editor.source}>
+        <span aria-hidden className="truncate" lang={editor.source}>
           {text}
         </span>
         <span className="sr-only">
@@ -409,6 +412,7 @@ export const ContentSourceLine = ({
       {expanded ? (
         <div
           className="bg-muted/50 rounded-md px-3 py-2 text-sm transition-opacity duration-150 ease-out motion-reduce:transition-none starting:opacity-0"
+          id={sourceId}
           lang={editor.source}
         >
           <RichTextContent

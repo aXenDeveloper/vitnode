@@ -29,9 +29,9 @@ export const AuthorOptions = ({
   );
   const authors = data?.authors ?? [];
 
-  if (isPending) {
+  if (isPending || term.trim() !== debounced) {
     return (
-      <div className="flex flex-col gap-1 p-1">
+      <div className="flex flex-col gap-1 p-1" role="status">
         <span className="sr-only">{t("filters.loadingAuthors")}</span>
         <Skeleton className="h-8 rounded-md" />
         <Skeleton className="h-8 rounded-md" />
@@ -53,7 +53,7 @@ export const AuthorOptions = ({
 
   if (authors.length === 0) {
     return (
-      <p className="text-muted-foreground px-2 py-3 text-center text-sm">
+      <p className="text-muted-foreground px-2 py-3 text-center text-sm wrap-anywhere" role="status">
         {t("filters.noAuthors", { term })}
       </p>
     );
@@ -67,7 +67,7 @@ export const AuthorOptions = ({
         return (
           <button
             aria-pressed={pressed}
-            className="hover:bg-muted focus-visible:bg-muted flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1 text-start text-sm outline-none pointer-coarse:min-h-11"
+            className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1 text-start text-sm outline-none pointer-coarse:min-h-11"
             key={author.id}
             onClick={() => onToggle(author)}
             type="button"

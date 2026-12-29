@@ -296,7 +296,7 @@ const usePostedReplyRef = (entry: Entry) => {
 };
 
 const anchorProps = (entry: Entry, className?: string) => ({
-  className: cn("scroll-mt-24 outline-none", className),
+  className: cn("scroll-mt-24 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2", className),
   id: entry.anchorId ?? undefined,
   tabIndex: entry.anchorId ? -1 : undefined,
 });
@@ -429,7 +429,7 @@ const QuoteButton = ({
         <Button
           aria-describedby={entry.authorId}
           aria-label={t("quote_reply")}
-          className="text-muted-foreground"
+          className="text-muted-foreground pointer-coarse:size-11"
           disabled={entry.item.isReplying}
           onClick={onQuote}
           onFocus={preloadContentCommentComposer}
@@ -553,7 +553,7 @@ const CommentBody = ({ entry }: { entry: Entry }) => {
 
   return (
     <>
-      <div data-comment-body={entry.anchorId ?? undefined}>
+      <div className="min-w-0 wrap-anywhere" data-comment-body={entry.anchorId ?? undefined}>
         {custom ? (
           custom(record)
         ) : entry.body ? (
@@ -591,7 +591,7 @@ const ShareButton = ({ entry }: { entry: Entry }) => {
           <Button
             aria-describedby={entry.authorId}
             aria-label={t("share.label")}
-            className="text-muted-foreground"
+            className="text-muted-foreground pointer-coarse:size-11"
             size="icon-sm"
             variant="ghost"
           />
@@ -608,7 +608,7 @@ const Reactions = ({ entry }: { entry: Entry }) => {
   if (!target || entry.node.hidden) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <ReactionBar target={target} />
     </div>
   );
@@ -720,14 +720,14 @@ const Notice = ({
   return (
     <div
       className={cn(
-        "bg-muted/40 flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2 transition-[border-color] duration-200",
+        "bg-muted/40 flex min-h-12 flex-wrap items-center justify-between gap-3 border-b px-4 py-2 transition-[border-color] duration-200 motion-reduce:transition-none",
         expanded ? "border-border" : "border-transparent",
       )}
     >
-      <p className="text-muted-foreground text-sm leading-relaxed italic">
+      <p className="text-muted-foreground min-w-0 text-sm leading-relaxed wrap-anywhere italic">
         {children}
       </p>
-      <div className="flex shrink-0 items-center gap-1 has-data-[slot=checkbox]:-me-2">
+      <div className="ms-auto flex shrink-0 items-center gap-1 has-data-[slot=checkbox]:-me-2">
         {onToggle ? (
           <Button
             aria-expanded={expanded}
@@ -888,9 +888,9 @@ const ReplyRow = ({
                       ) : null}
                     </div>
                     <CommentBody entry={entry} />
-                    <div className="-ms-2 flex min-h-8 items-center justify-between gap-2">
+                    <div className="-ms-2 flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2">
                       <LeadingAndReactions entry={entry} />
-                      <div className="ms-auto -me-2 flex items-center">
+                      <div className="ms-auto -me-2 flex min-w-0 flex-wrap items-center justify-end">
                         <ExtraActions entry={entry} />
                         <TooltipGroup>
                           <QuoteButton entry={entry} onQuote={startQuote} />
@@ -902,7 +902,7 @@ const ReplyRow = ({
                                   aria-describedby={entry.authorId}
                                   aria-expanded={entry.item.isReplying}
                                   aria-label={t("reply")}
-                                  className="text-muted-foreground"
+                                  className="text-muted-foreground pointer-coarse:size-11"
                                   onClick={() => {
                                     if (entry.item.isReplying) {
                                       entry.item.setIsReplying(false);
@@ -963,11 +963,12 @@ const ThreadReplyField = ({
       ) : (
         <CommentRevealPanel className="p-3" key="field">
           <button
+            aria-describedby={entry.authorId}
             className={cn(
               "border-input text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3",
               entry.thread.display.cardVariant
                 ? "bg-card dark:bg-input/30 min-h-9 pointer-coarse:min-h-11"
-                : "bg-background py-2.5",
+                : "bg-background py-2.5 pointer-coarse:min-h-11",
             )}
             onClick={() => {
               void openContentCommentComposer(() => {
@@ -1033,9 +1034,9 @@ const ThreadHead = ({
       </div>
       <Body className="flex flex-col gap-2 px-4 py-3">
         <CommentBody entry={entry} />
-        <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
+        <div className="-ms-1 flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2">
           <LeadingAndReactions entry={entry} />
-          <div className="ms-auto -me-2 flex items-center gap-2">
+          <div className="ms-auto -me-2 flex min-w-0 flex-wrap items-center justify-end gap-2">
             {replyCount > 0 ? (
               <span className="text-muted-foreground inline-flex items-center gap-1 text-sm tabular-nums">
                 {t.rich("reply_count", {
@@ -1044,7 +1045,7 @@ const ThreadHead = ({
                 })}
               </span>
             ) : null}
-            <div className="flex items-center">
+            <div className="flex min-w-0 flex-wrap items-center justify-end">
               <ExtraActions entry={entry} />
               <TooltipGroup>
                 <QuoteButton entry={entry} onQuote={onQuote} />
@@ -1079,7 +1080,7 @@ export const ContentCommentCard = ({
     <li
       {...props}
       className={cn(
-        "scroll-mt-24 outline-none",
+        "scroll-mt-24 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
         thread.animateEntries && ENTER_CLASS,
         className,
       )}

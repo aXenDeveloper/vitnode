@@ -180,6 +180,7 @@ const ChoiceRow = ({
               aria-label={t("item", { index: index + 1 })}
               autoComplete="off"
               className="placeholder:text-muted-foreground h-11 min-w-0 flex-1 scroll-mt-24 bg-transparent text-base outline-none pointer-fine:text-sm"
+              enterKeyHint="next"
               maxLength={optionMax}
               onChange={event => change(event.target.value)}
               onKeyDown={event => {

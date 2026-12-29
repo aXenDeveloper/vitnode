@@ -35,7 +35,7 @@ import { UserPreview, UserPreviewProvider } from "@/components/user-preview";
 
 import type { ReactionCatalogItem } from "./query";
 
-import { reactionTitle, whoReactedQueryOptions } from "./query";
+import { ReactionsRequestError, reactionTitle, whoReactedQueryOptions } from "./query";
 import { ReactionIcon } from "./reaction-icon";
 
 const ALL = "__all";
@@ -64,11 +64,14 @@ const WhoReactedSheet = ({
   const t = useTranslations("core.reactions");
   const locale = useLocale();
   const [filter, setFilter] = React.useState<string>(initialFilter ?? ALL);
+  const byCode = new Map(catalog.map(item => [item.code, item]));
+  // The last reaction of a kind can disappear while the live sheet is open.
+  const active = byCode.has(filter) && counts.some(({ code }) => code === filter) ? filter : ALL;
   const query = useInfiniteQuery({
-    ...whoReactedQueryOptions(target, filter === ALL ? null : filter),
+    ...whoReactedQueryOptions(target, active === ALL ? null : active),
     placeholderData: keepPreviousData,
   });
-  const byCode = new Map(catalog.map(item => [item.code, item]));
+  const unavailable = query.error instanceof ReactionsRequestError && [401, 403, 404].includes(query.error.status);
   const edges = query.data?.pages.flatMap(page => page.edges) ?? [];
 
   return (
@@ -78,25 +81,25 @@ const WhoReactedSheet = ({
       open={open}
     >
       <SheetContent className="flex flex-col gap-0 p-0 data-[side=right]:w-full">
-        <SheetHeader className="border-b p-4">
+        <SheetHeader className="shrink-0">
           <SheetTitle>{t("who.title")}</SheetTitle>
           <SheetDescription>{t("who.desc", { count: total })}</SheetDescription>
         </SheetHeader>
 
-        <div className="border-b px-4 py-2">
+        <div className="max-h-[35dvh] shrink-0 overflow-y-auto overscroll-contain border-b px-4 py-2">
           <ToggleGroup
             aria-label={t("who.filter")}
-            className="flex-wrap"
+            className="max-w-full flex-wrap"
             onValueChange={value => {
               const [next] = value;
               if (next) setFilter(next);
             }}
             size="sm"
             spacing={1}
-            value={[filter]}
+            value={[active]}
             variant="outline"
           >
-            <ToggleGroupItem value={ALL}>
+            <ToggleGroupItem className="max-w-full whitespace-normal pointer-coarse:h-11 pointer-coarse:after:hidden" value={ALL}>
               {t("who.all")} <span className="tabular-nums">{total}</span>
             </ToggleGroupItem>
             {counts.flatMap(({ code, count }) => {
@@ -109,6 +112,7 @@ const WhoReactedSheet = ({
                     count,
                     reaction: reactionTitle(item, locale),
                   })}
+                  className="pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:after:hidden"
                   key={code}
                   value={code}
                 >
@@ -122,7 +126,8 @@ const WhoReactedSheet = ({
 
         <div
           aria-busy={query.isFetching}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
+          className="flex min-h-24 flex-1 flex-col overflow-y-auto overscroll-contain p-2"
+          key={active}
         >
           {query.isPending ? (
             <ul aria-hidden="true" className="flex flex-col gap-1 px-2">
@@ -133,7 +138,7 @@ const WhoReactedSheet = ({
                 </li>
               ))}
             </ul>
-          ) : query.isError && !query.data ? (
+          ) : query.isError && (!query.data || unavailable || edges.length === 0) ? (
             <Empty role="alert">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -142,7 +147,7 @@ const WhoReactedSheet = ({
                 <EmptyTitle>{t("who.load_error.title")}</EmptyTitle>
                 <EmptyDescription>{t("who.load_error.desc")}</EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
+              {unavailable ? null : <EmptyContent>
                 <Button
                   isLoading={query.isFetching}
                   onClick={() => void query.refetch()}
@@ -151,7 +156,7 @@ const WhoReactedSheet = ({
                   <ArrowClockwiseIcon aria-hidden="true" />
                   {t("retry")}
                 </Button>
-              </EmptyContent>
+              </EmptyContent>}
             </Empty>
           ) : edges.length === 0 ? (
             <Empty>
@@ -209,7 +214,7 @@ const WhoReactedSheet = ({
                             link
                             user={edge.user}
                           />
-                          <span className="text-muted-foreground text-xs">
+                          <span className="text-muted-foreground text-xs wrap-anywhere">
                             {item ? reactionTitle(item, locale) : edge.reaction}
                             {" · "}
                             <DateFormat date={edge.createdAt} />
@@ -220,7 +225,7 @@ const WhoReactedSheet = ({
                   })}
                 </ul>
               </UserPreviewProvider>
-              {query.isFetchNextPageError ? (
+              {query.isError ? (
                 <p
                   className="text-muted-foreground px-2 pt-2 text-sm"
                   role="alert"
@@ -228,15 +233,21 @@ const WhoReactedSheet = ({
                   {t("who.load_error.title")}
                 </p>
               ) : null}
-              {query.hasNextPage ? (
+              {query.isRefetchError ? (
+                <Button className="m-2" isLoading={query.isFetching} onClick={() => void query.refetch()} variant="outline">
+                  <ArrowClockwiseIcon aria-hidden="true" />
+                  {t("retry")}
+                </Button>
+              ) : query.hasNextPage ? (
                 <Button
                   className="m-2"
+                  disabled={query.isPlaceholderData || (query.isFetching && !query.isFetchingNextPage)}
                   isLoading={query.isFetchingNextPage}
                   onClick={() => void query.fetchNextPage()}
                   variant="outline"
                 >
-                  <CaretDownIcon aria-hidden="true" />
-                  {t("who.load_more")}
+                  {query.isFetchNextPageError ? <ArrowClockwiseIcon aria-hidden="true" /> : <CaretDownIcon aria-hidden="true" />}
+                  {query.isFetchNextPageError ? t("retry") : t("who.load_more")}
                 </Button>
               ) : null}
             </>

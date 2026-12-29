@@ -1,5 +1,6 @@
 import type { NotificationState } from "@vitnode/api/lib/notifications/types";
 
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -8,10 +9,15 @@ import type { NavItemPanelProps } from "@/lib/nav-items";
 import type { NotificationItemProps } from "@/views/notifications/notification-item";
 import type { NotificationsFeedFilter } from "@/views/notifications/notifications-query";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useNotificationState } from "@/views/notifications/notification-state-store";
 import { NotificationsPanelContent } from "@/views/notifications/notifications-bell-content";
 import { NotificationsFeed } from "@/views/notifications/notifications-feed";
-import { notificationsFeedQueryOptions } from "@/views/notifications/notifications-query";
+import {
+  notificationsFeedQueryOptions,
+  NotificationsRequestError,
+} from "@/views/notifications/notifications-query";
 
 import { useSessionQuery } from "../auth/session-query";
 import { useNotificationActions } from "./actions";
@@ -34,11 +40,15 @@ const BellFeed = ({
   );
   const { fetchNextPage, refetch } = feed;
 
-  return (
+  const forbidden =
+    feed.error instanceof NotificationsRequestError && feed.error.status === 403;
+
+  const panel = (
     <NotificationsFeed
-      className="h-full"
+      className="min-h-0 flex-1"
       feed={{
         fetchNextPage: () => void fetchNextPage(),
+        forbidden,
         hasNextPage: feed.hasNextPage,
         isError: feed.isError,
         isFetching: feed.isFetching,
@@ -52,6 +62,28 @@ const BellFeed = ({
       label={t(`filter.${filter}`)}
       {...itemActions}
     />
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {feed.isRefetchError && !forbidden && items.length > 0 ? (
+        <Alert className="shrink-0" variant="warning">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            {t("load_error.title")}
+            <Button
+              isLoading={feed.isFetching}
+              onClick={() => void refetch()}
+              size="sm"
+              variant="outline"
+            >
+              <ArrowClockwiseIcon aria-hidden="true" />
+              {t("retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {panel}
+    </div>
   );
 };
 

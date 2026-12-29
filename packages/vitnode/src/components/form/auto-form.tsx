@@ -50,8 +50,8 @@ import {
   AutoFormFieldLayoutProvider,
   useAutoFormFieldLayout,
 } from "./common/field-layout";
+import { focusTargetOf } from "./common/focus-target";
 import { htmlPatternOrUndefined } from "./common/html-pattern";
-import { AUTO_FORM_TIP_SLOT } from "./common/tip";
 
 export type { AnyFormFieldApi, FormFieldApi } from "../ui/form";
 export { setFormFieldError } from "../ui/form";
@@ -214,28 +214,11 @@ export const AutoFormFieldSlot = ({
 }) => <>{component(props)}</>;
 
 const INVALID_FIELD_SELECTOR = "[data-slot=field][data-invalid=true]";
-const FOCUSABLE_SELECTOR =
-  "input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [contenteditable=true], [tabindex]:not([tabindex='-1'])";
 
 const outermostInvalidFields = (root: HTMLElement): HTMLElement[] =>
   [...root.querySelectorAll<HTMLElement>(INVALID_FIELD_SELECTOR)].filter(
     element => !element.parentElement?.closest(INVALID_FIELD_SELECTOR),
   );
-
-// Help buttons sit before the control, so they are never a focus target.
-const focusTargetOf = (fieldElement: HTMLElement): HTMLElement | null => {
-  const candidates = [
-    ...fieldElement.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-  ].filter(element => element.dataset.slot !== AUTO_FORM_TIP_SLOT);
-
-  return (
-    candidates.find(
-      element => element.getAttribute("aria-invalid") === "true",
-    ) ??
-    candidates[0] ??
-    null
-  );
-};
 
 // A damped sine sampled densely and played linearly: three swings that fade
 // out on their own, so the shake reads as one fluid motion instead of a

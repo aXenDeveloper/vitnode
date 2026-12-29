@@ -25,7 +25,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 
 import type {
   ReactionCatalogItem,
@@ -280,7 +279,7 @@ const ReactionPill = ({
       }
       aria-pressed={opensWho ? undefined : mine}
       className={cn(
-        "h-7 gap-1 rounded-full px-2 tabular-nums",
+        "h-7 gap-1 rounded-full px-2 tabular-nums pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:after:hidden",
         mine
           ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/15 aria-expanded:bg-primary/15 dark:border-primary/40 dark:bg-primary/10 dark:hover:bg-primary/15"
           : "text-muted-foreground",
@@ -337,7 +336,7 @@ const GuestReactLink = () => {
         aria-label={t("sign_in_to_react")}
         className={cn(
           buttonVariants({ size: "icon-xs", variant: "ghost" }),
-          "text-muted-foreground size-7 rounded-full",
+          "text-muted-foreground size-7 rounded-full pointer-coarse:size-11",
         )}
         search={{ returnTo }}
         to={LOGIN_PATH}
@@ -378,7 +377,6 @@ const ReactionBarItems = ({
 }) => {
   const t = useTranslations("core.reactions");
   const shouldReduceMotion = useReducedMotion();
-  const isCoarsePointer = useCoarsePointer();
   const listRef = React.useRef<HTMLUListElement>(null);
   const pickerRef = React.useRef<HTMLButtonElement>(null);
   const [flight, setFlight] = React.useState<null | ReactionFlightPlan>(null);
@@ -418,7 +416,7 @@ const ReactionBarItems = ({
     <MotionFeatures>
       <ul
         aria-label={t("label")}
-        className="flex flex-wrap items-center gap-1"
+        className="flex min-w-0 flex-wrap items-center gap-1"
         ref={listRef}
       >
         <AnimatePresence initial={false}>
@@ -477,12 +475,12 @@ const ReactionBarItems = ({
       ) : guest ? (
         <GuestReactLink />
       ) : null}
-      {/* On touch, tapping a pill reacts and the who-reacted hover card can't open. */}
-      {isCoarsePointer && canAct && summary.total > 0 ? (
+      {/* The list must be reachable without hover or toggling a reaction. */}
+      {canAct && summary.total > 0 ? (
         <Button
           aria-haspopup="dialog"
           aria-label={t("peek.see_everyone")}
-          className="text-muted-foreground size-7 rounded-full"
+          className="text-muted-foreground size-7 rounded-full pointer-coarse:size-11"
           onClick={() => {
             onWhoChange({ filter: null, open: true });
           }}
@@ -568,8 +566,8 @@ const ReactionBarInner = ({
         <span className="sr-only" role="status">
           {t("label")}
         </span>
-        <Skeleton className="h-7 w-12 rounded-full" />
-        <Skeleton className="size-7 rounded-full" />
+        <Skeleton className="h-7 w-12 rounded-full pointer-coarse:h-11" />
+        <Skeleton className="size-7 rounded-full pointer-coarse:size-11" />
       </div>
     );
   }
@@ -578,7 +576,7 @@ const ReactionBarInner = ({
     return (
       <div
         className={cn(
-          "text-muted-foreground flex items-center gap-2 text-sm",
+          "text-muted-foreground flex min-w-0 flex-wrap items-center gap-2 text-sm wrap-anywhere",
           className,
         )}
         ref={ref}
@@ -621,7 +619,7 @@ const ReactionBarInner = ({
   return (
     <div
       aria-busy={toggle.isPending || summary.isFetching}
-      className={cn("flex flex-wrap items-center gap-1", className)}
+      className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}
       ref={ref}
     >
       <ReactionBarItems

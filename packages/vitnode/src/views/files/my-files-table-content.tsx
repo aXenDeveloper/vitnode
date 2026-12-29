@@ -27,7 +27,7 @@ export const MyFilesTableContent = ({
         header: t("list.dimensions"),
         cell: ({ row }) =>
           row.dimensions ? (
-            `${row.dimensions.width}x${row.dimensions.height}`
+            `${row.dimensions.width} × ${row.dimensions.height}`
           ) : (
             <span className="text-muted-foreground">—</span>
           ),

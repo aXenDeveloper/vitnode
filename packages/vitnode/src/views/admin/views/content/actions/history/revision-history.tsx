@@ -116,10 +116,11 @@ const RevisionTimeline = ({
     return <ContentPanelSkeleton />;
   }
 
-  if (!history.data) {
+  if (!history.data || history.isRefetchError) {
     return (
       <ContentPanelError
         description={t("list_load_failed")}
+        isRetrying={history.isFetching}
         onRetry={() => void history.refetch()}
       />
     );

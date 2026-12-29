@@ -75,6 +75,7 @@ export const submitTopicShortcut = (
   // The editor handles Mod+Enter itself and marks the key handled.
   if (
     !event.defaultPrevented &&
+    !event.nativeEvent.isComposing &&
     (event.metaKey || event.ctrlKey) &&
     event.key === "Enter"
   ) {
@@ -120,6 +121,7 @@ export const TitleField = ({
           <InputGroupInput
             autoComplete="off"
             className="text-base font-medium md:text-base"
+            enterKeyHint="next"
             maxLength={otherProps.maxLength}
             name={field.name}
             onBlur={field.onBlur}
@@ -129,7 +131,7 @@ export const TitleField = ({
             onKeyDown={event => {
               // A title is one line: Enter moves on to the message instead of
               // posting half a topic.
-              if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && !event.metaKey && !event.ctrlKey) {
                 event.preventDefault();
                 event.currentTarget.form
                   ?.querySelector<HTMLElement>('[contenteditable="true"]')

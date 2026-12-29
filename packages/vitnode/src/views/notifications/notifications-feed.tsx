@@ -91,6 +91,7 @@ const useRowMotion = (ids: readonly number[]) => {
 
 export interface NotificationsFeedState {
   fetchNextPage: () => void;
+  forbidden?: boolean;
   hasNextPage: boolean;
   isError: boolean;
   isFetching: boolean;
@@ -146,7 +147,7 @@ const DayHeader = ({ date, isFirst }: { date: Date; isFirst: boolean }) => {
         isFirst ? "pt-1" : "pt-3",
       )}
     >
-      <span className="shrink-0 first-letter:uppercase">{label}</span>
+      <span className="min-w-0 wrap-anywhere first-letter:uppercase">{label}</span>
       <span aria-hidden className="bg-border h-px flex-1" />
     </div>
   );
@@ -158,7 +159,7 @@ const LoadMoreRow = ({ feed }: { feed: NotificationsFeedState }) => {
   if (!feed.isFetchNextPageError) return <RowSkeleton />;
 
   return (
-    <div className="flex items-center justify-between gap-2 p-2" role="alert">
+    <div className="flex flex-wrap items-center justify-between gap-2 p-2" role="alert">
       <span className="text-muted-foreground text-sm leading-relaxed">
         {t("load_more_error")}
       </span>
@@ -193,6 +194,7 @@ export const NotificationsFeed = ({
   label: string;
 }) => {
   const t = useTranslations("core.global.notifications");
+  const tErrors = useTranslations("core.global.errors");
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const attachScrollArea = React.useCallback((node: HTMLDivElement | null) => {
     scrollRef.current = node;
@@ -225,17 +227,15 @@ export const NotificationsFeed = ({
 
   const virtualItems = virtualizer.getVirtualItems();
   const lastIndex = virtualItems.at(-1)?.index ?? -1;
-  const {
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-  } = feed;
+  const { fetchNextPage, hasNextPage, isFetchNextPageError } = feed;
 
   const shouldLoadMore =
     lastIndex >= rows.length - LOAD_MORE_THRESHOLD &&
     hasNextPage &&
-    !isFetchingNextPage &&
+    !feed.isFetching &&
+    !feed.isFetchingNextPage &&
+    !feed.isError &&
+    !feed.forbidden &&
     !isFetchNextPageError;
 
   // Not an event: the rendered range also reaches the end without a scroll
@@ -257,18 +257,22 @@ export const NotificationsFeed = ({
     );
   }
 
-  if (feed.isError && items.length === 0) {
+  if (feed.forbidden || (feed.isError && items.length === 0)) {
     return (
       <LoadErrorEmpty
         className={cn("p-6", className)}
-        description={t("load_error.desc")}
+        description={feed.forbidden ? tErrors("403.desc") : t("load_error.desc")}
         icon={<BellSlashIcon aria-hidden="true" weight="duotone" />}
-        retry={{
-          isLoading: feed.isFetching,
-          label: t("retry"),
-          onClick: feed.refetch,
-          size: "sm",
-        }}
+        retry={
+          feed.forbidden
+            ? undefined
+            : {
+                isLoading: feed.isFetching,
+                label: t("retry"),
+                onClick: feed.refetch,
+                size: "sm",
+              }
+        }
         title={t("load_error.title")}
       />
     );

@@ -70,8 +70,9 @@ export const DeletePasskeyButton = ({
           <TooltipTrigger
             render={
               <Button
+                aria-description={name}
                 aria-label={t("delete.action")}
-                className="relative after:absolute after:-inset-1.5"
+                className="pointer-coarse:size-11"
                 size="icon-sm"
                 variant="destructive"
               >

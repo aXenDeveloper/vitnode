@@ -58,14 +58,20 @@ export const SettingsSearchInput = ({
     <input
       aria-label={label}
       autoComplete="off"
-      className="placeholder:text-muted-foreground h-8 w-full min-w-0 bg-transparent text-base outline-none pointer-fine:text-sm"
+      className="placeholder:text-muted-foreground h-8 w-full min-w-0 bg-transparent text-base outline-none pointer-coarse:h-11 pointer-fine:text-sm"
       onChange={event => {
         onValueChange(event.target.value);
       }}
       onFocus={onFocus}
       // Enter in the search must not submit a form around it.
       onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
         if (event.key === "Enter") event.preventDefault();
+        if (event.key === "Escape" && value) {
+          event.preventDefault();
+          event.stopPropagation();
+          onValueChange("");
+        }
       }}
       placeholder={label}
       spellCheck={false}
@@ -84,7 +90,7 @@ export const SettingsNoResults = ({
   title: string;
 }) => (
   <div
-    className="flex h-full flex-col items-center justify-center gap-2 text-center"
+    className="flex h-full flex-col items-center justify-center gap-2 text-center wrap-anywhere"
     role="status"
   >
     <MagnifyingGlassMinusIcon
