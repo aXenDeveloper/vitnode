@@ -86,6 +86,7 @@ import {
   unnestHeaderRow,
   updateDraftRow,
 } from "./navigation-model";
+import { NavigationPresentationField } from "./navigation-presentation";
 import { SortableRows } from "./navigation-rows";
 import { SortableHeaderTree } from "./navigation-tree";
 import { useSkipFlipFromKeyboard } from "./use-flip-rows";
@@ -320,6 +321,7 @@ const TreeRow = ({
   controls,
   isDragging,
   isDropdown,
+  layoutLabel,
   link,
   path,
   rowRef,
@@ -329,6 +331,7 @@ const TreeRow = ({
   controls: RowReorderControls;
   isDragging: boolean;
   isDropdown?: boolean;
+  layoutLabel?: string;
   link: DraftLink;
   path: Path;
   rowRef: NavigationRowRef;
@@ -388,7 +391,14 @@ const TreeRow = ({
             fallback={isDropdown ? ListLineIcon : LinkLineIcon}
             icon={iconOf(link)}
           />
-          <span className="truncate font-medium">{nameOf(link)}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{nameOf(link)}</span>
+            {layoutLabel ? (
+              <span className="text-muted-foreground truncate text-xs">
+                {layoutLabel}
+              </span>
+            ) : null}
+          </span>
           {isSelected ? null : (
             <span
               className={cn(
@@ -493,10 +503,12 @@ const focusMove = (id: string, kind: string) => {
 const HeaderRowMoves = ({
   draft,
   onChange,
+  onSelect,
   row,
 }: {
   draft: NavigationDraft;
   onChange: (draft: NavigationDraft) => void;
+  onSelect: TreeContext["onSelect"];
   row: HeaderTreeRow;
 }) => {
   const t = useTranslations("admin.system.navigation.row");
@@ -510,6 +522,7 @@ const HeaderRowMoves = ({
   const unnested = unnestHeaderRow(draft.header, row.id);
   const setHeader = (header: DraftHeaderItem[], kind: string) => {
     onChange({ ...draft, header });
+    if (kind === "in" || kind === "out") onSelect(headerRefOf(header, row.id));
     focusMove(row.id, kind);
   };
   const move = (to: number, kind: "down" | "up") => {
@@ -597,6 +610,17 @@ const HeaderSection = ({
   const t = useTranslations("admin.system.navigation.header");
   const tPicker = useTranslations("admin.system.navigation.picker");
   const tTree = useTranslations("admin.system.navigation.tree");
+  const tLayout = useTranslations("admin.system.navigation.layout");
+  const { language } = useGeneralLanguage();
+  const layoutOf = ({ link }: HeaderTreeRow) => {
+    if (!("presentation" in link) || !link.presentation) return undefined;
+    if (link.presentation.type === "featured") return tLayout("featured");
+    const heading = resolveSiteNavigationText(link.presentation.heading, {
+      locale: language,
+      defaultLocale: getVitNodeConfig().i18n.defaultLocale,
+    });
+    return heading ? tLayout("group_name", { heading }) : tLayout("group");
+  };
   const nameOf = useRowName();
   const pathOf = ({ id }: HeaderTreeRow): Path => {
     const parent = parentOf(draft.header, id);
@@ -709,12 +733,14 @@ const HeaderSection = ({
                     <HeaderRowMoves
                       draft={draft}
                       onChange={onChange}
+                      onSelect={tree.onSelect}
                       row={row}
                     />
                   ),
                 }}
                 isDragging={isDragging}
                 isDropdown={"items" in row.link && row.link.items.length > 0}
+                layoutLabel={layoutOf(row)}
                 link={row.link}
                 path={pathOf(row)}
                 rowRef={headerRefOf(draft.header, row.id)}
@@ -1020,6 +1046,20 @@ const Inspector = ({
             placeholder={option?.description}
             revealed={revealed("description")}
             value={(link as DraftChild).description}
+          />
+        ) : null}
+        {"description" in link ? (
+          <NavigationPresentationField
+            issues={issues}
+            link={link}
+            onBlur={() => {
+              touch("heading");
+            }}
+            onChange={presentation => {
+              change({ ...link, presentation });
+            }}
+            path={[...path, "presentation"]}
+            revealed={revealed("heading")}
           />
         ) : null}
         {link.item ? null : (

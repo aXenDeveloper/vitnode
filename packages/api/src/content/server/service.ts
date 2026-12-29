@@ -1499,7 +1499,7 @@ export const createContentService = <
           values: patch,
         },
       );
-      await resolveContentContainerAssignment(tx, definition, patch);
+      await resolveContentContainerAssignment(tx, definition, patch, current);
     }
 
     // What the timeline under a thread's root shows: read before the write.

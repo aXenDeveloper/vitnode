@@ -68,7 +68,7 @@ function label(cmd, where) {
   if (/package-watch\.(?:js|ts)/.test(cmd)) return "tsdown-watch";
   if (/\/(?:tsc|tsgo)(?:\.js)?(?: |$)|--emitDeclarationOnly/.test(cmd))
     return cmd.includes("--noCheck") ? "tsc-emit" : "tsc";
-  if (where === "apps/web" && /vitnode|vite/.test(cmd)) return "web-dev";
+  if (where === "apps/demo" && /vitnode|vite/.test(cmd)) return "demo-dev";
   if (where === "apps/api" && /--watch/.test(cmd)) return "api-watch";
   if (/\bturbo\b/.test(cmd)) return "turbo";
   if (/\bvitnode\b|scripts\.js/.test(cmd)) return "cli";

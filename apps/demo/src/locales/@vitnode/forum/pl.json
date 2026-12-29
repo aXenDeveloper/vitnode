@@ -1,0 +1,33 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+        }
+      }
+    },
+    "forums": {
+      "redirect": "Przejdź do {destination}"
+    },
+    "topics": {
+      "detail": {
+        "staff_badge": "Zespół",
+        "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
+        "staff_retry": "Spróbuj ponownie",
+        "title_history": {
+          "label": "Historia zmian tytułu",
+          "loading": "Wczytywanie zmian tytułu…",
+          "empty": "Brak zmian tytułu w zapisanych wersjach.",
+          "retry": "Spróbuj ponownie",
+          "load_error": {
+            "title": "Nie udało się wczytać historii tytułu",
+            "desc": "Spróbuj ponownie, aby zobaczyć ostatnie zmiany."
+          },
+          "failed": "Nie udało się wczytać historii tytułu.",
+          "note": "Widoczne są tylko zachowane publiczne wersje z tego działu."
+        }
+      }
+    }
+  }
+}

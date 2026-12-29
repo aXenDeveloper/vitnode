@@ -5,6 +5,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import {
   Empty,
   EmptyHeader,
@@ -172,11 +173,17 @@ export const TitleHistory = ({
         {t("label")}
       </summary>
       <div>
-        <div className="bg-card text-card-foreground h-60 overflow-y-auto rounded-xl border px-4 py-3">
-          {open ? (
-            <Changes topicId={topicId} updatedAt={updatedAt} userId={userId} />
-          ) : null}
-        </div>
+        <Card size="sm">
+          <CardContent className="max-h-60 overflow-y-auto overscroll-contain">
+            {open ? (
+              <Changes
+                topicId={topicId}
+                updatedAt={updatedAt}
+                userId={userId}
+              />
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
     </details>
   );
