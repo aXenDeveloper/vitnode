@@ -7,8 +7,17 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
+import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Card, CardContent } from "@vitnode/core/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@vitnode/core/components/ui/empty";
+import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -123,7 +132,7 @@ const Purchases = () => {
   return (
     <section className="mx-auto max-w-4xl space-y-5 p-5 wrap-anywhere">
       <RefreshWarning query={query} />
-      <h1 className="text-3xl font-semibold">{t("purchases")}</h1>
+      <PageTitle h1={t("purchases")} />
       {orders.some(o => o.item.sellerName) && (
         <HrefLink
           className="underline-offset-4 hover:underline"
@@ -133,7 +142,13 @@ const Purchases = () => {
         </HrefLink>
       )}
       <div className="grid gap-3 md:grid-cols-2">
-        {!offers.length && <p>{t(enabled ? "unavailable" : "closed")}</p>}
+        {!offers.length && (
+          <Alert className="col-span-full" variant="info">
+            <AlertDescription>
+              {t(enabled ? "unavailable" : "closed")}
+            </AlertDescription>
+          </Alert>
+        )
         {offers.map(item => {
           const store = item.sellerName ?? item.store;
           const selected = choice && matches(choice.item, item);
@@ -177,7 +192,17 @@ const Purchases = () => {
           );
         })}
       </div>
-      {!orders.length && <p>{t("empty")}</p>}
+      {!orders.length && (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ShoppingBagIcon aria-hidden weight="duotone" />
+            </EmptyMedia>
+            <EmptyTitle render={<h2 />}>{t("empty")}</EmptyTitle>
+            <EmptyDescription>{t("empty_desc")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )
       {orders.map(o => (
         <Card key={o.id} render={<article />}>
           <CardContent className="space-y-2">
