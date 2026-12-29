@@ -176,6 +176,7 @@ const ArticleWidget = ({
     enabled: !session.isPending && !session.isError,
   });
   const title = settings.title?.trim();
+  const heading = title?.length ? title : t(kind);
   const posts = query.data?.slice(0, settings.limit ?? 5);
 
   if (session.isError) return null;
@@ -208,9 +209,7 @@ const ArticleWidget = ({
   return (
     <Card render={<section />} size="sm">
       <CardHeader>
-        <CardTitle render={<h2 />}>
-          {title ? title : t(kind)}
-        </CardTitle>
+        <CardTitle render={<h2 />}>{heading}</CardTitle>
       </CardHeader>
       {kind === "carousel" ? (
         <Slides posts={posts} />
