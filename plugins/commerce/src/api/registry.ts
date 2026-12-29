@@ -1,3 +1,4 @@
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import type { z } from "zod";
 
 import type { Quote } from "../schemas";
@@ -11,6 +12,8 @@ export interface Operation {
 }
 /** Server-only fulfillment integration registered when the host enables the plugin. */
 export interface Handler {
+  /** Explicit opt-in. Match only publicly discoverable sources. */
+  publicListing?: (source: SQLWrapper) => SQL;
   /** Optional catalog guard checked before publication. */
   available?: (db: Db, source: string) => Promise<boolean>;
   /** Enable member refunds only for reversible, single-action orders. */

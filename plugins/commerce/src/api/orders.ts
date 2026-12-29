@@ -82,7 +82,11 @@ export const orderRoutes = (
         method: "get",
         path: "/mine",
         request: {
-          query: z.object({ source: z.string().max(180).optional() }),
+          query: z.object({
+            source: z.string().max(180).optional(),
+            product: z.string().regex(/^[1-9]\d{0,8}$/).optional(),
+            history: z.literal("1").optional(),
+          }),
         },
         responses: ok(
           z.object({
@@ -120,8 +124,8 @@ export const orderRoutes = (
           id = buyer(c);
         const [s, rows] = await Promise.all([readStore(db), ownOrders(db, id)]);
         const offers: (Quote & { until: null | string })[] = [];
-        if (s?.enabled) {
-          const { source } = c.req.valid("query");
+        const { source, product: productId, history } = c.req.valid("query");
+        if (s?.enabled && !history) {
           const active = await db
             .select()
             .from(products)
@@ -129,6 +133,7 @@ export const orderRoutes = (
               and(
                 eq(products.status, "active"),
                 source ? eq(products.source, source) : undefined,
+                productId ? eq(products.id, Number(productId)) : undefined,
               ),
             )
             .orderBy(products.id);

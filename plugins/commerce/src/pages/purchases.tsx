@@ -42,12 +42,14 @@ const Purchases = () => {
     format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short" });
   const price = (amount: number, currency: string) =>
     format.number(amount / 100, { style: "currency", currency });
-  const source = useLocation({
-    select: l => new URLSearchParams(l.searchStr).get("source"),
-  });
+  const search = useLocation({ select: l => l.searchStr });
+  const params = new URLSearchParams(search);
+  const source = params.get("source") ?? undefined;
+  const product = params.get("product") ?? undefined;
+  const variant = params.get("variant");
   const [choice, choose] = useState<{ item: Quote; key: string }>();
   const query = useQuery({
-    queryKey: [plugin, "mine", userId, source],
+    queryKey: [plugin, "mine", userId, source, product],
     enabled: !!userId,
     refetchInterval: state =>
       state.state.data?.refunds.some(r => r.status === "pending") ||
@@ -68,7 +70,13 @@ const Purchases = () => {
           module: "shop",
           method: "get",
           path: "/mine",
-          args: { query: { source: source ?? undefined } },
+          args: {
+            query: {
+              source,
+              product,
+              history: source || product ? undefined : "1",
+            },
+          },
         }),
       ),
   });
@@ -123,7 +131,9 @@ const Purchases = () => {
   )
     return <Waiting query={query} />;
   const { orders, enabled, jobs, refunds } = query.data;
-  const offers = query.data.offers;
+  const offers = query.data.offers.filter(
+    o => !variant || o.variant === variant,
+  );
   const delivered = new Set(
     jobs.filter(j => j.status === "done").map(j => j.orderId),
   );
@@ -131,9 +141,12 @@ const Purchases = () => {
   return (
     <section className="mx-auto max-w-4xl space-y-5 p-5 wrap-anywhere">
       <RefreshWarning query={query} />
-      <PageTitle h1={t("purchases")} />
+      <PageTitle
+        back={{ href: "/commerce", label: t("shop") }}
+        h1={t("purchases")}
+      />
       <div className="grid gap-3 md:grid-cols-2">
-        {!offers.length && (
+        {(product || source) && !offers.length && (
           <Alert className="col-span-full" variant="info">
             <AlertDescription>
               {t(enabled ? "unavailable" : "closed")}
@@ -182,7 +195,7 @@ const Purchases = () => {
           );
         })}
       </div>
-      {!orders.length && (
+      {!orders.length && !offers.length && (
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -215,9 +228,7 @@ const Purchases = () => {
             {jobs
               .filter(j => j.orderId === o.id)
               .map(j => (
-                <p key={j.key}>
-                  {t(j.status)} · {j.receipt}
-                </p>
+                <p key={j.key}>{t(j.status)}</p>
               ))}
             {refunds
               .filter(r => r.orderId === o.id)
