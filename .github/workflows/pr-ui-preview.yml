@@ -78,11 +78,15 @@ jobs:
           EXPECTED: ${{ matrix.expected }}
           STEPS: ${{ toJSON(matrix.steps) }}
         run: |
-          bun run dev > "$RUNNER_TEMP/demo.log" 2>&1 &
+          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
+          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
+          trap 'grep -Ei "error|failed|cannot find" "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/demo.log" | cut -c1-190 | tail -15 || true' ERR
           node --input-type=module <<'JS'
           const wait = ms=>new Promise(r=>setTimeout(r,ms));
           for (let k=0;k<45;k++){
             try{
+              await fetch('http://localhost:8000/api/@vitnode/core/users/session');
               const response=await fetch('http://localhost:3000/');
               console.log('Demo ready',response.status);
               break;

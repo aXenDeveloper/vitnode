@@ -1,5 +1,61 @@
 [
   {
+    "id": 1038,
+    "sha": "44b9a34dea061e77f690fda304451ce2f8be7f01",
+    "route": "/forum/introductions",
+    "expected": "start a new topic in this forum",
+    "steps": [
+      "login",
+      "openTopic",
+      "role:button:more topic actions",
+      "^split topic$"
+    ]
+  },
+  {
+    "id": 1050,
+    "sha": "6fbc5c853068852af6cdc76704ae07b9168d6de7",
+    "route": "/forum/introductions",
+    "expected": "template name",
+    "steps": [
+      "login",
+      "openTopic",
+      "reply",
+      "reply templates",
+      "create template"
+    ]
+  },
+  {
+    "id": 1049,
+    "sha": "b3ed7ad6139f156004835fa07a1237e050c6d64e",
+    "route": "/forum/espresso",
+    "expected": "question 2|remove question",
+    "steps": [
+      "login",
+      "newPoll"
+    ]
+  },
+  {
+    "id": 1045,
+    "sha": "51ba8f1fcbbf735624b957146436f4ffb0c2d329",
+    "route": "/forum/cold-brew",
+    "expected": "only retained public revisions",
+    "steps": [
+      "login",
+      "openTopic",
+      "title history"
+    ]
+  },
+  {
+    "id": 1040,
+    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
+    "route": "/admin/core/users/1",
+    "expected": "permission inspector",
+    "steps": [
+      "^Permissions$",
+      "scroll:permission inspector"
+    ]
+  },
+  {
     "id": 1052,
     "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
     "route": "/files",
@@ -9,10 +65,53 @@
     ]
   },
   {
-    "id": 1037,
-    "sha": "4f30c1c9fd4806f50c19b3c2477f219c0de1377d",
-    "route": "/admin/invitations",
-    "expected": "new invitation|create invitation",
-    "steps": []
+    "id": 1034,
+    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
+    "route": "/admin/forum/forums",
+    "expected": "close unpinned topics",
+    "steps": [
+      "createForum",
+      "scroll:close unpinned topics"
+    ]
+  },
+  {
+    "id": 1043,
+    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
+    "route": "/admin/forum/forums",
+    "expected": "count topics and replies",
+    "steps": [
+      "createForum",
+      "scroll:count topics and replies"
+    ]
+  },
+  {
+    "id": 1044,
+    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
+    "route": "/admin/forum/forums",
+    "expected": "forum rules",
+    "steps": [
+      "createForum",
+      "scroll:forum rules"
+    ]
+  },
+  {
+    "id": 1047,
+    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
+    "route": "/admin/forum/forums",
+    "expected": "topic prefixes",
+    "steps": [
+      "createForum",
+      "scroll:topic prefixes"
+    ]
+  },
+  {
+    "id": 1048,
+    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
+    "route": "/admin/forum/forums",
+    "expected": "formatted description",
+    "steps": [
+      "createForum",
+      "scroll:formatted description"
+    ]
   }
 ]

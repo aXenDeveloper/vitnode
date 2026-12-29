@@ -15,7 +15,7 @@ try {
    await page.waitForTimeout(4500);
   };
   if(width===1366){
-  if (JSON.parse(steps).includes('login')) {
+  if (route.startsWith('/admin') || JSON.parse(steps).includes('login')) {
     for(const admin of (route.startsWith('/admin') ? [false,true] : [false])){
       const r=await page.request.post('http://localhost:8000/api/@vitnode/core/users/sign_in',{headers:{origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',...(admin?{isAdmin:true}:{})}});
       if(!r.ok())throw Error('Sign-in status '+r.status()+' '+(await r.text()).slice(0,100));
@@ -24,10 +24,11 @@ try {
   await go(route);
   async function signIn(){
     if(!route.startsWith('/admin'))return;
+    if(new URL(page.url()).pathname==='/admin')await page.locator('input[type=password]').first().waitFor({state:'visible'});
     if(await page.locator('input[type=password]:visible').count()){
       await page.locator('input[type=email]:visible').first().fill('test@test.com');
       await page.locator('input[type=password]:visible').first().fill('Test123!');
-      await page.locator('input[type=password]:visible').first().press('Enter');
+      await page.getByRole('button',{name:/^sign in$/i}).first().click();
       await page.waitForTimeout(5000);
       if(new URL(page.url()).pathname!==route)await go(route);
     }
@@ -40,10 +41,10 @@ try {
    if(step==="openTopic"){
       const a=page.locator('a[href*="/forum/topics/"]').filter({hasText:/Hello from Lisbon|Cold brew ratio/i}).first();
       await a.waitFor({state:'attached'});
-      await go(new URL(await a.getAttribute('href'),'http://localhost:3000').pathname);
+      await a.click(); await page.waitForURL(/forum\/topics\//); await page.waitForTimeout(2600);
    } else if(step==="reply"){
       const b=page.getByText(/write a reply|join the discussion|^reply$|be the first to reply/i).filter({visible:true}).first();
-      if(await b.count())await b.click();
+      await b.waitFor({state:'visible',timeout:8000}).catch(()=>{});if(await b.count())await b.click(); await page.waitForTimeout(1800);
       await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
    } else if(step==="createForum"){
       const create=page.getByRole('button',{name:/create forum|new forum|add forum|^create$|^add$/i}).first();
@@ -57,7 +58,8 @@ try {
       const link=page.locator('a[href*="/forum/create/topic"]').first();
       if(await link.count())await go(await link.getAttribute('href'));
       else await page.getByText(/new topic|start a topic/i).filter({visible:true}).first().click();
-      await page.getByText(/add poll/i).filter({visible:true}).first().click();
+      await page.getByRole('button',{name:/add poll/i}).first().click();
+      await page.waitForTimeout(1400);
       await page.getByText(/add question/i).filter({visible:true}).first().click();
    } else if(step.startsWith('role:')){
      const [,role,...name]=step.split(':');
