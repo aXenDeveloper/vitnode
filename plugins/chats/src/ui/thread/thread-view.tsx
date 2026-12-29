@@ -295,7 +295,14 @@ export const ThreadView = ({
       place && messages.find(item => messageKey(item) === place.key);
     writeScrollAnchor(
       id,
-      message ? { messageId: message.id, offset: place.offset } : null,
+      message
+        ? {
+            messageId: message.id,
+            offset: place.offset,
+            sequence: message.sequence,
+            window: history.anchor,
+          }
+        : null,
     );
   });
 

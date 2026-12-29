@@ -20,8 +20,17 @@ const NEAR_END_PX = 96;
 const LOAD_AHEAD_ROWS = 6;
 const OVERSCAN = 6;
 const HIGHLIGHT_MS = 1800;
+/** How long a landing may correct itself while the rows around it get their real height. */
+const LANDING_MS = 250;
 /** How much of a message has to be on screen before it counts as read. */
 const READ_PX = 40;
+
+/**
+ * The router puts every scrolled element of the last page back where it was,
+ * finding it by this id, so one chat would open at another's position. In its
+ * selector the backslash is an escape, so it never finds this list.
+ */
+const OWN_POSITION = String.raw`\:chat`;
 
 const ESTIMATE: Record<ThreadRow["type"], number> = {
   day: 36,
@@ -36,7 +45,7 @@ export interface MessageListHandle {
   focus: () => void;
   /** The highest message sequence with enough of it on screen, or `null`. */
   readThrough: () => null | number;
-  /** The row at the top of the screen and how far it is scrolled past, or `null` at the end. */
+  /** The row at the top of the screen and how far it is scrolled past, or `null` at the newest message. */
   readingPlace: () => null | { key: string; offset: number };
   scrollToEnd: () => void;
   /** The rows on screen, without the ones mounted ahead of scrolling. */
@@ -56,6 +65,8 @@ export interface JumpTarget {
   key: string;
   /** Marks the row briefly and moves keyboard focus to it. */
   isHighlighted: boolean;
+  /** How far past the top of the row to land, when it is not highlighted. */
+  offset: number;
 }
 
 const sequenceOf = (row: ThreadRow | undefined): null | number =>
@@ -138,6 +149,8 @@ export const MessageList = ({
       return [...indexes, focusedIndex].toSorted((a, b) => a - b);
     },
     scrollEndThreshold: NEAR_END_PX,
+    // Lands inside the row, also after the rows above it got their real height.
+    scrollPaddingStart: focusedKey === null ? -(jump?.offset ?? 0) : 0,
   });
   const items = virtualizer.getVirtualItems();
 
@@ -168,7 +181,7 @@ export const MessageList = ({
     onScreen().map(item => rows[item.index]),
   );
   const readingPlace = useStableCallback(() => {
-    if (virtualizer.isAtEnd(NEAR_END_PX)) return null;
+    if (!after.hasMore && virtualizer.isAtEnd(NEAR_END_PX)) return null;
     const first = onScreen().find(item => rows[item.index].type === "message");
     if (!first) return null;
 
@@ -180,7 +193,8 @@ export const MessageList = ({
 
   const syncView = useStableCallback(() => {
     const element = scrollRef.current;
-    if (!element) return;
+    // Without a height it is being closed or hidden, not read.
+    if (!element || element.clientHeight === 0) return;
     // Read from the page: the virtualizer may hear of the same scroll later.
     const left =
       element.scrollHeight - element.scrollTop - element.clientHeight;
@@ -214,8 +228,11 @@ export const MessageList = ({
   });
   React.useEffect(() => {
     if (!scrollRef.current) return;
+    let isFirst = true;
     const observer = new ResizeObserver(() => {
-      keepEnd();
+      // The first call only says what the size is: the list may be landing elsewhere.
+      if (!isFirst) keepEnd();
+      isFirst = false;
       syncView();
     });
     observer.observe(scrollRef.current);
@@ -239,6 +256,19 @@ export const MessageList = ({
     isPlacedRef.current = true;
     if (!jump) virtualizer.scrollToEnd();
   }, [jump, rows.length, virtualizer]);
+
+  // The virtualizer aims at a row number, which a page put above would shift.
+  const [settledJump, setSettledJump] = React.useState<JumpTarget | null>(null);
+  const isLanding = jump !== settledJump;
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setSettledJump(jump);
+    }, LANDING_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [jump]);
 
   const land = useStableCallback((target: JumpTarget) => {
     const index = rows.findIndex(({ key }) => key === target.key);
@@ -274,6 +304,7 @@ export const MessageList = ({
   const loadAfter = useStableCallback(after.load);
   const wantsBefore =
     before.hasMore &&
+    !isLanding &&
     !before.isLoading &&
     !before.hasError &&
     firstIndex <= LOAD_AHEAD_ROWS;
@@ -340,6 +371,7 @@ export const MessageList = ({
         // New messages are announced on their own.
         aria-live="off"
         className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain focus-visible:-outline-offset-2"
+        data-scroll-restoration-id={OWN_POSITION}
         onBlurCapture={() => {
           setFocusedKey(null);
         }}

@@ -25,7 +25,7 @@ import { messageKey } from "./thread-rows";
 const FAR_UNREAD = 30;
 
 type Target =
-  | { id: number; type: "place" }
+  | { offset: number; sequence: number; type: "place" }
   | { sequence: number; type: "message" }
   | { type: "unread" };
 
@@ -60,28 +60,43 @@ export const patchMessage = (
   );
 };
 
-const firstAnchor = (
-  { lastSequence, viewer }: Conversation,
-  jumpToSequence: number | undefined,
-): null | number => {
-  if (jumpToSequence !== undefined) return jumpToSequence;
-
-  return lastSequence - viewer.lastReadSequence > FAR_UNREAD
-    ? Math.max(1, viewer.lastReadSequence)
-    : null;
-};
-
-const firstTarget = (
+/** Where a thread opens: the message asked for, the unread ones, or where the reader left. */
+const firstView = (
+  queryClient: QueryClient,
+  viewerId: number,
   { id, lastSequence, viewer }: Conversation,
   jumpToSequence: number | undefined,
-): null | Target => {
+): { anchor: null | number; target: null | Target } => {
   if (jumpToSequence !== undefined) {
-    return { sequence: jumpToSequence, type: "message" };
+    return {
+      anchor: jumpToSequence,
+      target: { sequence: jumpToSequence, type: "message" },
+    };
   }
-  if (lastSequence > viewer.lastReadSequence) return { type: "unread" };
+  const unread = lastSequence - viewer.lastReadSequence;
+  if (unread > 0) {
+    return {
+      anchor: unread > FAR_UNREAD ? Math.max(1, viewer.lastReadSequence) : null,
+      target: { type: "unread" },
+    };
+  }
   const place = readScrollAnchor(id);
+  if (!place) return { anchor: null, target: null };
+  const { messageId, offset, sequence, window } = place;
+  const { queryKey } = threadQueryOptions({
+    anchor: window,
+    conversationId: id,
+    viewerId,
+  });
+  const isLoaded = messagesOf(queryClient.getQueryData(queryKey)).some(
+    message => message.id === messageId,
+  );
 
-  return place ? { id: place.messageId, type: "place" } : null;
+  return {
+    // Pages read earlier may be gone by now: then load the ones around it.
+    anchor: isLoaded ? window : sequence,
+    target: { offset, sequence, type: "place" },
+  };
 };
 
 const keyOfTarget = (
@@ -91,12 +106,10 @@ const keyOfTarget = (
 ): null | string => {
   if (target === null) return null;
   if (target.type === "unread") return hasUnreadRow ? "unread" : null;
+  // The exact one may be gone since: land on the next that is left.
   const found =
-    target.type === "place"
-      ? messages.find(message => message.id === target.id)
-      : // The exact one may be gone since: land on the next that is left.
-        (messages.find(message => message.sequence >= target.sequence) ??
-        messages.at(-1));
+    messages.find(message => message.sequence >= target.sequence) ??
+    messages.at(-1);
 
   return found ? messageKey(found) : null;
 };
@@ -117,12 +130,11 @@ export const useThreadHistory = ({
 }) => {
   const queryClient = useQueryClient();
   const conversationId = conversation.id;
-  const [anchor, setAnchor] = React.useState(() =>
-    firstAnchor(conversation, jumpToSequence),
+  const [first] = React.useState(() =>
+    firstView(queryClient, viewerId, conversation, jumpToSequence),
   );
-  const [target, setTarget] = React.useState(() =>
-    firstTarget(conversation, jumpToSequence),
-  );
+  const [anchor, setAnchor] = React.useState(first.anchor);
+  const [target, setTarget] = React.useState(first.target);
   const [isJumping, setIsJumping] = React.useState(false);
   const query = useInfiniteQuery(
     threadQueryOptions({ anchor, conversationId, viewerId }),
@@ -190,6 +202,7 @@ export const useThreadHistory = ({
 
   return {
     after,
+    anchor,
     before,
     jumpFor,
     jumpTo,
@@ -213,6 +226,7 @@ export const useJumpTarget = (
         ? {
             isHighlighted: target.type === "message",
             key,
+            offset: target.type === "place" ? target.offset : 0,
           }
         : null,
     [key, target],

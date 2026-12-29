@@ -105,7 +105,13 @@ const LEFT_BEHIND: Record<
     useLeft: useIsCreateGroupOpen,
   },
   "the place in a history": {
-    leave: () => writeScrollAnchor(CHAT, { messageId: 3, offset: 8 }),
+    leave: () =>
+      writeScrollAnchor(CHAT, {
+        messageId: 3,
+        offset: 8,
+        sequence: 3,
+        window: null,
+      }),
     useLeft: () => readScrollAnchor(CHAT),
   },
   "a lost conversation": {

@@ -18,6 +18,9 @@ export interface ThreadDraft {
 export interface ScrollAnchor {
   messageId: number;
   offset: number;
+  sequence: number;
+  /** The `anchor` of the history window it was read in; `null` is the newest messages. */
+  window: null | number;
 }
 
 /** A conversation, or a member who has none with the viewer yet. */
