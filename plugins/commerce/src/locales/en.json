@@ -55,6 +55,7 @@
       "accept": "Confirm order",
       "choose": "Review offer",
       "empty": "No purchases yet",
+      "empty_desc": "Your orders, receipts and refund status will appear here.",
       "waiting": "Awaiting payment",
       "free": "No payment required",
       "paid": "Payment received",
