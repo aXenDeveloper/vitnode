@@ -503,9 +503,7 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             className="text-muted-foreground hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
             href={permalinkOf(entry.thread.display, entry.anchorId)}
           >
-            <time dateTime={new Date(date).toISOString()}>
-              <DateFormat date={date} />
-            </time>
+            <DateFormat date={date} />
             <span className="sr-only"> {t("permalink")}</span>
           </a>
         ) : null}

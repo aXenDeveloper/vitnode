@@ -2,7 +2,6 @@ import { cn } from "cn";
 import {
   AnimatePresence,
   type Transition,
-  useReducedMotion,
   type Variants,
 } from "motion/react";
 import * as m from "motion/react-m";
@@ -10,6 +9,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { Button } from "@/components/ui/button";
 import { toGraphemes } from "@/lib/graphemes";
 

@@ -149,9 +149,7 @@ export const ContentCommentPlaceholder = ({
         {deleted ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
             <span aria-hidden="true">·</span>
-            <time dateTime={deleted.createdAt}>
-              <DateFormat date={deleted.createdAt} />
-            </time>
+            <DateFormat date={deleted.createdAt} />
           </span>
         ) : null}
       </p>
@@ -262,9 +260,7 @@ export const ContentCommentItem = <TRecord,>({
                       className="hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
                       href={permalinkOf(options, anchorId)}
                     >
-                      <time dateTime={new Date(date).toISOString()}>
-                        <DateFormat date={date} />
-                      </time>
+                      <DateFormat date={date} />
                       <span className="sr-only"> {t("permalink")}</span>
                     </a>
                   </>

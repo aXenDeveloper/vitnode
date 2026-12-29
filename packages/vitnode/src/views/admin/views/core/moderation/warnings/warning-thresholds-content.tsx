@@ -4,6 +4,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { ColumnDef } from "@/components/table/data-table-content";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -72,76 +73,87 @@ export const WarningThresholdsContent = ({
     React.useState<AdminWarningThreshold | null>(null);
   const deleting = useLastPresent(openDeleting);
 
+  const columns: ColumnDef<AdminWarningThreshold>[] = [
+    {
+      accessorKey: "points",
+      cell: ({ row }) => (
+        <span className="font-medium tabular-nums">
+          {t("at_points", { points: row.points })}
+        </span>
+      ),
+      className: "wrap-anywhere whitespace-normal max-sm:px-1.5!",
+      header: t("columns.points"),
+    },
+    {
+      accessorKey: "action",
+      cell: ({ row }) =>
+        row.action === "suspend_temporary" && row.durationMinutes ? (
+          <span>
+            {t("suspend_for")}{" "}
+            <SuspensionDuration minutes={row.durationMinutes} />
+          </span>
+        ) : (
+          <span>{t("suspend_indefinitely")}</span>
+        ),
+      className: "wrap-anywhere whitespace-normal max-sm:px-1.5!",
+      header: t("columns.action"),
+    },
+    {
+      accessorKey: "enabled",
+      cell: ({ row }) => (
+        <Badge
+          className="h-auto min-h-5 max-sm:rounded-md max-sm:px-1"
+          variant={row.enabled ? "success" : "secondary"}
+        >
+          <span className="min-w-0 text-center wrap-anywhere whitespace-normal">
+            {row.enabled ? t("enabled") : t("disabled")}
+          </span>
+        </Badge>
+      ),
+      className: "wrap-anywhere whitespace-normal max-sm:px-1.5! sm:w-28",
+      header: t("columns.status"),
+    },
+  ];
+
+  if (canEdit && thresholds.length > 0) {
+    columns.push({
+      align: "right",
+      cell: ({ row }) => (
+        <div
+          aria-label={t("actions_label", { points: row.points })}
+          className="flex items-center justify-end gap-1 max-sm:flex-col"
+          role="group"
+        >
+          <IconAction
+            onClick={() => {
+              onOpenSheet({ mode: "edit", threshold: row });
+            }}
+            tooltip={t("edit")}
+          >
+            <PencilIcon aria-hidden="true" weight="duotone" />
+          </IconAction>
+          <IconAction
+            onClick={() => {
+              setDeleting(row);
+            }}
+            tooltip={t("delete.button")}
+            variant="destructive"
+          >
+            <TrashIcon aria-hidden="true" weight="duotone" />
+          </IconAction>
+        </div>
+      ),
+      className: "w-14 max-sm:px-1! sm:w-24",
+      header: "",
+      id: "actions",
+    });
+  }
+
   return (
     <>
       <StaticDataTable<AdminWarningThreshold>
-        columns={[
-          {
-            accessorKey: "points",
-            cell: ({ row }) => (
-              <span className="font-medium tabular-nums">
-                {t("at_points", { points: row.points })}
-              </span>
-            ),
-            header: t("columns.points"),
-          },
-          {
-            accessorKey: "action",
-            cell: ({ row }) =>
-              row.action === "suspend_temporary" && row.durationMinutes ? (
-                <span>
-                  {t("suspend_for")}{" "}
-                  <SuspensionDuration minutes={row.durationMinutes} />
-                </span>
-              ) : (
-                <span>{t("suspend_indefinitely")}</span>
-              ),
-            header: t("columns.action"),
-          },
-          {
-            accessorKey: "enabled",
-            cell: ({ row }) =>
-              row.enabled ? (
-                <Badge variant="success">{t("enabled")}</Badge>
-              ) : (
-                <Badge variant="secondary">{t("disabled")}</Badge>
-              ),
-            className: "w-28",
-            header: t("columns.status"),
-          },
-          {
-            align: "right",
-            cell: ({ row }) =>
-              canEdit ? (
-                <div
-                  aria-label={t("actions_label", { points: row.points })}
-                  className="flex justify-end gap-1"
-                  role="group"
-                >
-                  <IconAction
-                    onClick={() => {
-                      onOpenSheet({ mode: "edit", threshold: row });
-                    }}
-                    tooltip={t("edit")}
-                  >
-                    <PencilIcon aria-hidden="true" weight="duotone" />
-                  </IconAction>
-                  <IconAction
-                    onClick={() => {
-                      setDeleting(row);
-                    }}
-                    tooltip={t("delete.button")}
-                    variant="destructive"
-                  >
-                    <TrashIcon aria-hidden="true" weight="duotone" />
-                  </IconAction>
-                </div>
-              ) : null,
-            className: "w-24",
-            header: "",
-            id: "actions",
-          },
-        ]}
+        className="max-sm:table-fixed"
+        columns={columns}
         customNoResults={{
           description: t("empty_desc"),
           icon: <GaugeIcon aria-hidden weight="duotone" />,

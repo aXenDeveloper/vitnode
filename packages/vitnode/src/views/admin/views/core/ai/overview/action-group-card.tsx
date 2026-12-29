@@ -111,7 +111,7 @@ export const ActionGroupCard = ({
   panelId,
   selected,
 }: ActionGroupCardActions & {
-  /** The hovered or pinned action, which dims the others. */
+  /** The hovered or pinned action, highlighted by its outline. */
   active?: ActionEntry;
   entry: ActionEntry;
   index: number;
@@ -145,11 +145,9 @@ export const ActionGroupCard = ({
         onBlur={() => onHover(null)}
         onClick={e => onToggle(entry.id, e.currentTarget)}
         className={cn(
-          "bg-card text-card-foreground focus-visible:outline-ring flex w-full min-w-0 cursor-pointer flex-col rounded-xl text-start text-sm ring-1 transition-[opacity,box-shadow,scale] duration-200 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-98 motion-reduce:transition-none",
+          "bg-card text-card-foreground focus-visible:outline-ring flex w-full min-w-0 cursor-pointer flex-col rounded-xl text-start text-sm ring-1 transition-[box-shadow,scale] duration-200 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-98 motion-reduce:transition-none",
           highlighted ? "ring-primary/80" : "ring-border",
-          active &&
-            !highlighted &&
-            "opacity-50 hover:opacity-80 focus-visible:opacity-100",
+          active && !highlighted && "ring-border/50 hover:ring-border",
         )}
       >
         <span className="bg-popover text-popover-foreground flex w-full flex-1 items-center gap-2 rounded-xl p-2.5">
