@@ -4,27 +4,31 @@
     "sha": "90e7a2a35297e63ff8088656bf3259b4f7f05f90",
     "route": "context",
     "expected": "context",
-    "steps": []
+    "steps": [],
+    "note": "cli"
   },
   {
     "id": 1023,
     "sha": "efca49d7b77da15c4104047a8b3bc2048dc8a3e8",
     "route": "skills list",
     "expected": "skills",
-    "steps": []
+    "steps": [],
+    "note": "cli"
   },
   {
     "id": 1025,
     "sha": "77e803975bbb31ce3573ec6476c1cea1aa366fd7",
     "route": "upgrade --help",
     "expected": "upgrade",
-    "steps": []
+    "steps": [],
+    "note": "cli"
   },
   {
     "id": 1027,
     "sha": "7127a2cd0c6bb04c0cf700292f8da25562efc6e1",
     "route": "upgrade plan --help",
     "expected": "plan",
-    "steps": []
+    "steps": [],
+    "note": "cli"
   }
 ]

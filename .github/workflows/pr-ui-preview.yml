@@ -52,7 +52,7 @@ jobs:
           bun run build:scripts
           cd apps/demo
           case "$COMMAND" in
-            "context"|"skills list"|"upgrade --help"|"upgrade plan --help") node ../../packages/api/cli.mjs $COMMAND > ../../review/.preview/output.txt ;;
+            "context"|"skills list"|"upgrade --help"|"upgrade plan --help") node ../../packages/api/cli.mjs $COMMAND > "$GITHUB_WORKSPACE/review/.preview/output.txt" ;;
             *) exit 1 ;;
           esac
       - name: Install Chromium
