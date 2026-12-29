@@ -21,11 +21,13 @@
 
 import type { VitNodeApiPlugin as ApiPlugin0 } from '@vitnode/blog/config.api'
 import type { VitNodeApiPlugin as ApiPlugin1 } from '@vitnode/forum/config.api'
+import type { VitNodeApiPlugin as ApiPlugin2 } from '@vitnode/hr/config.api'
 
 declare module '@vitnode/api/lib/fetcher/registry' {
   interface ApiPluginRegistry {
     '@vitnode/blog': ApiPlugin0
     '@vitnode/forum': ApiPlugin1
+    '@vitnode/hr': ApiPlugin2
   }
 }
 

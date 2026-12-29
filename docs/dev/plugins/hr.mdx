@@ -1,0 +1,108 @@
+---
+title: Install HR
+description: Set up a private team roster, leave requests, cover and employee services.
+icon: CalendarCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import roster from './hr-roster.webp'
+import overview from './hr-overview.webp'
+import requests from './hr-requests.webp'
+import cover from './hr-cover-dialog.webp'
+import phone from './hr-phone.webp'
+import resolved from './hr-resolved.webp'
+
+Use a private test installation and fictional employees for the first run. You need an administrator account and a second member to review the employee view.
+
+## Install the plugin
+
+Install the same release of HR as your VitNode packages in the web app. Repeat in the API app if it runs separately.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install @vitnode/hr">
+```bash tab="bun"
+bun add @vitnode/hr@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/hr@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/hr@canary
+```
+</Tabs>
+
+In `src/vitnode.api.config.ts`, add the import and append the factory to your existing plugin list.
+
+```ts
+import { hrApiPlugin } from '@vitnode/hr/config.api'
+
+// Inside buildApiConfig
+plugins: [hrApiPlugin()]
+```
+
+In `src/vitnode.config.ts`, register the frontend.
+
+```ts
+import { hrPlugin } from '@vitnode/hr/config'
+
+// Inside buildConfig
+plugins: [hrPlugin()]
+```
+
+Import the plugin stylesheet in the web app’s CSS entry.
+
+```css
+@import "@vitnode/hr/styles.css";
+```
+
+[Generate and apply the database migration](/docs/dev/database) and restart the app. Set up [cron](/docs/dev/cron) for reminders and benefit enrolment and [email](/docs/dev/email) for notification delivery.
+
+## Check the installation
+
+1. Open `/admin/hr` with the **Manage all HR teams, accounts and policies** permission. Choose **Add ward** or **Add office**. Set required staffing for each shift.
+2. Open **Employees**, add a person and save. You can schedule someone without a member account. Search by name, employee number or position to find the record again. Link a verified account ID to enable self service. Select **Manages team** for the supervisor.
+3. Sign in as the supervisor at `/hr/team`. Open **Roster** and assign shifts. Choose a day from the list or select a date above the grid to see the shifts, times and staffing gaps for that day. The roster scrolls horizontally while the staff column stays visible. A suggestion can leave gaps when no eligible assignment fits.
+4. Publish a complete draft. Sign in as the second linked member at `/hr` and check the published schedule. Adjust **Balance** or the relevant policy before testing annual leave. It starts with zero hours.
+
+<ImgDocs src={roster} alt="Day coverage above a monthly draft with one staffing gap" />
+
+## Try a leave request
+
+Set up annual leave in **Settings**. For a break longer than seven days, choose calendar days and enter **8** as the minimum length, **1** as the advance notice and **Months** as the unit. Enable the strict deadline to block late requests. Otherwise the supervisor can review late exceptions. The decision deadline is a separate setting.
+
+Use **Requests** at `/hr` to preview the dates and charge before submitting. In the supervisor view, choose **Pending** to see open decisions. Check how the staffing count would change and compare it with the minimum before approving. You need a different authorised user to approve your own request.
+
+<ImgDocs src={requests} alt="Leave requests showing the effect on shift staffing" />
+
+## Find cover
+
+Open the team overview. The cards show staffing for each shift. The action list links to individual requests and uncovered duties. Choose **Edit roster** to fill an empty slot or **Find cover** when someone assigned to the shift is unavailable.
+
+<ImgDocs src={overview} alt="Supervisor overview with one missing night shift worker" />
+
+Choose **Find cover**, select an eligible colleague and set a reply deadline. When the colleague accepts, confirm the change in **Cover & swaps**. Follow the ward's contact procedure if nobody accepts.
+
+<ImgDocs src={cover} alt="Cover invitation for the night shift" />
+
+### Record a reply by phone
+
+For a colleague without an account, the supervisor records the reply after talking to the colleague. Selecting **Accepted by phone** leaves the shift unchanged until the supervisor confirms the change. The audit trail distinguishes a phone response from a member’s own acceptance.
+
+<ImgDocs src={phone} alt="The supervisor can record acceptance or refusal after a phone call" />
+
+After confirmation, reopen the team overview. The example night shift now has both required employees. The staffing alert has disappeared and the three unrelated leave requests remain in the queue.
+
+<ImgDocs src={resolved} alt="The night shift is fully staffed after confirmation and the other requests remain open" />
+
+## Access and scheduling limits
+
+All members linked to the same team can see its published shift assignments. A colleague’s absence is shown as unavailable. Only supervisors and authorised HR administrators can review other employees’ requests. Keep diagnoses and patient details out of HR.
+
+The generator proposes a monthly roster using shift times, minimum staffing, skills, rest, preferences and prior assignments. It uses Monday-to-Sunday weeks and charges absences by shift start date. Have your HR team verify contracts, working-time rules and the exported minutes before using the schedule for payroll.
+
+## Related
+
+- [Staff permissions](/docs/dev/working-with-users/staff-permissions)
+- [Notification delivery](/docs/dev/notifications)

@@ -1,0 +1,12 @@
+{
+  "@vitnode/hr": {
+    "title": "HR",
+    "admin": {
+      "nav": {
+        "workforce": "Workforce"
+      }
+    }
+  },
+  "@vitnode/hr:workforce": "HR",
+  "@vitnode/hr:workforce:can_manage": "Manage all HR teams, accounts and policies"
+}

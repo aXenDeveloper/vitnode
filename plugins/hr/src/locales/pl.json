@@ -1,0 +1,12 @@
+{
+  "@vitnode/hr": {
+    "title": "HR",
+    "admin": {
+      "nav": {
+        "workforce": "Zespół i grafiki"
+      }
+    }
+  },
+  "@vitnode/hr:workforce": "HR",
+  "@vitnode/hr:workforce:can_manage": "Zarządzanie wszystkimi oddziałami, kontami i zasadami HR"
+}

@@ -1,0 +1,174 @@
+/* Controls, surfaces and typography come from Core. Only HR layouts and
+   the compact monthly roster need plugin-specific rules. */
+:where(.hr-page, .hr-form) {
+  & :where(header:not([data-slot]), .hr-line, .hr-row) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+  & :where(header:not([data-slot]), .hr-line) {
+    justify-content: space-between;
+  }
+  & :where(.hr-line + .hr-line) {
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+  & :where(h2:not([data-slot])) {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  & :where(small:not(button small)) {
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+  }
+  & :where(.hr-warn) {
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius);
+    background: color-mix(in oklab, var(--warn) var(--status-tint, 12%), transparent);
+    color: var(--warn);
+  }
+  & :where(.hr-pair, .hr-cards) {
+    display: grid;
+    gap: 0.875rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+  & :where(.hr-cards b) {
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.hr-scroll {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl, var(--radius));
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-variant-numeric: tabular-nums;
+  & [data-slot="table-container"] {
+    max-height: 65dvh;
+    overflow: auto;
+  }
+}
+.hr-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  & :is(td, th) {
+    text-align: center;
+    padding: 0.2rem;
+    font-size: 0.8125rem;
+    border-bottom: 1px solid var(--border);
+  }
+  & thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--card);
+  }
+  & th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    text-align: start;
+    white-space: normal;
+    min-width: clamp(7rem, 19vw, 12rem);
+    padding-inline: 0.75rem;
+    border-inline-end: 1px solid var(--border);
+    background: var(--card);
+    z-index: 1;
+  }
+  & thead th:first-child {
+    z-index: 3;
+  }
+  & [data-weekend="true"] {
+    background: var(--muted);
+  }
+  & [data-selected-day="true"] {
+    background: color-mix(in oklab, var(--primary) 9%, var(--card));
+  }
+  & td button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  & td button:disabled {
+    opacity: 1;
+  }
+  & td button:enabled:hover {
+    outline: 1px solid var(--primary);
+  }
+  & .hr-day {
+    background: color-mix(in oklab, var(--success) var(--status-tint, 12%), transparent);
+    color: var(--success);
+  }
+  & .hr-night {
+    background: color-mix(in oklab, var(--primary) 12%, var(--card));
+    color: var(--primary);
+  }
+  & .hr-away {
+    background: color-mix(in oklab, var(--warn) var(--status-tint, 12%), transparent);
+    color: var(--warn);
+  }
+}
+@media (width < 40rem) {
+  .hr-grid [data-slot="avatar"] {
+    display: none;
+  }
+  .hr-form .hr-pair {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  @page {
+    size: landscape;
+    margin: 7mm;
+  }
+  body:has(.hr-app) * {
+    visibility: hidden;
+  }
+  body .hr-app,
+  body .hr-app * {
+    visibility: visible;
+    print-color-adjust: exact;
+  }
+  .hr-app {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    padding: 0;
+    container-type: normal;
+    & .hr-scroll,
+    & [data-slot="table-container"] {
+      overflow: visible;
+      max-height: none;
+    }
+    & .hr-row,
+    & [data-slot="avatar"],
+    & button:not(.hr-grid button),
+    & details {
+      display: none !important;
+    }
+    & .hr-grid button {
+      height: auto;
+      width: auto;
+      min-height: 0;
+      min-width: 0;
+      padding: 1px;
+      font-size: 9px;
+    }
+    & .hr-grid :is(td, th) {
+      padding: 2px;
+      font-size: 9px;
+      position: static;
+      min-width: 0;
+    }
+    & tr {
+      break-inside: avoid;
+    }
+  }
+}
