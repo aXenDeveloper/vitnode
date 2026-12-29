@@ -1,0 +1,73 @@
+---
+title: Poll
+description: Let a reader choose one or more answers and show results when available.
+icon: ChartBar
+---
+
+A poll renders one question's choices. Keep the draft in state and send it
+when the reader submits the ballot. Pass the saved IDs back as `value` and
+omit `onValueChange` to mark the reader's choices in the results.
+
+```tsx
+import { Poll, type PollProps } from '@vitnode/core/components/ui/poll'
+import { useState } from 'react'
+
+const question = 'How do you brew your coffee?'
+const options = [
+  { id: 11, label: 'Espresso' },
+  { id: 22, label: 'Pour over' },
+  { id: 33, label: 'French press' },
+]
+
+export function CoffeePoll({
+  ballot,
+  results,
+}: {
+  ballot: number[] | null
+  results: PollProps['results']
+}) {
+  const [draft, setDraft] = useState<number[]>([])
+  return (
+    <fieldset className="space-y-3">
+      <legend>{question} Choose up to two.</legend>
+      <Poll
+        aria-label={question}
+        labels={{
+          votes: count => count === 1 ? 'vote' : 'votes',
+          yourChoice: 'Your choice',
+        }}
+        maxChoices={2}
+        onValueChange={ballot === null ? setDraft : undefined}
+        options={options}
+        results={results}
+        value={ballot ?? draft}
+      />
+    </fieldset>
+  )
+}
+```
+
+Omit `maxChoices` for radio buttons. With multiple choices, the reader can
+clear a selection to make room at the limit. Set `disabled` while saving.
+Translate both labels in your app. Percentages use the active locale.
+
+Only send totals the viewer may see. With `results={null}`, no count,
+percentage, or bar renders. When results are visible, supply the distinct
+voter count and each option's vote count.
+
+```tsx
+<CoffeePoll
+  ballot={[11, 22]}
+  results={{
+    voters: 4,
+    options: [
+      { id: 11, votes: 3 },
+      { id: 22, votes: 2 },
+      { id: 33, votes: 0 },
+    ],
+  }}
+/>
+```
+
+Three of four voters chose espresso, so its bar shows 75%. Two voters
+selected pour over, bringing the sum above 100%.
