@@ -25,6 +25,7 @@ export interface MyFile {
 
 export interface MyFilesPage {
   edges: MyFile[];
+  storage?: { limitBytes: null | number; usedBytes: number };
   pageInfo: {
     count: number;
     currentPage: null | number;

@@ -670,6 +670,9 @@
       "filters_panel": {
         "toggle": "Filters",
         "toggle_active": "Filters, {count} active",
+        "match_groups": "Match every filter and any selected value in each",
+        "add_group": "Add a filter",
+        "remove_group": "Remove {field} filter",
         "all": "All",
         "clear_all": "Clear all",
         "apply": "Show results"
@@ -1301,6 +1304,7 @@
       "tabs": "Profile tabs"
     },
     "files": {
+      "storage": "Account storage",
       "title": "My files",
       "desc": "Files you’ve uploaded to your account.",
       "list": {
@@ -2442,6 +2446,12 @@
           "setup": {
             "button": "Set up app",
             "title": "Set up an authenticator app",
+            "progress": {
+              "label": "Authenticator setup progress",
+              "verify": "Verify identity",
+              "connect": "Connect app",
+              "complete": "Complete"
+            },
             "codes_title": "Save your recovery codes",
             "codes_desc": "Two-factor sign-in is on. If you lose access to your app, use a recovery code to sign in.",
             "verify": {
@@ -5908,6 +5918,26 @@
     },
     "advanced": {
       "cron": {
+        "builder": {
+          "title": "Cron builder",
+          "help": "Preview a schedule in server time. Copy the expression into your plugin to use it.",
+          "frequency": "Repeat",
+          "options": {
+            "interval": "Every few minutes",
+            "hourly": "Hourly",
+            "daily": "Daily",
+            "weekdays": "Monday to Friday",
+            "weekly": "Weekly",
+            "monthly": "Monthly"
+          },
+          "interval": "Interval (minutes)",
+          "hour": "Hour",
+          "minute": "Minute",
+          "day": "Day of month",
+          "weekday": "Day of week",
+          "expression": "Cron expression",
+          "short_month": "Months without this day are skipped."
+        },
         "list": {
           "name": "Name",
           "status": {
@@ -5963,6 +5993,11 @@
             "next_run": "Next run",
             "jobs": "Jobs",
             "never": "Never"
+          },
+          "history": {
+            "error": "The scheduler check failed. Showing the last known results.",
+            "recheck": "Recheck",
+            "title": "Scheduler checks this visit"
           },
           "secret_rejected": "The cron endpoint refuses every run because CRON_SECRET is missing or still a built-in default. Set CRON_SECRET to a random value in your API environment and restart it."
         }
@@ -6910,6 +6945,8 @@
         "no_permissions": "No plugin offers staff permissions yet.",
         "select_all": "Enable all",
         "clear_all": "Disable all",
+        "saved_grants": "Saved",
+        "draft_grants": "Draft",
         "search_plugins": "Search plugins",
         "search_empty": "No plugins match “{query}”. Try another name.",
         "granted": "{granted}/{total} granted",
@@ -7698,6 +7735,12 @@
         "desc": "Your site’s name, logo, link previews and app.",
         "last_saved": "Last saved",
         "by": "by {name}",
+        "review": {
+          "title": "Review changes",
+          "saved": "Saved",
+          "draft": "Draft",
+          "empty": "No changes to review."
+        },
         "sections": {
           "identity": {
             "title": "Site identity"
@@ -8724,6 +8767,17 @@
         }
       },
       "logs": {
+        "most_errored": "Plugins with the most errors on this page",
+        "view": "Log view",
+        "table": "Table",
+        "run": "Run logs",
+        "search_page": "Search this page",
+        "errors_only": "Errors only",
+        "empty": "No logs yet.",
+        "no_matches": "No matching logs on this page.",
+        "automatic": "Refresh every 10 seconds",
+        "refresh": "Refresh logs",
+        "failed": "Logs couldn’t refresh. Try refreshing again.",
         "created_at": "Created at",
         "plugin": "Plugin",
         "content": "Content",
@@ -8754,7 +8808,8 @@
           },
           "log_content": {
             "title": "Log content",
-            "full_log": "Full log message"
+            "full_log": "Full log message",
+            "stack_trace": "Stack trace"
           }
         }
       },
@@ -9013,6 +9068,12 @@
           "model": "Model",
           "model_desc": "Only compatible models appear here. Set up models and prices in vitnode.api.config.ts.",
           "model_default": "Site default",
+          "estimate": {
+            "label": "Estimated output cost",
+            "description": "One call to {model} at its base rate for {tokens, plural, one {# output token} other {# output tokens}}. Excludes input, fees and additional calls.",
+            "unavailable": "Unknown",
+            "missing": "No price is configured for {model}."
+          },
           "fallback": "Fallback model",
           "fallback_desc": "Used when the main model fails.",
           "instructions": "Editorial instructions",

@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StackTrace } from "@/components/ui/stack-trace";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { DebugLogRow } from "../../../debug-query";
@@ -179,20 +180,11 @@ export const ContentMoreActionSystemLogs = ({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col gap-2">
-            <Label
-              className="text-muted-foreground text-xs font-medium"
-              htmlFor="log-content"
-            >
-              {t("log_content.full_log")}
-            </Label>
-            <Textarea
-              className="min-h-30 font-mono"
-              id="log-content"
-              readOnly
-              value={content}
-            />
-          </div>
+          <StackTrace
+            framesLabel={t("log_content.stack_trace")}
+            rawLabel={t("log_content.full_log")}
+            value={content}
+          />
         </CardContent>
       </Card>
     </div>

@@ -1,10 +1,9 @@
-import { KeyIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
+import { PasskeySignIn } from "@/components/ui/passkey-sign-in";
 
 import { LastUsedBadge } from "../../last-used-badge";
 import { usePasskeySupport } from "../../passkeys/webauthn";
@@ -34,8 +33,6 @@ export const PasskeySignInButton = ({
   const t = useTranslations("core.auth.sign_in.passkey");
   const tErrors = useTranslations("core.global.errors");
   const isSupported = usePasskeySupport();
-  const [isPending, setIsPending] = React.useState(false);
-  const hintId = React.useId();
   const lastUsedBadgeId = React.useId();
 
   const showFeedback = (feedback: PasskeySignInFeedback) => {
@@ -60,47 +57,25 @@ export const PasskeySignInButton = ({
     });
   };
 
-  const onClick = async () => {
-    setIsPending(true);
-
+  const signIn = async () => {
     try {
       const feedback = await onSignIn();
       if (feedback) showFeedback(feedback);
-    } finally {
-      setIsPending(false);
+    } catch {
+      showFeedback("server_error");
     }
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className={cn("relative", isLastUsed && "mt-1")}>
-        <Button
-          aria-describedby={
-            [!isSupported && hintId, isLastUsed && lastUsedBadgeId]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
-          className="h-auto min-h-9 w-full py-1.5 whitespace-normal"
-          disabled={!isSupported || isPending}
-          isLoading={isPending}
-          onClick={onClick}
-          type="button"
-          variant="outline"
-        >
-          <KeyIcon aria-hidden="true" weight="duotone" />
-          {t("action")}
-        </Button>
-        {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
-      </div>
-
-      {isSupported ? null : (
-        <p
-          className="text-muted-foreground text-center text-sm leading-relaxed text-pretty"
-          id={hintId}
-        >
-          {t("unsupported_hint")}
-        </p>
-      )}
+    <div className={cn("relative", isLastUsed && "mt-1")}>
+      <PasskeySignIn
+        aria-describedby={isLastUsed ? lastUsedBadgeId : undefined}
+        isSupported={isSupported}
+        label={t("action")}
+        onSignIn={signIn}
+        unsupportedHint={t("unsupported_hint")}
+      />
+      {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
     </div>
   );
 };
