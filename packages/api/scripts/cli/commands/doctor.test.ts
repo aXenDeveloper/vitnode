@@ -118,6 +118,62 @@ describe("vitnode doctor", () => {
     expect(output).toContain("declarations only");
   });
 
+  it.each(["config", "config.api"])(
+    "reports stale manifest versions in %s without a frontend loader",
+    async entry => {
+      source();
+      built("{ modules: [] }");
+      write(
+        `dist/src/${entry}.js`,
+        'export const plugin = () => ({ pluginId: "@acme/notes", manifest: { id: "@acme/notes", version: "0.9.0" } });',
+      );
+
+      const { code, output } = await run("doctor");
+
+      expect(code).toBe(1);
+      expect(output).toContain(
+        `dist/src/${entry}.js: manifest.version is "0.9.0" but package.json declares "1.0.0".`,
+      );
+      expect(output).toContain("run vitnode build");
+    },
+  );
+
+  it("reports foreign builders by nested module and endpoint", async () => {
+    source();
+    built(`{ modules: [{ name: "notes", modules: [{
+      name: "files",
+      pluginId: "@acme/blog",
+      routes: [{ ...route("post", "/upload"), pluginId: "@acme/blog" }]
+    }] }] }`);
+
+    const { code, output } = await run("doctor");
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'Module /@acme/notes/notes/files belongs to "@acme/blog"',
+    );
+    expect(output).toContain(
+      'POST /@acme/notes/notes/files/upload belongs to "@acme/blog"',
+    );
+    expect(output).toContain("[BLOCKED] Endpoints");
+    expect(globalThis.__vitnodeHandlerCalls).toEqual([]);
+  });
+
+  it("checks a frontend-only plugin id without @vitnode/core", async () => {
+    source({ api: false });
+    write(
+      "dist/src/config.js",
+      'export const plugin = () => ({ pluginId: "@acme/blog" });',
+    );
+
+    const { code, output } = await run("doctor");
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'pluginId is "@acme/blog" but the package is "@acme/notes"',
+    );
+  });
+
   it("fails and blocks the API checks when the plugin is not built", async () => {
     source();
     rmSync(join(root, "dist"), { force: true, recursive: true });

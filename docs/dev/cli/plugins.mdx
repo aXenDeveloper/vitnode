@@ -73,7 +73,7 @@ Validation reads the plugin's `dist` files, so build the plugin first (its `buil
 | AdminCP navigation | A nav item requires an admin permission the plugin does not register with `buildApiPlugin({ permissionStaff })`, or a moderator permission |
 | Database schema    | A schema module fails to load, or two modules declare the same table                                                       |
 
-A failure says what is wrong and where:
+The report names the affected file or navigation item.
 
 ```txt
   ✖ AdminCP navigation
@@ -83,5 +83,17 @@ A failure says what is wrong and where:
 
 ✖ 1 plugin failed validation: site-notes
 ```
+
+### Fix a stale manifest
+
+Both `vitnode plugin validate` and [`vitnode doctor`](/docs/dev/cli/doctor) compare each entry point’s plugin ID with the package name. They also check the ID and version in each generated manifest against `package.json`, even when `@vitnode/core` is unavailable. Older definitions without a manifest still work.
+
+If the report lists a different version in `dist/src/config.js` or `dist/src/config.api.js`, check that both factories import `manifest` from the plugin’s own `src/manifest.gen.ts`. Run `pnpm vitnode build` inside the plugin and repeat `pnpm vitnode plugin validate`. The build regenerates the manifest. Matching versions alone cannot detect other edits made since the last build.
+
+### Fix a module or route bound to another plugin
+
+When you copy a route between plugins, check where its builders come from. A message such as `GET /site-notes/notes/{id} belongs to "newsroom"` means the route still carries the other plugin’s ID. Import `buildModule` and `buildRoute` from your own `src/api/builders.ts`, where `bindApiPlugin(manifest)` supplies the ID. Rebuild and check that **API definition** passes. Validation reads nested modules and route declarations without calling their handlers.
+
+## Exit codes
 
 `vitnode plugin validate` exits with code `1` when any plugin is invalid, so it can gate a [CI job](/docs/dev/cli/ci). An unknown plugin name exits with code `2` and lists the known plugins.

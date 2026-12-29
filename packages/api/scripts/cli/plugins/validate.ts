@@ -10,6 +10,7 @@ import { errorMessage } from "../errors";
 import { FRONTEND_PACKAGE, loadFrontendIntegration } from "../frontend";
 import { readPackageJson } from "../project/packages";
 import { toDisplayPath } from "../ui/format";
+import { bindingProblems, identityProblems } from "./plugin-contract";
 
 export type CheckStatus = "error" | "ok" | "skipped" | "warning";
 
@@ -316,18 +317,22 @@ export const validatePlugin = async (
           "buildPlugin({ manifest, ... })",
         ),
       );
-    } else if (definition !== null && frontend === null) {
-      skipFrontend("Plugin definition");
-    } else if (definition !== null && frontend !== null) {
-      frontend.pluginsFromLoadedConfig(
-        { vitNodeConfig: { plugins: [definition] } },
+    } else {
+      const problems = identityProblems(
+        resolution.definition,
+        id,
+        manifest?.version,
         show(configFile),
       );
-      if (definition.pluginId !== id) {
-        fail("Plugin definition", [
-          `pluginId is "${String(definition.pluginId)}" but the package is "${id}". VitNode requires them to be equal - apps import the plugin by its id.`,
-        ]);
+      if (problems.length > 0) {
+        fail("Plugin definition", problems);
+      } else if (frontend === null) {
+        skipFrontend("Plugin definition");
       } else {
+        frontend.pluginsFromLoadedConfig(
+          { vitNodeConfig: { plugins: [resolution.definition] } },
+          show(configFile),
+        );
         pass("Plugin definition");
       }
     }
@@ -350,13 +355,21 @@ export const validatePlugin = async (
           ),
         );
       } else {
-        apiDefinition = resolution.definition;
-        api = { definition: apiDefinition, status: "loaded" };
-        if (apiDefinition.pluginId === id) pass("API definition");
-        else {
-          fail("API definition", [
-            `pluginId is "${String(apiDefinition.pluginId)}" but the package is "${id}".`,
-          ]);
+        const problems = [
+          ...identityProblems(
+            resolution.definition,
+            id,
+            manifest?.version,
+            show(apiFile),
+          ),
+          ...bindingProblems(resolution.definition.modules, id),
+        ];
+        if (problems.length > 0) {
+          fail("API definition", problems);
+        } else {
+          apiDefinition = resolution.definition;
+          api = { definition: apiDefinition, status: "loaded" };
+          pass("API definition");
         }
       }
     } catch (error) {
@@ -459,7 +472,14 @@ export const validatePlugin = async (
   }
 
   const navFile = dist("admin/nav.js");
-  if (existsSync(navFile)) {
+  if (existsSync(navFile) && api.status === "blocked") {
+    checks.push({
+      blockedBy: api.blockedBy,
+      details: [],
+      name: "AdminCP navigation",
+      status: "skipped",
+    });
+  } else if (existsSync(navFile)) {
     try {
       const navModule = await importModule(navFile);
       const nav = isRecord(navModule) ? navModule.adminNav : undefined;
