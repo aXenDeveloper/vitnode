@@ -1,50 +1,88 @@
 [
   {
-    "id": 1057,
-    "sha": "c3aefe133ad3311f46d0fc8def9f955104cd59f6",
-    "route": "/help/guides/welcome",
-    "expected": "welcome",
-    "steps": []
-  },
-  {
-    "id": 993,
-    "sha": "00c67d8e4205cbdb0ea8e32cd6e651b595beac85",
-    "route": "/modcp/trash",
-    "expected": "recycle bin|trash",
+    "id": 1045,
+    "sha": "51ba8f1fcbbf735624b957146436f4ffb0c2d329",
+    "route": "/forum/cold-brew",
+    "expected": "title history",
     "steps": [
-      "login"
+      "login",
+      "Cold brew ratio for a 1 litre jar",
+      "title history"
     ]
   },
   {
-    "id": 991,
-    "sha": "972c23a9baca6d0eafb10d39faeef7da3da457ef",
-    "route": "/admin/core/system/cookies",
-    "expected": "cookies|cookie settings",
-    "steps": []
-  },
-  {
-    "id": 988,
-    "sha": "3bf7e0cb7a631726090c4430efa49e397b58a737",
-    "route": "/modcp/announcements",
-    "expected": "announcements",
+    "id": 1049,
+    "sha": "b3ed7ad6139f156004835fa07a1237e050c6d64e",
+    "route": "/forum/create/topic",
+    "expected": "question",
     "steps": [
-      "login"
+      "login",
+      "role:combobox:forum",
+      "^Espresso$",
+      "add poll",
+      "add question"
     ]
   },
   {
-    "id": 987,
-    "sha": "d199b697a76e4b700cfa6794be20d1a0431dcfce",
-    "route": "/bookmarks",
-    "expected": "bookmarks",
+    "id": 1050,
+    "sha": "6fbc5c853068852af6cdc76704ae07b9168d6de7",
+    "route": "/forum/introductions",
+    "expected": "template name|create template",
     "steps": [
-      "login"
+      "login",
+      "Hello from Lisbon",
+      "role:button:reply templates",
+      "create template"
     ]
   },
   {
-    "id": 965,
-    "sha": "72d0ea6b6ad4a8cb4161904b5dc62b80812e95df",
-    "route": "/admin/core/users/bulk-mail",
-    "expected": "bulk mail|bulk email",
-    "steps": []
+    "id": 1034,
+    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
+    "route": "/admin/forum/forums",
+    "expected": "close unpinned topics",
+    "steps": [
+      "editForum",
+      "scroll:close unpinned topics"
+    ]
+  },
+  {
+    "id": 1043,
+    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
+    "route": "/admin/forum/forums",
+    "expected": "count topics and replies",
+    "steps": [
+      "editForum",
+      "scroll:count topics and replies"
+    ]
+  },
+  {
+    "id": 1044,
+    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
+    "route": "/admin/forum/forums",
+    "expected": "forum rules",
+    "steps": [
+      "editForum",
+      "scroll:forum rules"
+    ]
+  },
+  {
+    "id": 1047,
+    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
+    "route": "/admin/forum/forums",
+    "expected": "topic prefixes",
+    "steps": [
+      "editForum",
+      "scroll:topic prefixes"
+    ]
+  },
+  {
+    "id": 1048,
+    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
+    "route": "/admin/forum/forums",
+    "expected": "formatted description",
+    "steps": [
+      "editForum",
+      "scroll:formatted description"
+    ]
   }
 ]
