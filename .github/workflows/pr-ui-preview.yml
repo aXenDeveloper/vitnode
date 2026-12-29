@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     strategy:
-      max-parallel: 3
+      max-parallel: 5
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.targets.outputs.matrix) }}
@@ -58,7 +58,9 @@ jobs:
       - name: Prepare disposable demo
         working-directory: app
         run: |
-          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          export CRON_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$CRON_SECRET"
+          echo "CRON_SECRET=$CRON_SECRET" >> "$GITHUB_ENV"
           bun install --frozen-lockfile
           bun run build:scripts
           bun run build:plugins
@@ -78,6 +80,10 @@ jobs:
         run: |
           bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
           curl --retry 45 --retry-connrefused --retry-delay 4 --max-time 60 -fsS http://localhost:3000/ -o /dev/null
+          curl --retry 5 --retry-connrefused --retry-delay 3 --fail-with-body --silent --show-error \
+            -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+            -d '{"email":"test@test.com","name":"Alex","password":"Test123!","language":"en"}' \
+            http://localhost:8000/api/@vitnode/core/users/sign_up -o "$RUNNER_TEMP/registered.json"
           case "$PR" in
             1024|1034|1038|1039|1043|1044|1045|1047|1048|1049|1050|1056|987|992) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
           esac
