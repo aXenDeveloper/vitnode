@@ -47,7 +47,7 @@ const fixture = async (
   });
   // The core route builder erases Hono's response type after validation.
   const { handler, route } = manageQueueTaskRoute;
-  app.openapi(route, handler as RouteHandler<typeof route>);
+  app.openapi(route, handler as unknown as RouteHandler<typeof route>);
 
   const submit = async (action: string, revision = "2026-01-01 10:00:00") =>
     await app.request("/manage", {
