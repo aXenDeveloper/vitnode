@@ -1,0 +1,44 @@
+---
+title: Article widgets
+description: Show the latest articles, curate an editorial selection or add a cover carousel to a VitNode page.
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import widgets from './article-widgets.webp'
+
+[Install Blog](/docs/dev/plugins/blog) and publish at least two articles with cover images. In the demo you can use the [sample community](/docs/dev/demo-data) with `bun run demo:seed --only blog` instead.
+
+<ImgDocs alt="The article carousel above three featured articles and the latest posts in the sidebar" src={widgets} />
+
+## Place a widget
+
+1. Give the editor **Edit blog page widgets** in the moderator permissions.
+2. Open an article and start the [visual editor](/docs/dev/widgets/visual-editor). The layout applies to every article.
+3. Add a widget to a zone. Keep the default heading for automatic translation or enter a custom title. Set the limit from 1 to 12. It defaults to 5.
+4. Save the layout and open a different article to check your changes.
+
+| Widget | Suggested location | What readers see |
+| --- | --- | --- |
+| Latest articles | Above the sidebar | A compact list with covers and dates. |
+| Featured articles | Below the article | A grid of articles from the category you choose. |
+| Article carousel | Above the article | One cover at a time with previous and next buttons. The reader controls when the slide changes. |
+
+The widgets show the newest articles first. Hidden articles stay out of the selection even for moderators. Empty widgets disappear. The carousel hides its controls when only one article is available.
+
+## Choose editorial picks
+
+Create a [category](/docs/guides/blog/categories) for your picks. Find the category by name in the [categories response](/docs/dev/plugins/blog/api#read-categories-and-authors) and copy its numeric ID. Enter it as the category ID in **Featured articles**. For a seeded demo, use the **Guides** category.
+
+Add this category to each article you want to feature. Check the category's access rules first. A reader needs access to every category assigned to an article. Test with a guest and a member. Removing the category takes an article out of the selection when the list refreshes.
+
+**Latest articles** and **Article carousel** accept an optional category ID. Leave it empty to include all readable categories.
+
+## Use the widgets outside Blog
+
+In an app that uses [editable pages](/docs/dev/widgets/editable-pages), load the generated registry in the public route that renders those pages. In the demo, the main layout already does this.
+
+```ts
+import "@/generated/blocks.gen";
+```
+
+VitNode discovers `@vitnode/blog/widgets` at build time. The stored widget types are `blog:latest-articles`, `blog:featured-articles` and `blog:article-carousel`. The app requests the public list for the current locale and viewer. Widgets using the same category share that request.

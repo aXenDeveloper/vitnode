@@ -10,14 +10,14 @@ import type { BlogListSearch } from "./blog-list";
 import { blogPostList } from "./blog-list";
 import { blogQueryKeys } from "./post-query";
 
-const fetchBlogPosts = async ({
+const requestBlogPosts = async ({
   locale,
   search,
 }: {
   locale: string;
   search: BlogListSearch;
 }) => {
-  const res = await fetcher({
+  return await fetcher({
     plugin: manifest.id,
     method: "get",
     module: "content/blog",
@@ -32,7 +32,13 @@ const fetchBlogPosts = async ({
       },
     },
   });
+};
 
+const fetchBlogPosts = async (request: {
+  locale: string;
+  search: BlogListSearch;
+}) => {
+  const res = await requestBlogPosts(request);
   if (res.status !== 200) {
     throw new Error(`Loading the blog answered ${res.status}.`);
   }
@@ -156,5 +162,32 @@ export const blogViewerCategoriesQueryOptions = ({
   queryOptions({
     queryFn: async () => await fetchBlogCategories(locale),
     queryKey: [...blogQueryKeys.categories(locale), "viewer", viewerId],
+    staleTime: RECORD_STALE_TIME,
+  });
+
+/** Share one bounded list read between widgets in the same locale and audience. */
+export const articleWidgetQuery = (
+  locale: string,
+  viewerId: null | number,
+  category?: number,
+) =>
+  queryOptions({
+    queryKey: [
+      ...blogQueryKeys.posts,
+      "widgets",
+      locale,
+      viewerId,
+      category ?? null,
+    ],
+    queryFn: async () => {
+      const res = await requestBlogPosts({
+        locale,
+        search: category === undefined ? {} : { category },
+      });
+      if (res.status === 403 || res.status === 404) return [];
+      if (res.status !== 200) throw new Error("Cannot load blog articles.");
+
+      return (await res.json()).edges.filter(post => !post.hidden);
+    },
     staleTime: RECORD_STALE_TIME,
   });

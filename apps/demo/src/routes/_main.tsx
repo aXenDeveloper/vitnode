@@ -5,6 +5,8 @@ import {
   ThemeLayoutContent,
 } from '@vitnode/core/tanstack/layout'
 
+import '@/generated/blocks.gen'
+
 const MainLayout = () => (
   <ThemeLayoutContent header={<MainHeader />}>
     <Outlet />

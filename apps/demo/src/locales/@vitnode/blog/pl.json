@@ -274,6 +274,19 @@
     "nav": {
       "articles": "Blog",
       "articles_desc": "Artykuły i aktualności od zespołu."
+    },
+    "widgets": {
+      "latest": "Najnowsze artykuły",
+      "featured": "Polecane artykuły",
+      "carousel": "Karuzela artykułów",
+      "previous": "Poprzedni artykuł",
+      "next": "Następny artykuł",
+      "position": "{current} z {total}",
+      "retry": "Spróbuj ponownie",
+      "load_error": {
+        "title": "Nie udało się wczytać artykułów",
+        "desc": "Sprawdź połączenie z internetem i spróbuj ponownie."
+      }
     }
   },
   "@vitnode/blog:categories": "Kategorie",

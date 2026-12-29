@@ -19,6 +19,7 @@ import { blogArticlePage } from "@/editable-pages/blog-article";
 import messages from "@/locales/api";
 import { manifest } from "@/manifest.gen";
 import { staffPermissions } from "@/staff-permissions";
+import { blogWidgetSchemas } from "@/widget-schemas";
 
 /**
  * The blog's API half, registered in the app's `src/vitnode.api.config.ts`
@@ -61,6 +62,7 @@ export const blogApiPlugin = () =>
   buildApiPlugin({
     manifest,
     aiActions: blogAiActions,
+    blocks: blogWidgetSchemas,
     contentNotifications: [commentNotifications, postNotifications],
     editablePages: [blogArticlePage],
     eventDefinitions: blogEventDefinitions,

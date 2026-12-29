@@ -34,7 +34,6 @@ import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import {
   loadPageWidgets,
   PageWidgets,
-  PageWidgetsZone,
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
 import React from "react";
@@ -52,6 +51,7 @@ import type { BlogCategories } from "./blog-queries";
 import { BLOG_HREF } from "./blog-list";
 import { blogPostHref } from "./blog-post-href";
 import { blogCategoriesQueryOptions } from "./blog-queries";
+import { BlogWidgetsZone as PageWidgetsZone } from "./blog-widgets-zone";
 import { BlogArticle } from "./post-article";
 import { postCategories } from "./post-categories";
 import { PostComments } from "./post-comments";
