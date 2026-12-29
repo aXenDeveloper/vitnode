@@ -6,7 +6,10 @@ import { normalizeUrl } from "../normalize-url";
 
 export type { BreadcrumbCrumb };
 
-const flattenNav = (nav: NavAdminParent[]): Map<string, string> => {
+const flattenNav = (nav: NavAdminParent[]) => {
+  // A group may name a segment without exposing an index page. Only link
+  // destinations that also appear as leaves in this staff member’s menu.
+  const destinations = new Set<string>();
   const labels = new Map<string, string>();
   const setIfAbsent = (href: string, title: string) => {
     const key = normalizeUrl(href);
@@ -18,32 +21,35 @@ const flattenNav = (nav: NavAdminParent[]): Map<string, string> => {
 
     for (const item of parent.items) {
       setIfAbsent(item.href, item.title);
+      if (!item.items?.length) destinations.add(normalizeUrl(item.href));
 
       for (const subItem of item.items ?? []) {
         setIfAbsent(subItem.href, subItem.title);
+        destinations.add(normalizeUrl(subItem.href));
       }
     }
   }
 
-  return labels;
+  return { destinations, labels };
 };
 
 export const resolveBreadcrumb = (
   nav: NavAdminParent[],
   segments: string[],
 ): BreadcrumbCrumb[] => {
-  const labels = flattenNav(nav);
+  const { destinations, labels } = flattenNav(nav);
 
   return segments.map((segment, index) => {
     const href = `/admin/${segments.slice(0, index + 1).join("/")}`;
-    const known = labels.get(normalizeUrl(href));
+    const key = normalizeUrl(href);
+    const known = labels.get(key);
     const isCurrent = index === segments.length - 1;
 
     return {
       href,
       isCurrent,
       isKnown: known !== undefined,
-      isLink: known !== undefined && !isCurrent,
+      isLink: !isCurrent && destinations.has(key),
       label: known ?? humanize(segment),
     };
   });
