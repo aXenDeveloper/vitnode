@@ -1,16 +1,16 @@
-import { useCachedSessionUser } from "@/components/tiptap/use-cached-session-user";
-import {rememberRecent} from "./recent";
 import { EyeIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { useCachedSessionUser } from "@/components/tiptap/use-cached-session-user";
 import { ShortNumber } from "@/components/ui/short-number";
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
 
 import { RouteMessages } from "../i18n/route-messages";
+import { rememberRecent } from "./recent";
 
 /** The translation namespaces {@link ContentViewCount} renders. */
 export const CONTENT_VIEWS_NAMESPACES = ["core.views"] as const;
@@ -88,7 +88,7 @@ export const useContentView = ({
   initial?: number;
 }): number | undefined => {
   const locale = useLocale();
-  const reader=useCachedSessionUser(user=>String(user?.id??"guest"));
+  const reader = useCachedSessionUser(user => String(user?.id ?? "guest"));
   const key = id === null ? null : `${contentTypeId}:${id}`;
   const [live, setLive] = React.useState<{ key: string; value: number }>();
 
@@ -98,14 +98,20 @@ export const useContentView = ({
 
     void recordContentView({ contentTypeId, itemId: id, locale }).then(
       result => {
-        if (isCurrent && result){ setLive({ key, value: result.viewCount });rememberRecent(reader,{itemType:contentTypeId,itemId:String(id)});}
+        if (isCurrent && result) {
+          setLive({ key, value: result.viewCount });
+          rememberRecent(reader, {
+            itemType: contentTypeId,
+            itemId: String(id),
+          });
+        }
       },
     );
 
     return () => {
       isCurrent = false;
     };
-  }, [contentTypeId, id, key, locale,reader]);
+  }, [contentTypeId, id, key, locale, reader]);
 
   return live !== undefined && live.key === key ? live.value : initial;
 };

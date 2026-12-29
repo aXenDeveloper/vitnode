@@ -1,5 +1,21 @@
-import {onlineSchema,recentMembersSchema,staffOnlineSchema,legendSchema,statsSchema,recentActivitySchema,recentlyViewedSchema} from "./community";
-export {onlineSchema,recentMembersSchema,staffOnlineSchema,legendSchema,statsSchema,recentActivitySchema,recentlyViewedSchema} from "./community";
+import {
+  onlineSchema,
+  recentMembersSchema,
+  staffOnlineSchema,
+  legendSchema,
+  statsSchema,
+  recentActivitySchema,
+  recentlyViewedSchema,
+} from "./community";
+export {
+  onlineSchema,
+  recentMembersSchema,
+  staffOnlineSchema,
+  legendSchema,
+  statsSchema,
+  recentActivitySchema,
+  recentlyViewedSchema,
+} from "./community";
 import type { BlockPluginSource } from "../types";
 
 import { manifest } from "../../manifest";
@@ -18,7 +34,18 @@ export { textBlockSchema } from "./text";
  */
 export const blockSchemas = {
   pluginId: manifest.id,
-  blocks: [ctaBlockSchema, heroBlockSchema, textBlockSchema,onlineSchema,recentMembersSchema,staffOnlineSchema,legendSchema,statsSchema,recentActivitySchema,recentlyViewedSchema],
+  blocks: [
+    ctaBlockSchema,
+    heroBlockSchema,
+    textBlockSchema,
+    onlineSchema,
+    recentMembersSchema,
+    staffOnlineSchema,
+    legendSchema,
+    statsSchema,
+    recentActivitySchema,
+    recentlyViewedSchema,
+  ],
   namespace: "core",
 } satisfies BlockPluginSource;
 

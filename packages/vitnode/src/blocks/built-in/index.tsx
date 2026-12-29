@@ -1,8 +1,8 @@
-import {communityBlocks} from "./community";
 import { manifest } from "@vitnode/api/manifest";
 
 import type { BlockPluginSource } from "../types";
 
+import { communityBlocks } from "./community";
 import { ctaBlock } from "./cta";
 import { heroBlock } from "./hero";
 import { textBlock } from "./text";
@@ -17,7 +17,7 @@ export { textBlock } from "./text";
  */
 export const blocks = {
   pluginId: manifest.id,
-  blocks: [ctaBlock, heroBlock, textBlock,...communityBlocks],
+  blocks: [ctaBlock, heroBlock, textBlock, ...communityBlocks],
   namespace: "core",
 } satisfies BlockPluginSource;
 

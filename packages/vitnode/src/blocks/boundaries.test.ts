@@ -254,7 +254,8 @@ describe("core's own blocks", () => {
 
   it("loads interactive community data only when a widget renders", () => {
     expect(eagerSpecifiers(entry)).toStrictEqual([
-      "@phosphor-icons/react/ssr", "react",
+      "@phosphor-icons/react/ssr",
+      "react",
     ]);
   });
 });
