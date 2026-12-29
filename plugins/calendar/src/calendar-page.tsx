@@ -55,7 +55,11 @@ const Editor = ({
   const [pending, setPending] = useState(false);
 
   const save = async (form: FormData) => {
-    const read = (key: string) => String(form.get(key) ?? "").trim();
+    const read = (key: string) => {
+        const value = form.get(key);
+
+        return typeof value === "string" ? value.trim() : "";
+      };
     setPending(true);
     try {
       const body = {
@@ -139,6 +143,7 @@ const ViewerCalendar = () => {
   const [grid, setGrid] = useState(true);
   const [editing, setEditing] = useState<Item | null | undefined>();
   const [busy, setBusy] = useState(false);
+  const [openedAt] = useState(() => Date.now());
   const { data, isError, refetch } = useQuery({
     queryKey: [manifest.id, month, session.data?.user?.id ?? null],
     queryFn: async () => await loadMonth(month),
@@ -270,7 +275,7 @@ const ViewerCalendar = () => {
                 <span className="me-auto text-sm">{t("going", { total: item.total })}</span>
                 {item.edit ? <Button onClick={() => setEditing(item)} variant="outline">{t("edit")}</Button> : null}
                 {!item.cancelled ? <Button onClick={() => download(item)} variant="secondary">iCal</Button> : null}
-                {item.going || (data?.attend && !item.cancelled && Date.parse(item.starts) > Date.now()) ? (
+                {item.going || (data?.attend && !item.cancelled && Date.parse(item.starts) > openedAt) ? (
                   <Button disabled={busy} onClick={() => void rsvp(item)}>{t(item.going ? "leave" : "join")}</Button>
                 ) : null}
               </div>
