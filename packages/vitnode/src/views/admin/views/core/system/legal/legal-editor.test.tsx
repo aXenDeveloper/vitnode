@@ -26,6 +26,7 @@ import type {
 
 import * as legalQuery from "./legal-admin-query";
 import { LegalEditor } from "./legal-editor";
+import { LegalStatusTiles } from "./legal-status-tiles";
 
 const translationOf = (
   title: string,
@@ -185,5 +186,29 @@ describe("LegalEditor with a version loaded into the draft", () => {
 
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
     expect(screen.queryByText(UNSAVED)).toBeNull();
+  });
+});
+
+describe("LegalStatusTiles", () => {
+  it.each(["terms", "privacy"] as const)("keeps %s help separate from the named progress bar", kind => {
+    const effective: AdminLegalVersion = {
+      ...version,
+      action: kind === "terms" ? "require" : "inform",
+      acceptances: 1,
+      deliveries: { accepted: 1, attempted: 0, failed: 0, queued: 1, skipped: 0 },
+    };
+    render(
+      <LegalStatusTiles
+        document={{ ...overview.documents[0], kind, effective }}
+        onOpenVersion={vi.fn()}
+        serverNow={overview.serverNow}
+      />,
+    );
+
+    const label = kind === "terms" ? /accepted_of/ : /emails_sent/;
+    const bar = screen.getByRole("progressbar", { name: label });
+    const help = screen.getByRole("button", { name: label });
+    expect(bar.getAttribute("aria-valuenow")).toBe("50");
+    expect(bar.contains(help)).toBe(false);
   });
 });
