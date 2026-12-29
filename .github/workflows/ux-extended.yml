@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1
+          ref: 0a4f25a4fb2d7fd10ce07054bd69a90223be653e
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -121,8 +121,20 @@ jobs:
               const d=document.documentElement;
               const dup=[...document.querySelectorAll('input[id],select[id],textarea[id]')].filter(el=>document.querySelectorAll('#'+CSS.escape(el.id)).length>1).length;
               const nodes=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
-              return [w,d.scrollWidth-d.clientWidth,dup,document.querySelectorAll('button button,a[href] a[href],form form').length,nodes.violations.map(v=>[v.id,v.nodes.length,v.nodes.slice(0,2).map(n=>[document.querySelector(n.target[0])?.outerHTML.slice(0,2000),n.failureSummary.slice(0,190)])])];
+              return [w,d.scrollWidth-d.clientWidth,dup,document.querySelectorAll('button button,a[href] a[href],form form').length,nodes.violations.map(v=>[v.id,v.nodes.length,v.nodes.slice(0,2).map(n=>[n.target.join(' ').slice(0,100),n.failureSummary.slice(0,190)])])];
              },width);views.push(v);
+             if(width===320&&path.includes('/system/legal')&&path===target){
+               const bar=page.locator('[data-slot=progress]').first();
+               const label=await bar.getAttribute('aria-labelledby',{timeout:2500});
+               const tip=page.locator('[data-slot=auto-form-tip]').filter({}).first();
+               await tip.focus({timeout:2500});
+               await page.keyboard.press('Enter');
+               await page.waitForTimeout(300);
+               const opens=await tip.getAttribute('aria-expanded');
+               await page.keyboard.press('Escape');
+               await page.waitForTimeout(300);
+               console.log("HELP",path,label,await tip.getAttribute('aria-labelledby'),opens,await tip.getAttribute('aria-expanded'),await tip.evaluate(el=>document.activeElement===el));
+             }
              if(width===320&&/staff\/.*create|warnings\/actions/.test(path)){
                let walk=[];for(let i=0;i<14;i++){await page.keyboard.press("Tab");walk.push(await page.evaluate(()=>document.activeElement?.getAttribute("data-slot")||document.activeElement?.tagName))}
                if(/staff\/.*create|warnings\/actions/.test(path))console.log('FOCUS',path,JSON.stringify(walk));
@@ -132,11 +144,49 @@ jobs:
             if(path===target&&response?.status()===200)done.add(path);
            }catch(e){console.log("SKIP",path,e.message.slice(0,135))}finally{await page.close()}
           };
-          const paths=["/admin/core/system/legal","/admin/core/system/legal/privacy"];
+          const paths=[...routes,...["/blog/article/cold-brew-season-is-coming-a-recipe-and-a-challenge","/blog/category/community","/forum/topics/39-espresso-machines-80-off-limited-stock","/forum/off-topic","/users/Jonas-Berg","/forum/topics/24-meetup-recap-our-first-community-coffee-morning","/forum/announcements","/users/DemoAdmin"]];
           for(let i=0;i<paths.length;i+=3)await Promise.all(paths.slice(i,i+3).map(probe));
           for(const path of paths.filter(p=>!done.has(p)&&!['/','/modcp','/login/reset-password'].includes(p)).slice(0,9))await probe(path);
-          
+          const server=await browser.newContext({locale:"en-US",reducedMotion:"reduce",storageState:await operator.storageState(),viewport:{width:320,height:640}});
+          await server.route('**/*',r=>r.request().resourceType()==='script'?r.abort():r.continue());
+          for (const path of ['/admin/core/staff/admins/create','/admin/core/staff/moderators/create','/admin/core/moderation/warnings/actions','/admin/core/system/legal','/admin/core/system/legal/privacy']){
+           const p=await server.newPage();try{await p.goto(base+path,{waitUntil:"domcontentloaded"});await p.evaluate(()=>document.fonts.ready);await p.evaluate(axe);
+           const res=await p.evaluate(async()=>{let x=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});return [location.pathname,document.querySelectorAll("button").length,x.violations.map(v=>[v.id,v.nodes.length]),[...document.querySelectorAll('[data-slot=table-container],[data-slot=tabs-list]')].map(e=>[e.dataset.slot,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight])]});console.log('SSR',JSON.stringify(res));}catch(e){console.log('SSR FAIL',path,e.message.slice(0,100))}finally{await p.close()}
+          }
+          await server.close();
           console.log("COMPLETE",done.size,paths.length);
           await browser.close();
           
           JS
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 0a4f25a4fb2d7fd10ce07054bd69a90223be653e
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Format and check changes
+        run: |
+          git fetch --no-tags --depth=1 origin 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1
+          git diff --name-only -z 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./node_modules/.bin/oxfmt --write
+          node --input-type=module <<'JS'
+          import {execFileSync} from "node:child_process";
+          import {readFileSync} from "node:fs";
+          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
+            const c=readFileSync(p,"utf8");
+            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
+          }
+          JS
+          git diff --name-only -z 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
+      - name: Run changed DOM and navigation tests
+        if: always()
+        run: |
+          bun run turbo build:scripts build:plugins --concurrency=2
+          for pkg in packages/vitnode plugins/forum plugins/blog; do
+            (
+              cd "$pkg"
+              git diff --name-only --relative -z 4ad08012f6053eafb9dc5c8a812c5e9f7181e6c1 HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
+            )
+          done
