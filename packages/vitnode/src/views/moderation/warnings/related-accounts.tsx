@@ -65,47 +65,98 @@ export const RelatedAccounts = ({
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => {
-        setOpen(true);
-        void refresh(null);
-      }}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setOpen(true);
+          void refresh(null);
+        }}
+      >
         <UsersThreeIcon aria-hidden="true" />
         {t("button")}
       </Button>
-      <Dialog open={open} onOpenChange={next => {
-        setOpen(next);
-        if (!next) {
-          request.current++;
-          setRows([]);
-          setShowReviewed(false);
-        }
-      }}>
+      <Dialog
+        open={open}
+        onOpenChange={next => {
+          setOpen(next);
+          if (!next) {
+            request.current++;
+            setRows([]);
+            setShowReviewed(false);
+          }
+        }}
+      >
         <DialogContent framed>
-          <ModerationDialogCard icon={UsersThreeIcon} title={t("title", { name: standing.user.name })} description={t("hint")}>
-            <div className="flex max-h-[55dvh] flex-col gap-3 overflow-y-auto text-sm" aria-busy={pending}>
+          <ModerationDialogCard
+            icon={UsersThreeIcon}
+            title={t("title", { name: standing.user.name })}
+            description={t("hint")}
+          >
+            <div
+              className="flex max-h-[55dvh] flex-col gap-3 overflow-y-auto text-sm"
+              aria-busy={pending}
+            >
               {failed ? <p role="alert">{t("error")}</p> : null}
               {pending ? <p role="status">{t("loading")}</p> : null}
-              {!failed && !pending && rows.length === 0 ? <p>{t("empty")}</p> : null}
+              {!failed && !pending && rows.length === 0 ? (
+                <p>{t("empty")}</p>
+              ) : null}
               {count ? (
-                <Button size="sm" variant="outline" onClick={() => setShowReviewed(value => !value)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowReviewed(value => !value)}
+                >
                   {showReviewed ? t("hide") : t("show", { count })}
                 </Button>
               ) : null}
               {rows.length ? (
                 <div>
                   <strong>{standing.user.name}</strong>
-                  <ul aria-label={t("signals", { name: standing.user.name })} className="ms-2 border-s ps-4">
-                    {rows.filter(row => showReviewed || !row.reviewed).map(row => (
-                      <li key={row.id} className="relative my-2 space-y-1 rounded-lg border p-3 before:absolute before:top-5 before:-start-4 before:w-4 before:border-t">
-                        <p className="font-medium">{row.name} (#{row.id})</p>
-                        {row.browsers > 0 ? <p>{t("shared", { count: row.browsers })}</p> : null}
-                        {row.registration ? <p>{t("ip")}</p> : null}
-                        <p className="text-muted-foreground">{t("latest")} · <time dateTime={row.last}>{format.dateTime(new Date(row.last), { dateStyle: "medium", timeStyle: "short" })}</time></p>
-                        <Button size="sm" variant="outline" disabled={pending} onClick={() => void refresh({ otherId: row.id, explained: !row.reviewed, last: row.last })}>
-                          {row.reviewed ? t("restore") : t("dismiss")}
-                        </Button>
-                      </li>
-                    ))}
+                  <ul
+                    aria-label={t("signals", { name: standing.user.name })}
+                    className="ms-2 border-s ps-4"
+                  >
+                    {rows
+                      .filter(row => showReviewed || !row.reviewed)
+                      .map(row => (
+                        <li
+                          key={row.id}
+                          className="relative my-2 space-y-1 rounded-lg border p-3 before:absolute before:-start-4 before:top-5 before:w-4 before:border-t"
+                        >
+                          <p className="font-medium">
+                            {row.name} (#{row.id})
+                          </p>
+                          {row.browsers > 0 ? (
+                            <p>{t("shared", { count: row.browsers })}</p>
+                          ) : null}
+                          {row.registration ? <p>{t("ip")}</p> : null}
+                          <p className="text-muted-foreground">
+                            {t("latest")} ·{" "}
+                            <time dateTime={row.last}>
+                              {format.dateTime(new Date(row.last), {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              })}
+                            </time>
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() =>
+                              void refresh({
+                                otherId: row.id,
+                                explained: !row.reviewed,
+                                last: row.last,
+                              })
+                            }
+                          >
+                            {row.reviewed ? t("restore") : t("dismiss")}
+                          </Button>
+                        </li>
+                      ))}
                   </ul>
                 </div>
               ) : null}

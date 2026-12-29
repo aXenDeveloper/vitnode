@@ -6,7 +6,11 @@ export const comparableRegistration = (ip: null | string): ip is string => {
   if (isIP(ip) !== 6) return false;
   const normalized = new URL("http://[" + ip + "]").hostname.slice(1, -1);
 
-  return normalized !== "::" && normalized !== "::1" && !normalized.startsWith("::ffff:");
+  return (
+    normalized !== "::" &&
+    normalized !== "::1" &&
+    !normalized.startsWith("::ffff:")
+  );
 };
 
 export interface LinkEvidence {
@@ -42,4 +46,10 @@ export const collectSignals = (
 };
 
 export const reviewKey = (a: number, b: number, evidence: LinkEvidence) =>
-  [Math.min(a, b), Math.max(a, b), evidence.browsers, evidence.registration ? 1 : 0, evidence.last].join(":");
+  [
+    Math.min(a, b),
+    Math.max(a, b),
+    evidence.browsers,
+    evidence.registration ? 1 : 0,
+    evidence.last,
+  ].join(":");
