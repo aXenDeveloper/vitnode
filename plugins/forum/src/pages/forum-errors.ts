@@ -19,6 +19,7 @@ const ISSUE_MESSAGE_KEYS = {
   new_member_link: "issues.new_member_link",
   not_writable: "issues.not_writable",
   posting_restricted: "issues.posting_restricted",
+  too_many_tags: "issues.too_many_tags",
   unavailable: "issues.unavailable",
 } as const;
 

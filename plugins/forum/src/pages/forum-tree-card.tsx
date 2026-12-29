@@ -3,9 +3,12 @@ import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
+import { useAutoTranslation } from "@vitnode/core/tanstack/auto-translate";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
-import { useFormatter, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useTranslations } from "use-intl";
+
+import { topicRef } from "@/content/refs";
 
 import type { ForumTreeNode } from "./forum-cover";
 import type { ForumTreeStats } from "./forum-data";
@@ -18,6 +21,7 @@ import {
   topicHref,
   topicNewHref,
 } from "./forum-links";
+import { forumRedirect } from "./forum-redirect";
 import { ForumIcon, TimeAgo } from "./forum-ui";
 import { canStartTopic } from "./topic-destinations";
 
@@ -35,6 +39,12 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
     ? commentPermalink(post.commentSlug)
     : topicHref(post.topic.slug);
   const open = useCardOpen(href);
+  const { title } = useAutoTranslation({
+    contentTypeId: topicRef.id,
+    fields: { title: post.topic.title },
+    id: post.topic.id,
+    readOnly: true,
+  }).values;
 
   return (
     <div
@@ -58,10 +68,10 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
         <HrefLink
           className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
           href={href}
-          title={post.topic.title}
+          title={title}
           {...sharedItemPart(topicHref(post.topic.slug), "title")}
         >
-          {post.topic.title}
+          {title}
         </HrefLink>
         <span className="text-muted-foreground flex min-w-0 items-center gap-1">
           {t.rich("card.by", {
@@ -111,7 +121,11 @@ export const ForumTreeCard = ({
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
   const format = useFormatter();
+  const locale = useLocale();
   const summary = forumBranchSummary(node, stats);
+  const destination = forumRedirect(node, locale);
+  if (destination)
+    return <ForumLinkCard name={node.name} destination={destination} />;
   const number = (chunks: React.ReactNode) => (
     <span className="text-foreground font-medium">{chunks}</span>
   );
@@ -177,7 +191,9 @@ export const ForumTreeCard = ({
                     <li key={child.id}>
                       <HrefLink
                         className="hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg p-1.5 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none"
-                        href={forumHref(child.slug)}
+                        href={
+                          forumRedirect(child, locale) ?? forumHref(child.slug)
+                        }
                       >
                         <ForumIcon
                           className="size-6 rounded-md"
@@ -237,5 +253,26 @@ export const ForumTreeCard = ({
         )}
       </div>
     </div>
+  );
+};
+
+const ForumLinkCard = ({
+  name,
+  destination,
+}: {
+  name: string;
+  destination: string;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  return (
+    <HrefLink
+      className="hover:bg-muted flex flex-col gap-1 p-4 wrap-anywhere"
+      href={destination}
+    >
+      <span className="font-semibold">{name}</span>
+      <span className="text-primary text-sm">
+        {t("redirect", { destination })}
+      </span>
+    </HrefLink>
   );
 };

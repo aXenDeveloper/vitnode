@@ -3,6 +3,7 @@ import type { Context } from "hono";
 
 import { and, eq } from "drizzle-orm";
 
+import type { AuditActor } from "../../../lib/audit/context";
 import type { ContentDatabase } from "../../server/service";
 import type {
   ContentAccessAction,
@@ -38,6 +39,7 @@ const fieldOf = (action: ContentAccessAction): string => `access_${action}`;
  */
 const audienceValue = async (
   c: Context,
+  tx: ContentDatabase,
   audience: ContentAccessAudience | undefined,
 ): Promise<string> => {
   if (!audience) return "inherit";
@@ -47,7 +49,7 @@ const audienceValue = async (
   }
   const names = await Promise.all(
     audience.roleIds.map(
-      async roleId => (await roleAuditLabel(c, roleId)) ?? `#${roleId}`,
+      async roleId => (await roleAuditLabel(c, roleId, tx)) ?? `#${roleId}`,
     ),
   );
 
@@ -114,12 +116,15 @@ export const recordContentAccessUpdate = async (
   c: Context,
   tx: ContentDatabase,
   {
+    actor,
     after,
     before,
     changedActions,
     family,
     scopeId,
   }: {
+    /** Who changed them, when it isn't whoever the request is from. */
+    actor?: AuditActor;
     after: ContentAccessOverrides;
     before: ContentAccessOverrides;
     changedActions: readonly ContentAccessAction[];
@@ -135,8 +140,8 @@ export const recordContentAccessUpdate = async (
         [
           fieldOf(action),
           {
-            after: await audienceValue(c, after[action]),
-            before: await audienceValue(c, before[action]),
+            after: await audienceValue(c, tx, after[action]),
+            before: await audienceValue(c, tx, before[action]),
           },
         ] as const,
     ),
@@ -146,6 +151,7 @@ export const recordContentAccessUpdate = async (
     c,
     {
       action: CONTENT_ACCESS_UPDATED_AUDIT_ACTION,
+      actor,
       changes: auditDiff({
         after: Object.fromEntries(
           entries.map(([key, { after }]) => [key, after]),

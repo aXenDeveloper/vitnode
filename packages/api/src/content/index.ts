@@ -1,9 +1,12 @@
 export {
   CONTENT_ACCESS_ACTIONS,
+  CONTENT_ACCESS_ERROR_CODES,
   CONTENT_ACCESS_MODES,
   CONTENT_ACCESS_PREREQUISITES,
   CONTENT_ACCESS_REQUIRED_CODE,
 } from "./access/const";
+export type { ContentAccessErrorCode } from "./access/const";
+export { ContentAccessRulesError } from "./access/errors";
 export {
   CONTENT_ACCESS_OPEN_FLAGS,
   contentAccessActionChain,
@@ -26,6 +29,7 @@ export type {
   ContentAccessPolicy,
   ContentAccessRequirement,
   ContentAccessScopeInput,
+  ContentAccessScopeRules,
 } from "./access/policy";
 export {
   contentContainerAdminHref,
@@ -154,6 +158,8 @@ export {
   CONTENT_PREVIEW_PATH_MAX_LENGTH,
   CONTENT_PREVIEW_QUERY_PARAM,
   CONTENT_PREVIEW_TOKEN_PLACEHOLDER,
+  CONTENT_HISTORICAL_STATE_CODES,
+  CONTENT_HISTORICAL_UPDATE_CODES,
   CONTENT_PROVENANCE_CODES,
   CONTENT_PUBLIC_ALWAYS_ORDERABLE,
   CONTENT_PUBLIC_DEFAULT_PAGE_SIZE,
@@ -316,6 +322,8 @@ export type {
 } from "./delivery";
 export type {
   ContentAdvancedCode,
+  ContentHistoricalStateCode,
+  ContentHistoricalUpdateCode,
   ContentProvenanceCode,
   ContentPublicWriteDenial,
 } from "./errors";
@@ -327,6 +335,8 @@ export {
   ContentDuplicateSlugConflict,
   ContentDuplicateUniqueRequired,
   ContentEngineError,
+  ContentHistoricalStateError,
+  ContentHistoricalUpdateError,
   ContentInputError,
   ContentLanguageError,
   ContentProvenanceError,
@@ -570,6 +580,7 @@ export {
   contentTagKey,
   contentTagLabelIssue,
   contentTagSlug,
+  contentTagsWithinLimit,
   normalizeContentTagLabel,
   parseContentTagSlugs,
 } from "./tags/normalize";

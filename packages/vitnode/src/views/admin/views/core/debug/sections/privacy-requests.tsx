@@ -1,4 +1,4 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -11,9 +11,11 @@ import {
   CardAction,
   CardDescription,
   CardHeader,
+  CardIcon,
   CardPanel,
   CardTitle,
 } from "@/components/ui/card";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { daysSince } from "@/views/admin/views/core/users/deletions/deletions-query";
 
@@ -50,7 +52,7 @@ const Stat = ({
           tone === "neutral" ? "text-foreground" : TONE_TEXT[tone],
         )}
       >
-        {value}
+        {typeof value === "number" ? <SlidingNumber value={value} /> : value}
       </span>
       {children}
       <span className="text-muted-foreground text-xs leading-relaxed text-pretty">
@@ -87,7 +89,7 @@ const OldestRequestStat = ({
       tone={tone}
       value={
         <>
-          {oldest}{" "}
+          <SlidingNumber value={oldest} />{" "}
           <span className="text-muted-foreground text-sm font-normal tracking-normal">
             {t("of_deadline", { deadline: deadlineDays })}
           </span>
@@ -130,11 +132,11 @@ export const PrivacyRequestsFrame = ({
         : t("none");
 
   return (
-    <Card
-      render={<section aria-labelledby="privacy-requests-title" />}
-      variant="secondary"
-    >
+    <Card render={<section aria-labelledby="privacy-requests-title" />}>
       <CardHeader>
+        <CardIcon>
+          <ShieldCheckIcon aria-hidden weight="duotone" />
+        </CardIcon>
         <CardTitle id="privacy-requests-title" render={<h2 />}>
           {t("title")}
         </CardTitle>
@@ -145,13 +147,13 @@ export const PrivacyRequestsFrame = ({
             resetScroll={false}
             to={debugTabPath("deletions")}
           >
+            <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
             {t("open")}
-            <CaretRightIcon aria-hidden />
           </Link>
         </CardAction>
       </CardHeader>
       <CardPanel>
-        <dl className="[&>*]:border-border m-0 grid grid-cols-2 @2xl/debug-panel:grid-cols-4 @2xl/debug-panel:[&>*:not(:last-child)]:border-r @max-2xl/debug-panel:[&>*:nth-child(-n+2)]:border-b @max-2xl/debug-panel:[&>*:nth-child(odd)]:border-r">
+        <dl className="[&>*]:border-border m-0 grid grid-cols-2 @2xl/debug-panel:grid-cols-4 @2xl/debug-panel:[&>*:not(:last-child)]:border-e @max-2xl/debug-panel:[&>*:nth-child(-n+2)]:border-b @max-2xl/debug-panel:[&>*:nth-child(odd)]:border-e">
           <OldestRequestStat
             deadlineDays={summary.deadlineDays}
             oldest={

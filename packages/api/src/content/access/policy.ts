@@ -31,6 +31,16 @@ export type ContentAccessOverrides = Partial<
   Record<ContentAccessAction, ContentAccessAudience>
 >;
 
+/**
+ * One scope's own rules with every action answered: an audience, or `inherit`
+ * for what the parent scope or the definition says. Server calls that write
+ * rules take this form, so an action nobody thought of can't open a scope.
+ */
+export type ContentAccessScopeRules = Record<
+  ContentAccessAction,
+  "inherit" | ContentAccessAudience
+>;
+
 /** A rule for every action, after inheritance. */
 export type ContentAccessPolicy = Record<
   ContentAccessAction,
@@ -270,6 +280,17 @@ export const readContentAccessOverrides = (
 
   return overrides;
 };
+
+/** Stored overrides with every action answered. */
+export const contentAccessScopeRulesOf = (
+  overrides: ContentAccessOverrides,
+): ContentAccessScopeRules =>
+  Object.fromEntries(
+    CONTENT_ACCESS_ACTIONS.map(action => [
+      action,
+      overrides[action] ?? "inherit",
+    ]),
+  ) as ContentAccessScopeRules;
 
 /** Whether `actor` belongs to `audience`. Root is decided by the caller. */
 export const contentAccessAudienceMatches = (

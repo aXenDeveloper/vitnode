@@ -1,4 +1,4 @@
-[![VitNode. Plugin-First App Framework for AI Agents. The article list in AdminCP and the blog on a phone.](./apps/web/public/og-img.png)](https://vitnode.com/)
+[![Build the fun part. An open-source app framework for AI agents, with accounts, permissions and an admin panel built in. Kiti launches in a rocket surrounded by eight AI logos.](./apps/demo/public/og-img.png)](https://vitnode.com/)
 
 # VitNode
 

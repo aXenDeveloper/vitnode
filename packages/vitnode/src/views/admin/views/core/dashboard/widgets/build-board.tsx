@@ -16,6 +16,30 @@ export interface DashboardBoard {
   managedIds: string[];
 }
 
+export const boardLayout = (
+  saved: AdminDashboardWidgetLayoutItem[],
+  widgets: ResolvedDashboardWidget[],
+) => {
+  const layout = normalizeLayout({ saved, widgets });
+
+  // A settings-only save (for example a first note) does not customize the grid.
+  if (
+    saved.every(
+      item => !item.span && !item.columns && !item.rows && !item.hidden,
+    ) &&
+    layout.every(item => item.span === 2)
+  ) {
+    const mins = new Map(widgets.map(widget => [widget.id, widget.minSpan]));
+    if (layout.every(item => mins.get(widgetIdOf(item.id)) === 1)) {
+      layout.forEach((item, index) => {
+        item.columns = index % 2 === 0 && index === layout.length - 1 ? 12 : 6;
+      });
+    }
+  }
+
+  return layout;
+};
+
 export const buildDashboardBoard = ({
   saved,
   widgets,
@@ -24,7 +48,7 @@ export const buildDashboardBoard = ({
   saved: AdminDashboardWidgetLayoutItem[];
   widgets: ResolvedDashboardWidget[];
 }): DashboardBoard => {
-  const layout = normalizeLayout({ saved, widgets });
+  const layout = boardLayout(saved, widgets);
 
   const widgetIds = new Set(widgets.map(({ id }) => id));
 
@@ -37,7 +61,6 @@ export const buildDashboardBoard = ({
     ]),
   ];
 
-  const placedWidgetIds = new Set(layout.map(item => widgetIdOf(item.id)));
   const content: Record<string, React.ReactNode> = {};
 
   for (const item of layout) {
@@ -51,12 +74,6 @@ export const buildDashboardBoard = ({
   }
 
   const catalog: DashboardWidgetCatalogEntry[] = widgets.map(widget => {
-    const Widget = widget.component;
-    // A stand-in is what the side panel previews. A widget already on the board
-    // needs none, unless more copies of it can be dragged in.
-    const needsStandIn =
-      !!widget.allowMultiple || !placedWidgetIds.has(widget.id);
-
     return {
       id: widget.id,
       title: widget.title,
@@ -69,10 +86,7 @@ export const buildDashboardBoard = ({
       defaultRows: widget.defaultRows,
       flush: widget.flush,
 
-      content: needsStandIn ? (
-        <Widget settings={{}} widgetId={widget.id} />
-      ) : null,
-
+      component: widget.component,
       hasSettings: !!widget.settingsComponent,
     };
   });

@@ -45,7 +45,11 @@ import {
   parseDecimal,
   parseDecimalOrNull,
 } from "./decimal";
-import { AI_POINTS_CONVERSION_VERSION, usdToPoints } from "./ledger";
+import {
+  AI_POINTS_CONVERSION_VERSION,
+  FREE_TIER_REQUESTS_PER_MINUTE,
+  usdToPoints,
+} from "./ledger";
 
 export type AiDatabase = EnvVariablesVitNode["db"];
 type Transaction = Parameters<Parameters<AiDatabase["transaction"]>[0]>[0];
@@ -61,6 +65,7 @@ export const DEFAULT_AI_SETTINGS: Omit<AiSettingsSnapshot, "timeZone"> = {
   monthlyBudgetUsd: null,
   systemConcurrency: 2,
   systemMonthlyBudgetUsd: null,
+  systemRequestsPerMinute: FREE_TIER_REQUESTS_PER_MINUTE,
   userConcurrency: 2,
   userRequestsPerMinute: 10,
 };
@@ -102,19 +107,21 @@ export class PostgresAiLedger implements AiLedger {
       return { code: "AI_CONCURRENCY_LIMITED", ok: false };
     }
 
-    if (request.actorType === "user") {
-      const since = new Date(request.now.getTime() - 60_000);
-      const [recent] = await tx
-        .select({ total: count() })
-        .from(core_ai_runs)
-        .where(and(actorFilter, gt(core_ai_runs.createdAt, since)));
-      if (recent.total >= request.userRequestsPerMinute) {
-        return {
-          code: "AI_RATE_LIMITED",
-          ok: false,
-          resetsAt: new Date(request.now.getTime() + 60_000),
-        };
-      }
+    const since = new Date(request.now.getTime() - 60_000);
+    const [recent] = await tx
+      .select({ total: count() })
+      .from(core_ai_runs)
+      .where(and(actorFilter, gt(core_ai_runs.createdAt, since)));
+    const requestsPerMinute =
+      request.actorType === "system"
+        ? request.systemRequestsPerMinute
+        : request.userRequestsPerMinute;
+    if (recent.total >= requestsPerMinute) {
+      return {
+        code: "AI_RATE_LIMITED",
+        ok: false,
+        resetsAt: new Date(request.now.getTime() + 60_000),
+      };
     }
 
     return null;
@@ -361,6 +368,7 @@ export class PostgresAiLedger implements AiLedger {
       monthlyBudgetUsd: parseDecimalOrNull(row.monthlyBudgetUsd),
       systemConcurrency: row.systemConcurrency,
       systemMonthlyBudgetUsd: parseDecimalOrNull(row.systemMonthlyBudgetUsd),
+      systemRequestsPerMinute: row.systemRequestsPerMinute,
       timeZone,
       userConcurrency: row.userConcurrency,
       userRequestsPerMinute: row.userRequestsPerMinute,

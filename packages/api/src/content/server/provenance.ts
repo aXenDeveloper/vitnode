@@ -5,6 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import type { ContentProvenanceCode } from "../errors";
 import type { ContentId } from "../ids";
+import type { RichTextNode } from "../rich-text/document";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel } from "./model";
 import type { ContentHistoricalAttribution } from "./provenance-input";
@@ -341,6 +342,127 @@ export const setContentHistoricalAttribution = async (
   return { current: { attribution: wanted, revision }, status: "applied" };
 };
 
+/** Why a file can't be confirmed for any record, whatever its document says. */
+export type ContentAttachmentRefusalCode = Extract<
+  ContentProvenanceCode,
+  | typeof CONTENT_PROVENANCE_CODES.fileMissing
+  | typeof CONTENT_PROVENANCE_CODES.fileNotPrivate
+  | typeof CONTENT_PROVENANCE_CODES.privateStorageUnavailable
+>;
+
+/** The stored file a confirmation needs, held until the transaction ends. */
+const lockPrivateFile = async (
+  c: Context,
+  tx: ContentDatabase,
+  fileId: number,
+): Promise<
+  | { code: ContentAttachmentRefusalCode; message: string }
+  | { file: { mimeType: null | string; name: string; size: number } }
+> => {
+  if (!contentAccessAttachmentSupport(c).privateStorage) {
+    return {
+      code: CONTENT_PROVENANCE_CODES.privateStorageUnavailable,
+      message:
+        "The storage adapter has no private store, so this file can't be served through an access check.",
+    };
+  }
+  const missing = {
+    code: CONTENT_PROVENANCE_CODES.fileMissing,
+    message: `File ${fileId} does not exist.`,
+  };
+  // Postgres would refuse it too, but that aborts the caller's transaction.
+  if (parseContentId("serial", fileId) !== fileId) return missing;
+  // Held until commit, so the file can't be deleted between here and there.
+  const [row] = await tx
+    .select({
+      mimeType: core_files.mimeType,
+      name: core_files.name,
+      size: core_files.size,
+      visibility: core_files.visibility,
+    })
+    .from(core_files)
+    .where(eq(core_files.id, fileId))
+    .limit(1)
+    .for("key share");
+  if (!row) return missing;
+  if (row.visibility !== "private") {
+    return {
+      code: CONTENT_PROVENANCE_CODES.fileNotPrivate,
+      message: `File ${fileId} is public. Make it private first.`,
+    };
+  }
+
+  return { file: { mimeType: row.mimeType, name: row.name, size: row.size } };
+};
+
+/** An `attachment` node whose attributes come from the stored file. */
+export interface ContentAttachmentNode extends RichTextNode {
+  attrs: {
+    /** The `core_files` id. A file descriptor calls the same number `id`. */
+    fileId: number;
+    /** The stored MIME type. */
+    mimeType: null | string;
+    /** The stored display name. */
+    name: string;
+    /** Bytes. */
+    size: number;
+    /** Always `null`: a public read fills in the record's download route. */
+    src: null;
+  };
+  type: "attachment";
+}
+
+export type ContentAttachmentNodeResult =
+  | { code: ContentAttachmentRefusalCode; status: "refused" }
+  | { node: ContentAttachmentNode; status: "ready" };
+
+/**
+ * Builds the rich-text node for a private file somebody else uploaded, to put
+ * in a document before {@link bindContentAttachment} confirms it. Name, MIME
+ * type and size are read from `core_files` in the caller's transaction, never
+ * taken from the source of an import. Server-only.
+ *
+ * It refuses the files `bindContentAttachment` would refuse for any record, so
+ * leave the node out and report the `code`: no document then names a file that
+ * can't be confirmed. The file can't be deleted before the transaction ends.
+ *
+ * The node has no address. Public reads give a reader who may open the file the
+ * record's own download route, and that route answers 404 until the file is
+ * confirmed. Let an error or a conflict from `bindContentAttachment` roll the
+ * document back with it.
+ *
+ * It doesn't check who may use the file or that the stored object can be read.
+ * Those are the caller's to verify.
+ *
+ * @param tx The transaction the content is written in.
+ *
+ * @example
+ * ```ts
+ * const attachment = await resolveContentAttachmentNode(c, tx, fileId);
+ * if (attachment.status === "refused") report(attachment.code);
+ * const body = {
+ *   content: [
+ *     paragraph,
+ *     ...(attachment.status === "ready" ? [attachment.node] : []),
+ *   ],
+ *   type: "doc" as const,
+ * };
+ * ```
+ */
+export const resolveContentAttachmentNode = async (
+  c: Context,
+  tx: ContentDatabase,
+  fileId: number,
+): Promise<ContentAttachmentNodeResult> => {
+  const found = await lockPrivateFile(c, tx, fileId);
+  if (!("file" in found)) return { code: found.code, status: "refused" };
+
+  return {
+    node: { attrs: { ...found.file, fileId, src: null }, type: "attachment" },
+    status: "ready",
+  };
+};
+
 /** The document a binding is about, locked, and the language it is stored under. */
 const lockAttachmentScope = async (
   c: Context,
@@ -512,31 +634,8 @@ export const bindContentAttachment = async (
     return { current, reason: "state_changed", status: "conflict" };
   }
 
-  if (!contentAccessAttachmentSupport(c).privateStorage) {
-    return refuse(
-      CONTENT_PROVENANCE_CODES.privateStorageUnavailable,
-      "The storage adapter has no private store, so this file can't be served through an access check.",
-    );
-  }
-  // Held until commit, so the file can't be deleted between here and there.
-  const [file] = await tx
-    .select({ visibility: core_files.visibility })
-    .from(core_files)
-    .where(eq(core_files.id, fileId))
-    .limit(1)
-    .for("key share");
-  if (!file) {
-    return refuse(
-      CONTENT_PROVENANCE_CODES.fileMissing,
-      `File ${fileId} does not exist.`,
-    );
-  }
-  if (file.visibility !== "private") {
-    return refuse(
-      CONTENT_PROVENANCE_CODES.fileNotPrivate,
-      `File ${fileId} is public. Make it private first.`,
-    );
-  }
+  const found = await lockPrivateFile(c, tx, fileId);
+  if (!("file" in found)) return refuse(found.code, found.message);
   if (!richTextUploadFileIdsOf(document).has(fileId)) {
     return refuse(
       CONTENT_PROVENANCE_CODES.fileNotReferenced,

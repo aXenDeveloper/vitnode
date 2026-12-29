@@ -160,6 +160,54 @@ describe("processQueueTasks", () => {
     });
   });
 
+  it("lets only the worker that holds the claim say how a task ended", async () => {
+    const finish: ((error?: Error) => void)[] = [];
+    const task = buildQueueTask({
+      pluginId: "@vitnode/notes",
+      name: "slow",
+      payload: z.object({}),
+      handler: async () => {
+        await new Promise<void>((resolve, reject) => {
+          finish.push(error => {
+            if (error) reject(error);
+            else resolve();
+          });
+        });
+      },
+    });
+    const { c, drain, queue, rows } = setup([task]);
+    await queue.dispatch(task, {});
+
+    const stalled = drain();
+    await vi.waitFor(() => {
+      expect(finish).toHaveLength(1);
+    });
+    // Its lease ends while it still runs, so another worker takes over.
+    vi.setSystemTime(NOW.getTime() + 700_000);
+    // The first one's lock has expired as well.
+    const second = processQueueTasks(c, { lockKey: "queue:second" });
+    await vi.waitFor(() => {
+      expect(finish).toHaveLength(2);
+    });
+
+    finish[0]();
+    await stalled;
+    expect(rows()[0]).toMatchObject({
+      attempts: 2,
+      completedAt: null,
+      reservedAt: expect.any(Date),
+      status: "processing",
+    });
+
+    finish[1](new Error("still down"));
+    await second;
+    expect(rows()[0]).toMatchObject({
+      attempts: 2,
+      lastError: "still down",
+      status: "pending",
+    });
+  });
+
   it("hands the handler the schema's output of the stored JSON, transformed once", async () => {
     const handler = vi.fn();
     const task = buildQueueTask({

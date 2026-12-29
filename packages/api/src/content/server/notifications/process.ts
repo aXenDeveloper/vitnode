@@ -1,7 +1,7 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { EnvVitNode } from "../../../middlewares/global.middleware";
 import type { ContentNotificationIntent } from "../../../modules/content/tasks/content-notifications.task";
@@ -19,6 +19,7 @@ import { core_content_containers } from "../../../database/content-containers";
 import { core_content_follows } from "../../../database/content-follows";
 import { core_content_submissions } from "../../../database/content-submissions";
 import { core_notification_events } from "../../../database/notifications";
+import { followDelivers } from "../../../models/notifications/follow";
 import { detachNotificationEvents } from "../../../models/notifications/inbox";
 import { contentNotificationIntentSchema } from "../../../modules/content/tasks/content-notifications.task";
 import {
@@ -273,7 +274,7 @@ const processFollowerPage = async (
         eq(core_content_follows.contentTypeId, rootDefinition.id),
         eq(core_content_follows.itemId, String(root.id)),
         isNull(core_content_follows.unfollowedAt),
-        lte(core_content_follows.followedAt, since),
+        followDelivers(core_content_follows, since),
         gt(core_content_follows.userId, intent.cursor),
       ),
     )
@@ -365,7 +366,7 @@ const processContainerFollowerPage = async (
           eq(core_content_follows.contentTypeId, rule.containerDefinitionId),
           eq(core_content_follows.itemId, containerKey),
           isNull(core_content_follows.unfollowedAt),
-          lte(core_content_follows.followedAt, since),
+          followDelivers(core_content_follows, since),
           gt(core_content_follows.userId, intent.cursor),
         ),
       )

@@ -25,6 +25,33 @@ export const CONTENT_TAG_LIMITS = {
   pickerLimit: 100,
 } as const;
 
+/** Whether `max` is a number of tags a record may be limited to: a whole number from 1 to `maxPerItemCap`. */
+export const isContentTagLimit = (max: unknown): max is number =>
+  Number.isInteger(max) &&
+  (max as number) >= 1 &&
+  (max as number) <= CONTENT_TAG_LIMITS.maxPerItemCap;
+
+/**
+ * Whether a record that carries `current` may be saved with `ids`: at most
+ * `max` tags, or more as long as none of them is new. So a record from before
+ * the limit was lowered keeps its tags, and loses or reorders them only when
+ * somebody does that, but takes a new one only once it is within the limit.
+ */
+export const contentTagsWithinLimit = ({
+  current,
+  ids,
+  max,
+}: {
+  current: readonly number[];
+  ids: readonly number[];
+  max: number;
+}): boolean => {
+  if (ids.length <= max) return true;
+  const kept = new Set(current);
+
+  return ids.every(id => kept.has(id));
+};
+
 /**
  * Lifecycle of a vocabulary entry. `pending` is a member's suggestion: it
  * sits on the records that suggested it but stays hidden from readers until

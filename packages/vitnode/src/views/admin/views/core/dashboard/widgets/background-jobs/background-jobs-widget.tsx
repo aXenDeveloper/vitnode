@@ -52,7 +52,7 @@ const VERDICT_TONE: Record<BackgroundJobsVerdict, string> = {
   failed: "text-destructive",
   first_run: "text-muted-foreground",
   idle: "text-success",
-  running: "text-primary motion-safe:animate-spin",
+  running: "text-primary",
 };
 
 const STATUS_TONE: Record<SchedulerStatus, { dot: string; text: string }> = {
@@ -70,8 +70,8 @@ const jobsLayout =
 
 const BackgroundJobsSkeleton = () => (
   <div aria-hidden="true" className={jobsLayout}>
-    <div className="flex items-start gap-3">
-      <Skeleton className="size-5 shrink-0 rounded-full" />
+    <div className="flex items-start gap-2.5">
+      <Skeleton className="size-8 shrink-0 rounded-lg" />
       <div className="flex flex-1 flex-col gap-2">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-4 w-full max-w-sm" />
@@ -167,14 +167,24 @@ const Verdict = ({ summary }: { summary: AdminCronSummary }) => {
                 : t("verdict.idle.desc", { count: queue.completedLastDay });
 
   return (
-    <div className="flex items-start gap-3">
-      <Icon
-        aria-hidden="true"
-        className={cn("mt-0.5 size-5 shrink-0", VERDICT_TONE[verdict])}
-        weight="duotone"
-      />
+    <div className="flex items-start gap-2.5">
+      <span
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-lg bg-current/10",
+          VERDICT_TONE[verdict],
+        )}
+      >
+        <Icon
+          aria-hidden
+          className={cn(
+            "size-5",
+            verdict === "running" && "motion-safe:animate-spin",
+          )}
+          weight="duotone"
+        />
+      </span>
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
-        <p className="font-medium text-balance">{title}</p>
+        <p className="font-semibold text-balance">{title}</p>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {desc}
         </p>
@@ -385,16 +395,22 @@ export const BackgroundJobsWidget = () => {
       )}
       <SchedulerLine summary={summary} />
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         {summary.queue === null ? null : (
           <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
             {t("unfinished_jobs")}
-            <ArrowRightIcon aria-hidden="true" className="size-4" />
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="size-4 rtl:rotate-180"
+            />
           </AdminLink>
         )}
         <AdminLink className={LINK_CLASS} href={ADMIN_CRON_HREF}>
           {t("cron")}
-          <ArrowRightIcon aria-hidden="true" className="size-4" />
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="size-4 rtl:rotate-180"
+          />
         </AdminLink>
       </div>
     </div>

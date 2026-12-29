@@ -38,7 +38,7 @@ export const AdminDebugLayoutContent = ({
       <div className="@container/debug flex flex-col gap-6 p-4 sm:p-6">
         <PageTitle className="mb-0" desc={description} h1={title} />
 
-        <div className="grid gap-6 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="grid gap-4 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)] @4xl/debug:gap-6">
           <DebugNav active={tab} health={health} tabs={tabs} />
           <PageRegion className="@container/debug-panel min-w-0">
             {children}

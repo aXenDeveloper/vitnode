@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b9848d87-b8e6-4e40-8d4b-efea38606e7b",
+  "prevIds": [
+    "845e11a2-9260-4f1c-b0cc-fc4ee298df48"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_ai_settings",
+        "systemRequestsPerMinute"
+      ],
+      "writes": [
+        "s|col|public.core_ai_settings.systemRequestsPerMinute",
+        "n|col|public.core_ai_settings.systemRequestsPerMinute",
+        "e|col|public.core_ai_settings.systemRequestsPerMinute"
+      ],
+      "reads": [
+        "n|tbl|public.core_ai_settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_ai_settings",
+        "name": "systemRequestsPerMinute",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "15",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 import type { RichTextMedia } from "@vitnode/api/content/rich-text";
 import type { ContentContainerTreeNode } from "@vitnode/core/content";
 
+import { ChatsIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { cn } from "cn";
+import { useTranslations } from "use-intl";
 
 import type { Forum, ForumTreeStats } from "./forum-data";
 
@@ -137,3 +139,29 @@ export const ForumIconTile = ({
     />
   </span>
 );
+
+/** Localized forum totals, shared by the forum header and the topic sidebar. */
+export const ForumCounts = ({
+  comments,
+  topics,
+}: {
+  comments: number;
+  topics: number;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  const number = (chunks: React.ReactNode) => (
+    <span className="text-foreground font-medium">{chunks}</span>
+  );
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
+      <span className="inline-flex items-center gap-1">
+        <ChatsIcon aria-hidden="true" className="size-4" weight="duotone" />
+        <span>{t.rich("card.topics", { count: topics, n: number })}</span>
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <ChatTextIcon aria-hidden="true" className="size-4" weight="duotone" />
+        <span>{t.rich("card.comments", { count: comments, n: number })}</span>
+      </span>
+    </div>
+  );
+};

@@ -143,6 +143,16 @@ export interface StoragePrivateObject {
   size?: number;
 }
 
+/** One object, as {@link StoragePrivateStore.list} describes it. */
+export interface StorageListedObject {
+  /** The full key, as `upload` got it. */
+  key: string;
+  /** When it was stored, when the store knows. */
+  modifiedAt?: Date;
+  /** Bytes, when the store knows them. */
+  size?: number;
+}
+
 /**
  * A place for objects no public URL reaches: a separate private bucket, or a
  * folder outside every static mount. VitNode serves them only through routes
@@ -155,6 +165,20 @@ export interface StoragePrivateObject {
  */
 export interface StoragePrivateStore {
   delete: (key: string) => Promise<void>;
+  /**
+   * One page of the objects under `prefix`, which always ends with `/`. Those
+   * in folders below it may be left out. `cursor` is the one of the page
+   * before, and `null` in the answer means that this was the last. Throw when
+   * the store can't be read: an empty page says that nothing is there.
+   *
+   * Optional: without it, `listUnclaimedPrivateObjects` says that it can't look
+   * for objects an interrupted upload left behind.
+   */
+  list?: (args: {
+    cursor?: string;
+    limit: number;
+    prefix: string;
+  }) => Promise<{ cursor: null | string; objects: StorageListedObject[] }>;
   /** Streams one object, or `null` when it is missing. */
   read: (key: string) => Promise<null | StoragePrivateObject>;
   /** Writes one object under `args.key`. It has no URL. */

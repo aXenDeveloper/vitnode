@@ -1,29 +1,21 @@
 import { z } from "@hono/zod-openapi";
-import { count, eq, max } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
-import { core_profile_fields } from "@/database/profile-fields";
 import { profileFieldCreatedEvent } from "@/events/profile-fields";
-import { auditDiff } from "@/lib/audit/diff";
-import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import {
   namespacedProfileFieldKey,
-  PROFILE_FIELD_LIMITS,
-  PROFILE_NAME_KEYS,
   profileFieldCreateInputSchema,
   profileFieldKeyProblem,
 } from "@/lib/profile-fields/contract";
 import { json, jsonBody } from "@/modules/openapi";
 
 import {
-  auditableDefinition,
   errorSchema,
   knownRoleIds,
-  LOCK_PROFILE_FIELDS,
-  resolveFieldCategory,
   settingsFor,
 } from "../lib/definition-input";
+import { insertProfileField } from "../lib/insert-field";
 
 export const createProfileFieldAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.profile_fields.canManage,
@@ -65,57 +57,23 @@ export const createProfileFieldAdminRoute = buildRoute({
     // A staff-only field is never filled in by members.
     const editableBy = body.audience === "staff" ? "staff" : body.editableBy;
 
-    const created = await db.transaction(async tx => {
-      await tx.execute(LOCK_PROFILE_FIELDS);
-      const categoryId = await resolveFieldCategory(tx, body.categoryId);
-      if (!categoryId) return "category_missing";
-      const [{ last, total }] = await tx
-        .select({ last: max(core_profile_fields.position), total: count() })
-        .from(core_profile_fields);
-      if (total >= PROFILE_FIELD_LIMITS.maxFields + PROFILE_NAME_KEYS.length)
-        return "limit_reached";
-      const [taken] = await tx
-        .select({ id: core_profile_fields.id })
-        .from(core_profile_fields)
-        .where(eq(core_profile_fields.key, key))
-        .limit(1);
-      if (taken) return "key_taken";
-
-      const values = {
-        audience: body.audience,
-        categoryId,
-        description: body.description,
-        editableBy,
-        key,
-        label: body.label,
-        position: (last ?? -1) + 1,
-        required: body.required,
-        roleIds,
-        settings: settings.settings,
-        status: body.status,
-        type: body.type,
-      };
-      const [row] = await tx
-        .insert(core_profile_fields)
-        .values(values)
-        .returning({ id: core_profile_fields.id });
-
-      await writeAuditLog(
-        c,
-        {
-          action: "profile_field.created",
-          changes: auditDiff({
-            after: auditableDefinition(values),
-            before: null,
-          }),
-          target: { id: row.id, label: key, type: "profile_field" },
-        },
-        tx,
-      );
-
-      return row;
-    });
-    if (typeof created === "string") return c.json({ error: created }, 409);
+    const created = await db.transaction(
+      async tx =>
+        await insertProfileField(c, tx, {
+          audience: body.audience,
+          categoryId: body.categoryId,
+          description: body.description,
+          editableBy,
+          key,
+          label: body.label,
+          required: body.required,
+          roleIds,
+          settings: settings.settings,
+          status: body.status,
+          type: body.type,
+        }),
+    );
+    if ("error" in created) return c.json({ error: created.error }, 409);
 
     await c.get("events").emit(profileFieldCreatedEvent, {
       fieldId: created.id,

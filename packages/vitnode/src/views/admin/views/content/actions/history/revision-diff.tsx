@@ -1,5 +1,5 @@
 import type {
-  ContentRevisionSnapshot,
+  ContentAnyRevisionSnapshot,
   ContentSnapshotValue,
 } from "@vitnode/api/content/revisions";
 
@@ -170,8 +170,8 @@ export const RevisionDiff = ({
   labels = {},
   spec,
 }: {
-  after: ContentRevisionSnapshot;
-  before: ContentRevisionSnapshot | null;
+  after: ContentAnyRevisionSnapshot;
+  before: ContentAnyRevisionSnapshot | null;
   labels?: Record<string, string>;
   spec: ContentFormSpec;
 }) => {
@@ -192,14 +192,17 @@ export const RevisionDiff = ({
     [spec],
   );
 
+  const localized = "locale" in after;
   const entries = React.useMemo(
     () =>
       contentRevisionDiff(
-        spec.fields.map(field => field.name),
+        spec.fields
+          .filter(field => Boolean(field.localized) === localized)
+          .map(field => field.name),
         before,
         after,
       ),
-    [after, before, spec],
+    [after, before, localized, spec],
   );
 
   if (entries.length === 0) {

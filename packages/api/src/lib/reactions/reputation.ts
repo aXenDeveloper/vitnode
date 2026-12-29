@@ -30,11 +30,13 @@ export const authorsOfReaction = async (
 /**
  * Sets the reputation of `userIds` (everyone, without it) to the sum of the
  * current points of the reactions they received, in batches of 500, and emits
- * `reputation.changed` for every total that moved. Server-only.
+ * `reputation.changed` for every total that moved, unless `quiet`. However
+ * often it runs, it never adds points twice. Server-only.
  */
 export const recountReputation = async (
   c: Context,
   userIds?: readonly number[],
+  { quiet = false }: { quiet?: boolean } = {},
 ): Promise<number> => {
   const db = c.get("db");
   const ids = userIds ? [...new Set(userIds)] : undefined;
@@ -101,7 +103,7 @@ export const recountReputation = async (
       }
       return { users, updates };
     });
-    for (const entry of updates) {
+    for (const entry of quiet ? [] : updates) {
       await c
         .get("events")
         .emit(reputationChangedEvent, { ...entry, reason: "recount" });

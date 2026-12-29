@@ -162,15 +162,15 @@ describe("dashboardLayoutReducer", () => {
   });
 
   describe("resize", () => {
-    it("changes only the targeted widget's span", () => {
+    it("changes only the targeted widget's width", () => {
       const state = [item("a"), item("b")];
       const next = dashboardLayoutReducer(state, {
         type: "resize",
         id: "b",
-        span: 3,
+        columns: 12,
       });
 
-      expect(next).toEqual([item("a"), item("b", 3)]);
+      expect(next).toEqual([item("a"), { ...item("b", 3), columns: 12 }]);
     });
 
     it("changes the height as well when the corner is dragged down", () => {
@@ -178,10 +178,10 @@ describe("dashboardLayoutReducer", () => {
         type: "resize",
         id: "a",
         rows: 3,
-        span: 2,
+        columns: 8,
       });
 
-      expect(next).toEqual([{ ...item("a", 2), rows: 3 }]);
+      expect(next).toEqual([{ ...item("a", 2), columns: 8, rows: 3 }]);
     });
   });
 

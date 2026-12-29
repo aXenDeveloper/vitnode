@@ -168,7 +168,7 @@ export const NewMembersWidget = () => {
       ) : (
         <p
           className={cn(
-            "flex items-center gap-1.5 text-sm font-medium",
+            "flex flex-wrap items-center gap-1.5 text-sm font-medium",
             change > 0
               ? "text-success"
               : change < 0
@@ -176,12 +176,14 @@ export const NewMembersWidget = () => {
                 : "text-muted-foreground",
           )}
         >
-          {change >= 0 ? (
-            <TrendUpIcon aria-hidden="true" className="size-4 shrink-0" />
-          ) : (
-            <TrendDownIcon aria-hidden="true" className="size-4 shrink-0" />
-          )}
-          <SlidingNumber formatter={percent} value={change} />
+          <span className="inline-flex items-center gap-1 rounded-md bg-current/10 px-1.5 py-0.5 text-xs">
+            {change >= 0 ? (
+              <TrendUpIcon aria-hidden="true" className="size-4 shrink-0" />
+            ) : (
+              <TrendDownIcon aria-hidden="true" className="size-4 shrink-0" />
+            )}
+            <SlidingNumber formatter={percent} value={change} />
+          </span>
           <span className="text-muted-foreground font-normal">
             {t("change", {
               count: format.number(previousTotal),

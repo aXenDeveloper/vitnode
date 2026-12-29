@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 
 import type { RouteValidationHook } from "../../../lib/route";
 import type { AdminStaffPermissionRef } from "../../../lib/staff-permissions";
+import type { ContentAccessErrorCode } from "../const";
 import type { ContentAccessOverrides } from "../policy";
 import type {
   ContentAccessAdminRole,
@@ -22,14 +23,10 @@ import { json, jsonBody } from "../../../modules/openapi";
 import { findContentModel } from "../../server/model";
 import {
   CONTENT_ACCESS_ACTIONS,
-  type CONTENT_ACCESS_ERROR_CODES,
   CONTENT_ACCESS_MAX_EFFECTIVE_SCOPES,
 } from "../const";
-import {
-  isContentAccessAudienceOpen,
-  sameContentAccessAudience,
-  zodContentAccessOverrides,
-} from "../policy";
+import { ContentAccessRulesError } from "../errors";
+import { zodContentAccessOverrides } from "../policy";
 import {
   zodContentAccessAdminResponse as zodAccessResponse,
   zodContentAccessEffectiveResponse,
@@ -38,10 +35,7 @@ import {
   zodContentAccessProtectResult,
 } from "../schemas";
 import { contentAccessAttachmentSupport } from "./attachments";
-import {
-  recordContentAccessFilesProtected,
-  recordContentAccessUpdate,
-} from "./audit";
+import { recordContentAccessFilesProtected } from "./audit";
 import {
   findContentAccessFamily,
   loadContentAccessFamilyState,
@@ -57,8 +51,8 @@ import {
   forgetContentAccessState,
 } from "./invalidate";
 import { contentAccessScopeReport } from "./report";
-import { ContentAccessRoleError, replaceContentAccessRules } from "./rules";
 import { contentAccessSourceOf } from "./source";
+import { applyContentAccessRules } from "./write";
 
 /** The roles a report names, with their translated names. Missing ones are left out. */
 const rolesOf = async (
@@ -125,7 +119,7 @@ const assignableRolesOf = async (
 
 const refuse = (
   status: 400 | 404 | 409,
-  code: (typeof CONTENT_ACCESS_ERROR_CODES)[number],
+  code: ContentAccessErrorCode,
   message: string,
 ): never => {
   throw new HTTPException(status, {
@@ -276,64 +270,21 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       const { id } = c.req.valid("param");
       const { overrides } = c.req.valid("json");
       const family = familyOf(c, familyId);
-      const state = await loadContentAccessFamilyState(c, family);
-      if (!state.parents.has(id)) {
-        return refuse(404, "notFound", "The scope does not exist.");
-      }
+      const saved = await applyContentAccessRules(c, c.get("db"), {
+        family,
+        overrides,
+        scopeId: id,
+      }).catch((error: unknown) => {
+        if (!(error instanceof ContentAccessRulesError)) throw error;
 
-      const before = state.rules.get(id) ?? {};
-      // Only private storage can keep anybody from downloading, so refuse the
-      // rule without it. One saved earlier may stay, so editing another action
-      // neither fails nor has to drop it.
-      const download = overrides.downloadAttachments;
-      if (
-        download &&
-        !isContentAccessAudienceOpen(download) &&
-        !(
-          before.downloadAttachments &&
-          sameContentAccessAudience(before.downloadAttachments, download)
-        ) &&
-        !contentAccessAttachmentSupport(c).privateStorage
-      ) {
         return refuse(
-          400,
-          "unsupportedStorage",
-          "The storage adapter cannot keep files private, so attachment downloads cannot be restricted.",
+          error.code === "notFound" ? 404 : 400,
+          error.code,
+          error.detail,
         );
-      }
-
-      const changedActions = CONTENT_ACCESS_ACTIONS.filter(action => {
-        const old = before[action];
-        const next = overrides[action];
-        if (!old || !next) return old !== next;
-
-        return !sameContentAccessAudience(old, next);
       });
-      try {
-        await replaceContentAccessRules(c.get("db"), {
-          family: family.id,
-          overrides,
-          scopeId: id,
-          within: async tx => {
-            await recordContentAccessUpdate(c, tx, {
-              after: overrides,
-              before,
-              changedActions,
-              family,
-              scopeId: id,
-            });
-          },
-        });
-      } catch (error) {
-        if (error instanceof ContentAccessRoleError) {
-          return refuse(
-            400,
-            "unknownRole",
-            `Role ${error.roleIds.join(", ")} does not exist or cannot be chosen.`,
-          );
-        }
-        throw error;
-      }
+      const changedActions =
+        saved.status === "applied" ? saved.changedActions : [];
 
       forgetContentAccessState(c);
       if (changedActions.length > 0) {

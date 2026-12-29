@@ -145,7 +145,7 @@ const HeaderPreview = ({
             // even while the AdminCP itself is in dark mode.
             scheme === "dark"
               ? "bg-card text-card-foreground"
-              : "border-neutral-200 bg-white text-neutral-950",
+              : "border-neutral-200 bg-white text-neutral-950 [--foreground:var(--color-neutral-950)]",
           )}
         >
           <HeaderLogo
@@ -442,7 +442,7 @@ export const GeneralSectionPreview = ({
   return (
     <div
       aria-label={t("title")}
-      className="flex flex-col gap-14 pt-3"
+      className="flex max-w-md flex-col gap-9 pt-3"
       role="group"
     >
       {section === "identity" ? (
