@@ -1,0 +1,45 @@
+---
+title: Activity feed
+description: Show a scrolling list of events with a marker beside each update.
+icon: ListDashes
+---
+
+Use `ActivityFeed` to show posts, replies or changes in the order you supply.
+The feed renders the first screen on the server and measures rows as you scroll.
+
+## Usage
+
+Render `TopicActivity` in a page that scrolls with the window.
+
+```tsx title="topic-activity.tsx"
+import { ChatCircleIcon } from '@phosphor-icons/react/ssr'
+import { ActivityFeed } from '@vitnode/core/components/ui/activity-feed'
+
+const events = [
+  { id: 12, message: 'Jo replied to the release notes.' },
+  { id: 10, message: 'Ari posted the release notes.' },
+]
+
+export const TopicActivity = () => (
+  <ActivityFeed
+    aria-label="Topic activity"
+    items={events}
+    getKey={event => event.id}
+    estimateSize={() => 48}
+    renderMarker={() => <ChatCircleIcon weight="duotone" />}
+    renderItem={event => <p className="leading-relaxed">{event.message}</p>}
+  />
+)
+```
+
+Jo’s reply appears first. The marker is decorative, so include the action
+in the text. Omit `renderMarker` to give the content the full width.
+
+## Load more events
+
+Append each page to `items` and keep each event’s key stable across pages.
+Pass `hasMore={query.hasNextPage}` so screen readers know the total is still
+unknown. Keep the load button and retry controls after the list.
+
+Open **Activity** at `/discover` in the demo to see this pattern with forum
+posts and replies.

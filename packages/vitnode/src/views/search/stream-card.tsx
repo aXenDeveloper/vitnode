@@ -32,7 +32,7 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
   const t = useTranslations("core.search");
   const pattern = useSearchHighlight();
   const authors = authorsOf(item);
-  const { icon: Icon, labelKey } = getSearchTypeRenderer(
+  const { labelKey } = getSearchTypeRenderer(
     item.itemType,
     item.metadata,
   );
@@ -72,7 +72,6 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
           />
         ))}
         <span className="text-muted-foreground inline-flex min-w-0 items-center gap-1">
-          <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
           {activity?.key === "activity.posted_in" ? (
             <ActivityLink href={activity.context.url}>
               {activity.context.title}
