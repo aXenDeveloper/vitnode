@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { PriorityIcon } from "@/components/ui/priority-icon";
 import { RetryTimeline } from "@/components/ui/retry-timeline";
 import { debugQueueQueryKey } from "@/views/admin/views/core/debug/debug-query";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
@@ -109,7 +110,10 @@ export const JobDetails = ({ row }: { row: QueueTaskRow }) => {
     <div className="flex min-w-0 flex-col items-start gap-3 p-3 text-sm whitespace-normal">
       <dl className="flex gap-2">
         <dt className="text-muted-foreground">{t("priority")}</dt>
-        <dd>{row.priority}</dd>
+        <dd className="flex items-center gap-1.5 tabular-nums">
+          <PriorityIcon priority={row.priority} />
+          {row.priority}
+        </dd>
       </dl>
       <RetryTimeline
         job={row}

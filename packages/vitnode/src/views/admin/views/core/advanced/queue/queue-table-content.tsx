@@ -2,6 +2,7 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
+import { PriorityIcon } from "@/components/ui/priority-icon";
 
 import type { QueuePage, QueueTaskRow } from "./queue-query";
 
@@ -20,8 +21,14 @@ export const QueueTableContent = ({ data }: { data: QueuePage }) => {
           header: t("list.name"),
           cell: ({ row }) => (
             <div className="flex max-w-sm flex-col">
-              <span className="truncate">
-                #{row.id} · {row.name}
+              <span className="flex items-center gap-1.5">
+                <PriorityIcon
+                  label={`${t("list.priority")} ${row.priority}`}
+                  priority={row.priority}
+                />
+                <span className="truncate">
+                  #{row.id} · {row.name}
+                </span>
               </span>
               <p className="text-muted-foreground truncate text-sm">
                 {row.pluginId}
