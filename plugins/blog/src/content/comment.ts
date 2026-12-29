@@ -49,6 +49,8 @@ export const blogCommentContentType = defineContentType({
   publication: true,
   autoTranslate: { fields: ["body"] },
   visibility: true,
+  // "Delete" moves to the Recycle Bin; purged for good after 30 days.
+  trash: { retentionDays: 30 },
   reports: { titleField: "body", snapshotFields: ["body"], selfReport: true },
   reactions: true,
   editorial: { revisions: { retention: 20 } },

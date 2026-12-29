@@ -114,6 +114,7 @@ export const isContentBaseRowPublic = (row: Record<string, unknown>): boolean =>
     hiddenAt: row.hiddenAt as Date | null | string | undefined,
     publishedAt: row.publishedAt as Date | null | string | undefined,
     status: typeof row.status === "string" ? row.status : undefined,
+    trashedAt: row.trashedAt as Date | null | string | undefined,
   });
 
 export const visibilityChange = ({

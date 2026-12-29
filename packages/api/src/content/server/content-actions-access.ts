@@ -26,7 +26,7 @@ import {
 } from "../containers/server/policy";
 import { ContentPublicWriteDenied } from "../errors";
 import { contentIdKey } from "../ids";
-import { isContentHidden } from "../visibility";
+import { isContentHidden, isContentTrashed } from "../visibility";
 import {
   canEditContentType,
   canModerateContentVisibility,
@@ -251,6 +251,7 @@ export const canDeleteContentRecord = async <
   const user = c.get("user");
   if (!user || !definition.publicWrite.enabled) return false;
   if (row.deletedAt !== null && row.deletedAt !== undefined) return false;
+  if (isContentTrashed(row)) return false;
 
   const container = await resolveContentRowContainer(
     c,

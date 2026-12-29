@@ -869,5 +869,11 @@
   "@vitnode/forum:solutions": "Answers",
   "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark topic answers",
   "@vitnode/forum:polls": "Polls",
-  "@vitnode/forum:polls:can_manage": "Close and hide polls"
+  "@vitnode/forum:polls:can_manage": "Close and hide polls",
+  "@vitnode/forum:topic:can_trash": "Move topics to the Recycle Bin",
+  "@vitnode/forum:topic:can_restore_trashed": "Restore topics from the Recycle Bin",
+  "@vitnode/forum:topic:can_purge_trashed": "Delete topics in the Recycle Bin permanently",
+  "@vitnode/forum:comment:can_trash": "Move comments to the Recycle Bin",
+  "@vitnode/forum:comment:can_restore_trashed": "Restore comments from the Recycle Bin",
+  "@vitnode/forum:comment:can_purge_trashed": "Delete comments in the Recycle Bin permanently"
 }

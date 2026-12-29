@@ -198,6 +198,11 @@ export {
   CONTENT_TRANSLATION_REVISION_OPERATIONS,
   CONTENT_TRANSLATION_SYSTEM_FIELDS,
   CONTENT_TRANSLATION_TABLE_SUFFIX,
+  CONTENT_TRASH_BATCH_LIMIT,
+  CONTENT_TRASH_DEFAULT_RETENTION_DAYS,
+  CONTENT_TRASH_FIELDS,
+  CONTENT_TRASH_REASON_MAX_LENGTH,
+  CONTENT_TRASH_RETENTION_DAYS_RANGE,
   CONTENT_UNPROCESSABLE_CODES,
   CONTENT_VISIBILITY_ACTIONS,
   CONTENT_VISIBILITY_FIELDS,
@@ -377,8 +382,10 @@ export type {
   ContentTranslationRestoredPayload,
   ContentTranslationUnpublishedPayload,
   ContentTranslationUpdatedPayload,
+  ContentTrashedPayload,
   ContentUnhiddenPayload,
   ContentUnpublishedPayload,
+  ContentUntrashedPayload,
   ContentUpdatedPayload,
 } from "./events";
 export { field } from "./fields";
@@ -596,6 +603,13 @@ export {
 export { contentTarget } from "./target";
 export type { ContentTarget } from "./target";
 export type {
+  ContentTrashCode,
+  ContentTrashEntry,
+  ContentTrashImpactResponse,
+  ContentTrashResult,
+} from "./trash";
+export { CONTENT_TRASH_CODES } from "./trash-codes";
+export type {
   AnyContentTypeDefinition,
   ContentAdminActionConfig,
   ContentAdminConfig,
@@ -706,6 +720,8 @@ export type {
   ContentTranslationPublicationColumns,
   ContentTranslationRow,
   ContentTranslationSystemField,
+  ContentTrashConfig,
+  ContentTrashInput,
   ContentTypeDefinition,
   ContentUpdateInput,
   ContentUserField,
@@ -743,6 +759,7 @@ export type {
   ResolvedContentPublicWriteConfig,
   ResolvedContentReportsConfig,
   ResolvedContentSearchConfig,
+  ResolvedContentTrashConfig,
   ResolvedContentViewsConfig,
   ResolvedContentVisibilityConfig,
   SchedulableContentTypeDefinition,
@@ -758,7 +775,11 @@ export type {
   ContentTagValues,
   ResolvedContentTagsConfig,
 } from "./types";
-export { contentVisibilityTransition, isContentHidden } from "./visibility";
+export {
+  contentVisibilityTransition,
+  isContentHidden,
+  isContentTrashed,
+} from "./visibility";
 export type {
   ContentVisibilityAction,
   ContentVisibilityTransition,

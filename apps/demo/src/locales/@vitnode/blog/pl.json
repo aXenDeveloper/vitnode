@@ -315,5 +315,11 @@
   "@vitnode/blog:posts:can_move": "Przenoszenie artykułów między kategoriami",
   "@vitnode/blog:posts:can_view_reports": "Przeglądanie zgłoszeń artykułów",
   "@vitnode/blog:posts:can_manage_reports": "Przejmowanie, przydzielanie i zamykanie zgłoszeń artykułów",
-  "@vitnode/blog:posts:can_view_hidden": "Otwieranie ukrytych artykułów"
+  "@vitnode/blog:posts:can_view_hidden": "Otwieranie ukrytych artykułów",
+  "@vitnode/blog:posts:can_trash": "Przenoszenie artykułów do kosza",
+  "@vitnode/blog:posts:can_restore_trashed": "Przywracanie artykułów z kosza",
+  "@vitnode/blog:posts:can_purge_trashed": "Trwałe usuwanie artykułów z kosza",
+  "@vitnode/blog:comment:can_trash": "Przenoszenie komentarzy do kosza",
+  "@vitnode/blog:comment:can_restore_trashed": "Przywracanie komentarzy z kosza",
+  "@vitnode/blog:comment:can_purge_trashed": "Trwałe usuwanie komentarzy z kosza"
 }

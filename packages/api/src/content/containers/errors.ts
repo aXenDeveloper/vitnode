@@ -10,6 +10,8 @@ const MESSAGES: Record<ContentContainerErrorCode, string> = {
     "The container still has child containers. Move or delete them first.",
   hasContent:
     "The container still holds content. Move or delete that content first.",
+  hasTrashedContent:
+    "Content filed in this container is in the Recycle Bin. Restore and move it, or purge it, before deleting the container.",
   invalidIcon:
     "The icon is not an emoji, a Phosphor icon or an image uploaded for this collection.",
   invalidInput: "The request does not describe a valid container.",
@@ -33,6 +35,7 @@ const STATUS: Record<ContentContainerErrorCode, 400 | 404 | 409> = {
   definitionMismatch: 400,
   hasChildren: 409,
   hasContent: 409,
+  hasTrashedContent: 409,
   invalidIcon: 400,
   invalidInput: 400,
   invalidLocale: 400,

@@ -105,6 +105,7 @@ const HARD_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
   "moved",
   "translation_deleted",
   "translation_unpublished",
+  "trashed",
   "unpublished",
 ]);
 

@@ -47,6 +47,7 @@ import {
   moveContentInBrowser,
   setContentPublicationInBrowser,
   setContentVisibilityInBrowser,
+  trashContentInBrowser,
 } from "@/views/admin/views/content/table/list-mutations";
 
 import { contentApiTarget, invalidateContentAfterBulkWrite } from "./query";
@@ -124,6 +125,14 @@ export const ContentBulkActions = ({
   const runOne = async (action: ContentBulkAction, id: ContentId) => {
     switch (action) {
       case "delete":
+        if (definition.trash.enabled) {
+          return await trashContentInBrowser({
+            id,
+            target,
+            version: definition.editorial.enabled ? versionOf(id) : undefined,
+          });
+        }
+
         return await deleteContentInBrowser({
           editorial: definition.editorial.enabled,
           id,
@@ -160,7 +169,8 @@ export const ContentBulkActions = ({
     { conflicted, failed, succeeded }: ContentBulkResult,
   ) => {
     if (succeeded.length > 0) {
-      toast.success(t(`${action}.success`, nounsFor(succeeded.length)), {
+      const label = messageKey(action);
+      toast.success(t(`${label}.success`, nounsFor(succeeded.length)), {
         description: titlesOf(succeeded),
       });
     }
@@ -230,6 +240,10 @@ export const ContentBulkActions = ({
   };
 
   const pendingCount = pending ? targetsOf(pending).length : 0;
+  // With a Recycle Bin, "delete" moves to the bin and says so.
+  const messageKey = (action: ContentBulkAction) =>
+    action === "delete" && definition.trash.enabled ? "trash" : action;
+  const label = pending ? messageKey(pending) : null;
 
   return (
     <>
@@ -300,7 +314,9 @@ export const ContentBulkActions = ({
             variant="destructive"
           >
             {ACTION_ICONS.delete}
-            <span className="max-sm:sr-only">{tActions("delete")}</span>
+            <span className="max-sm:sr-only">
+              {tActions(definition.trash.enabled ? "trash" : "delete")}
+            </span>
           </Button>
         </>
       ) : null}
@@ -322,9 +338,9 @@ export const ContentBulkActions = ({
           target={target}
           title={t("move.title", nounsFor(pendingCount))}
         />
-      ) : pending ? (
+      ) : pending && label ? (
         <ConfirmActionAlertDialog
-          description={t(`${pending}.desc`, { count: pendingCount })}
+          description={t(`${label}.desc`, { count: pendingCount })}
           finalFocus={returnFocusRef}
           icon={ACTION_ICONS[pending]}
           onOpenChange={setOpen}
@@ -343,10 +359,12 @@ export const ContentBulkActions = ({
           }}
           open={open}
           submitVariant={
-            CONFIRMS_WITHOUT_LOSS.has(pending) ? "default" : "destructive"
+            CONFIRMS_WITHOUT_LOSS.has(pending) || label === "trash"
+              ? "default"
+              : "destructive"
           }
-          textSubmit={t(`${pending}.confirm`, nounsFor(pendingCount))}
-          title={t(`${pending}.title`, nounsFor(pendingCount))}
+          textSubmit={t(`${label}.confirm`, nounsFor(pendingCount))}
+          title={t(`${label}.title`, nounsFor(pendingCount))}
         />
       ) : null}
     </>

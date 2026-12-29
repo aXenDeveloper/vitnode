@@ -17,6 +17,11 @@ export interface PublicationColumns {
   hiddenAt?: PgColumn;
   publishedAt: PgColumn;
   status: PgColumn;
+  /**
+   * Present when the content type has `trash`. Never dropped by the hidden
+   * reads: hidden-content permissions do not reach the Recycle Bin.
+   */
+  trashedAt?: PgColumn;
 }
 
 /**
@@ -39,7 +44,7 @@ export const publicationColumns = (
   definition: AnyContentTypeDefinition,
   columns: Record<string, PgColumn>,
 ): PublicationColumns => {
-  const { deletedAt, hiddenAt, publishedAt, status } = columns;
+  const { deletedAt, hiddenAt, publishedAt, status, trashedAt } = columns;
   const thread = definition.thread.enabled && deletedAt ? { deletedAt } : {};
 
   if (!definition.publication.enabled || !publishedAt || !status) {
@@ -49,7 +54,17 @@ export const publicationColumns = (
     );
   }
 
-  if (!definition.visibility.enabled) return { ...thread, publishedAt, status };
+  if (definition.trash.enabled && !trashedAt) {
+    throw new ContentEngineError(
+      "`trash` is enabled, but the column map has no `trashedAt`. Build the columns with `contentTableColumns`.",
+      { contentTypeId: definition.id },
+    );
+  }
+  const trash = definition.trash.enabled && trashedAt ? { trashedAt } : {};
+
+  if (!definition.visibility.enabled) {
+    return { ...thread, ...trash, publishedAt, status };
+  }
 
   if (!hiddenAt) {
     throw new ContentEngineError(
@@ -58,13 +73,14 @@ export const publicationColumns = (
     );
   }
 
-  return { ...thread, hiddenAt, publishedAt, status };
+  return { ...thread, ...trash, hiddenAt, publishedAt, status };
 };
 
 /**
  * The SQL condition for a publicly visible record: `status` is `published`,
  * `publishedAt` is set and not in the future (database `now()`), and - when
- * the type has visibility - `hiddenAt` is null.
+ * the type has visibility - `hiddenAt` is null, and - when the type has
+ * `trash` - the record is not in the Recycle Bin.
  */
 export const publishedCondition = (
   columns: PublicationColumns,
@@ -75,6 +91,7 @@ export const publishedCondition = (
     lte(columns.publishedAt, sql`now()`),
     columns.hiddenAt === undefined ? undefined : isNull(columns.hiddenAt),
     columns.deletedAt === undefined ? undefined : isNull(columns.deletedAt),
+    columns.trashedAt === undefined ? undefined : isNull(columns.trashedAt),
   );
 
 const hiddenPublishedCondition = (

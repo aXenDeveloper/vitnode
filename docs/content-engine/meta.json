@@ -49,6 +49,7 @@
     "approval-notices",
     "container-policies",
     "content-visibility",
+    "recycle-bin",
     "---Content features---",
     "rich-text",
     "localization",
@@ -93,6 +94,7 @@
     "container-policies-api",
     "access-api",
     "historical-content-api",
-    "live-editing-api"
+    "live-editing-api",
+    "recycle-bin-api"
   ]
 }

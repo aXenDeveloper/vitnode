@@ -46,6 +46,7 @@ import type {
   ContentTagsEnabled,
   ContentTagsInput,
   ContentThreadInput,
+  ContentTrashInput,
   ContentTypeDefinition,
   ContentViewsInput,
   ResolvedContentAuditConfig,
@@ -110,6 +111,7 @@ import {
 import { resolveTags } from "./define-tags";
 import { resolveContentThread } from "./define-thread";
 import { defaultThreadSearch } from "./define-thread-search";
+import { resolveTrash } from "./define-trash";
 import { resolveViews } from "./define-views";
 import { resolveContentDelivery } from "./delivery";
 import { ContentEngineError } from "./errors";
@@ -341,6 +343,7 @@ export const defineContentType = <
   tableName,
   tags,
   thread,
+  trash,
   views,
   visibility,
 }: {
@@ -537,6 +540,19 @@ export const defineContentType = <
    */
   thread?: ContentThreadInput<keyof TFields & string> | false;
   /**
+   * A recoverable Recycle Bin. "Delete" from the generated staff screens and
+   * the public delete route moves a record to the bin instead: it disappears
+   * from every published read, keeps its row, translations, revisions, files
+   * and slug, and is restored intact or purged for good from the ModCP
+   * Recycle Bin - by moderators with `can_restore_trashed` and
+   * `can_purge_trashed` - or purged by the retention worker once
+   * `retentionDays` (default 30, 1-365) have passed. Adds the `trashedAt`,
+   * `trashedBy`, `trashExpiresAt` and `trashOperationId` columns, the admin
+   * `can_trash` permission and the `trashed` and `untrashed` events. Needs
+   * `publication`. Defaults to `false`.
+   */
+  trash?: ContentTrashInput;
+  /**
    * Counts how often records are opened, guests included. Needs `publicApi`.
    * The page reports a view with `useContentView` from
    * `@vitnode/core/tanstack/content`; repeats from the same reader within 30
@@ -721,6 +737,7 @@ export const defineContentType = <
     publication: publicationEnabled,
     tableName,
     thread: thread !== undefined && thread !== false,
+    trash: trash !== undefined && trash !== false,
     visibility: visibilityEnabled,
   });
 
@@ -841,6 +858,11 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedTrash = resolveTrash(id, trash, {
+    fields: fieldMap,
+    publication: publicationEnabled,
+  });
+
   const resolvedViews = resolveViews(id, views, {
     publicApi: resolvedPublicApi,
   });
@@ -932,6 +954,7 @@ export const defineContentType = <
     reactions: resolvedReactions,
     reports: resolvedReports,
     thread: resolvedThread,
+    trash: resolvedTrash,
     views: resolvedViews,
     publicApi: resolvedPublicApi as ResolvedContentPublicApiConfig<
       TPublicField,

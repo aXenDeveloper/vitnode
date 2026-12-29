@@ -52,6 +52,7 @@ const requiredColumns = (definition: AnyContentTypeDefinition): string[] => [
   ...REQUIRED_COLUMNS,
   ...(definition.visibility.enabled ? ["hiddenAt"] : []),
   ...(definition.thread.enabled ? ["deletedAt"] : []),
+  ...(definition.trash.enabled ? ["trashedAt"] : []),
 ];
 
 interface ContentSearchSources {

@@ -185,6 +185,7 @@ export const resolveContentIndexes = ({
   publication = false,
   tableName,
   thread = false,
+  trash = false,
   visibility = false,
 }: {
   contentTypeId: string;
@@ -193,6 +194,7 @@ export const resolveContentIndexes = ({
   publication?: boolean;
   tableName: string;
   thread?: boolean;
+  trash?: boolean;
   visibility?: boolean;
 }): ResolvedContentIndex[] => {
   const seenNames = new Set<string>();
@@ -253,6 +255,12 @@ export const resolveContentIndexes = ({
   if (publication) add(["status", "publishedAt"]);
   if (visibility) add(["hiddenBy"]);
   if (thread) add(["deletedBy"]);
+  // The bin lists by trash time and the retention worker scans by expiry.
+  if (trash) {
+    add(["trashedAt"]);
+    add(["trashExpiresAt"]);
+    add(["trashedBy"]);
+  }
 
   return checkIndexNames(contentTypeId, [...bySignature.values()], "Indexes");
 };

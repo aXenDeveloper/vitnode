@@ -43,6 +43,8 @@ const hidableSources = (c: Context, userId: number): HidableSource[] =>
     const published = and(
       eq(ownerColumn, userId),
       ...(columns.deletedAt ? [isNull(columns.deletedAt)] : []),
+      // Already off the site, and hiding it would be a write the bin refuses.
+      ...(columns.trashedAt ? [isNull(columns.trashedAt)] : []),
       ...(columns.status ? [eq(columns.status, "published")] : []),
     );
     const onShow = isNull(columns.hiddenAt);

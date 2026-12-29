@@ -16,6 +16,7 @@ Hiding takes a published record off the public site, search and sitemap right aw
 | -------------------------------------------------------- | --------------------------------------------- |
 | Take a record down for now and put it back as it was     | Hide                                          |
 | Turn a record back into a draft to rework it             | [Unpublish](/docs/content-engine/publication) |
+| Delete it, with a way back                               | [Recycle Bin](/docs/content-engine/recycle-bin) |
 | Remove it for good                                       | Delete                                        |
 
 ## Before you begin
@@ -225,7 +226,8 @@ The public site creates and edits; it never deletes or hides. These actions belo
 | Hide            | `404`; authors and moderators still see it                | Staff with `can_hide` in the AdminCP, or moderators acting on a [report](/docs/dev/moderation/process-reports) |
 | Unpublish       | `404`; the record is a draft again                        | Staff with `can_publish`, in the AdminCP                                                                        |
 | Reject approval | A new record stays a draft; a proposed edit never applies | Moderators with `can_approve`, in the [approvals queue](/docs/dev/moderation/review-approvals)                  |
-| Delete          | Gone for good, with its URL                               | Staff with `can_delete`, in the [AdminCP](/docs/content-engine/admincp#bulk-actions)                            |
+| Move to the bin | `404` for everyone, hidden-content access included; restorable as it was | Staff with `can_trash`, for types with [`trash`](/docs/content-engine/recycle-bin)                    |
+| Delete          | Gone for good, with its URL                               | Staff with `can_delete`, in the [AdminCP](/docs/content-engine/admincp#bulk-actions). With `trash`, only a purge from the Recycle Bin |
 
 Hiding is the reversible one: the record keeps its revisions, reports and place in a thread. There is no public delete route, so don't put a Delete button on a public page.
 

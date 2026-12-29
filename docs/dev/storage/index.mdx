@@ -269,7 +269,7 @@ To test the adapter alone, open **Debug Panel → Services** (`/admin/core/debug
 | A member's avatar or cover                                 | Deleted, and the avatar or cover is cleared                                                                |
 | Unknown id                                                 | `404`. Pass `ownerId` to delete only that user's upload                                                    |
 
-VitNode never deletes unused uploads by itself. Call `deleteFile()` when your plugin stops needing a file, such as when a note is deleted.
+VitNode never deletes unused uploads by itself. Call `deleteFile()` when your plugin stops needing a file, such as when a note is deleted. A record in the [Recycle Bin](/docs/content-engine/recycle-bin) still references its files, so they count as in use until it is purged; purging never deletes a file either.
 
 ## Storage keys
 

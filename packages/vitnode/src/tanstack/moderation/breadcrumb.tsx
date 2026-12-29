@@ -43,3 +43,9 @@ export const ModcpWarningsBreadcrumb = () => {
 
   return <>{t("title")}</>;
 };
+
+export const ModcpTrashBreadcrumb = () => {
+  const t = useTranslations("core.moderation.modcp.trash");
+
+  return <>{t("title")}</>;
+};

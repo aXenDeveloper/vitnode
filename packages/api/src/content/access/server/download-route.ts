@@ -2,7 +2,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import type { ContentId } from "../../ids";
 import type { AnyContentModel, ContentModel } from "../../server/model";
@@ -173,6 +173,21 @@ export const contentFileDownloadRoute = <
           ),
         )
         .limit(1);
+      // The fallback reaches records the public read leaves out - hidden ones,
+      // and drafts an editor previews - but never one in the Recycle Bin:
+      // hidden-content access does not reach the bin, whoever asks.
+      const notTrashed =
+        visible !== undefined || published.trashedAt === undefined
+          ? true
+          : (
+              await c
+                .get("db")
+                .select({ id: columns.id })
+                .from(table)
+                .where(and(eq(columns.id, itemId), isNull(published.trashedAt)))
+                .limit(1)
+            ).length > 0;
+      if (!notTrashed) return missing();
       const [hidden] =
         visible === undefined
           ? await c

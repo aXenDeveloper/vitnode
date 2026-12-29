@@ -34,7 +34,7 @@ Open **More actions**, choose **Schedule**, pick **Publish** or **Unpublish** an
 
 A schedule is a queued task. The `process-queue` cron job drains the queue once a minute, so without a triggered cron endpoint schedules save but never fire. With no cron adapter at all, the dialog shows **No scheduler is running**.
 
-A schedule publishes the record as it is when the schedule fires, not as it was when you booked it.
+A schedule publishes the record as it is when the schedule fires, not as it was when you booked it. Moving a record to the [Recycle Bin](/docs/content-engine/recycle-bin) cancels its pending schedules, and restoring it does not bring them back.
 
 | Rule | Result |
 | --- | --- |
