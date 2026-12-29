@@ -16,15 +16,18 @@ describe("calendar schedule", () => {
   });
 
   it("folds UTF-8 by octets and prevents extra iCalendar properties", () => {
-    const data = iCalendar({
-      id: 1,
-      revision: 1,
-      title: "Ł".repeat(90),
-      detail: "Details\r\nATTENDEE:example",
-      place: "Gdańsk",
-      starts: "2026-07-01T10:00:00Z",
-      minutes: 45,
-    }, "example.org");
+    const data = iCalendar(
+      {
+        id: 1,
+        revision: 1,
+        title: "Ł".repeat(90),
+        detail: "Details\r\nATTENDEE:example",
+        place: "Gdańsk",
+        starts: "2026-07-01T10:00:00Z",
+        minutes: 45,
+      },
+      "example.org",
+    );
 
     expect(data).toContain("DTEND:20260701T104500Z");
     expect(data).not.toContain("\r\nATTENDEE:");

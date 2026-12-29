@@ -103,5 +103,7 @@ export const iCalendar = (
     "END:VEVENT",
     "END:VCALENDAR",
     "",
-  ].map(fold).join("\r\n");
+  ]
+    .map(fold)
+    .join("\r\n");
 };

@@ -5,7 +5,9 @@ export const calendar_events = camelCase.table.withRLS(
   "calendar_events",
   t => ({
     id: t.serial().primaryKey(),
-    authorId: t.integer().references(() => core_users.id, { onDelete: "set null" }),
+    authorId: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "set null" }),
     title: t.text().notNull(),
     place: t.text().notNull(),
     detail: t.text().notNull(),
@@ -21,8 +23,14 @@ export const calendar_events = camelCase.table.withRLS(
 export const calendar_rsvps = camelCase.table.withRLS(
   "calendar_rsvps",
   t => ({
-    eventId: t.integer().notNull().references(() => calendar_events.id, { onDelete: "cascade" }),
-    userId: t.integer().notNull().references(() => core_users.id, { onDelete: "cascade" }),
+    eventId: t
+      .integer()
+      .notNull()
+      .references(() => calendar_events.id, { onDelete: "cascade" }),
+    userId: t
+      .integer()
+      .notNull()
+      .references(() => core_users.id, { onDelete: "cascade" }),
   }),
   t => [
     primaryKey({ columns: [t.eventId, t.userId] }),
