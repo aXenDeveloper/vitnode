@@ -142,18 +142,24 @@ describe("ContentForm", () => {
     ["only marked as reviewed", { id: 7, unchanged: true }],
   ])("tells the layout about a save of a record %s", async (_case, saved) => {
     const listener = vi.fn();
-    renderForm(
-      {
-        editLocalized: vi.fn().mockResolvedValue({ status: 200, ...saved }),
-        listTranslations: vi.fn().mockResolvedValue(stored),
-      },
-      layoutWith(listener),
-    );
-    await screen.findByDisplayValue("Stored title");
+    const editLocalized = vi.fn().mockResolvedValue({ status: 200, ...saved });
+    // The title can appear before the layout subscribes to onSaved.
+    // Flush the translation response and the subscription before clicking.
+    await act(async () => {
+      renderForm(
+        {
+          editLocalized,
+          listTranslations: vi.fn().mockResolvedValue(stored),
+        },
+        layoutWith(listener),
+      );
+    });
+    expect(screen.getByDisplayValue("Stored title")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
+      expect(editLocalized).toHaveBeenCalledOnce();
       expect(listener).toHaveBeenCalledExactlyOnceWith({ itemId: 7 });
     });
   });
