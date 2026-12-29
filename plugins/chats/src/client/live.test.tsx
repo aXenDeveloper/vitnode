@@ -231,11 +231,12 @@ it("catches up on what was missed while the connection was down", async () => {
 });
 
 it("reads the loaded pages again after the connection was down, not on the first one", async () => {
+  server = messagePage([message(2)], { mutation: 2 });
   const { pageReads, queryClient } = await mount();
   expect(pageReads).toBe(1);
   socket.drop();
   // Someone unblocked on another device: no message changed.
-  server = messagePage([message(1), message(2)], { mutation: 1 });
+  server = messagePage([message(1), message(2)], { mutation: 2 });
 
   await wait(1500);
   socket.open();
@@ -396,10 +397,10 @@ it("checks a summary on screen again when messages change, and only then", async
 it("reads the loaded pages again when what the member may see changed", async () => {
   const { queryClient } = await mount();
   // Someone unblocked: an old message comes back without having changed.
-  server = messagePage([message(1), message(2)], { mutation: 1 });
+  server = messagePage([message(1), message(2)], { mutation: 2 });
   socket.push({
     conversationId: CHAT,
-    mutation: 1,
+    mutation: 2,
     reload: true,
     type: "messages",
   });

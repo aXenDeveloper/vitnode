@@ -53,6 +53,7 @@ export const SendOptions = ({
   const t = useTranslations("@vitnode/chats.composer.schedule");
   const [open, setOpen] = React.useState<"list" | "new" | null>(null);
   const [message, setMessage] = React.useState<null | ScheduleContent>(null);
+  const [openCount, setOpenCount] = React.useState(0);
   const [wasListOpened, setWasListOpened] = React.useState(false);
   const { data } = useQuery(scheduledQueryOptions(viewerId, conversation.id));
   const waiting =
@@ -88,6 +89,7 @@ export const SendOptions = ({
             disabled={!canSchedule || hasContext}
             onClick={() => {
               setMessage(getMessage());
+              setOpenCount(count => count + 1);
               setOpen("new");
             }}
           >
@@ -115,6 +117,7 @@ export const SendOptions = ({
           <ScheduleDialog
             conversation={conversation}
             isOpen={open === "new"}
+            key={openCount}
             message={message}
             onDone={onScheduled}
             onOpenChange={isOpen => {

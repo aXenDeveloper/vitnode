@@ -38,7 +38,10 @@ import {
 const nothing = () => undefined;
 const unhandled = () => false;
 
-/** Sets when a message is sent, or changes one that is still waiting. */
+/**
+ * Sets when a message is sent, or changes one that is still waiting. Give it a
+ * new `key` each time it opens: what was typed and cancelled must not stay.
+ */
 const ScheduleDialog = ({
   conversation,
   isOpen,
@@ -112,7 +115,13 @@ const ScheduleDialog = ({
   };
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={isOpen}>
+    <Dialog
+      onOpenChange={next => {
+        // Once saved it clears the composer, so nothing may be typed there yet.
+        if (!isPending) onOpenChange(next);
+      }}
+      open={isOpen}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -150,7 +159,7 @@ const ScheduleDialog = ({
         )}
         <ScheduleTimeField {...time} />
         <DialogFooter>
-          <DialogCancel />
+          <DialogCancel disabled={isPending} />
           <Button
             disabled={over > 0 || (!!scheduled && isEmpty)}
             isLoading={isPending}

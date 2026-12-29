@@ -114,6 +114,7 @@ const ScheduledList = ({
   const query = useQuery(scheduledQueryOptions(viewerId, conversation.id));
   const [editing, setEditing] = React.useState<null | ScheduledMessage>(null);
   const [isEditing, setIsEditing] = React.useState(false);
+  const [editCount, setEditCount] = React.useState(0);
   const items = (query.data?.scheduled ?? []).filter(
     item => item.status === "pending" || item.status === "failed",
   );
@@ -181,6 +182,7 @@ const ScheduledList = ({
                   }}
                   onEdit={() => {
                     setEditing(item);
+                    setEditCount(count => count + 1);
                     setIsEditing(true);
                   }}
                 />
@@ -193,7 +195,7 @@ const ScheduledList = ({
         <ScheduleDialog
           conversation={conversation}
           isOpen={isEditing}
-          key={`${editing.id}:${editing.version}`}
+          key={editCount}
           message={{ body: editing.body, fileIds: [], replyToId: null }}
           onOpenChange={setIsEditing}
           scheduled={editing}
