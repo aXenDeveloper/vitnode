@@ -53,7 +53,7 @@ const ExportButton = ({
         description: t("export_error_desc"),
         title: t("export_error"),
       }}
-      onExport={() => downloadActivityExport(filters)}
+      onExport={async () => await downloadActivityExport(filters)}
     >
       {t("export")}
     </Export>

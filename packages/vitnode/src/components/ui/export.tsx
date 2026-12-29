@@ -61,7 +61,7 @@ const saveCsv = <Row,>({ columns, fileName, rows }: ExportCsv<Row>) => {
 export const Export = <Row,>({
   children,
   csv,
-  disabled,
+  disabled = false,
   error,
   onExport,
   variant = "outline",
