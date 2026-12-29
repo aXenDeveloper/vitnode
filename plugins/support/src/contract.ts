@@ -40,7 +40,13 @@ export const inbox = z.object({
 export const thread = z.object({
   id: z.number(),
   version: z.number(),
-  messages: z.array(z.object({
-    id: z.number(), internal: z.boolean(), staff: z.boolean(), body: z.string(), createdAt: z.string(),
-  })),
+  messages: z.array(
+    z.object({
+      id: z.number(),
+      internal: z.boolean(),
+      staff: z.boolean(),
+      body: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
 });

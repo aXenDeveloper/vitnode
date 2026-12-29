@@ -5,7 +5,10 @@ import { allowedDepartments, canChange, firstResponseDue } from "./policy";
 it("requires both a verified address and a creation grant, including for billing", () => {
   expect(allowedDepartments(false, true, true)).toEqual([]);
   expect(allowedDepartments(true, false, true)).toEqual([]);
-  expect(allowedDepartments(true, true, false)).toEqual(["general", "technical"]);
+  expect(allowedDepartments(true, true, false)).toEqual([
+    "general",
+    "technical",
+  ]);
   expect(allowedDepartments(true, true, true)).toContain("billing");
 });
 

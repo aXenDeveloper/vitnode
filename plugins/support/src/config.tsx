@@ -13,9 +13,14 @@ export const supportPlugin = () =>
     messages,
     routes,
     navigation: {
-      items: [defineNavItem({
-        id: "support", href: "/support", icon: LifebuoyIcon,
-        title: "@vitnode/support.inbox.title", description: "@vitnode/support.inbox.desc",
-      })],
+      items: [
+        defineNavItem({
+          id: "support",
+          href: "/support",
+          icon: LifebuoyIcon,
+          title: "@vitnode/support.inbox.title",
+          description: "@vitnode/support.inbox.desc",
+        }),
+      ],
     },
   });

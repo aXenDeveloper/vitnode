@@ -18,16 +18,33 @@ export const supportApiPlugin = () =>
     roleSettings,
     personalData: definePersonalData({
       export: async ({ c, userId }) => ({
-        tickets: await c.get("db").select({ id: tickets.id, subject: tickets.subject, status: tickets.status })
-          .from(tickets).where(eq(tickets.ownerId, userId)),
-        messages: await c.get("db").select({ ticketId: messages.ticketId, body: messages.body })
-          .from(messages).where(and(eq(messages.authorId, userId), eq(messages.internal, false))),
+        tickets: await c
+          .get("db")
+          .select({
+            id: tickets.id,
+            subject: tickets.subject,
+            status: tickets.status,
+          })
+          .from(tickets)
+          .where(eq(tickets.ownerId, userId)),
+        messages: await c
+          .get("db")
+          .select({ ticketId: messages.ticketId, body: messages.body })
+          .from(messages)
+          .where(
+            and(eq(messages.authorId, userId), eq(messages.internal, false)),
+          ),
       }),
       erase: async ({ tx, userId }) => {
         await tx.delete(tickets).where(eq(tickets.ownerId, userId));
-        await tx.update(messages).set({ authorId: null, body: "[deleted]" }).where(eq(messages.authorId, userId));
+        await tx
+          .update(messages)
+          .set({ authorId: null, body: "[deleted]" })
+          .where(eq(messages.authorId, userId));
       },
     }),
   });
 
-export type VitNodeApiPlugin = ApiPluginContract<ReturnType<typeof supportApiPlugin>>;
+export type VitNodeApiPlugin = ApiPluginContract<
+  ReturnType<typeof supportApiPlugin>
+>;
