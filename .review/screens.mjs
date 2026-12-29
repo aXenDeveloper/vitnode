@@ -33,6 +33,10 @@ try {
     await page.setViewportSize({width,height:width===1366?940:844})
     await go(width===320?'/activity':'/discover')
     await page.locator("article h2").first().waitFor()
+    if(await page.getByText('Too many requests',{exact:true}).count()){
+      await wait(62000)
+      await go('/discover')
+    }
     await inspect(width)
     console.log('SCREEN',width,(await page.locator('body').innerText()).slice(0,750))
     {
@@ -47,12 +51,19 @@ try {
       await wait(600)
     }
     await button(/^filters$/i).click()
-    await page.getByLabel("Search words").fill('forum')
+    await page.getByLabel("Search words").fill('coffee')
     await inspect(width)
     await button(/Show results/i).click()
     await wait(800)
     console.log('Filters applied',width)
   }
+  await button(/^filters$/i).click()
+  await page.getByLabel("Stream name").fill("Coffee")
+  await button(/^Save stream$/i).click()
+  await button(/^Use as default$/i).click()
+  await go("/discover")
+  await page.getByLabel("Saved on this device").waitFor()
+  console.log("Restored",await page.getByLabel("Saved on this device").inputValue())
   await page.setViewportSize({width:390,height:844})
   await go("/pl/odkrywaj")
   await inspect(390)

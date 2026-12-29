@@ -66,9 +66,5 @@ jobs:
             sleep 2
           done
           curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
-          bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" 2>&1 &
-          for round in {1..100}; do
-            if [ "$(psql "$POSTGRES_URL" -Atc 'select count(*) from core_search_index')" -ge 60 ]; then break; fi
-            sleep 2
-          done
+          bun run demo:seed --only blog --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" 2>&1 || { tail -10 "$RUNNER_TEMP/seed.log"; exit 1; }
           node ../harness/.review/screens.mjs
