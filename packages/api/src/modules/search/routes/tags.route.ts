@@ -11,6 +11,7 @@ import { zodSearchTagsQuery, zodSearchTagSuggestion } from "../search.schema";
 const DEFAULT_SEARCH_TAGS = 8;
 
 export const tagsRoute = buildRoute({
+  mcp: true,
   route: {
     method: "get",
     description:

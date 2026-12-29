@@ -112,3 +112,34 @@ export const vitNodeApiConfig = buildApiConfig({
 ## Responses without content
 
 The [fetcher](/docs/dev/fetcher) infers its return type from the same `responses` block. A status with no `content`, such as `401: { description: 'Unauthorized' }`, makes `await res.json()` resolve to `unknown` at every call site. Give every documented response a `content` schema, or leave the status undeclared and let `HTTPException` produce it.
+
+## Expose a read to an MCP client
+
+Add `mcp: true` next to `route` in a `buildRoute` call. For a smaller audience use
+`mcp: { roles: [7, 9] }`. Keep the existing handler, description, permissions and
+query schema. Only static GET routes with scalar query parameters and JSON
+responses are supported. Do not opt in endpoints that set cookies or change data.
+
+### Grant access in AdminCP
+
+Enable the development endpoint with `mcp: true` in `buildApiConfig`. The host
+switch only mounts the endpoint. Access starts off for every role.
+
+1. In **AdminCP → Core → Members → Roles**, edit the role you trust.
+2. Select **Core → MCP**, turn on **Allow MCP access** and save.
+3. Assign the role as a primary or secondary role to a dedicated test member.
+
+Guests cannot use MCP. One enabled role is enough. An optional route role list
+can narrow this grant further. The normal route permissions still apply.
+To revoke access, switch it off for every role that grants the member MCP
+access. Both discovery and invocation check the current grant on each request.
+
+### Try it in the local demo
+
+1. Set `VITNODE_MCP_ENABLED=true` on the demo API and restart it. Grant access in AdminCP as described above. Changes to role settings take effect without restarting.
+2. Sign in with a dedicated local test member. Supply its local member session and device cookies in the bridge process environment as `VITNODE_MCP_COOKIE`. Keep credentials out of source control, prompts, tool arguments and logs.
+3. In a trusted local MCP client, choose stdio and run `node packages/mcp/stdio.mjs` from the repository root. The bridge only contacts loopback. The default endpoint is `http://127.0.0.1:8000/api/mcp`.
+4. List the tools and call `vitnode.core.search` with `{"search":"forum"}`. Compare the result with what that member can read on the site.
+5. Turn off **Allow MCP access** in the role editor and repeat the call. The server should deny access even when the client remembers the name.
+
+Leave this development endpoint off on public hosts. Remote OAuth clients and writes are outside this preview.

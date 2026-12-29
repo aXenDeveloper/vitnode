@@ -1,6 +1,17 @@
 {
   "@vitnode/core": {
-    "title": "Rdzeń"
+    "title": "Rdzeń",
+    "role_settings": {
+      "mcp": {
+        "title": "MCP",
+        "access": {
+          "label": "Zezwalaj na dostęp do MCP",
+          "granted": "Rola przyznaje dostęp",
+          "ungranted": "Rola nie przyznaje dostępu",
+          "desc": "Użytkownicy mogą korzystać z udostępnionych narzędzi w ramach swoich uprawnień, gdy na serwerze API włączono MCP."
+        }
+      }
+    }
   },
   "@vitnode/core:cron": "Zadania cron",
   "@vitnode/core:cron:can_run": "Uruchamianie zadań cron",
@@ -436,6 +447,20 @@
       }
     },
     "debug": {
+      "tool_catalog": {
+        "title": "Katalog narzędzi MCP",
+        "read_only": "Tylko do odczytu",
+        "desc": "Narzędzia widoczne dla Twojego konta. Rozwiń narzędzie, aby sprawdzić jego parametry.",
+        "refresh": "Odśwież narzędzia",
+        "error": "Nie udało się wczytać narzędzi. Odśwież katalog.",
+        "denied": "Twoje konto nie ma dostępu do narzędzi MCP.",
+        "unavailable": "MCP jest niedostępne w tej witrynie.",
+        "empty": "Twoje konto nie ma dostępnych narzędzi.",
+        "no_inputs": "Brak parametrów",
+        "no_matches": "Nie znaleziono pasujących narzędzi.",
+        "required": "Wymagany",
+        "search": "Szukaj narzędzi i parametrów"
+      },
       "title": "Panel debugowania",
       "desc": "Sprawdź stan instalacji, jej logi i pracę w tle.",
       "unavailable": "Nie udało się wczytać tej sekcji. Spróbuj ponownie za chwilę.",

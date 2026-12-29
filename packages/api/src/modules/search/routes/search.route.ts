@@ -15,6 +15,7 @@ import { emptySearchResult, resolveSearchTagFilter } from "../lib/tag-filter";
 import { zodSearchResultSchema, zodSearchTagsQuery } from "../search.schema";
 
 export const searchRoute = buildRoute({
+  mcp: true,
   route: {
     method: "get",
     description:

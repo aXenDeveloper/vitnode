@@ -1,0 +1,10 @@
+{
+  "name": "@vitnode/mcp",
+  "description": "VitNode MCP stdio bridge for a local development host",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "vitnode-mcp": "./stdio.mjs"
+  }
+}

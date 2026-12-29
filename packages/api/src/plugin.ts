@@ -1,6 +1,7 @@
 import type { ApiPluginContract } from "@/lib/fetcher/contract";
 
 import { blockSchemas } from "@/blocks/built-in";
+import { coreRoleSettings } from "@/lib/core-role-settings";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { manifest } from "@/manifest";
 import { settingsPage } from "@/modules/pages/settings-page";
@@ -116,6 +117,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
   ],
   permissionStaff: coreStaffPermissions,
   personalData: corePersonalData,
+  roleSettings: coreRoleSettings,
 });
 
 export type VitNodeApiPlugin = ApiPluginContract<typeof newBuildPluginApiCore>;

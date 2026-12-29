@@ -19,6 +19,7 @@ import { CONFIG } from "@/lib/config";
 import { collectCronJobs } from "@/lib/cron";
 import { describeError } from "@/lib/error-details";
 import { createReadinessCheck, mountHealthRoutes } from "@/lib/health";
+import { createMcpHandler } from "@/lib/mcp";
 import { pageDataMiddleware } from "@/lib/page-data";
 import { processSingleton } from "@/lib/process-singleton";
 import { queryTiming } from "@/lib/query-timing";
@@ -303,6 +304,14 @@ export function VitNodeAPI({
   // due work. On Workers there is no process to bootstrap. Doing this on
   // each isolate's first request opens a database connection for cold reads.
   if (!isWorkerdRuntime()) void registerCron();
+
+  if (vitNodeApiConfig.mcp === true) {
+    const mcp = createMcpHandler(plugins);
+    app.post(
+      "/mcp",
+      async c => await mcp(c, async request => await app.fetch(request, c.env)),
+    );
+  }
 
   plugins.map(root => {
     app.route(`/${root.pluginId}`, root.hono);

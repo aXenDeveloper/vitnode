@@ -29,6 +29,7 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
+  mcp: process.env.VITNODE_MCP_ENABLED === 'true',
   plugins: [blogApiPlugin(), forumApiPlugin()],
   contentModules,
   frontendPlugins,
