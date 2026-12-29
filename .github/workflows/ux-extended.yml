@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 07dc1186b6a7189c143aa5138171c6eff2c2d5f9
+          ref: 1a73c458ee9ad9aa9a25d0ff084b3c234b8bb7c4
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -104,7 +104,8 @@ jobs:
               });
              }
              const response=await page.goto(base+"/admin/core/debug",{waitUntil:"domcontentloaded",timeout:25000});
-             await page.waitForTimeout(1000);
+             await page.waitForTimeout(delay+1100);
+             await page.waitForFunction(()=>document.querySelector('[data-slot=breadcrumb]')!==null,null,{timeout:3500});
              const html=await response.text();
              const diff=await page.evaluate(html=>{
                const lines=root=>{
@@ -238,13 +239,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 07dc1186b6a7189c143aa5138171c6eff2c2d5f9
+          ref: 1a73c458ee9ad9aa9a25d0ff084b3c234b8bb7c4
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
         run: |
-          git fetch --no-tags --depth=1 origin 526384488b3d3cf40b44c7f4c822dca5f75cffba
-          git diff --name-only -z 526384488b3d3cf40b44c7f4c822dca5f75cffba HEAD -- '*.ts' '*.tsx' '*.css' | xargs -0 -r ./node_modules/.bin/oxfmt --write
+          git fetch --no-tags --depth=1 origin 0670fbd11649afbb549b6c5d0d35b3f0eb3c7fd5
+          git diff --name-only -z 0670fbd11649afbb549b6c5d0d35b3f0eb3c7fd5 HEAD -- '*.ts' '*.tsx' '*.css' | xargs -0 -r ./node_modules/.bin/oxfmt --write
           node --input-type=module <<'JS'
           import {execFileSync} from "node:child_process";
           import {readFileSync} from "node:fs";
@@ -253,7 +254,7 @@ jobs:
             for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
           }
           JS
-          git diff --name-only -z 526384488b3d3cf40b44c7f4c822dca5f75cffba HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
+          git diff --name-only -z 0670fbd11649afbb549b6c5d0d35b3f0eb3c7fd5 HEAD -- '*.ts' '*.tsx' | xargs -0 -r ./packages/vitnode/node_modules/.bin/oxlint
       - name: Run changed DOM and navigation tests
         if: always()
         run: |
@@ -261,6 +262,6 @@ jobs:
           for pkg in packages/vitnode plugins/forum plugins/blog; do
             (
               cd "$pkg"
-              git diff --name-only --relative -z 526384488b3d3cf40b44c7f4c822dca5f75cffba HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
+              git diff --name-only --relative -z 0670fbd11649afbb549b6c5d0d35b3f0eb3c7fd5 HEAD -- '*.test.ts' '*.test.tsx' | xargs -0 -r bun run test
             )
           done
