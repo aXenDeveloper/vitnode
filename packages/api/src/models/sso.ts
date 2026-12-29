@@ -21,8 +21,8 @@ import {
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
-import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { canonicalizeEmail } from "@/lib/email-canonical";
+import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { ssoConnectedNotification } from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";

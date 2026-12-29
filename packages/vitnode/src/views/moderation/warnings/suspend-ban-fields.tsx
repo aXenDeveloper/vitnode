@@ -1,5 +1,9 @@
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { CaretDownIcon, ArrowClockwiseIcon, ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 

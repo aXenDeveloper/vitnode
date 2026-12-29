@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { ShieldSlashIcon } from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";

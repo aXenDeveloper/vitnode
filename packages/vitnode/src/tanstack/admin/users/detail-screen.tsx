@@ -10,7 +10,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
+import type {
+  AdminIdentity,
+} from "@/views/admin/views/core/shared/admin-scope";
 import type { SearchTimelineOwner } from "@/views/search/types";
 
 import {
@@ -18,9 +20,15 @@ import {
   useAdminStaffPermissions,
 } from "@/components/staff-permission/provider";
 import { useAdminPermission } from "@/tanstack/admin/permissions";
-import { AiUserOverrideCardContent } from "@/views/admin/views/core/ai/access/user-override-card-content";
-import { ADMIN_AI_PERMISSIONS } from "@/views/admin/views/core/ai/ai-permissions";
-import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  AiUserOverrideCardContent,
+} from "@/views/admin/views/core/ai/access/user-override-card-content";
+import {
+  ADMIN_AI_PERMISSIONS,
+} from "@/views/admin/views/core/ai/ai-permissions";
+import {
+  isAdminMutationError,
+} from "@/views/admin/views/core/shared/admin-mutation";
 import {
   ADMIN_ROLE_PERMISSIONS,
   ADMIN_USER_PERMISSIONS,
@@ -30,28 +38,64 @@ import {
   deleteAdminUser,
   retryAccountDeletion,
 } from "@/views/admin/views/core/users/deletions/deletions-mutations";
-import { ACCOUNT_DELETIONS_QUERY_ROOT } from "@/views/admin/views/core/users/deletions/deletions-query";
-import { UserBanNotice } from "@/views/admin/views/core/users/detail/user-ban-notice";
-import { UserConnectedAccountsCard } from "@/views/admin/views/core/users/detail/user-connected-accounts";
+import {
+  ACCOUNT_DELETIONS_QUERY_ROOT,
+} from "@/views/admin/views/core/users/deletions/deletions-query";
+import {
+  UserBanNotice,
+} from "@/views/admin/views/core/users/detail/user-ban-notice";
+import {
+  UserConnectedAccountsCard,
+} from "@/views/admin/views/core/users/detail/user-connected-accounts";
 import {
   UserDeleteCard,
   UserDeletionNotice,
 } from "@/views/admin/views/core/users/detail/user-delete-card";
-import { UserDetailContent } from "@/views/admin/views/core/users/detail/user-detail-content";
-import { UserDevicesCard } from "@/views/admin/views/core/users/detail/user-devices";
-import { canManageAdminUserHolds } from "@/views/admin/views/core/users/detail/user-holds-query";
-import { UserNotificationsPanel } from "@/views/admin/views/core/users/detail/user-notifications";
-import { UserPresenceCard } from "@/views/admin/views/core/users/detail/user-presence";
-import { UserProfileFieldsCard } from "@/views/admin/views/core/users/detail/user-profile-fields";
-import { canEditAdminUser } from "@/views/admin/views/core/users/detail/user-query";
-import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-security";
-import { UserTermsCard } from "@/views/admin/views/core/users/detail/user-terms";
-import { adminUserTimelineQueryOptions } from "@/views/admin/views/core/users/detail/user-timeline-query";
-import { canResetAdminUserMfa } from "@/views/admin/views/core/users/detail/user-two-factor";
-import { searchAdminUsersInBrowser } from "@/views/admin/views/core/users/list/users-query";
-import { adminUserRoleGrantsQuery } from "@/views/admin/views/core/users/role-grants/role-grants-api";
-import { UserTemporaryRolesCard } from "@/views/admin/views/core/users/role-grants/user-temporary-roles-card";
-import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
+import {
+  UserDetailContent,
+} from "@/views/admin/views/core/users/detail/user-detail-content";
+import {
+  UserDevicesCard,
+} from "@/views/admin/views/core/users/detail/user-devices";
+import {
+  canManageAdminUserHolds,
+} from "@/views/admin/views/core/users/detail/user-holds-query";
+import {
+  UserNotificationsPanel,
+} from "@/views/admin/views/core/users/detail/user-notifications";
+import {
+  UserPresenceCard,
+} from "@/views/admin/views/core/users/detail/user-presence";
+import {
+  UserProfileFieldsCard,
+} from "@/views/admin/views/core/users/detail/user-profile-fields";
+import {
+  canEditAdminUser,
+} from "@/views/admin/views/core/users/detail/user-query";
+import {
+  UserSecurityPanel,
+} from "@/views/admin/views/core/users/detail/user-security";
+import {
+  UserTermsCard,
+} from "@/views/admin/views/core/users/detail/user-terms";
+import {
+  adminUserTimelineQueryOptions,
+} from "@/views/admin/views/core/users/detail/user-timeline-query";
+import {
+  canResetAdminUserMfa,
+} from "@/views/admin/views/core/users/detail/user-two-factor";
+import {
+  searchAdminUsersInBrowser,
+} from "@/views/admin/views/core/users/list/users-query";
+import {
+  adminUserRoleGrantsQuery,
+} from "@/views/admin/views/core/users/role-grants/role-grants-api";
+import {
+  UserTemporaryRolesCard,
+} from "@/views/admin/views/core/users/role-grants/user-temporary-roles-card";
+import {
+  searchAdminRolesInBrowser,
+} from "@/views/admin/views/core/users/roles/roles-query";
 import { SearchFeedList } from "@/views/search/search-feed-content";
 
 import type { AdminUserRouteData } from "./detail-route";

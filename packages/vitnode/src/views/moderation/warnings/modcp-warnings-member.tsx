@@ -40,18 +40,20 @@ import { userProfileHref } from "@/components/user-format";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { REVEAL_EXIT_TRANSITION, REVEAL_TRANSITION } from "@/lib/motion";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
-import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
+import {
+  ModerationDialogCard,
+} from "@/views/moderation/moderation-dialog-card";
 
 import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
-import { SuspendMemberButton } from "./suspend-dialog";
 import { MarkSpammerButton } from "../spam/mark-spammer-button";
 import {
   MemberRestrictions,
   RestrictMemberButton,
 } from "./member-restrictions";
+import { SuspendMemberButton } from "./suspend-dialog";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,

@@ -13,9 +13,9 @@ import {
   throwTermsSuperseded,
 } from "@/lib/legal-accept.server";
 import { loadLegalSnapshot } from "@/lib/legal.server";
+import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { CONTENT_FILTERED_ERROR } from "@/lib/moderation/spam/const";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
-import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
@@ -84,7 +84,10 @@ export const signUpRoute = buildRoute({
         description: "Bad Request",
       },
       403: json(
-        z.union([zodTermsAcceptanceRequiredError, z.object({ error: z.literal("banned") })]),
+        z.union([
+          zodTermsAcceptanceRequiredError,
+          z.object({ error: z.literal("banned") }),
+        ]),
         "Terms acceptance required, password registration disabled, or banned address",
       ),
       409: {

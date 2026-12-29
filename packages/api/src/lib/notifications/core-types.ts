@@ -4,7 +4,9 @@ import { z } from "zod";
 import { tagSuggestedNotification } from "@/content/tags/server/notification";
 import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
-import { privacyPolicyUpdatedNotification } from "@/lib/legal-notification.server";
+import {
+  privacyPolicyUpdatedNotification,
+} from "@/lib/legal-notification.server";
 import { newFollowerNotification } from "@/lib/member-follows/notification";
 import { mentionNotification } from "@/lib/mentions/notification";
 

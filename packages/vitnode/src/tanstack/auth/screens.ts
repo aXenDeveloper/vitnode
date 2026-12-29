@@ -1,9 +1,17 @@
-import type { ChangePasswordMutationResult } from "@/views/auth/password-reset/change-password-form/schema";
-import type { PasswordResetMutationResult } from "@/views/auth/password-reset/form/schema";
+import type {
+  ChangePasswordMutationResult,
+} from "@/views/auth/password-reset/change-password-form/schema";
+import type {
+  PasswordResetMutationResult,
+} from "@/views/auth/password-reset/form/schema";
 import type { SignInMutationResult } from "@/views/auth/sign-in/form/schema";
 import type { SignUpMutationResult } from "@/views/auth/sign-up/form/schema";
-import type { SSOStartResult as SsoButtonFeedback } from "@/views/auth/sso/buttons/sso-buttons-content";
-import type { SSOCallbackResult } from "@/views/auth/sso/callback/sso-callback-result";
+import type {
+  SSOStartResult as SsoButtonFeedback,
+} from "@/views/auth/sso/buttons/sso-buttons-content";
+import type {
+  SSOCallbackResult,
+} from "@/views/auth/sso/callback/sso-callback-result";
 import type { SSOLinkMutationResult } from "@/views/auth/sso/link/schema";
 import type {
   ConfirmEmailMutationResult,

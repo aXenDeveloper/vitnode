@@ -5,8 +5,12 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
-import type { VerifyAdminUserEmail } from "@/views/admin/views/core/users/list/users-table-content";
-import type { AdminRoleSearch } from "@/views/admin/views/core/users/roles/roles-query";
+import type {
+  VerifyAdminUserEmail,
+} from "@/views/admin/views/core/users/list/users-table-content";
+import type {
+  AdminRoleSearch,
+} from "@/views/admin/views/core/users/roles/roles-query";
 
 import {
   Tabs,

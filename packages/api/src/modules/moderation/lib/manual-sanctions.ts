@@ -340,7 +340,7 @@ export const suspendMember = async (
     return { bans, sanctionId: sanction.id };
   });
 
-  await forgetSuspension(c, user.id, { disconnect: true });
+  forgetSuspension(c, user.id, { disconnect: true });
   if (result.bans.length > 0) await forgetBanList(c);
   if (input.revokeSessions) await revokeSessions(c, { userId: user.id });
 
