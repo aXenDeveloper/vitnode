@@ -1,5 +1,11 @@
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
+import { Badge } from "@vitnode/core/components/ui/badge";
+import { Button } from "@vitnode/core/components/ui/button";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@vitnode/core/components/ui/native-select";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 
 const { Drawer: PrefixDrawer, prepare } = lazyDrawer(
@@ -18,9 +24,13 @@ const desktop = () => false;
 /** A short label on the same line as the title, never part of its link or slug. */
 export const TopicPrefix = ({ value }: { value?: string | null }) =>
   value ? (
-    <bdi className="bg-primary/10 text-foreground me-2 inline-block max-w-full rounded-md px-2 py-0.5 align-middle text-sm leading-5 font-semibold tracking-normal wrap-anywhere">
-      {value}
-    </bdi>
+    <Badge
+      className="me-2 h-auto min-h-5 align-middle tracking-normal"
+      dot={false}
+      variant="info"
+    >
+      <bdi className="wrap-anywhere whitespace-normal">{value}</bdi>
+    </Badge>
   ) : null;
 
 /** Show a labelled native control on desktop and a bottom drawer on phones. */
@@ -57,31 +67,31 @@ export const PrefixSelect = ({
   };
   if (!phone)
     return (
-      <select
+      <NativeSelect
         {...shared}
         aria-label={label}
-        className="bg-background text-foreground border-input focus-visible:ring-ring min-h-11 max-w-full rounded-lg border px-3 text-base outline-none focus-visible:ring-2 sm:min-h-9 sm:w-fit sm:text-sm"
         value={value}
         onChange={event => onChange(event.target.value)}
       >
-        <option value="">{none}</option>
+        <NativeSelectOption value="">{none}</NativeSelectOption>
         {choices.map(prefix => (
-          <option key={prefix} value={prefix}>
+          <NativeSelectOption key={prefix} value={prefix}>
             {prefix}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     );
   return (
     <>
-      <button
+      <Button
         {...shared}
         type="button"
         ref={finalFocus}
         aria-controls={open ? drawerId : undefined}
         aria-expanded={!!open}
         aria-haspopup="dialog"
-        className="bg-background text-foreground border-input focus-visible:ring-ring active:bg-muted flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-base outline-none focus-visible:ring-2"
+        className="min-h-11 w-full min-w-0 text-base"
+        variant="outline"
         onClick={() => setOpen(true)}
         onFocus={prepare}
         onPointerDown={prepare}
@@ -91,7 +101,7 @@ export const PrefixSelect = ({
           {value || none}
         </span>
         <CaretDownIcon aria-hidden className="size-4" />
-      </button>
+      </Button>
       {open !== null && (
         <PrefixDrawer
           finalFocus={finalFocus}

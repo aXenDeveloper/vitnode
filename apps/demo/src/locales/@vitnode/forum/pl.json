@@ -1,0 +1,46 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "prefixes": "Prefiksy tematów (jeden w wierszu, do 32 znaków każdy)"
+        }
+      }
+    },
+    "forums": {
+      "redirect": "Przejdź do {destination}",
+      "feed": {
+        "prefix": {
+          "label": "Filtruj według prefiksu",
+          "all": "Wszystkie prefiksy"
+        }
+      },
+      "errors": {
+        "issues": {
+          "prefix_unavailable": "Ten prefiks nie jest już dostępny. Wybierz inny lub usuń go."
+        }
+      }
+    },
+    "topics": {
+      "detail": {
+        "staff_badge": "Zespół",
+        "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
+        "staff_retry": "Spróbuj ponownie"
+      },
+      "form": {
+        "prefix": {
+          "label": "Prefiks tematu",
+          "none": "Bez prefiksu"
+        }
+      }
+    },
+    "content": {
+      "topic": {
+        "fields": {
+          "prefix": "Prefiks"
+        }
+      }
+    }
+  }
+}

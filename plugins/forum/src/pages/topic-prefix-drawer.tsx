@@ -1,4 +1,5 @@
 import { CheckIcon } from "@phosphor-icons/react/ssr";
+import { Button } from "@vitnode/core/components/ui/button";
 import {
   Drawer,
   DrawerContent,
@@ -39,9 +40,10 @@ export const TopicPrefixDrawer = ({
       </DrawerHeader>
       <div className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
         {["", ...options].map(option => (
-          <button
+          <Button
             type="button"
-            className="hover:bg-muted active:bg-muted flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-base"
+            variant={option === value ? "secondary" : "ghost"}
+            className="h-auto min-h-11 w-full text-start text-base whitespace-normal"
             aria-pressed={option === value}
             key={option}
             onClick={() => {
@@ -55,7 +57,7 @@ export const TopicPrefixDrawer = ({
             {option === value ? (
               <CheckIcon aria-hidden className="size-5" />
             ) : null}
-          </button>
+          </Button>
         ))}
       </div>
     </DrawerContent>
