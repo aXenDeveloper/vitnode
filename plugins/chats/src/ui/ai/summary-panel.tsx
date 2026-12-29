@@ -5,6 +5,7 @@ import {
   StopIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
+import { AiSummary } from "@vitnode/core/components/ui/ai-summary";
 import { Button } from "@vitnode/core/components/ui/button";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -58,59 +59,6 @@ const AiNote = ({
   );
 };
 
-const SummaryPoints = ({ summary }: { summary: Summary }) => {
-  const t = useTranslations("@vitnode/chats.ai.summary");
-  const { commands } = useThread();
-  // One number per cited message through the whole card, in reading order.
-  const numbers = React.useMemo(() => {
-    const ids = SECTIONS.flatMap(section =>
-      summary.content[section].flatMap(point => point.messageIds),
-    );
-
-    return new Map([...new Set(ids)].map((id, index) => [id, index + 1]));
-  }, [summary]);
-  const sections = SECTIONS.filter(
-    section => summary.content[section].length > 0,
-  );
-  if (sections.length === 0) {
-    return <p className="text-muted-foreground text-sm">{t("empty")}</p>;
-  }
-
-  return sections.map(section => (
-    <section className="flex flex-col gap-1" key={section}>
-      <h4 className="text-sm font-medium">{t(section)}</h4>
-      <ul className="flex list-disc flex-col gap-1.5 ps-4.5 text-sm">
-        {summary.content[section].map(point => (
-          <li className="wrap-anywhere" key={point.text}>
-            {point.text}{" "}
-            <span className="inline-flex flex-wrap gap-1 align-middle">
-              {point.messageIds.map(id => {
-                const sequence = summary.sequences[id];
-                const number = numbers.get(id) ?? 0;
-
-                return sequence === undefined ? null : (
-                  <Button
-                    aria-label={t("sources", { number })}
-                    className="h-5 min-w-5 px-1 tabular-nums"
-                    key={id}
-                    onClick={() => {
-                      commands.jumpTo(sequence);
-                    }}
-                    size="xs"
-                    variant="outline"
-                  >
-                    {number}
-                  </Button>
-                );
-              })}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ));
-};
-
 const SummaryCard = ({
   onDismiss,
   onMarkRead,
@@ -124,7 +72,17 @@ const SummaryCard = ({
   const format = useFormatter();
   const errorText = useChatsErrorText();
   const [isMarking, setIsMarking] = React.useState(false);
-  const titleId = React.useId();
+  const { commands } = useThread();
+  // One number per cited message through the whole card, in reading order.
+  const numbers = React.useMemo(() => {
+    const ids = SECTIONS.flatMap(section =>
+      summary.content[section].flatMap(point =>
+        point.messageIds.filter(id => summary.sequences[id] !== undefined),
+      ),
+    );
+
+    return new Map([...new Set(ids)].map((id, index) => [id, index + 1]));
+  }, [summary]);
   const time = (iso: string) =>
     format.dateTime(new Date(iso), {
       day: "numeric",
@@ -134,33 +92,8 @@ const SummaryCard = ({
     });
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="bg-muted/50 flex flex-col gap-3 rounded-xl border p-4"
-    >
-      <header className="flex items-start gap-2">
-        <SparkleIcon
-          aria-hidden
-          className="text-primary mt-0.5 size-4 shrink-0"
-          weight="duotone"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="text-sm font-semibold" id={titleId}>
-            {t("title")}
-          </h3>
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {t("range", {
-              count: summary.messageCount,
-              from: time(summary.from),
-              to: time(summary.to),
-            })}
-          </p>
-          {summary.omittedCount > 0 && (
-            <p className="text-muted-foreground text-xs tabular-nums">
-              {t("omitted", { count: summary.omittedCount })}
-            </p>
-          )}
-        </div>
+    <AiSummary
+      action={
         <TooltipWithContent text={t("dismiss")}>
           <Button
             aria-label={t("dismiss")}
@@ -172,34 +105,79 @@ const SummaryCard = ({
             <XIcon aria-hidden />
           </Button>
         </TooltipWithContent>
-      </header>
-      <SummaryPoints summary={summary} />
-      <footer className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground min-w-0 flex-1 basis-40 text-xs">
-          {t("disclaimer")}
-        </p>
-        <Button
-          isLoading={isMarking}
-          onClick={async () => {
-            setIsMarking(true);
-            try {
-              await onMarkRead();
-            } catch (error) {
-              toast.error(t("mark_read_failed"), {
-                description: errorText(error),
-              });
-            } finally {
-              setIsMarking(false);
-            }
-          }}
-          size="sm"
-          variant="outline"
-        >
-          <ChecksIcon aria-hidden />
-          {t("mark_read")}
-        </Button>
-      </footer>
-    </section>
+      }
+      description={
+        <>
+          <p>
+            {t("range", {
+              count: summary.messageCount,
+              from: time(summary.from),
+              to: time(summary.to),
+            })}
+          </p>
+          {summary.omittedCount > 0 && (
+            <p>{t("omitted", { count: summary.omittedCount })}</p>
+          )}
+        </>
+      }
+      emptyState={t("empty")}
+      footer={
+        <>
+          <p className="text-muted-foreground min-w-0 flex-1 basis-40 text-xs">
+            {t("disclaimer")}
+          </p>
+          <Button
+            isLoading={isMarking}
+            onClick={async () => {
+              setIsMarking(true);
+              try {
+                await onMarkRead();
+              } catch (error) {
+                toast.error(t("mark_read_failed"), {
+                  description: errorText(error),
+                });
+              } finally {
+                setIsMarking(false);
+              }
+            }}
+            size="sm"
+            variant="outline"
+          >
+            <ChecksIcon aria-hidden />
+            {t("mark_read")}
+          </Button>
+        </>
+      }
+      sections={SECTIONS.map(section => ({
+        id: section,
+        title: t(section),
+        items: summary.content[section].map(point => ({
+          id: point.text,
+          text: point.text,
+          sources: [...new Set(point.messageIds)].map(id => {
+            const sequence = summary.sequences[id];
+            const number = numbers.get(id);
+            if (sequence === undefined || number === undefined) return null;
+
+            return (
+              <Button
+                aria-label={t("sources", { number })}
+                className="h-5 min-w-5 px-1 tabular-nums"
+                key={id}
+                onClick={() => {
+                  commands.jumpTo(sequence);
+                }}
+                size="xs"
+                variant="outline"
+              >
+                {number}
+              </Button>
+            );
+          }),
+        })),
+      }))}
+      title={t("title")}
+    />
   );
 };
 
