@@ -23,6 +23,7 @@ import {
   removeObjects,
   variantKeys,
 } from "@/lib/files/recovery";
+import { scanUpload } from "@/lib/files/scan";
 import { formatBytes } from "@/lib/format-bytes";
 import {
   detectImageMimeType,
@@ -868,6 +869,12 @@ export class StorageModel {
     const body = Buffer.from(await file.arrayBuffer());
     assertDeclaredImageType(body, file.type);
 
+    const scanner = this.c.get("core").storage?.scanner;
+    const scan = scanner ? await scanUpload(scanner, body) : undefined;
+    const fileMetadata = { ...metadata };
+    // Never let caller-supplied metadata claim a file passed the scan.
+    delete fileMetadata.uploadScan;
+
     const processed: ProcessedImage = keepFormat
       ? unprocessedImage(body, file.type)
       : await this.processImage(body, file.type, {
@@ -956,7 +963,8 @@ export class StorageModel {
             .update(processed.body)
             .digest("hex"),
           metadata: {
-            ...(metadata ?? {}),
+            ...fileMetadata,
+            ...(scan ? { uploadScan: scan } : {}),
             ...(processed.dimensions
               ? { dimensions: processed.dimensions }
               : {}),

@@ -615,3 +615,46 @@ describe("StorageModel.deleteFile", () => {
     expect(deleteReturning).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("upload scanning", () => {
+  const file = new File(["sample"], "sample.txt", { type: "text/plain" });
+
+  it.each(["public", "private"] as const)(
+    "prevents every %s write when the scanner rejects the bytes",
+    async visibility => {
+      const upload = vi.fn();
+      const scan = vi.fn().mockResolvedValue("infected");
+      const { ctx, insertValues } = makeCtx({
+        storage: {
+          adapter: { upload, private: { upload } },
+          scanner: { name: "test", scan },
+        },
+      });
+      await expect(
+        new StorageModel(ctx).upload({ file, folder: "test", visibility }),
+      ).rejects.toMatchObject({ status: 422 });
+      expect(scan).toHaveBeenCalledOnce();
+      expect(upload).not.toHaveBeenCalled();
+      expect(insertValues).not.toHaveBeenCalled();
+    },
+  );
+
+  it("only records the configured scanner's verdict", async () => {
+    const upload = vi.fn().mockResolvedValue({ key: "key", url: "/file" });
+    const scan = vi.fn().mockResolvedValue("clean");
+    const { ctx, insertValues } = makeCtx({
+      storage: {
+        adapter: { upload },
+        scanner: { name: "test", scan },
+      },
+    });
+    await new StorageModel(ctx).upload({
+      file,
+      folder: "test",
+      metadata: { uploadScan: { engine: "pretend" } },
+    });
+    expect(insertValues.mock.calls[0]?.[0]).toMatchObject({
+      metadata: { uploadScan: { engine: "test", verdict: "clean" } },
+    });
+  });
+});
