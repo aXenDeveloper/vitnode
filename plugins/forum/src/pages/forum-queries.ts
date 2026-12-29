@@ -65,6 +65,9 @@ export const forumQueryKeys = {
   topicSolutionControls: (userId: number, topicId: number) =>
     [...all, "solution-controls", userId, topicId] as const,
   topicSolutionControlStates: () => [...all, "solution-controls"] as const,
+  /** The staff among a topic's reply authors; the same for every reader. */
+  topicStaff: (topicId: number, authorIds: readonly number[]) =>
+    [...all, "topic-staff", topicId, authorIds] as const,
   topicPin: (userId: number, topicId: number) =>
     [...all, "pin", userId, topicId] as const,
   topicFeed: (request: FeedRequest) =>

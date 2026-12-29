@@ -22,6 +22,7 @@ import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   Card,
+  CardContent,
   CardHeader,
   CardPanel,
   CardTitle,
@@ -292,7 +293,7 @@ const ManageInvitations = () => {
           <CardHeader>
             <CardTitle render={<h2 />}>{t("create")}</CardTitle>
           </CardHeader>
-          <CardPanel className="flex flex-col gap-4 p-4">
+          <CardContent className="flex flex-col gap-4">
             {created && (
               <div
                 role="status"
@@ -333,7 +334,7 @@ const ManageInvitations = () => {
                 refresh();
               }}
             />
-          </CardPanel>
+          </CardContent>
         </Card>
         <Card className="@3xl:col-span-3" aria-busy={list.isFetching}>
           <CardHeader>
@@ -341,9 +342,11 @@ const ManageInvitations = () => {
           </CardHeader>
           <CardPanel>
             {data.items.length === 0 ? (
-              <p className="text-muted-foreground p-5 leading-relaxed">
-                {t("empty")}
-              </p>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>{t("empty")}</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <ul className="divide-y">
                 {data.items.map(item => {
