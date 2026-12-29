@@ -14,7 +14,7 @@
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
           "redirectUrl": "Redirect URL (https://… or /path)",
-          "rules": "Forum rules (optional)"
+          "rules": "Forum rules"
         },
         "enums": {
           "solutions": {

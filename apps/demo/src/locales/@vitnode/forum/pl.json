@@ -4,7 +4,7 @@
       "forums": {
         "fields": {
           "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
-          "rules": "Regulamin działu (opcjonalnie)"
+          "rules": "Regulamin działu"
         }
       }
     },
