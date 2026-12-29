@@ -1,84 +1,114 @@
 [
   {
-    "id": 1021,
-    "sha": "4e0b8f2dbcb0d0028e7a17a79f23ef9ae27486e0",
-    "route": "/chats",
-    "expected": "messages|new message|inbox",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1037,
-    "sha": "13c86febc209d71873050cc80c9b47b5ee62f61a",
-    "route": "/admin/invitations",
-    "expected": "invitations",
+    "id": 1039,
+    "sha": "477edd71c3ffe0116dca3952877f5c6b9e366d09",
+    "route": "/leaderboards?metric=topics&period=all",
+    "expected": "leaderboards|top authors",
     "steps": []
   },
   {
-    "id": 1040,
-    "sha": "9aaf7b53ee2793d69c25535eeb24a95f6d33e91e",
-    "route": "/admin/core/users/1",
-    "expected": "permission",
-    "steps": [
-      "^Permissions$"
-    ]
-  },
-  {
-    "id": 1035,
-    "sha": "07b25745ef3ee3ab94913594f5cb335028252b06",
-    "route": "/achievements",
-    "expected": "achievements|badges",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1041,
-    "sha": "653829d18a57a3a1fd441e53957591f0bb5a4cc1",
-    "route": "/commerce",
-    "expected": "purchases|orders|commerce",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1051,
-    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
-    "route": "/hr/team",
-    "expected": "schedule|team|staff|roster",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1052,
-    "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
-    "route": "/files",
-    "expected": "files|folder",
-    "steps": [
-      "login"
-    ]
-  },
-  {
-    "id": 1033,
-    "sha": "5e029a6bef4bda7794dc8b70f4df1f493053c6aa",
-    "route": "/courses",
-    "expected": "courses|catalog",
+    "id": 1056,
+    "sha": "1aade312bb8a69c1ffbe22e37770d0535ff6a813",
+    "route": "/forum",
+    "expected": "forum|discussions|topics",
     "steps": []
   },
   {
-    "id": 1057,
-    "sha": "474a99603eaa5fe6510f33e47da0db30a8ac7fed",
-    "route": "/help/guides/welcome",
-    "expected": "welcome",
-    "steps": []
+    "id": 1038,
+    "sha": "91d28fd9869fd8ddf023fe1f62ca44472170f971",
+    "route": "/forum/introductions",
+    "expected": "split topic",
+    "steps": [
+      "login",
+      "Hello from Lisbon",
+      "role:button:more topic actions",
+      "^split topic$"
+    ]
   },
   {
-    "id": 1066,
-    "sha": "245ffd9f1e567ef8d6ba13aede40655958f4b43f",
-    "route": "/",
-    "expected": "demo|test account|sign in",
-    "steps": []
+    "id": 1045,
+    "sha": "51ba8f1fcbbf735624b957146436f4ffb0c2d329",
+    "route": "/forum/cold-brew",
+    "expected": "title history",
+    "steps": [
+      "login",
+      "Cold brew ratio for a 1 litre jar",
+      "title history"
+    ]
+  },
+  {
+    "id": 1049,
+    "sha": "b3ed7ad6139f156004835fa07a1237e050c6d64e",
+    "route": "/forum/create/topic",
+    "expected": "question",
+    "steps": [
+      "login",
+      "role:combobox:forum",
+      "^Espresso$",
+      "add poll",
+      "add question"
+    ]
+  },
+  {
+    "id": 1050,
+    "sha": "6fbc5c853068852af6cdc76704ae07b9168d6de7",
+    "route": "/forum/introductions",
+    "expected": "template name|create template",
+    "steps": [
+      "login",
+      "Hello from Lisbon",
+      "role:button:reply templates",
+      "create template"
+    ]
+  },
+  {
+    "id": 1034,
+    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
+    "route": "/admin/forum/forums",
+    "expected": "close unpinned topics",
+    "steps": [
+      "editForum",
+      "scroll:close unpinned topics"
+    ]
+  },
+  {
+    "id": 1043,
+    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
+    "route": "/admin/forum/forums",
+    "expected": "count topics and replies",
+    "steps": [
+      "editForum",
+      "scroll:count topics and replies"
+    ]
+  },
+  {
+    "id": 1044,
+    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
+    "route": "/admin/forum/forums",
+    "expected": "forum rules",
+    "steps": [
+      "editForum",
+      "scroll:forum rules"
+    ]
+  },
+  {
+    "id": 1047,
+    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
+    "route": "/admin/forum/forums",
+    "expected": "topic prefixes",
+    "steps": [
+      "editForum",
+      "scroll:topic prefixes"
+    ]
+  },
+  {
+    "id": 1048,
+    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
+    "route": "/admin/forum/forums",
+    "expected": "formatted description",
+    "steps": [
+      "editForum",
+      "scroll:formatted description"
+    ]
   }
 ]
