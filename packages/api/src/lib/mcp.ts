@@ -137,7 +137,7 @@ export function createMcpHandler(plugins: VitNodeApiConfig["plugins"], roles: re
     // A real GET goes through global, route and plugin policies and the original Zod validator.
     const response = await dispatch(new Request(url, { headers, signal: c.req.raw.signal }));
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-      return ok({ isError: true, content: [{ type: "text", text: "Request failed (" + response.status + ")" }] });
+      return ok({ isError: true, content: [{ type: "text", text: `Request failed (${response.status})` }] });
     }
     const text = await response.text();
     if (text.length > 500_000) return fail(-32603, "Narrow the query");
