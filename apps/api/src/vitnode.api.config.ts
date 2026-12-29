@@ -14,6 +14,7 @@ import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 // import { S3StorageAdapter } from "@vitnode/s3";
 import { StripePaymentAdapter } from "@vitnode/stripe";
+import { supportApiPlugin } from "@vitnode/support/config.api";
 // import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
 import { config } from "dotenv";
 
@@ -27,7 +28,7 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [blogApiPlugin(), forumApiPlugin()],
+  plugins: [blogApiPlugin(), forumApiPlugin(), supportApiPlugin()],
   ai: {
     models: [
       {

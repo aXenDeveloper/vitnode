@@ -1,0 +1,39 @@
+---
+title: Manage support tickets
+description: Choose who can open tickets, give staff access and keep notes private.
+---
+
+The demo registers `supportApiPlugin()` from `@vitnode/support/config.api`
+in both API hosts and `supportPlugin()` from `@vitnode/support/config` on
+the web. Build plugins and migrate a disposable demo database before testing.
+
+## Allow a role to contact support
+
+1. Edit a member role in **AdminCP → Members → Roles**.
+2. In **Support**, enable **Create tickets**. Turn on **Billing requests** to
+   allow that role to ask about payments as well.
+3. Sign in with a verified test account holding that role. Open `/support`
+   and send a technical request called “Download link expired”.
+4. Confirm another member cannot read the conversation. Disabling creation
+   keeps existing conversations accessible to the owner.
+
+Creation is off for every role by default. A grant on any primary or secondary
+role enables it. Guests cannot open requests. Staff access is independent.
+
+## Reply as staff
+
+Grant **Read and handle all support tickets** to a trusted moderator. This
+permission covers every department. Visit `/support/staff` and assign the
+request to yourself. Leave an internal note, then send a separate reply.
+Check the member view in another browser. Only the reply should be visible.
+
+A reply changes who is expected to act next. An internal note does not count
+as a response. The first reply target is eight hours for normal priority,
+four for high and one for urgent, measured from creation without pausing.
+A concurrent change returns 409. Refresh before retrying.
+
+## Limits
+
+Search filters the current page of 50 tickets. A conversation shows its last
+200 visible messages. Deleting the customer's account removes their tickets.
+Use fictional details in the demo.

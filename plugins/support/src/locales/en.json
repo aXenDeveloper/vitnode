@@ -1,0 +1,62 @@
+{
+  "@vitnode/support": {
+    "inbox": {
+      "title": "Support",
+      "team": "Support team",
+      "desc": "Ask for help and track your requests.",
+      "signIn": "Sign in to view your tickets.",
+      "compose": "New ticket",
+      "search": "Search this page",
+      "filter": "Filter tickets",
+      "all": "All tickets",
+      "new": "New",
+      "staff": "Waiting for support",
+      "customer": "Waiting for customer",
+      "closed": "Closed",
+      "late": "First reply overdue",
+      "mine": "Assigned to me",
+      "unassigned": "Unassigned",
+      "empty": "No matching tickets.",
+      "latest": "Newest",
+      "older": "Older",
+      "choose": "Select a ticket to read the conversation.",
+      "restricted": "You need a verified email and an eligible role to open a ticket.",
+      "department": "Department",
+      "general": "General",
+      "billing": "Billing",
+      "technical": "Technical",
+      "subject": "Subject",
+      "message": "Message",
+      "submit": "Send request",
+      "error": "Could not complete the request. Refresh and check your access.",
+      "reopen": "Reopen",
+      "close": "Close",
+      "claim": "Assign to me",
+      "release": "Unassign",
+      "assigned": "Assigned",
+      "priority": "Priority",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent",
+      "member": "Customer",
+      "reply": "Send reply",
+      "note": "Internal note"
+    },
+    "role_settings": {
+      "tickets": {
+        "title": "Support",
+        "desc": "You need a verified email and an eligible role to open a ticket.",
+        "create": {
+          "label": "Create tickets",
+          "desc": "Open general and technical tickets after verifying an email address."
+        },
+        "billing": {
+          "label": "Billing requests",
+          "desc": "Requires permission to create tickets."
+        }
+      }
+    }
+  },
+  "@vitnode/support:tickets": "Support",
+  "@vitnode/support:tickets:can_handle": "Read and handle all support tickets"
+}
