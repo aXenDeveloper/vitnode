@@ -32,13 +32,16 @@ export const BreadcrumbTrailContent = ({
   return (
     <Breadcrumb
       className={cn(
+        // Anchor the single list at its logical end on overflow. Only the
+        // wrapper reverses, so the crumbs keep their reading and tab order.
         scrollable &&
-          "no-scrollbar scroll-fade-x overflow-x-auto overscroll-x-contain",
+          "no-scrollbar flex flex-row-reverse overflow-x-auto overscroll-x-contain",
       )}
     >
       <BreadcrumbList
         className={cn(
-          scrollable && "flex-nowrap whitespace-nowrap [&>li]:shrink-0",
+          scrollable &&
+            "w-max min-w-full shrink-0 flex-nowrap whitespace-nowrap [&>li]:shrink-0",
         )}
       >
         {entries.map((entry, index) => (

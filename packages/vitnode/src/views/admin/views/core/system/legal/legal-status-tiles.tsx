@@ -14,7 +14,7 @@ import { useFormatter, useLocale, useTranslations } from "use-intl";
 import { AutoFormTip } from "@/components/form/common/tip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Progress, ProgressLabel } from "@/components/ui/progress";
+import { Progress } from "@/components/ui/progress";
 import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
@@ -169,28 +169,32 @@ const Metric = ({
   const labelId = useId();
 
   return (
-    <Progress
-      className="gap-y-2"
-      indicatorClassName={indicatorClassName}
-      value={share}
-    >
-      <ProgressLabel className="flex min-w-0 items-baseline gap-2 font-normal">
-        <span className="text-foreground text-2xl font-semibold tracking-tight tabular-nums">
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span
+          aria-hidden="true"
+          className="text-foreground text-2xl font-semibold tracking-tight tabular-nums"
+        >
           {format.number(share / 100, { style: "percent" })}
         </span>
         <span
-          className="text-muted-foreground min-w-0 truncate text-sm"
+          className="text-muted-foreground min-w-0 text-sm wrap-anywhere"
           id={labelId}
         >
           {label}
         </span>
-      </ProgressLabel>
-      {info ? (
-        <AutoFormTip className="self-center" labelId={labelId}>
-          {info}
-        </AutoFormTip>
-      ) : null}
-    </Progress>
+        {info ? (
+          <AutoFormTip className="self-center" labelId={labelId}>
+            {info}
+          </AutoFormTip>
+        ) : null}
+      </div>
+      <Progress
+        aria-labelledby={labelId}
+        indicatorClassName={indicatorClassName}
+        value={share}
+      />
+    </div>
   );
 };
 
