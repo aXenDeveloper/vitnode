@@ -3,7 +3,17 @@ import { describe, expect, it } from "vitest";
 import { maskAddress, reviewAddress } from "./ip-review";
 
 describe("member IP review", () => {
-  it.each(["", "::", "0.0.0.0", "127.1.2.3", "::ffff:127.0.0.1", "::1", "unknown", "example.org", "fe80::a%2"])("excludes %s", value => {
+  it.each([
+    "",
+    "::",
+    "0.0.0.0",
+    "127.1.2.3",
+    "::ffff:127.0.0.1",
+    "::1",
+    "unknown",
+    "example.org",
+    "fe80::a%2",
+  ])("excludes %s", value => {
     expect(reviewAddress(value)).toBeNull();
   });
 

@@ -46,8 +46,8 @@ import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
-import { IpReview } from "./ip-review";
 import { MarkSpammerButton } from "../spam/mark-spammer-button";
+import { IpReview } from "./ip-review";
 import {
   MemberRestrictions,
   RestrictMemberButton,

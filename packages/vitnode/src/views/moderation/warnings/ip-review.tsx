@@ -33,7 +33,9 @@ export const IpReview = ({ standing }: { standing: ModcpMemberStanding }) => {
   const [reveal, setReveal] = React.useState(false);
   const [filter, setFilter] = React.useState("");
   const [failed, setFailed] = React.useState(false);
-  const [entries, setEntries] = React.useState<Awaited<ReturnType<typeof loadIps>> | null>(null);
+  const [entries, setEntries] = React.useState<Awaited<
+    ReturnType<typeof loadIps>
+  > | null>(null);
   const read = async (full: boolean) => {
     const current = ++request.current;
     setReveal(full);
@@ -50,45 +52,95 @@ export const IpReview = ({ standing }: { standing: ModcpMemberStanding }) => {
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => {
-        setOpen(true);
-        void read(false);
-      }}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setOpen(true);
+          void read(false);
+        }}
+      >
         <GlobeIcon aria-hidden="true" />
         {t("button")}
       </Button>
-      <Dialog open={open} onOpenChange={next => {
-        setOpen(next);
-        if (!next) {
-          request.current++;
-          setEntries(null);
-          setFilter("");
-          setReveal(false);
-        }
-      }}>
+      <Dialog
+        open={open}
+        onOpenChange={next => {
+          setOpen(next);
+          if (!next) {
+            request.current++;
+            setEntries(null);
+            setFilter("");
+            setReveal(false);
+          }
+        }}
+      >
         <DialogContent framed>
-          <ModerationDialogCard icon={GlobeIcon} title={t("title", { name: standing.user.name })} description={t("hint")}>
+          <ModerationDialogCard
+            icon={GlobeIcon}
+            title={t("title", { name: standing.user.name })}
+            description={t("hint")}
+          >
             <div className="flex max-h-[55dvh] flex-col gap-3 overflow-y-auto text-sm">
-              {failed ? <p role="alert">{t("error")}</p> : entries === null ? <p role="status">{t("loading")}</p> : entries.length === 0 ? <p>{t("empty")}</p> : (
+              {failed ? (
+                <p role="alert">{t("error")}</p>
+              ) : entries === null ? (
+                <p role="status">{t("loading")}</p>
+              ) : entries.length === 0 ? (
+                <p>{t("empty")}</p>
+              ) : (
                 <>
                   {standing.permissions.revealIps ? (
-                    <Button size="sm" variant="outline" onClick={() => void read(!reveal)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void read(!reveal)}
+                    >
                       {reveal ? t("mask") : t("reveal")}
                     </Button>
                   ) : null}
-                  <Input aria-label={t("filter")} placeholder={t("filter")} value={filter} onChange={event => setFilter(event.target.value)} />
-                  {entries.filter(row => row.address.includes(filter.trim().toLowerCase())).map((row, index) => (
-                    <section className="rounded-lg border p-3" key={row.at + String(index)}>
-                      <div className="text-muted-foreground flex flex-wrap justify-between gap-1">
-                        <span>{row.registration ? t("signup") : t("session")}</span>
-                        <time dateTime={row.at}>{format.dateTime(new Date(row.at), { dateStyle: "medium", timeStyle: "short" })}</time>
-                      </div>
-                      <p className="my-1 font-mono break-all">{row.address}</p>
-                      {row.network ? <p>{row.network}</p> : null}
-                      <p className="text-muted-foreground">{row.members.length ? t("other") : t("none")}</p>
-                      <ul>{row.members.map(member => <li key={member.id}>{member.name} (#{member.id})</li>)}</ul>
-                    </section>
-                  ))}
+                  <Input
+                    aria-label={t("filter")}
+                    placeholder={t("filter")}
+                    value={filter}
+                    onChange={event => setFilter(event.target.value)}
+                  />
+                  {entries
+                    .filter(row =>
+                      row.address.includes(filter.trim().toLowerCase()),
+                    )
+                    .map((row, index) => (
+                      <section
+                        className="rounded-lg border p-3"
+                        key={row.at + String(index)}
+                      >
+                        <div className="text-muted-foreground flex flex-wrap justify-between gap-1">
+                          <span>
+                            {row.registration ? t("signup") : t("session")}
+                          </span>
+                          <time dateTime={row.at}>
+                            {format.dateTime(new Date(row.at), {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </time>
+                        </div>
+                        <p className="my-1 font-mono break-all">
+                          {row.address}
+                        </p>
+                        {row.network ? <p>{row.network}</p> : null}
+                        <p className="text-muted-foreground">
+                          {row.members.length ? t("other") : t("none")}
+                        </p>
+                        <ul>
+                          {row.members.map(member => (
+                            <li key={member.id}>
+                              {member.name} (#{member.id})
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
                 </>
               )}
             </div>

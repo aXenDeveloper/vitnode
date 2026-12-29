@@ -626,8 +626,14 @@ const backdate = async ({
       }
       // TEST-NET-1 for ModCP. Never change a reused account.
       for (const member of members) {
-        if (created.has(member.id) && ["maya", "tomasz"].includes(member.handle)) {
-          await sql('update core_users set "ipAddress" = $1 where id = $2', ["192.0.2.42", member.id]);
+        if (
+          created.has(member.id) &&
+          ["maya", "tomasz"].includes(member.handle)
+        ) {
+          await sql('update core_users set "ipAddress" = $1 where id = $2', [
+            "192.0.2.42",
+            member.id,
+          ]);
         }
       }
       for (const user of users) {
