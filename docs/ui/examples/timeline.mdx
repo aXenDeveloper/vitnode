@@ -1,0 +1,37 @@
+---
+title: Timeline
+description: Show a record’s history with a vertical line connecting its events.
+icon: ClockCounterClockwise
+---
+
+Use `Timeline` for events that readers should follow in order. Each `TimelineItem` adds a marker beside the event. The line ends at the last marker and extends when you append older events.
+
+## Show article history
+
+```tsx title="plugins/blog/src/components/article-history.tsx"
+import { CheckCircleIcon } from '@phosphor-icons/react/ssr'
+import { Timeline, TimelineItem } from '@vitnode/core/components/ui/timeline'
+
+export const ArticleHistory = () => (
+  <Timeline aria-label="Article history">
+    <TimelineItem marker={<CheckCircleIcon aria-hidden weight="duotone" />}>
+      <p className="font-medium">Published</p>
+      <time className="text-muted-foreground text-sm" dateTime="2026-03-12">
+        March 12, 2026
+      </time>
+    </TimelineItem>
+    <TimelineItem>
+      <p className="font-medium">Draft created</p>
+      <time className="text-muted-foreground text-sm" dateTime="2026-03-10">
+        March 10, 2026
+      </time>
+    </TimelineItem>
+  </Timeline>
+)
+```
+
+The example shows the newest event first. `Timeline` renders an ordered list in the order you supply. When mapping records, use the event ID as the key.
+
+The optional `marker` replaces the dot with a decorative icon. Screen readers skip the marker, so put the event name, timestamp and any controls inside the item’s children.
+
+To see this with real data, open a record’s **Activity** action in an AdminCP content list. [Activity logs](/docs/content-engine/activity-logs) explains how to load that history with its permission checks and pagination.

@@ -1,0 +1,39 @@
+---
+title: Save status
+description: Show when an editor is saving, has saved a draft or needs the user to retry.
+icon: CheckCircle
+---
+
+Use `SaveStatus` beside a form’s save button. Your form owns the request and passes a localized message for the current state. The component announces changes through a single `role="status"` region.
+
+## Show a draft’s save state
+
+Pass the result of your save request to this component. Use `draft` when the server has stored the changes but readers still see the previous version. Use `saved` when the changes have taken effect.
+
+```tsx title="EditorSaveStatus.tsx"
+import { SaveStatus } from "@vitnode/core/components/ui/save-status";
+
+const messages = {
+  saving: "Saving…",
+  draft: "Draft saved",
+  saved: "Changes saved",
+  failed: "Couldn’t save. Try again.",
+};
+
+export function EditorSaveStatus({ state }: { state: keyof typeof messages }) {
+  return (
+    <SaveStatus
+      hint={state === "draft" ? "Only editors can see this draft." : undefined}
+      state={state}
+    >
+      {messages[state]}
+    </SaveStatus>
+  );
+}
+```
+
+Keep the status mounted as the request progresses. Place retry or discard buttons beside it so their labels stay out of the announcement. Tab to **Draft saved** to read the optional hint. With `state="failed"`, the error replaces the draft label and the hint disappears.
+
+## Related
+
+[Live editing](/docs/content-engine/live-editing) shows how the AdminCP saves a shared draft for an existing record.

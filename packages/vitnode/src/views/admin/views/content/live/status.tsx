@@ -4,8 +4,7 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { SaveStatus } from "@/components/ui/save-status";
 
 import { useContentLive } from "./context";
 
@@ -75,24 +74,6 @@ const DiscardChanges = ({
   );
 };
 
-const AutosavedDraft = ({ savedAt }: { savedAt: null | string }) => {
-  const t = useTranslations("core.content.live.status");
-
-  return (
-    <TooltipWithContent text={t("autosaved_hint")}>
-      <span
-        className="text-foreground focus-visible:ring-ring/50 flex items-center gap-1.5 rounded-sm font-medium outline-none focus-visible:ring-3"
-        tabIndex={0}
-      >
-        <span aria-hidden className="bg-warn size-2 shrink-0 rounded-full" />
-        <span className="max-sm:sr-only">
-          {savedAt ? <SavedAt savedAt={savedAt} /> : t("autosaved")}
-        </span>
-      </span>
-    </TooltipWithContent>
-  );
-};
-
 /**
  * The live session's save state - saving, failed, an autosaved draft with a
  * Discard button, or when it was last saved - as a `role="status"` line.
@@ -107,27 +88,24 @@ export const ContentLiveStatus = ({ className }: { className?: string }) => {
   const { dirty, failed, savedAt, saving } = live.status;
   if (!dirty && !failed && !saving && !savedAt) return null;
 
+  const state = saving ? "saving" : failed ? "failed" : dirty ? "draft" : "saved";
+
   return (
     <div className={cn("flex min-w-0 items-center gap-1", className)}>
-      <p
-        className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm leading-relaxed"
-        role="status"
+      <SaveStatus
+        hint={state === "draft" ? t("autosaved_hint") : undefined}
+        state={state}
       >
-        {saving ? (
-          <span className="flex items-center gap-1.5">
-            <Spinner className="size-3.5" />
-            <span className="max-sm:sr-only">{t("saving")}</span>
+        {state === "saving" ? (
+          <span className="max-sm:sr-only">{t("saving")}</span>
+        ) : state === "failed" ? (
+          t("failed")
+        ) : (
+          <span className={dirty ? "max-sm:sr-only" : "max-lg:sr-only"}>
+            {savedAt ? <SavedAt savedAt={savedAt} /> : t("autosaved")}
           </span>
-        ) : failed ? (
-          <span className="text-destructive">{t("failed")}</span>
-        ) : dirty ? (
-          <AutosavedDraft savedAt={savedAt} />
-        ) : savedAt ? (
-          <span className="max-lg:sr-only">
-            <SavedAt savedAt={savedAt} />
-          </span>
-        ) : null}
-      </p>
+        )}
+      </SaveStatus>
       {dirty ? <DiscardChanges onDiscard={live.discard} /> : null}
     </div>
   );

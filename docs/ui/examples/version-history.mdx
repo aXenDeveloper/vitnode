@@ -1,0 +1,47 @@
+---
+title: Version history
+description: Link to earlier document revisions and highlight the one the reader has open.
+icon: ClockCounterClockwise
+---
+
+Use `VersionHistory` when each revision has its own URL. The public Terms of Service and Privacy Policy pages use it to show when each version takes effect.
+
+## Show revision links
+
+Pass the versions the reader can access in display order. Set `currentId` to the version shown on the page. A reader can open an archived version while a newer one is in effect.
+
+```tsx
+import { Badge } from "@vitnode/core/components/ui/badge";
+import { VersionHistory } from "@vitnode/core/components/ui/version-history";
+
+export const TermsHistory = ({ version }: { version: number }) => (
+  <nav aria-label="Terms of Service versions">
+    <VersionHistory
+      currentId={version}
+      empty="No published versions yet."
+      entries={[
+        {
+          id: 2,
+          label: "Version 2",
+          link: <a href="/terms/versions/2" />,
+          metadata: <time dateTime="2026-04-15">April 15, 2026</time>,
+          status: <Badge variant="success">Effective</Badge>,
+        },
+        {
+          id: 1,
+          label: "Version 1",
+          link: <a href="/terms/versions/1" />,
+          metadata: <time dateTime="2026-01-01">January 1, 2026</time>,
+          status: <Badge variant="outline">Archived</Badge>,
+        },
+      ]}
+    />
+  </nav>
+);
+```
+
+Each `link` accepts an anchor or router link. The component fills it with the label, status and metadata. Place separate actions such as comparing versions outside the list.
+
+## Check the result
+
+Render `<TermsHistory version={1} />` and tab through the links. Version 2 comes first. Version 1 has the filled marker and `aria-current="page"`. If the selected ID is absent, every marker stays hollow.

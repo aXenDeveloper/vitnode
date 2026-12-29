@@ -1,0 +1,41 @@
+---
+title: Coachmark
+description: Add a short hint beside a control and let the reader start the task from the hint.
+icon: Lightbulb
+---
+
+Place `Coachmark` beside the control it explains. The lightbulb opens a
+[Popover](/docs/ui/popover) on demand. Keep the main action visible so
+people who already know the task can skip the hint.
+
+## Add a hint
+
+```tsx
+import { Coachmark } from '@vitnode/core/components/ui/coachmark'
+import { useTranslations } from 'use-intl'
+
+export const WidgetHint = ({ onEdit }: { onEdit: () => void }) => {
+  const t = useTranslations('admin.dashboard.widgets')
+  const global = useTranslations('core.global')
+
+  return (
+    <Coachmark
+      action={{ label: t('edit'), onSelect: onEdit }}
+      closeLabel={global('close')}
+      description={t('panel.desc')}
+      title={t('panel.title')}
+      triggerLabel={`${global('field_tip')} · ${t('panel.title')}`}
+    />
+  )
+}
+```
+
+Pass translated labels for both icon buttons. Choose a `triggerLabel` that
+identifies the topic when a screen reader lists the buttons on the page.
+Omit `action` for a hint that only explains a control.
+
+## Try it in AdminCP
+
+On the dashboard at `/admin/core`, open the lightbulb beside **Edit layout**.
+Press Escape or choose **Close**. The dashboard stays in view mode.
+Open the hint again and choose **Edit layout** inside it to start editing.

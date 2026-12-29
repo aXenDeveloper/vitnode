@@ -1,0 +1,45 @@
+---
+title: Avatar stack
+description: Show a compact list of members and count the people who don’t fit.
+icon: Users
+---
+
+Use `AvatarStack` to show the first few members of a group. Pass members in
+display order and give each one a unique `id`.
+
+## Show topic participants
+
+Create this component in a VitNode frontend. The stack uses the site locale
+for the counter and the [member avatar](/docs/ui/avatar) for each picture.
+
+```tsx title="src/components/participants.tsx"
+import { AvatarStack } from '@vitnode/core/components/ui/avatar-stack'
+import { UserPreview } from '@vitnode/core/components/user-preview'
+
+const members = [
+  { id: 1, name: 'Ada', nameCode: 'ada', avatarColor: '156580' },
+  { id: 2, name: 'Sam', nameCode: 'sam', avatarColor: 'a64b27' },
+  { id: 3, name: 'Jo', nameCode: 'jo', avatarColor: '167356' },
+]
+
+export const Participants = () => (
+  <AvatarStack
+    users={members}
+    slots={2}
+    overflowLabel={count => `${count} more members`}
+    renderMember={(member, avatar) => (
+      <UserPreview nameCode={member.nameCode}>{avatar}</UserPreview>
+    )}
+  />
+)
+```
+
+Replace the sample members with people from your site before opening a
+profile. Omit `renderMember` to show plain pictures. For translated pages,
+pass a function such as `count => t('others', { count })` to `overflowLabel`.
+Screen readers get the exact count even when the badge uses a short number.
+
+## Check the result
+
+With two slots, Ada appears beside `+2`. Set `slots` to three to see all
+three members. The default is five slots. An empty list renders nothing.

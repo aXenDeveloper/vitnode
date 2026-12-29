@@ -15,6 +15,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import {
@@ -106,7 +107,7 @@ export const ActivityHistory = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <ol className="flex flex-col gap-5">
+      <Timeline aria-label={t("history.title")}>
         {entries.map(entry => {
           const field = (name: string) => labels.field(entry, name);
           const rows = activityChangeRows(entry.changes, field);
@@ -117,14 +118,11 @@ export const ActivityHistory = ({
               : null;
 
           return (
-            <li className="flex gap-3" key={entry.id}>
-              <span
-                aria-hidden
-                className="bg-primary/10 text-primary mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full"
-              >
-                <ClockCounterClockwiseIcon aria-hidden className="size-4" />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <TimelineItem
+              key={entry.id}
+              marker={<ClockCounterClockwiseIcon aria-hidden weight="duotone" />}
+            >
+              <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium text-pretty">
                     {labels.action(entry)}
@@ -164,10 +162,10 @@ export const ActivityHistory = ({
                   />
                 ) : null}
               </div>
-            </li>
+            </TimelineItem>
           );
         })}
-      </ol>
+      </Timeline>
       {query.isFetchNextPageError ? (
         <p
           className="text-destructive text-center text-sm leading-relaxed text-pretty"
