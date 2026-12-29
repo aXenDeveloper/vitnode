@@ -372,11 +372,10 @@ describe("the scope the browser compares", () => {
   const scopeIn = async (options?: WorldOptions) => {
     // Compare membership changes on the same installation. Each fresh fake
     // database would otherwise generate a different signing secret.
+    const secret = { name: "chats_ai_scope", value: "test-installation" };
     const world = createAiWorld({
       ...options,
-      tables: [
-        [core_secrets, [{ name: "chats_ai_scope", value: "test-installation" }]],
-      ],
+      tables: [[core_secrets, [secret]]],
     });
     const access = await world.access();
     const consent = await loadAiConsent(world.db, access);
