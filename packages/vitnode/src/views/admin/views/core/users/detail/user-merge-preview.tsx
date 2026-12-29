@@ -123,10 +123,12 @@ export const UserMergePreview = ({
             {preview.reports.map(report => (
               <div className="text-sm" key={report.pluginId}>
                 <p className="font-medium">{report.pluginId}</p>
-                <p>{t("report", {
-                  records: report.records,
-                  conflicts: report.conflicts,
-                })}</p>
+                <p>
+                  {t("report", {
+                    records: report.records,
+                    conflicts: report.conflicts,
+                  })}
+                </p>
               </div>
             ))}
             <p className="text-muted-foreground text-sm">{t("limits")}</p>
@@ -154,7 +156,10 @@ export const UserMergePreview = ({
               ]}
               formSchema={schema}
               onSubmit={async ({ targetId }, form) => {
-                const result = await compareAccounts(source.id, Number(targetId));
+                const result = await compareAccounts(
+                  source.id,
+                  Number(targetId),
+                );
                 if ("data" in result) {
                   setPreview(result.data);
                 } else if (!isAdminConfirmationCancelled(result.error)) {
