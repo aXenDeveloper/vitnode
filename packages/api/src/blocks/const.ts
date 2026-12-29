@@ -33,6 +33,15 @@ export const CONTENT_AREA_KIND = "area";
 
 export const AREA_COLUMNS = [1, 2, 3, 4] as const;
 
+/** First column widths in twelfths of the row after subtracting the gap. */
+export const AREA_SPLITS = [4, 6, 8] as const;
+
+/** A display preference only. Every viewer still receives the area data. */
+export const AREA_VISIBILITIES = ["all", "phone", "tablet", "desktop"] as const;
+
+/** Maximum length of a collapsible area's heading. */
+export const AREA_TITLE_MAX_LENGTH = 100;
+
 export const AREA_SPACING_MIN = 0;
 
 export const AREA_SPACING_MAX = 100;

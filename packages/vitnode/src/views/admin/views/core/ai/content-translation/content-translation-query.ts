@@ -28,7 +28,7 @@ export type AdminContentTranslation = Awaited<
 
 export type AdminContentTranslationInput = Omit<
   AdminContentTranslation,
-  "languages" | "modelReady" | "stats"
+  "languages" | "modelReady" | "requestsPerMinute" | "stats"
 >;
 
 export const adminContentTranslationQueryOptions = ({

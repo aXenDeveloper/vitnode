@@ -36,6 +36,26 @@ export const zodTotpSecret = z.object({
   uri: z.string(),
 });
 
+/**
+ * The `error` once a member proved an authenticator that came with an imported
+ * account: they have to replace it before any session starts.
+ */
+export const MFA_ROTATION_REQUIRED = "mfa_rotation_required" as const;
+
+/** The `error` of a replacement that is over: the sign-in starts again. */
+export const MFA_ROTATION_EXPIRED = "mfa_rotation_expired" as const;
+
+/**
+ * The `401` body of `POST /users/sign_in/mfa` for such a member. Finish with
+ * `POST /users/sign_in/mfa/rotation`. Browser-safe.
+ */
+export const zodMfaRotationRequired = z.object({
+  error: z.literal(MFA_ROTATION_REQUIRED),
+  expiresAt: z.iso.datetime(),
+  rotationToken: z.string(),
+  ...zodTotpSecret.shape,
+});
+
 /** The `423` response entry of every route that accepts an authenticator code. */
 export const MFA_LOCKED_RESPONSE = {
   423: json(

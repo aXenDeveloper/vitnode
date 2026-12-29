@@ -11,11 +11,14 @@ import { roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
-import { REACTIONS_LIMITS } from "@/lib/reactions/const";
 import { assertCanManageAdminRole } from "@/modules/admin/roles/lib/assert-manage-admin-role";
 import { json, jsonBody } from "@/modules/openapi";
 
-import { dailyLimitSchema, errorSchema } from "../reactions.schema";
+import {
+  dailyLimitSchema,
+  errorSchema,
+  perItemLimitSchema,
+} from "../reactions.schema";
 
 const roleParams = z.object({
   roleId: z.coerce.number().int().positive().openapi({ example: 2 }),
@@ -26,18 +29,11 @@ const showParams = z.object({
   roleId: z.coerce.number().int().min(0).openapi({ example: 2 }),
 });
 
-const perItemSchema = z
-  .number()
-  .int()
-  .min(1)
-  .max(REACTIONS_LIMITS.maxPerItem)
-  .nullable();
-
 const roleReactionSettingsSchema = z.object({
   allowReact: z.boolean(),
   allowReactOwnContent: z.boolean(),
   /** Different reactions a member gives one item; `null` = unlimited. */
-  maxReactionsPerItem: perItemSchema,
+  maxReactionsPerItem: perItemLimitSchema,
   /** Reactions per day over every reaction; `null` = unlimited. */
   reactionsPerDay: dailyLimitSchema,
 });

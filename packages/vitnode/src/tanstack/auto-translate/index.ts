@@ -14,7 +14,11 @@ export {
 } from "./scope";
 export { autoTranslateItem, loadAutoTranslateSnapshot } from "./snapshot";
 export { autoTranslateItemKey, AutoTranslateStore } from "./store";
-export { AUTO_TRANSLATE_NAMESPACES, AutoTranslateNote } from "./ui";
+export {
+  AUTO_TRANSLATE_NAMESPACES,
+  AutoTranslateMark,
+  AutoTranslateNote,
+} from "./ui";
 export {
   type AutoTranslation,
   useAutoTranslation,

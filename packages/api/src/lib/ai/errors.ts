@@ -39,7 +39,14 @@ export class AiError extends HTTPException {
   constructor(
     code: AiErrorCode,
     message: string,
-    extra: Pick<AiErrorBody, "resetsAt" | "runId"> = {},
+    {
+      providerBusy = false,
+      quotaWaitMs = null,
+      ...extra
+    }: Pick<AiErrorBody, "resetsAt" | "runId"> & {
+      providerBusy?: boolean;
+      quotaWaitMs?: null | number;
+    } = {},
   ) {
     const status = AI_ERROR_STATUS[code] as ContentfulStatusCode;
     const body: AiErrorBody = { code, message, ...extra };
@@ -49,10 +56,16 @@ export class AiError extends HTTPException {
     });
     this.code = code;
     this.body = body;
+    this.providerBusy = providerBusy;
+    this.quotaWaitMs = quotaWaitMs;
   }
 
   readonly body: AiErrorBody;
   readonly code: AiErrorCode;
+  /** Server-only hint for a single refused call without a provider retry deadline. */
+  readonly providerBusy: boolean;
+  /** Server-only: how long to wait when the provider refused the call for its quota, else `null`. */
+  readonly quotaWaitMs: null | number;
 }
 
 /**

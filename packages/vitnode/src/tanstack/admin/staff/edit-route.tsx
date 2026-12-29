@@ -27,6 +27,7 @@ import {
   normalizeStaffEntryId,
   staffLabelKeys,
   staffLabelLookupFrom,
+  STAFF_TYPE_SEGMENT,
   staffListHref,
   staffPermissionItems,
 } from "@/views/admin/views/core/staff/staff-model";
@@ -133,7 +134,7 @@ export const loadAdminStaffEditRoute = async ({
 
   return {
     backHref: staffListHref(type),
-    backLabel: t("admin.staff.edit.back"),
+    backLabel: t(`admin.staff.create.back_${STAFF_TYPE_SEGMENT[type]}`),
     families: buildStaffScopeFamilies({ catalog, label }),
     grantedKeys: [...grantedStaffPermissionKeys(entry.permissions)],
     grantedScopes: grantedStaffScopes(

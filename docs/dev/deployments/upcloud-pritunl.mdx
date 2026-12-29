@@ -1,0 +1,281 @@
+---
+title: UpCloud firewall and Pritunl
+description: Protect SSH with Pritunl on the same Ubuntu VPS as VitNode. Test the VPN from macOS before closing public SSH and publishing the site through Caddy.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import welcome from './vps-welcome.webp'
+
+Use one UpCloud server for VitNode and a private SSH connection from your Mac. Set up the provider firewall first, then Pritunl, then Docker and Caddy. This example gives one trusted administrator access to the VPS. Separate the VPN from customer workloads before granting wider access.
+
+## Before you begin
+
+- Start with a fresh Ubuntu 26.04 LTS VPS with a public IPv4 address. This example also covers Ubuntu 24.04 LTS. Finish [checking SSH](/docs/dev/deployments/secure-vps#check-the-ssh-configuration) as `vitadmin`. Skip the UFW instructions on that page.
+- Keep your SSH session open and check that you can use the UpCloud recovery console. At the console login prompt, type `vitadmin` and press Enter. Wait for `Password:` before typing the Ubuntu account password. The console may not support paste and will not echo the password. Test `sudo whoami`, then run `exit`. Finish any pending reboot and reconnect before starting. Ports 80 and 443 must be free during setup.
+- Replace `192.0.2.10` with the VPS public IPv4 address on your Mac. The SSH commands assume the key at `~/.ssh/id_ed25519`. Change the path if needed.
+
+<Callout type="warn" title="Keep connection details private">
+  Redact real IPv4 and IPv6 addresses from logs and screenshots before sharing them with an AI agent. Never paste passwords, private keys, setup keys, database URLs, VPN profiles or profile links into chat or Git.
+</Callout>
+
+<Callout type="warn" title="The console can restart the VPS">
+  **Send Ctrl+Alt+Del** can reboot Ubuntu and disconnect both VPN and SSH. If you pressed it accidentally, check the boot screen and wait for startup. Reconnect the VPN, open a fresh SSH session and check `uptime -p` and `systemctl is-active docker pritunl` on an installed host. Use the recovery console if the VPN stays down.
+</Callout>
+
+## Configure the UpCloud firewall
+
+### Find your SSH source
+
+Run on the VPS in the SSH session you want to keep. Use the public IPv4 address to connect for setup. Read the output locally.
+
+```bash
+printf '%s\n' "${SSH_CONNECTION%% *}"
+cat /proc/sys/net/ipv4/ip_local_port_range
+sudo ufw status
+. /etc/os-release && echo "$VERSION_CODENAME"
+dpkg --print-architecture
+sudo ss -lntup
+```
+
+The first line is your **client** address. If it is IPv6, first reconnect with `ssh -4 vitadmin@192.0.2.10` from the Mac and read the new IPv4 source. The second gives the first and last local ports, for example `32768 60999`. The package steps below assume `amd64` and either `resolute` or `noble`.
+
+### Add incoming rules
+
+In UpCloud, select the server and open **Firewall → Public Firewall** for public IPs and the Utility network. Leave **SDN Firewall** alone. Keep a new firewall **Disabled** while the rule list is empty. On an active firewall, preserve existing rules until you have tested their replacements.
+
+Choose **Incoming traffic rules → Edit rules → Add rule**. Select **Accept** and leave **Target IP** at **Any** for each row. **Source** means the sender. **Target** means the VPS. Set the SSH source to one address, using the same value at both ends of a range or a single-host CIDR (`/32` for IPv4, `/128` for IPv6).
+
+| Name | Protocol | Source IP | Source port | Target port |
+| --- | --- | --- | --- | --- |
+| SSH temporary | TCP | Your current SSH client | Any | 22 |
+| Pritunl VPN | UDP | Any IPv4 | Any | 1194 |
+| NTP replies | UDP | Your time servers | 123 | Local range from above |
+| ICMP | ICMP | Any IPv4 | — | — |
+| ICMPv6 | ICMPv6 | Any IPv6 | — | — |
+
+For a fixed time source, use its address. For rotating time servers, allow replies from any source IP on source port 123 to that local range. Add a separate rule for each IP family you use. On a server with DHCP, retain any provider rules for address renewal.
+
+Enable [Auto-add DNS rules](https://upcloud.com/docs/guides/dns-servers/). If the option is missing, allow UDP and TCP from the upstream resolver addresses listed by `resolvectl dns`, **source** port 53, to any target port. The [Public Firewall](https://upcloud.com/docs/guides/managing-firewall/) is stateless. Opening target port 53 would expose a DNS service.
+
+Leave **Incoming default rule** at **Drop all** and **Outgoing default rule** at **Accept all**. Keep the existing SMTP block. Leave TCP 80, 443, 8443, 27017, 3000, 5432 and 6379 closed. Choose **Save changes**, review the SSH rule, then edit **Status** to enable the firewall.
+
+### Verify access before installing anything
+
+Open a second Terminal tab on the Mac and start a fresh connection.
+
+```bash
+ssh -4 -o ControlPath=none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -i ~/.ssh/id_ed25519 vitadmin@192.0.2.10
+```
+
+On the VPS, check sudo, DNS and time synchronization. Expect an address for each repository and `NTPSynchronized=yes` once the clock settles.
+
+```bash
+sudo -v
+getent hosts repo.pritunl.com
+getent hosts repo.mongodb.org
+timedatectl show -p NTPSynchronized
+```
+
+If SSH fails, correct the source address in UpCloud. Only continue once the new session works. If DNS or time fails, fix the reply rules before continuing. [Pritunl manages its own packet filtering](https://docs.pritunl.com/docs/securing-pritunl). Leave inactive UFW alone. If UFW is active on this fresh server, first reproduce any needed restrictions at UpCloud and test them. Only then run `sudo ufw disable` and repeat the checks.
+
+## Install MongoDB and Pritunl
+
+### Check the packages for your Ubuntu release
+
+Run these commands on the VPS. Use the [Pritunl repository](https://repo.pritunl.com/stable/apt/dists/) for your release, Ubuntu's OpenVPN package and [MongoDB Community 8.0](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-ubuntu/). The [Pritunl installation example](https://docs.pritunl.com/docs/installation) uses Ubuntu 24.04. Keep your own release codename.
+
+```bash
+sudo apt update
+sudo apt install ca-certificates curl jq nano openvpn
+sudo install -d -m 0755 /etc/apt/keyrings
+keydir=$(mktemp -d)
+curl -fsSLo "$keydir/pritunl-repo.asc" https://raw.githubusercontent.com/pritunl/pgp/master/pritunl_repo_pub.asc
+curl -fsSLo "$keydir/mongodb-8.0.asc" https://pgp.mongodb.com/server-8.0.asc
+sudo install -m 0644 "$keydir/pritunl-repo.asc" /etc/apt/keyrings/pritunl.asc
+sudo install -m 0644 "$keydir/mongodb-8.0.asc" /etc/apt/keyrings/mongodb-8.0.asc
+```
+
+```bash
+. /etc/os-release
+echo "deb [signed-by=/etc/apt/keyrings/pritunl.asc] https://repo.pritunl.com/stable/apt $VERSION_CODENAME main" \
+  | sudo tee /etc/apt/sources.list.d/pritunl.list
+echo "deb [signed-by=/etc/apt/keyrings/mongodb-8.0.asc] https://repo.mongodb.org/apt/ubuntu $VERSION_CODENAME/mongodb-org/8.0 multiverse" \
+  | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+sudo apt update
+apt-cache policy pritunl mongodb-org-server mongodb-mongosh
+```
+
+Check for signed repositories and a **Candidate** version for all three packages. [Ubuntu 26.04 requires MongoDB 8.0.37 or later in the 8.0 series](https://www.mongodb.com/docs/community-platform-support/). If the server package is unavailable, see [MongoDB in Docker](#mongodb-in-docker). Stop on signature errors or a missing Pritunl package.
+
+If you see `Candidate: (none)`, check the files created above. DNS success only confirms name resolution.
+
+```bash
+. /etc/os-release
+echo "$VERSION_CODENAME"
+dpkg --print-architecture
+for f in /etc/apt/keyrings/{pritunl,mongodb-8.0}.asc \
+         /etc/apt/sources.list.d/{pritunl,mongodb-org-8.0}.list
+do
+  test -s "$f" || echo "Missing $f"
+done
+```
+
+Repeat any missing repository setup steps. Run `sudo apt update` and check the candidates again. Never substitute another Ubuntu release or bypass signature checks.
+
+### Start a local database
+
+Use this section for native MongoDB only. On a fresh VPS, install the database and check the listening address.
+
+```bash
+sudo apt install mongodb-org-server mongodb-mongosh
+sudo systemctl enable --now mongod
+sudo ss -lntp 'sport = :27017'
+```
+
+Check that MongoDB listens only on loopback. Run `mongosh --host 127.0.0.1` and create a database administrator and a separate [Pritunl database user](https://docs.pritunl.com/docs/securing-mongodb). Enter each command separately. Generate two different passwords in your password manager. Use at least 32 random letters and digits for the Pritunl database password so it works directly in a connection URL.
+
+```text
+use admin
+db.createUser({ user: "dbadmin", pwd: passwordPrompt(), roles: ["root"] })
+db.createUser({ user: "pritunl", pwd: passwordPrompt(), roles: [{ role: "dbOwner", db: "pritunl" }] })
+exit
+```
+
+For native MongoDB, run `sudo nano /etc/mongod.conf`. Keep `net.bindIp` set to `127.0.0.1` and enable authorization in a single top-level `security` section. Save with **Control + O**, **Enter**, then **Control + X**.
+
+```yaml title="/etc/mongod.conf"
+security:
+  authorization: enabled
+```
+
+```bash
+sudo systemctl restart mongod
+mongosh --host 127.0.0.1 --authenticationDatabase admin -u pritunl \
+  --eval 'db.getSiblingDB("pritunl").getCollectionNames()' -p
+```
+
+Enter the Pritunl database password. An empty list is normal for a new database.
+
+### Install the VPN service
+
+Keep the firewall closed to web traffic. Check that the installer has left a fresh configuration before editing it. The following settings apply only to a new installation.
+
+```bash
+sudo apt install pritunl
+sudo systemctl stop pritunl
+sudo chmod 600 /etc/pritunl.conf
+sudo nano /etc/pritunl.conf
+```
+
+In the existing JSON object, set `"bind_addr": "127.0.0.1"`, `"port": 8443` and `"mongodb_uri": null`. Keep the other fields. Replace existing entries and check commas. Never reset a configured database URI this way. Start the setup listener.
+
+```bash
+sudo jq empty /etc/pritunl.conf && sudo systemctl enable --now pritunl
+sudo ss -lntp 'sport = :8443'
+sudo pritunl setup-key
+```
+
+Expect a listener on `127.0.0.1:8443`. If it is missing, check `sudo journalctl -u pritunl -n 50 --no-pager` locally. Keep the setup key private.
+
+### Open the console from your Mac
+
+In another Terminal tab on the Mac, forward a local port over SSH. Leave the tab open. A quiet terminal means the tunnel is running.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -i ~/.ssh/id_ed25519 \
+  -L 127.0.0.1:18443:127.0.0.1:8443 vitadmin@192.0.2.10
+```
+
+Open `https://127.0.0.1:18443` on your Mac. For a self-signed certificate, compare the SHA-256 fingerprint in the browser with the one from the VPS before trusting it.
+
+```bash
+openssl s_client -connect 127.0.0.1:8443 </dev/null 2>/dev/null \
+  | openssl x509 -noout -fingerprint -sha256
+```
+
+In [database setup](https://docs.pritunl.com/docs/configuration-5), paste the setup key and enter the following URI. Replace `PASSWORD` with the database password for `pritunl` directly in the browser. Keep the setup key, `dbadmin` password and Pritunl console password separate. The console may disconnect while Pritunl restarts.
+
+```text
+mongodb://pritunl:PASSWORD@127.0.0.1:27017/pritunl?authSource=admin
+```
+
+After setup the console can switch to TCP 443 and the browser may disconnect. In the VPS shell, set the permanent port, disable Pritunl's HTTP redirect and check the listeners before installing Caddy.
+
+```bash
+sudo pritunl set app.server_port 8443
+sudo pritunl set app.redirect_server false
+sudo systemctl restart pritunl
+sudo ss -lntp '( sport = :80 or sport = :443 or sport = :8443 or sport = :27017 )'
+sudo pritunl default-password
+```
+
+Wait for the restart. Both 8443 and 27017 must be on loopback only. Ports 80 and 443 must be free. Reload the local URL and recheck the certificate if it changed. Sign in with the generated administrator credentials and immediately change the password. Set the public address to the VPS public IPv4 for VPN clients. Leave certificate management for the public website to Caddy.
+
+## Connect your Mac to the VPN
+
+In the [Pritunl console](https://docs.pritunl.com/docs/connecting), create a private network for administration.
+
+1. Choose **Add Organization**, then **Add User**. Create a personal VPN user and protect the profile with a PIN. Keep the console administrator separate.
+2. In **Servers → Add Server**, choose OpenVPN, set **Port** to `1194`, **Protocol** to `udp` and **Virtual Network** to an unused subnet such as `10.77.0.0/24`. Leave WireGuard and IPv6 off for this example. Select **Enable Google Authenticator** and enroll your VPN user with the private QR code. Enter the current code when the VPN client prompts you during connection. Check for overlaps with home, Docker and UpCloud networks. Keep route restrictions enabled.
+3. Before starting the server, remove the default internet route `0.0.0.0/0` and any `::/0` route. Keep the virtual VPN network. For SSH to this VPS alone, leave client-to-client traffic off and omit other networks. Clear **DNS Server** in **Settings** and save. Check that the generated `8.8.8.8/32` DNS route disappears. For this management tunnel, only `10.77.0.0/24` should remain.
+4. Choose **Attach Organization** and **Start Server**. Run `ip -br -4 addr` on the VPS and find the tunnel address, typically `10.77.0.1` in this example.
+5. Under **Users**, download your profile. Import the OpenVPN profile into [Pritunl Client for macOS](https://client.pritunl.com/), then connect. Keep the downloaded file private.
+
+### Test SSH through the VPN
+
+On your Mac, substitute the actual tunnel address. Check the route points to the VPN interface. Compare the SSH host key with the fingerprint from your original VPS session, for example `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` for an Ed25519 host key.
+
+```bash
+route -n get 10.77.0.1
+ssh -o ControlPath=none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -i ~/.ssh/id_ed25519 vitadmin@10.77.0.1
+```
+
+Open a public website on the Mac. If internet access fails, first confirm a separate route to the private console over the original SSH connection. Stopping the VPN disconnects anyone using it. With that independent session open, stop the VPN server, check the routes and DNS field above, start the server and reconnect. Run `sudo whoami` in the new session and expect `root`. Repeat the console tunnel command with the VPN address after stopping the original tunnel with **Control + C**. Verify that you can still open the console. Keep the temporary public SSH rule until you have tested Docker and a reboot.
+
+## Deploy VitNode and close public SSH
+
+1. Install [Docker Engine and Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). [Docker changes packet filtering](https://docs.docker.com/engine/network/packet-filtering-firewalls/). Repeat the VPN and SSH tests after installation. Keep databases unpublished and the app bound to `127.0.0.1`.
+2. Check `timedatectl show -p NTPSynchronized` for `yes` and `sudo systemctl is-enabled docker pritunl` for two `enabled` lines. If you used the MongoDB container, verify that `sudo docker inspect -f '{{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' pritunl-mongo` returns `running unless-stopped`. Test the UpCloud console before rebooting with `sudo reboot`. Reconnect the VPN and open a **new** SSH session to the tunnel address. Verify `sudo -v`. If this fails, keep the temporary SSH rule and recover over the public address.
+3. Remove **SSH temporary** from UpCloud and save. Check for any other public rule allowing TCP 22, including IPv6. With the VPN disconnected, a new SSH attempt to the public address must fail before authentication. Reconnect the VPN and verify SSH works privately.
+4. Follow [Deploy to a VPS](/docs/dev/deployments/vps#before-you-begin) from your VPN session. Set the DNS records and [restrict registration](/docs/dev/deployments/vps#restrict-the-first-visit) before opening web traffic. After validating and reloading Caddy, add public **Accept** rules for TCP target ports **80** and **443** for each IP family you serve. Keep the VPN console private.
+
+## Check the result
+
+Check that a second network receives `403` while the allowed browser shows the VitNode starter. Complete [first administrator registration](/docs/dev/deployments/vps#claim-the-administrator-account) before lifting the restriction. For production, we recommend [enabling Cloudflare for the public site and API](/docs/dev/deployments/vps#enable-the-cloudflare-proxy). Keep the Pritunl and SSH rules unchanged.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={welcome} alt="VitNode starter with Create an account and Open AdminCP visible to the allowed browser" />
+
+If the VPN fails later, restore the temporary TCP 22 rule in UpCloud for your current public address only. Use the recovery console if SSH itself is unavailable. Remove the temporary rule again after testing the repair. Keep encrypted off-server backups of the Pritunl database and configuration. This VPS is a single point of failure for both the site and VPN.
+
+To give someone else access, [add a personal VPN profile and SSH key](/docs/dev/deployments/vpn-users). Review [security updates](/docs/dev/deployments/maintenance) before upgrading the VPN host.
+
+## MongoDB in Docker
+
+Use this alternative only if your release has no compatible native MongoDB server package. It moves Docker Engine installation ahead of Pritunl. Keep Caddy and VitNode for later. Disable the unused MongoDB entry created on this fresh VPS with `sudo mv /etc/apt/sources.list.d/mongodb-org-8.0.list /etc/apt/sources.list.d/mongodb-org-8.0.list.disabled`, then [install Docker Engine](https://docs.docker.com/engine/install/ubuntu/).
+
+Run the [official MongoDB image](https://hub.docker.com/_/mongo) with a persistent volume and authorization enabled. Host networking lets MongoDB bind directly to loopback. Do not add a published port.
+
+```bash
+sudo docker run -d --name pritunl-mongo --restart unless-stopped \
+  --network host -v pritunl-mongo-data:/data/db \
+  mongo:8.0 --bind_ip 127.0.0.1 --auth
+sudo ss -lntp 'sport = :27017'
+sudo docker exec -it pritunl-mongo mongosh --host 127.0.0.1
+```
+
+Wait for the loopback listener. Run each line separately and wait for the next prompt. `use admin` only switches databases. In `mongosh`, use the localhost exception to create the first user, then authenticate before creating the second. Use separate random passwords. Choose at least 32 letters and digits for the Pritunl password.
+
+```text
+use admin
+db.createUser({ user: "dbadmin", pwd: passwordPrompt(), roles: ["root"] })
+db.auth("dbadmin", passwordPrompt())
+db.createUser({ user: "pritunl", pwd: passwordPrompt(), roles: [{ role: "dbOwner", db: "pritunl" }] })
+exit
+```
+
+If you pasted the whole block and saw only `switched to db admin`, check which commands ran. In an authenticated `dbadmin` session on `admin`, run `db.getUsers().users.map(u => u.user)`. Expect `dbadmin` and `pritunl`. If interrupted, authenticate with the existing administrator before creating any missing service user. Do not recreate existing users.
+
+Continue at [Install the VPN service](#install-the-vpn-service). On reboot, check that the database container and Pritunl both start. If Pritunl started too early, wait for MongoDB, run `sudo systemctl restart pritunl` and resolve the startup order before removing temporary SSH access.

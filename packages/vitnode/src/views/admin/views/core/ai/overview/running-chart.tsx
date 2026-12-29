@@ -135,7 +135,7 @@ export const AiRunningChart = ({
           })}
           ariaLabel={title}
           definition={definition}
-          height={280}
+          height={210}
           renderer={renderer}
           renderTooltipBody={({ primaryPoint }) => {
             if (!primaryPoint) return null;

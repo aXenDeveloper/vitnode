@@ -182,6 +182,15 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
               <AutoFormEditor
                 {...fieldProps}
                 format="json"
+                uploads={
+                  comments.uploadContentType
+                    ? {
+                        contentType: comments.uploadContentType,
+                        files: true,
+                        videos: true,
+                      }
+                    : undefined
+                }
                 label={label}
                 labelClassName={hideLabel ? "sr-only" : undefined}
                 onEditor={

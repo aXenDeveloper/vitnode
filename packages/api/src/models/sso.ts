@@ -4,12 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 
+import type { IntegrationProvider } from "@/integrations/provider";
 import type { SsoAssertion } from "@/lib/shared/sso-assertion";
 import type { SsoProfileField } from "@/lib/shared/sso-profile";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { core_users, core_users_sso } from "@/database/users";
 import { userSsoLinkedEvent } from "@/events/users";
+import { saveSignInAccess, signInScopes } from "@/integrations/member-access";
 import {
   assertCanAuthenticate,
   assertProvenMemberCanAuthenticate,
@@ -19,6 +21,7 @@ import {
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { canonicalizeEmail } from "@/lib/email-canonical";
 import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { ssoConnectedNotification } from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
@@ -32,11 +35,7 @@ import {
   randomSsoSecret,
   timingSafeEqualText,
 } from "@/lib/sso-protocol";
-import {
-  emailAliases,
-  matchesEmail,
-  pickAccountForEmail,
-} from "@/lib/user-email-lookup";
+import { findAccountOfMailbox } from "@/lib/user-email-lookup";
 
 import type { SsoFlowStore } from "./sso-flow-store";
 import type { SSOCallbackResponse } from "./sso-identity";
@@ -105,6 +104,11 @@ export interface SSOAuthorizationRequest {
   codeChallengeMethod: "S256";
   /** A fresh OpenID Connect nonce. Send it when the provider echoes it in the ID token. */
   nonce: string;
+  /**
+   * Scopes to request on top of the sign-in ones: what installed plugins need.
+   * Only ever set for an adapter with an `integration`.
+   */
+  scopes?: readonly string[];
   /** Pass through unchanged. */
   state: string;
 }
@@ -162,6 +166,13 @@ interface SSOAdapterBase {
  * Server-only.
  */
 export interface SSOApiPlugin extends SSOAdapterBase {
+  /**
+   * Optional access to provider APIs for plugins. With it, `getUrl` has to
+   * request {@link SSOAuthorizationRequest.scopes} and `fetchToken` has to keep
+   * the provider's `scope`, `expires_in` and `refresh_token`, so signing in also
+   * updates the member's plugin permissions.
+   */
+  integration?: IntegrationProvider;
   /** Exchanges the authorization code for tokens. Throw an `HTTPException` to fail the sign-in. */
   fetchToken: (
     code: string,
@@ -364,25 +375,26 @@ export class SSOModel {
           name,
         });
       } catch (error) {
-        if (isUniqueViolation(error)) {
-          const owner = await this.findLinkedUser(provider.id, identity.id);
-          if (!owner) {
-            // A name or the address was taken in between: the next attempt
-            // picks another name, and answers 409 for the address.
-            if (attempt < 3) continue;
-            throw error;
-          }
+        const taken =
+          error instanceof HTTPException && error.status === 409
+            ? error.message
+            : null;
+        const raced = isUniqueViolation(error);
+        if (taken === null && !raced) throw error;
+
+        // Sign-ups wait for each other, so a second round trip of the same
+        // visitor finds the address taken by their own new account.
+        const owner = await this.findLinkedUser(provider.id, identity.id);
+        if (owner) {
           await this.assertOwnerMaySignIn(owner.userId, startedAt, {
             isConnected: true,
           });
 
           return owner.userId;
         }
-        const nameTaken =
-          error instanceof HTTPException &&
-          error.status === 409 &&
-          error.message === "Name already exists";
-        if (!nameTaken || attempt >= 3) throw error;
+        // The next attempt picks another name. The address stays taken.
+        const mayRetry = raced || taken === "Name already exists";
+        if (!mayRetry || attempt >= 3) throw error;
       }
     }
   }
@@ -398,21 +410,27 @@ export class SSOModel {
     identity: SsoProviderIdentity;
     provider: SSOAdapter;
     startedAt: Date;
+    token: SSOTokenResponse | undefined;
     trustedEmail: null | string;
     untrustedEmail: null | string;
   }> {
     const attempt = await this.consumeAttempt({ providerId, state });
     const provider = this.provider(providerId);
-    const { identity, user } = await fetchSsoIdentity(provider, response, {
-      codeVerifier: attempt.codeVerifier,
-      nonce: attempt.nonce,
-      state,
-    });
+    const { identity, token, user } = await fetchSsoIdentity(
+      provider,
+      response,
+      {
+        codeVerifier: attempt.codeVerifier,
+        nonce: attempt.nonce,
+        state,
+      },
+    );
 
     return {
       identity,
       provider,
       startedAt: attempt.createdAt,
+      token,
       trustedEmail: identity.email,
       untrustedEmail: identity.email ?? user.email?.slice(0, 255) ?? null,
     };
@@ -435,8 +453,22 @@ export class SSOModel {
       if (error instanceof SSOCancelledError) return { kind: "cancelled" };
       throw error;
     }
-    const { identity, provider, startedAt, trustedEmail, untrustedEmail } =
-      verified;
+    const {
+      identity,
+      provider,
+      startedAt,
+      token: providerToken,
+      trustedEmail,
+      untrustedEmail,
+    } = verified;
+    const saveAccess = async (userId: number) => {
+      await saveSignInAccess(this.c, {
+        accountId: identity.id,
+        provider: providerId,
+        token: providerToken,
+        userId,
+      });
+    };
 
     const linked = await this.findLinkedUser(providerId, identity.id);
     if (linked) {
@@ -466,17 +498,21 @@ export class SSOModel {
         providerId,
         userId: linked.userId,
       });
+      await saveAccess(linked.userId);
 
       return { kind: "signed_in", userId: linked.userId };
     }
 
     if (trustedEmail) {
-      return await this.signUpOrOfferLink({
+      const outcome = await this.signUpOrOfferLink({
         email: trustedEmail,
         identity,
         provider,
         startedAt,
       });
+      if (outcome.kind === "signed_in") await saveAccess(outcome.userId);
+
+      return outcome;
     }
 
     if (!isEmailVerificationRequired(this.c)) {
@@ -610,6 +646,7 @@ export class SSOModel {
     const state = randomSsoSecret();
     const codeVerifier = randomSsoSecret(48);
     const nonce = randomSsoSecret();
+    const scopes = signInScopes(this.c, providerId);
 
     await this.flowStore.saveAttempt(
       {
@@ -631,6 +668,7 @@ export class SSOModel {
       codeChallenge: pkceChallengeS256(codeVerifier),
       codeChallengeMethod: "S256",
       nonce,
+      ...(scopes.length > 0 ? { scopes } : {}),
       state,
     });
   }
@@ -675,7 +713,10 @@ export class SSOModel {
       .limit(1);
     const passwords = new PasswordModel();
 
-    if (!user?.password || !emailAliases(offer.email).includes(user.email)) {
+    if (
+      !user?.password ||
+      canonicalizeEmail(user.email) !== canonicalizeEmail(offer.email)
+    ) {
       await passwords.verifyDummyPassword(password);
 
       throw new HTTPException(403);
@@ -830,17 +871,7 @@ export class SSOModel {
   }): Promise<
     Extract<SSOCallbackOutcome, { kind: "link_required" | "signed_in" }>
   > {
-    const accountsWithEmail = await this.c
-      .get("db")
-      .select({
-        email: core_users.email,
-        id: core_users.id,
-        password: core_users.password,
-      })
-      .from(core_users)
-      .where(matchesEmail(email))
-      .limit(2);
-    const existing = pickAccountForEmail(accountsWithEmail, email);
+    const existing = await findAccountOfMailbox(this.c.get("db"), email);
 
     if (!existing) {
       const userId = await this.signUpLinked({
@@ -857,11 +888,16 @@ export class SSOModel {
       existing.id,
       startedAt,
     );
+    const [credentials] = await this.c
+      .get("db")
+      .select({ password: core_users.password })
+      .from(core_users)
+      .where(eq(core_users.id, existing.id))
+      .limit(1);
 
     return {
       email: existing.email,
-      hasPassword:
-        isPasswordSignInEnabled(this.c) && existing.password !== null,
+      hasPassword: isPasswordSignInEnabled(this.c) && !!credentials?.password,
       kind: "link_required",
       linkToken: await this.mintLinkToken({
         authRevision,

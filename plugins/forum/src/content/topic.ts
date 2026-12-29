@@ -35,7 +35,8 @@ export const topicContentType = defineContentType({
   close: true,
   views: true,
   // Tags from the vocabulary staff curate in AdminCP -> Content ->
-  // Tags; readers follow a tag chip to a filtered search.
+  // Tags; readers follow a tag chip to a filtered search. An app can set another
+  // limit: `forumApiPlugin({ topicTagsMax })`.
   tags: { max: TOPIC_TAGS_MAX, allowCreate: false },
   editorial: { revisions: { retention: 20 } },
 

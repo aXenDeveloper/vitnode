@@ -49,6 +49,7 @@ export const PostComments = ({
     <ContentComments
       anchorKey={comment => comment.slug}
       authorIds={articleAuthorIds}
+      cardVariant="default"
       comments={comments}
       permalink={anchorId => `${articleHref}#${anchorId}`}
       render={{ body: comment => <TranslatedCommentBody comment={comment} /> }}

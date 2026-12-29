@@ -5,33 +5,19 @@ import {
   zodContentPublicAttribution,
   zodContentPublicPerson,
 } from "@vitnode/api/content";
-import { richTextPreview } from "@vitnode/api/content/rich-text";
+import { richTextExcerpt } from "@vitnode/api/content/rich-text";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { commentContent } from "@/database/comments";
 import { topicContent } from "@/database/topics";
+import { REPLY_EXCERPT_LENGTH } from "@/feed-excerpts";
 
 import { publicComment } from "./public-condition";
 import { iso } from "./stats";
 
-const EXCERPT_LENGTH = 280;
-const REPLY_EXCERPT_LENGTH = 200;
 /** Newest replies a card previews when a reader comes back to a topic. */
 const LATEST_REPLIES = 2;
-
-export const excerptOf = (
-  body: Parameters<typeof richTextPreview>[0],
-  length = EXCERPT_LENGTH,
-): string => {
-  const text = richTextPreview(body, length + 1);
-  if (text.length <= length) return text;
-
-  const cut = text.slice(0, length);
-  const lastSpace = cut.lastIndexOf(" ");
-
-  return `${(lastSpace > length / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
-};
 
 const zodFeedReply = z.object({
   author: zodContentPublicPerson.nullable(),
@@ -108,7 +94,7 @@ export const loadReplies = async (
     return {
       author: row.author,
       authorAttribution: row.authorAttribution,
-      excerpt: excerptOf(row.body, REPLY_EXCERPT_LENGTH),
+      excerpt: richTextExcerpt(row.body, REPLY_EXCERPT_LENGTH),
       id: row.id,
       publishedAt: iso(row.publishedAt),
       slug: row.slug,

@@ -111,7 +111,7 @@ const FramePending = ({
   badge?: boolean;
   rows: readonly FrameRowShape[];
 }) => (
-  <div className="bg-muted/50 ring-foreground/10 flex flex-col rounded-lg p-1 ring-1">
+  <div className="bg-card text-card-foreground ring-border/60 flex flex-col rounded-xl p-1 ring-1">
     <div className="flex min-h-12 items-center justify-between gap-3 px-3 py-2">
       <div className="flex min-w-0 flex-col">
         <span className="flex h-6 items-center gap-2">
@@ -126,7 +126,7 @@ const FramePending = ({
         <Skeleton className="h-8 w-32 shrink-0 rounded-md max-sm:hidden" />
       ) : null}
     </div>
-    <div className="bg-card ring-foreground/10 flex flex-col overflow-hidden rounded-md shadow-xs ring-1 [&>*:not(:last-child)]:border-b">
+    <div className="bg-popover text-popover-foreground ring-border flex flex-col overflow-hidden rounded-lg shadow-xs ring-1 [&>*:not(:last-child)]:border-b">
       {pendingRowKeys(rows.length).map(key => (
         <FramePendingRow index={key} key={key} shape={rows[key] ?? "fact"} />
       ))}
@@ -237,7 +237,8 @@ const DEBUG_TAB_CONTENT_PENDING: Record<DebugTab, () => React.ReactNode> = {
   ),
   overview: () => (
     <>
-      <FramePending badge={false} rows={["issue"]} />
+      <FramePending action={false} badge={false} rows={["service"]} />
+      <FramePending badge={false} rows={["issue", "issue"]} />
       <FramePending
         badge={false}
         rows={["link", "link", "link", "link", "link", "link"]}
@@ -271,7 +272,13 @@ const DebugTabContentPending = ({ tab }: { tab: DebugTab }) => {
   const Content = DEBUG_TAB_CONTENT_PENDING[tab];
 
   return (
-    <div aria-hidden="true" className="flex min-w-0 flex-col gap-6">
+    <div
+      aria-hidden="true"
+      className={cn(
+        "flex min-w-0 flex-col",
+        tab === "overview" ? "gap-4" : "gap-6",
+      )}
+    >
       <Content />
     </div>
   );
@@ -318,8 +325,8 @@ const NAV_PENDING_GROUPS = [
 
 const NavPending = ({ active }: { active: DebugTab }) => (
   <>
-    <Skeleton className="h-9 w-full rounded-md @2xl/debug:hidden" />
-    <div className="flex flex-col gap-6 self-start @max-2xl/debug:hidden">
+    <Skeleton className="h-11 w-full rounded-md @2xl/debug:hidden" />
+    <div className="bg-card text-card-foreground ring-border/60 flex flex-col gap-6 self-start rounded-xl p-2 ring-1 @max-2xl/debug:hidden">
       {NAV_PENDING_GROUPS.map(group => (
         <div className="flex flex-col gap-1.5" key={group.id}>
           {group.withTitle ? (
@@ -367,7 +374,7 @@ export const DebugLayoutPending = () => {
 
       <div
         aria-hidden="true"
-        className="grid gap-6 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)]"
+        className="grid gap-4 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)] @4xl/debug:gap-6"
       >
         <NavPending active={tab} />
         <div className="@container/debug-panel min-w-0">

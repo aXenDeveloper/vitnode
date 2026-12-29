@@ -18,9 +18,14 @@ import {
 } from "../search";
 import { isContentHidden } from "../visibility";
 
-/** Collapses whitespace so a multi-line value cannot break a result heading. */
+/**
+ * Collapses whitespace so a multi-line value cannot break a result heading.
+ * Results quote the indexed text, so spoilers stay out of the index.
+ */
 const normalize = (value: unknown): string => {
-  const text = isRichTextDocument(value) ? richTextToPlainText(value) : value;
+  const text = isRichTextDocument(value)
+    ? richTextToPlainText(value, { spoilers: "omit" })
+    : value;
 
   return typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
 };

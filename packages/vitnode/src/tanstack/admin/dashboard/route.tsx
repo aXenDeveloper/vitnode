@@ -4,12 +4,19 @@ import type { AdminScreenContext } from "../screen";
 
 import { intlQueryOptions } from "../../i18n/query";
 import { adminIdentityOf } from "../identity";
+import { hasAdminPermission } from "../state";
 import { dashboardLayoutQuery } from "./query";
 
 /**
  * `/admin/core` - the AdminCP dashboard, as everything a TanStack Start route
  * needs and nothing a route owns.
  */
+
+export const DASHBOARD_VIEW_PERMISSION = {
+  plugin: "@vitnode/core",
+  module: "dashboard",
+  permission: "can_view",
+} as const;
 
 export const ADMIN_DASHBOARD_NAMESPACES = [
   "admin.dashboard",
@@ -30,6 +37,7 @@ export const loadAdminDashboardRoute = async ({
   locale,
   queryClient,
 }: AdminScreenContext): Promise<AdminDashboardRouteData> => {
+  const canView = hasAdminPermission(adminAccess, DASHBOARD_VIEW_PERMISSION);
   const adminUserId = adminIdentityOf(adminAccess);
 
   const [intl] = await Promise.all([
@@ -37,10 +45,11 @@ export const loadAdminDashboardRoute = async ({
       ...intlQueryOptions({ locale, namespaces: ADMIN_DASHBOARD_NAMESPACES }),
       staleTime: "static",
     }),
-    queryClient.query({
-      ...dashboardLayoutQuery(adminUserId),
-      staleTime: "static",
-    }),
+    canView &&
+      queryClient.query({
+        ...dashboardLayoutQuery(adminUserId),
+        staleTime: "static",
+      }),
   ]);
 
   const t = createTranslator({ locale, messages: intl.messages }) as (

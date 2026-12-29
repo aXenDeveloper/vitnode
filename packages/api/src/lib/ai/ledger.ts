@@ -17,6 +17,12 @@ export const usdToPoints = (
 ): Decimal =>
   divideDecimal(usd, parseDecimal(AI_POINTS_CONVERSION[version].usdPerPoint));
 
+/**
+ * Default for `systemRequestsPerMinute`: the 15 requests a minute that Google
+ * Gemini's free tier allows for its Flash Lite models.
+ */
+export const FREE_TIER_REQUESTS_PER_MINUTE = 15;
+
 export interface AiSettingsSnapshot {
   altBatchSize: number;
   altEnabled: boolean;
@@ -26,6 +32,8 @@ export interface AiSettingsSnapshot {
   monthlyBudgetUsd: Decimal | null;
   systemConcurrency: number;
   systemMonthlyBudgetUsd: Decimal | null;
+  /** Background runs the whole site may start in a minute. */
+  systemRequestsPerMinute: number;
   timeZone: string;
   userConcurrency: number;
   userRequestsPerMinute: number;
@@ -65,6 +73,7 @@ export interface AiReservationRequest {
   sourceFingerprint: null | string;
   systemConcurrency: number;
   systemMonthlyUsd: Decimal | null;
+  systemRequestsPerMinute: number;
   timeZone: string;
   usd: Decimal | null;
   userConcurrency: number;

@@ -55,6 +55,41 @@ export const contentTagPickerQueryOptions = ({ search }: { search: string }) =>
     staleTime: RECORD_STALE_TIME,
   });
 
+/**
+ * How many tags one record of `contentTypeId` may carry on this site, for the
+ * `max` of `ContentTagInput` and the form's schema. The app can configure it, so
+ * load it instead of repeating a number. Warm it in the route's loader; the same
+ * for every viewer.
+ *
+ * @example
+ * ```ts
+ * const max = await context.queryClient.query({
+ *   ...contentTagLimitQueryOptions("forum.topic"),
+ *   staleTime: "static",
+ * });
+ * ```
+ */
+export const contentTagLimitQueryOptions = (contentTypeId: string) =>
+  queryOptions({
+    queryFn: async ({ signal }) => {
+      const response = await fetcher({
+        plugin: "@vitnode/core",
+        method: "get",
+        module: "tags",
+        path: "/limit",
+        args: { query: { contentTypeId } },
+        options: { signal },
+      });
+      if (response.status !== 200) {
+        throw new Error(`Loading the tag limit answered ${response.status}.`);
+      }
+
+      return (await response.json()).max;
+    },
+    queryKey: [...CONTENT_TAGS_QUERY_ROOT, "limit", contentTypeId] as const,
+    staleTime: RECORD_STALE_TIME,
+  });
+
 /** Why a suggestion was refused, as the picker words it. */
 export type ContentTagSuggestError =
   | "error"

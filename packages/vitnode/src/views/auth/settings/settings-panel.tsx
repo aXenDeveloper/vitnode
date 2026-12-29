@@ -1,4 +1,4 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretRightIcon, GearSixIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouter } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -9,6 +9,13 @@ import {
   SettingsSearchContext,
   SettingsSearchInput,
 } from "@/components/settings-panel/search";
+import {
+  Card,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { isShown } from "@/lib/is-shown";
 import { usePageRegion } from "@/tanstack/view-transitions/region";
 
@@ -25,7 +32,6 @@ import { settingsSectionId } from "./settings-group";
 import { isSettingsNavItemActive } from "./settings-nav";
 import { SETTINGS_NAV_ICONS } from "./settings-nav-icons";
 import { searchSettings, SETTINGS_SEARCH_INDEX } from "./settings-search";
-import { useVisibleSettingsPage } from "./use-visible-settings-page";
 
 /** Scrolls to a section, focuses it and lights its card for a moment. */
 const revealSection = (id: string) => {
@@ -61,29 +67,22 @@ const SettingsSearchResults = ({
   const tNav = useTranslations("core.auth.settings.nav");
 
   return (
-    <div className="flex flex-col gap-8" data-page-transition="fade">
+    <div className="flex flex-col gap-4" data-page-transition="fade">
       {groups.map(({ entries, item }) => {
         const Icon = SETTINGS_NAV_ICONS[item.key];
         const titleId = `settings-results-${item.key}`;
 
         return (
-          <section
-            aria-labelledby={titleId}
-            className="flex flex-col gap-3"
-            key={item.key}
-          >
-            <h2
-              className="flex items-center gap-2.5 text-lg font-semibold"
-              id={titleId}
-            >
-              <span className="bg-muted flex size-8 items-center justify-center rounded-md">
-                <Icon aria-hidden className="size-4" weight="duotone" />
-              </span>
-              <span>
+          <Card render={<section aria-labelledby={titleId} />} key={item.key}>
+            <CardHeader>
+              <CardIcon>
+                <Icon aria-hidden weight="duotone" />
+              </CardIcon>
+              <CardTitle id={titleId} render={<h2 />}>
                 <SettingsHighlight text={tNav(item.key)} />
-              </span>
-            </h2>
-            <ul className="bg-card flex flex-col divide-y overflow-hidden rounded-xl border shadow-xs">
+              </CardTitle>
+            </CardHeader>
+            <CardPanel render={<ul />}>
               {entries.map(entry => (
                 <li key={entry.id}>
                   <Link
@@ -121,8 +120,8 @@ const SettingsSearchResults = ({
                   </Link>
                 </li>
               ))}
-            </ul>
-          </section>
+            </CardPanel>
+          </Card>
         );
       })}
     </div>
@@ -142,7 +141,7 @@ export const SettingsPanel = ({
 }: {
   /** Which optional features the search may offer settings of. */
   available: Record<SettingsSearchNeed, boolean>;
-  children: (target?: string) => React.ReactNode;
+  children: React.ReactNode;
   /** Settings known only at runtime, such as notification types. */
   extraEntries?: SettingsSearchEntry[];
   footer?: React.ReactNode;
@@ -217,38 +216,32 @@ export const SettingsPanel = ({
       })
     : [];
 
-  const { pagesRef, scrollToPage, target, visiblePath } =
-    useVisibleSettingsPage(pathname, isSearching);
-
-  const nav = {
-    isSearching,
-    items,
-    onNavigate: (item: SettingsNavItem) => {
-      clearSearch();
-      scrollToPage(item.href);
-    },
-    pathname: visiblePath,
-  };
+  const nav = { isSearching, items, onNavigate: clearSearch, pathname };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-4 md:pt-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-2 md:pt-8">
       {header}
 
       <div
-        className="flex scroll-mt-16 flex-col gap-5 outline-none md:grid md:scroll-mt-20 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start md:gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12"
+        className="flex scroll-mt-16 flex-col gap-5 outline-none md:grid md:scroll-mt-20 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start md:gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6"
         ref={frameRef}
         tabIndex={-1}
       >
         <SettingsSearchContext value={trimmed}>
           <aside
-            className="bg-background text-foreground @container sticky top-14 z-10 flex min-w-0 items-center gap-3 max-md:-mx-4 max-md:px-4 max-md:py-2 sm:top-16 md:top-20 md:max-h-[calc(100dvh-6rem)] md:flex-col md:items-stretch md:gap-4"
+            className="bg-background text-foreground md:bg-card md:text-card-foreground md:ring-border/60 @container sticky top-14 z-10 flex min-w-0 items-center gap-3 max-md:-mx-4 max-md:px-4 max-md:py-2 sm:top-16 md:top-20 md:max-h-[calc(100dvh-6rem)] md:flex-col md:items-stretch md:gap-3 md:rounded-xl md:p-1 md:ring-1"
             data-page-chrome="section-nav"
           >
-            <div className="hidden px-2 text-base font-semibold md:block">
+            <div className="hidden items-center gap-2 px-3 pt-2 text-sm font-semibold md:flex">
+              <GearSixIcon
+                aria-hidden
+                className="text-primary size-4"
+                weight="duotone"
+              />
               {t("title")}
             </div>
             <SettingsMobileNav {...nav} />
-            <search className="min-w-0 flex-1 md:flex-none [&_input]:text-ellipsis max-md:[&_input]:h-11">
+            <search className="min-w-0 flex-1 md:flex-none md:px-2 [&_input]:text-ellipsis max-md:[&_input]:h-11 md:[&_input]:h-9">
               <SettingsSearchInput
                 label={t("search.label")}
                 onFocus={onSearchFocus}
@@ -256,19 +249,15 @@ export const SettingsPanel = ({
                 value={query}
               />
             </search>
-            <div className="hidden min-h-0 overflow-y-auto md:block">
+            <div className="bg-card text-card-foreground ring-border dark:bg-popover dark:text-popover-foreground hidden min-h-0 overflow-y-auto rounded-lg p-2 ring-1 md:block">
               <SettingsNavContent {...nav} />
             </div>
           </aside>
 
-          <div className="mx-auto w-full max-w-3xl min-w-0" {...region}>
-            {/* Hidden, not unmounted: the page keeps its state while searching. */}
-            <div
-              className="flex flex-col gap-8"
-              hidden={isSearching}
-              ref={pagesRef}
-            >
-              {children(target)}
+          <div className="w-full min-w-0" {...region}>
+            {/* Preserve unsaved edits while search results cover the current page. */}
+            <div className="flex min-w-0 flex-col gap-5" hidden={isSearching}>
+              {children}
             </div>
             {isSearching &&
               (groups.length > 0 ? (

@@ -24,6 +24,7 @@ import type { ContentDatabase } from "./service";
 import { core_files } from "../../database/files";
 import { core_users } from "../../database/users";
 import { MODERATION_PERMISSIONS } from "../../lib/moderation/const";
+import { withDatabase } from "../../lib/with-database";
 import { contentI18nKeys } from "../admin/labels";
 import { contentDeliveryPublicUrl } from "../delivery";
 import { contentIdKey, parseContentId } from "../ids";
@@ -40,19 +41,6 @@ import { contentLocaleRouting } from "./locale-routing";
 import { contentDefinitionOf } from "./model";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
-
-const withDatabase = (c: Context, db: ContentDatabase): Context =>
-  new Proxy(c, {
-    get(target, property) {
-      if (property === "get") {
-        return (key: string) =>
-          key === "db" ? db : (target.get as (k: string) => unknown)(key);
-      }
-      const value: unknown = Reflect.get(target, property, target);
-
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
 
 const toIso = (value: unknown): null | string => {
   if (value instanceof Date) return value.toISOString();

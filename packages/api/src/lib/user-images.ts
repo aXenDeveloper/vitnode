@@ -81,7 +81,7 @@ export const effectiveUserImagePolicy = (
 });
 
 export const resolveUserImagePolicy = async (
-  c: Context<EnvVitNode>,
+  c: Context,
   user: { id: number; roleId: number },
   options: { ignoreAllow?: boolean } = {},
 ): Promise<UserImagePolicy> => {

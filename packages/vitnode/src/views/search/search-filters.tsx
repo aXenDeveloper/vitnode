@@ -12,12 +12,14 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { fieldControlClassName } from "@/components/ui/field-styles";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import type { SearchDateRange, SearchDayRange } from "./search-params";
@@ -26,8 +28,8 @@ import type { SearchResultAuthor } from "./types";
 import { getSearchTypeRenderer, searchTypeKeys } from "./registry";
 import { AuthorOptions } from "./search-author-options";
 import {
+  filterFieldClassName,
   FilterGroup,
-  FilterLinkButton,
   FilterPicker,
 } from "./search-filter-parts";
 import { SEARCH_DATE_PRESETS } from "./search-params";
@@ -54,7 +56,7 @@ export const activeSearchFilterCount = ({
   types.length + authors.length + (range === "all" ? 0 : 1);
 
 const ROW =
-  "hover:bg-muted flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors";
+  "ease-fluid hover:bg-muted/70 flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 text-sm transition-colors duration-150 motion-reduce:transition-none";
 
 const middayOf = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
@@ -100,7 +102,7 @@ const TypeGroup = ({
             <span className="text-foreground">{t(renderer.labelKey)}</span>
             {counts && (
               <span className="text-muted-foreground ms-auto text-xs tabular-nums">
-                {counts[key] ?? 0}
+                <SlidingNumber value={counts[key] ?? 0} />
               </span>
             )}
           </label>
@@ -142,7 +144,10 @@ const CustomRangeField = ({
         aria-label={t("customRange", { range: label })}
         render={
           <button
-            className="bg-card border-input hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-start text-sm shadow-xs transition-colors outline-none focus-visible:ring-3 pointer-coarse:h-11"
+            className={cn(
+              fieldControlClassName,
+              "hover:bg-muted flex h-9 w-full items-center gap-2 px-2 text-start text-sm pointer-coarse:h-11",
+            )}
             type="button"
           />
         }
@@ -283,7 +288,7 @@ const AuthorGroup = ({
       onReset={authors.length > 0 ? () => onChange([]) : undefined}
     >
       <div className="px-2">
-        <div className="bg-card border-input flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border p-1.5 shadow-xs">
+        <div className={filterFieldClassName}>
           {authors.map(author => (
             <span
               className="bg-muted text-foreground flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full px-0.5 text-sm"
@@ -317,73 +322,30 @@ const AuthorGroup = ({
 
 export const SearchFilters = ({
   onChange,
-  onClearAll,
-  showTitle = true,
   tagFilter,
   typeCounts,
   value,
 }: {
   onChange: (value: SearchFilterValue) => void;
-  /** Replaces "clear all" when filters live outside `value` too (tags). */
-  onClearAll?: () => void;
-  showTitle?: boolean;
-  /** The tag group, when the screen filters by tags. */
-  tagFilter?: {
-    group: React.ReactNode;
-    selected: number;
-  };
+  tagFilter?: React.ReactNode;
   typeCounts?: null | Record<string, number>;
   value: SearchFilterValue;
-}) => {
-  const t = useTranslations("core.search.filters");
-  const active = activeSearchFilterCount(value) + (tagFilter?.selected ?? 0);
-
-  return (
-    <div className="flex flex-col gap-6">
-      {(showTitle || active > 0) && (
-        <div className="flex h-8 items-center gap-2 px-2">
-          {showTitle && (
-            <h2 className="text-foreground text-base font-semibold">
-              {t("title")}
-            </h2>
-          )}
-          {active > 0 && (
-            <>
-              <span
-                aria-label={t("active", { count: active })}
-                className="bg-foreground text-background flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums"
-                role="status"
-              >
-                {active}
-              </span>
-              <span className="ms-auto">
-                <FilterLinkButton
-                  onClick={() =>
-                    onClearAll ? onClearAll() : onChange(EMPTY_SEARCH_FILTERS)
-                  }
-                >
-                  {t("clearAll")}
-                </FilterLinkButton>
-              </span>
-            </>
-          )}
-        </div>
-      )}
-      {tagFilter?.group}
-      <TypeGroup
-        counts={typeCounts}
-        onChange={types => onChange({ ...value, types })}
-        types={value.types}
-      />
-      <DateGroup
-        customRange={value.customRange}
-        onChange={next => onChange({ ...value, ...next })}
-        range={value.range}
-      />
-      <AuthorGroup
-        authors={value.authors}
-        onChange={authors => onChange({ ...value, authors })}
-      />
-    </div>
-  );
-};
+}) => (
+  <>
+    {tagFilter}
+    <TypeGroup
+      counts={typeCounts}
+      onChange={types => onChange({ ...value, types })}
+      types={value.types}
+    />
+    <DateGroup
+      customRange={value.customRange}
+      onChange={next => onChange({ ...value, ...next })}
+      range={value.range}
+    />
+    <AuthorGroup
+      authors={value.authors}
+      onChange={authors => onChange({ ...value, authors })}
+    />
+  </>
+);

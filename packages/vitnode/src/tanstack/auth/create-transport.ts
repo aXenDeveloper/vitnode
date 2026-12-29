@@ -70,6 +70,15 @@ export const createAuthTransport = (
         path: "/admin-sign-in",
       }),
 
+    finishMfaRotation: async data =>
+      await fetcher({
+        ...session,
+        args: { body: data },
+        method: "post",
+        module: "users",
+        path: "/sign_in/mfa/rotation",
+      }),
+
     finishMfaSignIn: async data =>
       await fetcher({
         ...session,

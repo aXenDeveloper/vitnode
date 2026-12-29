@@ -94,8 +94,12 @@ import {
   pollSettingsOfForum,
 } from "./topic-new-poll";
 import { TopicSimilarDropdown } from "./topic-similar";
+import { loadTopicTagsMax } from "./topic-tag-limit";
 
-type TopicNewData = Forum[];
+interface TopicNewData {
+  forums: Forum[];
+  tagsMax: number;
+}
 
 const TopicNewBreadcrumb = () => {
   const t = useTranslations("@vitnode/forum.topics.new");
@@ -105,13 +109,14 @@ const TopicNewBreadcrumb = () => {
 
 export const route = defineRoute<TopicNewData, TopicNewSearch>({
   load: async ({ context }) => {
-    const [forums] = await Promise.all([
+    const [forums, tagsMax] = await Promise.all([
       context.queryClient.query(forumsQueryOptions(context.locale)),
+      loadTopicTagsMax(context.queryClient),
       // Never throws: without a layout the page renders without its zones.
       loadPageWidgets(context.queryClient, forumNewTopicPage),
     ]);
 
-    return forums;
+    return { forums, tagsMax };
   },
 
   head: ({ t }) => ({
@@ -217,7 +222,7 @@ const NoForums = ({ reason }: { reason: "no_access" | "no_forums" }) => {
  * forums that take topics from the member can be chosen.
  */
 const TopicNewPage = ({
-  loaderData: forums,
+  loaderData: { forums, tagsMax },
   search,
 }: PluginRoutePageProps<TopicNewData, TopicNewSearch>) => {
   const isRestricted = useIsPostingRestricted();
@@ -243,10 +248,12 @@ const TopicNewPage = ({
         tForm,
         destinations.map(forum => String(forum.id)),
         search.forum === undefined ? undefined : String(search.forum),
+        tagsMax,
       ),
-    // The destinations and the link's forum decide the schema; `tForm` is stable.
+    // The destinations, the link's forum and the tag limit decide the schema;
+    // `tForm` is stable.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [destinations, search.forum],
+    [destinations, search.forum, tagsMax],
   );
   // Once the composer is up it stays up: losing the last forum mid-draft must
   // not throw the draft away.
@@ -406,7 +413,10 @@ const TopicNewPage = ({
               ),
             },
             { id: "body", component: props => <BodyField {...props} /> },
-            { id: "tags", component: props => <TagsField {...props} /> },
+            {
+              id: "tags",
+              component: props => <TagsField {...props} max={tagsMax} />,
+            },
           ]}
           formSchema={formSchema}
           layout={fields => (

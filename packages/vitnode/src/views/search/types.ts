@@ -9,6 +9,7 @@ export interface SearchResultAuthor {
   id: number;
   name: string;
   nameCode: string;
+  role?: React.ComponentProps<typeof UserFormat>["user"]["role"];
 }
 
 export type SearchTimelineOwner = Pick<SearchResultAuthor, "id"> &

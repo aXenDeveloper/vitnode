@@ -50,16 +50,16 @@ const useDebugArea = (tab: DebugSystemTab) => {
 const SiteStatusSkeleton = () => (
   <div
     aria-hidden="true"
-    className="bg-muted/50 ring-foreground/10 flex flex-col gap-1 rounded-lg p-1 ring-1"
+    className="bg-card text-card-foreground ring-border/60 flex flex-col rounded-xl p-1 ring-1"
   >
     <div className="flex items-center gap-3 px-3 py-2">
       <Skeleton className="size-10 rounded-lg" />
-      <div className="flex flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-3 w-52" />
+        <Skeleton className="h-3 w-52 max-w-full" />
       </div>
     </div>
-    <Skeleton className="h-24 rounded-md" />
+    <Skeleton className="h-24 rounded-lg @lg/debug-panel:h-16" />
   </div>
 );
 

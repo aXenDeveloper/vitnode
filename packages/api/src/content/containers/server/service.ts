@@ -4,7 +4,10 @@ import type { z } from "zod";
 
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 
+import type { ContentAccessScopeRules } from "../../access/policy";
 import type { ContentId } from "../../ids";
+import type { ContentActor } from "../../revisions";
+import type { ContentHistoricalMaintenance } from "../../server/historical-effects";
 import type { AnyContentModel } from "../../server/model";
 import type { ContentDatabase } from "../../server/service";
 import type { AnyContentTypeDefinition } from "../../types";
@@ -36,14 +39,23 @@ import {
   contentContainerMovedEvent,
   contentContainerUpdatedEvent,
 } from "../../../events/content-containers";
+import { auditDiff } from "../../../lib/audit/diff";
+import { writeAuditLog } from "../../../lib/audit/write";
 import { invalidatePageCacheTags } from "../../../page-cache/store.server";
+import { ContentAccessRulesError } from "../../access/errors";
 import { expireContentAccessFamily } from "../../access/server/invalidate";
 import { deleteContentAccessRules } from "../../access/server/rules";
+import {
+  contentAccessMaintenance,
+  parseContentAccessScopeRules,
+  storeContentAccessRules,
+} from "../../access/server/write";
 import {
   contentContainerTag,
   contentPublicItemTag,
   contentPublicListTag,
 } from "../../cache";
+import { ContentEngineError } from "../../errors";
 import { contentLocalesMatch } from "../../locale";
 import { updateContentRows } from "../../server/batch-write";
 import { listContentLanguages } from "../../server/language-resolver";
@@ -170,6 +182,40 @@ export const contentContainerUsageFrom =
     return false;
   };
 
+/** The audit action of a container written by `createIn`. */
+export const CONTENT_CONTAINER_CREATED_AUDIT_ACTION =
+  "content.container_created";
+
+/** Options of `createIn` on the container service. */
+export interface ContentContainerCreateInOptions {
+  /**
+   * Who may do what in it. Every action needs an answer, so one that is missing
+   * can't open the container: an audience, or `inherit` for the parent's rule
+   * and then the collection's default, which may be everyone. A container is
+   * never more open than its parents, whatever it says. `null` only for a
+   * collection without `access`.
+   *
+   * An audience only lists who gets in. When a source also denies somebody,
+   * work out which roles are left, or use `{ mode: "roles", roleIds: [] }`,
+   * which lets nobody in.
+   */
+  access: ContentAccessScopeRules | null;
+  /** Who creates it, for the audit log. */
+  actor: ContentActor;
+  /**
+   * Its own publishing rules per content type, such as
+   * `{ "forum.topic": { publish: "approve" } }`. What is left out inherits.
+   */
+  policies?: ContentContainerPolicyOverrides;
+}
+
+/** What `createIn` returns. */
+export interface ContentContainerCreateInResult<TDefinition> {
+  /** What to do after the commit. */
+  maintenance: ContentHistoricalMaintenance;
+  record: ContentContainerRecord<TDefinition>;
+}
+
 export interface ContentContainerService<
   TDefinition extends AnyContentContainerDefinition,
 > {
@@ -180,6 +226,55 @@ export interface ContentContainerService<
   create: (
     input: ContentContainerCreateInput<TDefinition>,
   ) => Promise<ContentContainerRecord<TDefinition>>;
+  /**
+   * Creates a container together with its access rules, publishing rules and
+   * audit entries in the caller's transaction, so nobody can see it before its
+   * rules apply. For trusted server code such as an import: it checks no staff
+   * permission. `input` follows the same rules as `create`.
+   *
+   * All of it is one savepoint. After an error nothing of the container is
+   * left, and `tx` stays usable.
+   *
+   * It emits no event and expires no cache, because the caller's transaction
+   * may still roll back. Store `maintenance` with
+   * `dispatchContentHistoricalMaintenance` in the same transaction, or pass it
+   * to `runContentHistoricalMaintenance` after the commit.
+   *
+   * It only ever creates. Keep your own map of what you imported, and don't
+   * call it again for a container you have: without a `slug`, the second one
+   * would get the next free slug.
+   *
+   * It locks the collection until the caller commits, so other changes to its
+   * containers wait. Keep the transaction short.
+   *
+   * @throws {ContentContainerError} For the tree, the slug, a value or
+   * `policies`; branch on `code`.
+   * @throws {ContentAccessRulesError} For `access`; branch on `code`.
+   *
+   * @example
+   * ```ts
+   * const { maintenance, record } = await forums.createIn(
+   *   tx,
+   *   { name: "Editors", parentId: null, slug: "editors" },
+   *   {
+   *     access: {
+   *       view: { mode: "roles", roleIds: [editors] },
+   *       read: { mode: "roles", roleIds: [editors] },
+   *       create: { mode: "roles", roleIds: [editors] },
+   *       comment: { mode: "roles", roleIds: [editors] },
+   *       downloadAttachments: { mode: "roles", roleIds: [editors] },
+   *     },
+   *     actor: CONTENT_SYSTEM_ACTOR,
+   *     policies: { "forum.topic": { publish: "approve" } },
+   *   },
+   * );
+   * ```
+   */
+  createIn: (
+    tx: ContentDatabase,
+    input: ContentContainerCreateInput<TDefinition>,
+    options: ContentContainerCreateInOptions,
+  ) => Promise<ContentContainerCreateInResult<TDefinition>>;
   /**
    * Deletes a container without children. One that still holds content is
    * refused with `hasContent` unless `content` says what to do with it.
@@ -265,6 +360,7 @@ export const contentContainerInputRefusal = (
  * update, move and delete containers, and read or change their publishing
  * policies. The AdminCP routes use it, and it emits the
  * `content.container.*` events, so custom code calling it emits the same ones.
+ * Only `createIn`, which joins the caller's transaction, emits nothing.
  * Server-only.
  *
  * `usage` decides whether a container still holds content before a delete;
@@ -432,14 +528,14 @@ export const createContentContainerService = <
   const resolveTranslations = async (
     rows: readonly ContainerRow[],
     input: ContentContainerTranslations | undefined,
-    self?: number,
+    { self, tx }: { self?: number; tx?: ContentDatabase } = {},
   ): Promise<ContentContainerTranslations | undefined> => {
     if (input === undefined || !definition.localization.enabled) {
       return undefined;
     }
 
     const { defaultLocale } = definition.localization;
-    const languages = (await listContentLanguages(c)).filter(
+    const languages = (await listContentLanguages(c, tx)).filter(
       language => language.isEnabled,
     );
     const stored = Object.entries(
@@ -692,6 +788,115 @@ export const createContentContainerService = <
     }
   };
 
+  interface CreateValues {
+    metadata?: Record<string, unknown>;
+    name: string;
+    parentId?: null | number;
+    position?: number;
+    slug?: string;
+    translations?: ContentContainerTranslations;
+  }
+
+  const parseCreate = (input: unknown): CreateValues =>
+    parseInput(definition.schemas.create, input) as unknown as CreateValues;
+
+  const createMetadata = async (
+    values: CreateValues,
+    db?: ContentDatabase,
+  ): Promise<Record<string, unknown>> =>
+    await normalizeContentContainerIcons(c, iconScope, {
+      db,
+      metadata: normalizeColors(
+        parseMetadata(definition.schemas.metadata, values.metadata),
+      ),
+      previous: {},
+      refuse: message => refuse("invalidIcon", message),
+    });
+
+  const insertContainer = async (
+    tx: ContentDatabase,
+    values: CreateValues,
+    metadata: Record<string, unknown>,
+    {
+      languagesFrom,
+      policies,
+    }: {
+      /** Reads the languages through this transaction, not a second connection. */
+      languagesFrom?: ContentDatabase;
+      policies?: ContentContainerPolicyOverrides;
+    } = {},
+  ): Promise<ContentContainerRecord<TDefinition>> => {
+    const parentId = values.parentId ?? null;
+
+    await lock(tx);
+    const rows = await readAll(tx);
+    if (rows.length >= CONTENT_CONTAINER_MAX_PER_DEFINITION) {
+      refuse("limitReached");
+    }
+
+    const plan = planContentContainerCreate(
+      rows,
+      { parentId, position: values.position },
+      rules,
+    );
+    if (!plan.ok) return refuse(plan.code);
+
+    const slug = resolveSlug(rows, {
+      explicit: values.slug,
+      from: values.name,
+    });
+    const translations =
+      (await resolveTranslations(rows, values.translations, {
+        tx: languagesFrom,
+      })) ?? {};
+
+    await applyPlacements(tx, plan.shifted);
+    const [row] = await tx
+      .insert(core_content_containers)
+      .values({
+        definitionId,
+        metadata,
+        name: values.name,
+        parentId,
+        pluginId,
+        ...(policies ? { policies } : {}),
+        position: plan.position,
+        slug,
+        translations,
+      })
+      .returning();
+
+    return recordOf([...rows, row], row.id) ?? refuse("notFound");
+  };
+
+  /** Publishing rules as they are stored: known content types, no empty entry. */
+  const parsePolicies = (input: unknown): ContentContainerPolicyOverrides => {
+    if (!definition.policies.enabled) return refuse("invalidPolicy");
+
+    const parsed = zodContentContainerPolicyOverrides.safeParse(input);
+    if (!parsed.success) {
+      return refuse("invalidPolicy", zodErrorMessage(parsed.error));
+    }
+    const allowed = new Set(
+      contentTypesInContainer(c, definitionId).map(
+        entry => entry.definition.id,
+      ),
+    );
+    const stranger = Object.keys(parsed.data).find(key => !allowed.has(key));
+    if (stranger !== undefined) {
+      return refuse(
+        "invalidPolicy",
+        `"${stranger}" is not a content type filed in this collection.`,
+      );
+    }
+
+    return Object.fromEntries(
+      Object.entries(readContentContainerPolicyOverrides(parsed.data)).filter(
+        ([, value]) => Object.keys(value).length > 0,
+      ),
+    );
+  };
+
   return {
     ancestors: async id => {
       const rows = await readAll(c.get("db"));
@@ -710,61 +915,11 @@ export const createContentContainerService = <
       ),
 
     create: async input => {
-      const values = parseInput(definition.schemas.create, input) as {
-        metadata?: Record<string, unknown>;
-        name: string;
-        parentId?: null | number;
-        position?: number;
-        slug?: string;
-        translations?: ContentContainerTranslations;
-      };
-      const metadata = await normalizeContentContainerIcons(c, iconScope, {
-        metadata: normalizeColors(
-          parseMetadata(definition.schemas.metadata, values.metadata),
-        ),
-        previous: {},
-        refuse: message => refuse("invalidIcon", message),
-      });
-      const parentId = values.parentId ?? null;
-
-      const created = await c.get("db").transaction(async tx => {
-        await lock(tx);
-        const rows = await readAll(tx);
-        if (rows.length >= CONTENT_CONTAINER_MAX_PER_DEFINITION) {
-          refuse("limitReached");
-        }
-
-        const plan = planContentContainerCreate(
-          rows,
-          { parentId, position: values.position },
-          rules,
-        );
-        if (!plan.ok) return refuse(plan.code);
-
-        const slug = resolveSlug(rows, {
-          explicit: values.slug,
-          from: values.name,
-        });
-        const translations =
-          (await resolveTranslations(rows, values.translations)) ?? {};
-
-        await applyPlacements(tx, plan.shifted);
-        const [row] = await tx
-          .insert(core_content_containers)
-          .values({
-            definitionId,
-            metadata,
-            name: values.name,
-            parentId,
-            pluginId,
-            position: plan.position,
-            slug,
-            translations,
-          })
-          .returning();
-
-        return recordOf([...rows, row], row.id) ?? refuse("notFound");
-      });
+      const values = parseCreate(input);
+      const metadata = await createMetadata(values);
+      const created = await c
+        .get("db")
+        .transaction(async tx => await insertContainer(tx, values, metadata));
 
       await expire("soft");
       await c.get("events").emit(contentContainerCreatedEvent, {
@@ -775,6 +930,93 @@ export const createContentContainerService = <
       });
 
       return created;
+    },
+
+    createIn: async (tx, input, { access, actor, policies }) => {
+      if (
+        !c
+          .get("core")
+          ?.contentContainers.some(
+            entry =>
+              entry.definition.id === definitionId &&
+              entry.pluginId === pluginId,
+          )
+      ) {
+        throw new ContentEngineError(
+          `"${pluginId}" is not an installed plugin with this container collection.`,
+          { contentTypeId: definitionId },
+        );
+      }
+      if (definition.access.enabled !== (access !== null)) {
+        throw new ContentAccessRulesError(
+          definition.access.enabled
+            ? "`access` can't be null: this collection has access rules."
+            : "`access` has to be null: this collection has no access rules.",
+          { code: "invalidAccess", family: definitionId },
+        );
+      }
+      const accessRules =
+        access === null
+          ? null
+          : parseContentAccessScopeRules(definitionId, access);
+      const overrides =
+        policies === undefined ? undefined : parsePolicies(policies);
+      const values = parseCreate(input);
+
+      return await tx.transaction(async inner => {
+        const metadata = await createMetadata(values, inner);
+        const record = await insertContainer(inner, values, metadata, {
+          languagesFrom: inner,
+          policies: overrides,
+        });
+        const scopeId = String(record.id);
+
+        await writeAuditLog(
+          c,
+          {
+            action: CONTENT_CONTAINER_CREATED_AUDIT_ACTION,
+            actor,
+            changes: auditDiff({
+              after: { name: record.name, slug: record.slug },
+              before: null,
+            }),
+            metadata: {
+              ...(record.parentId === null
+                ? {}
+                : { parentId: record.parentId }),
+              ...(overrides && Object.keys(overrides).length > 0
+                ? { policies: overrides }
+                : {}),
+            },
+            pluginId,
+            target: { id: scopeId, label: record.name, type: definitionId },
+          },
+          inner,
+        );
+        if (accessRules) {
+          await storeContentAccessRules(c, inner, {
+            actor,
+            after: accessRules,
+            before: {},
+            family: {
+              container: definition,
+              defaults: definition.access.defaults,
+              id: definitionId,
+              kind: "container",
+              pluginId,
+            },
+            scopeId,
+          });
+        }
+
+        return {
+          maintenance: contentAccessMaintenance(
+            { id: definitionId, pluginId },
+            scopeId,
+          ),
+          record,
+        };
+      });
     },
 
     delete: async (id, { content } = {}) => {
@@ -996,29 +1238,7 @@ export const createContentContainerService = <
     },
 
     updatePolicies: async (id, input) => {
-      if (!definition.policies.enabled) return refuse("invalidPolicy");
-
-      const parsed = zodContentContainerPolicyOverrides.safeParse(input);
-      if (!parsed.success) {
-        return refuse("invalidPolicy", zodErrorMessage(parsed.error));
-      }
-      const allowed = new Set(
-        contentTypesInContainer(c, definitionId).map(
-          entry => entry.definition.id,
-        ),
-      );
-      const stranger = Object.keys(parsed.data).find(key => !allowed.has(key));
-      if (stranger !== undefined) {
-        return refuse(
-          "invalidPolicy",
-          `"${stranger}" is not a content type filed in this collection.`,
-        );
-      }
-      const overrides = Object.fromEntries(
-        Object.entries(readContentContainerPolicyOverrides(parsed.data)).filter(
-          ([, value]) => Object.keys(value).length > 0,
-        ),
-      );
+      const overrides = parsePolicies(input);
 
       const { changed, report } = await c.get("db").transaction(async tx => {
         await lock(tx);
@@ -1124,7 +1344,7 @@ export const createContentContainerService = <
                 candidate.id === id ? { ...candidate, slug } : candidate,
               ),
               values.translations,
-              id,
+              { self: id },
             )) ?? row.translations;
           const translationsChanged =
             JSON.stringify(translations) !== JSON.stringify(row.translations);

@@ -1,6 +1,9 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentPublicPerson } from "@vitnode/api/content/public-person";
-import type { ContentRevisionDetail } from "@vitnode/api/content/revisions";
+import type {
+  ContentAnyRevisionSnapshot,
+  ContentRevisionDetail,
+} from "@vitnode/api/content/revisions";
 import type { ContentScheduleAction } from "@vitnode/api/content/schedules";
 
 import React from "react";
@@ -39,12 +42,17 @@ export interface ContentEditorialTransport {
     contentTypeId: string,
     itemId: ContentId,
     revisionId: number,
-  ) => Promise<{ error?: string; revision?: ContentRevisionDetail }>;
+    locale?: string,
+  ) => Promise<{
+    error?: string;
+    revision?: ContentRevisionDetail<ContentAnyRevisionSnapshot>;
+  }>;
 
   listRevisions: (
     contentTypeId: string,
     itemId: ContentId,
     cursor?: number,
+    locale?: string,
   ) => Promise<ContentRevisionPageResult>;
   /** Every schedule on one record, and whether anything will run them. */
   listSchedules: (
@@ -69,6 +77,7 @@ export interface ContentEditorialTransport {
     itemId: ContentId,
     revisionId: number,
     expectedVersion: number,
+    locale?: string,
   ) => Promise<ContentMutationResult>;
   /** Books a publication or an unpublication for a moment in the future. */
   schedule: (

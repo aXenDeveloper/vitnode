@@ -14,6 +14,11 @@ import {
   userUpdatedEvent,
 } from "@/events/users";
 import {
+  removeMemberAccess,
+  saveSignInAccess,
+  signInScopes,
+} from "@/integrations/member-access";
+import {
   AccountHeldError,
   assertCanAuthenticate,
   bindAuthProof,
@@ -59,7 +64,6 @@ import type {
   SsoWriteGuard,
 } from "./sso-connection-store";
 
-import { SessionModel } from "./session";
 import { invalidateSessionCacheForUser } from "./session-revoke";
 import { drizzleSsoConnectionStore } from "./sso-connection-store";
 import {
@@ -70,13 +74,6 @@ import {
 } from "./sso-identity";
 
 export const SSO_CONNECTION_STATE_TTL_MS = 10 * 60_000;
-
-/**
- * How recently the member must have signed in to connect a new account. A
- * stolen session cookie should not be enough to add a sign-in method the
- * thief controls.
- */
-export const SSO_CONNECTION_RECENT_AUTH_MS = 60 * 60_000;
 
 const SSO_IMPORT_PREVIEW_TTL_MS = 10 * 60_000;
 
@@ -96,10 +93,9 @@ export type SsoConnectionErrorCode =
   | "preview_not_found"
   | "provider_already_connected"
   | "provider_error"
-  | "provider_not_found"
-  | "reauthentication_required";
+  | "provider_not_found";
 
-type SsoConnectionErrorStatus = 400 | 403 | 404 | 409 | 502;
+type SsoConnectionErrorStatus = 400 | 404 | 409 | 502;
 
 export class SsoConnectionError extends Error {
   constructor(code: SsoConnectionErrorCode, status: SsoConnectionErrorStatus) {
@@ -308,9 +304,9 @@ export class SsoConnectionModel {
     adapter: SSOAdapter,
     response: SSOCallbackResponse,
     secrets: SsoAttemptSecrets,
-  ): Promise<SsoProviderIdentity> {
+  ): ReturnType<typeof fetchSsoIdentity> {
     try {
-      return (await fetchSsoIdentity(adapter, response, secrets)).identity;
+      return await fetchSsoIdentity(adapter, response, secrets);
     } catch (error) {
       if (error instanceof SSOCancelledError) {
         throw new SsoConnectionError("access_denied", 400);
@@ -517,9 +513,6 @@ export class SsoConnectionModel {
       if (connection) {
         throw new SsoConnectionError("provider_already_connected", 409);
       }
-      if (!(await this.recentlyAuthenticated(now))) {
-        throw new SsoConnectionError("reauthentication_required", 403);
-      }
     } else if (intent === "sync") {
       if (!connection) throw new SsoConnectionError("not_connected", 404);
 
@@ -544,6 +537,7 @@ export class SsoConnectionModel {
     const state = randomState(intent);
     const codeVerifier = randomSsoSecret(48);
     const nonce = randomSsoSecret();
+    const scopes = intent === "link" ? signInScopes(this.c, providerId) : [];
     await this.store.saveOperation(
       {
         authRevision,
@@ -566,6 +560,7 @@ export class SsoConnectionModel {
         codeChallenge: pkceChallengeS256(codeVerifier),
         codeChallengeMethod: "S256",
         nonce,
+        ...(scopes.length > 0 ? { scopes } : {}),
         state,
       }),
     };
@@ -610,7 +605,7 @@ export class SsoConnectionModel {
     // account as it was when the member set off.
     bindAuthProof(this.c, user.id, { revision: operation.authRevision });
     await assertCanAuthenticate(this.c, user.id);
-    const identity = await this.fetchIdentity(adapter, response, {
+    const { identity, token } = await this.fetchIdentity(adapter, response, {
       codeVerifier: operation.codeVerifier,
       nonce: operation.nonce,
       state,
@@ -647,6 +642,12 @@ export class SsoConnectionModel {
         await this.c.get("events").emit(userSsoLinkedEvent, {
           email: user.email,
           providerId,
+          userId: user.id,
+        });
+        await saveSignInAccess(this.c, {
+          accountId: identity.id,
+          provider: providerId,
+          token,
           userId: user.id,
         });
       }
@@ -790,6 +791,14 @@ export class SsoConnectionModel {
     await this.c
       .get("events")
       .emit(userSsoUnlinkedEvent, { providerId, userId });
+    try {
+      await removeMemberAccess(this.c, {
+        provider: providerId,
+        userId,
+      });
+    } catch (error) {
+      this.warn("plugin permission removal", error);
+    }
   }
 
   async importAvatar(
@@ -901,19 +910,6 @@ export class SsoConnectionModel {
       firstName: personal.canEdit && personal.fields.firstName,
       lastName: personal.canEdit && personal.fields.lastName,
     };
-  }
-
-  /**
-   * Whether this browser's session began within
-   * {@link SSO_CONNECTION_RECENT_AUTH_MS}.
-   */
-  async recentlyAuthenticated(now: Date): Promise<boolean> {
-    const signedInAt = await new SessionModel(this.c).getLastAuthenticatedAt();
-
-    return (
-      signedInAt !== null &&
-      now.getTime() - signedInAt.getTime() <= SSO_CONNECTION_RECENT_AUTH_MS
-    );
   }
 
   async refreshSessions(userId: number): Promise<void> {

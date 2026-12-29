@@ -21,6 +21,21 @@ const BCRYPT_MAX_BYTES = 72;
 const BCRYPT_HASH =
   /^\$2[aby]\$1[01]\$[./A-Za-z0-9]{21}[.Oeu][./A-Za-z0-9]{30}[.CGKOSWaeimquy26]$/;
 
+const SCRYPT_SALT_AND_KEY = /^(?:[a-f0-9]{16}|[a-f0-9]{32}):[a-f0-9]{128}$/;
+
+/** A stored scrypt value in parts, or `null` for anything else. */
+const parseScryptHash = (
+  hash: string,
+): { key: string; legacy: boolean; salt: string } | null => {
+  const legacy = !hash.startsWith(PROFILE);
+  const encoded = legacy ? hash : hash.slice(PROFILE.length);
+  if (!SCRYPT_SALT_AND_KEY.test(encoded)) return null;
+  const [salt, key] = encoded.split(":");
+  if (!legacy && salt.length !== SALT_BYTES * 2) return null;
+
+  return { key, legacy, salt };
+};
+
 const scrypt = async (password: string, salt: string, p = 5): Promise<Buffer> =>
   await new Promise((resolve, reject) => {
     crypto.scrypt(
@@ -62,6 +77,15 @@ export class PasswordModel {
     return `${PROFILE}${salt}:${derivedKey.toString("hex")}`;
   }
 
+  /**
+   * Whether {@link verifyPassword} can check a password against this stored
+   * value: scrypt as VitNode writes or once wrote it, or bcrypt (`$2a$`,
+   * `$2b$`, `$2y$`) with cost 10 or 11. Reads the format only.
+   */
+  isSupportedHash(hash: string): boolean {
+    return BCRYPT_HASH.test(hash) || parseScryptHash(hash) !== null;
+  }
+
   needsUpgrade(hash: string): boolean {
     return !hash.startsWith(PROFILE);
   }
@@ -99,13 +123,9 @@ export class PasswordModel {
       return await verifyBcrypt(password, hash);
     }
 
-    const legacy = !hash.startsWith(PROFILE);
-    const encoded = legacy ? hash : hash.slice(PROFILE.length);
-    if (!/^(?:[a-f0-9]{16}|[a-f0-9]{32}):[a-f0-9]{128}$/.test(encoded))
-      return await this.verifyDummyPassword(password);
-    const [salt, key] = encoded.split(":");
-    if (!legacy && salt.length !== SALT_BYTES * 2)
-      return await this.verifyDummyPassword(password);
+    const stored = parseScryptHash(hash);
+    if (!stored) return await this.verifyDummyPassword(password);
+    const { key, legacy, salt } = stored;
     const derivedKey = await scrypt(password, salt, legacy ? 1 : 5);
     const valid = crypto.timingSafeEqual(Buffer.from(key, "hex"), derivedKey);
     // Keep an incorrect legacy password comparable to an unknown account.

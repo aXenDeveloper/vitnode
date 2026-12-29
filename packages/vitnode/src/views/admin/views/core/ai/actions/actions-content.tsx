@@ -2,6 +2,7 @@ import {
   CpuIcon,
   GaugeIcon,
   GearSixIcon,
+  PuzzlePieceIcon,
   WarningIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
@@ -75,8 +76,8 @@ const EditAiActionAction = ({
           render={
             <Button
               aria-label={t("open_label", { title: action.title })}
-              size="icon"
-              variant="ghost"
+              size="icon-sm"
+              variant="outline"
             />
           }
         >
@@ -84,14 +85,22 @@ const EditAiActionAction = ({
         </SheetTrigger>
       </TooltipWithContent>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-        <SheetHeader className="border-b pe-14">
-          <SheetTitle>{action.title}</SheetTitle>
+        <SheetHeader className="gap-2">
+          <div className="flex items-center gap-3">
+            <AiActionIcon
+              enabled={action.settings.enabled}
+              icon={action.icon}
+            />
+            <div className="min-w-0">
+              <SheetTitle>{action.title}</SheetTitle>
+              <p className="text-muted-foreground font-mono text-xs wrap-anywhere">
+                {action.key}
+              </p>
+            </div>
+          </div>
           <SheetDescription className="leading-relaxed text-pretty">
             {action.description}
           </SheetDescription>
-          <p className="text-muted-foreground font-mono text-xs break-all">
-            {action.key}
-          </p>
         </SheetHeader>
         <React.Suspense
           fallback={<FormFieldsPendingSkeleton footer="sheet" rows={5} />}
@@ -156,55 +165,28 @@ const AiActionEnabledSwitch = ({
   );
 };
 
-const AiActionMeta = ({
-  action,
-  models,
-}: Pick<AiActionsContentProps, "models"> & { action: AdminAiAction }) => {
-  const t = useTranslations("admin.ai.actions");
-  const { modelId } = action.settings;
-  const dailyLimit = action.settings.dailyLimit ?? action.defaults.dailyLimit;
-  const canRun = action.compatibleModelIds.length > 0;
-
-  if (canRun && modelId === null && dailyLimit === null) return null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {canRun ? null : (
-        <Badge variant="destructive">
-          <WarningIcon aria-hidden weight="duotone" />
-          {t("no_compatible")}
-        </Badge>
-      )}
-      {modelId === null ? null : (
-        <Badge variant="secondary">
-          <CpuIcon aria-hidden weight="duotone" />
-          {models.find(model => model.id === modelId)?.name ?? modelId}
-        </Badge>
-      )}
-      {dailyLimit === null ? null : (
-        <Badge variant="secondary">
-          <GaugeIcon aria-hidden weight="duotone" />
-          {t("daily_limit", { count: dailyLimit })}
-        </Badge>
-      )}
-    </div>
-  );
-};
-
 const AiActionRow = ({
   action,
   canManage,
+  modelNames,
   models,
   onSave,
-}: Omit<AiActionsContentProps, "actions"> & { action: AdminAiAction }) => {
+}: Omit<AiActionsContentProps, "actions"> & {
+  action: AdminAiAction;
+  modelNames: ReadonlyMap<string, string>;
+}) => {
   const t = useTranslations("admin.ai.actions");
-  const { enabled } = action.settings;
+  const { enabled, modelId, fallbackModelId } = action.settings;
+  const dailyLimit = action.settings.dailyLimit ?? action.defaults.dailyLimit;
+  const modelName = (id: string) => modelNames.get(id) ?? id;
 
   return (
-    <div className="flex items-start gap-3 sm:items-center">
-      <AiActionIcon enabled={enabled} icon={action.icon} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="@container/action">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-1 wrap-anywhere @2xl/action:grid-cols-[auto_minmax(0,1fr)_minmax(9rem,24%)_auto] @2xl/action:gap-x-5 @2xl/action:gap-y-0.5">
+        <div className="@2xl/action:row-span-2">
+          <AiActionIcon enabled={enabled} icon={action.icon} />
+        </div>
+        <div className="col-span-2 flex flex-wrap items-center gap-2 @2xl/action:col-span-1">
           <span
             className={cn(
               "font-medium text-pretty transition-colors",
@@ -217,17 +199,57 @@ const AiActionRow = ({
             <Badge variant="outline">{t("disabled")}</Badge>
           )}
         </div>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+        <p className="text-muted-foreground col-span-full text-sm leading-relaxed text-pretty @2xl/action:col-span-1 @2xl/action:col-start-2 @2xl/action:row-start-2">
           {action.description}
         </p>
-        <AiActionMeta action={action} models={models} />
-      </div>
-      {canManage ? (
-        <div className="flex shrink-0 items-center gap-2">
-          <AiActionEnabledSwitch action={action} onSave={onSave} />
-          <EditAiActionAction action={action} models={models} onSave={onSave} />
+        <div className="text-muted-foreground col-span-2 flex min-w-0 flex-col items-start gap-1 text-sm @2xl/action:col-span-1 @2xl/action:col-start-3 @2xl/action:row-span-2 @2xl/action:row-start-1">
+          {action.compatibleModelIds.length === 0 ? (
+            <span className="text-destructive flex items-center gap-1.5">
+              <WarningIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
+              {t("no_compatible")}
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <CpuIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
+              <span className="sr-only">{t("form.model")}</span>
+              {modelId === null ? t("form.model_default") : modelName(modelId)}
+            </span>
+          )}
+          {fallbackModelId !== null && (
+            <span className="text-xs">
+              {t("form.fallback")} · {modelName(fallbackModelId)}
+            </span>
+          )}
+          {dailyLimit !== null && (
+            <span className="flex items-center gap-1.5 text-xs">
+              <GaugeIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
+              {t("daily_limit", { count: dailyLimit })}
+            </span>
+          )}
         </div>
-      ) : null}
+        {canManage && (
+          <div className="flex items-center justify-end gap-4 @2xl/action:col-start-4 @2xl/action:row-span-2 @2xl/action:row-start-1">
+            <AiActionEnabledSwitch action={action} onSave={onSave} />
+            <EditAiActionAction
+              action={action}
+              models={models}
+              onSave={onSave}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -266,6 +288,7 @@ export const AiActionsContent = ({
     [searchParams],
   );
 
+  const modelNames = new Map(models.map(model => [model.id, model.name]));
   const plugins = [...new Set(actions.map(action => action.pluginId))].sort(
     (a, b) => a.localeCompare(b),
   );
@@ -294,6 +317,7 @@ export const AiActionsContent = ({
   return (
     <DataTableNavigationProvider value={navigation}>
       <ContentDataTable
+        className="table-fixed"
         customNoResults={
           actions.length === 0
             ? { description: t("empty.desc"), title: t("empty.title") }
@@ -332,7 +356,18 @@ export const AiActionsContent = ({
         }
         groupBy={{
           key: row => row.pluginId,
-          label: group => <span className="font-mono">{group.key}</span>,
+          label: group => (
+            <span className="flex items-center gap-2">
+              <PuzzlePieceIcon
+                aria-hidden
+                className="text-success size-4 shrink-0"
+                weight="duotone"
+              />
+              <span className="text-foreground truncate font-mono">
+                {group.key}
+              </span>
+            </span>
+          ),
         }}
         id="ai-actions"
         order={{ defaultOrder: { column: "title", order: "asc" } }}
@@ -351,6 +386,7 @@ export const AiActionsContent = ({
           <AiActionRow
             action={row}
             canManage={canManage}
+            modelNames={modelNames}
             models={models}
             onSave={onSave}
           />

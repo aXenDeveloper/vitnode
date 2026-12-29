@@ -35,6 +35,7 @@ import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 import { json, jsonBody } from "@/modules/openapi";
+import { USER_NAME_PATTERN } from "@/modules/users/lib/credential-limits";
 
 import {
   assertCanAssignRoles,
@@ -43,7 +44,6 @@ import {
 import { adminUserAuditChanges } from "../lib/audit-changes";
 import { userNotFoundResponse } from "../lib/target-user";
 
-const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
 const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const nullableText = (max: number) => z.string().max(max).nullable();
@@ -68,7 +68,7 @@ export const zodUpdateUserAdminSchema = z
     name: z
       .string()
       .min(3)
-      .refine(val => nameRegex.test(val), {
+      .refine(val => USER_NAME_PATTERN.test(val), {
         error: "Invalid name",
       })
       .openapi({ example: "test" }),
