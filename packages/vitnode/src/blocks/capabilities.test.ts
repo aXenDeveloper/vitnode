@@ -84,6 +84,13 @@ describe("constraints a block's data could actually satisfy", () => {
       "cta",
       "hero",
       "text",
+      "online",
+      "recent-members",
+      "staff-online",
+      "role-legend",
+      "community-stats",
+      "recent-activity",
+      "recently-viewed",
     ]);
 
     for (const entry of coreBlocks.blocks) {
