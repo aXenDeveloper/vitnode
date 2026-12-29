@@ -1,0 +1,33 @@
+---
+title: JSON diff
+description: Show which JSON fields a draft adds, removes or changes before someone saves it.
+---
+
+Use `JsonDiff` when someone needs to review a draft. In **AdminCP → System → General**, edit the site name and expand **Review changes** above the save bar. The panel compares the saved site overrides with the values the form will submit.
+
+## Compare two snapshots
+
+Add this component to your settings form and render it above the save button.
+
+```tsx title="settings-changes.tsx"
+import { JsonDiff } from "@vitnode/core/components/ui/json-diff";
+
+export const SettingsChanges = () => (
+  <JsonDiff
+    before={{ themeColor: "#213143", socialImage: { mode: "generated" } }}
+    after={{ themeColor: "#213143", socialImage: { mode: "none" } }}
+    labels={{ before: "Saved", after: "Draft", empty: "No changes" }}
+  />
+);
+```
+
+Only `$.socialImage.mode` appears. The saved row shows `"generated"` and the draft row shows `"none"`. Set both modes to `"none"` to see the empty message.
+
+## Read the changes
+
+- A plus marks an addition and a minus marks a removal. A replacement shows both values under the same path.
+- Object key order has no effect. Arrays compare by index, so inserting the first item can change every following row.
+- Pass parsed JSON to `before` and `after`. A missing key differs from a key set to `null`.
+- Translate the three strings in `labels` for the reader. Use `className` to style the panel.
+
+Only pass fields the reader may see. Remove secrets from both snapshots on the server before sending them to the browser.

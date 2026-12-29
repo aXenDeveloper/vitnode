@@ -1,0 +1,44 @@
+---
+title: Cron Builder
+description: Preview a five-field cron expression and copy it into a VitNode plugin.
+icon: Clock
+---
+
+Open **Debug Panel → Cron & queue** at `/admin/core/debug/cron`. In **Cron builder**, set **Repeat** to **Monday to Friday**, **Hour** to **09** and **Minute** to **30**. The preview reads `30 9 * * 1-5`.
+
+Choose **Copy** and paste the expression into the `schedule` property of [a cron job](/docs/dev/cron). The preview uses server time. Changing it leaves registered jobs untouched.
+
+## Add a preview to your page
+
+Include `admin.advanced.cron` and `core.global` in the route's message namespaces. The builder starts at 03:00 daily. Use `defaultFrequency` to choose another recurrence and `onValueChange` to receive the expression after each edit.
+
+```tsx
+import { CronBuilder } from "@vitnode/core/components/ui/cron-builder";
+import { useState } from "react";
+
+export const ScheduleExample = () => {
+  const [schedule, setSchedule] = useState("0 3 * * 1");
+
+  return (
+    <>
+      <CronBuilder defaultFrequency="weekly" onValueChange={setSchedule} />
+      <pre>{JSON.stringify({ schedule }, null, 2)}</pre>
+    </>
+  );
+};
+```
+
+Select Sunday. The JSON should now contain `"schedule": "0 3 * * 0"`.
+
+## Schedule options
+
+| `defaultFrequency` | Initial expression | When it runs                     |
+| ------------------ | ------------------ | -------------------------------- |
+| `interval`         | `*/15 * * * *`     | Every 15 minutes                 |
+| `hourly`           | `0 * * * *`        | At the start of each hour        |
+| `daily`            | `0 3 * * *`        | Every day at 03:00               |
+| `weekdays`         | `0 3 * * 1-5`      | Monday through Friday at 03:00   |
+| `weekly`           | `0 3 * * 1`        | Monday at 03:00                  |
+| `monthly`          | `0 3 1 * *`        | The first of each month at 03:00 |
+
+Intervals divide evenly into an hour. Monthly schedules skip months that lack the chosen day. For example, a job set to run on the 31st skips April.
