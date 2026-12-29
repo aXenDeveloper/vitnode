@@ -4,6 +4,7 @@ import {
   NewspaperIcon,
 } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
+import { commercePlugin } from '@vitnode/commerce/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
@@ -51,6 +52,7 @@ export const vitNodeConfig = buildConfig({
   },
   navigation: {
     header: [
+      { item: { itemId: 'store', pluginId: '@vitnode/commerce' } },
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
@@ -62,7 +64,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), forumPlugin()],
+  plugins: [blogPlugin(), commercePlugin(), forumPlugin()],
   theme: {
     defaultTheme: 'system',
   },

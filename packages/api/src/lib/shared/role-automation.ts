@@ -8,7 +8,7 @@ export const ROLE_GRANT_SLOTS = ["primary", "secondary"] as const;
 export type RoleGrantSlot = (typeof ROLE_GRANT_SLOTS)[number];
 
 /** Who created a grant: staff by hand or a promotion rule. */
-export const ROLE_GRANT_SOURCES = ["admin", "promotion"] as const;
+export const ROLE_GRANT_SOURCES = ["admin", "promotion", "purchase"] as const;
 export type RoleGrantSource = (typeof ROLE_GRANT_SOURCES)[number];
 
 /**

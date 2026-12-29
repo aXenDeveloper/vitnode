@@ -3,6 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type {
   PaymentCheckoutState,
   PaymentProviderApiPlugin,
+  ProviderRefund,
 } from "@/lib/payments/provider";
 
 import {
@@ -84,6 +85,7 @@ export const FakePaymentAdapter = ({
   }
 
   const checkouts = new Map<string, FakeCheckout>();
+  const refunds = new Map<string, ProviderRefund & { checkoutId: string }>();
   let unavailable = false;
 
   const assertAvailable = () => {
@@ -126,6 +128,57 @@ export const FakePaymentAdapter = ({
     id,
     name,
     type: "fake",
+    sandbox: true,
+    refunds: {
+      create: async ({ checkoutId, key, amount }) =>
+        Promise.resolve().then(() => {
+          assertAvailable();
+          const previous = refunds.get(key);
+          if (
+            previous &&
+            previous.amount === amount &&
+            previous.checkoutId === checkoutId
+          )
+            return { ...previous };
+          const checkout = find(checkoutId);
+          const sum = [...refunds.values()].reduce(
+            (n, r) => n + (r.checkoutId === checkoutId ? r.amount : 0),
+            0,
+          );
+          if (
+            previous ||
+            checkout.status !== "succeeded" ||
+            !checkout.amount ||
+            !checkout.currency ||
+            !Number.isSafeInteger(amount) ||
+            amount <= 0 ||
+            amount + sum > checkout.amount
+          )
+            throw new PaymentProviderError({
+              code: "invalid_refund",
+              kind: "rejected",
+              message: "Invalid test refund.",
+            });
+          const row = {
+            checkoutId,
+            id: "fake_re_" + crypto.randomUUID(),
+            key,
+            amount,
+            currency: checkout.currency,
+            status: "succeeded" as const,
+          };
+          refunds.set(key, row);
+          return { ...row };
+        }),
+      list: async checkoutId =>
+        Promise.resolve().then(() => {
+          assertAvailable();
+          find(checkoutId);
+          return [...refunds.values()]
+            .filter(r => r.checkoutId === checkoutId)
+            .map(row => ({ ...row }));
+        }),
+    },
     checkouts,
 
     createCheckout: async args =>

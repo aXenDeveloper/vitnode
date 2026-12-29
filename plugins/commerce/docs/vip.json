@@ -1,0 +1,11 @@
+{
+  "name": "VIP",
+  "category": "Memberships",
+  "source": "core:role:50",
+  "status": "active",
+  "revision": 0,
+  "variants": [
+    { "name": "30 days", "days": 30, "amount": 4900 },
+    { "name": "90 days", "days": 90, "amount": 11900 }
+  ]
+}

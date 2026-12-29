@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { membershipsQueryOptions } from "@/views/auth/settings/memberships/memberships-api";
@@ -11,6 +12,7 @@ import { MEMBERSHIPS_NAMESPACES } from "./route";
 const MembershipsPanel = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.memberships");
   const query = useQuery(membershipsQueryOptions({ userId }));
+  const router = useRouter();
 
   return (
     <>
@@ -19,6 +21,14 @@ const MembershipsPanel = ({ userId }: { userId: number }) => {
         page="memberships"
         title={t("title")}
       />
+      {Object.hasOwn(router.routesByPath, "/commerce") && (
+        <a
+          className="text-primary underline-offset-4 hover:underline"
+          href="/commerce"
+        >
+          {t("purchases")}
+        </a>
+      )}
       <MembershipsList query={query} />
     </>
   );
