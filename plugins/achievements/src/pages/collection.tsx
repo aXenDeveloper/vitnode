@@ -73,7 +73,9 @@ const Collection = ({
         <CardContent className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold">{t("level", { level })}</h2>
-            <span className="font-semibold tabular-nums">{t("xp", { xp })}</span>
+            <span className="font-semibold tabular-nums">
+              {t("xp", { xp })}
+            </span>
           </div>
           <Progress
             aria-label={t("levelProgress", { level: level + 1 })}
