@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 766cbfdc0dbb6f82b97dc1447c0225acb23dc186
+          ref: 99ca4f454b6d6a1b9b7a78e70640153a7e4d1782
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -24,9 +24,9 @@ jobs:
             if docker exec vitnode_postgres_dev_bun pg_isready -h 127.0.0.1 -U root -d vitnode; then break; fi
             sleep 2
           done
-          sed -i 's|http://localhost:8000|http://localhost:3000|g' apps/demo/.env
-          export VITNODE_API_URL=http://localhost:3000 VITNODE_WEB_URL=http://localhost:3000
+          export VITNODE_API_URL=http://localhost:8000 VITNODE_WEB_URL=http://localhost:3000
           bun run turbo build:scripts build:plugins api#db:prepare --concurrency=2
+          (cd apps/api && NODE_ENV=development PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
           (cd apps/demo && bun run build && NODE_ENV=production PORT=3000 bun .output/server/index.mjs) > "$RUNNER_TEMP/demo.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/demo.pid"
           cd "$RUNNER_TEMP"
@@ -44,11 +44,11 @@ jobs:
           DEMO_PASS: DemoAdminQueue8-Local!
         run: |
           node --input-type=module <<'JS'
-          const r=await fetch("http://localhost:3000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
+          const r=await fetch("http://localhost:8000/api/@vitnode/core/users/sign_up",{method:"POST",headers:{"content-type":"application/json","origin":"http://localhost:3000"},body:JSON.stringify({email:"demo-admin@example.com",name:"DemoAdmin",password:process.env.DEMO_PASS})});
           console.log("CREATE",r.status);
           if(!r.ok)throw Error("Registration failed");
           JS
-          timeout 160 bun run demo:seed --api http://localhost:3000 --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
+          timeout 160 bun run demo:seed --admin-email demo-admin@example.com --admin-password "$DEMO_PASS" --only blog,forum,legal > "$RUNNER_TEMP/seed.log" 2>&1 || echo "Seed partial"
           grep -E '^  (people|forums|articles|topics|categories|posts)|^Error:' "$RUNNER_TEMP/seed.log" | cut -c 1-140 | tail -n 15 || true
       - name: Evaluate routes on isolated sessions
         env:
@@ -58,7 +58,7 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium } from "playwright";
           import { readFileSync } from "node:fs";
-          const base='http://localhost:3000',api="http://localhost:3000/api/@vitnode/core/users/";
+          const base='http://localhost:3000',api="http://localhost:8000/api/@vitnode/core/users/";
           const axe=readFileSync("node_modules/axe-core/axe.min.js","utf8");
           const browser=await chromium.launch({channel:"chrome"});
           const guest=await browser.newContext({locale:'en-US',reducedMotion:'reduce'}),member=await browser.newContext({locale:'en-US',reducedMotion:'reduce'});
@@ -68,8 +68,8 @@ jobs:
           const credentials={email:"demo-admin@example.com",password:process.env.DEMO_PASS};
           const sr=await member.request.post(api+"sign_in",{data:credentials,headers:{origin:base}});
           console.log("MEMBER",sr.status());
-          const law=await member.request.get("http://localhost:3000/api/@vitnode/core/legal/terms/acceptance",{headers:{origin:base}});
-          if(law.ok()){const state=await law.json();if(state.standing?.status==="required"&&state.effective){const ack=await member.request.post("http://localhost:3000/api/@vitnode/core/legal/terms/accept",{headers:{origin:base},data:{accepted:true,languageCode:state.effective.languageCode,version:state.effective.version}});console.log("DEMO TERMS",ack.status())}}
+          const law=await member.request.get("http://localhost:8000/api/@vitnode/core/legal/terms/acceptance",{headers:{origin:base}});
+          if(law.ok()){const state=await law.json();if(state.standing?.status==="required"&&state.effective){const ack=await member.request.post("http://localhost:8000/api/@vitnode/core/legal/terms/accept",{headers:{origin:base},data:{accepted:true,languageCode:state.effective.languageCode,version:state.effective.version}});console.log("DEMO TERMS",ack.status())}}
           const live=await operator.newPage();
           const sign=async()=>{
            await live.goto(base+"/admin?returnTo=%2Fadmin%2Fcore%2Fusers",{waitUntil:'domcontentloaded'});
@@ -103,14 +103,14 @@ jobs:
             await page.setViewportSize({width:1366,height:900});
             const response=await page.goto(base+path,{waitUntil:"domcontentloaded",timeout:35000});
             await page.waitForLoadState("networkidle",{timeout:3500}).catch(()=>{});
-            await page.waitForTimeout(650);
+            await page.waitForTimeout(450);
             const target=new URL(page.url()).pathname;
             const titles=await page.locator("h1").allTextContents();
             if(!await page.locator("button").count())throw Error("no controls");
             await page.evaluate(axe);
             const views=[];
             for(const [width,height] of [[1366,900],[320,640],[390,844]]){
-             await page.setViewportSize({width,height});await page.waitForTimeout(180);
+             await page.setViewportSize({width,height});await page.waitForTimeout(280);
              if(width===320&&/staff\/.*create|warnings\/actions|^\/terms$|^\/privacy$/.test(path)&&target===path){
               const pic=(await page.screenshot({type:'jpeg',quality:80,animations:'disabled'})).toString("base64");
               const name=path.slice(1).replaceAll('/','-')+'-320.jpg';
@@ -123,7 +123,7 @@ jobs:
               const nodes=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
               return [w,d.scrollWidth-d.clientWidth,dup,document.querySelectorAll('button button,a[href] a[href],form form').length,nodes.violations.map(v=>[v.id,v.nodes.length,v.nodes.slice(0,2).map(n=>[n.target.join(' ').slice(0,100),n.failureSummary.slice(0,190)])])];
              },width);views.push(v);
-             if(width===320&&path.startsWith("/admin/")){
+             if(width===320&&/staff\/.*create|warnings\/actions/.test(path)){
                let walk=[];for(let i=0;i<14;i++){await page.keyboard.press("Tab");walk.push(await page.evaluate(()=>document.activeElement?.getAttribute("data-slot")||document.activeElement?.tagName))}
                if(/staff\/.*create|warnings\/actions/.test(path))console.log('FOCUS',path,JSON.stringify(walk));
              }
@@ -132,9 +132,16 @@ jobs:
             if(path===target&&response?.status()===200)done.add(path);
            }catch(e){console.log("SKIP",path,e.message.slice(0,135))}finally{await page.close()}
           };
-          const paths=["/admin/core/staff/admins/create","/admin/core/staff/moderators/create","/admin/core/moderation/warnings/actions","/admin/core/system/navigation","/admin/core/system/general","/admin/core/ai","/admin/core/users","/settings","/modcp/approvals","/modcp/reports","/users/Jonas-Berg","/forum/topics/24-meetup-recap-our-first-community-coffee-morning","/forum/announcements","/blog","/privacy","/terms","/admin/core/ai/actions","/admin/core/users/roles/temporary"];
-          for(let i=0;i<paths.length;i+=2)await Promise.all(paths.slice(i,i+2).map(probe));
-          for(const path of paths.filter(p=>!done.has(p)).slice(0,2))await probe(path);
+          const paths=[...routes,...["/blog/article/cold-brew-season-is-coming-a-recipe-and-a-challenge","/blog/category/community","/forum/topics/39-espresso-machines-80-off-limited-stock","/forum/off-topic","/users/Jonas-Berg","/forum/topics/24-meetup-recap-our-first-community-coffee-morning","/forum/announcements","/users/DemoAdmin"]];
+          for(let i=0;i<paths.length;i+=3)await Promise.all(paths.slice(i,i+3).map(probe));
+          for(const path of paths.filter(p=>!done.has(p)&&!['/','/modcp','/login/reset-password'].includes(p)).slice(0,9))await probe(path);
+          const server=await browser.newContext({locale:"en-US",reducedMotion:"reduce",storageState:await operator.storageState(),viewport:{width:320,height:640}});
+          await server.route('**/*',r=>r.request().resourceType()==='script'?r.abort():r.continue());
+          for (const path of ['/admin/core/staff/admins/create','/admin/core/staff/moderators/create','/admin/core/moderation/warnings/actions']){
+           const p=await server.newPage();try{await p.goto(base+path,{waitUntil:"domcontentloaded"});await p.evaluate(()=>document.fonts.ready);await p.evaluate(axe);
+           const res=await p.evaluate(async()=>{let x=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});return [location.pathname,document.querySelectorAll("button").length,x.violations.map(v=>[v.id,v.nodes.length]),[...document.querySelectorAll('[data-slot=table-container],[data-slot=tabs-list]')].map(e=>[e.dataset.slot,e.clientWidth,e.scrollWidth,e.clientHeight,e.scrollHeight])]});console.log('SSR',JSON.stringify(res));}catch(e){console.log('SSR FAIL',path,e.message.slice(0,100))}finally{await p.close()}
+          }
+          await server.close();
           console.log("COMPLETE",done.size,paths.length);
           await browser.close();
           
@@ -145,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 766cbfdc0dbb6f82b97dc1447c0225acb23dc186
+          ref: 99ca4f454b6d6a1b9b7a78e70640153a7e4d1782
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
