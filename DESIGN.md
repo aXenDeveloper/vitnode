@@ -2,7 +2,7 @@
 
 VitNode pairs a near-white canvas and white panels with a cool, layered dark theme. Use spacing and type to group content. Reserve blue for the main action, links and selection. Use status colors only when a state has a name.
 
-The shared [theme](packages/vitnode/src/theme.css) defines the values. Both [VitNode](apps/web/src/styles.css) and the [starter](packages/create-vitnode-app/copy-of-vitnode-app/root/src/styles.css) import `@vitnode/core/styles/theme.css`. Plugins inherit the host theme. [UI docs](apps/web/content/docs/ui/index.mdx) show the live scales and current component APIs.
+The shared [theme](packages/vitnode/src/theme.css) defines the values. Both [VitNode](apps/demo/src/styles.css) and the [starter](packages/create-vitnode-app/copy-of-vitnode-app/root/src/styles.css) import `@vitnode/core/styles/theme.css`. Plugins inherit the host theme. [UI docs](docs/ui/index.mdx) show the live scales and current component APIs.
 
 ## Foundations
 

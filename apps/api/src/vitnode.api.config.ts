@@ -119,9 +119,7 @@ export const vitNodeApiConfig = buildApiConfig({
     }),
     logo: {
       text: "VitNode Email Test",
-      // Served by the web app, not by this one. Stage 17 moved the file from
-      // `apps/docs/public` (which answered on 3000) to `apps/web/public`, and
-      // `vite dev --port 3000` is where that is reachable.
+      // The demo serves this logo from apps/demo/public.
       src: "http://localhost:3000/logo_vitnode_dark.png",
     },
   },

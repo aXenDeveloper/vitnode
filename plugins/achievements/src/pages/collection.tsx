@@ -2,6 +2,9 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions } from "@tanstack/react-query";
+import { Badge } from "@vitnode/core/components/ui/badge";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
+import { Progress } from "@vitnode/core/components/ui/progress";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useLocale } from "@vitnode/core/tanstack/i18n";
@@ -59,31 +62,29 @@ const Collection = ({
             {t("description")}
           </p>
         </div>
-        <p className="bg-muted rounded-full px-3 py-1 text-sm font-medium">
+        <Badge size="md" variant="secondary">
           {t("total", {
             earned: badges.filter(b => b.earnedAt).length,
             total: badges.length,
           })}
-        </p>
+        </Badge>
       </header>
-      <section
-        className="bg-card flex flex-col gap-3 rounded-2xl border p-5"
-        aria-label={t("level", { level })}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">{t("level", { level })}</h2>
-          <span className="font-semibold tabular-nums">{t("xp", { xp })}</span>
-        </div>
-        <progress
-          className="accent-primary h-2 w-full"
-          aria-label={t("levelProgress", { level: level + 1 })}
-          value={levelXp}
-          max={levelXp + nextLevelXp}
-        />
-        <p className="text-muted-foreground text-sm">
-          {t("remaining", { xp: nextLevelXp, level: level + 1 })}
-        </p>
-      </section>
+      <Card render={<section />} aria-label={t("level", { level })}>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">{t("level", { level })}</h2>
+            <span className="font-semibold tabular-nums">{t("xp", { xp })}</span>
+          </div>
+          <Progress
+            aria-label={t("levelProgress", { level: level + 1 })}
+            value={levelXp}
+            max={levelXp + nextLevelXp}
+          />
+          <p className="text-muted-foreground text-sm">
+            {t("remaining", { xp: nextLevelXp, level: level + 1 })}
+          </p>
+        </CardContent>
+      </Card>
       {badges.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
@@ -91,51 +92,50 @@ const Collection = ({
           {badges.map(b => {
             const title = label(b.title, locale);
             return (
-              <li
-                className="bg-card flex flex-col items-start gap-4 rounded-2xl border p-5"
-                key={b.id}
-              >
-                <div className="flex w-full items-center justify-between gap-3">
-                  <div
-                    className={
-                      b.earnedAt
-                        ? "bg-primary text-primary-foreground rounded-2xl p-3"
-                        : "bg-muted text-muted-foreground rounded-2xl p-3"
-                    }
-                  >
-                    <BadgeArtwork name={b.icon} size={38} />
+              <Card key={b.id} render={<li />}>
+                <CardContent className="flex flex-col items-start gap-4">
+                  <div className="flex w-full items-center justify-between gap-3">
+                    <div
+                      className={
+                        b.earnedAt
+                          ? "bg-primary text-primary-foreground rounded-2xl p-3"
+                          : "bg-muted text-muted-foreground rounded-2xl p-3"
+                      }
+                    >
+                      <BadgeArtwork name={b.icon} size={38} />
+                    </div>
+                    <Badge variant={b.earnedAt ? "success" : "secondary"}>
+                      {t("xp", { xp: b.xp })}
+                    </Badge>
                   </div>
-                  <span className="bg-muted rounded-full px-3 py-1 text-sm font-medium tabular-nums">
-                    {t("xp", { xp: b.xp })}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col gap-1">
-                  <h2 className="text-lg font-semibold text-balance">
-                    {title}
-                  </h2>
-                  <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-                    {label(b.description, locale)}
-                  </p>
-                </div>
-                {b.earnedAt ? (
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <CheckCircleIcon aria-hidden weight="duotone" size={20} />
-                    {t("earned", { date: date.format(new Date(b.earnedAt)) })}
+                  <div className="flex flex-1 flex-col gap-1">
+                    <h2 className="text-lg font-semibold text-balance">
+                      {title}
+                    </h2>
+                    <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+                      {label(b.description, locale)}
+                    </p>
                   </div>
-                ) : (
-                  <div className="flex w-full items-center gap-3">
-                    <progress
-                      aria-label={title}
-                      className="accent-primary h-2 min-w-0 flex-1"
-                      max={b.goal}
-                      value={b.count}
-                    />
-                    <span className="text-muted-foreground text-sm tabular-nums">
-                      {t("progress", { count: b.count, goal: b.goal })}
-                    </span>
-                  </div>
-                )}
-              </li>
+                  {b.earnedAt ? (
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <CheckCircleIcon aria-hidden weight="duotone" size={20} />
+                      {t("earned", { date: date.format(new Date(b.earnedAt)) })}
+                    </div>
+                  ) : (
+                    <div className="flex w-full items-center gap-3">
+                      <Progress
+                        aria-label={title}
+                        className="min-w-0 flex-1"
+                        max={b.goal}
+                        value={b.count}
+                      />
+                      <span className="text-muted-foreground text-sm tabular-nums">
+                        {t("progress", { count: b.count, goal: b.goal })}
+                      </span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             );
           })}
         </ul>

@@ -20,6 +20,7 @@ import {
   invalidateForumTopics,
   moveTopic,
 } from "./forum-queries";
+import { topicDestinations } from "./topic-destinations";
 import { ForumCascader, ForumDescription } from "./topic-forum-picker";
 
 /** The picker with the chosen forum's description under it, as it changes. */
@@ -94,7 +95,11 @@ const TopicMoveForm = ({
     );
   }
 
-  const ids = forums.data.map(forum => String(forum.id));
+  const targets = topicDestinations(
+    forums.data,
+    forum => !forum.metadata.redirectUrl,
+  );
+  const ids = targets.map(forum => String(forum.id));
   const [first, ...rest] = ids;
   if (first === undefined) return null;
   const current = String(currentForumId);
@@ -104,9 +109,7 @@ const TopicMoveForm = ({
       fields={[
         {
           id: "forum",
-          component: props => (
-            <MoveForumField {...props} forums={forums.data} />
-          ),
+          component: props => <MoveForumField {...props} forums={targets} />,
         },
       ]}
       formSchema={z.object({

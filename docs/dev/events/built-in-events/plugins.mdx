@@ -1,0 +1,141 @@
+---
+title: Plugins
+description: Events the first-party blog and forum plugins emit on top of their Content Engine events.
+icon: PuzzlePiece
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import actions from '../../../guides/forum/forum-actions.webp'
+
+The blog and forum plugins emit the [Content Engine events](/docs/dev/events/built-in-events/content-engine#content-engine-events) for their content types, plus the plugin events below.
+
+## Integration access
+
+Import `integrationAccessChangedEvent` from `@vitnode/api/events/integrations`. Core emits `integration.access.changed` when a member grants a plugin access to their account (`granted`) or removes it (`revoked`). Each permission gets its own event.
+
+The payload includes `action`, `plugin`, `provider`, `permission` and `userId`. Use the [integration client](/docs/dev/sso/integrations) to check current access. An event does not guarantee that the provider credential is still valid.
+
+## Blog events
+
+```ts
+import {
+  blogCategoryCreatedEvent,
+  blogCategoryDeletedEvent,
+  blogCategoryUpdatedEvent,
+  blogPostCreatedEvent,
+  blogPostDeletedEvent,
+  blogPostUpdatedEvent,
+} from '@vitnode/blog/api/event-definitions'
+```
+
+| Event                   | Payload                   | Re-emitted from                 |
+| ----------------------- | ------------------------- | ------------------------------- |
+| `blog.post.created`     | `{ postId, categoryId }`  | `content.blog.post.created`     |
+| `blog.post.updated`     | `{ postId, categoryId }`  | `content.blog.post.updated`     |
+| `blog.post.deleted`     | `{ postId }`              | `content.blog.post.deleted`     |
+| `blog.category.created` | `{ categoryId }`          | `content.blog.category.created` |
+| `blog.category.updated` | `{ categoryId }`          | `content.blog.category.updated` |
+| `blog.category.deleted` | `{ categoryId, postIds }` | `content.blog.category.deleted` |
+
+<Callout type="warn" title="These six names are compatibility adapters">
+  Listeners on the blog's own `admin` module re-emit them from
+  `content.blog.post.*` and `content.blog.category.*`, so existing consumers
+  keep working. For anything new, listen to the `content.*` events through
+  `contentEvent()`: they carry changed fields, revision ids, publication
+  transitions, per-locale translation events and slug history.
+</Callout>
+
+A duplicated article re-emits `blog.post.created` once. `duplicated`, `hidden` and `unhidden` have no blog adapter.
+
+| Field        | Events                                   | Description                                                                                                                                                                                                           |
+| ------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postId`     | `blog.post.*`                            | Id of the post.                                                                                                                                                                                                       |
+| `categoryId` | `blog.post.created`, `blog.post.updated` | The post's first category. An article can be in many categories, and this payload has room for one: read the full set from the article's relations.                                                                   |
+| `categoryId` | `blog.category.*`                        | Id of the category.                                                                                                                                                                                                   |
+| `postIds`    | `blog.category.deleted`                  | Always empty. Memberships live in the `blog_posts_category_id` junction table, which references the category with `ON DELETE RESTRICT`, so a successful delete had nothing to cascade. Kept so old listeners compile. |
+
+- `blog.post.created` and `blog.post.updated`: the adapter reads the article's categories back to fill `categoryId`. A record deleted in between, or one with no categories yet, is not announced.
+- `blog.post.deleted` has no `categoryId`: the row is gone, and a guessed id would put a wrong value in an audit trail. To know the category, watch `content.blog.post.deleted` and keep your own index.
+- `blog.category.deleted` never needs to fan out to posts, because a category with posts cannot be deleted.
+
+Use the post events to push a realtime "new post" notification, share a post from a queue task, or keep related posts in sync. Use the category events to keep a cached navigation tree or an external CMS taxonomy in sync.
+
+## Forum events
+
+Topics and comments emit `content.forum.topic.*` and `content.forum.comment.*`. Pinning is a moderation flag kept beside the topic, not a field, so it opens no revision and emits no `content.forum.topic.updated`. It has its own events:
+
+```ts
+import {
+  forumTopicPinnedEvent,
+  forumTopicUnpinnedEvent,
+} from '@vitnode/forum/api/event-definitions'
+```
+
+| Event                  | Payload                         | Fires when                                                        |
+| ---------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| `forum.topic.pinned`   | `{ topicId, forumId, actorId }` | A moderator pins a topic to the top of its forum, after the write |
+| `forum.topic.unpinned` | `{ topicId, forumId, actorId }` | A moderator unpins a topic, after the write                       |
+
+Saving the state a topic already has emits nothing. `forumId` is the forum the topic is in, and so pinned in. `actorId` is the moderator: a user with the topic's `can_edit` moderator permission for that forum.
+
+Use them to write an audit trail, tell the author their topic was pinned, or announce a pinned topic in a chat channel.
+
+A topic's [solution](/docs/guides/forum/solutions) is kept beside it the same way, with two events:
+
+```ts
+import {
+  forumTopicSolutionClearedEvent,
+  forumTopicSolutionSelectedEvent,
+} from '@vitnode/forum/api/event-definitions'
+```
+
+| Event                           | Fires when                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `forum.topic.solution_selected` | The starter or a moderator marks a reply as the answer, or replaces the answer, after the write |
+| `forum.topic.solution_cleared`  | The answer is removed by hand, or by the forum when the reply is hidden, unpublished or deleted |
+
+Both carry `{ topicId, forumId, commentId, previousCommentId, actorId, byModerator, version }`. `commentId` is `null` once cleared. `actorId` is `null` when the forum cleared it after a moderation change to the reply; `byModerator` is `true` when the actor used `can_manage_solutions` rather than owning the topic. Choosing the reply that is already the answer emits nothing. A permanently deleted reply is cleared by the database without an event; listen to `content.forum.comment.deleted` if you need it.
+
+<ImgDocs
+  src={actions}
+  alt="A forum topic with its moderator menu open, showing Pin topic, Close topic, Move topic, Edit and Report topic"
+/>
+
+### Forum poll events
+
+[Topic polls](/docs/guides/forum/polls) emit their own events after the write commits. None carries a voter or a choice.
+
+```ts
+import {
+  forumPollClosedEvent,
+  forumPollCreatedEvent,
+  forumPollRemovedEvent,
+  forumPollSuppressedEvent,
+  forumPollUpdatedEvent,
+  forumPollVotedEvent,
+} from '@vitnode/forum/api/event-definitions'
+```
+
+| Event                   | Payload                                               | Fires when                                                                         |
+| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `forum.poll.created`    | `{ pollId, topicId, forumId, actorId }`               | A topic was created with a poll, live or waiting for review                        |
+| `forum.poll.updated`    | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator changed the poll, or a moderator applied a waiting change |
+| `forum.poll.removed`    | `{ pollId, topicId, forumId, actorId }`               | The poll was removed before its first ballot                                       |
+| `forum.poll.voted`      | `{ pollId, topicId, forumId }`                        | A ballot was cast or replaced. An identical retry emits nothing                    |
+| `forum.poll.closed`     | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator closed the poll. A deadline passing emits nothing        |
+| `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |
+
+[Importing](/docs/dev/plugins/forum/history) older pins, answers, polls and votes emits none of the forum events.
+
+Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
+## Achievement events
+
+The optional [Achievements plugin](/docs/dev/plugins/achievements) exports its event definitions from `@vitnode/achievements/api/builders`.
+
+| Event | Definition | Payload | When |
+| --- | --- | --- | --- |
+| `achievements.earned` | `earnedEvent` | `{ id, userId }` | Once after a member completes a badge |
+| `achievements.settings_changed` | `settingsChangedEvent` | `{ id, enabled, icon, xp }` | After an administrator saves a badge |
+
+Here `id` is the permanent rule name, for example `forum.pollster`.

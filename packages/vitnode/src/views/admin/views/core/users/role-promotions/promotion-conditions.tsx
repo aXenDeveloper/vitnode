@@ -56,7 +56,7 @@ import type { AdminPromotionCriteria } from "./role-promotions-api";
 
 import { RolesPicker, useContentTypeNames } from "./promotion-shared";
 
-export const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const ICONS: Record<string, PhosphorIcon> = {
   account_age_days: CalendarDotsIcon,

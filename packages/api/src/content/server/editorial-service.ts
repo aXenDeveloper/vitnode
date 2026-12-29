@@ -1125,7 +1125,7 @@ export const createContentEditorialService = <
           values: patch,
         },
       );
-      await resolveContentContainerAssignment(tx, definition, patch);
+      await resolveContentContainerAssignment(tx, definition, patch, current);
 
       // The version guard runs first, before a junction or child row is
       // touched: a writer with a stale `expectedVersion` fails here and leaves
@@ -1574,7 +1574,12 @@ export const createContentEditorialService = <
           await assertContentFileReferences(c, definition, patch, tx, {
             existing: async () => Promise.resolve(patch),
           });
-          await resolveContentContainerAssignment(tx, definition, patch);
+          await resolveContentContainerAssignment(
+            tx,
+            definition,
+            patch,
+            current,
+          );
         } catch (error) {
           if (
             !(error instanceof ContentFileReferenceError) &&
