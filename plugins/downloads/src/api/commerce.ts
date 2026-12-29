@@ -1,6 +1,7 @@
+import type { SQLWrapper } from "drizzle-orm";
 import type { z } from "zod";
 
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 
 import type { Ctx, Db } from "./common";
 
@@ -143,6 +144,16 @@ export const downloadsCommerceHandler = (
     name: "license",
     schema: sale,
     available,
+    publicListing: (source: SQLWrapper) => sql`exists (
+      select 1 from ${editions}
+      join ${resources} on ${resources.id} = ${editions.resourceId}
+      join ${releases} on ${releases.editionId} = ${editions.id}
+      where ${source} = 'downloads:edition:' || ${editions.id}::text
+        and ${resources.published}
+        and not ${editions.free}
+        and ${releases.withdrawnAt} is null
+        and ${releases.publishedAt} <= now()
+    )`,
     check: async (db: Db, _userId: number, item: z.infer<typeof sale>) =>
       available(db, item.source),
     execute: async (c: Ctx, op: SaleOperation) => {

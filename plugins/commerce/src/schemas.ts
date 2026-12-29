@@ -19,6 +19,7 @@ export const settingsSchema = z.object({
 const label = z.string().trim().min(1).max(100);
 export const variantSchema = z.object({
   name: label,
+  summary: z.string().trim().max(320).optional(),
   days: z.int().min(1).max(3650),
   amount: z.int().min(0).max(99999999).nullable(),
 });

@@ -16,6 +16,16 @@ In the VitNode workspace, include `commerceApiPlugin()` from `@vitnode/commerce/
 4. In **Products**, set the source to `core:role:42`, replacing `42` with that role’s ID. Create two variants of 30 and 90 days. For PLN, enter `4900` for 49 zł and `11900` for 119 zł. A zero amount makes a variant free. An unavailable variant is hidden.
 5. Activate the product and enable orders in **Store settings**.
 
+## Browse the store
+
+Staff manage one catalog in **AdminCP → Commerce → Products**. Give each product a customer-facing name and category, and describe each variant in **What’s included**. A draft or archived product stays out of the public catalog.
+
+Guests can search product names and categories at `/commerce`. Polish searches also work without accents. **Free** includes products with a free option. **Paid only** excludes those products. Price sorting groups currencies and compares the lowest available amount in each group. Each page contains up to nine products.
+
+Open a product at `/commerce/products/42` to compare options. The store lists eligible role products and public sources explicitly registered by the host. A source must still be available at checkout. Paid offers require a sandbox provider. Members can return to `/commerce/orders` for receipts or pending payments even when new orders are disabled.
+
+For screenshots on a disposable localhost installation, run `bun run scripts/demo/commerce.ts` with the web and API servers running. This creates twelve roles and products in a fresh store through AdminCP and enables orders. Set `DEMO_BASE`, `DEMO_API`, `DEMO_EMAIL` and `DEMO_PASSWORD` if your local setup differs from the defaults. Without a sandbox provider the demo creates free options.
+
 ## Verify the purchase
 
 Sign in with an ordinary member account and open `/commerce`. Choose a variant, confirm the quote and finish checkout. Wait for the worker to deliver the role. Check **Settings → Memberships** and the order receipt. The redirect alone cannot grant access.

@@ -11,6 +11,14 @@ export const routes = definePluginRoutes([
     messages: ["@vitnode/commerce.ui", "@vitnode/commerce.admin.nav"],
   }),
   page("/commerce", {
+    component: lazy(() => import("./pages/storefront")),
+    messages: ["@vitnode/commerce.ui"],
+  }),
+  page("/commerce/products/:id", {
+    component: lazy(() => import("./pages/storefront")),
+    messages: ["@vitnode/commerce.ui"],
+  }),
+  page("/commerce/orders", {
     requires: "authenticated",
     component: lazy(() => import("./pages/purchases")),
     messages: ["@vitnode/commerce.ui", "@vitnode/commerce.admin.nav"],
