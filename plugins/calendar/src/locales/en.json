@@ -1,0 +1,49 @@
+{
+  "@vitnode/calendar": {
+    "title": "Calendar",
+    "desc": "Community events",
+    "name": "Event title",
+    "place": "Location",
+    "starts": "Local start",
+    "zone": "Time zone",
+    "minutes": "Duration in minutes",
+    "weeks": "Weekly occurrences, including the first (1–12)",
+    "detail": "Description",
+    "new": "New event",
+    "edit": "Edit occurrence",
+    "save": "Save",
+    "saved": "Event saved",
+    "back": "Back",
+    "cancelled": "Cancelled",
+    "prev": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "agenda": "Agenda",
+    "month": "Month",
+    "retry": "Try again",
+    "empty": "No events for this period.",
+    "loading": "Loading events…",
+    "all": "Show all dates",
+    "going": "Attending · {total}",
+    "join": "Attend",
+    "leave": "Withdraw",
+    "conflict": "The event changed. Reload the calendar and try again.",
+    "bad_time": "Check the time zone and local time of every occurrence.",
+    "failed": "Could not save your changes. Check the details and try again.",
+    "limit": "Only the first 300 events in the date range are shown.",
+    "role_settings": {
+      "events": {
+        "title": "Calendar events",
+        "create": {
+          "label": "Create and edit own events"
+        },
+        "manage": {
+          "label": "Create and manage all events"
+        },
+        "attend": {
+          "label": "Attend events"
+        }
+      }
+    }
+  }
+}

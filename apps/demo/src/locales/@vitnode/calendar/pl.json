@@ -1,0 +1,54 @@
+{
+  "@vitnode/calendar": {
+    "title": "Kalendarz",
+    "desc": "Wydarzenia społeczności",
+    "name": "Nazwa wydarzenia",
+    "place": "Miejsce",
+    "starts": "Początek w podanej strefie",
+    "zone": "Strefa czasowa",
+    "minutes": "Czas trwania w minutach",
+    "weeks": "Liczba cotygodniowych spotkań łącznie z pierwszym (1–12)",
+    "detail": "Opis",
+    "new": "Nowe wydarzenie",
+    "edit": "Edytuj termin",
+    "save": "Zapisz",
+    "saved": "Zapisano wydarzenie",
+    "back": "Wróć",
+    "cancelled": "Odwołane",
+    "prev": "Poprzedni miesiąc",
+    "next": "Następny miesiąc",
+    "today": "Dzisiaj",
+    "agenda": "Lista",
+    "month": "Miesiąc",
+    "retry": "Spróbuj ponownie",
+    "empty": "Brak wydarzeń w tym okresie.",
+    "loading": "Ładowanie wydarzeń…",
+    "all": "Pokaż wszystkie terminy",
+    "going": "Uczestnicy · {total}",
+    "join": "Wezmę udział",
+    "leave": "Zrezygnuj",
+    "conflict": "Wydarzenie uległo zmianie. Odśwież kalendarz i spróbuj ponownie.",
+    "bad_time": "Sprawdź strefę czasową i godzinę każdego spotkania.",
+    "failed": "Nie udało się zapisać zmian. Sprawdź dane i spróbuj ponownie.",
+    "limit": "Wyświetlono pierwsze 300 wydarzeń z tego okresu.",
+    "role_settings": {
+      "events": {
+        "title": "Wydarzenia",
+        "create": {
+          "label": "Tworzenie i edycja własnych wydarzeń"
+        },
+        "manage": {
+          "label": "Tworzenie wszystkich wydarzeń i zarządzanie nimi"
+        },
+        "attend": {
+          "label": "Udział w wydarzeniach"
+        }
+      }
+    },
+    "notifications": {
+      "label": "Zmiany w wydarzeniach",
+      "changed": "Zmieniono wydarzenie „{title}”",
+      "cancelled": "Odwołano wydarzenie „{title}”"
+    }
+  }
+}

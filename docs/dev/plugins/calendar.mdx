@@ -1,0 +1,30 @@
+---
+title: Schedule community events
+description: Register Calendar, grant organizer permissions and check RSVPs in the demo.
+icon: Calendar
+---
+
+The Calendar workspace plugin adds a public month view and agenda at `/calendar`. All visitors can read every event and see attendance counts. Only signed-in members can respond. The public route never lists attendee names.
+
+## Register Calendar
+
+In this repository, the demo and the standalone API already depend on `@vitnode/calendar`. To add the workspace package to another app, include `"@vitnode/calendar": "workspace:*"` in the web and API dependencies. Append `calendarPlugin()` from `@vitnode/calendar/config` to the plugins in `src/vitnode.config.ts` and `calendarApiPlugin()` from `@vitnode/calendar/config.api` to the plugins in `src/vitnode.api.config.ts`.
+
+Build the plugin and apply the database migration for `calendar_events` and `calendar_rsvps` before serving the routes. In another workspace, generate the migration from that app’s plugin configuration.
+
+## Grant organizer access
+
+In **AdminCP → Users → Roles**, edit a role and find **Calendar → Calendar events**.
+
+- **Create and edit own events** permits publishing events and editing or cancelling your own occurrences. Off by default.
+- **Create and manage all events** extends editing to every organizer’s events. Off by default.
+- **Attend events** permits RSVP for an upcoming event. On by default for members. You can withdraw even after losing this permission.
+
+## Check the demo
+
+In the repository root, run `bun run scripts/demo/calendar.ts --demo` with `POSTGRES_URL` pointing to a disposable demo database. This adds three public meetings over the next seven days. They have no owner. A role with management access can edit them.
+
+1. Open **Calendar** and select a date or switch to **Agenda**. The browser’s time zone appears below the heading. The server returns at most 300 events for the month and one adjacent day on each side.
+2. As an organizer, select **New event**. Enter a start time, an IANA zone such as `Europe/Warsaw`, a duration and up to 12 weekly occurrences. Each occurrence can be edited separately. A nonexistent local time rejects the whole series.
+3. Sign in as a different member and select **Attend**. Export one occurrence with **iCal** to download a static snapshot. Changes do not update a previously downloaded copy.
+4. Edit or cancel that occurrence as the organizer. With the notification queue running, the attendee receives an inbox notification unless they opted out. Earlier revisions cannot overwrite a more recent edit.

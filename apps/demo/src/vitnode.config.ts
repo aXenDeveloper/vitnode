@@ -4,6 +4,7 @@ import {
   NewspaperIcon,
 } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
+import { calendarPlugin } from '@vitnode/calendar/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
@@ -53,6 +54,7 @@ export const vitNodeConfig = buildConfig({
     header: [
       { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
+      { item: { itemId: 'calendar', pluginId: '@vitnode/calendar' } },
       { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
     ],
     // Search and Notifications open a panel from the bottom on phones.
@@ -62,7 +64,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [blogPlugin(), forumPlugin()],
+  plugins: [blogPlugin(), calendarPlugin(), forumPlugin()],
   theme: {
     defaultTheme: 'system',
   },

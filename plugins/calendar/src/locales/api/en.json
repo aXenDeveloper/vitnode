@@ -1,0 +1,9 @@
+{
+  "@vitnode/calendar": {
+    "notifications": {
+      "label": "Event changes",
+      "changed": "Changes to {title}",
+      "cancelled": "Cancelled event · {title}"
+    }
+  }
+}
