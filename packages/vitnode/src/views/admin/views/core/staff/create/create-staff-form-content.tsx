@@ -117,11 +117,10 @@ export const CreateStaffFormContent = ({
         >
           <TabsList
             aria-label={t("assign_to")}
-            className="w-full"
-            tabIndex={isLoading ? 0 : undefined}
+            className="w-full items-stretch overflow-x-visible data-[orientation=horizontal]:h-auto pointer-coarse:data-[orientation=horizontal]:h-auto"
           >
             <TabsTrigger
-              className="max-sm:gap-1 max-sm:px-1 max-sm:[&_svg]:hidden"
+              className="h-auto min-h-7.5 min-w-0 wrap-anywhere whitespace-normal max-sm:gap-1 max-sm:px-1 max-sm:[&_svg]:hidden"
               value="role"
               disabled={isLoading}
             >
@@ -129,7 +128,7 @@ export const CreateStaffFormContent = ({
               {t("tabs.role")}
             </TabsTrigger>
             <TabsTrigger
-              className="max-sm:gap-1 max-sm:px-1 max-sm:[&_svg]:hidden"
+              className="h-auto min-h-7.5 min-w-0 wrap-anywhere whitespace-normal max-sm:gap-1 max-sm:px-1 max-sm:[&_svg]:hidden"
               value="user"
               disabled={isLoading}
             >
