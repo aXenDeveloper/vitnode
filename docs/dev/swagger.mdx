@@ -112,3 +112,25 @@ export const vitNodeApiConfig = buildApiConfig({
 ## Responses without content
 
 The [fetcher](/docs/dev/fetcher) infers its return type from the same `responses` block. A status with no `content`, such as `401: { description: 'Unauthorized' }`, makes `await res.json()` resolve to `unknown` at every call site. Give every documented response a `content` schema, or leave the status undeclared and let `HTTPException` produce it.
+
+## Expose a read to an MCP client
+
+Add `mcp: true` next to `route` in a `buildRoute` call. For a smaller audience use
+`mcp: { roles: [7, 9] }`. Keep the existing handler, description, permissions and
+query schema. Only static GET routes with scalar query parameters and JSON
+responses are supported. Do not opt in endpoints that set cookies or change data.
+
+Enable the host with `mcp: { roles: [7] }` in `buildApiConfig`. Use existing
+role IDs from your installation. Members must have an allowed primary or
+secondary role and satisfy the route restriction. Removing a role takes effect
+on the next call. The host checks both lists even for calls from a cached catalog.
+
+### Try it in the local demo
+
+1. Set `VITNODE_MCP_ROLES` on the demo API to a comma-separated list of local test role IDs. Restart the API.
+2. Sign in with a dedicated local test member. Supply its local member session and device cookies in the bridge process environment as `VITNODE_MCP_COOKIE`. Keep credentials out of source control, prompts, tool arguments and logs.
+3. In a trusted local MCP client, choose stdio and run `node packages/mcp/stdio.mjs` from the repository root. The bridge only contacts loopback. The default endpoint is `http://127.0.0.1:8000/api/mcp`.
+4. List the tools and call `vitnode.core.search` with `{"search":"forum"}`. Compare the result with what that member can read on the site.
+5. Remove the role and repeat the call. The server should deny access even when the client remembers the name.
+
+Leave this development endpoint off on public hosts. Remote OAuth clients and writes are outside this preview.

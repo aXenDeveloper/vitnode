@@ -184,6 +184,8 @@ export interface BuildRouteOptions<
   /** The Hono handler, typed from `route`: `c.req.valid(...)` and `c.json(...)` follow its schemas. */
   handler: RouteHandler<R & { path: P }, EnvVitNode>;
   hook?: RouteValidationHook;
+  /** Opt this read into MCP. Optional role IDs further narrow the host allowlist. */
+  mcp?: boolean | { roles: readonly number[] };
   /**
    * Whether a member whose role requires two-factor sign-in must have set it
    * up to use the route; `"enforce"` answers
@@ -277,6 +279,7 @@ export const buildRoute = <
   allowWhenOffline = false,
   confirmIdentity = false,
   mfaEnrollment,
+  mcp,
   moderatorStaffPermission,
   rateLimit,
   termsAcceptance,
@@ -335,6 +338,7 @@ export const buildRoute = <
   }
 
   const built: Route<Plugin, R & { path: P }> = {
+    ...(mcp ? { mcp } : {}),
     route: createRouteHono({
       // `route` is spread first on purpose: `tags` and `middleware` already
       // merge the route's own values, so letting the spread win would drop
@@ -368,5 +372,7 @@ export interface Route<
   handler: (...args: unknown[]) => Promise<Response> | Response;
   hook?: RouteValidationHook;
   pluginId: Plugin;
+  /** Server-side opt-in. Never serialized into the public OpenAPI document. */
+  mcp?: boolean | { roles: readonly number[] };
   route: R;
 }

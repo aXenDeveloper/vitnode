@@ -231,6 +231,13 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/mcp": {
+      "name": "@vitnode/mcp",
+      "version": "0.1.0",
+      "bin": {
+        "vitnode-mcp": "./stdio.mjs",
+      },
+    },
     "packages/node-cron": {
       "name": "@vitnode/node-cron",
       "version": "2.0.0-canary.21",
@@ -1433,6 +1440,8 @@
     "@vitnode/elasticsearch": ["@vitnode/elasticsearch@workspace:packages/elasticsearch"],
 
     "@vitnode/forum": ["@vitnode/forum@workspace:plugins/forum"],
+
+    "@vitnode/mcp": ["@vitnode/mcp@workspace:packages/mcp"],
 
     "@vitnode/node-cron": ["@vitnode/node-cron@workspace:packages/node-cron"],
 

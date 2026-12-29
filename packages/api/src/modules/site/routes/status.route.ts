@@ -5,6 +5,7 @@ import { canBypassSiteOffline, loadSiteStatus } from "@/lib/site-status.server";
 import { json } from "@/modules/openapi";
 
 export const siteStatusRoute = buildRoute({
+  mcp: true,
   allowWhenOffline: true,
   route: {
     method: "get",

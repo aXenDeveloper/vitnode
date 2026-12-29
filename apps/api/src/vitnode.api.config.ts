@@ -27,6 +27,9 @@ export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? "postgresql://root:root@localhost:5432/vitnode";
 
 export const vitNodeApiConfig = buildApiConfig({
+  ...(process.env.VITNODE_MCP_ROLES
+    ? { mcp: { roles: process.env.VITNODE_MCP_ROLES.split(",").map(Number) } }
+    : {}),
   plugins: [blogApiPlugin(), forumApiPlugin()],
   ai: {
     models: [
