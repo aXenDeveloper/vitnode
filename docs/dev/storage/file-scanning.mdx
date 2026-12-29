@@ -1,0 +1,66 @@
+---
+title: Scan uploads
+description: Check new uploads with ClamAV or a custom scanner before image processing and storage.
+---
+
+Configure `storage.scanner` in the API to check the original bytes of every
+`StorageModel.upload` call. Public and private uploads share the check.
+The scanner is optional. When configured, only a clean result lets the
+upload continue to image processing, storage, the database and alt text jobs.
+
+## Connect ClamAV
+
+Run a maintained clamd instance with current signatures and allow the API
+process to use its Unix socket. Match the daemon's stream, file and archive
+limits to your upload policy. Review how the daemon treats encrypted archives
+and files that exceed its limits.
+
+```ts
+import { ClamAvScanner } from "@vitnode/api/adapters/storage/clamav";
+import { LocalStorageAdapter } from "@vitnode/api/adapters/storage/local";
+
+const storage = {
+  adapter: LocalStorageAdapter(),
+  scanner: ClamAvScanner({
+    socketPath: "/run/clamav/clamd.ctl",
+    timeoutMs: 15_000,
+    maxConcurrent: 4,
+  }),
+};
+```
+
+Pass `storage` to `buildApiConfig`. The Node socket adapter can also take
+`{ host: "127.0.0.1", port: 3310 }`. Keep clamd on a trusted network.
+Its protocol sends the complete file without transport encryption or
+authentication. On a runtime without Node sockets, provide your own adapter.
+
+## Try it in the demo
+
+Start the demo with `VITNODE_CLAMD_SOCKET` set to the absolute socket path
+in the API environment. Upload an ordinary image in the editor. Open
+**AdminCP → System → Files** and expand its metadata. The `uploadScan`
+entry contains the public engine label, verdict and UTC time for the original
+upload. An absent entry means there is no recorded scan.
+Stop the test daemon and try another upload. It must fail without a new row,
+a public image or a thumbnail. Restore the daemon before continuing.
+
+## Handle failures
+
+A detection rejects the upload with HTTP 422. A timeout, busy adapter,
+unexpected response or provider failure raises HTTP 503 at the storage
+boundary. Retry the upload after restoring the service. No rejected bytes
+are retained. The concurrency limit applies per adapter instance and the
+timeout covers the whole scan. Keep request size and request rate limits
+in place because the API buffers each upload before calling the adapter.
+
+## Supply another scanner
+
+Implement `FileScanner` from `@vitnode/api/lib/files/scan`. Return
+`"clean"` or `"infected"` from `scan({ body, signal })`, honor the abort
+signal and throw on partial scans or unavailable services. Treat the
+input bytes as read-only. Choose a public `name` without secrets.
+
+Existing objects and direct writes to a storage adapter bypass this
+check. Verify any plugin that writes directly to a bucket. A clean verdict
+reports the scanner's decision at upload time. Keep access rules, content
+validation and download protections enabled.

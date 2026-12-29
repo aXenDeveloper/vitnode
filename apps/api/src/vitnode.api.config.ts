@@ -2,6 +2,7 @@ import { google } from "@ai-sdk/google";
 import { DiscordSSOApiPlugin } from "@vitnode/api/adapters/sso/discord";
 import { FacebookSSOApiPlugin } from "@vitnode/api/adapters/sso/facebook";
 import { GoogleSSOApiPlugin } from "@vitnode/api/adapters/sso/google";
+import { ClamAvScanner } from "@vitnode/api/adapters/storage/clamav";
 import { LocalStorageAdapter } from "@vitnode/api/adapters/storage/local";
 import { coreRelations } from "@vitnode/api/database/relations";
 import { VITNODE_LOGO_SVG } from "@vitnode/api/lib/og-image/vitnode-logo";
@@ -101,6 +102,13 @@ export const vitNodeApiConfig = buildApiConfig({
   storage: {
     // Zero-config: writes to `public/uploads` and serves via Hono static files.
     adapter: LocalStorageAdapter(),
+    ...(process.env.VITNODE_CLAMD_SOCKET
+      ? {
+          scanner: ClamAvScanner({
+            socketPath: process.env.VITNODE_CLAMD_SOCKET,
+          }),
+        }
+      : {}),
     // Re-encode uploaded images with sharp to shrink them before storing.
     image: {
       quality: 85,

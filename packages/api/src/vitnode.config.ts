@@ -3,6 +3,7 @@ import type { drizzle } from "drizzle-orm/postgres-js";
 import type { DefaultTemplateEmailProps } from "./emails/default-template";
 import type { CacheConfig } from "./lib/cache";
 import type { CronAdapter } from "./lib/cron";
+import type { FileScanner } from "./lib/files/scan";
 import type { VitNodeApiI18nConfig } from "./lib/i18n/types";
 import type { VitNodeMetadata } from "./lib/metadata";
 import type { TwoFactorConfig } from "./lib/mfa/config";
@@ -263,6 +264,8 @@ export interface VitNodeApiConfig {
      * Where uploaded files are stored. Without one, uploads fail with `500`.
      */
     adapter?: StorageApiPlugin;
+    /** Scan original upload bytes before processing or writing them. */
+    scanner?: FileScanner;
 
     /** Re-encodes uploaded images with `sharp`. Images are stored as uploaded when unset. */
     image?: {

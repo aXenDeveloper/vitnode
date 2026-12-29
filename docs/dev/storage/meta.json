@@ -5,6 +5,7 @@
   "pages": [
     "index",
     "local",
+    "file-scanning",
     "---Adapters---",
     "s3-r2",
     "supabase",
