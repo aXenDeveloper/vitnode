@@ -7,6 +7,7 @@ import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal
 import {
   createRootRouteWithContext,
   Outlet,
+  useLocation,
   useRouter,
 } from '@tanstack/react-router'
 import { ThemeScript } from '@vitnode/core/components/theme-script'
@@ -27,9 +28,12 @@ import {
   siteDocumentHead,
   SiteThemeColorMeta,
 } from '@vitnode/core/tanstack/site-settings'
+import { SignInPrefill } from '@vitnode/core/views/auth/sign-in/sign-in-prefill'
 
 import type { Locale } from '@/vitnode.config'
 
+import { adminPrefill } from '@/home/admin-prefill'
+import { demoAccount } from '@/home/config'
 import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
 import { vitNodeConfig } from '@/vitnode.config'
 
@@ -114,11 +118,19 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
 })
 
 function RootComponent() {
+  // Admin sign-in uses the blank layout, outside the public member provider.
+  const prefill = useLocation({
+    select: ({ pathname }) =>
+      adminPrefill(pathname, import.meta.env.DEV, demoAccount),
+  })
+
   return (
     <VitNodeRootProviders
       config={{ editor, locales: i18n.locales, logo, theme }}
     >
-      <Outlet />
+      <SignInPrefill value={prefill}>
+        <Outlet />
+      </SignInPrefill>
     </VitNodeRootProviders>
   )
 }
