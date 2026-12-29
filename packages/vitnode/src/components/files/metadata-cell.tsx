@@ -28,14 +28,24 @@ export const MetadataCell = ({
       <PopoverTrigger
         aria-label={`${title} (${keys.length})`}
         nativeButton={false}
-        render={<Badge className="cursor-pointer gap-1" variant="secondary" />}
+        render={
+          <Badge
+            className="cursor-pointer gap-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            variant="secondary"
+          />
+        }
       >
         <BracketsCurlyIcon aria-hidden />
         {keys.length}
       </PopoverTrigger>
       <PopoverContent className="w-80">
         <PopoverTitle>{title}</PopoverTitle>
-        <pre className="bg-muted mt-2 max-h-72 overflow-auto rounded-md p-3 text-xs">
+        <pre
+          aria-label={title}
+          className="bg-muted focus-visible:outline-ring max-h-72 overflow-auto overscroll-contain rounded-md p-3 text-sm wrap-anywhere whitespace-pre-wrap focus-visible:outline-2"
+          role="region"
+          tabIndex={0}
+        >
           {JSON.stringify(metadata, null, 2)}
         </pre>
       </PopoverContent>

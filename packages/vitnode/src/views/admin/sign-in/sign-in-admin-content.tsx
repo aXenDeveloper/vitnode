@@ -29,7 +29,7 @@ export const SignInAdminContent = ({
             description={t("desc")}
             footer={
               <Link
-                className="text-primary inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline focus-visible:underline pointer-coarse:min-h-11"
+                className="text-foreground decoration-primary inline-flex items-center gap-1.5 font-medium underline underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11"
                 to="/"
               >
                 <ArrowLeftIcon aria-hidden className="size-4 rtl:rotate-180" />

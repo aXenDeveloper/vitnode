@@ -313,7 +313,7 @@ export const AutoFormStepper = <T extends Schema>({
                   <div className="flex flex-col gap-6 [&>[data-layout=split]:nth-child(2)]:border-t-0 [&>[data-layout=split]:nth-child(2)]:pt-0">
                     <div className="flex flex-col gap-1 text-center">
                       <h3
-                        className="text-lg font-semibold text-balance outline-none"
+                        className="focus-visible:outline-ring scroll-mt-24 rounded-sm text-lg font-semibold text-balance focus-visible:outline-2 focus-visible:outline-offset-2"
                         tabIndex={-1}
                       >
                         {step.heading ?? step.label}
@@ -341,7 +341,7 @@ export const AutoFormStepper = <T extends Schema>({
           </div>
           {children}
         </CardPanel>
-        <CardFooter className="bg-muted text-foreground sticky bottom-0 z-10 block rounded-b-lg text-sm">
+        <CardFooter className="bg-muted text-foreground sticky bottom-(--mobile-nav-offset,0px) z-10 block rounded-b-lg pb-[max(--spacing(2),env(safe-area-inset-bottom))] text-sm in-[[role=dialog]]:bottom-0">
           <div className="flex flex-wrap items-center gap-2">
             {setIsDirty && (
               <DialogClose

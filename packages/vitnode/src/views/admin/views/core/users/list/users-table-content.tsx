@@ -1,6 +1,7 @@
 import {
   CheckIcon,
   EnvelopeIcon,
+  EyeIcon,
   LockKeyIcon,
   PenIcon,
   UserFocusIcon,
@@ -49,26 +50,33 @@ const UserRowActions = ({
   onVerifyEmail: VerifyAdminUserEmail;
   row: AdminUserRow;
 }) => {
-  const t = useTranslations("admin.user.list");
+  const t = useTranslations("admin.user");
+  const canView = useAdminStaffPermission(ADMIN_USER_PERMISSIONS.view);
   const canEdit = useAdminStaffPermission(ADMIN_USER_PERMISSIONS.edit);
 
-  if (!canEdit) return null;
+  if (!canView) return null;
+
+  const label = canEdit ? t("list.edit") : t("show.title");
+  const Icon = canEdit ? PenIcon : EyeIcon;
 
   return (
     <>
-      <VerifyEmailButton
-        emailVerified={row.emailVerified}
-        id={row.id}
-        onVerifyEmail={onVerifyEmail}
-      />
+      {canEdit && (
+        <VerifyEmailButton
+          emailVerified={row.emailVerified}
+          id={row.id}
+          name={row.name}
+          onVerifyEmail={onVerifyEmail}
+        />
+      )}
 
-      <TooltipWithContent text={t("edit")}>
+      <TooltipWithContent text={label}>
         <Link
-          aria-label={t("edit")}
+          aria-label={`${label} · ${row.name} (#${row.id})`}
           className={buttonVariants({ size: "icon", variant: "ghost" })}
           to={`/admin/core/users/${row.id}`}
         >
-          <PenIcon aria-hidden weight="duotone" />
+          <Icon aria-hidden weight="duotone" />
         </Link>
       </TooltipWithContent>
     </>
@@ -105,10 +113,12 @@ const DeletionBadge = ({
 const VerifyEmailButton = ({
   emailVerified,
   id,
+  name,
   onVerifyEmail,
 }: {
   emailVerified: boolean;
   id: number;
+  name: string;
   onVerifyEmail: VerifyAdminUserEmail;
 }) => {
   const t = useTranslations("admin.user.verify_email");
@@ -119,6 +129,7 @@ const VerifyEmailButton = ({
 
   return (
     <IconAction
+      aria-label={`${t("label")} · ${name} (#${id})`}
       isLoading={isPending}
       onClick={() => {
         startTransition(async () => {
@@ -183,7 +194,7 @@ export const UsersAdminTableContent = ({
                 {...sharedItemPart(`/admin/core/users/${row.id}`, "avatar")}
               />
 
-              <div className="flex flex-col">
+              <div className="flex max-w-64 flex-col wrap-anywhere whitespace-normal">
                 <div className="flex flex-wrap items-center gap-2">
                   <UserFormat
                     user={row}
@@ -228,7 +239,11 @@ export const UsersAdminTableContent = ({
           accessorKey: "email",
           cell: ({ row }) => {
             if (row.emailVerified) {
-              return <span>{row.email}</span>;
+              return (
+                <span className="block max-w-64 wrap-anywhere whitespace-normal">
+                  {row.email}
+                </span>
+              );
             }
 
             return (
@@ -236,13 +251,13 @@ export const UsersAdminTableContent = ({
                 <TooltipWithContent text={t("emailNotVerified")}>
                   <EnvelopeIcon
                     aria-hidden
-                    className="text-destructive size-4"
+                    className="text-destructive size-4 shrink-0"
                     weight="duotone"
                   />
                 </TooltipWithContent>
                 <span className="sr-only">{t("emailNotVerified")}</span>
 
-                <span className="text-muted-foreground italic">
+                <span className="text-muted-foreground max-w-64 wrap-anywhere whitespace-normal italic">
                   {row.email}
                 </span>
               </div>

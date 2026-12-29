@@ -91,7 +91,7 @@ export const AutoFormStickyFooter = ({
   return (
     <div
       className={cn(
-        "bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))] backdrop-blur",
+        "bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-(--mobile-nav-offset,0px) z-10 flex flex-wrap items-center justify-between gap-3 border-t pt-3 pb-[max(--spacing(3),env(safe-area-inset-bottom))] backdrop-blur in-[[role=dialog]]:bottom-0",
         className,
       )}
       data-slot="auto-form-sticky-footer"
@@ -114,12 +114,13 @@ export const AutoFormStickyFooter = ({
         </p>
         {trailing}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
         <MotionFeatures>
           <AnimatePresence initial={false} mode="popLayout">
             {isDirty ? (
               <m.div
                 animate={{ opacity: 1, scale: 1 }}
+                className="max-w-full"
                 exit={{
                   opacity: 0,
                   scale: reduceMotion ? 1 : 0.97,
@@ -130,6 +131,7 @@ export const AutoFormStickyFooter = ({
                 transition={{ duration: 0.2, ease: EASE_OUT }}
               >
                 <Button
+                  className="h-auto min-h-10 max-w-full py-2 text-center wrap-anywhere whitespace-normal"
                   disabled={isSubmitting}
                   onClick={() => {
                     form.reset();
@@ -144,6 +146,7 @@ export const AutoFormStickyFooter = ({
           </AnimatePresence>
         </MotionFeatures>
         <Button
+          className="h-auto min-h-10 max-w-full py-2 text-center wrap-anywhere whitespace-normal"
           disabled={disabled || !(isDirty || canSubmitUnchanged)}
           isLoading={isSubmitting}
           type="submit"

@@ -66,9 +66,14 @@ interface FormContextValue {
    */
   canSubmit: () => boolean;
   form: AnyFormApi;
+  formId: string;
   mode: FormMode;
   trackUpload: () => () => void;
 }
+
+// The page and a dialog can both have a "title" field. Server errors arrive
+// outside React, so look up the mounted form by its stable TanStack store.
+const formIds = new WeakMap<AnyFormApi["store"], string>();
 
 const FormContext = React.createContext<FormContextValue | null>(null);
 
@@ -219,7 +224,14 @@ const setFormFieldError = (
   }));
 
   if (options?.shouldFocus !== false) {
-    document.getElementById(`${name}-form-item`)?.focus();
+    const formId = formIds.get(form.store);
+    if (!formId) return;
+
+    const control = document.getElementById(`${formId}-${name}-form-item`);
+    const editor = control?.querySelector<HTMLElement>(
+      "[contenteditable=true]",
+    );
+    (editor ?? control)?.focus();
   }
 };
 
@@ -279,9 +291,18 @@ function Form({
 
     return false;
   }, [t]);
+  const formId = React.useId();
+  React.useLayoutEffect(() => {
+    formIds.set(form.store, formId);
+
+    return () => {
+      if (formIds.get(form.store) === formId) formIds.delete(form.store);
+    };
+  }, [form.store, formId]);
+
   const context = React.useMemo(
-    () => ({ canSubmit, form, mode, trackUpload }),
-    [canSubmit, form, mode, trackUpload],
+    () => ({ canSubmit, form, formId, mode, trackUpload }),
+    [canSubmit, form, formId, mode, trackUpload],
   );
 
   React.useEffect(() => {
@@ -315,7 +336,10 @@ function Form({
   );
 }
 
-type FormFieldContextValue = FormFieldState & { name: string };
+type FormFieldContextValue = FormFieldState & {
+  fieldId: string;
+  name: string;
+};
 
 const FormFieldContext = React.createContext<FormFieldContextValue | null>(
   null,
@@ -331,7 +355,8 @@ const FormField = ({
     fieldState: FormFieldState;
   }) => React.ReactNode;
 }) => {
-  const { form, mode } = useFormApi();
+  const { form, formId, mode } = useFormApi();
+  const fieldId = `${formId}-${name}`;
   const submissionAttempts = useSelector(
     form.store,
     state => state.submissionAttempts,
@@ -343,7 +368,7 @@ const FormField = ({
         const fieldState = toFormFieldState(field, mode, submissionAttempts);
 
         return (
-          <FormFieldContext value={{ name, ...fieldState }}>
+          <FormFieldContext value={{ fieldId, name, ...fieldState }}>
             {render({ field: toFormFieldApi(field), fieldState })}
           </FormFieldContext>
         );
@@ -357,7 +382,7 @@ const formDescriptionIdOf = (name: string) => `${name}-form-item-description`;
 const useFormDescriptionId = (): string | undefined => {
   const fieldContext = React.use(FormFieldContext);
 
-  return fieldContext ? formDescriptionIdOf(fieldContext.name) : undefined;
+  return fieldContext ? formDescriptionIdOf(fieldContext.fieldId) : undefined;
 };
 
 const useFormField = () => {
@@ -367,10 +392,10 @@ const useFormField = () => {
     throw new Error("useFormField should be used within <FormField>");
   }
 
-  const id = fieldContext.name;
+  const id = fieldContext.fieldId;
 
   return {
-    id,
+    id: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: formDescriptionIdOf(id),
     formMessageId: `${id}-form-item-message`,

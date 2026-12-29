@@ -14,7 +14,7 @@ export const MyFileRowActions = ({
   name: string;
   onDelete: DeleteMyFile;
 }) => (
-  <div className="flex items-center justify-end gap-1">
+  <div className="flex items-center justify-end gap-1 max-[380px]:flex-col">
     <FileActionButtons
       download={async () =>
         fetcherClient({

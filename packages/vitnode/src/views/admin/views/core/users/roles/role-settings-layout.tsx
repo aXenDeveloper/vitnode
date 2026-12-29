@@ -368,7 +368,7 @@ export const RoleSettingsLayout = ({
 
             <nav
               aria-label={t("nav")}
-              className="relative -m-1 flex min-h-0 gap-1 overflow-x-auto p-1 @xl/role-editor:flex-col @xl/role-editor:overflow-x-hidden @xl/role-editor:overflow-y-auto"
+              className="relative -m-1 flex min-h-0 gap-1 overflow-x-auto overscroll-x-contain p-1 @xl/role-editor:flex-col @xl/role-editor:overflow-x-hidden @xl/role-editor:overflow-y-auto"
               onPointerLeave={() => {
                 setHovered(null);
               }}
@@ -453,10 +453,10 @@ export const RoleSettingsLayout = ({
                       key={category.id}
                     >
                       <h3
-                        className="flex items-center gap-2.5 text-lg font-semibold"
+                        className="flex min-w-0 items-center gap-2.5 text-lg font-semibold wrap-anywhere"
                         id={`${anchorOf(category.id)}-title`}
                       >
-                        <span className="bg-muted flex size-8 items-center justify-center rounded-md">
+                        <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
                           <Icon
                             aria-hidden
                             className="size-4"
@@ -469,7 +469,7 @@ export const RoleSettingsLayout = ({
                       </h3>
                       {category.sections.map(section => (
                         <section className="flex flex-col" key={section.title}>
-                          <h4 className="text-base font-semibold text-balance">
+                          <h4 className="text-base font-semibold text-balance wrap-anywhere">
                             <SettingsHighlight text={section.title} />
                           </h4>
                           {!!section.description && (

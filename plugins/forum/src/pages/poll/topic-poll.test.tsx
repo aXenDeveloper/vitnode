@@ -134,6 +134,8 @@ it("votes without submitting the form around the poll", async () => {
     container.querySelector<HTMLElement>('[role="radio"], input')?.click();
     expect(button("Vote").disabled).toBe(false);
   });
+  expect(container.querySelector("form form")).toBeNull();
+  expect(button("Vote").type).toBe("button");
   button("Vote").click();
 
   await vi.waitFor(() => {

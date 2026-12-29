@@ -273,7 +273,7 @@ const ContainerRowMenuItems = ({
                 <ArrowBendDownRightIcon aria-hidden />
                 {t("moveInside")}
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
+              <DropdownMenuSubContent className="max-h-[min(20rem,60dvh)] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain">
                 {moves.parents.map(parent => (
                   <DropdownMenuItem
                     key={parent.id}
@@ -282,7 +282,9 @@ const ContainerRowMenuItems = ({
                     }}
                   >
                     <IndentGuides depth={parent.depth} />
-                    <span className="truncate">{containerLabel(parent)}</span>
+                    <span className="min-w-0 text-start wrap-anywhere whitespace-normal">
+                      {containerLabel(parent)}
+                    </span>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuSubContent>

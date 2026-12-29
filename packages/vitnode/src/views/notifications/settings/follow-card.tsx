@@ -137,6 +137,7 @@ export const FollowPreferencesCard = ({
         labelFor={autoId}
       >
         <Switch
+          aria-label={t("follow.auto_follow")}
           checked={value.autoFollowOnReply}
           disabled={mutation.isPending}
           id={autoId}
@@ -152,6 +153,7 @@ export const FollowPreferencesCard = ({
         labelFor={inAppId}
       >
         <Switch
+          aria-label={t("follow.in_app")}
           checked={value.defaultDelivery.inApp}
           disabled={mutation.isPending}
           id={inAppId}

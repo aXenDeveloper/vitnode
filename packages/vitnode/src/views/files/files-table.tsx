@@ -39,7 +39,7 @@ export const FilesTable = <T extends MyFile>({
         {
           accessorKey: "url",
           header: t("list.preview"),
-          className: "w-16",
+          className: "hidden w-16 sm:table-cell",
           cell: ({ row }) => (
             <FilePreview
               mimeType={row.mimeType}
@@ -52,9 +52,18 @@ export const FilesTable = <T extends MyFile>({
           accessorKey: "name",
           header: t("list.name"),
           cell: ({ row }) => (
-            <div className="flex max-w-xs flex-col">
-              <span className="truncate">{row.name}</span>
-              <p className="text-muted-foreground truncate text-sm">
+            <div className="flex w-[clamp(7rem,calc(100vw-15rem),12rem)] flex-col sm:w-auto sm:max-w-xs sm:min-w-32">
+              <div aria-hidden className="mb-1.5 sm:hidden">
+                <FilePreview
+                  mimeType={row.mimeType}
+                  name={row.name}
+                  url={row.url}
+                />
+              </div>
+              <span className="wrap-anywhere whitespace-normal" dir="auto">
+                {row.name}
+              </span>
+              <p className="text-muted-foreground text-sm wrap-anywhere whitespace-normal">
                 {row.mimeType ?? row.folder}
               </p>
             </div>
@@ -70,7 +79,12 @@ export const FilesTable = <T extends MyFile>({
                 className="size-4 shrink-0"
                 weight="duotone"
               />
-              <span className="truncate">{row.folder}</span>
+              <span
+                className="max-w-48 wrap-anywhere whitespace-normal"
+                dir="auto"
+              >
+                {row.folder}
+              </span>
             </div>
           ),
         },

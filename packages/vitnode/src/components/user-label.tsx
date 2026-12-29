@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import { Avatar } from "./avatar";
+import { roleTextColor } from "./role-name";
 import { EmojiIcon } from "./ui/emoji-icon";
 import { userProfileHref } from "./user-profile-href";
 
@@ -52,7 +53,9 @@ export const userLabelProps = ({
     className,
   );
   const colorStyle: React.CSSProperties = {
-    ...(format && user.role.color ? { color: user.role.color } : {}),
+    ...(format && user.role.color
+      ? { color: roleTextColor(user.role.color) }
+      : {}),
     ...style,
   };
   const content = (

@@ -269,11 +269,24 @@ const ResizeHandle = ({
             : t("resize.both")
       }
       aria-orientation={edge === "y" ? "horizontal" : "vertical"}
-      aria-valuemax={edge === "y" ? MAX.h : MAX.w}
-      aria-valuemin={edge === "y" ? MIN.h : MIN.w}
+      aria-valuemax={
+        edge === "y"
+          ? Math.max(MAX.h, size?.h ?? 0)
+          : Math.max(MAX.w, size?.w ?? 0)
+      }
+      aria-valuemin={
+        edge === "y"
+          ? Math.min(MIN.h, size?.h ?? MIN.h)
+          : Math.min(MIN.w, size?.w ?? MIN.w)
+      }
       aria-valuenow={size ? (edge === "y" ? size.h : size.w) : undefined}
+      aria-valuetext={
+        size && edge === "both"
+          ? t("size", { height: size.h, width: size.w })
+          : undefined
+      }
       className={cn(
-        "group/handle absolute z-10 flex touch-none items-center justify-center outline-none select-none",
+        "group/handle focus-visible:ring-ring absolute z-10 flex touch-none items-center justify-center rounded-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-inset",
         edge === "x" &&
           "top-1/2 -right-6 h-16 w-6 -translate-y-1/2 cursor-ew-resize",
         edge === "y" &&
@@ -302,8 +315,12 @@ const ResizeHandle = ({
         onResize(clampSize({ h: current.h + dy, w: current.w + dx }));
         onResizeEnd();
       }}
+      onLostPointerCapture={() => {
+        if (start.current) end();
+      }}
       onPointerCancel={end}
       onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         start.current = {
           size: onResizeStart(),
@@ -366,7 +383,9 @@ const PreviewPane = ({
 
   const view: null | Size =
     size ??
-    (stage.w > padding ? { h: stage.h - padding, w: stage.w - padding } : null);
+    (stage.w > padding && stage.h > padding
+      ? { h: stage.h - padding, w: stage.w - padding }
+      : null);
   const fitScale = view
     ? Math.min(1, (stage.w - padding) / view.w, (stage.h - padding) / view.h)
     : 1;

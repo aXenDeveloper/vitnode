@@ -211,7 +211,7 @@ export const MultiLangLabel = ({
 
   return (
     <div
-      className="flex items-center gap-2 *:data-[slot=auto-form-label-row]:flex-1"
+      className="flex min-w-0 flex-wrap items-center gap-2 *:data-[slot=auto-form-label-row]:min-w-0 *:data-[slot=auto-form-label-row]:flex-1"
       data-slot="auto-form-multi-lang-label"
     >
       {!!label && (
@@ -231,7 +231,7 @@ export const MultiLangLabel = ({
         </AutoFormLabel>
       )}
       {canSelect && (
-        <div className="-my-1.5 ms-auto shrink-0">
+        <div className="-my-1.5 ms-auto max-w-full shrink-0 pointer-coarse:my-0">
           <MultiLangSelect
             languages={languages}
             onSelect={onSelect}

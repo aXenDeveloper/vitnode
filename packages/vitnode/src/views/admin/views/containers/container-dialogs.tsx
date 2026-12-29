@@ -83,7 +83,9 @@ const ContainerSheetFrame = ({
     >
       <SheetHeader className="border-b pe-12">
         <SheetTitle className="text-balance">{title}</SheetTitle>
-        <SheetDescription className="truncate">{desc}</SheetDescription>
+        <SheetDescription className="line-clamp-3 wrap-anywhere">
+          {desc}
+        </SheetDescription>
       </SheetHeader>
 
       <React.Suspense fallback={<FormFieldsPendingSkeleton footer="sheet" />}>

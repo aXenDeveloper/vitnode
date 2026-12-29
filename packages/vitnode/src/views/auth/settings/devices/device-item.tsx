@@ -22,7 +22,7 @@ export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {
   const t = useTranslations("core.auth.settings.devices");
   return (
     <>
-      <span id={id}>
+      <span className="min-w-0 wrap-anywhere" id={id}>
         {t("browser_on_os", { browser: device.browser, os: device.os })}
       </span>
       {device.sessionKinds.includes("admin") ? (

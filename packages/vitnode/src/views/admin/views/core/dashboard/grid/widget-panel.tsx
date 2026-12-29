@@ -111,7 +111,7 @@ export const WidgetPanel = ({
     <div
       aria-hidden={!isOpen}
       className={cn(
-        "flex w-full max-lg:fixed max-lg:inset-x-0 max-lg:bottom-(--mobile-nav-offset,0) max-lg:z-30 max-lg:h-[48dvh] max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-lg",
+        "flex w-full max-lg:fixed max-lg:inset-x-0 max-lg:bottom-(--mobile-nav-offset,0) max-lg:z-30 max-lg:h-[48dvh] max-lg:min-h-[min(16rem,75dvh)] max-lg:pb-[env(safe-area-inset-bottom)] max-lg:shadow-lg",
         !isOpen && "hidden",
         "motion-reduce:transition-none lg:fixed lg:inset-e-2 lg:top-2 lg:bottom-2 lg:z-10 lg:mt-0 lg:flex lg:w-(--admin-aside-width) lg:transition-transform lg:duration-200 lg:ease-[cubic-bezier(0.32,0.72,0,1)]",
         !isOpen &&
@@ -132,8 +132,8 @@ export const WidgetPanel = ({
               "slide-in-from-left-4 rtl:slide-in-from-right-4",
             )}
           >
-            <SidebarHeader className="gap-3 px-3 py-2 lg:pt-4 lg:pb-3 max-lg:[&_p]:hidden [@media(max-height:640px)]:max-lg:hidden">
-              <div className="flex items-start gap-2.5">
+            <SidebarHeader className="gap-3 px-3 py-2 lg:pt-4 lg:pb-3 max-lg:[&_p]:hidden">
+              <div className="flex items-start gap-2.5 [@media(max-height:640px)]:max-lg:sr-only">
                 <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-md">
                   <SquaresFourIcon
                     aria-hidden
@@ -175,7 +175,7 @@ export const WidgetPanel = ({
                   </EmptyHeader>
                 </Empty>
               ) : groups.length === 0 ? (
-                <Empty className="p-6">
+                <Empty className="p-6 wrap-anywhere" role="status">
                   <EmptyHeader>
                     <EmptyTitle className="text-sm">
                       {t("panel.no_results_title")}

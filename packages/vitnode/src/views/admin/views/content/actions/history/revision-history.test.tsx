@@ -166,12 +166,16 @@ describe("RevisionHistory", () => {
     );
   });
 
-  it("does not show a diff when the older revision could not be read", async () => {
+  it("retries only the missing snapshot and never shows a partial diff", async () => {
+    let failed = true;
+    const requested: number[] = [];
     setup({
-      getRevision: async (contentTypeId, itemId, id) =>
-        id === 1
+      getRevision: async (contentTypeId, itemId, id) => {
+        requested.push(id);
+        return id === 1 && failed
           ? await Promise.resolve({ error: "Bad gateway" })
-          : await getRevision(contentTypeId, itemId, id),
+          : await getRevision(contentTypeId, itemId, id);
+      },
       listRevisions: async () => await Promise.resolve(page([2, 1])),
     }).open();
 
@@ -179,6 +183,16 @@ describe("RevisionHistory", () => {
 
     expect(await screen.findByText(LOAD_FAILED)).toBeTruthy();
     expect(screen.queryByText("Title 2")).toBeNull();
+
+    failed = false;
+    requested.length = 0;
+    fireEvent.click(
+      screen.getByRole("button", { name: "core.global.errors.try_again" }),
+    );
+
+    expect(await screen.findByText("Title 1")).toBeTruthy();
+    expect(screen.getByText("Title 2")).toBeTruthy();
+    expect(requested).toEqual([1]);
   });
 
   it("offers a retry when the first page fails", async () => {
@@ -189,6 +203,27 @@ describe("RevisionHistory", () => {
     setup({ listRevisions }).open();
 
     expect(await screen.findByText(LIST_LOAD_FAILED)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "core.global.errors.try_again" }),
+    );
+
+    expect(await screen.findByText("v1")).toBeTruthy();
+  });
+
+  it("does not report an empty timeline after a failed refresh", async () => {
+    const listRevisions = vi
+      .fn()
+      .mockResolvedValueOnce(page([]))
+      .mockResolvedValueOnce(failedPage)
+      .mockResolvedValue(page([1]));
+    const { open } = setup({ listRevisions });
+    const view = open();
+    await screen.findByText("core.content.history.empty");
+    view.unmount();
+
+    open();
+    expect(await screen.findByText(LIST_LOAD_FAILED)).toBeTruthy();
+    expect(screen.queryByText("core.content.history.empty")).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: "core.global.errors.try_again" }),
     );

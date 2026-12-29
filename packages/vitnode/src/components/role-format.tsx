@@ -4,7 +4,7 @@ import { useLocale } from "use-intl";
 
 import type { RoleNameEntry } from "./role-name";
 
-import { resolveRoleName } from "./role-name";
+import { resolveRoleName, roleTextColor } from "./role-name";
 import { EmojiIcon } from "./ui/emoji-icon";
 
 /**
@@ -34,7 +34,10 @@ export const RoleFormat = ({
         "inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium",
         className,
       )}
-      style={{ ...(role.color ? { color: role.color } : {}), ...style }}
+      style={{
+        ...(role.color ? { color: roleTextColor(role.color) } : {}),
+        ...style,
+      }}
       {...props}
     >
       {!!prefix && <EmojiIcon value={prefix} />}

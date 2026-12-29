@@ -4,7 +4,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
 import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl, FormMessage, useFormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 
 import type { InheritableValue } from "./general-model";
@@ -23,6 +23,7 @@ export const InheritableColorField = ({
   label,
   tip,
 }: ItemAutoFormComponentProps & { defaultValue: string }) => {
+  const { formItemId } = useFormField();
   const current = field.value as InheritableValue;
   const swatch = normalizeHexColor(current.value) ?? defaultValue;
   const onChange = (value: string) => {
@@ -46,12 +47,12 @@ export const InheritableColorField = ({
 
       <div className="flex items-center gap-2">
         <input
-          aria-hidden="true"
-          className="border-input size-9 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
+          aria-labelledby={`${formItemId}-label`}
+          className="border-input focus-visible:ring-ring/50 size-9 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5 outline-none focus-visible:ring-3 pointer-coarse:size-11"
+          onBlur={field.onBlur}
           onChange={event => {
             onChange(event.target.value);
           }}
-          tabIndex={-1}
           type="color"
           value={swatch}
         />
@@ -59,6 +60,7 @@ export const InheritableColorField = ({
           <Input
             autoComplete="off"
             className="font-mono uppercase"
+            dir="ltr"
             inputMode="text"
             maxLength={7}
             name={field.name}

@@ -18,6 +18,7 @@ import type {
 } from "./query";
 import type { HoverBlobProps } from "./reaction-hover-blob";
 
+import { adjacentReactionRow } from "./picker-navigation";
 import { reactionTitle } from "./query";
 import { REACTION_ICON_ATTRIBUTE } from "./reaction-flight";
 import { ReactionIcon } from "./reaction-icon";
@@ -110,7 +111,7 @@ const ReactionOption = ({
       aria-label={hint ? `${title}, ${hint}` : title}
       aria-pressed={mine}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex size-9 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2",
+        "focus-visible:ring-ring/50 relative flex size-9 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 pointer-coarse:size-11",
         mine && "bg-primary/10 ring-primary/40 ring-1",
         unavailable && "cursor-not-allowed",
       )}
@@ -228,7 +229,8 @@ export const ReactionPicker = ({
     0,
     usable.findIndex(item => chosen.has(item.code)),
   );
-  const tabbable = focused ?? startIndex;
+  const tabbable =
+    focused !== null && focused < usable.length ? focused : startIndex;
 
   const moveFocus = (index: number) => {
     const count = usable.length;
@@ -258,7 +260,7 @@ export const ReactionPicker = ({
           render={
             <Button
               aria-label={t("add")}
-              className="text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground size-7 rounded-full"
+              className="text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground size-7 rounded-full pointer-coarse:size-11"
               disabled={disabled}
               focusableWhenDisabled
               size="icon-xs"
@@ -316,10 +318,34 @@ export const ReactionPicker = ({
                       option => option === event.target,
                     );
                     if (index === -1) return;
-                    const forward = event.key === "ArrowRight";
-                    if (forward || event.key === "ArrowLeft") {
+                    if (
+                      event.key === "ArrowRight" ||
+                      event.key === "ArrowLeft"
+                    ) {
+                      const rtl =
+                        getComputedStyle(event.currentTarget).direction ===
+                        "rtl";
+                      const forward = (event.key === "ArrowRight") !== rtl;
                       event.preventDefault();
                       moveFocus(index + (forward ? 1 : -1));
+                    } else if (
+                      event.key === "ArrowUp" ||
+                      event.key === "ArrowDown"
+                    ) {
+                      const top = options.current[0]?.offsetTop;
+                      const columns = options.current.findIndex(
+                        option => option !== null && option.offsetTop !== top,
+                      );
+                      if (columns <= 0) return;
+                      event.preventDefault();
+                      moveFocus(
+                        adjacentReactionRow(
+                          index,
+                          usable.length,
+                          columns,
+                          event.key === "ArrowUp" ? "up" : "down",
+                        ),
+                      );
                     } else if (event.key === "Home" || event.key === "End") {
                       event.preventDefault();
                       moveFocus(event.key === "Home" ? 0 : usable.length - 1);
