@@ -1,5 +1,9 @@
 import { z } from "@hono/zod-openapi";
 
+import { and, eq, isNull } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
+
+import { core_user_follows } from "@/database/user-follows";
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
 import { json } from "@/modules/openapi";
@@ -22,6 +26,7 @@ export const searchRoute = buildRoute({
     path: "/",
     request: {
       query: zodPaginationQuery.extend({
+        scope: z.enum(["following", "mine"]).optional(),
         previews: z.literal("true").optional(),
         search: z.string().max(200).optional(),
         types: z.string().max(512).optional(),
@@ -52,13 +57,35 @@ export const searchRoute = buildRoute({
       return c.json({ ...emptySearchResult(), ...echo });
     }
 
+    let authorIds = positiveIntListOrUndefined(query.authorIds);
+    let authorId = positiveIntOrUndefined(query.authorId);
+    if (query.scope) {
+      c.header("Cache-Control", "private, no-store");
+      const user = c.get("user");
+      if (!user) throw new HTTPException(401);
+      if (query.authorId || query.authorIds) throw new HTTPException(400);
+      if (query.scope === "mine") {
+        authorId = user.id;
+      } else {
+        const follows = await c.get("db")
+          .select({ id: core_user_follows.followingId })
+          .from(core_user_follows)
+          .where(and(eq(core_user_follows.followerId, user.id), isNull(core_user_follows.unfollowedAt)))
+          .limit(5001);
+        // An empty author list means unrestricted search. Never send it downstream.
+        if (!follows.length) return c.json({ ...emptySearchResult(), ...echo });
+        if (follows.length > 5000) throw new HTTPException(422);
+        authorIds = follows.map(row => row.id);
+      }
+    }
+
     const result = await c.get("search").search({
       term: query.search,
       itemTypes: query.types
         ? query.types.split(",").filter(Boolean)
         : undefined,
-      authorId: positiveIntOrUndefined(query.authorId),
-      authorIds: positiveIntListOrUndefined(query.authorIds),
+      authorId,
+      authorIds,
       containerId: positiveIntOrUndefined(query.containerId),
       sort: query.sort,
       dateFrom: dateOrUndefined(query.from),

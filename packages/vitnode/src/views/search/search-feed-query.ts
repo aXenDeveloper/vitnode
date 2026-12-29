@@ -18,6 +18,9 @@ export type SearchFeedCursor = null | string;
 export const SEARCH_FEED_FIRST_PAGE: SearchFeedCursor = null;
 
 export interface SearchFeedParams {
+  /** Partition member-specific feeds in the client cache. Never used as the session identity. */
+  viewer?: string;
+  scope?: "following" | "mine";
   authorId?: string;
   authorIds?: string;
   from?: string;
@@ -67,6 +70,7 @@ export const searchFeedQuery = ({
   }
   // The single-author content browser renders a plain list, without previews.
   if (!params.authorId) query.previews = "true";
+  if (params.scope) query.scope = params.scope;
   if (params.search) query.search = params.search;
   if (params.types) query.types = params.types;
   if (params.tags) query.tags = params.tags;
