@@ -1,6 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
+import { BookOpenIcon } from "@phosphor-icons/react/ssr";
+import { dehydrate, hydrate, QueryClient } from "@tanstack/react-query";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { offenders, SRC_ROOT } from "@/tests/import-graph";
 
@@ -14,6 +15,9 @@ import {
   UNKNOWN_MIDDLEWARE_CONFIG,
 } from "../auth/middleware-config";
 import { setAuthTransport } from "../auth/transport";
+import { configureIntl, resetIntlRuntime } from "../i18n/runtime";
+import { prepareHeaderSearch } from "../search/header-search-messages";
+import { configureSearchSources, getSearchSources } from "../search/sources";
 import { loadMainShell, navigationIntlQueryOptions } from "./header";
 
 buildConfig({
@@ -74,11 +78,57 @@ const shellContext = (config: MiddlewareConfigState) => {
   return { locale: "en", queryClient };
 };
 
+const messageReads: string[][] = [];
+
 beforeEach(() => {
   sessionReads = 0;
+  messageReads.length = 0;
+  configureIntl({
+    fetchMessages: async ({ locale, namespaces }) => {
+      messageReads.push([...namespaces]);
+
+      return await Promise.resolve({ locale, messages: {} });
+    },
+    i18n: { defaultLocale: "en", locales: [{ code: "en", name: "English" }] },
+  });
 });
 
+afterEach(resetIntlRuntime);
+
 describe("loadMainShell", () => {
+  it.each([true, false])(
+    "hydrates search labels before the first focus (shared render: %s)",
+    async shared => {
+      const previous = getSearchSources();
+      configureSearchSources([
+        {
+          icon: BookOpenIcon,
+          id: "docs",
+          labelKey: "site.search.docs",
+          namespace: "site.search",
+          search: unreachable,
+        },
+      ]);
+      try {
+        const server = shellContext(KNOWN_CONFIG);
+        await loadMainShell(server, { isPrerendering: () => shared });
+        expect(messageReads).toEqual([
+          ["core.global", "core.search", "core.tags", "site.search"],
+        ]);
+
+        const browser = new QueryClient();
+        hydrate(browser, dehydrate(server.queryClient));
+        await prepareHeaderSearch({
+          locale: server.locale,
+          queryClient: browser,
+        });
+        expect(messageReads).toHaveLength(1);
+      } finally {
+        configureSearchSources(previous);
+      }
+    },
+  );
+
   it("renders the header for the visitor, so it reads the session", async () => {
     await loadMainShell(shellContext(KNOWN_CONFIG));
 

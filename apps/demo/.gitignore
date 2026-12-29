@@ -1,0 +1,20 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.env*
+!.env.example
+.dev.vars*
+.nitro
+.tanstack
+.output
+.vinxi
+__unconfig*
+todos.json
+
+# Local storage adapter uploads and private files
+/public/uploads
+/storage/private
+
+/src/generated/docs-source.gen.ts

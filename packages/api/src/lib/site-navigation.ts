@@ -60,6 +60,12 @@ export const SITE_NAVIGATION_TEXT_LIMITS = {
 /** A text the Navigation screen counts. */
 export type SiteNavigationTextKind = keyof typeof SITE_NAVIGATION_TEXT_LIMITS;
 
+/** Upload limits for a dropdown's featured card, shared with the file picker. */
+export const SITE_NAVIGATION_IMAGE = {
+  allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+  maxBytes: 5 * 1024 * 1024,
+};
+
 /** How many rows a saved document may hold. */
 export const SITE_NAVIGATION_LIMITS = {
   /** Top-level header rows. */
@@ -116,6 +122,8 @@ export const isSiteNavigationItemRow = (link: {
 /** A link inside a header dropdown, which can carry a description. */
 export interface SiteNavigationDropdownLink extends SiteNavigationLink {
   description?: SiteNavigationText;
+  /** Start a named group here, or show this destination as the dropdown’s featured card. */
+  presentation?: SiteNavigationPresentation;
 }
 
 /** A header row: a link, and a dropdown when it has `items`. */
@@ -133,6 +141,22 @@ export interface SiteNavigationDocument {
 const zodText = z.array(
   z.object({ languageCode: z.string().min(1).max(35), value: z.string() }),
 );
+
+/** Optional layout for a dropdown link. Plain links stay in the preceding group. */
+export const zodSiteNavigationPresentation = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("group"), heading: zodText }),
+  z.strictObject({
+    type: z.literal("featured"),
+    image: z
+      .string()
+      .max(NAVIGATION_HREF_MAX_LENGTH * 2)
+      .optional(),
+  }),
+]);
+
+export type SiteNavigationPresentation = z.output<
+  typeof zodSiteNavigationPresentation
+>;
 
 const zodLinkShape = {
   id: z.string().regex(SITE_NAVIGATION_ID_PATTERN),
@@ -171,6 +195,7 @@ export const zodSiteNavigationDocumentInput = z.strictObject({
             z.strictObject({
               ...zodLinkShape,
               description: zodText.optional(),
+              presentation: zodSiteNavigationPresentation.optional(),
             }),
           )
           .max(STRUCTURAL_MAX)
@@ -213,6 +238,7 @@ export const zodStoredSiteNavigationDocument = z.object({
             icon: z.string().optional(),
             isOpenInNewTab: z.boolean().optional(),
             item: zodStoredItemRef,
+            presentation: zodSiteNavigationPresentation.optional(),
             description: zodText.optional(),
           }),
         )
@@ -282,6 +308,7 @@ const normalizeText = (
 };
 
 interface LinkInput {
+  presentation?: SiteNavigationPresentation;
   description?: readonly { languageCode: string; value: string }[];
   href: string;
   icon?: null | string;
@@ -309,6 +336,16 @@ const normalizeLink = (link: LinkInput): SiteNavigationLink =>
         label: normalizeText(link.label),
       };
 
+const normalizePresentation = (
+  presentation: SiteNavigationPresentation,
+): SiteNavigationPresentation => {
+  if (presentation.type === "group")
+    return { type: "group", heading: normalizeText(presentation.heading) };
+  const image = presentation.image?.trim();
+
+  return { type: "featured", ...(image ? { image } : {}) };
+};
+
 /**
  * The document as stored: trimmed labels and hrefs, blank translations
  * dropped, languages in a stable order, no `null` icons or `false` flags,
@@ -326,6 +363,9 @@ export const normalizeSiteNavigationDocument = (document: {
 
       return {
         ...normalizeLink(child),
+        ...(child.presentation
+          ? { presentation: normalizePresentation(child.presentation) }
+          : {}),
         ...(description.length > 0 ? { description } : {}),
       };
     });
@@ -342,6 +382,8 @@ export const normalizeSiteNavigationDocument = (document: {
 export type SiteNavigationIssueCode =
   | "description_over_limit"
   | "duplicate_id"
+  | "duplicate_feature"
+  | "image_invalid"
   | "href_empty"
   | "href_invalid"
   | "href_too_long"
@@ -486,11 +528,29 @@ export const siteNavigationIssues = (
         path: [...path, "items"],
       });
     }
+    let hasFeature = false;
     children.forEach((child, childIndex) => {
       const childPath = [...path, "items", childIndex];
       total += 1;
       checkId(child.id, childPath);
       issues.push(...linkIssues(child, "headerLabel", childPath, languages));
+      const layout = child.presentation;
+      if (!layout) return;
+      const field = [...childPath, "presentation"];
+      if (layout.type === "group") {
+        issues.push(
+          ...textIssues(layout.heading, "headerLabel", [...field, "heading"], {
+            defaultLocale: languages.defaultLocale,
+            required: true,
+          }),
+        );
+        return;
+      }
+      if (hasFeature) issues.push({ code: "duplicate_feature", path: field });
+      hasFeature = true;
+      if (layout.image && navigationHrefProblem(layout.image)) {
+        issues.push({ code: "image_invalid", path: [...field, "image"] });
+      }
     });
   });
   if (total > SITE_NAVIGATION_LIMITS.total) {

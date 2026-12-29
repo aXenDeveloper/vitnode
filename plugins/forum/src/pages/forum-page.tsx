@@ -6,6 +6,7 @@ import {
   MagnifyingGlassMinusIcon,
   NotePencilIcon,
 } from "@phosphor-icons/react/ssr";
+import { redirect } from "@tanstack/react-router";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -27,6 +28,7 @@ import {
   ContentAccessRequired,
   contentPageItem,
 } from "@vitnode/core/tanstack/content";
+import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
@@ -61,6 +63,7 @@ import {
   forumStatsQueryOptions,
   queryForum,
 } from "./forum-queries";
+import { forumRedirect } from "./forum-redirect";
 import { ForumSidebar } from "./forum-sidebar";
 import { canStartTopic } from "./topic-destinations";
 import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
@@ -73,6 +76,17 @@ const loadForum = async (
   const { ancestors, children, container } = contentPageItem(
     await queryForum(queryClient, slug, locale),
   );
+
+  const destination = forumRedirect(container, locale);
+  if (destination) {
+    // oxlint-disable-next-line typescript/only-throw-error
+    throw redirect({
+      href: destination.startsWith("/")
+        ? localizeHref(destination, locale)
+        : destination,
+      statusCode: 302,
+    });
+  }
 
   // A forum the viewer may see but not read lists nothing - not even how
   // many topics it holds.

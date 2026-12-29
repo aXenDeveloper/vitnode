@@ -2,6 +2,7 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { useTranslations } from "use-intl";
@@ -66,83 +67,86 @@ const Sources = ({ loaderData }: PluginRoutePageProps<DocsRouteData>) => {
       <PageTitle desc={t("sources_desc")} h1={loaderData.title} />
       <div className="grid gap-4 sm:grid-cols-2">
         {counts.map(({ type, count }) => (
-          <section
-            className="bg-card text-card-foreground flex flex-col gap-3 rounded-xl border p-5"
-            key={type}
-          >
-            <Source value={type} />
-            <p className="flex items-center gap-2 text-sm">
-              <SlidingNumber className="text-3xl font-semibold" value={count} />
-              {t("nav.pages")}
-            </p>
-          </section>
-        ))}
-        <section className="bg-card text-card-foreground rounded-xl border p-5">
-          <h2 className="text-lg font-semibold">{t("configuration")}</h2>
-          <dl className="mt-4 flex flex-col divide-y text-sm">
-            {[
-              [t("mode"), t(`mode_${source}`)],
-              [t("directory"), source === "admin" ? "—" : docsOptions.dir],
-              [t("path"), docsOptions.baseUrl],
-              [t("version"), manifest.version],
-              [t("redirects"), String(Object.keys(redirects).length)],
-            ].map(([label, value]) => (
-              <div
-                className="flex flex-wrap justify-between gap-2 py-3"
-                key={label}
-              >
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="font-mono break-all">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        <section className="bg-card text-card-foreground rounded-xl border p-5">
-          <h2 className="text-lg font-semibold">{t("diagnostics")}</h2>
-          {issues.length ? (
-            <ul className="mt-4 flex flex-col gap-3 text-sm">
-              {[...new Set(issues)].map(issue => (
-                <li
-                  className="flex items-start gap-2 wrap-anywhere"
-                  key={issue}
-                >
-                  <WarningCircleIcon
-                    aria-hidden
-                    className="text-destructive size-5 shrink-0"
-                    weight="duotone"
-                  />
-                  {issue}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 flex items-start gap-2 text-sm">
-              <CheckCircleIcon
-                aria-hidden
-                className="text-success size-5 shrink-0"
-                weight="duotone"
-              />
-              {t("healthy")}
-            </p>
-          )}
-          {manifest.closedFolders.length ? (
-            <details className="mt-6 text-sm">
-              <summary className="cursor-pointer font-medium">
-                {t("locked")}
-              </summary>
-              <p className="text-muted-foreground my-3 leading-relaxed">
-                {t("locked_help")}
+          <Card key={type} render={<section />}>
+            <CardContent className="flex flex-col gap-3">
+              <Source value={type} />
+              <p className="flex items-center gap-2 text-sm">
+                <SlidingNumber className="text-3xl font-semibold" value={count} />
+                {t("nav.pages")}
               </p>
-              <ul>
-                {manifest.closedFolders.map(path => (
-                  <li className="font-mono break-all" key={path}>
-                    {pageUrl(path)}
+            </CardContent>
+          </Card>
+        ))}
+        <Card render={<section />}>
+          <CardContent>
+            <h2 className="text-lg font-semibold">{t("configuration")}</h2>
+            <dl className="mt-4 flex flex-col divide-y text-sm">
+              {[
+                [t("mode"), t(`mode_${source}`)],
+                [t("directory"), source === "admin" ? "—" : docsOptions.dir],
+                [t("path"), docsOptions.baseUrl],
+                [t("version"), manifest.version],
+                [t("redirects"), String(Object.keys(redirects).length)],
+              ].map(([label, value]) => (
+                <div
+                  className="flex flex-wrap justify-between gap-2 py-3"
+                  key={label}
+                >
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-mono break-all">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+        <Card render={<section />}>
+          <CardContent>
+            <h2 className="text-lg font-semibold">{t("diagnostics")}</h2>
+            {issues.length ? (
+              <ul className="mt-4 flex flex-col gap-3 text-sm">
+                {[...new Set(issues)].map(issue => (
+                  <li
+                    className="flex items-start gap-2 wrap-anywhere"
+                    key={issue}
+                  >
+                    <WarningCircleIcon
+                      aria-hidden
+                      className="text-destructive size-5 shrink-0"
+                      weight="duotone"
+                    />
+                    {issue}
                   </li>
                 ))}
               </ul>
-            </details>
-          ) : null}
-        </section>
+            ) : (
+              <p className="mt-4 flex items-start gap-2 text-sm">
+                <CheckCircleIcon
+                  aria-hidden
+                  className="text-success size-5 shrink-0"
+                  weight="duotone"
+                />
+                {t("healthy")}
+              </p>
+            )}
+            {manifest.closedFolders.length ? (
+              <details className="mt-6 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {t("locked")}
+                </summary>
+                <p className="text-muted-foreground my-3 leading-relaxed">
+                  {t("locked_help")}
+                </p>
+                <ul>
+                  {manifest.closedFolders.map(path => (
+                    <li className="font-mono break-all" key={path}>
+                      {pageUrl(path)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
     </>
   );
