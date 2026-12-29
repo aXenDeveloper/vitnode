@@ -79,15 +79,25 @@ jobs:
           STEPS: ${{ toJSON(matrix.steps) }}
         run: |
           bun run dev > "$RUNNER_TEMP/demo.log" 2>&1 &
-          curl --retry 35 --retry-connrefused --retry-delay 4 --max-time 60 -sS http://localhost:3000/ -o /dev/null
-          curl --retry 5 --retry-connrefused --retry-delay 3 --fail-with-body --silent --show-error \
-            -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
-            -d '{"email":"test@test.com","name":"Alex","password":"Test123!","language":"en"}' \
-            http://localhost:8000/api/@vitnode/core/users/sign_up -o "$RUNNER_TEMP/registered.json"
+          node --input-type=module <<'JS'
+          const wait = ms=>new Promise(r=>setTimeout(r,ms));
+          for (let k=0;k<45;k++){
+            try{
+              const response=await fetch('http://localhost:3000/');
+              console.log('Demo ready',response.status);
+              break;
+            }catch{await wait(3000)}
+          }
+          const r=await fetch('http://localhost:8000/api/@vitnode/core/users/sign_up',{method:'POST',headers:{Origin:'http://localhost:3000','content-type':'application/json'},body:JSON.stringify({name:'Alex',email:'test@test.com',password:'Test123!',language:'en'})});
+          if(!r.ok)throw Error('Local registration failed '+r.status);
+          JS
           case "$PR" in
             1024|1038|1039|1045|1049|1050|1056) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
           esac
-          node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS"
+          node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS" || {
+            grep -Ei 'error|failed to resolve|cannot find' "$RUNNER_TEMP/demo.log" | cut -c1-180 | tail -15
+            exit 1
+          }
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: screenshots-${{ matrix.id }}

@@ -1,73 +1,18 @@
 [
   {
-    "id": 1034,
-    "sha": "b745b9a924d99c4ada93407d7c414c0ae69f3b65",
-    "route": "/admin/forum/forums",
-    "expected": "close unpinned topics",
+    "id": 1052,
+    "sha": "75fd822f6b8ca1dfbdd3a46c4dff59e17efc454b",
+    "route": "/files",
+    "expected": "folders|files|favorites",
     "steps": [
-      "createForum",
-      "scroll:close unpinned topics"
+      "login"
     ]
   },
   {
-    "id": 1043,
-    "sha": "cdd6d78c50df61d9c1a7e866380c2b712692bd4e",
-    "route": "/admin/forum/forums",
-    "expected": "count topics and replies",
-    "steps": [
-      "createForum",
-      "scroll:count topics and replies"
-    ]
-  },
-  {
-    "id": 1044,
-    "sha": "29cb2573de2a01329e68c35a8545d9adc809dfd4",
-    "route": "/admin/forum/forums",
-    "expected": "forum rules",
-    "steps": [
-      "createForum",
-      "scroll:forum rules"
-    ]
-  },
-  {
-    "id": 1047,
-    "sha": "6ec22c8b14c61cb863d481340197724f186dfc0b",
-    "route": "/admin/forum/forums",
-    "expected": "topic prefixes",
-    "steps": [
-      "createForum",
-      "scroll:topic prefixes"
-    ]
-  },
-  {
-    "id": 1048,
-    "sha": "4e421a602b9d84354c278a14b18eb9c044e831f9",
-    "route": "/admin/forum/forums",
-    "expected": "formatted description",
-    "steps": [
-      "createForum",
-      "scroll:formatted description"
-    ]
-  },
-  {
-    "id": 966,
-    "sha": "dc75383476909d439f6758915151f01e6939034e",
-    "route": "/admin/core/users/bans",
-    "expected": "bans|ban management",
-    "steps": []
-  },
-  {
-    "id": 965,
-    "sha": "bed9983ffbda6f44a0b9ad3871630664f8e43a8c",
-    "route": "/admin/core/users/bulk-mail",
-    "expected": "bulk mail|bulk email",
-    "steps": []
-  },
-  {
-    "id": 1051,
-    "sha": "ec661c4e053343c88310eaa274f0ab147081b894",
-    "route": "/admin/hr",
-    "expected": "workforce|employees|department",
+    "id": 1037,
+    "sha": "4f30c1c9fd4806f50c19b3c2477f219c0de1377d",
+    "route": "/admin/invitations",
+    "expected": "new invitation|create invitation",
     "steps": []
   }
 ]
