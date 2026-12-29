@@ -27,14 +27,15 @@ try {
     for(const block of data.toString('base64').match(/.{1,4096}/g)) console.log('IMAGE-'+width+' '+block)
   }
   await page.setViewportSize({width:1366,height:900})
-await go("/forum/create/topic?forum="+process.env.FORUM_ID)
-const target=page.getByText(/In-game name/).first()
-await target.waitFor()
-await page.getByLabel(/In-game name/).first().fill("Maya").catch(()=>{})
+page.on('pageerror',e=>console.log("Browser error",e.message.slice(0,200)))
+page.on('response',r=>{if(r.url().includes('community/'))console.log('Widgets',r.status(),r.url())})
+await go("/forum")
 for(const width of [1366,390]){
  await page.setViewportSize({width,height:width===390?844:900})
- await target.evaluate(el=>el.scrollIntoView({block:"center"}))
- await wait(600)
+ if(width===390&&await page.getByRole("tab",{name:"Forums"}).count())await page.getByRole('tab',{name:"Forums"}).click()
+ await wait(1800)
+ const target=page.getByText("Who's online",{exact:true}).first()
+ if(await target.count())await target.scrollIntoViewIfNeeded()
  await capture(width)
 }
 } catch (error) {
@@ -44,4 +45,4 @@ for(const width of [1366,390]){
   await browser.close()
 }
 
-// fi43b4cce121644e32fc6ffb052e750ac269c4cff6
+// co8a2e592cc55544f0dd552718abfa36d51715f857
