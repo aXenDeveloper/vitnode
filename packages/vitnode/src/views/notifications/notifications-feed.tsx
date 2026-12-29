@@ -181,6 +181,88 @@ const LoadMoreRow = ({ feed }: { feed: NotificationsFeedState }) => {
   );
 };
 
+const useLoadMore = (
+  feed: NotificationsFeedState,
+  lastIndex: number,
+  rowCount: number,
+) => {
+  const { fetchNextPage, hasNextPage, isFetchNextPageError } = feed;
+
+  const shouldLoadMore =
+    lastIndex >= rowCount - LOAD_MORE_THRESHOLD &&
+    hasNextPage &&
+    !feed.isFetching &&
+    !feed.isFetchingNextPage &&
+    !feed.isError &&
+    !feed.forbidden &&
+    !isFetchNextPageError;
+
+  // Not an event: the rendered range also reaches the end without a scroll
+  // (a short first page, rows removed), so this follows the virtualizer.
+  React.useEffect(() => {
+    if (shouldLoadMore) fetchNextPage();
+  }, [fetchNextPage, shouldLoadMore]);
+};
+
+const FeedPlaceholder = ({
+  className,
+  feed,
+  filter,
+}: {
+  className?: string;
+  feed: NotificationsFeedState;
+  filter: NotificationsFeedFilter;
+}) => {
+  const t = useTranslations("core.global.notifications");
+  const tErrors = useTranslations("core.global.errors");
+
+  if (feed.isPending) {
+    return (
+      <div aria-busy className={cn("overflow-hidden p-1.5", className)}>
+        <span className="sr-only" role="status">
+          {t("loading")}
+        </span>
+        {Array.from({ length: 6 }, (_, index) => (
+          <RowSkeleton key={index} />
+        ))}
+      </div>
+    );
+  }
+
+  if (feed.forbidden || feed.isError) {
+    return (
+      <LoadErrorEmpty
+        className={cn("p-6", className)}
+        description={
+          feed.forbidden ? tErrors("403.desc") : t("load_error.desc")
+        }
+        icon={<BellSlashIcon aria-hidden="true" weight="duotone" />}
+        retry={
+          feed.forbidden
+            ? undefined
+            : {
+                isLoading: feed.isFetching,
+                label: t("retry"),
+                onClick: feed.refetch,
+                size: "sm",
+              }
+        }
+        title={t("load_error.title")}
+      />
+    );
+  }
+
+  return (
+    <Empty className={cn("p-6", className)}>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">{EMPTY_ICONS[filter]}</EmptyMedia>
+        <EmptyTitle>{t(`empty.${filter}.title`)}</EmptyTitle>
+        <EmptyDescription>{t(`empty.${filter}.desc`)}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+};
+
 /**
  * The bell dropdown's notification list: virtualized rows that load the next
  * page as the end scrolls into view, with skeleton, empty (per filter) and
@@ -198,8 +280,6 @@ export const NotificationsFeed = ({
   filter: NotificationsFeedFilter;
   label: string;
 }) => {
-  const t = useTranslations("core.global.notifications");
-  const tErrors = useTranslations("core.global.errors");
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const attachScrollArea = React.useCallback((node: HTMLDivElement | null) => {
     scrollRef.current = node;
@@ -232,68 +312,11 @@ export const NotificationsFeed = ({
 
   const virtualItems = virtualizer.getVirtualItems();
   const lastIndex = virtualItems.at(-1)?.index ?? -1;
-  const { fetchNextPage, hasNextPage, isFetchNextPageError } = feed;
+  useLoadMore(feed, lastIndex, rows.length);
 
-  const shouldLoadMore =
-    lastIndex >= rows.length - LOAD_MORE_THRESHOLD &&
-    hasNextPage &&
-    !feed.isFetching &&
-    !feed.isFetchingNextPage &&
-    !feed.isError &&
-    !feed.forbidden &&
-    !isFetchNextPageError;
-
-  // Not an event: the rendered range also reaches the end without a scroll
-  // (a short first page, rows removed), so this follows the virtualizer.
-  React.useEffect(() => {
-    if (shouldLoadMore) fetchNextPage();
-  }, [fetchNextPage, shouldLoadMore]);
-
-  if (feed.isPending) {
+  if (feed.isPending || feed.forbidden || items.length === 0) {
     return (
-      <div aria-busy className={cn("overflow-hidden p-1.5", className)}>
-        <span className="sr-only" role="status">
-          {t("loading")}
-        </span>
-        {Array.from({ length: 6 }, (_, index) => (
-          <RowSkeleton key={index} />
-        ))}
-      </div>
-    );
-  }
-
-  if (feed.forbidden || (feed.isError && items.length === 0)) {
-    return (
-      <LoadErrorEmpty
-        className={cn("p-6", className)}
-        description={
-          feed.forbidden ? tErrors("403.desc") : t("load_error.desc")
-        }
-        icon={<BellSlashIcon aria-hidden="true" weight="duotone" />}
-        retry={
-          feed.forbidden
-            ? undefined
-            : {
-                isLoading: feed.isFetching,
-                label: t("retry"),
-                onClick: feed.refetch,
-                size: "sm",
-              }
-        }
-        title={t("load_error.title")}
-      />
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <Empty className={cn("p-6", className)}>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">{EMPTY_ICONS[filter]}</EmptyMedia>
-          <EmptyTitle>{t(`empty.${filter}.title`)}</EmptyTitle>
-          <EmptyDescription>{t(`empty.${filter}.desc`)}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <FeedPlaceholder className={className} feed={feed} filter={filter} />
     );
   }
 
