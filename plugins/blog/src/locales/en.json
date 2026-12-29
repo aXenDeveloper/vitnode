@@ -202,10 +202,10 @@
     },
     "list": {
       "title": "Blog",
-      "title_page": "Blog - page {page}",
+      "title_page": "Blog – page {page}",
       "desc": "Articles, guides and news from the team, newest first.",
-      "category_title": "{name} - Blog",
-      "category_title_page": "{name} - Blog - page {page}",
+      "category_title": "{name} – Blog",
+      "category_title_page": "{name} – Blog – page {page}",
       "category_desc": "Every article in {name}, newest first.",
       "top_stories": "Top stories",
       "more_articles": "More articles",

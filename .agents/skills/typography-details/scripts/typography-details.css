@@ -1,0 +1,111 @@
+/* typography-details.css — the typesetting a browser leaves off by default: headings that balance
+   their lines, paragraphs that never end on one short word, kerning always on and no faux bold or
+   italic, figures that align wherever numbers are compared or change, proportional figures where a
+   number is a headline, tracked all-caps with case-sensitive punctuation, real small caps or none,
+   ligatures on in text and off in code, hyphenation only where the measure is narrow, opening quotes
+   that hang into the margin, superscripts that don't open up the line, and underlines that clear the
+   descenders. Pair it with typography-details.js (typeset, hang, unwidow). Use the presets as they
+   are, or copy the rules onto your own components and keep the tokens.
+
+   Everything is wrapped in :where(), so it has no specificity: any rule of yours wins. */
+
+:root {
+  /* the project's stylistic sets and character variants, declared once (Inter: "cv11", "ss03";
+     SF and system fonts: leave it). Every rule below that needs a feature adds to this list, because
+     font-feature-settings replaces the inherited value instead of adding to it. */
+  --td-features: "kern";
+  --td-caps-tracking: 0.06em;         /* all-caps labels at 11–14 px; 0.04em above 18 px; 0.1em at 10 px */
+  --td-smallcaps-tracking: 0.05em;
+  --td-underline-offset: 0.2em;
+  --td-underline: max(1px, 0.06em);
+}
+
+/* the base: always kern, never fake a weight or a slant, let the optical size axis follow the size */
+:where(html) {
+  font-kerning: normal;
+  font-synthesis: none;
+  font-optical-sizing: auto;
+  font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings: var(--td-features);
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- wrapping ---------- */
+
+/* headings and short display text: lines of even length (Chrome and Firefox balance up to 6 and 10 lines) */
+:where(h1, h2, h3, h4, h5, h6, [role="heading"], caption, legend, dt, .td-heading) { text-wrap: balance; }
+/* paragraphs: no single short word on the last line, and fewer ragged holes (Chrome 117, Safari 26) */
+:where(p, li, dd, td, label, figcaption, blockquote, .td-pretty) { text-wrap: pretty; }
+/* never hyphenate what the eye reads as one unit */
+:where(h1, h2, h3, h4, h5, h6, button, a, label, th, td, input, nav, .td-heading, .td-ui) { hyphens: manual; }
+
+/* long-form text in a narrow column (under ~50 characters a line): hyphenate words of 6+ letters,
+   leaving at least 3 on each side, never more than 2 hyphens in a row. Needs lang on <html> */
+:where(.td-prose) {
+  text-wrap: pretty;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+  -webkit-hyphenate-limit-lines: 2;
+  hanging-punctuation: first last;
+  overflow-wrap: break-word;
+}
+:where(.td-prose) :where(h1, h2, h3, h4, h5, h6, code, a[href^="http"]) { hyphens: manual; }
+/* user content: long URLs and tokens wrap anywhere instead of overflowing the card */
+:where(.td-break, .td-url) { overflow-wrap: anywhere; }
+:where(.td-nowrap) { white-space: nowrap; }
+
+/* ---------- punctuation ---------- */
+
+/* quotes and brackets that open a block hang outside the text edge (Safari natively; elsewhere hang() in the JS) */
+:where(blockquote, .td-hang) { hanging-punctuation: first last; }
+:where(.td-hung) { /* set by hang(): margin-inline-start: -<the mark's own width>em */ }
+
+/* ---------- figures ---------- */
+
+/* numbers that are compared, scanned in a column, or change in place: equal-width figures */
+:where(table, time, output, kbd, .td-tabular, [data-tabular]) { font-variant-numeric: tabular-nums lining-nums; }
+/* a number set as a headline (a price, a stat): proportional, so a 1 doesn't leave a gap */
+:where(.td-display) { font-variant-numeric: proportional-nums lining-nums; }
+/* codes people read back (order numbers, OTPs, API keys): tabular with a slashed zero */
+:where(.td-id) { font-variant-numeric: tabular-nums slashed-zero; }
+:where(.td-fraction) { font-variant-numeric: diagonal-fractions; }
+/* superscripts and subscripts that don't push their line apart */
+:where(sup, sub) { line-height: 0; }
+:where(.td-sup) { font-variant-position: super; }
+
+/* ---------- capitals ---------- */
+
+/* all-caps labels: tracked open, with case-sensitive punctuation (hyphens, brackets and colons raised to the capitals) */
+:where(.td-caps) {
+  text-transform: uppercase;
+  letter-spacing: var(--td-caps-tracking);
+  font-feature-settings: var(--td-features), "case";
+}
+/* acronyms in running text: true small caps, only with a font that has them (c2sc, smcp). With
+   font-synthesis: none above, a font without them shows normal capitals instead of shrunken fakes */
+:where(.td-smallcaps, abbr.td-acronym) {
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--td-smallcaps-tracking);
+  font-variant-numeric: oldstyle-nums;
+}
+
+/* ---------- code ---------- */
+
+/* code shows the characters typed: no ligatures (fi, ff, ->), no hyphens, no stylistic sets */
+:where(code, pre, kbd, samp, .td-code) {
+  font-variant-ligatures: none;
+  font-feature-settings: normal;
+  hyphens: manual;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* ---------- links ---------- */
+
+:where(a) {
+  text-decoration-thickness: var(--td-underline);
+  text-underline-offset: var(--td-underline-offset);
+  text-decoration-skip-ink: auto;
+}

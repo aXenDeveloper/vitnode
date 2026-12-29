@@ -192,13 +192,13 @@ export const ActivityChanges = ({ rows }: { rows: ActivityChangeRow[] }) => {
           ) : (
             <dd className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-muted-foreground text-xs font-medium uppercase">
+                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   {t("before")}
                 </span>
                 <ActivityChangeValue value={row.before} />
               </div>
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-muted-foreground text-xs font-medium uppercase">
+                <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   {t("after")}
                 </span>
                 <ActivityChangeValue value={row.after} />

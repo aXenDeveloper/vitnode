@@ -62,8 +62,8 @@ const DevNotice = ({ instance, reason }: BlockRenderFallbackProps) => {
       <p className="font-medium text-pretty">{HEADLINES[reason](instance)}</p>
       <p className="mt-1 text-pretty">
         {reason === "unknown-type"
-          ? "Install or enable the plugin that provides it, or remove the block. This notice is shown in development only - visitors see nothing."
-          : "The block was skipped. This notice is shown in development only - visitors see nothing."}
+          ? "Install or enable the plugin that provides it, or remove the block. This notice is shown in development only – visitors see nothing."
+          : "The block was skipped. This notice is shown in development only – visitors see nothing."}
       </p>
     </div>
   );
@@ -79,9 +79,9 @@ const AREA_HEADLINES: Record<ContentAreaIssue, string> = {
 
 const AREA_DETAILS: Record<ContentAreaIssue, string> = {
   "malformed-area":
-    "It was skipped and nothing was removed from what is stored. This notice is shown in development only - visitors see nothing.",
+    "It was skipped and nothing was removed from what is stored. This notice is shown in development only – visitors see nothing.",
   "nested-area":
-    "An area cannot hold another area, so it was skipped. Nothing was removed from what is stored. This notice is shown in development only - visitors see nothing.",
+    "An area cannot hold another area, so it was skipped. Nothing was removed from what is stored. This notice is shown in development only – visitors see nothing.",
 };
 
 interface AreaDevNoticeProps {

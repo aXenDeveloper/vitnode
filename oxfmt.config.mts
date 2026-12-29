@@ -14,6 +14,7 @@ export default defineConfig({
     "**/.next",
     "**/*.gen.ts",
     "**/*.gen.d.ts",
+    ".agents/skills/typography-details/scripts/**",
     "bun.lock",
     "packages/create-vitnode-app/copy-of-vitnode-app",
     "packages/vitnode/test-fixtures",

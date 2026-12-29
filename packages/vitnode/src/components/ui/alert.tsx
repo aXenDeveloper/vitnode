@@ -109,7 +109,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "[&_a]:hover:text-foreground font-medium [&_a]:underline [&_a]:underline-offset-4",
+        "[&_a]:hover:text-foreground font-medium text-balance [&_a]:underline [&_a]:underline-offset-4",
         className,
       )}
       data-slot="alert-title"

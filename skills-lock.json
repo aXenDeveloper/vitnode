@@ -20,6 +20,13 @@
       "skillPath": "skills/transitions-polish/SKILL.md",
       "source": "Jakubantalik/transitions.dev",
       "sourceType": "github"
+    },
+    "typography-details": {
+      "commit": "d8a6fce388d52d30c88a4e5844d225111c826bb8",
+      "computedHash": "41bc960e20ac2866301fd3f9c210f9b97de5491887269734210fd61082ddb100",
+      "skillPath": "skills/typography-details/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
     }
   },
   "version": 2

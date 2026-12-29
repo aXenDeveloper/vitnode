@@ -102,7 +102,7 @@ export const NotificationChannelsGroup = ({
                 {emailState === "on"
                   ? t("channels.email.sent_to")
                   : t("channels.email.off_to")}{" "}
-                <span className="text-foreground font-medium break-all">
+                <span className="text-foreground font-medium wrap-anywhere">
                   {email}
                 </span>
               </>

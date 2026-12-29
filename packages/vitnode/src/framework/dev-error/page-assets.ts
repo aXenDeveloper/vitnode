@@ -215,8 +215,8 @@ export const DEV_ERROR_SCRIPT = `
     if (open) {
       announce("Opening in your editor");
       fetch("/__open-in-editor?file=" + encodeURIComponent(open.dataset.open)).then(function (response) {
-        if (!response.ok) announce("Couldn't open your editor. Open the file from the path instead.");
-      }, function () { announce("Couldn't open your editor. Open the file from the path instead."); });
+        if (!response.ok) announce("Couldn’t open your editor. Open the file from the path instead.");
+      }, function () { announce("Couldn’t open your editor. Open the file from the path instead."); });
       return;
     }
     if (event.target.closest("[data-theme-toggle]")) {

@@ -221,10 +221,10 @@
     },
     "list": {
       "title": "Blog",
-      "title_page": "Blog - strona {page}",
+      "title_page": "Blog – strona {page}",
       "desc": "Artykuły, poradniki i nowości od zespołu, od najnowszych.",
-      "category_title": "{name} - Blog",
-      "category_title_page": "{name} - Blog - strona {page}",
+      "category_title": "{name} – Blog",
+      "category_title_page": "{name} – Blog – strona {page}",
       "category_desc": "Wszystkie artykuły w kategorii {name}, od najnowszych.",
       "top_stories": "Najważniejsze",
       "more_articles": "Więcej artykułów",

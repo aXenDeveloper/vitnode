@@ -45,7 +45,7 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
         <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
           {/* Padding, not a margin: the panel's height has to include it. */}
           <div className="pt-2">
-            <p className="bg-muted text-foreground rounded-lg p-3 text-center font-mono tracking-wide break-all select-all">
+            <p className="bg-muted text-foreground rounded-lg p-3 text-center font-mono tracking-wide wrap-anywhere select-all">
               {groupKey(secret)}
             </p>
           </div>
