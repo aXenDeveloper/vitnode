@@ -86,6 +86,26 @@ describe("the palette indexes only what the sidebar shows", () => {
     ).toContain("/admin/core/debug");
   });
 
+  it.each([
+    ["ai", "ai"],
+    ["system", "cache"],
+    ["cron", "cron"],
+    ["users", "deletions"],
+    ["plugins", "plugins"],
+    ["queue", "queue"],
+    ["system", "search"],
+    ["system", "services"],
+    ["plugins", "vitnode"],
+  ])("requires the debug layout and %s grant for %s", (module, tab) => {
+    const parent = { module: "debug", permission: "can_view" };
+    const child = { module, permission: "can_view" };
+    const href = `/admin/core/debug/${tab}`;
+
+    expect(hrefs(searchIndex(only(child)))).not.toContain(href);
+    expect(hrefs(searchIndex(only(parent)))).not.toContain(href);
+    expect(hrefs(searchIndex(only(parent, child)))).toContain(href);
+  });
+
   it("does not index a plugin's screens, or name the plugin, without permission", () => {
     const plugins = [
       {

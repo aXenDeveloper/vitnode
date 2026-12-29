@@ -70,7 +70,7 @@ export const debugSourceQueries = () =>
     },
     queue: {
       options: debugQueueQuery(),
-      permission: ADMIN_DEBUG_PERMISSIONS.view,
+      permission: ADMIN_DEBUG_PERMISSIONS.queue,
     },
     search: {
       options: searchIndexQuery(),
@@ -166,15 +166,22 @@ export const useDebugSources = (): DebugSources => {
     enabled: can(sources.updates.permission),
   });
 
+  // A disabled query can still return a cached result from a previous grant.
   return {
-    cronHealth: cronHealth.data,
-    deletions: deletions.data,
-    installed: installed.data,
-    integrations: integrations.data,
-    queue: queue.data,
-    search: search.data,
-    siteStatus: siteStatus.data,
-    updates: updates.data,
+    cronHealth: can(sources.cronHealth.permission)
+      ? cronHealth.data
+      : undefined,
+    deletions: can(sources.deletions.permission) ? deletions.data : undefined,
+    installed: can(sources.installed.permission) ? installed.data : undefined,
+    integrations: can(sources.integrations.permission)
+      ? integrations.data
+      : undefined,
+    queue: can(sources.queue.permission) ? queue.data : undefined,
+    search: can(sources.search.permission) ? search.data : undefined,
+    siteStatus: can(sources.siteStatus.permission)
+      ? siteStatus.data
+      : undefined,
+    updates: can(sources.updates.permission) ? updates.data : undefined,
   };
 };
 

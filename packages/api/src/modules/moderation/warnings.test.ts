@@ -419,7 +419,7 @@ interface StaffWarning {
 interface Standing {
   activePoints: number;
   hiddenWarnings: number;
-  permissions: { viewLog: boolean };
+  permissions: { viewLog: boolean; warn: boolean };
   warnings: StaffWarning[];
 }
 
@@ -454,6 +454,24 @@ const inHours = (hours: number) =>
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("direct warnings in the member panel", () => {
+  it.each([
+    [BASIC, MEMBER, true],
+    [BASIC, BASIC, false],
+    [BASIC, SCOPED, false],
+    [BASIC, ROOT_ROLE_MEMBER, false],
+    [SCOPED, MEMBER, false],
+    [VIEWER, MEMBER, false],
+    [ROOT_MOD, SCOPED, true],
+    [ROOT_MOD, ROOT_ROLE_MEMBER, false],
+  ])("%i warning %i is %s", async (moderator, user, allowed) => {
+    const h = await harness();
+    const standing = await h.standing(moderator, user);
+
+    expect(standing.permissions.warn).toBe(allowed);
+  });
 });
 
 describe("issuing a warning", () => {

@@ -124,10 +124,10 @@ const SCHEDULER_CARD_CHECKS = new Set(["cron-overdue", "cron-stopped"]);
 const useQueueSnapshot = (
   queue: ReturnType<typeof debugSourceQueries>["queue"],
 ) => {
-  return useQuery({
-    ...queue.options,
-    enabled: useAdminStaffPermission(queue.permission),
-  }).data;
+  const enabled = useAdminStaffPermission(queue.permission);
+  const { data } = useQuery({ ...queue.options, enabled });
+
+  return enabled ? data : undefined;
 };
 
 const DiagnosticHeader = ({
@@ -162,14 +162,15 @@ export const DebugCronTab = ({
   const onRun = useCronRunCallback();
   // Cron checks also depend on service configuration and failed tasks.
   const { integrations, queue } = debugSourceQueries();
+  const canViewServices = useAdminStaffPermission(integrations.permission);
   const { data: services } = useQuery({
     ...integrations.options,
-    enabled: useAdminStaffPermission(integrations.permission),
+    enabled: canViewServices,
   });
   const snapshot = useQueueSnapshot(queue);
   const report = debugHealth({
     cronHealth: health,
-    integrations: services,
+    integrations: canViewServices ? services : undefined,
     queue: snapshot,
   });
   const issues = report.issues.filter(

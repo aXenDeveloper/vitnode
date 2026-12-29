@@ -210,9 +210,18 @@ export const adminSearchOnlyItems = ({
   const groupTitle = t("admin.global.nav.core");
   const debugTitle = t("admin.global.nav.user_bar.debug");
 
+  // Debug tabs sit below a separately guarded layout. A tab grant alone
+  // lets a widget read its own data, but cannot open the debug panel.
+  const canOpenDebug = hasStaffPermission(
+    permissions,
+    staffPermissionArgs(admin.debug.canView),
+  );
+
   return pages
-    .filter(page =>
-      hasStaffPermission(permissions, staffPermissionArgs(page.permission)),
+    .filter(
+      page =>
+        (canOpenDebug || !page.href.startsWith("/admin/core/debug/")) &&
+        hasStaffPermission(permissions, staffPermissionArgs(page.permission)),
     )
     .map(page => {
       const title = t(page.titleKey);

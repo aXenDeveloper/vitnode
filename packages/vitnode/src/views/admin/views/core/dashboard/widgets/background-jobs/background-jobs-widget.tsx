@@ -15,7 +15,9 @@ import { DateFormat } from "@/components/date-format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
+import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
+import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminCronSummary } from "./summary-query";
@@ -108,7 +110,8 @@ const Elapsed = ({ startedAt }: { startedAt: string }) => {
 
 const MoreLink = ({ count }: { count: number }) => {
   const t = useTranslations("admin.dashboard.widgets.background-jobs");
-  if (count <= 0) return null;
+  const canOpenDebug = useAdminPermission(ADMIN_DEBUG_PERMISSIONS.view);
+  if (!canOpenDebug || count <= 0) return null;
 
   return (
     <AdminLink className={MORE_LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
@@ -354,6 +357,8 @@ export const BackgroundJobsWidget = () => {
   const t = useTranslations("admin.dashboard.widgets.background-jobs");
   const tGlobal = useTranslations("core.global");
   const adminUserId = useAdminIdentity();
+  const canOpenDebug = useAdminPermission(ADMIN_DEBUG_PERMISSIONS.view);
+  const canViewQueue = useAdminPermission(ADMIN_DEBUG_PERMISSIONS.queue);
   const query = useQuery(cronSummaryQueryOptions({ adminUserId }));
 
   if (query.isPending) {
@@ -383,36 +388,39 @@ export const BackgroundJobsWidget = () => {
   }
 
   const summary = query.data;
+  const queue = canViewQueue ? summary.queue : null;
 
   return (
     <div className={jobsLayout}>
-      <Verdict summary={summary} />
-      {summary.queue === null ? null : (
+      <Verdict summary={{ ...summary, queue }} />
+      {queue === null ? null : (
         <>
-          <RunningJobs queue={summary.queue} />
-          <FailedJobs queue={summary.queue} />
+          <RunningJobs queue={queue} />
+          <FailedJobs queue={queue} />
         </>
       )}
       <SchedulerLine summary={summary} />
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        {summary.queue === null ? null : (
-          <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
-            {t("unfinished_jobs")}
+      {canOpenDebug ? (
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          {queue === null ? null : (
+            <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
+              {t("unfinished_jobs")}
+              <ArrowRightIcon
+                aria-hidden="true"
+                className="size-4 rtl:rotate-180"
+              />
+            </AdminLink>
+          )}
+          <AdminLink className={LINK_CLASS} href={ADMIN_CRON_HREF}>
+            {t("cron")}
             <ArrowRightIcon
               aria-hidden="true"
               className="size-4 rtl:rotate-180"
             />
           </AdminLink>
-        )}
-        <AdminLink className={LINK_CLASS} href={ADMIN_CRON_HREF}>
-          {t("cron")}
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="size-4 rtl:rotate-180"
-          />
-        </AdminLink>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 };
