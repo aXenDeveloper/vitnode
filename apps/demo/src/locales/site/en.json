@@ -4,6 +4,20 @@
       "blog": "Blog",
       "forum": "Forum",
       "discover": "Discover"
+    },
+    "demo": {
+      "title": "Explore VitNode",
+      "intro": "VitNode brings forums, blogs and member activity together in one app.",
+      "account": "Test account",
+      "email": "Email",
+      "password": "Password",
+      "copy_email": "Copy email",
+      "copy_password": "Copy password",
+      "sign_in": "Sign in to the demo",
+      "settings": "Open your settings",
+      "limits": "This demo is read-only. You can’t submit data, upload files or use AI.",
+      "destinations": "Explore the demo",
+      "pet": "Pet Kiti"
     }
   }
 }

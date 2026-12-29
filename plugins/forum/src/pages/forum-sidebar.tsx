@@ -1,9 +1,11 @@
 import { CaretDownIcon, TreeStructureIcon } from "@phosphor-icons/react/ssr";
+import { contentContainerTree } from "@vitnode/core/content";
 import {
   PageWidgetsZone,
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import { FORUM_PAGE_ZONE_IDS } from "@/editable-pages/forum-page";
@@ -13,12 +15,24 @@ import type { Forum, ForumTreeStats } from "./forum-data";
 import { ForumDirectory, ForumTree } from "./forum-tree";
 
 interface SidebarProps {
+  currentId: number;
+  /** Every forum, for a forum without subforums; empty leaves the list out. */
+  directory: Forum[];
   stats: ReadonlyMap<number, ForumTreeStats>;
   subforums: Forum[];
 }
 
-/** The subforum directory, beside the feed or folded above it. */
-export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
+/**
+ * The subforum directory, beside the feed or folded above it. A forum without
+ * subforums lists every forum instead, on wide screens only: phones have the
+ * back link, and the feed stays first.
+ */
+export const ForumSidebar = ({
+  currentId,
+  directory,
+  stats,
+  subforums,
+}: SidebarProps) => {
   const t = useTranslations("@vitnode/forum.forums");
   const hasWidgets = usePageWidgetsZoneActive(FORUM_PAGE_ZONE_IDS.sidebar);
   const widgets = (
@@ -27,7 +41,31 @@ export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
       id={FORUM_PAGE_ZONE_IDS.sidebar}
     />
   );
-  if (!subforums.length) return widgets;
+  const tree = React.useMemo(
+    () => contentContainerTree(directory),
+    [directory],
+  );
+  if (!subforums.length) {
+    if (!tree.length) return widgets;
+
+    return (
+      <aside
+        className={cn(
+          "flex min-w-0 flex-col gap-4 lg:relative lg:z-20 lg:col-start-2 lg:row-start-1 lg:pt-2",
+          !hasWidgets && "max-lg:hidden",
+        )}
+      >
+        <ForumDirectory
+          className="hidden lg:flex"
+          currentId={currentId}
+          nodes={tree}
+          stats={stats}
+          title={t("tree")}
+        />
+        {widgets}
+      </aside>
+    );
+  }
   const nodes = subforums.map(child => ({ ...child, children: [] }));
 
   return (

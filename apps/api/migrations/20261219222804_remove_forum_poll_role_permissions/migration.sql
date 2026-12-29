@@ -1,1 +1,0 @@
-DROP TABLE "forum_poll_role_permissions";

@@ -137,7 +137,7 @@ export const ValueSwap = ({
             className={
               typeof children === "string"
                 ? "block min-w-0 truncate group-data-swapping/value-swap:text-clip"
-                : "flex min-w-0 items-center gap-1.5"
+                : "flex min-w-0 items-center gap-1.5 group-data-swapping/value-swap:**:text-clip"
             }
             exit={{
               filter: "blur(2px)",

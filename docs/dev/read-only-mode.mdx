@@ -1,0 +1,65 @@
+---
+title: Read-only mode
+description: Run a public demo where visitors can look around and register, and only administrators can change anything.
+icon: LockSimple
+---
+
+Read-only mode keeps a public demo clean. Visitors browse, register and sign in; every other write is refused by the API, so nobody can post, upload a file, change an avatar, react, vote or run AI. Administrators keep the access their permissions give them. Moderators are blocked like members.
+
+## Turn it on
+
+Set `readOnly` in the API config and restart the API:
+
+```ts title="src/vitnode.api.config.ts"
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  readOnly: process.env.VITNODE_READ_ONLY === 'true', // [!code ++]
+})
+```
+
+```bash title=".env"
+VITNODE_READ_ONLY=true
+```
+
+<Callout type="warn" title="Prepare the site first">
+  Create your administrator and add the content before you open the site. The
+  first account registered on an empty database becomes the administrator.
+  Accounts from [demo data](/docs/dev/demo-data) use passwords published in these
+  docs, so change them, above all the administrator's.
+</Callout>
+
+## What visitors can still do
+
+| Works | Refused |
+| :-- | :-- |
+| Read, search and browse | Create, edit, hide or delete content |
+| Register, sign in and out, reset a password, confirm an email | Upload files, change the avatar, cover or profile |
+| Accept the Terms, revoke a device, delete their own account | React, vote, follow, report, block |
+| Mark notifications and topics read, choose automatic translation | Run AI, including new translations |
+
+A refused request answers `403 { "code": "SITE_READ_ONLY" }`. Forms, editors and buttons stay visible, so visitors can try them. An open post or comment form says the site is read-only, and sending it shows the same message and keeps the text.
+
+## Choose what a route does
+
+`buildRoute` blocks every method except `GET`, `HEAD` and `OPTIONS`, in core and in plugins. Routes with [`termsAcceptance: 'exempt'`](/docs/dev/legal/terms-acceptance#exempt-a-member-write), routes under `/admin/` and routes with `adminStaffPermission` aren't blocked. Set `allowWhenReadOnly` to decide for one route:
+
+```ts title="plugins/shop/src/api/modules/cart/routes/preview.route.ts"
+import { buildRoute } from '@/api/builders'
+
+export const previewCartRoute = buildRoute({
+  allowWhenReadOnly: true, // [!code ++]
+  route: {
+    method: 'post',
+    path: '/preview',
+    responses: { 200: { description: 'The cart total' } },
+  },
+  handler: (c) => c.body(null, 200),
+})
+```
+
+Set it to `false` on a `GET` that costs money or changes something.
+
+## Related
+
+- [Demo data](/docs/dev/demo-data)
+- [Offline routes](/docs/dev/site-offline-mode)

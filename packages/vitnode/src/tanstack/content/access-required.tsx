@@ -63,7 +63,7 @@ const Inner = ({
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia variant="icon" illustration="security">
           <LockIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<Heading />}>

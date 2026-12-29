@@ -248,6 +248,8 @@ export interface EnvVariablesVitNode {
     queue: QueueTaskConfig[];
     /** Days a finished queue task is kept (`queue.retentionDays`); `0` keeps everything. */
     queueRetentionDays: number;
+    /** Only admins may change anything (`readOnly` in the API config). */
+    readOnly?: boolean;
     /** Every reaction target: custom ones and one per content type with `reactions`. */
     reactions: ReactionsRegistry;
     /** Each plugin's per-role settings, for the role editor. */

@@ -253,6 +253,7 @@ export const CollectionsTableContent = ({
         <ContentDataTable<CollectionRow>
           columns={columns}
           customNoResults={{
+            illustration: "files",
             title: t("admin.collections.empty"),
             description: t("admin.collections.emptyDesc"),
           }}

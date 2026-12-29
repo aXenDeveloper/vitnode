@@ -1,10 +1,14 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
-import { SealCheckIcon } from "@phosphor-icons/react/ssr";
+import {
+  IdentificationCardIcon,
+  SealCheckIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadErrorEmpty } from "@/views/error/load-error";
 
@@ -120,8 +124,13 @@ export const MembershipsList = ({
   return (
     <SettingsGroup section="memberships" title={t("title")}>
       {query.data.length === 0 ? (
-        <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
-          {t("empty")}
+        <li className={SETTINGS_ROW}>
+          <EmptyMessage
+            illustration="identity"
+            icon={<IdentificationCardIcon aria-hidden weight="duotone" />}
+          >
+            {t("empty")}
+          </EmptyMessage>
         </li>
       ) : (
         query.data.map(membership => (

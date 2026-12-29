@@ -154,9 +154,9 @@ const WhoReactedSheet = ({
               </EmptyContent>
             </Empty>
           ) : edges.length === 0 ? (
-            <Empty>
+            <Empty size="sm">
               <EmptyHeader>
-                <EmptyMedia variant="icon">
+                <EmptyMedia variant="icon" illustration="reactions">
                   <SmileyIcon aria-hidden="true" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.empty_title")}</EmptyTitle>

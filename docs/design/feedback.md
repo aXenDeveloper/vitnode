@@ -37,7 +37,11 @@ After every create, edit and delete, invalidate the queries, then call `toast.su
 
 ## Empty and load error
 
-Use `Empty` > `EmptyHeader` (`EmptyMedia variant="icon"`, `EmptyTitle`, `EmptyDescription`) > `EmptyContent` for actions. A page-level empty state gets `className="border"`, which shows its built-in dashed border. That's the common pattern (29 uses), not painting over the component.
+Use `Empty` > `EmptyHeader` (`EmptyMedia variant="icon"`, `EmptyTitle`, `EmptyDescription`) > `EmptyContent` for actions.
+
+Choose an [illustration](../ui/empty.mdx#choose-an-illustration) for the missing content. Use `discussion` for a forum, `article` for a blog, `timeline` for an activity feed and `search` when a query returns no matches. Use `list` for collections without a specific drawing. Keep the feature icon and the dotted backdrop. On hover, move one part of the drawing over 200 ms with `ease-fluid`. Skip the motion for reduced motion.
+
+Use `size="lg"` in a secondary card for an empty page. For standalone lists add `className="border"` for a solid outline. Tables and widgets already have a frame. Use `EmptyMessage` for compact lists inside a panel. Keep missing field values and inline picker hints as text. Alerts use a single icon tile.
 
 - Empty list: a specific icon, plus the create action in `EmptyContent`. Hide the `PageTitle` create button while the list is empty.
 - First-load failure: `role="alert"`, a specific icon, the `load_error.title` and `load_error.desc` keys, and `<Button isLoading={q.isFetching} onClick={() => void q.refetch()} size="sm" variant="outline">`. No retry for a `403`.

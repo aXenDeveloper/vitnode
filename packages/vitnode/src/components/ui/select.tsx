@@ -49,8 +49,10 @@ function SelectValue({
             title={typeof children === "string" ? children : undefined}
             {...rest}
           >
+            {/* `grow`: in a trigger wider than its value the box keeps its width,
+                so a longer value isn't cut to the previous one's width. */}
             <ValueSwap
-              className="truncate"
+              className="grow truncate"
               swapKey={
                 state.placeholder ? "placeholder" : valueSwapKey(state.value)
               }

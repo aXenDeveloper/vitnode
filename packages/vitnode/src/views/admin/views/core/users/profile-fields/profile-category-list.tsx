@@ -84,7 +84,7 @@ export const ProfileCategoryList = ({
     return (
       <Empty className="border">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
+          <EmptyMedia variant="icon" illustration="files">
             <FolderIcon aria-hidden weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>

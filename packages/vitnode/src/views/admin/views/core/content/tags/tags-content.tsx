@@ -442,6 +442,7 @@ export const TagsContent = ({
           },
         ]}
         customNoResults={{
+          illustration: "tags",
           icon: <TagIcon aria-hidden weight="duotone" />,
           ...emptyTexts,
         }}

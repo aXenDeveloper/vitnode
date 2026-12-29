@@ -264,9 +264,9 @@ const AiUsageContent = () => {
       </div>
 
       {rows.length === 0 ? (
-        <Empty className="flex-1 p-6">
+        <Empty size="sm" className="flex-1 p-6">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia variant="icon" illustration="chart">
               <SparkleIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>

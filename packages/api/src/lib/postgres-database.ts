@@ -8,7 +8,11 @@ import { DefaultLogger } from "drizzle-orm/logger";
 import { PgAsyncDatabase } from "drizzle-orm/pg-core/async/db";
 import { PgDialect } from "drizzle-orm/pg-core/dialect";
 import { drizzle as drizzlePostgresJs } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 
+import { currentRealtimeScope, isWorkerdRuntime } from "@/ws/runtime";
+
+import { processSingleton, releaseProcessSingleton } from "./process-singleton";
 import { queryTiming } from "./query-timing";
 
 /** The driver {@link postgresDatabase} opens connections with. */
@@ -54,12 +58,17 @@ export interface PostgresDatabaseOptions<
 export type PostgresDatabase<TRelations extends AnyRelations = EmptyRelations> =
   ReturnType<typeof drizzlePostgresJs<TRelations>>;
 
+/** What both drivers' clients share here. */
+interface PostgresClient {
+  end: (options?: { timeout?: number }) => Promise<void>;
+}
+
 type BunSQLConstructor = new (options: {
   idleTimeout?: number;
   max?: number;
   prepare?: boolean;
   url: string;
-}) => object;
+}) => PostgresClient;
 
 /** `Bun.SQL` when running on Bun, read from the global so nothing imports `bun`. */
 const bunSqlConstructor = (): BunSQLConstructor | undefined => {
@@ -77,6 +86,43 @@ export const resolvePostgresDriver = (
   if (driver !== "auto") return driver;
 
   return bunSqlConstructor() ? "bun-sql" : "postgres-js";
+};
+
+/**
+ * Opens the driver's client, or in development returns the one already open
+ * with the same options. The dev server evaluates the config again on every hot
+ * update, and a pool of its own each time would leave the previous one's
+ * connections open until Postgres runs out of them. Production evaluates the
+ * config once, so every call there keeps a pool of its own.
+ *
+ * Never shared inside a scope that closes its own client (`scopedDatabase`).
+ */
+const openClient = <TClient extends PostgresClient>(
+  driver: PostgresDriver,
+  options: object,
+  create: () => TClient,
+): TClient => {
+  if (
+    process.env.NODE_ENV !== "development" ||
+    isWorkerdRuntime() ||
+    currentRealtimeScope()?.resources
+  ) {
+    return create();
+  }
+
+  const key = `postgres:${driver}:${JSON.stringify(options)}`;
+
+  return processSingleton(key, () => {
+    const client = create();
+    const end = client.end;
+    // A closed client accepts no queries, so the next call needs a new one.
+    client.end = async closeOptions => {
+      releaseProcessSingleton(key);
+      await end.call(client, closeOptions);
+    };
+
+    return client;
+  });
 };
 
 class BunSQLDatabase extends PgAsyncDatabase<never, AnyRelations> {
@@ -105,12 +151,17 @@ const bunSqlDatabase = <TRelations extends AnyRelations>(
     url,
   }: PostgresDatabaseOptions<TRelations>,
 ): PostgresDatabase<TRelations> => {
-  const client = new SQL({
+  const clientOptions = {
     url,
     max,
     ...(idleTimeout ? { idleTimeout } : {}),
     ...(prepare === undefined ? {} : { prepare }),
-  });
+  };
+  const client = openClient(
+    "bun-sql",
+    clientOptions,
+    () => new SQL(clientOptions),
+  );
   const dialect = new PgDialect({ codecs: bunSqlPgCodecs(client) });
   const schema = relations ?? {};
   const session = new BunSQLSession(client, dialect, schema, {
@@ -131,6 +182,9 @@ const bunSqlDatabase = <TRelations extends AnyRelations>(
  *
  * On Workers keep wrapping it in `scopedDatabase`, which gives every request
  * its own client.
+ *
+ * In development, calls with the same connection options share one pool, so hot
+ * updates don't pile up connections. Closing it closes it for all of them.
  *
  * Measured against `postgres.js` on the same Bun process, `Bun.SQL` serves
  * simple reads about twice as fast and spends roughly half the CPU per query.
@@ -170,14 +224,16 @@ export const postgresDatabase = <
 
   const { idleTimeout, max, prepare, relations, url } = options;
 
+  const clientOptions = {
+    ...(max === undefined ? {} : { max }),
+    ...(idleTimeout === undefined ? {} : { idle_timeout: idleTimeout }),
+    ...(prepare === undefined ? {} : { prepare }),
+  };
+
   return drizzlePostgresJs<TRelations>({
-    connection: {
-      url,
-      onnotice: () => undefined,
-      ...(max === undefined ? {} : { max }),
-      ...(idleTimeout === undefined ? {} : { idle_timeout: idleTimeout }),
-      ...(prepare === undefined ? {} : { prepare }),
-    },
+    client: openClient("postgres-js", { url, ...clientOptions }, () =>
+      postgres(url, { ...clientOptions, onnotice: () => undefined }),
+    ),
     ...(relations ? { relations } : {}),
     ...(logger === undefined ? {} : { logger }),
   });

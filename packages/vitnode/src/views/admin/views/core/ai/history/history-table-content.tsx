@@ -290,6 +290,7 @@ export const AiHistoryTableContent = ({
           },
         ]}
         customNoResults={{
+          illustration: "history",
           description: t("empty.desc"),
           icon: <ClockCounterClockwiseIcon aria-hidden />,
           title: t("empty.title"),

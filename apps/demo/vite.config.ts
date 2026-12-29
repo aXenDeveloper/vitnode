@@ -21,7 +21,10 @@ const config = defineConfig({
       webSocket: true,
     }),
     nitro({ preset: 'bun' }),
-    process.env.VITNODE_DEV_DEVTOOLS !== '0' && devtools(),
+    // Console piping keeps a request open in every tab. Browsers allow 6 per
+    // host, so the 7th tab would never load.
+    process.env.VITNODE_DEV_DEVTOOLS !== '0' &&
+      devtools({ consolePiping: { enabled: false } }),
     tailwindcss(),
     tanstackStart(),
     viteReact(),

@@ -14,8 +14,9 @@
  *
  * The APIs stamp everything "now", so afterwards the run moves its content
  * back over `--days` (default 42) straight in Postgres - posts, edits,
- * reactions, follows, notifications, join dates - and clears the Redis caches
- * that held the old dates. The posts' saved translations go in the same way
+ * reactions, follows, notifications, join dates - then rebuilds the search
+ * index when Elasticsearch keeps its own copy of the old dates (`lib/search.ts`)
+ * and clears the Redis caches that held them. The posts' saved translations go in the same way
  * (`lib/translations.ts`), and automatic translation is off until they are
  * saved, so a run never calls the AI model. Connection settings come from the environment or
  * `apps/api/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
@@ -42,10 +43,12 @@ import { legalDemo } from "./legal";
 import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
+import { rebuildDemoSearch } from "./lib/search";
 import { pauseAutoTranslation } from "./lib/translations";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import {
+  cleanupDemoProfileCategory,
   cleanupDemoProfileFields,
   type CreatedProfileField,
   seedDemoProfileFields,
@@ -162,6 +165,8 @@ const random = (): number => {
 interface Manifest {
   base: string;
   modules: Record<string, object>;
+  /** The profile field category this run created, when there was none. */
+  profileCategory?: number;
   /** Custom profile fields this run created; reused ones are left alone on cleanup. */
   profileFields?: CreatedProfileField[];
   /** Roles this run created; reused ones are left alone on cleanup. */
@@ -452,6 +457,10 @@ const seed = async () => {
     admin,
     log,
     members,
+    onCategoryCreated: async id => {
+      manifest.profileCategory = id;
+      await saveManifest(manifest);
+    },
     onCreated: async field => {
       manifest.profileFields?.push(field);
       await saveManifest(manifest);
@@ -541,7 +550,15 @@ const seed = async () => {
     if (args["no-backdate"]) {
       log("\nLeft dated now (--no-backdate).");
     } else {
-      await backdate({ activity, days, manifest, members, modules, now });
+      await backdate({
+        activity,
+        admin,
+        days,
+        manifest,
+        members,
+        modules,
+        now,
+      });
     }
   } finally {
     // After `backdate`, which saves the translations.
@@ -559,6 +576,7 @@ Remove it again: bun run demo:seed --cleanup ${runId}`);
 
 const backdate = async ({
   activity,
+  admin,
   days,
   manifest,
   members,
@@ -566,6 +584,7 @@ const backdate = async ({
   now,
 }: {
   activity: Map<number, { first: Date; last: Date }>;
+  admin: Client;
   days: number;
   manifest: Manifest;
   members: DemoMember[];
@@ -642,6 +661,14 @@ const backdate = async ({
     `moved ${modules.map(m => m.id).join(", ")} and ${String(users.length)} members into the past`,
   );
 
+  try {
+    await rebuildDemoSearch(admin, log);
+  } catch (error) {
+    log(
+      `Could not rebuild the search index (${error instanceof Error ? error.message : String(error)}). Profile timelines and search show the old dates until you rebuild it in AdminCP > Debug > Search.`,
+    );
+  }
+
   const redisUrl = args["redis-url"] ?? env.REDIS_URL;
   if (!redisUrl) return;
   try {
@@ -714,6 +741,7 @@ const cleanup = async (which: string) => {
 
   // After the accounts, so few members still hold a demo role.
   await cleanupDemoProfileFields(admin, manifest.profileFields ?? [], log);
+  await cleanupDemoProfileCategory(admin, manifest.profileCategory, log);
   await cleanupDemoRoles(admin, manifest.roles ?? [], log);
   await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
   await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);

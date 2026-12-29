@@ -230,7 +230,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
       {data.items.length === 0 ? (
         <Empty className="py-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
+            <EmptyMedia variant="icon" illustration="approvals">
               <ClipboardTextIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>

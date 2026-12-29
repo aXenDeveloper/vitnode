@@ -14,6 +14,7 @@ import type { ContentFormSpec } from "@/content/admin/spec";
 import { useLanguages } from "@/components/languages-provider";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 
 import { useContentFormNavigation } from "../../form/navigation";
 import { ContentPanelError, ContentPanelSkeleton } from "../content-panel";
@@ -34,12 +35,6 @@ interface RevisionHistoryProps {
   spec: ContentFormSpec;
   title: string;
 }
-
-const HistoryNotice = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex flex-col items-center gap-3 py-10 text-center">
-    {children}
-  </div>
-);
 
 export const RevisionHistory = ({
   locales,
@@ -133,18 +128,12 @@ const RevisionTimeline = ({
 
   if (edges.length === 0) {
     return (
-      <HistoryNotice>
-        <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-          <ClockCounterClockwiseIcon
-            aria-hidden
-            className="size-5"
-            weight="duotone"
-          />
-        </span>
-        <p className="text-muted-foreground max-w-xs text-sm text-balance">
-          {t("empty")}
-        </p>
-      </HistoryNotice>
+      <EmptyMessage
+        illustration="history"
+        icon={<ClockCounterClockwiseIcon aria-hidden />}
+      >
+        {t("empty")}
+      </EmptyMessage>
     );
   }
 

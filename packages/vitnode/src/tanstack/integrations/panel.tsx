@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { PlugIcon, ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +9,7 @@ import {
   AlertTitle,
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { EmptyMessage } from "@/components/ui/empty";
 import {
   SettingsGroup,
   SettingsRow,
@@ -111,7 +112,14 @@ export const OtherAccounts = ({
       title={t("title")}
     >
       {providers.length === 0 && (
-        <li className="text-muted-foreground py-4 text-sm">{t("empty")}</li>
+        <li>
+          <EmptyMessage
+            illustration="integrations"
+            icon={<PlugIcon aria-hidden weight="duotone" />}
+          >
+            {t("empty")}
+          </EmptyMessage>
+        </li>
       )}
       {providers.map(id => {
         const name = providerNameOf(id);

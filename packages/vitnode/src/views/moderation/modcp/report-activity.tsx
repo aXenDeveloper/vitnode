@@ -1,6 +1,7 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 
 import {
+  ClockCounterClockwiseIcon,
   ArrowCounterClockwiseIcon,
   ChatIcon,
   CheckCircleIcon,
@@ -41,6 +42,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EmptyMessage } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
 import {
   Tabs,
@@ -427,9 +429,12 @@ const ActivityFeed = ({
 
   if (events.length === 0) {
     return (
-      <p className="text-muted-foreground py-4 text-sm">
+      <EmptyMessage
+        illustration="history"
+        icon={<ClockCounterClockwiseIcon aria-hidden />}
+      >
         {t("activity.empty")}
-      </p>
+      </EmptyMessage>
     );
   }
 

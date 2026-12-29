@@ -42,7 +42,7 @@ export const ActivityEmpty = () => {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia variant="icon">
+        <EmptyMedia variant="icon" illustration="history">
           <ClockCounterClockwiseIcon aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{t("empty_title")}</EmptyTitle>
