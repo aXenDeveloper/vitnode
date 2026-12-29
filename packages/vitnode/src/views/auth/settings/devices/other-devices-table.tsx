@@ -72,7 +72,7 @@ export const OtherDevicesTable = ({
               </div>
             </div>
             <div className="text-muted-foreground leading-relaxed wrap-anywhere tabular-nums @3xl:hidden">
-              <p>
+              <p id={`${prefix}${row.id}-ip`}>
                 <span className="sr-only">{t("ip_address")} </span>
                 {row.ipAddress}
               </p>
@@ -113,7 +113,7 @@ export const OtherDevicesTable = ({
       cell: ({ row }) => (
         <RevokeDeviceButton
           browser={row.browser}
-          deviceNameId={prefix + row.id}
+          deviceNameId={`${prefix}${row.id} ${prefix}${row.id}-ip`}
           onRevoke={onRevoke}
           os={row.os}
           publicId={row.publicId}

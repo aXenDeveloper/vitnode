@@ -35,7 +35,7 @@ export const BoardToolbar = ({
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
       <Tabs
-        className="max-w-full @max-md/board:w-full"
+        className="max-w-full overflow-x-auto overscroll-x-contain @max-md/board:w-full"
         onValueChange={value => {
           const next = SCOPES.find(status => status === value);
           if (next) onScopeChange(next);
@@ -44,7 +44,7 @@ export const BoardToolbar = ({
       >
         <TabsList
           aria-label={t("board.status")}
-          className="bg-transparent @max-md/board:w-full"
+          className="min-w-max bg-transparent @max-md/board:w-full"
         >
           {SCOPES.map(status => (
             <TabsTrigger

@@ -115,12 +115,12 @@ export const CreateStaffFormContent = ({
           }}
           className="gap-4"
         >
-          <TabsList aria-label={t("assign_to")} className="w-full">
-            <TabsTrigger value="role" disabled={isLoading}>
+          <TabsList aria-label={t("assign_to")} className="w-full" tabIndex={isLoading ? 0 : undefined}>
+            <TabsTrigger className="max-sm:gap-1 max-sm:px-1 max-sm:[&_svg]:hidden" value="role" disabled={isLoading}>
               <ShieldIcon aria-hidden weight="duotone" />
               {t("tabs.role")}
             </TabsTrigger>
-            <TabsTrigger value="user" disabled={isLoading}>
+            <TabsTrigger className="max-sm:gap-1 max-sm:px-1 max-sm:[&_svg]:hidden" value="user" disabled={isLoading}>
               <UserIcon aria-hidden weight="duotone" />
               {t("tabs.user")}
             </TabsTrigger>

@@ -3,7 +3,7 @@ import { parseContentContainerColor } from "@vitnode/api/content/containers/colo
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
-import { resolveRoleName } from "@vitnode/core/components/role-name";
+import { resolveRoleName, roleTextColor } from "@vitnode/core/components/role-name";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import {
   BreadcrumbItem,
@@ -230,7 +230,7 @@ export const PersonRole = ({ person }: { person: ForumPerson }) => {
   return (
     <Badge
       className="max-w-40 shrink"
-      style={person?.role.color ? { color: person.role.color } : undefined}
+      style={person?.role.color ? { color: roleTextColor(person.role.color) } : undefined}
       variant="outline"
     >
       <span className="truncate">{name}</span>

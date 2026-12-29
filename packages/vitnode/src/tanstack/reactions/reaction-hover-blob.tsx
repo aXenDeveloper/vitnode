@@ -50,7 +50,7 @@ export default function ReactionHoverBlob({
     <m.span
       animate={{ opacity: active === null ? 0 : 1 }}
       aria-hidden="true"
-      className="bg-muted pointer-events-none absolute top-0 left-0 size-9 rounded-full"
+      className="bg-muted pointer-events-none absolute top-0 left-0 size-9 rounded-full pointer-coarse:size-11"
       initial={false}
       style={{ scaleX, scaleY, x, y }}
       transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}

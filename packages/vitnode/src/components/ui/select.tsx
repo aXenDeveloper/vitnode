@@ -229,7 +229,9 @@ const SelectItem = ({
       <SelectPrimitive.ItemText
         className={cn(
           "min-w-0 group-data-selected/select-item:font-medium",
-          typeof children === "string" ? "truncate" : "flex items-center gap-2",
+          typeof children === "string"
+            ? "wrap-anywhere whitespace-normal"
+            : "flex min-w-0 items-center gap-2",
         )}
         title={typeof children === "string" ? children : undefined}
       >

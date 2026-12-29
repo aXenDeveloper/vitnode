@@ -51,7 +51,7 @@ const PeekPeople = ({
   if (query.isError) {
     return (
       <div
-        className="text-muted-foreground flex items-center justify-between gap-2 text-sm"
+        className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-sm wrap-anywhere"
         role="alert"
       >
         <span>{t("who.load_error.title")}</span>
@@ -132,7 +132,7 @@ export const ReactionPeek = ({
         className="flex w-72 flex-col gap-2 p-3"
         side="top"
       >
-        <p className="flex items-center gap-1.5 text-sm font-medium">
+        <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium wrap-anywhere">
           <ReactionIcon reaction={reaction} />
           {reactionTitle(reaction, locale)}
           <span className="text-muted-foreground font-normal">
@@ -141,14 +141,14 @@ export const ReactionPeek = ({
         </p>
         <PeekPeople code={reaction.code} count={count} target={target} />
         {hint || showSeeAll ? (
-          <div className="flex items-center justify-between gap-3 border-t pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-2">
             <span className="text-muted-foreground text-xs leading-relaxed">
               {hint}
             </span>
             {showSeeAll ? (
               <Button
                 aria-haspopup="dialog"
-                className="h-auto shrink-0 p-0 text-xs"
+                className="h-auto max-w-full p-0 text-xs wrap-anywhere whitespace-normal"
                 onClick={() => {
                   setOpen(false);
                   onSeeAll();

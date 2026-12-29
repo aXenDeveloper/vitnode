@@ -7,6 +7,7 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/tanstack/i18n/locale";
@@ -42,16 +43,16 @@ const TypeNav = ({
 
   return (
     <nav aria-label={t("nav")} className="min-w-0">
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
+      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:max-h-[calc(100dvh-10rem)] lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:overscroll-contain lg:px-0 lg:pb-0">
         {entries.map(entry => {
           const selected = entry.id === active;
 
           return (
-            <li className="shrink-0" key={entry.id}>
+            <li className="max-w-full shrink-0" key={entry.id}>
               <button
                 aria-current={selected ? "page" : undefined}
                 className={cn(
-                  "focus-visible:ring-ring/50 flex min-h-10 w-full items-center gap-3 rounded-full border px-3 text-sm whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-3 lg:rounded-lg lg:border-0",
+                  "focus-visible:inset-ring-ring flex min-h-10 w-full items-center gap-3 rounded-full border px-3 text-sm transition-colors duration-150 outline-none focus-visible:inset-ring-2 lg:rounded-lg lg:border-0 pointer-coarse:min-h-11",
                   selected
                     ? "bg-muted text-foreground font-medium"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -66,7 +67,7 @@ const TypeNav = ({
                   className="size-4 shrink-0"
                   weight="duotone"
                 />
-                <span className="min-w-0 flex-1 truncate text-start">
+                <span className="min-w-0 flex-1 text-start wrap-anywhere">
                   {entry.label}
                 </span>
                 <span className="text-muted-foreground text-xs tabular-nums">
@@ -85,7 +86,7 @@ const TypeNavSkeleton = () => (
   <div aria-busy="true" className="flex gap-2 lg:flex-col lg:gap-1">
     {Array.from({ length: 4 }, (_, index) => (
       <Skeleton
-        className="h-10 w-32 rounded-full lg:w-full lg:rounded-lg"
+        className="h-10 w-32 rounded-full lg:w-full lg:rounded-lg pointer-coarse:h-11"
         key={index}
       />
     ))}
@@ -141,27 +142,30 @@ export const ProfileBrowse = ({
           <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
           {tProfile("back_to_profile")}
         </Button>
-        {facets.isPending ? (
-          <TypeNavSkeleton />
-        ) : facets.isError ? (
-          <div
-            className="text-muted-foreground flex flex-col items-start gap-2 text-sm"
-            role="alert"
-          >
-            {t("nav_error")}
-            <Button
-              isLoading={facets.isFetching}
-              onClick={() => void facets.refetch()}
-              size="sm"
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {t("retry")}
-            </Button>
-          </div>
-        ) : (
-          <TypeNav active={active} entries={entries} onSelect={setActive} />
-        )}
+        {facets.isPending ? <TypeNavSkeleton /> : null}
+        {facets.isError ? (
+          <Alert variant="warning">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+              {t("nav_error")}
+              <Button
+                isLoading={facets.isFetching}
+                onClick={() => void facets.refetch()}
+                size="sm"
+                variant="outline"
+              >
+                <ArrowClockwiseIcon aria-hidden="true" />
+                {t("retry")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        {facets.data ? (
+          <TypeNav
+            active={activeEntry.id}
+            entries={entries}
+            onSelect={setActive}
+          />
+        ) : null}
       </div>
 
       <section
@@ -169,19 +173,20 @@ export const ProfileBrowse = ({
         className="flex min-w-0 flex-col gap-4"
       >
         <h2
-          className="text-foreground text-lg font-semibold text-balance"
+          aria-live="polite"
+          className="text-foreground text-lg font-semibold text-balance wrap-anywhere"
           id={titleId}
         >
           {activeEntry.label}
         </h2>
         <SearchFeedContent
-          key={active}
+          key={activeEntry.id}
           queryOptions={searchFeedQueryOptions({
             locale,
             params: {
               authorId: String(userId),
               sort: "newest",
-              ...(active === ALL ? {} : { types: active }),
+              ...(activeEntry.id === ALL ? {} : { types: activeEntry.id }),
             },
           })}
         />

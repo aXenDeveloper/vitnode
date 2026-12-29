@@ -115,7 +115,7 @@ export const FileRowActions = ({
   }
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex items-center justify-end gap-1 max-sm:flex-col">
       {isImage ? <EditAltAction file={file} /> : null}
 
       {(canDownload || canDelete) && (

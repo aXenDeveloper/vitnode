@@ -444,7 +444,7 @@ const TopicEditForm = ({
                   {t("edit.desc")}
                 </p>
               </div>
-              <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
+              <div className="flex w-full flex-wrap items-center justify-end gap-2 max-sm:*:flex-auto sm:w-auto">
                 <PreviewDialog forumId={forumId} forums={forums} />
                 <AutoFormSubmitButton disabled={isRestricted}>
                   <FloppyDiskIcon aria-hidden="true" weight="duotone" />

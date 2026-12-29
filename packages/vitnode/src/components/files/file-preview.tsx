@@ -10,8 +10,9 @@ export const FilePreview = ({
   name: string;
   url: null | string;
 }) => {
-  const [failed, setFailed] = React.useState(false);
-  const isImage = !!url && !failed && (mimeType?.startsWith("image/") ?? false);
+  const [failedUrl, setFailedUrl] = React.useState<null | string>(null);
+  const isImage =
+    !!url && url !== failedUrl && (mimeType?.startsWith("image/") ?? false);
 
   if (!isImage) {
     return (
@@ -25,9 +26,11 @@ export const FilePreview = ({
     <img
       alt={name}
       className="bg-muted size-10 rounded-md object-cover"
+      height={40}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(url)}
       src={url}
+      width={40}
     />
   );
 };

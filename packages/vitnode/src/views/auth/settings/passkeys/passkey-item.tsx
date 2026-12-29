@@ -23,7 +23,7 @@ const PasskeyNameEditor = React.lazy(async () =>
 const PasskeyNameEditorSkeleton = () => (
   <div aria-hidden="true" className="flex flex-col gap-3 py-4">
     <Skeleton className="h-14 w-full rounded-md" />
-    <div className="flex justify-end gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       <Skeleton className="h-9 w-20 rounded-md" />
       <Skeleton className="h-9 w-20 rounded-md" />
     </div>
@@ -101,8 +101,9 @@ export const PasskeyItem = ({
       <TooltipProvider>
         <TooltipWithContent text={t("rename.action")}>
           <Button
+            aria-description={passkey.name}
             aria-label={t("rename.action")}
-            className="relative after:absolute after:-inset-1.5"
+            className="pointer-coarse:size-11"
             onClick={() => {
               setIsEditing(true);
             }}

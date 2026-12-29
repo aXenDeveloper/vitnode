@@ -88,7 +88,7 @@ const TopicPoll = ({
   const [selected, setSelected] = React.useState<number[]>([]);
   const [changing, setChanging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
-  const ballotRef = React.useRef<HTMLFormElement>(null);
+  const ballotRef = React.useRef<HTMLDivElement>(null);
   // Voting, changing a vote and cancelling remove the button that was pressed.
   const refocusBallot = React.useRef(false);
 
@@ -280,16 +280,12 @@ const TopicPoll = ({
     body = (
       <div className="-m-1">
         <AutoHeight>
-          <form
-            className="flex flex-col gap-3 p-1 outline-none"
-            onSubmit={event => {
-              event.preventDefault();
-              // On the edit page this form sits inside the topic's own.
-              event.stopPropagation();
-              if (showForm && selected.length && !vote.isPending)
-                vote.mutate(selected);
-            }}
+          {/* On the edit page, the ballot is inside the topic form. */}
+          <div
+            aria-label={poll.question}
+            className="focus-visible:ring-ring flex flex-col gap-3 rounded-lg p-1 outline-none focus-visible:ring-2 focus-visible:ring-inset"
             ref={ballotRef}
+            role="group"
             tabIndex={-1}
           >
             <BallotChoices
@@ -303,7 +299,7 @@ const TopicPoll = ({
             />
             <PollResponse poll={poll} viewer={viewer} voting={showForm}>
               {showForm ? (
-                <div className="flex items-center justify-end gap-2 @max-sm:w-full @max-sm:*:flex-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 @max-sm:w-full @max-sm:*:flex-auto">
                   {changing ? (
                     <Button
                       className="pointer-coarse:min-h-11"
@@ -319,10 +315,14 @@ const TopicPoll = ({
                     </Button>
                   ) : null}
                   <Button
-                    className="min-w-28 pointer-coarse:min-h-11"
+                    className="h-auto min-h-9 min-w-28 whitespace-normal pointer-coarse:min-h-11"
                     disabled={selected.length === 0}
                     isLoading={vote.isPending}
-                    type="submit"
+                    onClick={() => {
+                      if (selected.length && !vote.isPending)
+                        vote.mutate(selected);
+                    }}
+                    type="button"
                   >
                     <CheckCircleIcon aria-hidden weight="duotone" />
                     {changing ? t("vote.save") : t("vote.submit")}
@@ -332,7 +332,7 @@ const TopicPoll = ({
                 changeVote
               )}
             </PollResponse>
-          </form>
+          </div>
         </AutoHeight>
       </div>
     );

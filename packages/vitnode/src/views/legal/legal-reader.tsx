@@ -83,7 +83,7 @@ const headingRenderer =
       tag,
       {
         className: cn(
-          "scroll-mt-28 text-balance outline-none",
+          "focus-visible:outline-ring scroll-mt-28 text-balance focus-visible:outline-2 focus-visible:outline-offset-4",
           tag === "h3"
             ? "mt-6! mb-2! text-base! font-semibold!"
             : "mt-10! mb-3! text-xl! leading-snug! font-semibold! tracking-tight!",
@@ -144,7 +144,7 @@ const LegalVersionsNav = ({
       </TooltipGroup>
       {current > 1 ? (
         <Button
-          className="w-full"
+          className="h-auto min-h-9 w-full py-2 whitespace-normal pointer-coarse:min-h-11"
           nativeButton={false}
           render={<Link to={legalComparePath(kind, current)} />}
           size="sm"
@@ -204,7 +204,7 @@ const OnThisPageCollapsible = ({
 
   return (
     <Collapsible className="bg-card text-card-foreground rounded-lg border lg:hidden print:hidden">
-      <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium">
+      <CollapsibleTrigger className="group focus-visible:outline-ring flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2">
         <span className="flex items-center gap-2">
           <TextAlignLeftIcon
             aria-hidden="true"
@@ -269,7 +269,7 @@ export const LegalReader = ({
       <aside className="hidden lg:block print:hidden">
         {/* The contents list goes last: its length changes with the
           version, so anything under it would jump when switching versions. */}
-        <div className="sticky top-24 flex max-w-60 flex-col gap-8">
+        <div className="sticky top-24 flex max-h-[calc(100dvh-7rem)] max-w-60 scroll-py-3 flex-col gap-8 overflow-y-auto overscroll-contain px-2 py-1">
           {versionsNav}
           <LegalDocumentsNav kind={kind} />
           {hasContents ? <OnThisPage headings={outline.headings} /> : null}
@@ -277,14 +277,14 @@ export const LegalReader = ({
       </aside>
 
       <article
-        className="flex min-w-0 flex-col gap-6"
+        className="flex min-w-0 flex-col gap-6 wrap-anywhere"
         lang={document.languageCode}
       >
         {notice}
         <header className="flex flex-col gap-3 border-b pb-6">
           <div className="flex items-start gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <span className="text-muted-foreground flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                 {t("version", { version: document.version })}
                 <LegalStatusBadge status={document.status} />
               </span>

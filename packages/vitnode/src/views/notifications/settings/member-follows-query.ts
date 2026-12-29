@@ -45,7 +45,10 @@ export class MemberFollowsRequestError extends Error {
   constructor(status: number) {
     super(`Member follows request failed with ${status}.`);
     this.name = "MemberFollowsRequestError";
+    this.status = status;
   }
+
+  readonly status: number;
 }
 
 /** One page of the members the viewer follows, newest first. */
@@ -71,6 +74,7 @@ export const ownMemberFollowsQueryOptions = ({
 
       return ownMemberFollowsSchema.parse(await response.json());
     },
+    retry: false,
     queryKey: [
       ...ownMemberFollowsQueryKey(userId),
       { page, pageSize },

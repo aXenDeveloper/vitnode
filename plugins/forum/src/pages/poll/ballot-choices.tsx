@@ -71,7 +71,7 @@ export const BallotChoices = ({
         )}
         key={option.id}
       >
-        <span className="flex items-center gap-2 @sm:gap-3">
+        <span className="flex flex-wrap items-center gap-2 @sm:gap-3">
           {onSelect ? (
             multiple ? (
               <Checkbox
@@ -97,6 +97,7 @@ export const BallotChoices = ({
           <span
             className={cn(
               "flex min-w-0 flex-1 items-center gap-1.5",
+              results && "basis-28",
               !onSelect && mine && "font-semibold",
             )}
           >
@@ -120,7 +121,7 @@ export const BallotChoices = ({
             ) : null}
           </span>
           {results ? (
-            <span className="flex shrink-0 items-center gap-2 leading-5 tabular-nums @sm:gap-4">
+            <span className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 leading-5 tabular-nums @sm:gap-4">
               <span className="text-muted-foreground inline-flex items-center gap-1 font-normal">
                 <SlidingNumber value={votes} />
                 {t("results.votes", { count: votes })}

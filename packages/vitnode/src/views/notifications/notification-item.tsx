@@ -40,7 +40,7 @@ const NotificationTitle = ({ item }: { item: NotificationItemView }) => {
   return (
     <span
       className={cn(
-        "text-sm leading-relaxed text-pretty break-words",
+        "text-sm leading-relaxed text-pretty wrap-anywhere",
         item.unread ? "text-foreground" : "text-muted-foreground",
       )}
     >
@@ -105,8 +105,9 @@ const NotificationItemControls = ({
     <span className="absolute end-1.5 top-1.5 flex items-center gap-0.5">
       <TooltipWithContent text={t("archive")}>
         <Button
+          aria-description={item.title}
           aria-label={t("archive")}
-          className="opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 motion-reduce:transition-none pointer-coarse:size-10 pointer-coarse:opacity-100"
+          className="opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 motion-reduce:transition-none pointer-coarse:size-11 pointer-coarse:opacity-100"
           onClick={() => onArchive(item)}
           size="icon-sm"
           variant="ghost"
@@ -116,8 +117,9 @@ const NotificationItemControls = ({
       </TooltipWithContent>
       <TooltipWithContent text={toggleReadLabel}>
         <Button
+          aria-description={item.title}
           aria-label={toggleReadLabel}
-          className="group/dot hover:bg-transparent pointer-coarse:size-10"
+          className="group/dot hover:bg-transparent pointer-coarse:size-11"
           onClick={() => onToggleRead(item)}
           size="icon-sm"
           variant="ghost"
@@ -138,7 +140,7 @@ const NotificationItemControls = ({
 };
 
 const itemClassName =
-  "focus-visible:ring-ring flex w-full min-w-0 items-start gap-3 rounded-md py-2 ps-2 pe-20 text-start transition-[background-color,scale] outline-none focus-visible:ring-2 motion-safe:active:scale-99 hover:bg-accent group-data-glide/feed:hover:bg-transparent group-data-glide/feed:active:scale-100";
+  "focus-visible:ring-ring flex w-full min-w-0 items-start gap-3 rounded-md py-2 ps-2 pe-20 text-start pointer-coarse:pe-26 transition-[background-color,scale] outline-none focus-visible:ring-2 motion-safe:active:scale-99 hover:bg-accent group-data-glide/feed:hover:bg-transparent group-data-glide/feed:active:scale-100";
 
 /**
  * One notification in the bell dropdown. Opening it is a link to its target

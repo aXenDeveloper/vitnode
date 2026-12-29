@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { useId } from "react";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
@@ -22,10 +23,12 @@ export const AutoFormCheckbox = ({
   ...props
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof Checkbox>, "checked">) => {
+  const labelId = useId();
   const isSplit = useAutoFormFieldLayout() === "split";
   const control = (
     <FormControl>
       <Checkbox
+        aria-labelledby={label ? labelId : undefined}
         checked={field.value ?? false}
         {...field}
         {...props}
@@ -44,6 +47,7 @@ export const AutoFormCheckbox = ({
       <>
         {!!label && (
           <AutoFormLabel
+            id={labelId}
             isOptional={isOptional}
             labelRight={labelRight}
             tip={tip}
@@ -76,6 +80,7 @@ export const AutoFormCheckbox = ({
         <div className="flex min-w-0 flex-col gap-1 leading-none wrap-anywhere">
           {!!label && (
             <AutoFormLabel
+            id={labelId}
               isOptional={isOptional}
               labelRight={labelRight}
               tip={tip}

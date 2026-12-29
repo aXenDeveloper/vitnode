@@ -61,7 +61,10 @@ export const FileActionButtons = ({
       {download && (
         <TooltipWithContent text={t("actions.download")}>
           <Button
+            aria-busy={isDownloading}
+            aria-description={name}
             aria-label={t("actions.download")}
+            className="pointer-coarse:size-11"
             disabled={isDownloading}
             focusableWhenDisabled
             onClick={handleDownload}
@@ -129,7 +132,10 @@ export const FileActionButtons = ({
           title={t("delete.title", { name })}
         >
           <Button
+            aria-description={name}
             aria-label={t("actions.delete")}
+            className="pointer-coarse:size-11"
+            disabled={isDownloading}
             size="icon-sm"
             variant="destructive"
           >

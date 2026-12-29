@@ -1,6 +1,10 @@
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 
-import { UserMinusIcon, UsersIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowClockwiseIcon,
+  UserMinusIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   keepPreviousData,
   useMutation,
@@ -17,7 +21,12 @@ import type { ColumnDef } from "@/components/table/data-table-content";
 import { Avatar } from "@/components/avatar";
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
-import { readTablePage, readTablePageSize } from "@/components/table/url-state";
+import {
+  readTablePage,
+  readTablePageSize,
+  withTablePageNumber,
+} from "@/components/table/url-state";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
@@ -138,9 +147,10 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
   const [searchParams, setSearchParams] = React.useState(
     () => new URLSearchParams({ first: String(MEMBER_FOLLOWS_PAGE_SIZES[0]) }),
   );
+  const page = readTablePage(searchParams);
   const query = useQuery({
     ...ownMemberFollowsQueryOptions({
-      page: readTablePage(searchParams),
+      page,
       pageSize: readTablePageSize(searchParams),
       userId,
     }),
@@ -229,17 +239,28 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
     );
   }
 
-  if (query.isError) {
+  const forbidden =
+    query.error instanceof MemberFollowsRequestError &&
+    query.error.status === 403;
+  if (!query.data || forbidden || (query.isError && !query.data.edges.length)) {
     return (
       <SettingsGroup {...group} list={false}>
         <LoadErrorEmpty
-          description={t("member_follows.load_error.desc")}
+          description={
+            forbidden
+              ? tErrors("403.desc")
+              : t("member_follows.load_error.desc")
+          }
           icon={<UsersIcon aria-hidden="true" weight="duotone" />}
-          retry={{
-            isLoading: query.isFetching,
-            label: tErrors("try_again"),
-            onClick: () => void query.refetch(),
-          }}
+          retry={
+            forbidden
+              ? undefined
+              : {
+                  isLoading: query.isFetching,
+                  label: tErrors("try_again"),
+                  onClick: () => void query.refetch(),
+                }
+          }
           title={t("member_follows.load_error.title")}
         />
       </SettingsGroup>
@@ -248,6 +269,14 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
 
   const { availableDelivery, edges, pageInfo } = query.data;
   if (edges.length === 0) {
+    // Removing the final member on a later page can leave the pager out of range.
+    if (!query.isPlaceholderData && page > Math.max(1, pageInfo.totalPages)) {
+      setSearchParams(
+        new URLSearchParams(
+          withTablePageNumber(searchParams, pageInfo.totalPages),
+        ),
+      );
+    }
     return (
       <SettingsGroup {...group}>
         <li className={cn(SETTINGS_ROW, "flex-col items-start gap-1")}>
@@ -321,7 +350,12 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
       header: <span className="sr-only">{t("member_follows.unfollow")}</span>,
       cell: ({ row }) => (
         <Button
+          aria-description={row.user.name}
           disabled={pendingUserId === row.user.id}
+          isLoading={
+            pendingUserId === row.user.id &&
+            mutation.variables?.kind === "unfollow"
+          }
           onClick={() => {
             mutation.mutate({ edge: row, kind: "unfollow" });
           }}
@@ -337,6 +371,22 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
 
   return (
     <SettingsGroup {...group} aria-busy={query.isFetching} list={false}>
+      {query.isRefetchError ? (
+        <Alert variant="warning">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            {t("member_follows.load_error.title")}
+            <Button
+              isLoading={query.isFetching}
+              onClick={() => void query.refetch()}
+              size="sm"
+              variant="outline"
+            >
+              <ArrowClockwiseIcon aria-hidden="true" />
+              {tErrors("try_again")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <SettingsTable
         onSearchParamsChange={setSearchParams}
         searchParams={searchParams}

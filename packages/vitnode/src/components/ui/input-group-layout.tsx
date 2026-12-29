@@ -45,7 +45,7 @@ const inputGroupAddonVariants = cva(
 /**
  * An icon, text or button beside or above the input. `align` is `"inline-
  * start"` (default), `"inline-end"`, `"block-start"` or `"block-end"`. Clicking
- * it focuses the input, except on a button.
+ * it focuses the input, except on interactive content.
  */
 function InputGroupAddon({
   className,
@@ -58,7 +58,12 @@ function InputGroupAddon({
       data-align={align}
       data-slot="input-group-addon"
       onClick={e => {
-        if ((e.target as HTMLElement).closest("button")) {
+        if (
+          e.defaultPrevented ||
+          (e.target as HTMLElement).closest(
+            "a[href], button, input, select, textarea, label, [role=button], [role=link], [contenteditable=true]",
+          )
+        ) {
           return;
         }
         e.currentTarget.parentElement
