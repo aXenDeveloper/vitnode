@@ -338,11 +338,9 @@ export const ContentBulkActions = ({
           target={target}
           title={t("move.title", nounsFor(pendingCount))}
         />
-      ) : pending ? (
+      ) : pending && label ? (
         <ConfirmActionAlertDialog
-          description={t(`${label}.desc`, {
-            count: pendingCount,
-          })}
+          description={t(`${label}.desc`, { count: pendingCount })}
           finalFocus={returnFocusRef}
           icon={ACTION_ICONS[pending]}
           onOpenChange={setOpen}
