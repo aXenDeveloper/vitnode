@@ -1,0 +1,31 @@
+name: Verify component examples
+on:
+  push:
+    branches: [docs/ui-stacks-review-20261229]
+    paths: ['.github/workflows/ui-capture-review.yml']
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dc03f7c2f24db9d27e18a2b819aef9a1a0162017
+          persist-credentials: false
+      - name: Replay UI stages on the current canary
+        run: |
+          git fetch --no-tags --depth=1 origin 5ead57a14c1671c4a86285f9fb8ff34fae424cfe
+          git diff --name-only 5ead57a14c1671c4a86285f9fb8ff34fae424cfe HEAD > /tmp/changes
+          for target in ef9a34fc8fddd6a12f2f6226e33630a985ae1749 76dcdf8bf72ad68ccca3649859d7ae7fe74cf502 21a8cb9f7d32968694b71ba9a668e1b0ab5beabc 47d8d4e2f61f5244861600624aec2891fe24975b 22b0de9234c2153ea5d711c3cd9d34cb65596a1c cf12214f630f6bcb5fe3450eba9f97299df3fbd9 47ff3289ddbf70a14654c31793b95501354961d4 d360c5162a8a61bb4b399e772b60e779dcec4811; do
+            git fetch --no-tags --depth=1 origin "$target"
+            git diff --binary 5ead57a14c1671c4a86285f9fb8ff34fae424cfe "$target" | git apply --3way --index || true
+            git diff --name-only --diff-filter=U | while read -r file; do echo "CONFLICT $file"; git add "$file"; done
+          done
+          git diff --cached --name-status | while read -r kind path; do
+            if grep -Fqx "$path" /tmp/changes; then echo "OVERLAP $path"; fi
+            if [[ "$kind" == "D" ]]; then echo "FILE $path -"; else echo "FILE $path $(git hash-object "$path")"; fi
+          done
+          git diff --cached --check || true
+          git grep -n -E '(<Empty[ >]|<EmptyMedia|<EmptyList)' -- 'packages/vitnode/src/**.tsx' 'plugins/**.tsx' | grep -v -E 'test.tsx|<EmptyMedia.*illustration=' | head -230
