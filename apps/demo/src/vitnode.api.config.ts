@@ -1,4 +1,5 @@
 import { FakePaymentAdapter } from '@vitnode/api/adapters/payments/fake'
+import { ClamAvScanner } from '@vitnode/api/adapters/storage/clamav'
 import { coreRelations } from '@vitnode/api/database/relations'
 import { VITNODE_LOGO_SVG } from '@vitnode/api/lib/og-image/vitnode-logo'
 import { postgresDatabase } from '@vitnode/api/lib/postgres-database'
@@ -33,6 +34,13 @@ export const vitNodeApiConfig = buildApiConfig({
   contentModules,
   frontendPlugins,
   storage: {
+    ...(process.env.VITNODE_CLAMD_SOCKET
+      ? {
+          scanner: ClamAvScanner({
+            socketPath: process.env.VITNODE_CLAMD_SOCKET,
+          }),
+        }
+      : {}),
     image: { quality: 85 },
     adapter: SupabaseStorageAdapter({
       url: process.env.SUPABASE_URL,
