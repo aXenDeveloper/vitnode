@@ -39,22 +39,23 @@ export const SocialImageField = ({
     field.onChange(next);
     field.onBlur();
   };
-  const optionId = (mode: SocialImageMode) => `${field.name}-${mode}`;
+  const groupId = React.useId();
+  const optionId = (mode: SocialImageMode) => `${groupId}-${mode}`;
 
   return (
     <>
       <div className="flex items-center gap-2">
         <p
           className="text-sm leading-snug font-medium"
-          id={`${field.name}-legend`}
+          id={`${groupId}-legend`}
         >
           {label}
         </p>
-        <AutoFormTip labelId={`${field.name}-legend`}>{tip}</AutoFormTip>
+        <AutoFormTip labelId={`${groupId}-legend`}>{tip}</AutoFormTip>
       </div>
       <FormControl>
         <RadioGroup
-          aria-labelledby={`${field.name}-legend`}
+          aria-labelledby={`${groupId}-legend`}
           className="gap-2"
           onValueChange={mode => {
             const next = mode as SocialImageMode;
@@ -66,6 +67,7 @@ export const SocialImageField = ({
           {MODES.map(mode => (
             <div className="flex items-start gap-3" key={mode}>
               <RadioGroupItem
+                aria-label={t(`modes.${mode}.label`)}
                 className="mt-0.5"
                 id={optionId(mode)}
                 value={mode}

@@ -230,7 +230,7 @@ export const AiUsageRank = ({
       <span className="text-muted-foreground text-xs leading-relaxed text-pretty">
         {t("overview.breakdown.unpriced", { count: unpriced })}{" "}
         <Link
-          className="text-foreground whitespace-nowrap underline-offset-4 hover:underline"
+          className="text-foreground underline underline-offset-4 hover:decoration-2"
           to="/admin/core/ai/actions"
         >
           {t("overview.breakdown.add_price")}
