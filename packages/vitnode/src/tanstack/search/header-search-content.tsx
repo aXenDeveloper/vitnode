@@ -6,8 +6,9 @@ import {
   ClockIcon,
   HashIcon,
   MagnifyingGlassIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
@@ -16,6 +17,8 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { contentTagSearchHref } from "@/components/tags/tag-href";
 import { AutoHeight } from "@/components/ui/auto-height";
+import { Button } from "@/components/ui/button";
+import { DialogClose } from "@/components/ui/dialog-surface";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,6 +41,11 @@ import {
 
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
+import {
+  acceptsSearchCompletion,
+  isSearchCompletion,
+  MAX_HEADER_QUERY,
+} from "./header-search-completion";
 import { headerSearchNamespaces } from "./header-search-messages";
 import {
   getSearchSources,
@@ -302,13 +310,13 @@ const HeaderSearchMorph = ({
   const trimmedQuery = query.trim();
   const trimmedTerm = term.trim();
   const isSuggesting = trimmedQuery.length >= SEARCH_SUGGEST_MIN_LENGTH;
-  const canSuggest =
-    open && isSuggesting && trimmedTerm.length >= SEARCH_SUGGEST_MIN_LENGTH;
+  // A fast Enter or tap must never open the previous term's top result.
+  const currentTerm = trimmedTerm === trimmedQuery;
+  const canSuggest = open && isSuggesting && currentTerm;
 
   const suggestions = useQuery({
     ...searchSuggestQueryOptions({ locale, term: trimmedTerm }),
     enabled: canSuggest,
-    placeholderData: canSuggest ? keepPreviousData : undefined,
   });
   const popular = useQuery({
     ...searchPopularQueryOptions({ locale }),
@@ -319,33 +327,37 @@ const HeaderSearchMorph = ({
     queries: sources.map(source => ({
       ...searchSourceQueryOptions({ locale, source, term: trimmedTerm }),
       enabled: canSuggest,
-      placeholderData: canSuggest ? keepPreviousData : undefined,
     })),
   });
 
   const active = isSuggesting ? suggestions : popular;
+  const currentSuggestions =
+    isSuggesting && currentTerm ? suggestions.data : undefined;
   const items: HeaderSearchItem[] = (
-    (isSuggesting ? suggestions.data?.items : popular.data) ?? []
+    (isSuggesting ? currentSuggestions?.items : popular.data) ?? []
   ).filter(item => isInternalPath(item.url));
   // Tags in use on what this viewer may read; each opens the filtered search.
-  const tagEntries = (isSuggesting ? (suggestions.data?.tags ?? []) : []).map(
-    tag => ({ id: `tag-${tag.id}`, kind: "tag" as const, tag }),
-  );
-  const sourceGroups: SearchSourceGroup[] = isSuggesting
-    ? sources
-        .map((source, index) => ({
-          entries: (sourceResults[index]?.data ?? [])
-            .filter(item => isInternalPath(item.url))
-            .map(item => ({
-              id: `source-${source.id}-${item.id}`,
-              item,
-              kind: "source" as const,
-              source,
-            })),
-          source,
-        }))
-        .filter(group => group.entries.length > 0)
-    : [];
+  const tagEntries = (currentSuggestions?.tags ?? []).map(tag => ({
+    id: `tag-${tag.id}`,
+    kind: "tag" as const,
+    tag,
+  }));
+  const sourceGroups: SearchSourceGroup[] =
+    isSuggesting && currentTerm
+      ? sources
+          .map((source, index) => ({
+            entries: (sourceResults[index]?.data ?? [])
+              .filter(item => isInternalPath(item.url))
+              .map(item => ({
+                id: `source-${source.id}-${item.id}`,
+                item,
+                kind: "source" as const,
+                source,
+              })),
+            source,
+          }))
+          .filter(group => group.entries.length > 0)
+      : [];
   const leadingGroups = sourceGroups.filter(
     group => group.source.id === firstSourceId,
   );
@@ -359,7 +371,8 @@ const HeaderSearchMorph = ({
       result => !result.data && (result.isFetching || !canSuggest),
     );
   const isLoading = isSuggesting
-    ? (!suggestions.data && (suggestions.isFetching || !canSuggest)) ||
+    ? !currentTerm ||
+      (!suggestions.data && (suggestions.isFetching || !canSuggest)) ||
       (items.length === 0 && sourceEntries.length === 0 && isSourcePending)
     : popular.isPending;
   const resultCount = items.length + sourceEntries.length + tagEntries.length;
@@ -380,12 +393,12 @@ const HeaderSearchMorph = ({
     ...(canSeeAll ? [{ id: "see-all", kind: "see-all" as const }] : []),
   ];
   const activePosition = Math.max(0, Math.min(activeIndex, entries.length - 1));
-  const activeEntry = entries[activePosition];
+  const activeEntry = isLoading ? undefined : entries[activePosition];
 
   const completion =
-    isSuggesting && query.length > 0
+    !isLoading && isSuggesting && query.length > 0
       ? [...items, ...sourceEntries.map(entry => entry.item)].find(item =>
-          item.title.toLowerCase().startsWith(query.toLowerCase()),
+          isSearchCompletion(query, item.title),
         )
       : undefined;
   const ghost = completion ? completion.title.slice(query.length) : "";
@@ -424,14 +437,17 @@ const HeaderSearchMorph = ({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     // Enter and arrows confirm or move an IME candidate while composing.
     if (event.nativeEvent.isComposing) return;
-    const atEnd = event.currentTarget.selectionStart === query.length;
-    const accepts =
-      (event.key === "Tab" && !event.shiftKey) ||
-      (event.key === "ArrowRight" && atEnd);
-
-    if (accepts && completion) {
+    if (completion && acceptsSearchCompletion(event)) {
       event.preventDefault();
       changeQuery(completion.title);
+
+      return;
+    }
+    if (isLoading) {
+      if (event.key === "Enter" && canSeeAll) {
+        event.preventDefault();
+        select({ id: "see-all", kind: "see-all" });
+      }
 
       return;
     }
@@ -489,12 +505,12 @@ const HeaderSearchMorph = ({
   );
 
   return (
-    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-xl ring-1">
-      <div className="bg-popover ring-border overflow-hidden rounded-lg shadow-xs ring-1">
-        <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
+    <div className="bg-muted text-popover-foreground ring-border flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto overscroll-contain rounded-xl p-1 shadow-xl ring-1 sm:max-h-[calc(88dvh-1rem)]">
+      <div className="bg-popover ring-border shrink-0 overflow-hidden rounded-lg shadow-xs ring-1">
+        <div className="focus-within:ring-ring flex h-14 items-center gap-2 rounded-lg ps-3 pe-1 focus-within:ring-2 focus-within:ring-inset sm:h-16 sm:gap-3 sm:ps-5 sm:pe-3">
           <MagnifyingGlassIcon
             aria-hidden
-            className="text-muted-foreground size-5 shrink-0 sm:size-6"
+            className="text-muted-foreground size-5 shrink-0 max-[360px]:hidden sm:size-6"
             weight="duotone"
           />
           <div className="relative min-w-0 flex-1">
@@ -518,7 +534,8 @@ const HeaderSearchMorph = ({
               autoComplete="off"
               autoFocus
               className="placeholder:text-muted-foreground relative w-full bg-transparent text-lg outline-none sm:text-xl"
-              maxLength={100}
+              enterKeyHint="search"
+              maxLength={MAX_HEADER_QUERY}
               onChange={event => changeQuery(event.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={tGlobal("search_placeholder")}
@@ -529,20 +546,51 @@ const HeaderSearchMorph = ({
               value={query}
             />
           </div>
+          {query && (
+            <Button
+              aria-label={tGlobal("clear")}
+              className="shrink-0 pointer-coarse:size-11"
+              onClick={() => {
+                changeQuery("");
+                inputRef.current?.focus();
+              }}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
+            >
+              <XIcon aria-hidden />
+            </Button>
+          )}
           {ghost && (
             <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs max-sm:hidden">
               <Kbd>Tab</Kbd>
               {t("dialog.complete")}
             </span>
           )}
+          <DialogClose
+            render={
+              <Button
+                className="shrink-0 pointer-coarse:min-h-11"
+                size="sm"
+                type="button"
+                variant="ghost"
+              />
+            }
+          >
+            {tGlobal("close")}
+          </DialogClose>
         </div>
 
         <div aria-live="polite" className="sr-only">
-          {isLoading ? t("loading") : t("dialog.count", { count: resultCount })}
+          {isLoading
+            ? t("loading")
+            : active.isError && resultCount === 0
+              ? t("dialog.error")
+              : t("dialog.count", { count: resultCount })}
         </div>
 
         {showRecent && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t px-4 py-3 sm:px-5">
+          <div className="flex max-h-[24dvh] flex-wrap items-center gap-1.5 overflow-y-auto overscroll-contain border-t px-4 py-3 sm:px-5">
             <ClockIcon
               aria-label={t("dialog.recent")}
               className="text-muted-foreground size-3.5"
@@ -588,6 +636,7 @@ const HeaderSearchMorph = ({
               )
             )}
             <div
+              aria-busy={isLoading}
               aria-label={t("dialog.label")}
               className="flex flex-col gap-2"
               id={listId}

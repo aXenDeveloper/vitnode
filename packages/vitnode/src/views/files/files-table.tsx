@@ -52,9 +52,11 @@ export const FilesTable = <T extends MyFile>({
           accessorKey: "name",
           header: t("list.name"),
           cell: ({ row }) => (
-            <div className="flex max-w-xs flex-col">
-              <span className="truncate">{row.name}</span>
-              <p className="text-muted-foreground truncate text-sm">
+            <div className="flex max-w-56 min-w-32 flex-col sm:max-w-xs">
+              <span className="wrap-anywhere whitespace-normal" dir="auto">
+                {row.name}
+              </span>
+              <p className="text-muted-foreground text-sm wrap-anywhere whitespace-normal">
                 {row.mimeType ?? row.folder}
               </p>
             </div>
@@ -70,7 +72,12 @@ export const FilesTable = <T extends MyFile>({
                 className="size-4 shrink-0"
                 weight="duotone"
               />
-              <span className="truncate">{row.folder}</span>
+              <span
+                className="max-w-48 wrap-anywhere whitespace-normal"
+                dir="auto"
+              >
+                {row.folder}
+              </span>
             </div>
           ),
         },

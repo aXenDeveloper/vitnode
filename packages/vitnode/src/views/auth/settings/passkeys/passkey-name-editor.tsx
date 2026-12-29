@@ -81,7 +81,7 @@ export const PasskeyNameEditor = ({
       layout={rendered => (
         <>
           {rendered.name}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button onClick={onClose} type="button" variant="ghost">
               {tGlobal("cancel")}
             </Button>
@@ -93,7 +93,7 @@ export const PasskeyNameEditor = ({
         </>
       )}
       onKeyDown={event => {
-        if (event.key !== "Escape") return;
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.stopPropagation();
         onClose();
       }}

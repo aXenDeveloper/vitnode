@@ -107,6 +107,7 @@ export const MfaCodeInput = ({
               {...props}
               autoCapitalize="none"
               autoComplete="off"
+              autoCorrect="off"
               autoFocus
               // As tall as the code boxes, so switching doesn't move the field.
               className="h-14"

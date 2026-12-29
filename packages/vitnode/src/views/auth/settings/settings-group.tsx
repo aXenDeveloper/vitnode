@@ -73,7 +73,7 @@ export const SettingsGroup = ({
           )}
           <CardTitle
             className={cn(
-              "flex items-center gap-2",
+              "flex flex-wrap items-center gap-2 wrap-anywhere",
               tone === "danger" && "text-destructive",
             )}
             id={titleId}
@@ -212,11 +212,11 @@ export const SettingsFacts = ({ facts }: { facts: SettingsFact[] }) => (
   <dl className="flex flex-col gap-x-1.5 sm:flex-row sm:flex-wrap">
     {facts.map(({ hideLabel, label, value }) => (
       <div
-        className="flex gap-1 sm:not-last:after:ms-0.5 sm:not-last:after:content-['·']"
+        className="flex min-w-0 gap-1 wrap-anywhere sm:not-last:after:ms-0.5 sm:not-last:after:content-['·']"
         key={label}
       >
         <dt className={hideLabel ? "sr-only" : undefined}>{label}</dt>
-        <dd className="wrap-anywhere tabular-nums">{value}</dd>
+        <dd className="min-w-0 wrap-anywhere tabular-nums">{value}</dd>
       </div>
     ))}
   </dl>

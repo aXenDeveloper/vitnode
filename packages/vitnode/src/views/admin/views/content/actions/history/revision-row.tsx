@@ -6,6 +6,7 @@ import type {
 } from "@vitnode/api/content/revisions";
 
 import {
+  ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CaretDownIcon,
 } from "@phosphor-icons/react/ssr";
@@ -199,15 +200,18 @@ const RevisionRestoreAction = ({
 const RevisionChangesToggle = ({
   onToggle,
   open,
+  version,
 }: {
   onToggle: () => void;
   open: boolean;
+  version: number;
 }) => {
   const t = useTranslations("core.content.history");
 
   return (
     <Button
       aria-expanded={open}
+      aria-label={`${open ? t("hide_changes") : t("show_changes")} · v${version}`}
       onClick={onToggle}
       size="sm"
       type="button"
@@ -297,6 +301,7 @@ export const RevisionRow = ({
   title: string;
 }) => {
   const t = useTranslations("core.content.history");
+  const errors = useTranslations("core.global.errors");
   const [open, setOpen] = React.useState(false);
 
   const hasChanges = revision.changedFields.length > 0;
@@ -355,13 +360,14 @@ export const RevisionRow = ({
             <DateFormat date={revision.createdAt} />
           </span>
 
-          <div className="ms-auto flex items-center gap-1.5">
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5">
             {hasChanges ? (
               <RevisionChangesToggle
                 onToggle={() => {
                   setOpen(!open);
                 }}
                 open={open}
+                version={revision.version}
               />
             ) : null}
 
@@ -384,7 +390,7 @@ export const RevisionRow = ({
           <p className="text-muted-foreground text-sm">{t("no_changes")}</p>
         ) : open ? (
           <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150 motion-reduce:animate-none">
-            <p className="text-muted-foreground mb-2.5 text-xs">
+            <p className="text-muted-foreground mb-2.5 text-xs wrap-anywhere">
               {t("changed_fields", {
                 fields: revision.changedFields.join(", "),
               })}
@@ -402,6 +408,22 @@ export const RevisionRow = ({
               }
               spec={spec}
             />
+            {current.isError || earlier.isError ? (
+              <Button
+                className="mt-2"
+                isLoading={current.isFetching || earlier.isFetching}
+                onClick={() => {
+                  if (current.isError) void current.refetch();
+                  if (earlier.isError) void earlier.refetch();
+                }}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <ArrowClockwiseIcon aria-hidden />
+                {errors("try_again")}
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>

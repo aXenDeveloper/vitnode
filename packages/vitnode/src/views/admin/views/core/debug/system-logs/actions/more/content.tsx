@@ -10,11 +10,13 @@ import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type { DebugLogRow } from "../../../debug-query";
 
@@ -35,6 +37,7 @@ export const ContentMoreActionSystemLogs = ({
   user,
 }: DebugLogRow) => {
   const t = useTranslations("admin.debug.logs.more");
+  const canViewUser = useAdminStaffPermission(ADMIN_USER_PERMISSIONS.view);
 
   return (
     <div className="flex flex-col gap-6">
@@ -100,12 +103,18 @@ export const ContentMoreActionSystemLogs = ({
                   <UserIcon aria-hidden className="size-3" weight="duotone" />
                   {t("log_overview.user")}
                 </span>
-                <Link
-                  className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 block rounded-md border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3"
-                  to={`/admin/core/users/${user.id}`}
-                >
-                  {user.name} (#{user.id})
-                </Link>
+                {canViewUser ? (
+                  <Link
+                    className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 block rounded-md border px-3 py-2 text-sm font-medium wrap-anywhere outline-none focus-visible:ring-3 pointer-coarse:min-h-11"
+                    to={`/admin/core/users/${user.id}`}
+                  >
+                    {user.name} (#{user.id})
+                  </Link>
+                ) : (
+                  <span className="text-sm font-medium wrap-anywhere">
+                    {user.name} (#{user.id})
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -149,7 +158,13 @@ export const ContentMoreActionSystemLogs = ({
             >
               {t("request_information.request_url")}
             </Label>
-            <Input id="request-url" readOnly value={path} />
+            <Textarea
+              className="max-h-36 resize-y overflow-y-auto overscroll-contain font-mono wrap-anywhere"
+              id="request-url"
+              readOnly
+              rows={2}
+              value={path}
+            />
           </div>
 
           {userAgent && (
@@ -161,7 +176,7 @@ export const ContentMoreActionSystemLogs = ({
                 {t("request_information.user_agent")}
               </Label>
               <Textarea
-                className="resize-none font-mono"
+                className="max-h-48 resize-y overflow-y-auto overscroll-contain font-mono wrap-anywhere"
                 id="user-agent"
                 readOnly
                 value={userAgent}
@@ -187,7 +202,7 @@ export const ContentMoreActionSystemLogs = ({
               {t("log_content.full_log")}
             </Label>
             <Textarea
-              className="min-h-30 font-mono"
+              className="max-h-80 min-h-30 overflow-y-auto overscroll-contain font-mono wrap-anywhere"
               id="log-content"
               readOnly
               value={content}

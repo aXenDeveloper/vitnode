@@ -21,7 +21,7 @@ export const RevokeDeviceButton = ({
   publicId,
 }: {
   browser: string;
-  /** Id of the element naming the device, so each button says which one it signs out. */
+  /** IDs for the browser and IP address to distinguish similar devices. */
   deviceNameId: string;
   onRevoke: RevokeDevice;
   os: string;
@@ -60,7 +60,7 @@ export const RevokeDeviceButton = ({
               <Button
                 aria-describedby={deviceNameId}
                 aria-label={t("action")}
-                className="relative after:absolute after:-inset-1.5"
+                className="pointer-coarse:size-11"
                 size="icon-sm"
                 variant="destructive"
               >

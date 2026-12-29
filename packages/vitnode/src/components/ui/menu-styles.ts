@@ -17,7 +17,7 @@ export const popupMotionClassName = `ease-fluid origin-(--transform-origin) tran
  * Keep submenu placement and motion identical to the parent menu. Opening from
  * the keyboard and moving along a menubar are instant; closing always fades.
  */
-export const menuPopupClassName = `${popupSurfaceClassName} ${popupMotionClassName} rounded-lg z-50 max-h-(--available-height) max-w-(--available-width) min-w-44 overflow-x-hidden overflow-y-auto overscroll-contain p-1.25 outline-none data-closed:overflow-hidden data-open:data-instant:transition-none data-[instant=group]:transition-none`;
+export const menuPopupClassName = `${popupSurfaceClassName} ${popupMotionClassName} rounded-lg z-50 max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--available-width),--spacing(44))] scroll-py-1.25 overflow-x-hidden overflow-y-auto overscroll-contain p-1.25 outline-none data-closed:overflow-hidden data-open:data-instant:transition-none data-[instant=group]:transition-none`;
 
 /** The inset outline stays visible on the first and last rows of a scroller. */
 export const menuRowClassName =
@@ -29,7 +29,7 @@ export const menuDestructiveClassName =
 
 /** Inset labels line up with the text after a 16px icon and an 8px gap. */
 export const menuLabelClassName =
-  "text-muted-foreground px-2.5 py-1.5 text-xs font-medium data-inset:ps-8.5";
+  "text-muted-foreground px-2.5 py-1.5 text-xs font-medium wrap-anywhere data-inset:ps-8.5";
 
 export const menuShortcutClassName =
   "text-muted-foreground ms-auto shrink-0 ps-2 font-mono text-xs";

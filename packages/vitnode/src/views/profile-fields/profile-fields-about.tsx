@@ -90,7 +90,7 @@ export const ProfileFieldsList = ({
             {items.map(field => (
               <div className="flex min-w-0 flex-col gap-0.5" key={field.id}>
                 <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                  <span className="truncate">
+                  <span className="min-w-0 wrap-anywhere">
                     {resolveProfileFieldText(field.label, locale)}
                   </span>
                   <AudienceHint audience={field.audience} />

@@ -64,6 +64,25 @@ describe("the dashboard's widget panel", () => {
     expect(onAdd).toHaveBeenCalledWith(notes);
   });
 
+  it("announces an empty search and keeps focus when the filter is cleared", () => {
+    renderPanel(vi.fn());
+    const search = screen.getByRole("searchbox", {
+      name: "admin.dashboard.widgets.panel.search",
+    });
+
+    fireEvent.change(search, { target: { value: "does-not-exist" } });
+    expect(screen.getByRole("status").textContent).toContain(
+      "admin.dashboard.widgets.panel.no_results_title",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "core.global.clear" }));
+
+    expect(document.activeElement).toBe(search);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "admin.dashboard.widgets.panel.add" }),
+    ).toBeDefined();
+  });
+
   it("steps aside for the selected widget's properties", () => {
     render(
       <SidebarProvider>

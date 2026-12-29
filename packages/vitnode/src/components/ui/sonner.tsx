@@ -1,7 +1,6 @@
 import {
   CheckCircleIcon,
   InfoIcon,
-  SpinnerGapIcon,
   WarningIcon,
   XCircleIcon,
   XIcon,
@@ -14,6 +13,7 @@ import { useTheme } from "../theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 import { Button, buttonVariants } from "./button";
 import { popupSurfaceClassName } from "./menu-styles";
+import { Spinner } from "./spinner";
 
 type ToastClassNames = NonNullable<
   NonNullable<ToasterProps["toastOptions"]>["classNames"]
@@ -181,7 +181,7 @@ const Toaster = ({
           info: <InfoIcon aria-hidden weight="duotone" />,
           warning: <WarningIcon aria-hidden weight="duotone" />,
           error: <XCircleIcon aria-hidden weight="duotone" />,
-          loading: <SpinnerGapIcon aria-hidden className="animate-spin" />,
+          loading: <Spinner aria-hidden />,
           close: <XIcon aria-hidden />,
         }}
         position={position}

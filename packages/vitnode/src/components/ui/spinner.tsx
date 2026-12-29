@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-const spinnerVariants = cva("shrink-0 animate-spin", {
+const spinnerVariants = cva("shrink-0 motion-safe:animate-spin", {
   variants: {
     size: {
       sm: "size-3",

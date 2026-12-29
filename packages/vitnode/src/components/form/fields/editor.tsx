@@ -145,9 +145,9 @@ const MultiLangHtmlEditor = ({
       labelRight={labelRight}
       tip={tip}
     >
-      <FormControl>
-        <MultiLangSelectedContext value={selection.selected}>
-          <EditorEnter from={enterFrom}>
+      <MultiLangSelectedContext value={selection.selected}>
+        <EditorEnter from={enterFrom}>
+          <FormControl>
             <Editor
               aria-labelledby={labelledBy}
               key={selection.selected}
@@ -156,9 +156,9 @@ const MultiLangHtmlEditor = ({
               value={currentValue}
               {...props}
             />
-          </EditorEnter>
-        </MultiLangSelectedContext>
-      </FormControl>
+          </FormControl>
+        </EditorEnter>
+      </MultiLangSelectedContext>
     </MultiLangFieldFrame>
   );
 };
@@ -194,9 +194,9 @@ const MultiLangJsonEditor = ({
       labelRight={labelRight}
       tip={tip}
     >
-      <FormControl>
-        <MultiLangSelectedContext value={selection.selected}>
-          <EditorEnter from={enterFrom}>
+      <MultiLangSelectedContext value={selection.selected}>
+        <EditorEnter from={enterFrom}>
+          <FormControl>
             {collaborative ? (
               <CollaborativeEditorSlot
                 aria-labelledby={labelledBy}
@@ -221,9 +221,9 @@ const MultiLangJsonEditor = ({
                 {...props}
               />
             )}
-          </EditorEnter>
-        </MultiLangSelectedContext>
-      </FormControl>
+          </FormControl>
+        </EditorEnter>
+      </MultiLangSelectedContext>
     </MultiLangFieldFrame>
   );
 };
@@ -291,8 +291,8 @@ const CollapsedEditor = ({
           <span
             className={
               preview
-                ? "text-foreground line-clamp-3 min-w-0 flex-1 leading-relaxed whitespace-pre-line"
-                : "text-muted-foreground min-w-0 flex-1 leading-relaxed"
+                ? "text-foreground line-clamp-3 min-w-0 flex-1 leading-relaxed wrap-anywhere whitespace-pre-line"
+                : "text-muted-foreground min-w-0 flex-1 leading-relaxed wrap-anywhere"
             }
           >
             {preview || (placeholder ?? t("placeholder"))}

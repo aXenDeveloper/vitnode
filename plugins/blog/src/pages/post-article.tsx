@@ -335,7 +335,7 @@ const PostSidebar = ({
       {/* The top widgets scroll away; the list and the widgets under it
         stick together, so nothing slides beneath the list. */}
       {top}
-      <div className="sticky top-24 flex flex-col gap-4">
+      <div className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-4 overflow-y-auto overscroll-contain p-1 *:shrink-0">
         {hasToc ? (
           <Card size="sm" render={<nav aria-label={t("on_this_page")} />}>
             <CardHeader>
@@ -344,7 +344,7 @@ const PostSidebar = ({
               </CardIcon>
               <CardTitle>{t("on_this_page")}</CardTitle>
             </CardHeader>
-            <CardContent className="max-h-[55dvh] overflow-y-auto overscroll-contain">
+            <CardContent>
               <TableOfContents headings={headings} />
             </CardContent>
           </Card>
@@ -504,7 +504,7 @@ export const BlogArticle = ({
               {note}
             </CardContent>
             {footer ? (
-              <CardFooter className="justify-between gap-3">
+              <CardFooter className="flex-wrap justify-between gap-3">
                 {footer}
               </CardFooter>
             ) : null}
