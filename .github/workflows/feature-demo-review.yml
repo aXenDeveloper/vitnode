@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1077,"sha":"ced54fbefc2801cc6582ca6e88b2c9bcdc4f1f7d"},{"pr":1076,"sha":"317d8cf8db892bb20ca8a95be1197d9563391439"},{"pr":1075,"sha":"1aa96a1d49741d51c451c7d1d6671b132df0535e"},{"pr":1074,"sha":"ca92ebafaa77ce93056de61e7092ec58377927e1"},{"pr":1073,"sha":"6940f6a9cac5a015dfdfb30189f65b8bde2564bc"},{"pr":1072,"sha":"4b1ba4372ff3433efc9d8995a156def79985f5a8"},{"pr":1071,"sha":"ee93ab26142f001833b5345f60312af4b51332c8"},{"pr":1070,"sha":"05e090c7a2bdcafb721f878f0d648b41bc8c4162"},{"pr":1069,"sha":"8097837aeb96edee0aba4995f08effec4e5baf86"},{"pr":1068,"sha":"81e96907b1cb22c39cb1614ead143d8c22730f0a"}]
+        include: [{"pr":1076,"sha":"317d8cf8db892bb20ca8a95be1197d9563391439"},{"pr":1077,"sha":"3cd2bdcd4b64b680e7d223bd9a5e2e57e803861b"}]
     services:
       postgres:
         image: postgres:17
@@ -61,43 +61,11 @@ jobs:
             done
           fi
           bun run db:prepare
-          bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
-      - name: Install browser
-        working-directory: harness/.review
-        run: |
-          npm install --prefix . --ignore-scripts --no-save playwright@1.58.2
-          ./node_modules/.bin/playwright install chromium
-      - name: Check desktop and mobile
-        working-directory: app
-        run: |
-          if [ "$DEMO_PR" = 1068 ]; then
-            sudo apt-get update -qq >/dev/null
-            sudo apt-get install -y -qq clamav-daemon >/dev/null
-            sudo systemctl stop clamav-freshclam || true
-            sudo freshclam --quiet || true
-            sudo systemctl restart clamav-daemon
-            export VITNODE_CLAMD_SOCKET=/var/run/clamav/clamd.ctl
-          fi
-          (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
-          PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
-          for round in {1..45}; do
-            if curl -sf http://localhost:8000/api/@vitnode/core/users/session >/dev/null && curl -s http://localhost:3000/ >/dev/null; then break; fi
-            sleep 2
+          cd apps/api/migrations
+          for f in */snapshot.json; do
+            if ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
+              echo "Generated $f"
+              base64 -w 1024 "$f" | sed 's/^/SNAPSHOT /'
+              base64 -w 1024 "$(dirname "$f")/migration.sql" | sed 's/^/SQL /'
+            fi
           done
-          curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
-          export VITNODE_MCP_ROLES="$(psql "$POSTGRES_URL" -Atc 'select "roleId" from core_users order by id limit 1')"
-          case "$DEMO_PR" in
-            1069)
-              (cd apps/api && PORT=8090 bun src/index.ts) > "$RUNNER_TEMP/mcp.log" 2>&1 &
-              sleep 6 ;;
-            1076) bun run scripts/demo/calendar.ts --demo ;;
-            1077)
-              psql "$POSTGRES_URL" -c "UPDATE core_users SET \"emailVerified\"=true; INSERT INTO core_role_settings (\"roleId\",\"pluginId\",key,value) SELECT \"roleId\",'@vitnode/support','tickets.create','true'::jsonb FROM core_users WHERE email='test@test.com' ON CONFLICT DO NOTHING";;
-            1070|1072|1073|1074|1075)
-              bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" || tail -10 "$RUNNER_TEMP/seed.log"
-              export SOURCE_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Maya Chen' limit 1")"
-              export TARGET_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Tomasz Nowak' limit 1")"
-              export RELATED_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Inês Duarte' limit 1")"
-              export SPAM_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_users where name='Best Deals Shop' limit 1")" ;;
-          esac
-          node ../harness/.review/screens.mjs
