@@ -5,7 +5,7 @@ import type { SiteStatusUpdate } from "@vitnode/api/lib/site-status";
 import type { QueueCleanScope } from "@vitnode/api/modules/queue/lib/process-queue-tasks";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHydrated, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import React from "react";
 
@@ -128,7 +128,6 @@ export const warmDebugSources = async (
 };
 
 export const useDebugSources = (): DebugSources => {
-  const hydrated = useHydrated();
   const permissions = useAdminPermissions();
   const sources = debugSourceQueries();
   const can = (args: PermissionsStaffArgs) =>
@@ -170,9 +169,6 @@ export const useDebugSources = (): DebugSources => {
   return {
     cronHealth: cronHealth.data,
     deletions: deletions.data,
-    // React Query transfers this timestamp with the SSR result. After
-    // hydration the panel can safely use the live client clock again.
-    deletionsAsOf: hydrated ? undefined : deletions.dataUpdatedAt,
     installed: installed.data,
     integrations: integrations.data,
     queue: queue.data,

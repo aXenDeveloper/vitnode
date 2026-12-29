@@ -5,7 +5,6 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useHydrated } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import type { DebugArea } from "@/views/admin/views/core/debug/health/health";
@@ -320,8 +319,7 @@ export const DebugDeletionsTab = ({
   const { data } = useSuspenseQuery(
     accountDeletionsQueryOptions({ params: debugDeletionsRouteParams(search) }),
   );
-  const hydrated = useHydrated();
-  const { data: summary, dataUpdatedAt } = useSuspenseQuery(
+  const { data: summary } = useSuspenseQuery(
     accountDeletionsSummaryQueryOptions(),
   );
   const navigation = useTableNavigation(
@@ -352,14 +350,7 @@ export const DebugDeletionsTab = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <AreaHeader
-        area={
-          debugHealth({
-            deletions: summary,
-            deletionsAsOf: hydrated ? undefined : dataUpdatedAt,
-          }).areas[0]
-        }
-      />
+      <AreaHeader area={debugHealth({ deletions: summary }).areas[0]} />
 
       <AccountDeletionsAttention
         canDelete={canDelete}

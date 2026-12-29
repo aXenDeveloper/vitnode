@@ -135,7 +135,7 @@ export const UserIdentityCard = ({
 
         <div className="flex w-full min-w-0 flex-col items-center gap-1">
           <EditUserFieldContent
-            as="h2"
+            as="h1"
             canEdit={canEdit}
             field="name"
             id={user.id}

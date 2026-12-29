@@ -12,11 +12,11 @@ it("keeps the summary and deadline warning on the same clock during hydration", 
         failed: 0,
         job: { lastRun: null, nextRun: null },
         nextScheduledAt: null,
+        observedAt: Date.parse(time),
         oldestOpenAt: "2026-01-01T00:00:00.000Z",
         overdue: 0,
         pending: 1,
       },
-      deletionsAsOf: Date.parse(time),
     });
   const before = snapshot("2026-01-30T23:59:59.999Z");
   const after = snapshot("2026-01-31T00:00:00.000Z");
