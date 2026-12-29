@@ -51,7 +51,14 @@ export const fetchAccountDeletionsSummary = async () => {
     path: "/account-deletions/summary",
   });
 
-  return await readAdminJson(response, "the account deletions summary");
+  const summary = await readAdminJson(
+    response,
+    "the account deletions summary",
+  );
+
+  // This clock travels with the dehydrated result. Both the health checks
+  // and the initial relative labels must refer to the same snapshot.
+  return { ...summary, observedAt: Date.now() };
 };
 
 export type AccountDeletionsSummary = Awaited<

@@ -47,7 +47,7 @@ export const EditUserFieldContent = ({
   valueAttributes,
   valueClassName,
 }: {
-  as?: "h2" | "span";
+  as?: "h1" | "h2" | "span";
   canEdit?: boolean;
   field: "email" | "name";
   id: number;
@@ -122,6 +122,7 @@ export const EditUserFieldContent = ({
           onSave();
         }}
       >
+        {Tag === "h1" && <h1 className="sr-only">{value}</h1>}
         <Input
           aria-label={label}
           autoFocus

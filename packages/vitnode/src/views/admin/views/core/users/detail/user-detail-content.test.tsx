@@ -109,6 +109,24 @@ describe("UserDetailContent edit controls for a staff target", () => {
     }
   });
 
+  it("keeps the member name as the page heading while editing", async () => {
+    const user = adminUserFixture();
+    await mount({ permissions: permissionSet("can_edit"), user });
+
+    const heading = () =>
+      screen.getByRole("heading", { level: 1, name: user.name });
+    expect(heading()).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "admin.user.show.editName" }),
+    );
+    expect(heading()).toBeTruthy();
+    fireEvent.keyDown(
+      screen.getByRole("textbox", { name: "admin.user.show.editName" }),
+      { key: "Escape" },
+    );
+    expect(heading()).toBeTruthy();
+  });
+
   it("shows them for a member with users:can_edit alone", async () => {
     await mount({
       permissions: permissionSet("can_edit"),
