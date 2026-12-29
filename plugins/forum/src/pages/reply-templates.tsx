@@ -15,6 +15,13 @@ import { AutoFormTextarea } from "@vitnode/core/components/form/fields/textarea"
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@vitnode/core/components/ui/card";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -154,17 +161,14 @@ const TemplateList = ({
         </p>
       )}
       {items.map(item => (
-        <article
-          key={item.id}
-          className="bg-card text-card-foreground flex min-w-0 flex-col gap-3 rounded-xl border p-4"
-        >
-          <div className="flex flex-col gap-1">
-            <h3 className="font-semibold wrap-anywhere">{item.title}</h3>
-            <p className="text-muted-foreground text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
-              {item.body}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <Card key={item.id} render={<article />} size="sm">
+          <CardHeader>
+            <CardTitle render={<h3 />}>{item.title}</CardTitle>
+          </CardHeader>
+          <CardContent className="leading-relaxed whitespace-pre-wrap">
+            {item.body}
+          </CardContent>
+          <CardFooter>
             <Button
               type="button"
               size="sm"
@@ -209,8 +213,8 @@ const TemplateList = ({
                 </ConfirmActionAlertDialog>
               </div>
             )}
-          </div>
-        </article>
+          </CardFooter>
+        </Card>
       ))}
       {canManage &&
         (items.length < REPLY_TEMPLATE_LIMIT ? (

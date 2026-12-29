@@ -38,7 +38,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       className={cn(
         modalScrimClassName,
-        "duration-300 data-ending-style:duration-200",
+        "duration-(--motion-sheet-enter) data-ending-style:duration-(--motion-sheet-exit)",
         className,
       )}
       data-slot="sheet-overlay"
@@ -73,7 +73,7 @@ function SheetContent({
       <SheetPrimitive.Popup
         className={cn(
           popupSurfaceClassName,
-          "ease-fluid fixed z-50 flex flex-col gap-4 overflow-hidden rounded-xl text-sm transition-[translate] duration-300 outline-none data-ending-style:duration-200 motion-reduce:transition-none",
+          "ease-fluid fixed z-50 flex flex-col gap-4 overflow-hidden rounded-xl text-sm transition-[translate] duration-(--motion-sheet-enter) outline-none data-ending-style:duration-(--motion-sheet-exit) motion-reduce:transition-none",
           "data-[side=bottom]:inset-x-3 data-[side=bottom]:bottom-3 data-[side=bottom]:max-h-[calc(100dvh-(--spacing(6)))] data-[side=bottom]:data-ending-style:translate-y-[calc(100%+--spacing(3))] data-[side=bottom]:data-starting-style:translate-y-[calc(100%+--spacing(3))] data-[side=bottom]:starting:translate-y-[calc(100%+--spacing(3))]",
           "data-[side=top]:inset-x-3 data-[side=top]:top-3 data-[side=top]:max-h-[calc(100dvh-(--spacing(6)))] data-[side=top]:data-ending-style:-translate-y-[calc(100%+--spacing(3))] data-[side=top]:data-starting-style:-translate-y-[calc(100%+--spacing(3))] data-[side=top]:starting:-translate-y-[calc(100%+--spacing(3))]",
           "data-[side=left]:inset-y-3 data-[side=left]:left-3 data-[side=left]:w-3/4 data-[side=left]:max-w-[calc(100%-(--spacing(6)))] data-[side=left]:data-ending-style:-translate-x-[calc(100%+--spacing(3))] data-[side=left]:data-starting-style:-translate-x-[calc(100%+--spacing(3))] data-[side=left]:sm:max-w-sm data-[side=left]:starting:-translate-x-[calc(100%+--spacing(3))]",

@@ -1,6 +1,6 @@
 ---
 name: vitnode-docs
-description: Write, update, and review VitNode MDX documentation in apps/web/content/docs whenever implementing or documenting VitNode features, APIs, plugins, or AdminCP workflows. Use for tutorials, how-to guides, reference pages, explanations, learning paths, navigation, and documentation cleanup. Every page shows a real screenshot of the running app as WebP through ImgDocs, or a live Preview; never mockups, drawings, or PNG/JPG/SVG. Requires short task-based titles, runnable examples, verified prerequisites, focused pages, and plain language.
+description: Write, update, and review VitNode MDX documentation in docs whenever implementing or documenting VitNode features, APIs, plugins, or AdminCP workflows. Use for tutorials, how-to guides, reference pages, explanations, learning paths, navigation, and documentation cleanup. Every page shows a real screenshot of the running app as WebP through ImgDocs, or a live Preview; never mockups, drawings, or PNG/JPG/SVG. Requires short task-based titles, runnable examples, verified prerequisites, focused pages, and plain language.
 ---
 
 # VitNode Docs
@@ -9,11 +9,11 @@ Write documentation that helps the reader complete one concrete task. Say what t
 
 ## 1. The docs site
 
-These are fixed facts of this repository. Use them directly; re-check only when something fails.
+Edit MDX, images and sidebar metadata in the public `docs/` folder. Paths under `apps/web/` below belong to the private `vitnode-prod` repository, which renders the docs. The public plugin demo has no docs routes.
 
 | What | Where / how |
 | --- | --- |
-| Pages | `apps/web/content/docs/**/*.mdx` |
+| Pages | `docs/**/*.mdx` |
 | Sidebar order and titles | `meta.json` in each folder (`pages` array, `---Group---` separators) |
 | Globally available MDX components | `apps/web/src/docs/mdx-components.tsx`: Fumadocs defaults plus `Callout`, `Card`, `Playground`, `Preview`, `Step`, `Steps` |
 | Components you must import | `Tab`, `Tabs` from `fumadocs-ui/components/tabs`; `TypeTable` from `fumadocs-ui/components/type-table`; `File`, `Files`, `Folder` from `fumadocs-ui/components/files`; `Accordion`, `Accordions` from `fumadocs-ui/components/accordion` |
@@ -21,9 +21,9 @@ These are fixed facts of this repository. Use them directly; re-check only when 
 | Live previews | `<Preview name="x" />` renders `apps/web/src/docs/examples/x.tsx`; `<Playground name="x" type={{…}} />` renders `apps/web/src/docs/playground/components/x.tsx` (`definePlayground`) |
 | Package-manager commands | `<Tabs items={["bun", "pnpm", "npm"]}>` in that order |
 | Markdown exports (already built) | `/docs/<page>.md`, `/llms.txt`, `/llms-full.txt`, the **Copy Markdown** button, and an `Accept: text/markdown` redirect |
-| Copy implementation prompt | Optional `implementation` frontmatter, schema in "Implementation prompts" in `apps/web/content/docs/dev/contribution.mdx` |
+| Copy implementation prompt | Optional `implementation` frontmatter, schema in "Implementation prompts" in `docs/dev/contribution.mdx` |
 | Redirects for moved pages | `apps/web/src/docs/redirects.ts` |
-| Built-in events list | `apps/web/content/docs/dev/events/built-in-events/`: `index.mdx` holds the domain table; each event goes on its area's page (`users-and-roles`, `community`, `moderation`, `site`, `content-engine` for record events, `containers-and-approvals`, `plugins`) |
+| Built-in events list | `docs/dev/events/built-in-events/`: `index.mdx` holds the domain table; each event goes on its area's page (`users-and-roles`, `community`, `moderation`, `site`, `content-engine` for record events, `containers-and-approvals`, `plugins`) |
 | Local login | The seeded admin account from `AGENTS.md` |
 
 Markdown image syntax `![]()` is not mapped to `ImgDocs`. Don't use it, a raw `<img>`, or another image component.
@@ -42,8 +42,8 @@ Markdown image syntax `![]()` is not mapped to `ImgDocs`. Don't use it, a raw `<
 
 Choose between **Guides** and **Dev** by what the reader will do. Keep **Content Engine**, **User Interface (UI)** and **Brand** as separate top-level sections with their own navigation and URLs.
 
-- **Guides** covers tasks in AdminCP, ModCP and the public site. Use the exact menu path, the permission names people see, a realistic example, the save action and a visible result. Keep shell commands, API fields, database names and implementation notes out. Cover creation and editing together when they share a form. Give the two entry points and save labels once, then explain the fields once. Split plugin guides by plugin (Blog, Forum), then by task. For example, [create or edit a role](../../../apps/web/content/docs/guides/users/create-role.mdx).
-- **Dev** covers code, configuration, CLI, deployments and technical reference. Give the file path, a minimal working change and a way to verify it. For example, [connect an email provider](../../../apps/web/content/docs/dev/email/resend.mdx).
+- **Guides** covers tasks in AdminCP, ModCP and the public site. Use the exact menu path, the permission names people see, a realistic example, the save action and a visible result. Keep shell commands, API fields, database names and implementation notes out. Cover creation and editing together when they share a form. Give the two entry points and save labels once, then explain the fields once. Split plugin guides by plugin (Blog, Forum), then by task. For example, [create or edit a role](../../../docs/guides/users/create-role.mdx).
+- **Dev** covers code, configuration, CLI, deployments and technical reference. Give the file path, a minimal working change and a way to verify it. For example, [connect an email provider](../../../docs/dev/email/resend.mdx).
 - Split mixed tasks at the handoff. Link from plugin installation to the first dashboard task, and link back once under prerequisites. Keep each instruction in one place. For new pages, use an existing topic folder and update its `meta.json` and the relevant overview.
 - Check both the sidebar and `/llms.txt`. A page should appear once in the right group. Use descriptive Markdown links so the task is clear without a sidebar or screenshot.
 
@@ -140,7 +140,7 @@ Components: `Tabs` only for equivalent alternatives, with required steps outside
 Rules:
 
 - **Only real captures.** Refresh older images when controls, labels or examples differ from the current app. Never generate, draw, or fabricate a screenshot, mockup, diagram, or illustration, and don't claim a capture you didn't take. A code block or text diagram is not a substitute for the image.
-- **WebP only.** Every image under `apps/web/content/docs` is `.webp`. No PNG, JPG, GIF, or SVG files.
+- **WebP only.** Every image under `docs` is `.webp`. No PNG, JPG, GIF, or SVG files.
 - When a page truly has no screen in the app to show, say so in your report and ask; don't fill the gap with a drawing.
 - When you touch a page that has no visual, or one with a PNG, JPG, SVG, or non-app image, fix it in the same change.
 
@@ -158,7 +158,7 @@ If the app, data, or browser tools are unavailable, finish the text and report e
 
 ### Render
 
-```mdx title="apps/web/content/docs/dev/notifications/index.mdx"
+```mdx title="docs/dev/notifications/index.mdx"
 import { ImgDocs } from '@/components/fumadocs/img'
 import bell from './notifications-bell.webp'
 
@@ -172,8 +172,8 @@ import bell from './notifications-bell.webp'
 ## 7. Verify and finish
 
 - Walk through the guide in order from only its stated prerequisites, ideally from a fresh plugin and database state, so a fully configured demo can't hide missing setup. Run the examples when the environment allows.
-- Run `bun run lint` (it checks code formatting, not MDX, so match the formatting of nearby pages) and open the docs in the dev server. Open the changed page: headings, table of contents, steps, tabs, code copy buttons, images, previews, internal links, and a narrow screen.
-- Check `/docs/<page>.md` for a changed page when it uses tabs, steps, or images.
+- Run `bun run lint` (it checks code formatting, not MDX, so match the formatting of nearby pages) in the public repository. With access to `vitnode-prod`, preview the matching public revision there and check the changed page for headings, table of contents, steps, tabs, code copy buttons, images, previews, internal links, and a narrow screen.
+- In the rendered site, check `/docs/<page>.md` for a changed page when it uses tabs, steps, or images.
 - Confirm the page has a real screenshot or `Preview`, that every image is `.webp`, and that every import resolves.
 - Do a brevity pass: one outcome, no repetition. Split independent workflows or reference material instead of deleting useful detail.
 - Report changed pages, captured screenshots, the checks you actually ran, and anything unresolved. Keep source inspection, CI results, local checks, and browser walkthroughs apart; a green build doesn't prove the tutorial works.
