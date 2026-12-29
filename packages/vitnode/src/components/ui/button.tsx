@@ -5,6 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 import { ClientButton } from "./button-client";
+import { FEEDBACK_TONE_TEXT } from "./feedback-tone";
 
 const coarsePointerHitArea =
   "relative pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-1/2";
@@ -31,8 +32,10 @@ const buttonVariantClasses = cva(
           "text-muted-foreground hover:bg-foreground/5 hover:text-foreground aria-expanded:bg-foreground/5 aria-expanded:text-foreground",
         destructive:
           "bg-destructive-soft text-destructive hover:bg-destructive/15 dark:hover:bg-destructive/25",
-        success:
-          "bg-success-soft text-success hover:bg-success/15 dark:hover:bg-success/25",
+        success: [
+          FEEDBACK_TONE_TEXT.success,
+          "bg-success-soft hover:bg-success/15 dark:hover:bg-success/25",
+        ],
         warning:
           "bg-warn-soft text-warn hover:bg-warn/15 dark:hover:bg-warn/25",
         link: "text-foreground decoration-primary underline underline-offset-4 hover:decoration-2",

@@ -35,7 +35,35 @@ describe("resolveBreadcrumb", () => {
     ]);
   });
 
-  it("links every crumb but the last", () => {
+  it("keeps a group label without linking an unavailable index", () => {
+    const groups: NavAdminParent[] = [
+      {
+        id: "core",
+        title: "Core",
+        items: [
+          {
+            href: "/admin/core/staff",
+            title: "Staff",
+            items: [{ href: "/admin/core/staff/admins", title: "Admins" }],
+          },
+        ],
+      },
+    ];
+    const crumbs = resolveBreadcrumb(groups, [
+      "core",
+      "staff",
+      "admins",
+      "create",
+    ]);
+    expect(crumbs.map(crumb => [crumb.label, crumb.isLink])).toEqual([
+      ["Core", false],
+      ["Staff", false],
+      ["Admins", true],
+      ["Create", false],
+    ]);
+  });
+
+  it("links only parent segments with a visible page", () => {
     const crumbs = resolveBreadcrumb(nav, ["core", "users", "roles"]);
 
     expect(crumbs.map(crumb => [crumb.label, crumb.isLink])).toEqual([

@@ -44,7 +44,12 @@
   }
 
   a {
-    @apply text-primary font-medium underline underline-offset-4 hover:no-underline;
+    color: color-mix(
+      in oklab,
+      var(--color-primary),
+      var(--color-foreground) 20%
+    );
+    @apply font-medium underline underline-offset-4 hover:no-underline;
   }
 
   blockquote {
@@ -402,7 +407,12 @@
   }
 
   .mention {
-    @apply text-primary font-medium no-underline underline-offset-4 hover:underline;
+    color: color-mix(
+      in oklab,
+      var(--color-primary),
+      var(--color-foreground) 20%
+    );
+    @apply font-medium no-underline underline-offset-4 hover:underline;
   }
 
   &.ProseMirror .mention {

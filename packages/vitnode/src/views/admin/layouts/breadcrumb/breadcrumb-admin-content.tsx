@@ -32,7 +32,9 @@ export const BreadcrumbAdminContent = ({
       const label = labels[crumb.href];
       if (label !== undefined) {
         crumb.label = label;
-        crumb.isLink = !crumb.isCurrent;
+        // An explicit name can introduce a custom route, but renaming
+        // a known navigation group must not turn it into a dead link.
+        if (!crumb.isKnown) crumb.isLink = !crumb.isCurrent;
       }
     }
   }
