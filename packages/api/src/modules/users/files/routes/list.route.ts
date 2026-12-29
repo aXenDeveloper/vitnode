@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import z from "zod";
 
 import { buildRoute } from "@/builders";
@@ -47,6 +47,8 @@ export const listUserFilesRoute = buildRoute({
       primaryCursor: core_files.id,
       search: [core_files.name],
       where: and(
+        isNull(core_files.mediaTrashedAt),
+        isNull(core_files.mediaVersionOf),
         eq(core_files.userId, user.id),
         notAttachedAsUserImage(c.get("db")),
       ),

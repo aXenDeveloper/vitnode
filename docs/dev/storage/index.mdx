@@ -6,6 +6,8 @@ icon: HardDrive
 
 `c.get("storage")` stores an uploaded file through your storage adapter, records it in the `core_files` table and returns its public URL. Here the `site-notes` plugin gets admin routes that upload and delete a note image.
 
+For the member picker, folders, role limits and the AdminCP storage report, see [Manage files and folders](/docs/guides/account/media). Moving a file between virtual folders leaves its storage key intact.
+
 ## Before you begin
 
 - `storage.adapter` set in `vitnode.api.config.ts`: [Local disk](/docs/dev/storage/local) for development, [S3 / R2](/docs/dev/storage/s3-r2) or [Supabase](/docs/dev/storage/supabase) in production. Without one, uploads fail with `500`.

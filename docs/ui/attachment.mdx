@@ -123,6 +123,14 @@ import {
   </Tab>
 </Tabs>
 
+## Choose an existing file
+
+Both file fields show **Choose from library** by default. Choose a compatible file and save the form. The field stores the existing id without calling `onUpload`. A gallery preserves selection order, skips ids already in the field and reserves space for uploads in progress.
+
+The picker uses the member session by default. When building an AdminCP field for a content type, set `library={{ admin: true, contentTypeId: 'blog.post' }}` with that type's actual id. Generated content forms already supply it. The picker respects the field's extension, MIME and size limits. Use `library={{ accepts: file => file.visibility === 'public' }}` to restrict the visible choices further, or `library={false}` for a one-time import.
+
+Check the selected ids again when saving a custom form. Enforce ownership, permission to reuse, the destination's access rules and the field's file constraints on the server.
+
 ## Uploading
 
 `onUpload(file, { onProgress, signal })` uploads the picked `File` and returns

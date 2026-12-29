@@ -44,6 +44,7 @@ import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
 import { pauseAutoTranslation } from "./lib/translations";
 import { DemoVideoStore } from "./lib/videos";
+import { mediaDemo } from "./media";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import {
   cleanupDemoProfileFields,
@@ -63,6 +64,7 @@ import { cleanupDemoWarningReasons, seedDemoWarningReasons } from "./warnings";
 const MODULES: DemoModule[] = [
   forumDemo as DemoModule,
   blogDemo as DemoModule,
+  mediaDemo as DemoModule,
   // After the modules that post: promotion rules look at what members wrote.
   roleAutomationDemo as DemoModule,
   // Last: once a Terms version requiring acceptance is in effect, members who

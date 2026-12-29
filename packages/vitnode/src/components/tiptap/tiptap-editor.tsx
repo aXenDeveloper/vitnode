@@ -234,6 +234,8 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
       uploadSession === null || uploadKinds === ""
         ? null
         : {
+            admin: uploadSession === "admin",
+            contentTypeId: uploadContentType,
             // Safe: `editorUploadKindsOf` joins only `EDITOR_UPLOAD_KINDS`.
             kinds: new Set(uploadKinds.split(",") as EditorUploadKind[]),
             onReject: (rejection, file, { detail, maxBytes } = {}) => {

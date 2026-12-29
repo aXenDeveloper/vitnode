@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import { FilesWorkspace } from "@/components/media/finder";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { PageTitle } from "@/components/ui/page-title";
 import { FilesTableContent } from "@/views/admin/views/core/system/files/files-table-content";
@@ -57,15 +58,17 @@ export const AdminFilesRouteContent = ({
       <div className="p-6">
         <PageTitle desc={description} h1={title} />
 
-        <DataTableNavigationProvider value={navigation}>
-          <FilesTableContent
-            canDelete={canDelete}
-            canDownload={canDownload}
-            data={data}
-            onDeleteFile={onDeleteFile}
-            onDeleteFiles={onDeleteFiles}
-          />
-        </DataTableNavigationProvider>
+        <FilesWorkspace admin={true}>
+          <DataTableNavigationProvider value={navigation}>
+            <FilesTableContent
+              canDelete={canDelete}
+              canDownload={canDownload}
+              data={data}
+              onDeleteFile={onDeleteFile}
+              onDeleteFiles={onDeleteFiles}
+            />
+          </DataTableNavigationProvider>
+        </FilesWorkspace>
       </div>
     </RouteMessages>
   );

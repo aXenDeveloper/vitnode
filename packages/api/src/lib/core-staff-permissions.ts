@@ -75,6 +75,13 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_test_push", dependsOn: ["can_view"] },
     ],
     files: [
+      { permission: "can_organize", dependsOn: ["can_view"] },
+      {
+        permission: "can_replace",
+        dependsOn: ["can_view", "can_upload", "can_download"],
+      },
+      { permission: "can_view_usage", dependsOn: ["can_view"] },
+      { permission: "can_transfer", dependsOn: ["can_view", "can_download"] },
       "can_view",
       { permission: "can_edit_alt", dependsOn: ["can_view"] },
       { permission: "can_download", dependsOn: ["can_view"] },

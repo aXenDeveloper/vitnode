@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { core_roles } from "@/database/roles";
+import { mediaSettingsSchema } from "@/lib/media-settings";
 import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 
@@ -20,6 +21,7 @@ export const roleAdminSchema = z.object({
   default: z.boolean(),
   root: z.boolean(),
   guest: z.boolean(),
+  mediaSettings: mediaSettingsSchema,
   allowUploadFiles: z.boolean(),
   totalMaxStorage: z.number().nullable(),
   maxStorageForSubmit: z.number().nullable(),
@@ -56,6 +58,7 @@ export const roleAdminColumns = {
   default: core_roles.default,
   root: core_roles.root,
   guest: core_roles.guest,
+  mediaSettings: core_roles.mediaSettings,
   allowUploadFiles: core_roles.allowUploadFiles,
   totalMaxStorage: core_roles.totalMaxStorage,
   maxStorageForSubmit: core_roles.maxStorageForSubmit,

@@ -9,6 +9,7 @@ import { multiLangAuditLabel, roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
+import { mediaSettingsSchema } from "@/lib/media-settings";
 import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
@@ -32,6 +33,7 @@ export const zodUpdateRoleAdminSchema = z
     name: zodRoleNameSchema,
     color: z.string().max(50),
     prefix: zodRolePrefixSchema,
+    mediaSettings: mediaSettingsSchema,
     allowUploadFiles: z.boolean(),
     totalMaxStorage: zodRoleStorageSchema,
     maxStorageForSubmit: zodRoleStorageSchema,
@@ -114,6 +116,7 @@ export const updateRoleAdminRoute = buildRoute({
     if (body.prefix !== undefined) {
       values.prefix = serializeEmojiIcon(parseEmojiIcon(body.prefix)) || null;
     }
+    if (body.mediaSettings) values.mediaSettings = body.mediaSettings;
     if (body.allowUploadFiles !== undefined) {
       values.allowUploadFiles = body.allowUploadFiles;
     }

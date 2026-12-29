@@ -21,6 +21,7 @@ import type { FileUploadOptions, FileUploadQueue } from "./file-upload-queue";
 
 import { AutoFormFieldFrame } from "../common/field-frame";
 import { FileGallery } from "./file-gallery";
+import { FileLibrary, type AutoFormLibraryOptions } from "./file-library";
 import { planFileGallery, removeFileId } from "./file-order";
 import {
   FileCardFailed,
@@ -40,6 +41,8 @@ export interface AutoFormFilesProps extends ItemAutoFormComponentProps {
   /** The stored files the field's initial ids point at, so they can be shown. */
   files?: AutoFormFileValue[];
   label?: React.ReactNode;
+  /** Choose compatible existing files without uploading another copy. Pass false to opt out. */
+  library?: AutoFormLibraryOptions | false;
   /** The largest accepted file, in bytes. */
   maxBytes: number;
   maxItems: number;
@@ -66,6 +69,7 @@ export const AutoFormFiles = ({
   files: initialFiles,
   label,
   labelRight,
+  library,
   maxBytes,
   maxItems,
   minItems = 0,
@@ -389,6 +393,29 @@ export const AutoFormFiles = ({
               </div>
             )}
           </FileDropzone>
+          <FileLibrary
+            {...constraints}
+            excludeIds={ids}
+            library={library}
+            multiple
+            onPick={files => {
+              const current = idsRef.current;
+              const additions = files.filter(
+                file => !current.includes(file.id),
+              );
+              if (
+                current.length +
+                  getQueue().state.pending.length +
+                  additions.length >
+                maxItems
+              )
+                return;
+              setRejections([]);
+              setUploaded(known => [...known, ...additions]);
+              commit([...current, ...additions.map(file => file.id)]);
+            }}
+            remaining={remaining}
+          />
         </div>
       </FormControl>
     </AutoFormFieldFrame>

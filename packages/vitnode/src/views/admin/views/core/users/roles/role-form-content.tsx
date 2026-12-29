@@ -15,6 +15,11 @@ import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
 import { EMOJI_ICON_MAX_LENGTH } from "@vitnode/api/lib/emoji-icon";
 import { multiLangValueSchema } from "@vitnode/api/lib/helpers/multi-lang";
 import {
+  mediaDefaults,
+  mediaSettingsSchema,
+  type MediaSettings,
+} from "@vitnode/api/lib/media-settings";
+import {
   ROLE_DEFAULT_MAX_FOLLOWING,
   ROLE_MAX_FOLLOWING,
 } from "@vitnode/api/lib/member-follows/limits";
@@ -138,6 +143,7 @@ export interface AdminRoleFormValues {
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
+  mediaSettings?: MediaSettings;
   /** The word filter leaves this role's posts, names and headlines alone. */
   bypassWordFilter: boolean;
   color: string;
@@ -178,6 +184,7 @@ export interface AdminRoleFormData {
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
+  mediaSettings?: MediaSettings;
   bypassWordFilter?: boolean;
   color: null | string;
   editorUploadKinds: string[];
@@ -413,7 +420,47 @@ export const AdminRoleFormContent = ({
         (data?.editorUploadKinds ?? EDITOR_DEFAULT_UPLOAD_KINDS).includes(kind),
       );
 
+  const settings = data?.mediaSettings ?? mediaDefaults;
+  const mediaKeys = Object.keys(mediaDefaults) as (keyof MediaSettings)[];
+  const libraryFields = mediaKeys.map(key => ({
+    key,
+    id: "library_" + key,
+    label: t(`settings.sections.library.${key}`),
+  }));
+  const splitList = (value: string) =>
+    value
+      .split(",")
+      .map(token => token.trim())
+      .filter(Boolean);
+  const libraryShape: Record<string, z.ZodType> = Object.fromEntries(
+    libraryFields.map(({ key, id }) => {
+      const value = settings[key];
+      return [
+        id,
+        Array.isArray(value)
+          ? z
+              .string()
+              .refine(
+                text =>
+                  mediaSettingsSchema.shape[key].safeParse(splitList(text))
+                    .success,
+              )
+              .default(value.join(", "))
+          : typeof value === "boolean"
+            ? z.boolean().default(value)
+            : z
+                .number()
+                .int()
+                .positive()
+                .refine(
+                  n => mediaSettingsSchema.shape[key].safeParse(n).success,
+                )
+                .default(value),
+      ];
+    }),
+  );
   const formSchema = z.object({
+    ...libraryShape,
     allowEditOwnContent: z.boolean().default(data?.allowEditOwnContent ?? true),
     allowDeleteOwnContent: z
       .boolean()
@@ -511,6 +558,17 @@ export const AdminRoleFormContent = ({
       id: data?.id,
       values: {
         ...rest,
+        mediaSettings: mediaSettingsSchema.parse(
+          Object.fromEntries(
+            libraryFields.map(({ key, id }) => {
+              const value = (values as Record<string, unknown>)[id];
+              return [
+                key,
+                typeof value === "string" ? splitList(value) : value,
+              ];
+            }),
+          ),
+        ),
         editorUploadKinds: editorUploadKindsOf(values),
         ai: ai ? aiValuesOf(ai, values) : undefined,
         pluginSettings: pluginSettings ? plugins.valuesOf(values) : undefined,
@@ -538,6 +596,7 @@ export const AdminRoleFormContent = ({
   // Keep the label and each description separate so a result can show the
   // exact text that matched, even when its control is collapsed.
   const searchText: Record<string, string[]> = {
+    ...Object.fromEntries(libraryFields.map(({ id, label }) => [id, [label]])),
     name: [t("form.name")],
     color: [t("form.color")],
     prefix: [t("form.prefix"), t("form.prefix_desc")],
@@ -691,6 +750,11 @@ export const AdminRoleFormContent = ({
       label: t("settings.categories.media"),
       sections: [
         {
+          title: t("settings.sections.library.title"),
+          description: t("settings.sections.library.desc"),
+          fields: libraryFields.map(({ id }) => id),
+        },
+        {
           description: t("settings.sections.in_editors_desc"),
           fields: ["allowUploadFiles"],
           nested: [
@@ -816,6 +880,26 @@ export const AdminRoleFormContent = ({
       // The layout's footer sits flush under the scrolling body.
       className="gap-0"
       fields={[
+        ...libraryFields.map(({ key, id, label }) => ({
+          id,
+          component:
+            typeof settings[key] === "boolean"
+              ? switchField(label)
+              : (props: ItemAutoFormComponentProps) =>
+                  typeof settings[key] === "number" ? (
+                    <RoleNumberField
+                      {...props}
+                      label={label}
+                      min={1}
+                      unitLabel=""
+                    />
+                  ) : (
+                    <RoleControlField
+                      control={<AutoFormInput {...props} />}
+                      label={label}
+                    />
+                  ),
+        })),
         {
           component: props => (
             <RoleControlField

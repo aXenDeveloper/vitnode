@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, or } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { createHash } from "node:crypto";
 
@@ -108,6 +108,8 @@ export type { StorageFileInUseBody } from "@/lib/files/in-use";
 export { STORAGE_FILE_IN_USE } from "@/lib/files/in-use";
 
 export interface StorageDeleteFileOptions {
+  /** Purge only if this exact trash entry is still current. */
+  mediaTrashedAt?: Date;
   /** Also drop pins held by retained content revisions. A live reference still refuses. */
   force?: boolean;
   /** Scopes the delete to one user's own uploads. */
@@ -153,6 +155,24 @@ export interface StorageListedObject {
   size?: number;
 }
 
+/** Short-lived signed parts for private staging. The server verifies the completed object before publishing. */
+export interface StorageMultipart {
+  /** Return one HTTPS upload URL per exact part size in bytes, in part order. */
+  start: (
+    key: string,
+    sizes: readonly number[],
+    expiresIn: number,
+  ) => Promise<{ uploadId: string; urls: string[] }>;
+  /** Commit the ordered provider ETags to the private key only. */
+  complete: (
+    key: string,
+    uploadId: string,
+    tags: readonly string[],
+  ) => Promise<void>;
+  /** Discard part data from an interrupted upload. */
+  abort: (key: string, uploadId: string) => Promise<void>;
+}
+
 /**
  * A place for objects no public URL reaches: a separate private bucket, or a
  * folder outside every static mount. VitNode serves them only through routes
@@ -164,6 +184,8 @@ export interface StorageListedObject {
  * restricted, and the AdminCP says so.
  */
 export interface StoragePrivateStore {
+  /** Optional direct uploads. Private staging objects must expire automatically. */
+  multipart?: StorageMultipart;
   delete: (key: string) => Promise<void>;
   /**
    * One page of the objects under `prefix`, which always ends with `/`. Those
@@ -395,13 +417,16 @@ export class StorageModel {
 
   private async deleteStoredFile(
     id: number,
-    { force = false, ownerId }: StorageDeleteFileOptions,
-  ): Promise<CommittedDeletion> {
+    { force = false, ownerId, mediaTrashedAt }: StorageDeleteFileOptions,
+  ): Promise<CommittedDeletion[]> {
     const db = this.c.get("db");
-    const where =
-      ownerId === undefined
-        ? eq(core_files.id, id)
-        : and(eq(core_files.id, id), eq(core_files.userId, ownerId));
+    const where = and(
+      eq(core_files.id, id),
+      ownerId === undefined ? undefined : eq(core_files.userId, ownerId),
+      mediaTrashedAt
+        ? eq(core_files.mediaTrashedAt, mediaTrashedAt)
+        : undefined,
+    );
 
     // One transaction, whichever way it ends. The pins come out first *even when
     // `force` is false*, because that is what makes the answer exact: with them
@@ -421,15 +446,25 @@ export class StorageModel {
         .where(eq(core_content_file_refs.fileId, id))
         .returning({ id: core_content_file_refs.id });
 
-      let row:
-        | undefined
-        | { key: string; metadata: unknown; visibility: "private" | "public" };
+      // Remove history in the same statement, including on legacy DELETE
+      // routes. If the owner changed or the file was restored, the missing
+      // primary row rolls back the entire operation, including its versions.
+      let rows: {
+        id: number;
+        key: string;
+        metadata: unknown;
+        visibility: "private" | "public";
+      }[];
       try {
-        [row] = await tx.delete(core_files).where(where).returning({
-          key: core_files.key,
-          metadata: core_files.metadata,
-          visibility: core_files.visibility,
-        });
+        rows = await tx
+          .delete(core_files)
+          .where(or(where, eq(core_files.mediaVersionOf, id)))
+          .returning({
+            id: core_files.id,
+            key: core_files.key,
+            metadata: core_files.metadata,
+            visibility: core_files.visibility,
+          });
       } catch (error) {
         if (!isPgReferenceViolation(error)) throw error;
 
@@ -438,7 +473,7 @@ export class StorageModel {
         throw storageFileInUse({ content: true, id, revisions: pins.length });
       }
 
-      if (!row) {
+      if (!rows.some(row => row.id === id)) {
         throw new HTTPException(404, { message: "File not found" });
       }
 
@@ -446,29 +481,36 @@ export class StorageModel {
         throw storageFileInUse({ content: false, id, revisions: pins.length });
       }
 
-      const work: StorageWork = {
-        id,
-        key: row.key,
-        action:
-          row.visibility === "private" ? "delete-private" : "delete-public",
-        variants: variantKeys(row.metadata),
-      };
-      return {
-        holders,
-        work,
-        taskId: await stageStorageWork(this.c, work, tx),
-      };
+      const pending: { work: StorageWork; taskId: number }[] = [];
+      for (const row of rows) {
+        const work: StorageWork = {
+          id: row.id,
+          key: row.key,
+          action:
+            row.visibility === "private" ? "delete-private" : "delete-public",
+          variants: variantKeys(row.metadata),
+        };
+        pending.push({
+          work,
+          taskId: await stageStorageWork(this.c, work, tx),
+        });
+      }
+      return { holders, pending };
     });
 
-    const cleaned = await removeObjects(
-      this.c.get("core").storage?.adapter,
-      deleted.work,
-    ).then(
-      () => true,
-      () => false,
-    );
+    const committed: CommittedDeletion[] = [];
+    await runWithConcurrency(deleted.pending, 2, async ({ work, taskId }) => {
+      const cleaned = await removeObjects(
+        this.c.get("core").storage?.adapter,
+        work,
+      ).then(
+        () => true,
+        () => false,
+      );
+      committed.push({ id: work.id, taskId, cleaned });
+    });
     await releaseUserImageHolders(this.c, deleted.holders);
-    return { id, taskId: deleted.taskId, cleaned };
+    return committed;
   }
 
   // Best-effort, like the original's delete after a commit: a copy left
@@ -651,7 +693,7 @@ export class StorageModel {
         await runWithConcurrency(files, 1, async ({ id }) => {
           try {
             removed.push(
-              await this.deleteStoredFile(id, { force: true, ownerId }),
+              ...(await this.deleteStoredFile(id, { force: true, ownerId })),
             );
           } catch (error) {
             if (!(error instanceof HTTPException)) throw error;
@@ -704,7 +746,7 @@ export class StorageModel {
     options: StorageDeleteFileOptions = {},
   ): Promise<void> {
     const removed = await this.deleteStoredFile(id, options);
-    await finishDeletions(this.c, [removed]);
+    await finishDeletions(this.c, removed);
   }
 
   /** The public URL of a stored object. Never call it for a private file. */

@@ -51,6 +51,8 @@ export const contentFileAccessAction = (
     : "downloadAttachments";
 
 interface FileFacts {
+  /** A replacement keeps its ID but gets a fresh storage key. */
+  libraryUrl: string | null;
   isImage: boolean;
   /** The ThumbHash recorded at upload, for a blurred preview. */
   placeholder: null | string;
@@ -178,6 +180,7 @@ const readFileFacts = async (
     .get("db")
     .select({
       id: core_files.id,
+      key: core_files.key,
       metadata: core_files.metadata,
       mimeType: core_files.mimeType,
       userId: core_files.userId,
@@ -194,6 +197,10 @@ const readFileFacts = async (
         row.id,
         {
           isImage,
+          libraryUrl:
+            row.metadata?.library === true && row.visibility === "public"
+              ? storageUrlOf(c, row.key)
+              : null,
           placeholder: isImage ? storedImagePlaceholderOf(row.metadata) : null,
           userId: row.userId,
           variants:
@@ -409,6 +416,7 @@ export const protectContentPublicRowFiles = async (
         };
       }
       if (id !== null && !fact) attrs = { ...attrs, ...DELETED_ATTRS };
+      if (fact?.libraryUrl) attrs = { ...attrs, src: fact.libraryUrl };
       if (id !== null && fact?.visibility === "private") {
         attrs = { ...attrs, src: urlOf(id) };
       }

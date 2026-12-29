@@ -12,6 +12,8 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 
+import { stagedMultipart } from "./multipart";
+
 const discardBody = (body: unknown): void => {
   if (typeof body !== "object" || body === null) return;
   if ("destroy" in body && typeof body.destroy === "function") {
@@ -27,6 +29,7 @@ export const S3StorageAdapter = ({
   endpoint,
   forcePathStyle,
   privateBucket,
+  multipart = false,
   publicUrl,
   region = "auto",
   secretAccessKey = "",
@@ -42,10 +45,15 @@ export const S3StorageAdapter = ({
    * cannot be restricted.
    */
   privateBucket?: string;
+  /** Allow signed multipart PUTs to the private bucket. Configure CORS and staging expiry first. */
+  multipart?: boolean;
   publicUrl?: string;
   region?: string;
   secretAccessKey: string | undefined;
 }): StorageApiPlugin => {
+  if (multipart && (!privateBucket || privateBucket === bucket))
+    throw new Error("Multipart uploads require a separate private bucket.");
+
   let client: S3Client | undefined;
 
   // A single client serves AWS S3 and Cloudflare R2 - R2 only needs a custom
@@ -58,6 +66,9 @@ export const S3StorageAdapter = ({
 
     client ??= new S3Client({
       region,
+      ...(multipart
+        ? { requestChecksumCalculation: "WHEN_REQUIRED" as const }
+        : {}),
       endpoint,
       forcePathStyle: forcePathStyle ?? !!endpoint,
       credentials: { accessKeyId, secretAccessKey },
@@ -81,6 +92,9 @@ export const S3StorageAdapter = ({
     ...(privateBucket
       ? {
           private: {
+            ...(multipart
+              ? { multipart: stagedMultipart(getClient, privateBucket) }
+              : {}),
             delete: async (key: string): Promise<void> => {
               await getClient().send(
                 new DeleteObjectCommand({ Bucket: privateBucket, Key: key }),

@@ -5,6 +5,7 @@
     "../../dev/passkeys/using-passkeys",
     "../users/two-factor",
     "privacy",
+    "media",
     "ignore-block"
   ]
 }

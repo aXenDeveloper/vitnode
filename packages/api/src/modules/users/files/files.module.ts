@@ -1,4 +1,10 @@
 import { buildModule } from "@/builders";
+import { mediaMultipartRoutes } from "@/modules/media/multipart";
+import { mediaRoutes } from "@/modules/media/routes";
+import {
+  mediaSearchTerms,
+  mediaSuggestions,
+} from "@/modules/media/suggestions";
 
 import { deleteUserFileRoute } from "./routes/delete.route";
 import { downloadUserFileRoute } from "./routes/download.route";
@@ -8,6 +14,10 @@ import { listUserFilesRoute } from "./routes/list.route";
 export const userFilesModule = buildModule({
   name: "files",
   routes: [
+    mediaSearchTerms(false),
+    mediaSuggestions(false),
+    ...mediaRoutes(false),
+    ...mediaMultipartRoutes(false),
     listUserFilesRoute,
     downloadUserFileRoute,
     deleteUserFileRoute,

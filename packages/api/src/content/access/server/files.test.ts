@@ -95,6 +95,31 @@ describe("protectContentPublicRowFiles", () => {
     });
   });
 
+  it("uses the current library object when a rich-text image is replaced", async () => {
+    const world = await createAccessWorld();
+    await world.memory.db
+      .update(core_files)
+      .set({
+        visibility: "public",
+        key: "new.png",
+        metadata: { library: true },
+      })
+      .where(eq(core_files.id, FILE.IMAGE));
+    const context = world.contextFor(USER.MEMBER);
+    Object.assign(context.get("core").storage?.adapter ?? {}, {
+      getUrl: (key: string) => "https://storage.example/" + key,
+    });
+    const [result] = await protectContentPublicRowFiles(
+      context,
+      testAccessArticleContentType,
+      [row()],
+    );
+    expect(nodesOf(result)[1].attrs).toMatchObject({
+      fileId: FILE.IMAGE,
+      src: "https://storage.example/new.png",
+    });
+  });
+
   it("shows images to every reader, through the authorized route", async () => {
     const { body } = await protect(USER.MEMBER);
 

@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { EMOJI_ICON_MAX_LENGTH } from "@/lib/emoji-icon";
+import { mediaSettingsSchema } from "@/lib/media-settings";
 import { ROLE_MAX_FOLLOWING } from "@/lib/member-follows/limits";
 import { ROLE_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
 import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
@@ -62,6 +63,7 @@ export const zodRoleEditorUploadKindsSchema = z
 export const zodNewRoleSettingsSchema = z.object({
   color: z.string().max(50).optional(),
   prefix: zodRolePrefixSchema.optional(),
+  mediaSettings: mediaSettingsSchema.optional(),
   allowUploadFiles: z.boolean().optional(),
   totalMaxStorage: zodRoleStorageSchema.optional(),
   maxStorageForSubmit: zodRoleStorageSchema.optional(),

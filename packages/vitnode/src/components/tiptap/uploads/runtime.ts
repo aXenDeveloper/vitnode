@@ -12,6 +12,8 @@ export type EditorUploadRejection =
   | "upload";
 
 export interface EditorUploadRuntime {
+  admin?: boolean;
+  contentTypeId?: string;
   /** What this editor accepts for this session: never empty. */
   kinds: ReadonlySet<EditorUploadKind>;
   onReject: (

@@ -192,6 +192,12 @@ The R2 S3 API endpoint is not a public read domain, so the middle row gives URLs
         'Use path-style addressing (`endpoint/bucket/key`). Defaults to `true` whenever `endpoint` is set.',
       type: 'boolean',
     },
+    multipart: {
+      description:
+        'Allow the Files library to send signed parts to a separate private bucket. Configure CORS and automatic cleanup first.',
+      type: 'boolean',
+      default: 'false',
+    },
     privateBucket: {
       description:
         'A second bucket nothing public reaches, for [protected attachments](/docs/content-engine/access-attachments). Without it, attachment downloads cannot be restricted.',
@@ -216,6 +222,18 @@ S3StorageAdapter({
 ```
 
 Scripts that [look for interrupted uploads](/docs/dev/storage/recover-uploads#find-objects-without-a-record) also need `s3:ListBucket` on `arn:aws:s3:::your-private-bucket`, without `/*`. Nothing else uses it.
+
+## Send library uploads directly to storage
+
+Use this optional mode when the browser should transfer large files to S3 or R2 in parts. VitNode still reads the completed object on the API server to check its size, format, destination and quotas before writing a library entry. Budget memory for that check and for concurrent uploads.
+
+1. Set up the **separate private bucket** above. Grant the storage key permission to abort multipart uploads there. On S3, add `s3:AbortMultipartUpload` for `arn:aws:s3:::your-private-bucket/media-staging/*`.
+2. Configure CORS on that bucket for your site's exact origin. Allow `PUT` and expose the `ETag` response header. If your site uses a Content Security Policy, allow the signed storage endpoint in `connect-src`.
+3. Configure lifecycle rules to abort unfinished multipart uploads and expire objects under `media-staging/` after one day. This cleans up interrupted transfers even when a browser closes or a server restarts.
+4. Add `multipart: true` alongside `privateBucket` in the adapter options and deploy the API again.
+5. In **Files**, upload a permitted 10 MiB file. Check the browser network panel for two signed `PUT` requests and a final `POST` to `/media/multipart`. Open the new file from the library to verify the result.
+
+The queue uses 5 MiB parts for files from 8 through 32 MiB with a known MIME type. Smaller files, larger files and installations without this option use the ordinary API upload and its request size limit. Role limits apply in both modes. Keep the signed URLs private. They expire after 15 minutes. Pausing waits for the current part to finish. Retry an expired transfer from the beginning.
 
 ## Gotchas
 

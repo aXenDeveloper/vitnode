@@ -1,4 +1,5 @@
 import { buildModule } from "@/builders";
+import { mediaRetention } from "@/modules/media/change";
 
 import { userBlocksModule } from "./blocks/blocks.module";
 import { userFilesModule } from "./files/files.module";
@@ -59,6 +60,7 @@ import { ssoUserModule } from "./sso/sso.module";
 
 export const usersModule = buildModule({
   name: "users",
+  cronJobs: [mediaRetention],
   routes: [
     sessionRoute,
     signInRoute,

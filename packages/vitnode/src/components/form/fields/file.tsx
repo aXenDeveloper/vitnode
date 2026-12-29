@@ -15,6 +15,7 @@ import type { FileUploadOptions } from "./file-upload-queue";
 
 import { AutoFormFieldFrame } from "../common/field-frame";
 import { AutoFormFileDisplayContext } from "./file-display";
+import { FileLibrary, type AutoFormLibraryOptions } from "./file-library";
 import {
   FileCard,
   FileDropzone,
@@ -25,6 +26,7 @@ import {
 } from "./file-shared";
 import { useFileUpload } from "./use-file-upload";
 
+export type { AutoFormLibraryOptions } from "./file-library";
 export type { AutoFormFileDisplay } from "./file-display";
 export { AutoFormFileDisplayContext } from "./file-display";
 export type { AutoFormFileValue } from "./file-shared";
@@ -38,6 +40,8 @@ export interface AutoFormFileProps extends ItemAutoFormComponentProps {
   /** The stored file the field's initial id points at, so it can be shown. */
   file?: AutoFormFileValue | null;
   label?: React.ReactNode;
+  /** Choose compatible existing files without uploading another copy. Pass false to opt out. */
+  library?: AutoFormLibraryOptions | false;
   /** The largest accepted file, in bytes. */
   maxBytes: number;
   /**
@@ -78,6 +82,7 @@ export const AutoFormFile = ({
   file: initialFile,
   label,
   labelRight,
+  library,
   maxBytes,
   onUpload,
   otherProps: { isOptional },
@@ -185,6 +190,17 @@ export const AutoFormFile = ({
             />
           )}
 
+          <FileLibrary
+            {...constraints}
+            library={library}
+            onPick={([selected]) => {
+              if (!selected) return;
+              reset();
+              setUploaded(current => [...current, selected]);
+              field.onChange(selected.id);
+            }}
+            remaining={upload.isPending ? 0 : 1}
+          />
           <AlertReveal>
             {errorMessage !== null && (
               <FileError

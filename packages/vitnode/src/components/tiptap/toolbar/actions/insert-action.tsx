@@ -1,6 +1,7 @@
 import {
   CaretDownIcon,
   FilmStripIcon,
+  FolderOpenIcon,
   ImageIcon,
   PaperclipIcon,
   PlayCircleIcon,
@@ -14,6 +15,7 @@ import {
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { LazyMediaPicker } from "@/components/media-upload/picker-lazy";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -28,7 +30,12 @@ import { Kbd } from "@/components/ui/kbd";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import { BLOCK_COMMANDS } from "../../block-commands";
-import { insertEditorFiles } from "../../uploads/flow";
+import {
+  insertEditorFiles,
+  insertReusedEditorUploads,
+  uploadedNodeAttrs,
+} from "../../uploads/flow";
+import { editorLibraryFile } from "../../uploads/library";
 import { useEditorUploadRuntime } from "../../uploads/runtime";
 import { useToolbarEditor } from "../use-toolbar-editor";
 import { AudioDialog } from "./audio-action";
@@ -46,6 +53,8 @@ export const InsertAction = () => {
   const [isImageOpen, setIsImageOpen] = React.useState(false);
   const [isYoutubeOpen, setIsYoutubeOpen] = React.useState(false);
   const uploadRuntime = useEditorUploadRuntime();
+  const tFile = useTranslations("core.global.file");
+  const [libraryOpen, setLibraryOpen] = React.useState(false);
   const attachmentInputRef = React.useRef<HTMLInputElement>(null);
   const videoInputRef = React.useRef<HTMLInputElement>(null);
   const canUploadImages = uploadRuntime?.kinds.has("image");
@@ -88,6 +97,12 @@ export const InsertAction = () => {
                 </span>
               </DropdownMenuItem>
             ))}
+            {uploadRuntime && (
+              <DropdownMenuItem onClick={() => setLibraryOpen(true)}>
+                <FolderOpenIcon aria-hidden weight="duotone" />
+                {tFile("library")}
+              </DropdownMenuItem>
+            )}
             {canUploadImages && (
               <DropdownMenuItem onClick={() => setIsImageOpen(true)}>
                 <ImageIcon aria-hidden weight="duotone" />
@@ -151,6 +166,32 @@ export const InsertAction = () => {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {uploadRuntime && libraryOpen && (
+        <React.Suspense fallback={null}>
+          <LazyMediaPicker
+            accepts={file =>
+              editorLibraryFile(file, uploadRuntime.kinds) !== null
+            }
+            admin={uploadRuntime.admin}
+            contentTypeId={uploadRuntime.contentTypeId}
+            multiple
+            onOpenChange={setLibraryOpen}
+            onSelect={files => {
+              if (editor.isDestroyed || !editor.isEditable) return;
+              const nodes = files.flatMap(file => {
+                const stored = editorLibraryFile(file, uploadRuntime.kinds);
+                return stored
+                  ? [{ attrs: uploadedNodeAttrs(stored), type: stored.kind }]
+                  : [];
+              });
+              insertReusedEditorUploads(editor, nodes);
+              setLibraryOpen(false);
+            }}
+            open={libraryOpen}
+            purpose="editor"
+          />
+        </React.Suspense>
+      )}
       <AudioDialog onOpenChange={setIsAudioOpen} open={isAudioOpen} />
       <YoutubeDialog onOpenChange={setIsYoutubeOpen} open={isYoutubeOpen} />
       {canUploadImages && (

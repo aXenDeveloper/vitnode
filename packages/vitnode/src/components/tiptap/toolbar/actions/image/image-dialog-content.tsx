@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 import z from "zod";
 
 import { AutoForm } from "@/components/form/auto-form";
+import { FileLibrary } from "@/components/form/fields/file-library";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { useDialog } from "@/components/ui/dialog";
@@ -27,6 +28,7 @@ import type { EditorUploadRuntime } from "../../../uploads/runtime";
 import {
   insertEditorFiles,
   insertRemoteEditorImage,
+  insertReusedEditorUploads,
 } from "../../../uploads/flow";
 import { useEditorUploadRuntime } from "../../../uploads/runtime";
 import { useToolbarEditor } from "../../use-toolbar-editor";
@@ -80,6 +82,34 @@ const UploadPanel = ({ runtime }: { runtime: EditorUploadRuntime }) => {
           {t("limits", { size: formatBytes(EDITOR_IMAGE_MAX_BYTES, 0) })}
         </span>
       </button>
+      <FileLibrary
+        allowedMimeTypes={EDITOR_IMAGE_MIME_TYPES}
+        maxBytes={EDITOR_IMAGE_MAX_BYTES}
+        library={{
+          admin: runtime.admin,
+          contentTypeId: runtime.contentTypeId,
+          accepts: file => !!file.url,
+        }}
+        onPick={files => {
+          if (editor.isDestroyed || !editor.isEditable) return;
+          setOpen?.(false);
+          insertReusedEditorUploads(
+            editor,
+            files.map(file => ({
+              type: "image",
+              attrs: {
+                fileId: file.id,
+                src: file.url,
+                naturalWidth: file.width,
+                naturalHeight: file.height,
+              },
+            })),
+          );
+        }}
+        multiple
+        remaining={100}
+        purpose="editor"
+      />
       <input
         accept={EDITOR_IMAGE_MIME_TYPES.join(",")}
         aria-label={t("dropzone")}
