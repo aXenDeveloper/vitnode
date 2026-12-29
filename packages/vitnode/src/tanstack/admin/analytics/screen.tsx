@@ -25,7 +25,7 @@ import {
 } from "@/views/admin/views/core/analytics/analytics-query";
 import { AnalyticsExportMenu } from "@/views/admin/views/core/analytics/export-menu";
 import { useAnalyticsFormat } from "@/views/admin/views/core/analytics/format";
-import { AnalyticsHelpSheet } from "@/views/admin/views/core/analytics/help-sheet";
+import { AnalyticsHelpButton } from "@/views/admin/views/core/analytics/help-button";
 import { AnalyticsNotices } from "@/views/admin/views/core/analytics/notices";
 import { AnalyticsReportProvider } from "@/views/admin/views/core/analytics/report-context";
 import {
@@ -125,7 +125,7 @@ const AnalyticsReportScreen = ({
                       })}
                     </span>
                   ) : null}
-                  <AnalyticsHelpSheet
+                  <AnalyticsHelpButton
                     plugin={plugin}
                     report={report}
                     sources={capabilities.sources}

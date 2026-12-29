@@ -7,11 +7,7 @@ import type {
   AnalyticsPreset,
 } from "@vitnode/api/lib/analytics/range";
 
-import {
-  CheckIcon,
-  FunnelXIcon,
-  SlidersHorizontalIcon,
-} from "@phosphor-icons/react/ssr";
+import { FunnelXIcon, SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import {
   addAnalyticsDays,
   ANALYTICS_DEFAULT_PRESET,
@@ -27,17 +23,9 @@ import { useTranslations } from "use-intl";
 import type { DateRangeValue } from "@/components/ui/date-range-picker";
 import type { AnalyticsSearch } from "@/tanstack/admin/analytics/route-search";
 
+import { lazyDrawer } from "@/components/lazy-drawer";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -49,12 +37,15 @@ import {
   sharedAnalyticsSearch,
 } from "@/tanstack/admin/analytics/route-search";
 import { useAdminNav } from "@/tanstack/admin/nav-context";
-import { OptionChip } from "@/views/activity-logs/activity-filters-drawer";
 
 import {
   analyticsSectionOptions,
   useAnalyticsSourceLabels,
 } from "./report-context";
+
+const { Drawer: FiltersDrawer, prepare: prepareFilters } = lazyDrawer(
+  async () => (await import("./filters-drawer")).FiltersDrawer,
+);
 
 /** The calendar works in local dates; a report day is only a label to it. */
 const toLocalDate = (day: string) => {
@@ -132,13 +123,22 @@ export const AnalyticsRangePicker = ({
   );
 };
 
+export interface AnalyticsFilter {
+  id: string;
+  isActive: boolean;
+  label: string;
+  onSelect: (value: string) => void;
+  options: { label: string; value: string }[];
+  value: string;
+}
+
 /** The report's filters as one list, drawn as selects or as chips. */
 const useAnalyticsFilters = ({
   capabilities,
   onChange,
   report,
   search,
-}: AnalyticsToolbarProps) => {
+}: AnalyticsToolbarProps): AnalyticsFilter[] => {
   const t = useTranslations("admin.analytics.toolbar");
   const labels = useAnalyticsSourceLabels(capabilities.sources);
   const plugin = capabilities.pluginReports.find(info => info.id === report);
@@ -323,24 +323,30 @@ export const AnalyticsFilters = ({
 export const AnalyticsFiltersDrawer = (props: AnalyticsToolbarProps) => {
   const t = useTranslations("admin.analytics.toolbar");
   const filters = useAnalyticsFilters(props);
-  const headingId = React.useId();
+  const id = React.useId();
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  // Null until the first open, so the drawer's code is not asked for before.
+  const [open, setOpen] = React.useState<boolean | null>(null);
   const { onChange, search } = props;
   const count =
     filters.filter(({ isActive }) => isActive).length +
     (search.compare ? 1 : 0);
 
   return (
-    <Drawer>
-      <DrawerTrigger
-        render={
-          <Button
-            aria-label={
-              count > 0 ? t("filters_active", { count }) : t("filters")
-            }
-            className="@2xl/report:hidden"
-            variant="outline"
-          />
-        }
+    <>
+      <Button
+        aria-controls={open ? id : undefined}
+        aria-expanded={!!open}
+        aria-haspopup="dialog"
+        aria-label={count > 0 ? t("filters_active", { count }) : t("filters")}
+        className="@2xl/report:hidden"
+        onClick={() => {
+          setOpen(true);
+        }}
+        onFocus={prepareFilters}
+        onPointerDown={prepareFilters}
+        ref={triggerRef}
+        variant="outline"
       >
         <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("filters")}
@@ -352,64 +358,31 @@ export const AnalyticsFiltersDrawer = (props: AnalyticsToolbarProps) => {
             {count}
           </span>
         ) : null}
-      </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader className="flex-row items-center justify-between gap-2 border-b pb-3 text-start">
-          <DrawerTitle className="text-base font-semibold">
-            {t("filters")}
-          </DrawerTitle>
-          {count > 0 ? (
-            <Button
-              onClick={() => {
-                const { from, range, to } = sharedAnalyticsSearch(search);
-                onChange({ from, range, to });
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              <FunnelXIcon aria-hidden weight="duotone" />
-              {t("clear")}
-            </Button>
-          ) : null}
-        </DrawerHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-5">
-          <CompareSwitch
-            label={t("compare_long")}
-            onChange={onChange}
-            search={search}
-          />
-          {filters.map(({ id, label, onSelect, options, value }) => (
-            <section
-              aria-labelledby={`${headingId}-${id}`}
-              className="flex flex-col gap-3"
-              key={id}
-            >
-              <h3 className="text-sm font-medium" id={`${headingId}-${id}`}>
-                {label}
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {options.map(option => (
-                  <OptionChip
-                    isSelected={option.value === value}
-                    key={option.value}
-                    onSelect={() => {
-                      onSelect(option.value);
-                    }}
-                  >
-                    {option.label}
-                  </OptionChip>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-        <DrawerFooter className="border-t pb-[max(env(safe-area-inset-bottom),1rem)]">
-          <DrawerClose render={<Button className="h-11 w-full" />}>
-            <CheckIcon aria-hidden />
-            {t("done")}
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+      </Button>
+      {open === null ? null : (
+        <FiltersDrawer
+          compare={
+            <CompareSwitch
+              label={t("compare_long")}
+              onChange={onChange}
+              search={search}
+            />
+          }
+          filters={filters}
+          id={id}
+          onClear={
+            count > 0
+              ? () => {
+                  const { from, range, to } = sharedAnalyticsSearch(search);
+                  onChange({ from, range, to });
+                }
+              : undefined
+          }
+          onOpenChange={setOpen}
+          open={open}
+          triggerRef={triggerRef}
+        />
+      )}
+    </>
   );
 };

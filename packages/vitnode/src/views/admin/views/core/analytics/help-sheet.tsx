@@ -4,18 +4,16 @@ import type {
   AnalyticsMetricId,
   AnalyticsReportId,
 } from "@vitnode/api/lib/analytics/contract";
+import type React from "react";
 
-import { QuestionIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 
 import {
@@ -23,6 +21,12 @@ import {
   useAnalyticsSourceLabels,
   useReportTranslator,
 } from "./report-context";
+
+export interface AnalyticsHelpProps {
+  plugin?: AnalyticsPluginReport;
+  report: AnalyticsReportId;
+  sources: AnalyticsCapabilities["sources"];
+}
 
 type DefinedMetric = Exclude<AnalyticsMetricId, "report_age">;
 
@@ -81,15 +85,20 @@ const Definition = ({
   </div>
 );
 
-/** What every number in the report means, one click away from it. */
+/** What every number in the report means. */
 export const AnalyticsHelpSheet = ({
-  report,
+  id,
+  onOpenChange,
+  open,
   plugin,
+  report,
   sources,
-}: {
-  plugin?: AnalyticsPluginReport;
-  report: AnalyticsReportId;
-  sources: AnalyticsCapabilities["sources"];
+  triggerRef,
+}: AnalyticsHelpProps & {
+  id: string;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
 }) => {
   const t = useTranslations("admin.analytics");
   const label = useReportTranslator(plugin);
@@ -108,20 +117,8 @@ export const AnalyticsHelpSheet = ({
   }
 
   return (
-    <Sheet>
-      <SheetTrigger
-        render={
-          <Button
-            className="-ms-1.5 h-6 shrink-0 px-1.5 text-xs pointer-coarse:after:-inset-y-2.5"
-            size="sm"
-            variant="ghost"
-          />
-        }
-      >
-        <QuestionIcon aria-hidden weight="duotone" />
-        {t("help.open")}
-      </SheetTrigger>
-      <SheetContent>
+    <Sheet onOpenChange={onOpenChange} open={open}>
+      <SheetContent finalFocus={triggerRef} id={id}>
         <SheetHeader>
           <SheetTitle>{t("help.title")}</SheetTitle>
           <SheetDescription>{t("help.desc")}</SheetDescription>
