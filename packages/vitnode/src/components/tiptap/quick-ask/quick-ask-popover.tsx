@@ -12,6 +12,10 @@ import {
   useMultiLangSelected,
 } from "@/components/form/fields/multi-lang-language";
 import { Kbd } from "@/components/ui/kbd";
+import {
+  MentionPrompt,
+  type PromptSuggestion,
+} from "@/components/ui/mention-prompt";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { aiAssistScope, estimateAiAction } from "@/lib/ai/stream-client";
 
@@ -70,7 +74,12 @@ type Item =
 
 const NO_AI: Available = { ask: false, rewrite: false };
 
-const AvailableQuickAsk = ({ editor }: { editor: Editor }) => {
+interface QuickAskProps {
+  editor: Editor;
+  mentionsEnabled?: boolean;
+}
+
+const AvailableQuickAsk = ({ editor, mentionsEnabled }: QuickAskProps) => {
   const { data: actions = [] } = useAvailableAiActions(aiAssistScope());
 
   return (
@@ -80,6 +89,7 @@ const AvailableQuickAsk = ({ editor }: { editor: Editor }) => {
         rewrite: actions.includes(QUICK_ASK_REWRITE_ACTION),
       }}
       editor={editor}
+      mentionsEnabled={mentionsEnabled}
     />
   );
 };
@@ -91,20 +101,18 @@ const AvailableQuickAsk = ({ editor }: { editor: Editor }) => {
  * written straight into the document and reviewed there. Without AI access (or
  * outside a QueryClient) it is the `/` block menu only.
  */
-export const QuickAskPopover = ({ editor }: { editor: Editor }) =>
+export const QuickAskPopover = (props: QuickAskProps) =>
   React.use(QueryClientContext) ? (
-    <AvailableQuickAsk editor={editor} />
+    <AvailableQuickAsk {...props} />
   ) : (
-    <QuickAskPopoverContent available={NO_AI} editor={editor} />
+    <QuickAskPopoverContent available={NO_AI} {...props} />
   );
 
 const QuickAskPopoverContent = ({
   available,
   editor,
-}: {
-  available: Available;
-  editor: Editor;
-}) => {
+  mentionsEnabled,
+}: QuickAskProps & { available: Available }) => {
   const quickAsk = useQuickAskSession(editor, {
     selectionTrigger: available.rewrite || available.ask,
   });
@@ -128,6 +136,7 @@ const QuickAskPopoverContent = ({
       available={available}
       editor={editor}
       key={id}
+      mentionsEnabled={mentionsEnabled}
       mode={shown.session.mode}
       onExited={() => {
         setShown(current => (current?.session.id === id ? null : current));
@@ -216,6 +225,7 @@ const QuickAskPanel = ({
   anchor,
   available,
   editor,
+  mentionsEnabled,
   mode,
   onExited,
   open,
@@ -224,6 +234,7 @@ const QuickAskPanel = ({
   anchor: NonNullable<ReturnType<typeof useQuickAskSession>["anchor"]>;
   available: Available;
   editor: Editor;
+  mentionsEnabled?: boolean;
   mode: QuickAskSession["mode"];
   onExited: () => void;
   /** `false` while the popover animates out after its session closed. */
@@ -231,6 +242,7 @@ const QuickAskPanel = ({
   quickAsk: ReturnType<typeof useQuickAskSession>;
 }) => {
   const t = useTranslations("core.global.ai_assist.quick_ask");
+  const assist = useTranslations("core.global.ai_assist");
   const tBlocks = useTranslations("core.global.editor.blocks");
   const lockedLanguage = useMultiLangLanguage();
   const selectedLanguage = useMultiLangSelected();
@@ -316,6 +328,33 @@ const QuickAskPanel = ({
     operation,
   });
 
+  // Reuse only member labels already visible in this document. No directory
+  // queries, identifiers, or extra document context go into a custom prompt.
+  const members = React.useMemo(() => {
+    const names = new Set<string>();
+    if (available.ask && mentionsEnabled) {
+      editor.state.doc.descendants(node => {
+        if (node.type.name !== "mention") return;
+        const name: unknown = node.attrs.label;
+        if (typeof name === "string" && name.trim()) names.add(name.trim());
+      });
+    }
+
+    return names;
+  }, [available.ask, editor, mentionsEnabled]);
+  const suggestions: PromptSuggestion[] = [];
+  if (available.ask) {
+    const assistant = assist("button");
+    suggestions.push({
+      icon: <SparkleIcon aria-hidden weight="duotone" />,
+      label: assistant,
+      trigger: "@",
+    });
+    for (const name of members) {
+      if (name !== assistant) suggestions.push({ label: name, trigger: "@" });
+    }
+  }
+
   // Unfiltered, the two headline actions render as tiles above the list.
   const tiles = (selection ? SELECTION_TILES : CARET_TILES).filter(operation =>
     allowed({ kind: "operation", operation }),
@@ -325,6 +364,14 @@ const QuickAskPanel = ({
   for (const group of selection ? SELECTION_GROUPS : CARET_GROUPS) {
     for (const operation of group.operations) {
       if (!allowed({ kind: "operation", operation })) continue;
+      if (available.ask) {
+        suggestions.push({
+          icon: operation.icon,
+          keywords: operation.keywords,
+          label: label(operation),
+          trigger: "/",
+        });
+      }
       if (!q && tiles.includes(operation)) continue;
       if (matches(label(operation), operation.keywords)) {
         items.push(toItem(operation, t(`groups.${group.id}`)));
@@ -477,161 +524,149 @@ const QuickAskPanel = ({
             </div>
           ) : (
             <div className="flex w-[23rem] max-w-[calc(100vw-2rem)] flex-col">
-              <form
-                className="relative"
-                onSubmit={event => {
-                  event.preventDefault();
-                  // React bubbles events through portals: without this, Enter
-                  // here would also submit the form the editor sits in.
-                  event.stopPropagation();
-                  choose(items[activeIndex]);
+              <MentionPrompt
+                emptyLabel={t("no_matches")}
+                fallbackActiveId={
+                  items[activeIndex] ? optionId(items[activeIndex]) : undefined
+                }
+                fallbackListId={`${baseId}-list`}
+                icon={
+                  <SparkleIcon
+                    aria-hidden
+                    className="text-primary size-4 shrink-0"
+                    weight="duotone"
+                  />
+                }
+                inputRef={inputRef}
+                label={t(`prompt_label.${promptKey}`)}
+                onFocus={quickAsk.focusPrompt}
+                onKeyDown={onKeyDown}
+                onSubmit={() => choose(items[activeIndex])}
+                onValueChange={value => {
+                  setQuery(value);
+                  setActive(0);
                 }}
+                placeholder={t(`prompt.${promptKey}`)}
+                suggestions={suggestions}
+                value={query}
               >
-                <SparkleIcon
-                  aria-hidden="true"
-                  className="text-primary pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2"
-                  weight="duotone"
-                />
-                <input
-                  aria-activedescendant={
-                    items[activeIndex]
-                      ? optionId(items[activeIndex])
-                      : undefined
-                  }
-                  aria-autocomplete="list"
-                  aria-controls={`${baseId}-list`}
-                  aria-expanded
-                  aria-label={t(`prompt_label.${promptKey}`)}
-                  autoComplete="off"
-                  className="placeholder:text-muted-foreground h-12 w-full bg-transparent ps-10 pe-3.5 text-base outline-none pointer-fine:text-sm"
-                  onChange={event => {
-                    setQuery(event.target.value);
-                    setActive(0);
-                  }}
-                  onFocus={quickAsk.focusPrompt}
-                  onKeyDown={onKeyDown}
-                  placeholder={t(`prompt.${promptKey}`)}
-                  ref={inputRef}
-                  role="combobox"
-                  spellCheck={false}
-                  value={query}
-                />
-              </form>
-
-              {runner.phase.kind === "error" ? (
-                <p
-                  className="text-destructive border-t px-3.5 py-2.5 text-sm leading-relaxed"
-                  role="alert"
-                >
-                  {runner.phase.message}
-                </p>
-              ) : null}
-
-              <div
-                aria-label={t("actions")}
-                className="flex max-h-80 flex-col gap-0.5 overflow-y-auto overscroll-contain border-t p-1.5"
-                id={`${baseId}-list`}
-                ref={listRef}
-                role="listbox"
-              >
-                {tileCount > 0 ? (
-                  <div
-                    className="grid shrink-0 grid-cols-2 gap-1.5 pb-1"
-                    role="presentation"
+                {runner.phase.kind === "error" ? (
+                  <p
+                    className="text-destructive border-t px-3.5 py-2.5 text-sm leading-relaxed"
+                    role="alert"
                   >
-                    {items.slice(0, tileCount).map((item, index) => (
-                      <div
-                        {...optionProps(item, index)}
-                        className={cn(
-                          "flex h-18 cursor-default flex-col items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-[background-color,scale] duration-150 ease-out select-none motion-safe:not-focus-visible:active:scale-97 motion-reduce:transition-none [&_svg]:size-5",
-                          index === activeIndex
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-muted/60",
-                        )}
-                        key={item.id}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="text-muted-foreground flex"
-                        >
-                          {item.kind === "operation"
-                            ? item.operation.icon
-                            : null}
-                        </span>
-                        {item.label}
-                      </div>
-                    ))}
-                  </div>
+                    {runner.phase.message}
+                  </p>
                 ) : null}
 
-                {items.length === 0 ? (
-                  <p
-                    className="text-muted-foreground px-2.5 py-3 text-sm"
-                    role="status"
-                  >
-                    {t("no_matches")}
-                  </p>
-                ) : (
-                  items.slice(tileCount).map((item, offset) => {
-                    const index = offset + tileCount;
-                    const previous =
-                      index > tileCount ? items[index - 1] : null;
-                    const header =
-                      item.group !== (previous?.group ?? "") ? item.group : "";
-                    const isActive = index === activeIndex;
-
-                    return (
-                      <React.Fragment key={item.id}>
-                        {header ? (
-                          <div
-                            className="text-muted-foreground shrink-0 px-2.5 pt-2.5 pb-1 text-xs font-medium"
-                            role="presentation"
-                          >
-                            {header}
-                          </div>
-                        ) : null}
+                <div
+                  aria-label={t("actions")}
+                  className="flex max-h-80 flex-col gap-0.5 overflow-y-auto overscroll-contain border-t p-1.5"
+                  id={`${baseId}-list`}
+                  ref={listRef}
+                  role="listbox"
+                >
+                  {tileCount > 0 ? (
+                    <div
+                      className="grid shrink-0 grid-cols-2 gap-1.5 pb-1"
+                      role="presentation"
+                    >
+                      {items.slice(0, tileCount).map((item, index) => (
                         <div
                           {...optionProps(item, index)}
                           className={cn(
-                            "flex h-9 shrink-0 cursor-default items-center gap-3 rounded-md px-2.5 text-sm select-none",
-                            isActive && "bg-accent text-accent-foreground",
+                            "flex h-18 cursor-default flex-col items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-[background-color,scale] duration-150 ease-out select-none motion-safe:not-focus-visible:active:scale-97 motion-reduce:transition-none [&_svg]:size-5",
+                            index === activeIndex
+                              ? "bg-accent text-accent-foreground"
+                              : "bg-muted/60",
                           )}
+                          key={item.id}
                         >
-                          <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center [&_svg]:size-4">
-                            {item.kind === "custom" ? (
-                              <SparkleIcon
-                                aria-hidden
-                                className="text-primary"
-                                weight="duotone"
-                              />
-                            ) : item.kind === "operation" ? (
-                              item.operation.icon
-                            ) : (
-                              item.block.icon
-                            )}
+                          <span
+                            aria-hidden="true"
+                            className="text-muted-foreground flex"
+                          >
+                            {item.kind === "operation"
+                              ? item.operation.icon
+                              : null}
                           </span>
-                          <span className="min-w-0 flex-1 truncate">
-                            {item.kind === "custom"
-                              ? t(
-                                  `custom_row.${selection ? "selection" : "caret"}`,
-                                  {
-                                    prompt: item.label,
-                                  },
-                                )
-                              : item.label}
-                          </span>
-                          {isActive ? (
-                            <ArrowBendDownLeftIcon
-                              aria-hidden="true"
-                              className="text-muted-foreground size-3.5"
-                            />
-                          ) : null}
+                          {item.label}
                         </div>
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {items.length === 0 ? (
+                    <p
+                      className="text-muted-foreground px-2.5 py-3 text-sm"
+                      role="status"
+                    >
+                      {t("no_matches")}
+                    </p>
+                  ) : (
+                    items.slice(tileCount).map((item, offset) => {
+                      const index = offset + tileCount;
+                      const previous =
+                        index > tileCount ? items[index - 1] : null;
+                      const header =
+                        item.group !== (previous?.group ?? "")
+                          ? item.group
+                          : "";
+                      const isActive = index === activeIndex;
+
+                      return (
+                        <React.Fragment key={item.id}>
+                          {header ? (
+                            <div
+                              className="text-muted-foreground shrink-0 px-2.5 pt-2.5 pb-1 text-xs font-medium"
+                              role="presentation"
+                            >
+                              {header}
+                            </div>
+                          ) : null}
+                          <div
+                            {...optionProps(item, index)}
+                            className={cn(
+                              "flex h-9 shrink-0 cursor-default items-center gap-3 rounded-md px-2.5 text-sm select-none",
+                              isActive && "bg-accent text-accent-foreground",
+                            )}
+                          >
+                            <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center [&_svg]:size-4">
+                              {item.kind === "custom" ? (
+                                <SparkleIcon
+                                  aria-hidden
+                                  className="text-primary"
+                                  weight="duotone"
+                                />
+                              ) : item.kind === "operation" ? (
+                                item.operation.icon
+                              ) : (
+                                item.block.icon
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">
+                              {item.kind === "custom"
+                                ? t(
+                                    `custom_row.${selection ? "selection" : "caret"}`,
+                                    {
+                                      prompt: item.label,
+                                    },
+                                  )
+                                : item.label}
+                            </span>
+                            {isActive ? (
+                              <ArrowBendDownLeftIcon
+                                aria-hidden="true"
+                                className="text-muted-foreground size-3.5"
+                              />
+                            ) : null}
+                          </div>
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </div>
+              </MentionPrompt>
 
               <div className="text-muted-foreground bg-muted/40 flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-3.5 py-2 text-xs">
                 <span className="flex items-center gap-1">

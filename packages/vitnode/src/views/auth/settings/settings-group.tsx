@@ -14,6 +14,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+export { SettingsRow } from "@/components/ui/settings-row";
+
 /** A row of a settings card; the card brings the horizontal padding. */
 export const SETTINGS_ROW = "flex w-full items-center gap-3 py-3 text-start";
 
@@ -103,100 +105,6 @@ export const SettingsGroup = ({
         </CardFooter>
       ) : null}
     </Card>
-  );
-};
-
-/**
- * Keep the control beside its label. In narrow cards, descriptions get the
- * whole next line so badges and buttons never squeeze the text.
- */
-export const SettingsRow = ({
-  children,
-  className,
-  description,
-  descriptionId,
-  icon: Icon,
-  label,
-  labelFor,
-  labelId,
-  media,
-  stacked = false,
-  ...props
-}: React.ComponentProps<"li"> & {
-  /** The control, e.g. a switch, a select or buttons. */
-  children?: React.ReactNode;
-  description?: React.ReactNode;
-  descriptionId?: string;
-  icon?: PhosphorIcon;
-  label: React.ReactNode;
-  /** The control's id, which makes the label clickable. */
-  labelFor?: string;
-  labelId?: string;
-  /** Shown before the text, e.g. an avatar or a provider's mark. */
-  media?: React.ReactNode;
-  /** Puts a wide control under the text on phones. */
-  stacked?: boolean;
-}) => {
-  const hasMedia = Boolean(Icon ?? media);
-  const Label = labelFor ? "label" : "span";
-
-  return (
-    <li
-      className={cn(
-        "flex gap-3 py-3 @max-sm:grid @max-sm:items-center @max-sm:gap-y-2 @lg:items-center @lg:gap-5",
-        hasMedia
-          ? "@max-sm:grid-cols-[auto_minmax(0,1fr)_auto]"
-          : "@max-sm:grid-cols-[minmax(0,1fr)_auto]",
-        stacked ? "flex-col @lg:flex-row" : "items-center",
-        className,
-      )}
-      {...props}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3 @max-sm:contents">
-        {Icon ? (
-          <Icon
-            aria-hidden
-            className="text-muted-foreground size-4 shrink-0"
-            weight="duotone"
-          />
-        ) : (
-          media
-        )}
-        <div className="flex min-w-0 flex-1 flex-col gap-1 @max-sm:contents">
-          <Label
-            className={cn(
-              "text-foreground flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug font-medium wrap-anywhere",
-              (stacked || !children) && "@max-sm:col-span-2",
-              labelFor && "cursor-pointer",
-            )}
-            htmlFor={labelFor}
-            id={labelId}
-          >
-            {label}
-          </Label>
-          {description ? (
-            <div
-              className="text-muted-foreground text-sm leading-relaxed text-pretty wrap-anywhere @max-sm:col-span-full"
-              id={descriptionId}
-            >
-              {description}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      {children ? (
-        <div
-          className={cn(
-            "flex max-w-full shrink-0 flex-wrap items-center gap-2 @lg:justify-end",
-            stacked
-              ? "@max-sm:col-span-full"
-              : "@max-sm:col-start-[-2] @max-sm:row-start-1",
-          )}
-        >
-          {children}
-        </div>
-      ) : null}
-    </li>
   );
 };
 

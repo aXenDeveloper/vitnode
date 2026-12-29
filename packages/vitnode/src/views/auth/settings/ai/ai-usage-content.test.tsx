@@ -94,7 +94,7 @@ describe("AiUsageContent", () => {
       }),
     );
 
-    const bar = screen.getByRole("progressbar", {
+    const bar = screen.getByRole("meter", {
       name: "core.auth.settings.ai.points.left",
     });
 
@@ -104,6 +104,17 @@ describe("AiUsageContent", () => {
     ).toBeTruthy();
   });
 
+  it("shows a message without a meter for a zero allowance", () => {
+    renderUsage(
+      usage({
+        points: { available: "0", reserved: "0", total: "0", used: "0" },
+      }),
+    );
+
+    expect(screen.queryByRole("meter")).toBeNull();
+    expect(screen.getByText("core.auth.settings.ai.points.none")).toBeTruthy();
+  });
+
   it("draws no bar for an unlimited allowance", () => {
     renderUsage(
       usage({
@@ -111,7 +122,7 @@ describe("AiUsageContent", () => {
       }),
     );
 
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByRole("meter")).toBeNull();
     expect(
       screen.getByText("core.auth.settings.ai.points.unlimited"),
     ).toBeTruthy();

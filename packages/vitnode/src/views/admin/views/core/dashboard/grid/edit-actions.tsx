@@ -3,21 +3,34 @@ import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { Coachmark } from "@/components/ui/coachmark";
 
 import { useDashboardBoard } from "./board-context";
 import { BoardToolbar } from "./layout-tools";
 
 export const DashboardEditActions = () => {
   const t = useTranslations("admin.dashboard.widgets");
+  const tGlobal = useTranslations("core.global");
   const { isEditing, setIsEditing } = useDashboardBoard();
 
   if (isEditing) return <BoardToolbar />;
 
+  const edit = () => setIsEditing(true);
+
   return (
-    <Button onClick={() => setIsEditing(true)} size="sm" variant="outline">
-      <PencilSimpleIcon aria-hidden weight="duotone" />
-      {t("edit")}
-    </Button>
+    <div className="flex items-center gap-2">
+      <Coachmark
+        action={{ label: t("edit"), onSelect: edit }}
+        closeLabel={tGlobal("close")}
+        description={t("panel.desc")}
+        title={t("panel.title")}
+        triggerLabel={`${tGlobal("field_tip")} · ${t("panel.title")}`}
+      />
+      <Button className="flex-1" onClick={edit} size="sm" variant="outline">
+        <PencilSimpleIcon aria-hidden weight="duotone" />
+        {t("edit")}
+      </Button>
+    </div>
   );
 };
 
