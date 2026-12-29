@@ -182,11 +182,13 @@ export const createForumSite = ({
           if (property === "transaction") {
             const [run] = args as [(tx: object) => Promise<unknown>];
 
-            return transactionScope.run(true, () =>
-              Reflect.apply(value, target, [
+            return transactionScope.run(true, async () => {
+              const result = Reflect.apply(value, target, [
                 async (tx: object) => await run(connect(tx, true)),
-              ]) as Promise<unknown>,
-            );
+              ]) as Promise<unknown>;
+
+              return await result;
+            });
           }
           const [table] = args;
           const statement: unknown = Reflect.apply(value, target, args);
