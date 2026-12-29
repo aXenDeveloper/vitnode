@@ -9,8 +9,8 @@ import { z } from "zod";
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
-import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
+import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { fetcherClient } from "@/lib/fetcher-client";
@@ -169,37 +169,58 @@ export const MarkSpammerButton = ({
             title={t("title", { name })}
           >
             <div className="max-h-[55dvh] space-y-4 overflow-y-auto text-sm">
-            {preview.isError ? <p role="alert">{review("error")}</p> : preview.isLoading || !summary ? (
-              <p role="status">{review("loading")}</p>
-            ) : summary.active ? <p role="status">{review("active")}</p> : (
-            <>
-              <dl className="grid grid-cols-3 gap-2">
-                {(["published", "pending", "filtered"] as const).map(key => (
-                  <div key={key} className="bg-muted rounded-lg p-2">
-                    <dt className="text-muted-foreground text-xs">{review(key)}</dt>
-                    <dd className="text-xl font-medium tabular-nums">{summary[key]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <ul className="list-inside list-disc">
-                {(["burst", "duplicate", "links"] as const).map(key =>
-                  summary[key] ? <li key={key}>{review(key)}</li> : null,
-                )}
-              </ul>
-              <p className="text-muted-foreground text-xs">{review("hint")}</p>
+              {preview.isError ? (
+                <p role="alert">{review("error")}</p>
+              ) : preview.isLoading || !summary ? (
+                <p role="status">{review("loading")}</p>
+              ) : summary.active ? (
+                <p role="status">{review("active")}</p>
+              ) : (
+                <>
+                  <dl className="grid grid-cols-3 gap-2">
+                    {(["published", "pending", "filtered"] as const).map(
+                      key => (
+                        <div key={key} className="bg-muted rounded-lg p-2">
+                          <dt className="text-muted-foreground text-xs">
+                            {review(key)}
+                          </dt>
+                          <dd className="text-xl font-medium tabular-nums">
+                            {summary[key]}
+                          </dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
+                  <ul className="list-inside list-disc">
+                    {(["burst", "duplicate", "links"] as const).map(key =>
+                      summary[key] ? <li key={key}>{review(key)}</li> : null,
+                    )}
+                  </ul>
+                  <p className="text-muted-foreground text-xs">
+                    {review("hint")}
+                  </p>
                   <AutoForm
                     className="flex flex-col gap-4"
                     fields={[
                       {
                         id: "staffNote",
                         component: props => (
-                          <AutoFormTextarea {...props} label={review("reason")} maxLength={1000} rows={2} />
+                          <AutoFormTextarea
+                            {...props}
+                            label={review("reason")}
+                            maxLength={1000}
+                            rows={2}
+                          />
                         ),
                       },
                       {
                         id: "rejectPending",
                         component: props => (
-                          <AutoFormSwitch {...props} label={review("reject")} description={review("warning")} />
+                          <AutoFormSwitch
+                            {...props}
+                            label={review("reject")}
+                            description={review("warning")}
+                          />
                         ),
                       },
                       {
@@ -230,8 +251,8 @@ export const MarkSpammerButton = ({
                     )}
                     onSubmit={onSubmit}
                   />
-            </>
-            )}
+                </>
+              )}
             </div>
           </ModerationDialogCard>
         </DialogContent>

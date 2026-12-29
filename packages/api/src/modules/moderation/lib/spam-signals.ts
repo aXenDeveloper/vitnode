@@ -5,8 +5,13 @@ interface Submission {
 
 /** Analyze a bounded sample. Never return the text or destinations. */
 export const spamSignals = (sample: Submission[]) => {
-  const times = sample.map(row => row.createdAt.getTime()).sort((a, b) => a - b);
-  const burst = times.some((time, i) => i >= 2 && time - (times[i - 2] ?? Number.NEGATIVE_INFINITY) <= 600000);
+  const times = sample
+    .map(row => row.createdAt.getTime())
+    .sort((a, b) => a - b);
+  const burst = times.some(
+    (time, i) =>
+      i >= 2 && time - (times[i - 2] ?? Number.NEGATIVE_INFINITY) <= 600000,
+  );
   const texts = new Set<string>();
   const destinations = new Set<string>();
   let duplicate = false;
@@ -21,12 +26,18 @@ export const spamSignals = (sample: Submission[]) => {
       } else if (value && typeof value === "object") {
         for (const [field, child] of Object.entries(value)) {
           if (left <= 0) break;
-          if (!["type", "id", "language", "locale"].includes(field)) collect(child, depth + 1);
+          if (!["type", "id", "language", "locale"].includes(field))
+            collect(child, depth + 1);
         }
       }
     };
     collect(row.values, 0);
-    const text = parts.join(" ").slice(0, 8192).toLowerCase().replace(/\s+/gu, " ").trim();
+    const text = parts
+      .join(" ")
+      .slice(0, 8192)
+      .toLowerCase()
+      .replace(/\s+/gu, " ")
+      .trim();
     if (text.length >= 30 && texts.has(text)) duplicate = true;
     texts.add(text);
     const sites = new Set<string>();
