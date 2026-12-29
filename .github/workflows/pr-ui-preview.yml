@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   targets:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
     steps:
@@ -19,7 +19,7 @@ jobs:
   capture:
     needs: targets
     name: Capture ${{ matrix.id }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 14
     strategy:
       max-parallel: 3
@@ -76,7 +76,7 @@ jobs:
           EXPECTED: ${{ matrix.expected }}
           STEPS: ${{ toJSON(matrix.steps) }}
         run: |
-          bun run dev > "$RUNNER_TEMP/demo.log" 2>&1 &
+          bun run dev:light > "$RUNNER_TEMP/demo.log" 2>&1 &
           curl --retry 45 --retry-connrefused --retry-delay 4 --max-time 60 -fsS http://localhost:3000/ -o /dev/null
           node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS"
       - uses: actions/upload-artifact@v7.0.2

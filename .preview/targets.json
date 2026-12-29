@@ -2,8 +2,32 @@
   {
     "id": 1056,
     "sha": "1fffe417b34bef2a57eb916d3fad992ec853cf1f",
-    "route": "/",
+    "route": "/forum",
     "expected": "forum|discussions|topics",
+    "steps": []
+  },
+  {
+    "id": 1021,
+    "sha": "4e0b8f2dbcb0d0028e7a17a79f23ef9ae27486e0",
+    "route": "/login",
+    "expected": "messages|new message",
+    "steps": [
+      "login",
+      "/chats"
+    ]
+  },
+  {
+    "id": 1042,
+    "sha": "e9fe467787c026d7512e10168b0818654b0ef5be",
+    "route": "/downloads",
+    "expected": "downloads|release",
+    "steps": []
+  },
+  {
+    "id": 1055,
+    "sha": "a1b24350100e33368c513b16a7230a396801a25b",
+    "route": "/marketplace",
+    "expected": "marketplace|seller",
     "steps": []
   }
 ]
