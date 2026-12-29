@@ -59,9 +59,7 @@ function Tile({ course, category }: { course: Card; category?: string }) {
         <Cover cover={course.cover} />
         <div className="flex flex-1 flex-col gap-3 p-5">
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-medium">
-            {category && (
-              <Badge variant="secondary">{category}</Badge>
-            )}
+            {category && <Badge variant="secondary">{category}</Badge>}
             {course.level}
             <span className="ms-auto flex items-center gap-1">
               <ClockIcon className="size-4" aria-hidden />
