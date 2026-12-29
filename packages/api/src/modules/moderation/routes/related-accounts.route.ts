@@ -9,27 +9,50 @@ import { core_users as users } from "@/database/users";
 import { writeAuditLog } from "@/lib/audit/write";
 import { requireModerator } from "@/lib/moderation/access";
 import { WARNING_PERMISSIONS } from "@/lib/moderation/warnings";
-import { hasWarningPermission, warningTargetRefusal } from "@/lib/moderation/warnings/access";
+import {
+  hasWarningPermission,
+  warningTargetRefusal,
+} from "@/lib/moderation/warnings/access";
 import { manifest } from "@/manifest";
 import { json } from "@/modules/openapi";
 
-import { collectSignals, comparableRegistration, reviewKey } from "../lib/related-accounts";
+import {
+  collectSignals,
+  comparableRegistration,
+  reviewKey,
+} from "../lib/related-accounts";
 import { loadMember } from "../lib/sanctions";
 import { body, idParams } from "../warnings.schema";
 
 const account = z.object({
-  id: z.number(), name: z.string(), browsers: z.number(),
-  registration: z.boolean(), last: z.string(), reviewed: z.boolean(),
+  id: z.number(),
+  name: z.string(),
+  browsers: z.number(),
+  registration: z.boolean(),
+  last: z.string(),
+  reviewed: z.boolean(),
 });
 
 export const reviewAccountsRoute = buildRoute({
   route: {
     method: "post",
     path: "/members/{id}/related-accounts",
-    description: "Review related sign-ins without exposing device identifiers or addresses",
-    request: { params: idParams, ...body(z.object({
-      decision: z.object({ otherId: z.number().int().positive(), explained: z.boolean(), last: z.string() }).nullable(),
-    })) },
+    description:
+      "Review related sign-ins without exposing device identifiers or addresses",
+    request: {
+      params: idParams,
+      ...body(
+        z.object({
+          decision: z
+            .object({
+              otherId: z.number().int().positive(),
+              explained: z.boolean(),
+              last: z.string(),
+            })
+            .nullable(),
+        }),
+      ),
+    },
     responses: {
       200: json(z.object({ accounts: z.array(account) }), "Candidate accounts"),
       401: { description: "Sign in first" },

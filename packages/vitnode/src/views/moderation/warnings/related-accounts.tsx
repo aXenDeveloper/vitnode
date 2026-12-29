@@ -10,7 +10,11 @@ import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card"
 
 import type { ModcpMemberStanding } from "./warnings-api";
 
-type Decision = { otherId: number; last: string; explained: boolean };
+interface Decision {
+  otherId: number;
+  last: string;
+  explained: boolean;
+}
 
 const review = async (id: number, decision: Decision | null) => {
   const response = await fetcherClient({
@@ -26,7 +30,11 @@ const review = async (id: number, decision: Decision | null) => {
   return (await response.json()).accounts;
 };
 
-export const RelatedAccounts = ({ standing }: { standing: ModcpMemberStanding }) => {
+export const RelatedAccounts = ({
+  standing,
+}: {
+  standing: ModcpMemberStanding;
+}) => {
   const t = useTranslations("core.moderation.related_accounts");
   const format = useFormatter();
   const request = React.useRef(0);
@@ -34,7 +42,9 @@ export const RelatedAccounts = ({ standing }: { standing: ModcpMemberStanding })
   const [showReviewed, setShowReviewed] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
-  const [rows, setRows] = React.useState<Awaited<ReturnType<typeof review>>>([]);
+  const [rows, setRows] = React.useState<Awaited<ReturnType<typeof review>>>(
+    [],
+  );
   const count = rows.filter(row => row.reviewed).length;
   const refresh = async (decision: Decision | null) => {
     const current = ++request.current;

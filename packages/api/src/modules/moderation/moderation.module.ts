@@ -21,6 +21,7 @@ import { markSpammerRoute } from "./routes/mark-spammer.route";
 import { placeReportRoute } from "./routes/place-report.route";
 import { previewWarningRoute } from "./routes/preview-warning.route";
 import { rejectApprovalRoute } from "./routes/reject-approval.route";
+import { reviewAccountsRoute } from "./routes/related-accounts.route";
 import { reopenReportRoute } from "./routes/reopen-report.route";
 import { resolveReportRoute } from "./routes/resolve-report.route";
 import { revokeSanctionRoute } from "./routes/revoke-sanction.route";
@@ -34,8 +35,6 @@ import { memberStandingRoute } from "./routes/show-member-standing.route";
 import { showReportRoute } from "./routes/show-report.route";
 import { editReportNoteRoute } from "./routes/update-report-note.route";
 import { spamHideContentQueueTask } from "./tasks/spam-hide-content.task";
-
-import { reviewAccountsRoute } from "./routes/related-accounts.route";
 
 export const moderationModule = buildModule({
   name: "moderation",

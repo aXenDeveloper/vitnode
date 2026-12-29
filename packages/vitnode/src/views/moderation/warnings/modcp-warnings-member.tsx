@@ -46,12 +46,12 @@ import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
-import { RelatedAccounts } from "./related-accounts";
 import { MarkSpammerButton } from "../spam/mark-spammer-button";
 import {
   MemberRestrictions,
   RestrictMemberButton,
 } from "./member-restrictions";
+import { RelatedAccounts } from "./related-accounts";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,
