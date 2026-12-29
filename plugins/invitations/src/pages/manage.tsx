@@ -38,6 +38,7 @@ import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { definePluginRoute } from "@vitnode/core/routing";
 import { useAdminPermission } from "@vitnode/core/tanstack/admin";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { RouteMessages } from "@vitnode/core/tanstack/i18n";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
@@ -430,10 +431,17 @@ const ManageInvitations = () => {
   );
 };
 
-const Breadcrumb = () => {
+const BreadcrumbLabel = () => {
   const t = useTranslations("@vitnode/invitations.admin");
   return <span>{t("title")}</span>;
 };
+
+const Breadcrumb = () => (
+  <RouteMessages namespaces={["@vitnode/invitations.admin"]}>
+    <BreadcrumbLabel />
+  </RouteMessages>
+);
+
 export const route = definePluginRoute({
   breadcrumb: Breadcrumb,
   head: () => ({ robots: "noindex, nofollow" }),
