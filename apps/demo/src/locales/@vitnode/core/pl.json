@@ -73,6 +73,26 @@
   "admin": {
     "advanced": {
       "cron": {
+        "builder": {
+          "title": "Kreator wyrażeń cron",
+          "help": "Sprawdź harmonogram w czasie serwera. Skopiuj wyrażenie do swojej wtyczki, aby go użyć.",
+          "frequency": "Powtarzaj",
+          "options": {
+            "interval": "Co kilka minut",
+            "hourly": "Co godzinę",
+            "daily": "Codziennie",
+            "weekdays": "Od poniedziałku do piątku",
+            "weekly": "Co tydzień",
+            "monthly": "Co miesiąc"
+          },
+          "interval": "Odstęp (minuty)",
+          "hour": "Godzina",
+          "minute": "Minuta",
+          "day": "Dzień miesiąca",
+          "weekday": "Dzień tygodnia",
+          "expression": "Wyrażenie cron",
+          "short_month": "Harmonogram pomija miesiące bez tego dnia."
+        },
         "health": {
           "facts": {
             "jobs": "Zadania",
@@ -88,6 +108,11 @@
           "overdue": {
             "desc": "Harmonogram działa, ale część zadań nie zakończyła się na czas. Poszukaj błędów w logach serwera: nieudane zadanie nadal pokazuje ostatnie udane uruchomienie.",
             "title": "{count, plural, one {# zadanie cron jest zaległe} few {# zadania cron są zaległe} many {# zadań cron jest zaległych} other {# zadań cron jest zaległych}}"
+          },
+          "history": {
+            "error": "Nie udało się sprawdzić harmonogramu. Wyświetlamy ostatnie znane wyniki.",
+            "recheck": "Sprawdź ponownie",
+            "title": "Kontrole harmonogramu podczas tej wizyty"
           },
           "secret_rejected": "Endpoint cron odrzuca każde uruchomienie, bo CRON_SECRET nie jest ustawiony lub ma wbudowaną wartość domyślną. Ustaw CRON_SECRET na losową wartość w środowisku API i uruchom je ponownie.",
           "stale": {
@@ -634,6 +659,17 @@
         }
       },
       "logs": {
+        "most_errored": "Wtyczki z największą liczbą błędów na tej stronie",
+        "view": "Widok logów",
+        "table": "Tabela",
+        "run": "Dziennik",
+        "search_page": "Szukaj na tej stronie",
+        "errors_only": "Tylko błędy",
+        "empty": "Brak logów.",
+        "no_matches": "Brak pasujących logów na tej stronie.",
+        "automatic": "Odświeżaj co 10 sekund",
+        "refresh": "Odśwież logi",
+        "failed": "Nie udało się odświeżyć logów. Spróbuj ponownie.",
         "content": "Treść",
         "created_at": "Utworzono",
         "more": {
@@ -1846,6 +1882,12 @@
         "desc": "Nazwa, logo, podglądy linków i aplikacja Twojej strony.",
         "last_saved": "Ostatnio zapisano",
         "by": "przez {name}",
+        "review": {
+          "title": "Sprawdź zmiany",
+          "saved": "Zapisano",
+          "draft": "Wersja robocza",
+          "empty": "Brak zmian do sprawdzenia."
+        },
         "sections": {
           "identity": {
             "title": "Tożsamość strony",

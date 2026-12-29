@@ -1,7 +1,18 @@
+import {
+  ArrowsClockwiseIcon,
+  TableIcon,
+  TerminalWindowIcon,
+} from "@phosphor-icons/react/ssr";
+import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
+import { PaginationDataTable } from "@/components/table/pagination";
+import { Button } from "@/components/ui/button";
+import { RunLogs } from "@/components/ui/run-logs";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { DebugLogRow, DebugLogsPage } from "../debug-query";
 
@@ -11,7 +22,100 @@ import { BadgeTypeLog } from "./badges/badge-type-log";
 /** How much of a log line is shown before it is cut. */
 const CONTENT_CHARACTERS = 50;
 
-export const SystemLogsContent = ({ data }: { data: DebugLogsPage }) => {
+export const SystemLogsContent = ({
+  data,
+  automatic,
+  onAutomaticChange,
+  onRefresh,
+  refreshing,
+  failed,
+}: {
+  data: DebugLogsPage;
+  automatic: boolean;
+  onAutomaticChange: (enabled: boolean) => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  failed: boolean;
+}) => {
+  const t = useTranslations("admin.debug.logs");
+  const [run, setRun] = useState(false);
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <ToggleGroup
+        aria-label={t("view")}
+        value={[run ? "run" : "table"]}
+        onValueChange={value => {
+          if (!value.length) return;
+          setRun(value[0] === "run");
+          if (value[0] !== "run") onAutomaticChange(false);
+        }}
+      >
+        <ToggleGroupItem value="table">
+          <TableIcon aria-hidden weight="duotone" />
+          {t("table")}
+        </ToggleGroupItem>
+        <ToggleGroupItem value="run">
+          <TerminalWindowIcon aria-hidden weight="duotone" />
+          {t("run")}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {run ? (
+        <>
+          <RunLogs
+            labels={{
+              title: t("run"),
+              search: t("search_page"),
+              errorsOnly: t("errors_only"),
+              empty: t("empty"),
+              noMatches: t("no_matches"),
+            }}
+            entries={data.edges.map(row => ({
+              id: row.id,
+              timestamp: <DateFormat date={row.createdAt} showFullDate />,
+              source: row.pluginId,
+              message: row.content,
+              status: <BadgeTypeLog type={row.type} />,
+              isError: row.type === "error",
+              actions: <MoreActionSystemLogs {...row} />,
+            }))}
+            actions={
+              <>
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Switch
+                    aria-label={t("automatic")}
+                    checked={automatic}
+                    onCheckedChange={onAutomaticChange}
+                    size="sm"
+                  />
+                  {t("automatic")}
+          </div>
+                <Button
+                  aria-label={t("refresh")}
+                  isLoading={refreshing}
+                  onClick={onRefresh}
+                  size="icon-sm"
+                  variant="outline"
+                >
+                  <ArrowsClockwiseIcon aria-hidden />
+                </Button>
+              </>
+            }
+          />
+          {failed && (
+            <p role="alert" className="text-destructive text-sm">
+              {t("failed")}
+            </p>
+          )}
+          <PaginationDataTable pageInfo={data.pageInfo} />
+        </>
+      ) : (
+        <SystemLogsTable data={data} />
+      )}
+    </div>
+  );
+};
+
+const SystemLogsTable = ({ data }: { data: DebugLogsPage }) => {
   const t = useTranslations("admin.debug.logs");
 
   return (

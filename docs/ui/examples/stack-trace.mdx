@@ -1,0 +1,27 @@
+---
+title: Stack trace
+description: Inspect JavaScript call frames and copy the original log in an administrator view.
+icon: Stack
+---
+
+Use `StackTrace` in a restricted view where the reader can already see the full log. Paths and error messages may contain private data.
+
+```tsx title="plugins/site-notes/src/views/import-log.tsx"
+import { StackTrace } from "@vitnode/core/components/ui/stack-trace";
+
+const log = [
+  "Error: Import failed",
+  "    at readManifest (/srv/plugins/site-notes/index.ts:24:9)",
+  "    at async runImport (/srv/jobs/import.ts:81:12)",
+].join("\n");
+
+export const ImportLog = () => (
+  <StackTrace framesLabel="Stack trace" rawLabel="Full log" value={log} />
+);
+```
+
+The first frame shows `readManifest` and its file location. Select **Full log** to read every line. The copy button copies the original message from either tab.
+
+Pass translated strings for `framesLabel` and `rawLabel`. If the log has no recognizable frames or exceeds 500 lines, the component shows the full text alone.
+
+To inspect a stored message, open **Debug Panel → Log explorer** at `/admin/core/debug/logs` and select **Log details**. The [logger](/docs/dev/debugging/logging) stores the text the caller supplies, so an error message alone has no frames.
