@@ -1,5 +1,4 @@
 import {
-  CaretDownIcon,
   ChecksIcon,
   SparkleIcon,
   SpinnerGapIcon,
@@ -11,9 +10,9 @@ import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
+import { TranslatePanel } from "@vitnode/core/components/ui/translate-panel";
 import { ContentLiveLanguagePresence } from "@vitnode/core/content/admin-form";
 import { cn } from "cn";
-import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { ArticleEditorState } from "./use-article-editor";
@@ -366,56 +365,57 @@ export const TranslationProgress = ({
   );
 };
 
-/** One line of the source content above the body while translating; expands. */
-export const ContentSourceLine = ({
+/** Keep the same live body field when the author folds the source. */
+export const ContentTranslation = ({
   editor,
+  to,
 }: {
   editor: ArticleEditorState;
+  to: string;
 }) => {
-  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
-  const [expanded, setExpanded] = React.useState(false);
+  const t = useTranslations("@vitnode/blog.admin.article.editor");
   const text = fieldText(editor.values, "content", editor.source);
-  if (!text) return null;
+  if (!text) return editor.contentField;
+
+  const missing = editor.statusOf("content", to) === "missing";
+  const outdated = editor.freshness.outdatedFields(to).includes("content");
+  const pending = isPending(editor, "content", to);
 
   return (
-    <div className="flex flex-col gap-2">
-      <button
-        aria-expanded={expanded}
-        className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-1 text-start text-xs"
-        onClick={() => {
-          setExpanded(value => !value);
-        }}
-        type="button"
-      >
-        <CaretDownIcon
-          aria-hidden
-          className={cn(
-            "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",
-            expanded && "rotate-180",
-          )}
-        />
-        <span className="shrink-0 font-medium">
-          {t("source_label", { language: editor.sourceName })}
-        </span>
-        <span className="truncate" lang={editor.source}>
-          {text}
-        </span>
-        <span className="sr-only">
-          {expanded
-            ? t("hide_source")
-            : t("show_source", { language: editor.sourceName })}
-        </span>
-      </button>
-      {expanded ? (
-        <div
-          className="bg-muted/50 rounded-md px-3 py-2 text-sm transition-opacity duration-150 ease-out motion-reduce:transition-none starting:opacity-0"
-          lang={editor.source}
-        >
+    <TranslatePanel
+      action={
+        missing || editor.aiUpdatableFields(to).includes("content") ? (
+          <FieldTranslateButton editor={editor} field="content" to={to} />
+        ) : null
+      }
+      hideSourceLabel={t("translate.hide_source")}
+      showSourceLabel={t("translate.show_source", {
+        language: editor.sourceName,
+      })}
+      source={{
+        content: (
           <RichTextContent
             content={articleContent(editor.values, editor.source)}
           />
-        </div>
-      ) : null}
-    </div>
+        ),
+        label: t("translate.source_label", { language: editor.sourceName }),
+        locale: editor.source,
+        preview: text,
+      }}
+      status={
+        pending ? (
+          t("ai.translating")
+        ) : missing ? (
+          t("translate.status.missing")
+        ) : outdated ? (
+          <Badge variant="warning">{t("translate.outdated")}</Badge>
+        ) : (
+          t("translate.status.done")
+        )
+      }
+      target={{ label: editor.languageName(to), locale: to }}
+    >
+      {editor.contentField}
+    </TranslatePanel>
   );
 };

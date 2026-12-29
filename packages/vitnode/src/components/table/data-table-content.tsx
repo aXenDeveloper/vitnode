@@ -109,8 +109,9 @@ export type DataTableProps<T extends DataTableTMin> = Omit<
      * How `filters` are shown. `"inline"` (default): a dropdown per filter next
      * to the search. `"panel"`: one "Filters" button that opens an inline
      * panel with a select per filter, applied together with "Show results".
+     * "builder" lets users add and remove searchable filter groups before applying.
      */
-    filtersLayout?: "inline" | "panel";
+    filtersLayout?: "builder" | "inline" | "panel";
     groupBy?: GroupByDataTable<T>;
     /** A band above the table, e.g. a count or an action button. */
     header?: React.ReactNode;

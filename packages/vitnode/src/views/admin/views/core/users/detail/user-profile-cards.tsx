@@ -8,9 +8,9 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { useLanguages } from "@/components/languages-provider";
 import { Dialog } from "@/components/ui/dialog";
+import { timeZoneLabel } from "@/components/ui/time-zone-picker-utils";
 import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
-import { timeZoneLabel } from "@/views/auth/settings/overview/time-zone-update";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type { AdminUserDetail } from "./user-query";
