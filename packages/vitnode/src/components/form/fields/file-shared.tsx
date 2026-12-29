@@ -582,9 +582,8 @@ export const FileCardSkeleton = ({
           {percent === null ? (
             t("uploading")
           ) : (
-            <>
-              <SlidingNumber value={percent} />%
-            </>
+            // Plain on purpose: it changes too often to roll like other numbers.
+            <span className="tabular-nums">{`${percent}%`}</span>
           )}
           {size > 0 && (
             <span className="hidden @min-[8rem]/upload:inline">
