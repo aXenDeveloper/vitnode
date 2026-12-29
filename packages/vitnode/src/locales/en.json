@@ -2431,6 +2431,12 @@
           "setup": {
             "button": "Set up app",
             "title": "Set up an authenticator app",
+            "progress": {
+              "label": "Authenticator setup progress",
+              "verify": "Verify identity",
+              "connect": "Connect app",
+              "complete": "Complete"
+            },
             "codes_title": "Save your recovery codes",
             "codes_desc": "Two-factor sign-in is on. If you lose access to your app, use a recovery code to sign in.",
             "verify": {
