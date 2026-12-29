@@ -134,15 +134,7 @@ const NarrowDelivery = ({
   );
 };
 
-/**
- * **Settings → Notifications → Members you follow**: every member the viewer
- * follows, newest first and a page at a time, with that follow's in-app and
- * email delivery and an Unfollow button. Each change saves at once.
- */
-export const MemberFollowsCard = ({ userId }: { userId: number }) => {
-  const t = useTranslations("core.auth.settings.notifications");
-  const tErrors = useTranslations("core.global.errors");
-  const queryClient = useQueryClient();
+const useMemberFollowsPage = (userId: number) => {
   // This list can appear under any settings URL. Keep its controls local.
   const [searchParams, setSearchParams] = React.useState(
     () => new URLSearchParams({ first: String(MEMBER_FOLLOWS_PAGE_SIZES[0]) }),
@@ -156,9 +148,31 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
     }),
     placeholderData: keepPreviousData,
   });
+
+  // Removing the final member on a later page can leave the pager out of range.
+  if (
+    query.isSuccess &&
+    !query.isPlaceholderData &&
+    query.data.edges.length === 0 &&
+    page > Math.max(1, query.data.pageInfo.totalPages)
+  ) {
+    setSearchParams(
+      new URLSearchParams(
+        withTablePageNumber(searchParams, query.data.pageInfo.totalPages),
+      ),
+    );
+  }
+
+  return { query, searchParams, setSearchParams };
+};
+
+const useMemberFollowMutation = (userId: number) => {
+  const t = useTranslations("core.auth.settings.notifications");
+  const tErrors = useTranslations("core.global.errors");
+  const queryClient = useQueryClient();
   const key = ownMemberFollowsQueryKey(userId);
 
-  const mutation = useMutation({
+  return useMutation({
     mutationFn: async (action: Action) => {
       const params = { userId: action.edge.user.id };
       const response =
@@ -219,90 +233,27 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
       ]);
     },
   });
+};
 
-  const group = {
-    description: t("member_follows.desc"),
-    section: "followed-members",
-    title: t("member_follows.title"),
-  };
-
-  if (query.isPending) {
-    return (
-      <SettingsGroup aria-busy="true" {...group} list={false}>
-        <span className="sr-only" role="status">
-          {t("member_follows.title")}
-        </span>
-        <div aria-hidden="true" className="-mx-4 sm:-mx-5">
-          <DataTableSkeleton columns={4} rows={MEMBER_FOLLOWS_PAGE_SIZES[0]} />
-        </div>
-      </SettingsGroup>
-    );
-  }
-
-  const forbidden =
-    query.error instanceof MemberFollowsRequestError &&
-    query.error.status === 403;
-  if (!query.data || forbidden || (query.isError && !query.data.edges.length)) {
-    return (
-      <SettingsGroup {...group} list={false}>
-        <LoadErrorEmpty
-          description={
-            forbidden
-              ? tErrors("403.desc")
-              : t("member_follows.load_error.desc")
-          }
-          icon={<UsersIcon aria-hidden="true" weight="duotone" />}
-          retry={
-            forbidden
-              ? undefined
-              : {
-                  isLoading: query.isFetching,
-                  label: tErrors("try_again"),
-                  onClick: () => void query.refetch(),
-                }
-          }
-          title={t("member_follows.load_error.title")}
-        />
-      </SettingsGroup>
-    );
-  }
-
-  const { availableDelivery, edges, pageInfo } = query.data;
-  if (edges.length === 0) {
-    // Removing the final member on a later page can leave the pager out of range.
-    if (!query.isPlaceholderData && page > Math.max(1, pageInfo.totalPages)) {
-      setSearchParams(
-        new URLSearchParams(
-          withTablePageNumber(searchParams, pageInfo.totalPages),
-        ),
-      );
-    }
-    return (
-      <SettingsGroup {...group}>
-        <li className={cn(SETTINGS_ROW, "flex-col items-start gap-1")}>
-          <p className="text-sm font-medium">
-            {t("member_follows.empty_title")}
-          </p>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {t("member_follows.empty_desc")}
-          </p>
-        </li>
-      </SettingsGroup>
-    );
-  }
-
+const MemberFollowsTable = ({
+  data,
+  onAction,
+  pending,
+}: {
+  data: OwnMemberFollowsPage;
+  onAction: (action: Action) => void;
+  pending?: Action;
+}) => {
+  const t = useTranslations("core.auth.settings.notifications");
+  const { availableDelivery, edges, pageInfo } = data;
   const emailOffered = availableDelivery.emailModes.some(
     mode => mode !== "none",
   );
-  const pendingUserId = mutation.isPending
-    ? mutation.variables.edge.user.id
-    : null;
+  const pendingUserId = pending?.edge.user.id;
   const controlProps = (edge: OwnMemberFollow): FollowControlProps => ({
     busy: pendingUserId === edge.user.id,
     edge,
-    onAction: action => {
-      mutation.mutate(action);
-    },
+    onAction,
   });
 
   const columns: ColumnDef<MemberFollowRow>[] = [
@@ -353,11 +304,10 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
           aria-description={row.user.name}
           disabled={pendingUserId === row.user.id}
           isLoading={
-            pendingUserId === row.user.id &&
-            mutation.variables?.kind === "unfollow"
+            pendingUserId === row.user.id && pending?.kind === "unfollow"
           }
           onClick={() => {
-            mutation.mutate({ edge: row, kind: "unfollow" });
+            onAction({ edge: row, kind: "unfollow" });
           }}
           size="sm"
           variant="outline"
@@ -368,6 +318,96 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
       ),
     },
   ];
+
+  return (
+    <ContentDataTable
+      aria-label={t("member_follows.title")}
+      columns={columns}
+      edges={edges.map(edge => ({ ...edge, id: edge.user.id }))}
+      id="member-follows-table"
+      order={{ defaultOrder: { column: "followedAt", order: "desc" } }}
+      pageInfo={
+        pageInfo.totalCount > MEMBER_FOLLOWS_PAGE_SIZES[0]
+          ? pageInfo
+          : undefined
+      }
+      pageSizeOptions={MEMBER_FOLLOWS_PAGE_SIZES}
+    />
+  );
+};
+
+/**
+ * **Settings → Notifications → Members you follow**: every member the viewer
+ * follows, newest first and a page at a time, with that follow's in-app and
+ * email delivery and an Unfollow button. Each change saves at once.
+ */
+export const MemberFollowsCard = ({ userId }: { userId: number }) => {
+  const t = useTranslations("core.auth.settings.notifications");
+  const tErrors = useTranslations("core.global.errors");
+  const { query, searchParams, setSearchParams } = useMemberFollowsPage(userId);
+  const mutation = useMemberFollowMutation(userId);
+
+  const group = {
+    description: t("member_follows.desc"),
+    section: "followed-members",
+    title: t("member_follows.title"),
+  };
+
+  if (query.isPending) {
+    return (
+      <SettingsGroup aria-busy="true" {...group} list={false}>
+        <span className="sr-only" role="status">
+          {t("member_follows.title")}
+        </span>
+        <div aria-hidden="true" className="-mx-4 sm:-mx-5">
+          <DataTableSkeleton columns={4} rows={MEMBER_FOLLOWS_PAGE_SIZES[0]} />
+        </div>
+      </SettingsGroup>
+    );
+  }
+
+  const forbidden =
+    query.error instanceof MemberFollowsRequestError &&
+    query.error.status === 403;
+  if (!query.data || forbidden || (query.isError && !query.data.edges.length)) {
+    return (
+      <SettingsGroup {...group} list={false}>
+        <LoadErrorEmpty
+          description={
+            forbidden
+              ? tErrors("403.desc")
+              : t("member_follows.load_error.desc")
+          }
+          icon={<UsersIcon aria-hidden="true" weight="duotone" />}
+          retry={
+            forbidden
+              ? undefined
+              : {
+                  isLoading: query.isFetching,
+                  label: tErrors("try_again"),
+                  onClick: () => void query.refetch(),
+                }
+          }
+          title={t("member_follows.load_error.title")}
+        />
+      </SettingsGroup>
+    );
+  }
+
+  if (query.data.edges.length === 0) {
+    return (
+      <SettingsGroup {...group}>
+        <li className={cn(SETTINGS_ROW, "flex-col items-start gap-1")}>
+          <p className="text-sm font-medium">
+            {t("member_follows.empty_title")}
+          </p>
+          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+            {t("member_follows.empty_desc")}
+          </p>
+        </li>
+      </SettingsGroup>
+    );
+  }
 
   return (
     <SettingsGroup {...group} aria-busy={query.isFetching} list={false}>
@@ -391,18 +431,10 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
         onSearchParamsChange={setSearchParams}
         searchParams={searchParams}
       >
-        <ContentDataTable
-          aria-label={t("member_follows.title")}
-          columns={columns}
-          edges={edges.map(edge => ({ ...edge, id: edge.user.id }))}
-          id="member-follows-table"
-          order={{ defaultOrder: { column: "followedAt", order: "desc" } }}
-          pageInfo={
-            pageInfo.totalCount > MEMBER_FOLLOWS_PAGE_SIZES[0]
-              ? pageInfo
-              : undefined
-          }
-          pageSizeOptions={MEMBER_FOLLOWS_PAGE_SIZES}
+        <MemberFollowsTable
+          data={query.data}
+          onAction={mutation.mutate}
+          pending={mutation.isPending ? mutation.variables : undefined}
         />
       </SettingsTable>
     </SettingsGroup>

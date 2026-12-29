@@ -689,7 +689,7 @@ const HeaderSearchMorph = ({
                     entry.kind === "see-all" && (
                       <div
                         className={cn(
-                          "text-primary flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium wrap-anywhere pointer-coarse:min-h-11",
+                          "text-foreground flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium wrap-anywhere pointer-coarse:min-h-11",
                           activeEntry?.id === entry.id && "bg-accent",
                         )}
                         key={entry.id}

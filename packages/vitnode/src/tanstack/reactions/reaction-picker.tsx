@@ -188,6 +188,72 @@ const ReactionOption = ({
   );
 };
 
+/** A chosen reaction can always be removed, even after reaching a limit. */
+const useReactionOptions = (
+  catalog: Pick<ReactionsCatalog, "items" | "maxPerItem">,
+  summary: ReactionSummary,
+) => {
+  const t = useTranslations("core.reactions");
+  const usable = catalog.items.filter(item => item.usable);
+  const chosen = new Set(summary.viewer);
+  const atCap =
+    catalog.maxPerItem !== null &&
+    catalog.maxPerItem > 1 &&
+    summary.viewer.length >= catalog.maxPerItem;
+
+  const getOption = (item: ReactionCatalogItem) => {
+    const mine = chosen.has(item.code);
+    const usedUp = !mine && item.remainingToday === 0;
+    const blocked = !mine && atCap;
+    const hint = usedUp
+      ? t("used_up")
+      : blocked
+        ? t("remove_one_first")
+        : item.remainingToday !== null && !mine
+          ? t("left_today", { count: item.remainingToday })
+          : null;
+
+    return { hint, mine, unavailable: usedUp || blocked };
+  };
+  const startIndex = Math.max(
+    0,
+    usable.findIndex(item => chosen.has(item.code)),
+  );
+
+  return { getOption, startIndex, usable };
+};
+
+/** Follow the rendered tray's wrapping and writing direction. */
+const reactionFocusTarget = (
+  event: React.KeyboardEvent<HTMLDivElement>,
+  options: (HTMLButtonElement | null)[],
+  count: number,
+) => {
+  const index = options.findIndex(option => option === event.target);
+  if (index === -1) return null;
+
+  if (event.key === "Home") return 0;
+  if (event.key === "End") return count - 1;
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const forward = (event.key === "ArrowRight") !== rtl;
+    return index + (forward ? 1 : -1);
+  }
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return null;
+  const top = options[0]?.offsetTop;
+  const columns = options.findIndex(
+    option => option !== null && option.offsetTop !== top,
+  );
+  if (columns <= 0) return null;
+
+  return adjacentReactionRow(
+    index,
+    count,
+    columns,
+    event.key === "ArrowUp" ? "up" : "down",
+  );
+};
+
 /**
  * The add-reaction button and its tray: the reactions the viewer may use rise
  * out of the button one by one, the hovered one lifts with its name above it,
@@ -216,24 +282,23 @@ export const ReactionPicker = ({
   const [active, setActive] = React.useState<null | number>(null);
   const [focused, setFocused] = React.useState<null | number>(null);
   const options = React.useRef<(HTMLButtonElement | null)[]>([]);
-  const usable = catalog.items.filter(item => item.usable);
-  const chosen = new Set(summary.viewer);
-  const atCap =
-    catalog.maxPerItem !== null &&
-    catalog.maxPerItem > 1 &&
-    summary.viewer.length >= catalog.maxPerItem;
+  const { getOption, startIndex, usable } = useReactionOptions(
+    catalog,
+    summary,
+  );
 
   if (usable.length === 0) return null;
 
-  const startIndex = Math.max(
-    0,
-    usable.findIndex(item => chosen.has(item.code)),
-  );
   const tabbable =
     focused !== null && focused < usable.length ? focused : startIndex;
 
-  const moveFocus = (index: number) => {
+  const quietMotion = reduceMotion || keyboard;
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const count = usable.length;
+    const index = reactionFocusTarget(event, options.current, count);
+    if (index === null) return;
+    event.preventDefault();
     setKeyboard(true);
     options.current[(index + count) % count]?.focus();
   };
@@ -294,7 +359,7 @@ export const ReactionPicker = ({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{
                       opacity: 0,
-                      scale: reduceMotion || keyboard ? 1 : 0.99,
+                      scale: quietMotion ? 1 : 0.99,
                       transition: OUT,
                     }}
                     initial={
@@ -313,44 +378,7 @@ export const ReactionPicker = ({
                 <div
                   aria-label={t("picker_title")}
                   className="relative flex flex-wrap"
-                  onKeyDown={event => {
-                    const index = options.current.findIndex(
-                      option => option === event.target,
-                    );
-                    if (index === -1) return;
-                    if (
-                      event.key === "ArrowRight" ||
-                      event.key === "ArrowLeft"
-                    ) {
-                      const rtl =
-                        getComputedStyle(event.currentTarget).direction ===
-                        "rtl";
-                      const forward = (event.key === "ArrowRight") !== rtl;
-                      event.preventDefault();
-                      moveFocus(index + (forward ? 1 : -1));
-                    } else if (
-                      event.key === "ArrowUp" ||
-                      event.key === "ArrowDown"
-                    ) {
-                      const top = options.current[0]?.offsetTop;
-                      const columns = options.current.findIndex(
-                        option => option !== null && option.offsetTop !== top,
-                      );
-                      if (columns <= 0) return;
-                      event.preventDefault();
-                      moveFocus(
-                        adjacentReactionRow(
-                          index,
-                          usable.length,
-                          columns,
-                          event.key === "ArrowUp" ? "up" : "down",
-                        ),
-                      );
-                    } else if (event.key === "Home" || event.key === "End") {
-                      event.preventDefault();
-                      moveFocus(event.key === "Home" ? 0 : usable.length - 1);
-                    }
-                  }}
+                  onKeyDown={onKeyDown}
                   onPointerMove={
                     keyboard ? () => setKeyboard(false) : undefined
                   }
@@ -363,20 +391,11 @@ export const ReactionPicker = ({
                     <HoverBlob
                       active={active}
                       options={options}
-                      reduceMotion={reduceMotion || keyboard}
+                      reduceMotion={quietMotion}
                     />
                   </React.Suspense>
                   {usable.map((item, index) => {
-                    const mine = chosen.has(item.code);
-                    const usedUp = !mine && item.remainingToday === 0;
-                    const blocked = !mine && atCap;
-                    const hint = usedUp
-                      ? t("used_up")
-                      : blocked
-                        ? t("remove_one_first")
-                        : item.remainingToday !== null && !mine
-                          ? t("left_today", { count: item.remainingToday })
-                          : null;
+                    const { hint, mine, unavailable } = getOption(item);
 
                     return (
                       <ReactionOption
@@ -399,12 +418,12 @@ export const ReactionPicker = ({
                           onPick(item.code, origin);
                         }}
                         picked={picked === item.code}
-                        reduceMotion={reduceMotion || keyboard}
+                        reduceMotion={quietMotion}
                         ref={element => {
                           options.current[index] = element;
                         }}
                         tabbable={index === tabbable}
-                        unavailable={usedUp || blocked}
+                        unavailable={unavailable}
                       />
                     );
                   })}

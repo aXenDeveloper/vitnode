@@ -232,6 +232,37 @@ const useElementSize = (ref: React.RefObject<HTMLElement | null>) => {
 
 type Edge = "both" | "x" | "y";
 
+const RESIZE_HANDLES = {
+  both: {
+    axis: "w",
+    grip: "size-2.5",
+    label: "resize.both",
+    placement: "-right-6 -bottom-6 size-6 cursor-nwse-resize",
+  },
+  x: {
+    axis: "w",
+    grip: "h-10 w-1.5",
+    label: "resize.width",
+    placement: "top-1/2 -right-6 h-16 w-6 -translate-y-1/2 cursor-ew-resize",
+  },
+  y: {
+    axis: "h",
+    grip: "h-1.5 w-10",
+    label: "resize.height",
+    placement: "-bottom-6 left-1/2 h-6 w-16 -translate-x-1/2 cursor-ns-resize",
+  },
+} as const;
+
+const resizeByKey = (edge: Edge, key: string, shift: boolean) => {
+  const step = shift ? 50 : 10;
+  if (edge !== "y" && key === "ArrowRight") return { dx: step, dy: 0 };
+  if (edge !== "y" && key === "ArrowLeft") return { dx: -step, dy: 0 };
+  if (edge !== "x" && key === "ArrowDown") return { dx: 0, dy: step };
+  if (edge !== "x" && key === "ArrowUp") return { dx: 0, dy: -step };
+
+  return null;
+};
+
 /**
  * A drag handle on the frame's edge. The frame is centred, so an edge moves
  * half as far as the size changes: the delta is doubled to keep the handle
@@ -250,9 +281,10 @@ const ResizeHandle = ({
   onResizeEnd: () => void;
   onResizeStart: () => Size;
   scale: number;
-  size: null | Size;
+  size: Size;
 }) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.preview");
+  const { axis, grip, label, placement } = RESIZE_HANDLES[edge];
   const start = React.useRef<null | { size: Size; x: number; y: number }>(null);
   const end = () => {
     start.current = null;
@@ -261,55 +293,24 @@ const ResizeHandle = ({
 
   return (
     <div
-      aria-label={
-        edge === "x"
-          ? t("resize.width")
-          : edge === "y"
-            ? t("resize.height")
-            : t("resize.both")
-      }
+      aria-label={t(label)}
       aria-orientation={edge === "y" ? "horizontal" : "vertical"}
-      aria-valuemax={
-        edge === "y"
-          ? Math.max(MAX.h, size?.h ?? 0)
-          : Math.max(MAX.w, size?.w ?? 0)
-      }
-      aria-valuemin={
-        edge === "y"
-          ? Math.min(MIN.h, size?.h ?? MIN.h)
-          : Math.min(MIN.w, size?.w ?? MIN.w)
-      }
-      aria-valuenow={size ? (edge === "y" ? size.h : size.w) : undefined}
+      aria-valuemax={Math.max(MAX[axis], size[axis])}
+      aria-valuemin={Math.min(MIN[axis], size[axis])}
+      aria-valuenow={size[axis]}
       aria-valuetext={
-        size && edge === "both"
+        edge === "both"
           ? t("size", { height: size.h, width: size.w })
           : undefined
       }
       className={cn(
         "group/handle focus-visible:ring-ring absolute z-10 flex touch-none items-center justify-center rounded-sm outline-none select-none focus-visible:ring-2 focus-visible:ring-inset",
-        edge === "x" &&
-          "top-1/2 -right-6 h-16 w-6 -translate-y-1/2 cursor-ew-resize",
-        edge === "y" &&
-          "-bottom-6 left-1/2 h-6 w-16 -translate-x-1/2 cursor-ns-resize",
-        edge === "both" && "-right-6 -bottom-6 size-6 cursor-nwse-resize",
+        placement,
       )}
       onKeyDown={event => {
-        const step = event.shiftKey ? 50 : 10;
-        const horizontal =
-          event.key === "ArrowRight"
-            ? step
-            : event.key === "ArrowLeft"
-              ? -step
-              : 0;
-        const vertical =
-          event.key === "ArrowDown"
-            ? step
-            : event.key === "ArrowUp"
-              ? -step
-              : 0;
-        const dx = edge === "y" ? 0 : horizontal;
-        const dy = edge === "x" ? 0 : vertical;
-        if (dx === 0 && dy === 0) return;
+        const delta = resizeByKey(edge, event.key, event.shiftKey);
+        if (!delta) return;
+        const { dx, dy } = delta;
         event.preventDefault();
         const current = onResizeStart();
         onResize(clampSize({ h: current.h + dy, w: current.w + dx }));
@@ -349,13 +350,26 @@ const ResizeHandle = ({
         aria-hidden
         className={cn(
           "bg-foreground/25 group-hover/handle:bg-foreground/50 group-focus-visible/handle:bg-ring rounded-full transition-colors duration-150",
-          edge === "x" && "h-10 w-1.5",
-          edge === "y" && "h-1.5 w-10",
-          edge === "both" && "size-2.5",
+          grip,
         )}
       />
     </div>
   );
+};
+
+/** Desktop fills the available stage. A preset keeps its own CSS size. */
+const previewLayout = (stage: Size, size: null | Size) => {
+  const padding = stagePadding(stage);
+  const w = stage.w - padding;
+  const h = stage.h - padding;
+  const view = size ?? (w > 0 && h > 0 ? { h, w } : null);
+  const fitScale = view ? Math.min(1, w / view.w, h / view.h) : 1;
+
+  return {
+    fitScale: Math.max(0.1, fitScale),
+    resizable: stage.w >= RESIZABLE_FROM,
+    view,
+  };
 };
 
 /**
@@ -378,19 +392,9 @@ const PreviewPane = ({
   const [frozenScale, setFrozenScale] = React.useState<null | number>(null);
   const stageRef = React.useRef<HTMLDivElement>(null);
   const stage = useElementSize(stageRef);
-  const padding = stagePadding(stage);
-  const resizable = stage.w >= RESIZABLE_FROM;
-
-  const view: null | Size =
-    size ??
-    (stage.w > padding && stage.h > padding
-      ? { h: stage.h - padding, w: stage.w - padding }
-      : null);
-  const fitScale = view
-    ? Math.min(1, (stage.w - padding) / view.w, (stage.h - padding) / view.h)
-    : 1;
+  const { fitScale, resizable, view } = previewLayout(stage, size);
   // While dragging, the scale holds still so the handle tracks the pointer.
-  const scale = frozenScale ?? Math.max(0.1, fitScale);
+  const scale = frozenScale ?? fitScale;
   const orientation: Orientation = size
     ? size.w > size.h
       ? "landscape"

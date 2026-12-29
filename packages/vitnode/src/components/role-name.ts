@@ -15,4 +15,4 @@ export const resolveRoleName = (role: RoleNameRef, locale: string): string =>
 
 /** Keep the configured hue, with legible small text on light and dark surfaces. */
 export const roleTextColor = (color: string): string =>
-  `light-dark(oklch(from ${color} min(l, 0.5) min(c, 0.18) h), oklch(from ${color} max(l, 0.76) min(c, 0.16) h))`;
+  `light-dark(oklch(from ${color} min(l, 0.46) min(c, 0.16) h), oklch(from ${color} max(l, 0.76) min(c, 0.16) h))`;

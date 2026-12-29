@@ -35,7 +35,7 @@ const buttonVariantClasses = cva(
           "bg-success-soft text-success hover:bg-success/15 dark:hover:bg-success/25",
         warning:
           "bg-warn-soft text-warn hover:bg-warn/15 dark:hover:bg-warn/25",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-foreground decoration-primary underline underline-offset-4 hover:decoration-2",
       },
       size: {
         default: cn(

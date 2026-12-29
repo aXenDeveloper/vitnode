@@ -80,7 +80,7 @@ export const FilesTable = <T extends MyFile>({
                 weight="duotone"
               />
               <span
-                className="max-w-48 wrap-anywhere whitespace-normal"
+                className="max-w-48 min-w-32 wrap-anywhere whitespace-normal"
                 dir="auto"
               >
                 {row.folder}

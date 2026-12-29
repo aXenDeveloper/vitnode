@@ -126,7 +126,7 @@ function AlertDescription({
   return (
     <div
       className={cn(
-        "text-muted-foreground [&_a]:hover:text-foreground text-sm leading-relaxed text-pretty empty:hidden [&_a]:underline [&_a]:underline-offset-4 [&_p:not(:last-child)]:mb-4",
+        "text-foreground/85 [&_a]:hover:text-foreground text-sm leading-relaxed text-pretty empty:hidden [&_a]:underline [&_a]:underline-offset-4 [&_p:not(:last-child)]:mb-4",
         className,
       )}
       data-slot="alert-description"
