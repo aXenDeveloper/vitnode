@@ -56,8 +56,8 @@ const setup = () => {
     return await handle(c, dispatch);
   });
 
-  const request = (name?: string, signedIn = true) =>
-    app.request("/api/mcp", {
+  const request = async (name?: string, signedIn = true) =>
+    await app.request("/api/mcp", {
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,
