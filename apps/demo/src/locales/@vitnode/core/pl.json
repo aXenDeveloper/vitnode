@@ -5849,6 +5849,7 @@
         "description": "Przesłane pliki pojawią się tutaj.",
         "title": "Brak plików"
       },
+      "storage": "Miejsce na koncie",
       "title": "Moje pliki"
     },
     "global": {

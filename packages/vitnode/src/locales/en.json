@@ -1290,6 +1290,7 @@
       "tabs": "Profile tabs"
     },
     "files": {
+      "storage": "Account storage",
       "title": "My files",
       "desc": "Files you’ve uploaded to your account.",
       "list": {
