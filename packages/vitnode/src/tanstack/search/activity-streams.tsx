@@ -12,6 +12,7 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getSearchTypeRenderer } from "@/views/search/registry";
 import { SearchFeedList } from "@/views/search/search-feed-content";
 import { StreamCard } from "@/views/search/stream-card";
 
@@ -308,9 +309,18 @@ function MemberStreams({
         </div>
       </div>
       <SearchFeedList
+        activityLabel={title}
         highlight={params.search}
         query={query}
         renderCard={StreamCard}
+        renderMarker={item => {
+          const { icon: Icon } = getSearchTypeRenderer(
+            item.itemType,
+            item.metadata,
+          );
+
+          return <Icon className="size-4 sm:size-5" weight="duotone" />;
+        }}
       />
     </div>
   );
