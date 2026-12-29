@@ -668,7 +668,7 @@ const FeedHeader = ({
     <div className="flex min-w-0 flex-1 flex-col">
       {forum ? (
         <HrefLink
-          className="text-foreground w-fit max-w-full truncate font-semibold underline-offset-4 hover:underline"
+          className="text-foreground focus-visible:ring-ring/50 w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:outline-none"
           href={forumHref(forum.slug)}
           {...sharedItemPart(forumHref(forum.slug), "title")}
         >
@@ -736,7 +736,7 @@ const ReplyBubble = ({ reply }: { reply: FeedReply }) => {
             <AutoTranslateMark translation={translation} />
           </span>
         </p>
-        <p className="text-foreground line-clamp-2 text-sm leading-relaxed break-words">
+        <p className="text-foreground line-clamp-2 text-sm leading-relaxed wrap-anywhere">
           {translation.values.body}
         </p>
       </div>
@@ -937,7 +937,7 @@ const FeedCard = ({
               {topic.closed ? <ClosedMark /> : null}
               <h3
                 className={cn(
-                  "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere",
+                  "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere md:text-xl",
                   isRead ? "text-foreground/85" : "text-foreground",
                 )}
                 id={titleId}
@@ -956,7 +956,7 @@ const FeedCard = ({
             </div>
 
             {excerpt ? (
-              <p className="text-muted-foreground line-clamp-2 text-base leading-relaxed text-pretty break-words sm:line-clamp-3">
+              <p className="text-muted-foreground line-clamp-2 max-w-prose text-base leading-relaxed text-pretty wrap-anywhere sm:line-clamp-3">
                 {excerpt}
               </p>
             ) : null}

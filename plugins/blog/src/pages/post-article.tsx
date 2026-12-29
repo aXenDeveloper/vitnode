@@ -84,7 +84,8 @@ const headingRenderer =
     return React.createElement(
       element?.tag ?? "h2",
       {
-        className: "scroll-mt-28 outline-none",
+        className:
+          "focus-visible:ring-ring/50 scroll-mt-28 rounded-sm focus-visible:ring-3 focus-visible:outline-none",
         id: outline.headingId(node),
         style: element?.style,
         tabIndex: -1,
@@ -100,13 +101,13 @@ const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
   return (
     <ul
       aria-label={t("categories")}
-      className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-4"
+      className="flex max-w-full flex-wrap gap-1.5 pointer-coarse:gap-y-5"
       data-page-transition="back"
     >
       {categories.map(category => (
         <li className="max-w-full" key={category.id}>
           <HrefLink
-            className="bg-muted text-foreground hover:bg-accent focus-visible:ring-ring/50 relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2"
+            className="bg-muted text-foreground hover:bg-accent focus-visible:ring-ring/50 relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5"
             href={blogCategoryHref(category.slug)}
             preload="intent"
           >
@@ -134,9 +135,12 @@ const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
   if (authors.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-2.5" data-page-transition="forward">
+    <div
+      className="flex min-w-0 max-w-full items-center gap-2.5"
+      data-page-transition="forward"
+    >
       <span className="isolate flex shrink-0" {...sharedPagePart("avatar")}>
-        {authors.map((author, index) => (
+        {authors.slice(0, 3).map((author, index) => (
           <UserPreview
             className={cn("relative rounded-full", index > 0 && "-ms-2")}
             decorative
@@ -153,12 +157,12 @@ const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
           </UserPreview>
         ))}
       </span>
-      <p className="text-start text-balance">
+      <p className="min-w-0 text-start text-pretty wrap-anywhere">
         <span className="sr-only">{t("by")} </span>
         {format.list(
           authors.map(author => (
             <UserFormat
-              className="text-foreground align-bottom"
+              className="text-foreground max-w-full align-bottom"
               format
               key={author.id}
               link
@@ -413,13 +417,13 @@ export const BlogArticle = ({
   const header = (
     <header className="flex min-w-0 flex-col items-start gap-3">
       <HrefLink
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 group/back inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium underline-offset-4 transition-colors outline-none hover:underline focus-visible:ring-3"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 group/back inline-flex min-h-11 max-w-full items-center gap-2 rounded-md text-sm font-medium wrap-anywhere underline-offset-4 transition-colors outline-none hover:underline focus-visible:ring-3"
         data-page-transition="back"
         href={BLOG_HREF}
       >
         <ArrowLeftIcon
           aria-hidden="true"
-          className="size-4 transition-transform duration-150 ease-out motion-safe:group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+          className="size-4 shrink-0 transition-transform duration-150 ease-out motion-safe:group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
         />
         {t("back")}
       </HrefLink>
@@ -491,7 +495,7 @@ export const BlogArticle = ({
                   lang={contentLocale ?? undefined}
                 >
                   <RichTextContent
-                    className="text-foreground leading-relaxed text-pretty"
+                    className="text-foreground mx-auto w-full max-w-prose leading-relaxed text-pretty wrap-anywhere sm:text-lg sm:leading-relaxed"
                     content={item.content}
                     nodes={nodes}
                   />

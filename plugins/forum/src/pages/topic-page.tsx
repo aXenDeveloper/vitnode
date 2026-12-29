@@ -268,7 +268,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 className="rounded-lg border border-dashed px-4"
               >
                 <RichTextContent
-                  className="text-foreground leading-relaxed text-pretty"
+                  className="text-foreground mx-auto w-full max-w-prose leading-relaxed text-pretty wrap-anywhere sm:text-lg sm:leading-relaxed"
                   content={translation.values.body}
                 />
                 <AutoTranslateNote translation={translation} />

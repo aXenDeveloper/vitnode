@@ -125,7 +125,7 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
                   <HrefLink
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group/item relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-snug transition-[background-color,color,scale] motion-safe:active:scale-98 pointer-coarse:min-h-11",
+                      "group/item focus-visible:ring-ring/50 relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-snug transition-[background-color,color,scale] motion-safe:active:scale-98 focus-visible:ring-3 focus-visible:outline-none pointer-coarse:min-h-11",
                       isActive
                         ? "text-foreground bg-(--blog-active)"
                         : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -138,7 +138,7 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
                     preload="viewport"
                   >
                     <BlogCategorySwatch category={category} />
-                    <span className="flex-1">
+                    <span className="min-w-0 flex-1 wrap-anywhere">
                       {category?.name ?? t("all_articles")}
                     </span>
                     <span
@@ -207,7 +207,7 @@ export const BlogCategoryChips = (props: BlogCategoryNavProps) => {
               <HrefLink
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-[background-color,color,border-color] duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-1 pointer-coarse:h-11",
+                  "focus-visible:inset-ring-ring relative inline-flex h-9 max-w-64 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-[background-color,color,border-color] duration-150 ease-out before:absolute before:inset-x-0 before:-inset-y-1 focus-visible:inset-ring-2 focus-visible:outline-none pointer-coarse:h-11",
                   isActive
                     ? "bg-card text-foreground"
                     : "bg-card text-muted-foreground border-border hover:text-foreground",
@@ -226,7 +226,9 @@ export const BlogCategoryChips = (props: BlogCategoryNavProps) => {
                 }}
               >
                 <BlogCategorySwatch category={category} />
-                {category?.name ?? t("all_articles")}
+                <span className="truncate">
+                  {category?.name ?? t("all_articles")}
+                </span>
               </HrefLink>
             </li>
           );
