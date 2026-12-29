@@ -9,68 +9,14 @@ try {
   await page.setViewportSize({width,height:width===390?844:900});
   page.setDefaultTimeout(28000);
   page.on('pageerror',e=>console.log('Page error',e.message.slice(0,200)));
-  const go = async route=>{
-   const response = await page.goto('http://localhost:3000'+route,{timeout:60000});
-   if(!response?.ok()) throw Error('HTTP '+response?.status()+' '+(await page.locator('body').innerText()).slice(0,320));
-   await page.waitForTimeout(4500);
-  };
-  if (width===1366 && (route.startsWith('/admin') || JSON.parse(steps).includes('login'))) {
-    for(const admin of (route.startsWith('/admin') ? [false,true] : [false])){
-      const r=await page.request.post('http://localhost:8000/api/@vitnode/core/users/sign_in',{headers:{origin:'http://localhost:3000'},data:{email:'test@test.com',password:'Test123!',...(admin?{isAdmin:true}:{})}});
-      if(!r.ok())throw Error('Sign-in status '+r.status()+' '+(await r.text()).slice(0,100));
-    }
-  }
-  await go(route);
-  if(route.startsWith('/admin')){
-   await page.waitForTimeout(3000);
-   if(await page.locator('[data-slot=skeleton]:visible').count())await go(route);
-  }
-  for (const step of JSON.parse(steps)) {
-   if(step==='login') continue;
-   console.log('Step',step,page.url(),(await page.locator('body').innerText()).slice(0,550));
-   if(step==="openTopic"){
-      const a=page.locator('a[href*="/forum/topics/"]').filter({hasText:/Hello from Lisbon|Cold brew ratio/i}).first();
-      await a.waitFor({state:'attached'});
-      await go(new URL(await a.getAttribute('href'),'http://localhost:3000').pathname);
-   } else if(step==="reply"){
-      const b=page.getByText(/write a reply|join the discussion|^reply$|be the first to reply/i).filter({visible:true}).first();
-      if(await b.count())await b.click();
-      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-   } else if(step==="createForum"){
-      await page.getByRole('button',{name:/create forum|new forum|add forum|^create$|^add$/i}).first().click();
-      const f=page.getByRole('menuitem',{name:/forum/i}).first();
-      if(await f.isVisible())await f.click();
-   } else if(step==="newPoll"){
-      const link=page.locator('a[href*="/forum/create/topic"]').first();
-      if(await link.count())await go(await link.getAttribute('href'));
-      else await page.getByText(/new topic|start a topic/i).filter({visible:true}).first().click();
-      await page.getByText(/add poll/i).filter({visible:true}).first().click();
-      await page.getByText(/add question/i).filter({visible:true}).first().click();
-   } else if(step.startsWith('role:')){
-     const [,role,...name]=step.split(':');
-     await page.getByRole(role,{name:new RegExp(name.join(':'),'i')}).first().click();
-   } else if(step.startsWith('scroll:')){
-     await page.getByText(new RegExp(step.slice(7),'i')).filter({visible:true}).first().evaluate(e=>e.scrollIntoView({block:'center'}));
-   } else if(step.startsWith('editForum')){
-     const row=page.locator('tr,[data-slot=item],[role=treeitem]').filter({hasText:/Espresso/i}).last();
-     if(!await row.isVisible())await page.getByText('Brewing',{exact:true}).first().click();
-     await row.getByRole('button',{name:/edit|actions|more/i}).first().click();
-     const edit=page.getByRole('menuitem',{name:/edit/i});
-     if(await edit.isVisible())await edit.click();
-   } else if(step.startsWith('/')) await go(step);
-   else await page.getByText(new RegExp(step,'i')).filter({visible:true}).first().click();
-   await page.waitForTimeout(1200);
-  }
-  console.log('VIEW',page.url().split('?')[0],(await page.locator('body').innerText()).slice(0,480));
-  await page.getByText(new RegExp(expected,'i')).filter({visible:true}).first().waitFor({state:'visible'});
-  await page.evaluate(()=>document.fonts.ready);
-  await page.waitForTimeout(500);
-  await page.waitForFunction(()=>!document.querySelector('[data-slot=skeleton]:not([hidden])') || ![...document.querySelectorAll('[data-slot=skeleton]')].some(e=>e.getClientRects().length),null,{timeout:20000});
-  await page.waitForTimeout(1200);
-  const summary = await page.evaluate(()=>({width:document.documentElement.scrollWidth,title:document.title,heading:document.querySelector('h1')?.innerText}));
-  if (summary.width>width+1 || /not found|error|unexpected|exception/i.test(summary.title)) throw Error(JSON.stringify(summary));
+  const output=await fs.readFile(new URL('./output.txt',import.meta.url),'utf8');
+  if(!output.trim())throw Error('Missing output');
+  await page.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:24px;color:#e5e7ee;background:#141519;font:16px/1.5 monospace}b{color:#92c8ff}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}@media(max-width:500px){body{padding:14px;font-size:13px}}</style><b></b><pre></pre>');
+  await page.locator('b').evaluate((e,t)=>e.textContent='$ vitnode '+t,route);
+  await page.locator('pre').evaluate((e,t)=>e.textContent=t,output.replace(/\x1b\[[0-9;]*m/g,'').trimEnd());
+  const summary={command:route,lines:output.split('\n').length};
   const filename=id+'-'+width+'.jpg';
-  const data=await page.screenshot({path:filename,type:'jpeg',quality:85,animations:'disabled'});
+  const data=await page.screenshot({path:filename,type:'jpeg',quality:90,fullPage:true,animations:'disabled'});
   console.log('CAPTURE',filename,data.length,summary);
   for(const block of data.toString('base64').match(/.{1,4096}/g)) console.log('PREVIEW-'+width+' '+block);
   // Keep the AdminCP session active until both captures finish.
