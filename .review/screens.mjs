@@ -33,13 +33,6 @@ const editable=page.locator('[contenteditable="true"]:visible').first()
 await editable.click()
 await page.keyboard.type('I would like to join the server team.')
 await wait(700)
-await button(/^Post topic$/).click()
-await wait(600)
-console.log("Required",(await page.locator('body').innerText()).split("Hours played").at(-1).slice(0,180))
-if(!page.url().includes('create/topic')) throw Error('A question was skipped')
-await page.getByLabel(/In-game name/).first().fill('MayaPlay')
-await page.locator('select').filter({has:page.locator('option[value="Mirage"]')}).first().selectOption({label:'Mirage'})
-await page.getByLabel(/Hours played/).first().fill("48")
 const submission=page.waitForResponse(r=>r.request().method()==="POST"&&r.url().includes("/content/topics"))
 await button(/^Post topic$/).click()
 const result=await submission
@@ -47,14 +40,19 @@ console.log('RESULT posted',result.status())
 if(result.status()!==201){console.log((await result.text()).slice(0,360));throw Error('topic not created')}
 await page.waitForURL(/forum\/topics\//)
 await wait(1500)
-await page.reload()
-await page.getByText('MayaPlay',{exact:true}).first().waitFor()
-console.log('RESULT answers restored')
-for(const width of [1366,390]){
- await page.setViewportSize({width,height:width===390?844:900})
- await page.getByText('MayaPlay',{exact:true}).first().scrollIntoViewIfNeeded()
- await capture(width)
+page.on('response',async r=>{if(r.url().includes('community/content'))console.log('RESULT widget',r.status(),(await r.text()).slice(0,320))})
+await page.locator('a[href="/forum"]:visible').first().click()
+await wait(3200)
+console.log("BODY",(await page.locator('body').innerText()).slice(-790))
+for(const name of ["Recently viewed","Recent activity"]){
+ const part=page.locator('section').filter({has:page.getByRole('heading',{name,exact:true})}).last()
+ await part.getByText('Joining as a server helper',{exact:true}).first().waitFor()
+ console.log('RESULT',name,'link found')
 }
+await button(/clear history/i).click()
+await page.getByText('Open an article or topic to see it here.').waitFor()
+console.log('RESULT cleared')
+
 } catch (error) {
   console.log('Status', (await page.locator('body').innerText()).slice(-1200))
   throw error
@@ -62,4 +60,4 @@ for(const width of [1366,390]){
   await browser.close()
 }
 
-// verify0790ce1b2fdac460b666bcfba4e542c88b8c924c
+// live3c20506dc22ba151d260d20fdd6b9743682b6844
