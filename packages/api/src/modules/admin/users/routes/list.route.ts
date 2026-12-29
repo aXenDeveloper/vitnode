@@ -170,10 +170,9 @@ export const listUsersAdminRoute = buildRoute({
     // Secondary roles are a user<->role join, so collect every assignment for
     // the listed users in a single query (with the role color alongside).
     const userIds = data.edges.map(user => user.id);
-    const [heldUserIds, secondaryRoleRows] = await Promise.all([
-      findHeldUserIds(c, userIds),
+    const fetchSecondaryRoles = async () =>
       userIds.length
-        ? c
+        ? await c
             .get("db")
             .select({
               userId: core_users_secondary_roles.userId,
@@ -187,7 +186,10 @@ export const listUsersAdminRoute = buildRoute({
               eq(core_roles.id, core_users_secondary_roles.roleId),
             )
             .where(inArray(core_users_secondary_roles.userId, userIds))
-        : [],
+        : [];
+    const [heldUserIds, secondaryRoleRows] = await Promise.all([
+      findHeldUserIds(c, userIds),
+      fetchSecondaryRoles(),
     ]);
 
     const secondaryByUser = Map.groupBy(secondaryRoleRows, row => row.userId);
