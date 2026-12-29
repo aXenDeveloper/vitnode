@@ -1,39 +1,12 @@
 [
   {
-    "id": 1041,
-    "sha": "30441054becbac02f05e9456070da81c8faeefc5",
-    "route": "/commerce",
-    "expected": "Founders Circle|Sketch Club|Field Notes",
-    "steps": []
-  },
-  {
     "id": 1043,
     "sha": "1c2d44577837b08ac7b13a9b0d22cf5aeceb6376",
     "route": "/admin/forum/forums",
-    "expected": "count topics and replies",
+    "expected": "count posts on profiles",
     "steps": [
       "createForum",
-      "scroll:count topics and replies"
-    ]
-  },
-  {
-    "id": 1044,
-    "sha": "49f5ca9ee4fb9d6584c40a26bcd9692b0624bf45",
-    "route": "/admin/forum/forums",
-    "expected": "forum rules",
-    "steps": [
-      "createForum",
-      "scroll:forum rules"
-    ]
-  },
-  {
-    "id": 1047,
-    "sha": "933e8a6368b7c5587ec1abf5c3b6e58dd391ac74",
-    "route": "/admin/forum/forums",
-    "expected": "topic prefixes",
-    "steps": [
-      "createForum",
-      "scroll:topic prefixes"
+      "scroll:count posts on profiles"
     ]
   }
 ]

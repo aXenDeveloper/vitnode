@@ -79,9 +79,6 @@ jobs:
           STEPS: ${{ toJSON(matrix.steps) }}
         run: |
           bun run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
-          if [[ "$PR" == "1041" ]]; then
-            export STRIPE_SECRET_KEY="sk_test_preview$(openssl rand -hex 12)" STRIPE_WEBHOOK_SECRET="whsec_preview$(openssl rand -hex 12)"
-          fi
           (cd apps/api && PORT=8000 bun src/index.ts) > "$RUNNER_TEMP/api.log" 2>&1 &
           PORT=3000 bun apps/demo/.output/server/index.mjs > "$RUNNER_TEMP/demo.log" 2>&1 &
           trap 'grep -Ei "error|failed|cannot find" "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/demo.log" | cut -c1-190 | tail -15 || true' ERR
@@ -99,22 +96,15 @@ jobs:
           if(!r.ok)throw Error('Local registration failed '+r.status);
           JS
           case "$PR" in
-            1041) bun run scripts/demo/commerce.ts ;;
             1024|1038|1039|1045|1049|1050|1056) bun run demo:seed --only forum --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" ;;
           esac
           node ../review/.preview/capture.mjs "$PR" "$ROUTE" "$EXPECTED" "$STEPS" || {
             grep -Ei 'error|failed to resolve|cannot find' "$RUNNER_TEMP/demo.log" | cut -c1-180 | tail -15
             exit 1
           }
-          if [[ "$PR" == "1041" ]]; then
-            node ../review/.preview/capture.mjs '10410' '/commerce/products/12' 'Founders Circle|Monthly' '[]' | sed 's/^PREVIEW-/EXTRA-10410-/g' || echo 'Extra capture 10410 failed'
-            node ../review/.preview/capture.mjs '10411' '/commerce?q=lodz' 'Klub Łódź' '[]' | sed 's/^PREVIEW-/EXTRA-10411-/g' || echo 'Extra capture 10411 failed'
-            node ../review/.preview/capture.mjs '10412' '/admin/commerce/products' 'Founders Circle|Field Notes|Edit product' '[]' | sed 's/^PREVIEW-/EXTRA-10412-/g' || echo 'Extra capture 10412 failed'
-            node ../review/.preview/capture.mjs '10413' '/commerce/orders' 'orders|purchases' '["login"]' | sed 's/^PREVIEW-/EXTRA-10413-/g' || echo 'Extra capture 10413 failed'
-          fi
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: screenshots-${{ matrix.id }}
-          path: app/*-*.jpg
+          path: app/${{ matrix.id }}-*.jpg
           retention-days: 3
           if-no-files-found: error
