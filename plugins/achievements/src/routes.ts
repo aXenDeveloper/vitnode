@@ -11,7 +11,7 @@ export const routes = definePluginRoutes([
   page("/admin/achievements", {
     area: "admin",
     component: lazy(() => import("./pages/manage")),
-    messages: ["@vitnode/achievements"],
+    messages: ["@vitnode/achievements.admin.manage"],
     pendingComponent: RoutePendingSkeleton,
   }),
 ]);

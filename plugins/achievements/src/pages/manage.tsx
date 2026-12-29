@@ -36,7 +36,7 @@ const EditBadge = ({
   badge: Badge & { enabled: boolean; xp: number };
 }) => {
   const locale = useLocale();
-  const t = useTranslations("@vitnode/achievements.admin");
+  const t = useTranslations("@vitnode/achievements.admin.manage");
   const client = useQueryClient();
   const title = label(badge.title, locale);
   return (
@@ -131,7 +131,7 @@ export const route = definePluginRoute({
   head: () => ({ robots: "noindex, nofollow" }),
 });
 const Manage = () => {
-  const t = useTranslations("@vitnode/achievements.admin");
+  const t = useTranslations("@vitnode/achievements.admin.manage");
   const query = useQuery({
     queryKey,
     retry: false,
