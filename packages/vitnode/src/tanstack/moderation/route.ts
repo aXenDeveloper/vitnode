@@ -156,9 +156,12 @@ export const loadModcpReportRoute = async ({
       });
       // Warmed with the report so "Assign to me" is there on first paint
       // instead of pushing the details rows down once it resolves. The
-      // sidebar asks for them only when the moderator can reassign.
+      // sidebar asks for them only when the moderator can reassign, and says
+      // so itself when they fail to load.
       if (detail.permissions.manage && detail.report.status !== "done") {
-        await queryClient.query(modcpAssigneesQueryOptions(id));
+        await queryClient
+          .query(modcpAssigneesQueryOptions(id))
+          .catch(() => undefined);
       }
     }),
     warmReportReasons(queryClient),

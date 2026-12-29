@@ -9,6 +9,7 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { contentTypeName } from "../admin/labels";
 import {
   zodContentConflict,
@@ -23,6 +24,10 @@ import {
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
 } from "../errors";
+import {
+  CONTENT_TAG_ASSIGNMENT_CODES,
+  ContentTagAssignmentError,
+} from "../tags/server/associations";
 import { ContentFilteredError } from "./filters";
 import { rethrowAsHttpError } from "./http-errors";
 import { resolveContentPublicWriteActor } from "./public-write-authorization";
@@ -42,6 +47,18 @@ const CODE_OF: Record<
   forbidden: CONTENT_PUBLIC_WRITE_CODES.forbidden,
   notFound: CONTENT_PUBLIC_WRITE_CODES.notFound,
   unauthenticated: CONTENT_PUBLIC_WRITE_CODES.unauthenticated,
+};
+
+const TAG_ISSUE_OF: Record<
+  ContentTagAssignmentError["code"],
+  ContentPublicWriteRejection["issues"][number]["code"]
+> = {
+  [CONTENT_TAG_ASSIGNMENT_CODES.limit]:
+    CONTENT_PUBLIC_WRITE_ISSUE_CODES.tooManyTags,
+  [CONTENT_TAG_ASSIGNMENT_CODES.restricted]:
+    CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied,
+  [CONTENT_TAG_ASSIGNMENT_CODES.unavailable]:
+    CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
 };
 
 const reject = (
@@ -116,13 +133,27 @@ const toHttpError = (
     });
   }
 
+  if (error instanceof ContentTagAssignmentError) {
+    throw reject(400, {
+      code: CONTENT_PUBLIC_WRITE_CODES.invalidInput,
+      contentTypeId,
+      issues: [
+        {
+          code: TAG_ISSUE_OF[error.code],
+          field: error.field,
+          message: error.max === null ? error.detail : String(error.max),
+        },
+      ],
+    });
+  }
+
   if (error instanceof ContentPublicWriteInputError) {
     throw reject(400, {
       code: CONTENT_PUBLIC_WRITE_CODES.invalidInput,
       contentTypeId,
       issues: [
         {
-          code: CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
+          code: error.code,
           field: error.field,
           message: error.detail,
         },
@@ -137,6 +168,25 @@ const toHttpError = (
     structured: true,
   });
 };
+
+/**
+ * Answers an error thrown by `ContentPublicWriteService` the way the generated
+ * public-write routes do: `401`/`403`/`404` for a refusal, `400` for invalid
+ * input, `409` for a conflict and `422` for the content filters, each with a
+ * `ContentPublicWriteRejection` body. For a plugin's own write route built on
+ * the service. Always throws. Server-only.
+ *
+ * @throws An `HTTPException` carrying the response; anything it does not
+ * recognise is rethrown as it was.
+ */
+export const throwContentPublicWriteError = (
+  error: unknown,
+  context: {
+    action: "create" | "update";
+    contentTypeId: string;
+    itemId?: ContentId;
+  },
+): never => toHttpError(error, context);
 
 const guard =
   (
@@ -184,12 +234,8 @@ const guard =
     await next();
   };
 
-const rejection = (description: string) => ({
-  content: {
-    "application/json": { schema: zodContentPublicWriteRejection },
-  },
-  description,
-});
+const rejection = (description: string) =>
+  json(zodContentPublicWriteRejection, description);
 
 /**
  * Every public-write route of one content type (create, the "may I edit"
@@ -224,12 +270,12 @@ export const buildContentPublicWriteRoutes = <
   const service = (c: Context) =>
     createContentPublicWriteService({ c, model, pluginId });
 
-  const conflict = {
-    content: { "application/json": { schema: zodContentConflict } },
-    description: editorial
+  const conflict = json(
+    zodContentConflict,
+    editorial
       ? "A unique value is taken, or the record moved since `expectedVersion`"
       : "A unique value is taken",
-  };
+  );
 
   const create = buildRoute({
     pluginId,
@@ -247,10 +293,7 @@ export const buildContentPublicWriteRoutes = <
         },
       },
       responses: {
-        201: {
-          content: { "application/json": { schema: writeSchemas.record } },
-          description: `${name} created`,
-        },
+        201: json(writeSchemas.record, `${name} created`),
         400: rejection(
           "Invalid input, or a relation target that is not available",
         ),
@@ -285,10 +328,10 @@ export const buildContentPublicWriteRoutes = <
       middleware: [guard(definition)],
       request: { params: schemas.params },
       responses: {
-        200: {
-          content: { "application/json": { schema: writeSchemas.record } },
-          description: `${name} as its owner or a moderator edits it`,
-        },
+        200: json(
+          writeSchemas.record,
+          `${name} as its owner or a moderator edits it`,
+        ),
         401: rejection("Not signed in"),
         403: rejection("Not the owner, and not a moderator"),
         404: rejection(`${name} not found, or not visible to you`),
@@ -327,10 +370,7 @@ export const buildContentPublicWriteRoutes = <
         },
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: writeSchemas.record } },
-          description: `${name} updated`,
-        },
+        200: json(writeSchemas.record, `${name} updated`),
         400: rejection(
           "Invalid input, or a relation target that is not available",
         ),

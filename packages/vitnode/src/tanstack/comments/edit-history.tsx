@@ -80,9 +80,57 @@ const linesOf = (text: null | string) =>
     .map(line => line.trim())
     .filter(line => line !== "");
 
-const diffLines = (beforeText: null | string, afterText: null | string) => {
-  const before = linesOf(beforeText);
-  const after = linesOf(afterText);
+/** Cells of the comparison table: more would freeze the page while it's filled. */
+const MAX_DIFF_CELLS = 1_000_000;
+
+const diffLines = (
+  beforeText: null | string,
+  afterText: null | string,
+): DiffLine[] => {
+  const allBefore = linesOf(beforeText);
+  const allAfter = linesOf(afterText);
+  const shorter = Math.min(allBefore.length, allAfter.length);
+  let start = 0;
+  while (start < shorter && allBefore[start] === allAfter[start]) start++;
+  let end = 0;
+  while (
+    end < shorter - start &&
+    allBefore.at(-1 - end) === allAfter.at(-1 - end)
+  ) {
+    end++;
+  }
+  const same = (lines: readonly string[], id: string): DiffLine[] =>
+    lines.map((text, index) => ({ id: `${id}${index}`, kind: "same", text }));
+
+  return [
+    ...same(allBefore.slice(0, start), "b"),
+    ...diffChangedLines(
+      allBefore.slice(start, allBefore.length - end),
+      allAfter.slice(start, allAfter.length - end),
+    ),
+    ...same(allBefore.slice(allBefore.length - end), "e"),
+  ];
+};
+
+const diffChangedLines = (
+  before: readonly string[],
+  after: readonly string[],
+): DiffLine[] => {
+  if (before.length * after.length > MAX_DIFF_CELLS) {
+    return [
+      ...before.map((text, index): DiffLine => ({
+        id: `r${index}`,
+        kind: "removed",
+        text,
+      })),
+      ...after.map((text, index): DiffLine => ({
+        id: `a${index}`,
+        kind: "added",
+        text,
+      })),
+    ];
+  }
+
   const table = Array.from({ length: before.length + 1 }, () =>
     Array<number>(after.length + 1).fill(0),
   );
@@ -158,14 +206,14 @@ const HistoryLoadError = ({
     <Empty className="p-6" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ClockCounterClockwiseIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t(`${copy}.title`)}</EmptyTitle>
         <EmptyDescription>{t(`${copy}.desc`)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </EmptyContent>
@@ -320,7 +368,7 @@ const HistoryRow = ({
   return (
     <li>
       <button
-        className="hover:bg-muted focus-visible:bg-muted flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none"
+        className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset"
         onClick={onOpen}
         type="button"
       >
@@ -388,17 +436,13 @@ export const ContentCommentEditHistory = ({
           render={
             <button
               aria-label={t("trigger_label", { count: editCount })}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-0.5 rounded-sm text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 relative inline-flex cursor-pointer items-center gap-0.5 rounded-sm text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
               type="button"
             />
           }
         >
           {t("trigger")}
-          <CaretDownIcon
-            aria-hidden="true"
-            className="size-3.5"
-            weight="duotone"
-          />
+          <CaretDownIcon aria-hidden="true" className="size-3.5" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 gap-0 p-0 sm:w-96">
           <p className="text-muted-foreground border-b px-4 py-2.5 text-sm">

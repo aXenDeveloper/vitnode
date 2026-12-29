@@ -15,12 +15,12 @@ export const blogPostNav = {
 /** The category content type, likewise. */
 export const blogCategoryNav = {
   definition: blogCategoryContentType,
-  icon: <ListBulletsIcon aria-hidden weight="duotone" />,
+  icon: <ListBulletsIcon aria-hidden />,
 };
 
 /**
  * The blog's AdminCP sidebar entries, loaded from `@vitnode/blog/admin/nav`
- * into the app's generated `src/admin-nav.gen.ts`.
+ * into the app's generated `src/generated/admin-nav.gen.ts`.
  */
 export const adminNav = {
   pluginId: manifest.id,

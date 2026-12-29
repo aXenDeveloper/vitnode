@@ -1,0 +1,146 @@
+---
+title: API modules
+description: Group plugin routes in a module and return two notes at GET /api/site-notes/notes.
+icon: Cube
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import notes from '../page-notes-list.webp'
+
+A module groups a plugin's routes under one URL segment. Here the `site-notes` plugin gets a `notes` module, whose two records the [notes page](/docs/dev/plugins/page) shows.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={notes} alt="Site notes page displaying Welcome to site notes and Office closed on Friday from the notes module" />
+
+## Before you begin
+
+[Create the plugin](/docs/dev/plugins/create) and leave the dev server running. The steps below work by hand; the [module generator](/docs/dev/plugins/api/generate-module) scaffolds the same files.
+
+<Steps>
+
+<Step>
+
+### Describe a note
+
+Create `src/api/modules/notes/notes.schema.ts`. The schema is the response shape, and OpenAPI documents it:
+
+```ts title="plugins/site-notes/src/api/modules/notes/notes.schema.ts"
+import { z } from "@hono/zod-openapi";
+
+export const zodNote = z.object({
+  id: z.number(),
+  title: z.string(),
+  body: z.string(),
+});
+```
+
+Add sample data in the module's `lib/` folder, where helpers that are not routes go:
+
+```ts title="plugins/site-notes/src/api/modules/notes/lib/sample-notes.ts"
+/** Placeholder notes until the Database lesson stores real ones. */
+export const sampleNotes = [
+  { id: 1, title: "Welcome to site notes", body: "Short updates for everyone on the site." },
+  { id: 2, title: "Office closed on Friday", body: "We are back on Monday at 9:00." },
+];
+```
+
+</Step>
+
+<Step>
+
+### Create the list route
+
+Create `src/api/modules/notes/routes/list.route.ts`, one file per endpoint. `buildRoute` comes from the plugin's generated `src/api/builders.ts`, which ties the route to `site-notes`:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
+import { z } from "@hono/zod-openapi";
+
+import { buildRoute } from "@/api/builders";
+
+import { sampleNotes } from "../lib/sample-notes";
+import { zodNote } from "../notes.schema";
+
+export const listNotesRoute = buildRoute({
+  route: {
+    method: "get",
+    path: "/",
+    responses: {
+      200: {
+        content: { "application/json": { schema: z.array(zodNote) } },
+        description: "Every note, newest first.",
+      },
+    },
+  },
+  handler: c => c.json(sampleNotes, 200),
+});
+```
+
+`c.json()` only accepts a body and status that match `responses`.
+
+</Step>
+
+<Step>
+
+### Group it in a module
+
+Create `src/api/modules/notes/notes.module.ts`. The module's `name` is the URL segment:
+
+```ts title="plugins/site-notes/src/api/modules/notes/notes.module.ts"
+import { buildModule } from "@/api/builders";
+
+import { listNotesRoute } from "./routes/list.route";
+
+export const notesModule = buildModule({
+  name: "notes",
+  routes: [listNotesRoute],
+});
+```
+
+</Step>
+
+<Step>
+
+### Register the module
+
+In `src/config.api.ts`, add `notesModule` next to the generated `helloModule`. Keep the rest of the file, including the `VitNodeApiPlugin` type at the bottom:
+
+```ts title="plugins/site-notes/src/config.api.ts"
+import { helloModule } from "./api/modules/hello/hello.module";
+import { notesModule } from "./api/modules/notes/notes.module"; // [!code ++]
+
+export const siteNotesApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    modules: [helloModule], // [!code --]
+    modules: [helloModule, notesModule], // [!code ++]
+  });
+```
+
+The app's `vitnode.api.config.ts` already calls `siteNotesApiPlugin()`, so every module listed here is served under `/api/site-notes/` with no app change.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+```bash
+curl http://localhost:3000/api/site-notes/notes
+```
+
+```json
+[
+  { "id": 1, "title": "Welcome to site notes", "body": "Short updates for everyone on the site." },
+  { "id": 2, "title": "Office closed on Friday", "body": "We are back on Monday at 9:00." }
+]
+```
+
+## How the fetcher knows your routes
+
+The [fetcher](/docs/dev/fetcher) reads the plugin ID, module, paths and response types from generated registries. [Swagger](/docs/dev/swagger) lists the endpoint too.
+
+| Generated file | Used by |
+| --- | --- |
+| `types/api-registry.gen.d.ts` in the plugin | Plugin pages, even before installation |
+| `src/generated/api-registry.gen.ts` in the app | Host pages calling any configured plugin |
+
+`vitnode dev` and `vitnode build` regenerate both files, which needs the `VitNodeApiPlugin` type in `config.api.ts`. Commit the plugin's declaration file and exclude it from the published package with `.npmignore`.

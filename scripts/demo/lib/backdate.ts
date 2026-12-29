@@ -83,7 +83,7 @@ export const backdateReports = async (
  * Dates a post's approval queue entries to the post (`at`) and its edits to
  * `editedAt`. Decided ones count as decided at the same moment.
  */
-export const backdateSubmissions = async (
+const backdateSubmissions = async (
   sql: DemoSql,
   contentTypeId: string,
   itemId: number,
@@ -99,6 +99,42 @@ export const backdateSubmissions = async (
       [when, contentTypeId, String(itemId), kind],
     );
   }
+};
+
+/**
+ * Dates what a post and its edits left behind: approval queue entries, the
+ * edits' revisions, the search entry, mentions and notifications about it.
+ */
+export const backdatePostRecords = async (
+  sql: DemoSql,
+  type: string,
+  post: { at: string; edits: readonly string[]; id: number },
+): Promise<void> => {
+  const itemId = String(post.id);
+  const updatedAt = post.edits.at(-1) ?? post.at;
+  await backdateSubmissions(sql, type, post.id, post.at, updatedAt);
+  const updates = await sql(
+    `select id from core_content_revisions where "contentTypeId" = $1 and "itemId" = $2 and operation = 'update' order by id`,
+    [type, itemId],
+  );
+  for (const [index, row] of updates.entries()) {
+    await sql(
+      `update core_content_revisions set "createdAt" = $1::timestamp where id = $2`,
+      [post.edits[index] ?? updatedAt, Number(row.id)],
+    );
+  }
+  await sql(
+    `update core_search_index set "createdAt" = $1::timestamp, "updatedAt" = $2::timestamp, "indexedAt" = $2::timestamp where "itemType" = $3 and "itemId" = $4`,
+    [post.at, updatedAt, type, itemId],
+  );
+  await sql(
+    `update core_mentions set "createdAt" = $1::timestamp where "targetType" = $2 and "targetId" = $3`,
+    [post.at, type, itemId],
+  );
+  await sql(
+    `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "subjectType" = $2 and "subjectId" = $3`,
+    [post.at, type, itemId],
+  );
 };
 
 /**

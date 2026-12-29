@@ -26,10 +26,8 @@ import {
   RECORD_STALE_TIME,
 } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   adminScopedQueryKey,
   adminScopedQueryRoot,
@@ -188,15 +186,11 @@ export const fetchAdminAiOverview: AdminAiOverviewFetcher = async search => {
     path: "/overview",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the AI overview",
-      describeAdminParams(search),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the AI overview",
+    describeAdminParams(search),
+  );
 };
 
 export type AdminAiSettingsFetcher = () => Promise<AdminAiSettings>;
@@ -209,11 +203,7 @@ export const fetchAdminAiSettings: AdminAiSettingsFetcher = async () => {
     path: "/settings",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the AI settings");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the AI settings");
 };
 
 export type AdminAiModelsFetcher = () => Promise<{ models: AdminAiModel[] }>;
@@ -226,11 +216,7 @@ export const fetchAdminAiModels: AdminAiModelsFetcher = async () => {
     path: "/models",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the AI models");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the AI models");
 };
 
 export type AdminAiActionsFetcher = () => Promise<{
@@ -245,11 +231,7 @@ export const fetchAdminAiActions: AdminAiActionsFetcher = async () => {
     path: "/actions",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the AI actions");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the AI actions");
 };
 
 export type AdminAiRoleAccessFetcher = (
@@ -266,15 +248,11 @@ export const fetchAdminAiRoleAccess: AdminAiRoleAccessFetcher =
       path: "/access/roles",
     });
 
-    if (!response.ok) {
-      throw new AdminRequestError(
-        response.status,
-        "the AI access of a role",
-        `roleId=${roleId ?? "new"}`,
-      );
-    }
-
-    return await response.json();
+    return await readAdminJson(
+      response,
+      "the AI access of a role",
+      `roleId=${roleId ?? "new"}`,
+    );
   };
 
 export type AdminAiUserOverrideFetcher = (
@@ -291,15 +269,11 @@ export const fetchAdminAiUserOverride: AdminAiUserOverrideFetcher =
       path: "/access/users/{userId}",
     });
 
-    if (!response.ok) {
-      throw new AdminRequestError(
-        response.status,
-        "the AI exception of a user",
-        `userId=${userId}`,
-      );
-    }
-
-    return await response.json();
+    return await readAdminJson(
+      response,
+      "the AI exception of a user",
+      `userId=${userId}`,
+    );
   };
 
 export type AdminAiHistoryFetcher = (
@@ -315,15 +289,11 @@ export const fetchAdminAiHistory: AdminAiHistoryFetcher = async params => {
     path: "/history",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the AI history",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the AI history",
+    describeAdminParams(params),
+  );
 };
 
 export type AdminAiRunFetcher = (id: number) => Promise<AdminAiRunDetail>;
@@ -337,11 +307,7 @@ export const fetchAdminAiRun: AdminAiRunFetcher = async id => {
     path: "/history/{id}",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "an AI run", `id=${id}`);
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "an AI run", `id=${id}`);
 };
 
 export const adminAiQueryRoot = (adminUserId: AdminIdentity) =>

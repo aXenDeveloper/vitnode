@@ -20,6 +20,7 @@ import {
   invalidateForumTopics,
   moveTopic,
 } from "./forum-queries";
+import { topicDestinations } from "./topic-destinations";
 import { ForumCascader, ForumDescription } from "./topic-forum-picker";
 
 /** The picker with the chosen forum's description under it, as it changes. */
@@ -64,7 +65,6 @@ const TopicMoveForm = ({
   onMoved: () => void;
 } & MoveTarget) => {
   const t = useTranslations("@vitnode/forum.topics.move");
-  const tErrors = useTranslations("core.global.errors");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -88,14 +88,18 @@ const TopicMoveForm = ({
           type="button"
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </div>
     );
   }
 
-  const ids = forums.data.map(forum => String(forum.id));
+  const targets = topicDestinations(
+    forums.data,
+    forum => !forum.metadata.redirectUrl,
+  );
+  const ids = targets.map(forum => String(forum.id));
   const [first, ...rest] = ids;
   if (first === undefined) return null;
   const current = String(currentForumId);
@@ -105,9 +109,7 @@ const TopicMoveForm = ({
       fields={[
         {
           id: "forum",
-          component: props => (
-            <MoveForumField {...props} forums={forums.data} />
-          ),
+          component: props => <MoveForumField {...props} forums={targets} />,
         },
       ]}
       formSchema={z.object({
@@ -130,7 +132,7 @@ const TopicMoveForm = ({
             />
             <AutoFormSubmitButton>
               <FolderOpenIcon aria-hidden="true" weight="duotone" />
-              {bulk ? t("bulk_submit") : t("submit")}
+              {bulk ? t("bulk_title", { count: bulk.count }) : t("submit")}
             </AutoFormSubmitButton>
           </DialogFooter>
         </div>
@@ -144,7 +146,7 @@ const TopicMoveForm = ({
         const res = await moveTopic(topicId, Number(forum));
 
         if (res.status !== 200) {
-          toast.error(tErrors("title"), {
+          toast.error(t("failed_title"), {
             description: res.status === 403 ? t("forbidden") : t("failed"),
           });
 
@@ -153,7 +155,7 @@ const TopicMoveForm = ({
 
         const { changed } = res;
         if (!changed) {
-          toast.info(t("unchanged"));
+          toast.info(t("unchanged"), { description: t("unchanged_desc") });
           onMoved();
 
           return;

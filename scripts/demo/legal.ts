@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 
 import type { DemoContext, DemoSql } from "./types";
 
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 import { richText } from "./lib/rich-text";
 import { defineDemoModule } from "./types";
 
@@ -430,9 +430,7 @@ export const legalDemo = defineDemoModule<LegalState>({
       documents: OverviewDocument[];
     }>(ADMIN_LEGAL);
     if (!overview.ok) {
-      context.log(
-        `legal documents: ${String(overview.status)} ${JSON.stringify(overview.data).slice(0, 200)}; skipping`,
-      );
+      context.log(`legal documents: ${answerOf(overview)}; skipping`);
 
       return;
     }

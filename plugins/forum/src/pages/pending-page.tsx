@@ -1,6 +1,11 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { TrayIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowLeftIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  TrayIcon,
+} from "@phosphor-icons/react/ssr";
 import { queryOptions } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
@@ -147,7 +152,7 @@ const SubmissionRow = ({ item }: { item: Submission }) => {
 
       {isTopic ? (
         <HrefLink
-          className="text-foreground font-medium text-balance hover:underline"
+          className="text-foreground font-medium text-balance underline-offset-4 hover:underline"
           href={topicEditHref(item.itemId)}
         >
           {title}
@@ -166,7 +171,7 @@ const SubmissionRow = ({ item }: { item: Submission }) => {
           <>
             <span aria-hidden="true">·</span>
             <HrefLink
-              className="hover:underline"
+              className="underline-offset-4 hover:underline"
               href={forumHref(item.container.slug)}
             >
               {item.container.name}
@@ -205,6 +210,7 @@ const PendingPage = ({
               className={buttonVariants({ variant: "outline" })}
               href={FORUM_HREF}
             >
+              <ArrowLeftIcon aria-hidden="true" />
               {t("empty.action")}
             </HrefLink>
           </EmptyContent>
@@ -227,6 +233,7 @@ const PendingPage = ({
               className={buttonVariants({ variant: "outline" })}
               href={pendingHref(page - 1)}
             >
+              <CaretLeftIcon aria-hidden="true" className="rtl:rotate-180" />
               {t("newer")}
             </HrefLink>
           ) : null}
@@ -236,6 +243,7 @@ const PendingPage = ({
               href={pendingHref(page + 1)}
             >
               {t("older")}
+              <CaretRightIcon aria-hidden="true" className="rtl:rotate-180" />
             </HrefLink>
           ) : null}
         </nav>

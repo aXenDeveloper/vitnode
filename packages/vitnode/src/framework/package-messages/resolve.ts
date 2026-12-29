@@ -8,11 +8,8 @@ export const PACKAGE_MESSAGES_ERROR_PREFIX = "[VitNode package messages]";
 const LOCALE_CODE_PATTERN = /^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/;
 
 /**
- * A bare package specifier with a subpath ending in `.json`.
- *
- * Bare because the app is what imports it: a relative path would be relative to
- * the plugin's own build output, which is the whole reason the plugin's locale
- * barrel cannot be used here.
+ * A bare package specifier with a subpath ending in `.json`. The app imports
+ * it, so a path relative to the plugin's build output would not resolve.
  */
 const LOCALE_FILE_PATTERN =
   /^(?:@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9._-]+)+\.json$/;
@@ -26,15 +23,9 @@ const hasTraversalSegment = (specifier: string): boolean =>
 const byKey = (a: string, b: string): number => (a === b ? 0 : a < b ? -1 : 1);
 
 /**
- * One plugin's `localeFiles`, validated, or `undefined` when it declares none.
- *
- * An absent manifest is not an error - most plugins ship no translations, and a
- * build that failed over one would make `localeFiles` mandatory in all but name.
- * An empty one is treated the same way: there is nothing to load either way, and
- * the alternative is an entry in the generated file that says so at length.
- *
- * Everything else is: a manifest that is present and wrong is a translation an
- * author expects to be loaded and that silently would not be.
+ * One plugin's `localeFiles`, validated, or `undefined` when it declares none
+ * or an empty one. A manifest that is present and wrong throws, because its
+ * translations would otherwise silently not load.
  */
 export const localeFilesFromDeclaration = (
   value: unknown,
@@ -63,9 +54,7 @@ export const localeFilesFromDeclaration = (
       );
     }
 
-    // A locale is looked up by the code the app asked for, so two keys that
-    // differ only in case are two files racing for one lookup - and which of
-    // them a merged tree ends up holding is not something an author declared.
+    // Two keys that differ only in case are two files racing for one lookup.
     const clash = seen.get(code.toLowerCase());
     if (clash !== undefined) {
       throw new Error(
@@ -102,13 +91,9 @@ export interface PackageMessagesSource {
 }
 
 /**
- * The plugins that contribute translations, sorted by id and checked for the
- * two collisions that would otherwise resolve by overwriting something.
- *
- * Uniqueness is asserted over the whole configured list rather than over the
- * plugins that survive the filter: two registrations of one plugin is a mistake
- * whether or not either half ships a locale file, and this is the pass that
- * sees all of them.
+ * The plugins that contribute translations, sorted by id. Uniqueness is
+ * asserted over the whole configured list, plugins without locale files
+ * included: registering one plugin twice is a mistake either way.
  */
 export const resolvePackageMessagesModules = (
   plugins: readonly PackageMessagesSource[],

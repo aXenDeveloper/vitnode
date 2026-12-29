@@ -5,6 +5,8 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 
+import { contentNounArgs } from "../content-labels";
+
 export const CONTENT_VISIBILITY_ICONS: Record<
   ContentVisibilityAction,
   React.ReactNode
@@ -36,9 +38,7 @@ export const ContentVisibilityDialog = ({
 
   return (
     <ConfirmActionAlertDialog
-      description={t.rich(`${action}.desc`, {
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={t(`${action}.desc`)}
       finalFocus={finalFocus}
       icon={CONTENT_VISIBILITY_ICONS[action]}
       onOpenChange={onOpenChange}
@@ -47,8 +47,8 @@ export const ContentVisibilityDialog = ({
       }}
       open={open}
       submitVariant={action === "hide" ? "destructive" : "default"}
-      textSubmit={t(`${action}.confirm`)}
-      title={t(`${action}.title`, { name: singular })}
+      textSubmit={t(`${action}.confirm`, contentNounArgs(singular))}
+      title={t(`${action}.title`, { title })}
     >
       {children}
     </ConfirmActionAlertDialog>

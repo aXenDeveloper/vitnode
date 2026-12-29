@@ -14,8 +14,7 @@ export const LanguageSwitcher = () => {
   return (
     <LanguageSwitcherMenu
       currentLocale={locale}
-      // Narrowed inside `useSwitchLocale`, which refuses a code the app was not
-      // configured with - so a click handler carries no locale cast.
+      // `useSwitchLocale` refuses a code the app was not configured with.
       onSelect={switchLocale}
       options={languages}
     />

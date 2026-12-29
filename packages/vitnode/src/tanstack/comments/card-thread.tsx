@@ -14,6 +14,10 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import {
+  AuthorAttribution,
+  useAuthorAttributionName,
+} from "@/components/author-attribution";
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
 import { UserBlockLevelLabel } from "@/components/ignored-content";
@@ -22,6 +26,7 @@ import { SharePopover } from "@/components/share-popover";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipGroup, TooltipGroupTrigger } from "@/components/ui/tooltip";
@@ -31,9 +36,14 @@ import { ReactionBar } from "@/tanstack/reactions/reaction-bar";
 import { ReactionPoints } from "@/tanstack/reactions/reaction-points";
 import { useUserBlockLevel } from "@/views/blocks/use-user-block-level";
 
+import type { ContentCommentsActivityRender } from "./activity";
 import type { ContentCommentNode, ContentCommentTreeNode } from "./thread";
 
-import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 import { ContentCommentEditHistory } from "./edit-history";
 import {
   ContentCommentActions,
@@ -53,6 +63,12 @@ import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
 /** How the default comments section links, labels and renders comments. */
 export interface ContentCommentsDisplay<TRecord> {
   /**
+   * Draws the plugin's own entries of the timeline between the comments,
+   * from the hook's `activity` - such as a forum's "pinned this". Return
+   * `null` to leave an entry to the Content Engine's default look.
+   */
+  activity?: ContentCommentsActivityRender;
+  /**
    * What follows `comment-` in a comment's element id, for links such as
    * `#comment-42`. Defaults to the comment's id; return its slug to match
    * permalinks built from slugs.
@@ -64,6 +80,13 @@ export interface ContentCommentsDisplay<TRecord> {
    * starter.
    */
   authorIds?: readonly number[];
+  /** Use an inset card for each conversation. Omit for the plain bordered thread. */
+  cardVariant?: React.ComponentProps<typeof Card>["variant"];
+  /**
+   * Comments outlined in green where they are, such as a topic's accepted
+   * answer. The outline fades in and out as the list changes.
+   */
+  outlinedIds?: readonly ContentId[];
   /**
    * The link on a comment's date, and what **Share** shares. Gets the element
    * id, e.g. `comment-42`. Defaults to `#comment-42` on the current page.
@@ -75,19 +98,67 @@ export interface ContentCommentsDisplay<TRecord> {
    * default.
    */
   points?: boolean;
-  /** Replaces parts of a comment. Each gets the comment's public record. */
+  /**
+   * Replaces parts of a comment, or adds to them. Each gets the comment's
+   * public record; `actions`, `leading` and `meta` also get its
+   * {@link ContentCommentRenderState}, so a plugin can leave a hidden comment
+   * alone. They render only for a comment with a record, never for the
+   * placeholder of a removed one.
+   *
+   * @example
+   * ```tsx
+   * // A plugin's own badge and button, without core knowing about them.
+   * render={{
+   *   meta: record =>
+   *     record.id === answerId ? <Badge variant="success">Solution</Badge> : null,
+   *   leading: (record, { hidden }) =>
+   *     hidden ? null : <MarkAnswerButton commentId={record.id} />,
+   * }}
+   * ```
+   */
   render?: {
-    /** Extra buttons in the row under the comment, next to **Reply**. */
-    actions?: (record: TRecord) => React.ReactNode;
+    /**
+     * Extra buttons in the row under the comment, next to **Reply** and
+     * before the share and edit-history buttons.
+     */
+    actions?: (
+      record: TRecord,
+      state: ContentCommentRenderState,
+    ) => React.ReactNode;
     /** The author's name; defaults to the `author` field's person. */
     author?: (record: TRecord) => React.ReactNode;
+    /** First of the badges after the author's name, such as their role. */
+    authorMeta?: (record: TRecord) => React.ReactNode;
     /** The text; defaults to the rich-text `field`. */
     body?: (record: TRecord) => React.ReactNode;
-    /** Extra details after the date, such as a badge. */
-    meta?: (record: TRecord) => React.ReactNode;
+    /**
+     * One button at the start of the row under the comment, before its
+     * reactions - for the comment's main action, such as **Mark as answer**.
+     */
+    leading?: (
+      record: TRecord,
+      state: ContentCommentRenderState,
+    ) => React.ReactNode;
+    /** Last of the badges after the author's name. */
+    meta?: (
+      record: TRecord,
+      state: ContentCommentRenderState,
+    ) => React.ReactNode;
   };
   /** The title **Share** sends along, usually the commented record's. */
   shareTitle?: string;
+}
+
+/**
+ * What a `render.actions`, `render.leading` or `render.meta` slot knows
+ * about the comment beyond its record.
+ */
+export interface ContentCommentRenderState {
+  /**
+   * Hidden by a moderator: only readers who may see hidden comments get it,
+   * dimmed. Leave out actions meant for public comments.
+   */
+  hidden: boolean;
 }
 
 export type AnyCommentsDisplay = ContentCommentsDisplay<unknown>;
@@ -99,6 +170,8 @@ export interface CardThreadContextValue {
   authorIds: ReadonlySet<number>;
   display: AnyCommentsDisplay;
   highlightedId: null | string;
+  /** `outlinedIds` as strings, so numeric and string ids compare alike. */
+  outlinedIds: ReadonlySet<string>;
   postedReplyId: ContentId | null;
   setPostedReplyId: (id: ContentId | null) => void;
   signedIn: boolean;
@@ -122,12 +195,12 @@ const ENTER_CLASS =
 const COLLAPSIBLE_PANEL_CLASS =
   "ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]";
 
-const recordField = (record: unknown, name: string): unknown =>
+export const recordField = (record: unknown, name: string): unknown =>
   typeof record === "object" && record !== null && name in record
     ? (record as Record<string, unknown>)[name]
     : undefined;
 
-const readDate = (record: unknown, name: string): null | string => {
+export const readDate = (record: unknown, name: string): null | string => {
   const value = recordField(record, name);
 
   return typeof value === "string" ? value : null;
@@ -152,7 +225,7 @@ export const commentAnchorIdOf = (
     ? `${CONTENT_COMMENT_ANCHOR_PREFIX}${display.anchorKey ? display.anchorKey(node.record) : String(node.id)}`
     : null;
 
-const permalinkOf = (display: AnyCommentsDisplay, anchorId: string) =>
+export const permalinkOf = (display: AnyCommentsDisplay, anchorId: string) =>
   display.permalink ? display.permalink(anchorId) : `#${anchorId}`;
 
 /** Every reply below `node`, at any depth, each with the comment it answers. */
@@ -172,18 +245,25 @@ const useEntry = (node: CommentTreeNode) => {
   const record = node.record;
   const anchorId = commentAnchorIdOf(node, thread.display);
   const author = record ? contentCommentAuthor(record) : null;
+  const attribution = contentCommentAttribution(record);
+  const attributionName = useAuthorAttributionName();
   const body = record
     ? zodRichTextDocument.safeParse(recordField(record, comments.field))
     : null;
 
   return {
     anchorId,
+    attribution,
     author,
     authorId: anchorId ? `${anchorId}-author` : undefined,
-    authorName: contentCommentAuthorName(author) ?? t("deleted_user"),
+    authorName:
+      contentCommentAuthorName(author) ??
+      attributionName(attribution) ??
+      t("deleted_user"),
     body: body?.success ? body.data : null,
     isRecordAuthor: !!author && thread.authorIds.has(author.id),
     isHighlighted: anchorId !== null && anchorId === thread.highlightedId,
+    isOutlined: record !== null && thread.outlinedIds.has(String(node.id)),
     isSelected: useIsCommentSelected(node),
     item,
     node,
@@ -221,19 +301,33 @@ const anchorProps = (entry: Entry, className?: string) => ({
   tabIndex: entry.anchorId ? -1 : undefined,
 });
 
-const CommentAvatar = ({ entry }: { entry: Entry }) =>
-  entry.author ? (
+export const CommentAvatar = ({
+  author,
+  large = false,
+}: Pick<Entry, "author"> & {
+  /** As tall as the name and the date under it, for a card's header. */
+  large?: boolean;
+}) =>
+  author ? (
     <UserPreview
       className="shrink-0 rounded-full"
       decorative
-      nameCode={entry.author.nameCode}
+      nameCode={author.nameCode}
     >
-      <Avatar alt="" className="size-8" size={32} user={entry.author} />
+      <Avatar
+        alt=""
+        className={large ? "size-10" : "size-8"}
+        size={large ? 40 : 32}
+        user={author}
+      />
     </UserPreview>
   ) : (
     <span
       aria-hidden="true"
-      className="bg-muted size-8 shrink-0 rounded-full"
+      className={cn(
+        "bg-muted shrink-0 rounded-full",
+        large ? "size-10" : "size-8",
+      )}
     />
   );
 
@@ -333,14 +427,13 @@ const QuoteButton = ({
       content={t("quote_reply")}
       render={
         <Button
+          aria-describedby={entry.authorId}
           aria-label={t("quote_reply")}
           className="text-muted-foreground"
           disabled={entry.item.isReplying}
           onClick={onQuote}
           onFocus={preloadContentCommentComposer}
-          onMouseDown={event => {
-            event.preventDefault();
-          }}
+          onMouseDown={event => event.preventDefault()}
           onPointerEnter={preloadContentCommentComposer}
           size="icon-sm"
           variant="ghost"
@@ -349,6 +442,26 @@ const QuoteButton = ({
     >
       <QuotesIcon aria-hidden="true" weight="duotone" />
     </TooltipGroupTrigger>
+  );
+};
+
+const CommentAuthor = ({ entry }: { entry: Entry }) => {
+  const { attribution, author, record, thread } = entry;
+  const renderAuthor = thread.display.render?.author;
+  if (record && renderAuthor) return <>{renderAuthor(record)}</>;
+
+  return author ? (
+    <UserFormat
+      className="text-foreground min-w-0 truncate font-semibold"
+      format
+      link
+      user={author}
+    />
+  ) : (
+    <AuthorAttribution
+      attribution={attribution}
+      className={attribution?.type === "guest" ? "font-semibold" : undefined}
+    />
   );
 };
 
@@ -361,25 +474,16 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
   const { render } = entry.thread.display;
 
   return (
-    <div className="flex min-h-8 min-w-0 items-center gap-2">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-sm">
-        {/* A flex row, so the name's own ellipsis shows instead of a clip. */}
-        <span className="flex min-w-0" id={entry.authorId}>
-          {render?.author ? (
-            render.author(record)
-          ) : entry.author ? (
-            <UserFormat
-              className="text-foreground min-w-0 truncate font-semibold"
-              format
-              link
-              user={entry.author}
-            />
-          ) : (
-            <span className="text-muted-foreground font-medium">
-              {t("deleted_user")}
-            </span>
-          )}
-        </span>
+    // One column on phones, with the badges and the date at full width under the
+    // buttons. From `sm` the badges follow the name, over the date.
+    <div className="grid min-h-8 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-sm sm:grid-cols-[minmax(0,auto)_minmax(min-content,1fr)_auto] sm:gap-y-0.5">
+      {/* A flex row, so the name's own ellipsis shows instead of a clip. */}
+      <span className="flex min-w-0" id={entry.authorId}>
+        <CommentAuthor entry={entry} />
+      </span>
+      {/* Who they are here; gone when there is nothing to say. */}
+      <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 empty:hidden sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        {render?.authorMeta?.(record)}
         {entry.isRecordAuthor ? (
           <Badge
             className="text-muted-foreground font-medium"
@@ -388,6 +492,9 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             {t("author_badge")}
           </Badge>
         ) : null}
+        {render?.meta?.(record, { hidden: entry.node.hidden })}
+      </div>
+      <div className="col-span-2 row-start-3 flex min-w-0 flex-wrap items-center gap-x-2 sm:row-start-2">
         {date && entry.anchorId ? (
           <a
             className="text-muted-foreground hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
@@ -422,9 +529,8 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             {t("visibility.hidden_label")}
           </span>
         ) : null}
-        {render?.meta?.(record)}
       </div>
-      <div className="-me-2 flex shrink-0 items-center gap-1">
+      <div className="col-start-2 row-start-1 -me-2 flex shrink-0 items-center gap-1 sm:col-start-3 sm:row-span-2">
         {/* How the comment landed, beside who wrote it - kept out of the
           footer, where it would read as one more reaction button. */}
         {entry.thread.display.points &&
@@ -508,11 +614,25 @@ const Reactions = ({ entry }: { entry: Entry }) => {
   );
 };
 
+/** `render.leading` and the reactions, wrapping together on narrow cards. */
+const LeadingAndReactions = ({ entry }: { entry: Entry }) => {
+  const leading = entry.thread.display.render?.leading;
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {entry.record && leading
+        ? leading(entry.record, { hidden: entry.node.hidden })
+        : null}
+      <Reactions entry={entry} />
+    </div>
+  );
+};
+
 const ExtraActions = ({ entry }: { entry: Entry }) => {
   const actions = entry.thread.display.render?.actions;
   if (!entry.record || !actions) return null;
 
-  return <>{actions(entry.record)}</>;
+  return <>{actions(entry.record, { hidden: entry.node.hidden })}</>;
 };
 
 const ReplyForm = ({
@@ -618,9 +738,9 @@ const Notice = ({
           >
             <ActionSwapIcon value={expanded ? "hide" : "show"}>
               {expanded ? (
-                <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+                <ArrowsInLineVerticalIcon aria-hidden />
               ) : (
-                <CaretUpDownIcon aria-hidden weight="duotone" />
+                <CaretUpDownIcon aria-hidden />
               )}
             </ActionSwapIcon>
             <ActionSwapText value={expanded ? "hide" : "show"}>
@@ -710,7 +830,11 @@ const ReplyRow = ({
         <HiddenGate entry={entry}>
           <div
             className={cn(
-              "px-4 transition-colors duration-150 ease-out motion-reduce:transition-none",
+              "px-4 transition-[color,background-color,box-shadow,outline-color] duration-200 ease-out motion-reduce:transition-none",
+              // An input's focus look in green: the line on the edge, the
+              // soft ring just inside it, since the card clips anything outside.
+              entry.isOutlined &&
+                "bg-success/5 ring-success outline-success/25 dark:outline-success/40 ring-1 outline-3 -outline-offset-4 ring-inset",
               (entry.isHighlighted || entry.isSelected) && "bg-primary/5",
               entry.isHighlighted && "ring-primary/50 ring-2 ring-inset",
             )}
@@ -725,7 +849,7 @@ const ReplyRow = ({
                     isFirst ? "bg-transparent" : "bg-border",
                   )}
                 />
-                <CommentAvatar entry={entry} />
+                <CommentAvatar author={entry.author} />
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -753,9 +877,11 @@ const ReplyRow = ({
                                   user={replyingToAuthor}
                                 />
                               ) : (
-                                <span className="font-medium">
-                                  {t("deleted_user")}
-                                </span>
+                                <AuthorAttribution
+                                  attribution={contentCommentAttribution(
+                                    replyingTo.record,
+                                  )}
+                                />
                               ),
                           })}
                         </p>
@@ -763,7 +889,7 @@ const ReplyRow = ({
                     </div>
                     <CommentBody entry={entry} />
                     <div className="-ms-2 flex min-h-8 items-center justify-between gap-2">
-                      <Reactions entry={entry} />
+                      <LeadingAndReactions entry={entry} />
                       <div className="ms-auto -me-2 flex items-center">
                         <ExtraActions entry={entry} />
                         <TooltipGroup>
@@ -773,6 +899,7 @@ const ReplyRow = ({
                               content={t("reply")}
                               render={
                                 <Button
+                                  aria-describedby={entry.authorId}
                                   aria-expanded={entry.item.isReplying}
                                   aria-label={t("reply")}
                                   className="text-muted-foreground"
@@ -792,10 +919,7 @@ const ReplyRow = ({
                                 />
                               }
                             >
-                              <ArrowBendUpLeftIcon
-                                aria-hidden="true"
-                                weight="duotone"
-                              />
+                              <ArrowBendUpLeftIcon aria-hidden="true" />
                             </TooltipGroupTrigger>
                           ) : null}
                           <ShareButton entry={entry} />
@@ -839,7 +963,12 @@ const ThreadReplyField = ({
       ) : (
         <CommentRevealPanel className="p-3" key="field">
           <button
-            className="border-input bg-background text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+            className={cn(
+              "border-input text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3",
+              entry.thread.display.cardVariant
+                ? "bg-card dark:bg-input/30 min-h-9 pointer-coarse:min-h-11"
+                : "bg-background py-2.5",
+            )}
             onClick={() => {
               void openContentCommentComposer(() => {
                 entry.item.setIsReplying(true);
@@ -852,7 +981,6 @@ const ThreadReplyField = ({
             <ArrowBendUpLeftIcon
               aria-hidden="true"
               className="size-4 shrink-0"
-              weight="duotone"
             />
             {t("write_reply")}
           </button>
@@ -877,6 +1005,7 @@ const ThreadHead = ({
   replyCount: number;
 }) => {
   const t = useTranslations("core.comments");
+  const Body = entry.thread.display.cardVariant ? CardContent : "div";
 
   return (
     <div
@@ -888,21 +1017,24 @@ const ThreadHead = ({
     >
       <div
         className={cn(
-          "border-b px-4 py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
-          !entry.isSelected && "bg-muted/40",
+          "px-4 py-3 transition-colors duration-150 ease-out motion-reduce:transition-none",
+          !entry.thread.display.cardVariant && [
+            "border-b",
+            !entry.isSelected && "bg-muted/40",
+          ],
         )}
       >
         <div className="flex items-center gap-3">
-          <CommentAvatar entry={entry} />
+          <CommentAvatar author={entry.author} large />
           <div className="min-w-0 flex-1">
             <CommentHeader entry={entry} />
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
+      <Body className="flex flex-col gap-2 px-4 py-3">
         <CommentBody entry={entry} />
         <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
-          <Reactions entry={entry} />
+          <LeadingAndReactions entry={entry} />
           <div className="ms-auto -me-2 flex items-center gap-2">
             {replyCount > 0 ? (
               <span className="text-muted-foreground inline-flex items-center gap-1 text-sm tabular-nums">
@@ -921,7 +1053,7 @@ const ThreadHead = ({
             </div>
           </div>
         </div>
-      </div>
+      </Body>
     </div>
   );
 };
@@ -960,6 +1092,55 @@ export const ContentCommentCard = ({
   );
 };
 
+/** The first comment of a conversation, its editor, or what is left of it. */
+const CardHead = ({
+  entry,
+  node,
+  onQuote,
+  onShownChange,
+  replyCount,
+}: {
+  entry: ReturnType<typeof useEntry>;
+  node: CommentTreeNode;
+  onQuote: React.ComponentProps<typeof ThreadHead>["onQuote"];
+  onShownChange: (shown: boolean) => void;
+  replyCount: number;
+}) =>
+  entry.record ? (
+    <HiddenGate entry={entry} onShownChange={onShownChange}>
+      {entry.item.editing ? (
+        <div className="p-4">
+          <EditComposer entry={entry} />
+        </div>
+      ) : (
+        <ThreadHead entry={entry} onQuote={onQuote} replyCount={replyCount} />
+      )}
+    </HiddenGate>
+  ) : (
+    <RemovedHeader node={node} />
+  );
+
+const CardReplies = ({
+  node,
+  replies,
+}: {
+  node: CommentTreeNode;
+  replies: ReturnType<typeof flattenReplies>;
+}) =>
+  replies.length > 0 ? (
+    <ol>
+      {replies.map((reply, index) => (
+        <ReplyRow
+          isFirst={index === 0}
+          isLast={index === replies.length - 1}
+          key={String(reply.node.id)}
+          node={reply.node}
+          replyingTo={reply.parent === node ? null : reply.parent}
+        />
+      ))}
+    </ol>
+  ) : null;
+
 /**
  * The inside of `ContentCommentCard`, memoized: a virtual list moves the card
  * on every frame a row above it grows (a reply form opening), and only the
@@ -975,52 +1156,34 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
         .toSorted((a, b) => nodeTime(a.node) - nodeTime(b.node)),
     [node],
   );
-  const replyCount = replies.length;
   // An ignored or blocked author's conversation offers no reply field until
   // the reader shows its first comment.
   const headBlocked = useUserBlockLevel(entry.author?.id) !== null;
   const [headShown, setHeadShown] = React.useState(false);
   const canReplyHere = !headBlocked || headShown || entry.isHighlighted;
 
-  return (
-    <div
-      className={cn(
-        "text-card-foreground overflow-hidden rounded-lg border",
-        entry.isHighlighted && "ring-primary/50 ring-2",
-      )}
-    >
-      {entry.record ? (
-        <HiddenGate entry={entry} onShownChange={setHeadShown}>
-          {entry.item.editing ? (
-            <div className="p-4">
-              <EditComposer entry={entry} />
-            </div>
-          ) : (
-            <ThreadHead
-              entry={entry}
-              onQuote={startQuote}
-              replyCount={replyCount}
-            />
-          )}
-        </HiddenGate>
-      ) : (
-        <RemovedHeader node={node} />
-      )}
+  const variant = entry.thread.display.cardVariant;
+  const outline = cn(
+    entry.isOutlined &&
+      "border-success ring-success/25 dark:ring-success/40 ring-3",
+    entry.isHighlighted && "ring-primary/50 ring-2",
+  );
+  const conversation = (
+    <>
+      <CardHead
+        entry={entry}
+        node={node}
+        onQuote={startQuote}
+        onShownChange={setHeadShown}
+        replyCount={replies.length}
+      />
       {replies.length > 0 || (entry.record && canReplyHere) ? (
-        <div className="bg-muted/40 dark:bg-background border-t">
-          {replies.length > 0 ? (
-            <ol>
-              {replies.map((reply, index) => (
-                <ReplyRow
-                  isFirst={index === 0}
-                  isLast={index === replies.length - 1}
-                  key={String(reply.node.id)}
-                  node={reply.node}
-                  replyingTo={reply.parent === node ? null : reply.parent}
-                />
-              ))}
-            </ol>
-          ) : null}
+        <div
+          className={
+            variant ? undefined : "bg-muted/40 dark:bg-background border-t"
+          }
+        >
+          <CardReplies node={node} replies={replies} />
           {canReplyHere ? (
             <div className={cn(replies.length > 0 && "border-t")}>
               <ThreadReplyField
@@ -1032,6 +1195,24 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
           ) : null}
         </div>
       ) : null}
+    </>
+  );
+
+  return variant ? (
+    <Card
+      className={cn("overflow-hidden", entry.isOutlined && "border", outline)}
+      variant={variant}
+    >
+      {conversation}
+    </Card>
+  ) : (
+    <div
+      className={cn(
+        "text-card-foreground overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+        outline,
+      )}
+    >
+      {conversation}
     </div>
   );
 });

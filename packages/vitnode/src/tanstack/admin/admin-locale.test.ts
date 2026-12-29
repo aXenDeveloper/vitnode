@@ -38,9 +38,6 @@ describe("no helper in this feature can produce a /pl/admin URL", () => {
   const adminPaths = [ADMIN_ENTRY_PATH, ADMIN_HOME_PATH];
 
   it.each(adminPaths)("localizing %s into Polish is a no-op", path => {
-    // The rule every link goes through. If `/admin` ever left the ignored list,
-    // this is the assertion that would fail rather than a page 404ing in
-    // production.
     expect(
       routing.localizeUrl(new URL(path, "https://x.invalid"), "pl").pathname,
     ).toBe(path);

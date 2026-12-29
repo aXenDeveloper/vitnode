@@ -12,8 +12,10 @@ export const commentContentType = defineContentType({
 
   fields: {
     slug: field.slug({ generated: true }),
-    body: field.richText({ required: true }),
-    author: field.user(),
+    // Archived discussions: a private file may be confirmed for one post, and a
+    // post whose author has no account may say who wrote it.
+    body: field.richText({ attachmentBindings: true, required: true }),
+    author: field.user({ historicalAttribution: true }),
     topic: field.relation({
       target: () => topicContentType,
       required: true,
@@ -33,7 +35,7 @@ export const commentContentType = defineContentType({
   trash: { retentionDays: 30 },
   autoTranslate: { fields: ["body"] },
   // A comment has no title of its own, so moderators read its body.
-  reports: { snapshotFields: ["body"] },
+  reports: { titleField: "body", snapshotFields: ["body"] },
   reactions: true,
   editorial: { revisions: { retention: 20 } },
 

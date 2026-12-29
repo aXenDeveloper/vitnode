@@ -1,0 +1,17 @@
+{
+  "title": "Brand",
+  "description": "VitNode logos, avatars, social media graphics and Tabby the pet",
+  "icon": "Sparkle",
+  "root": true,
+  "pages": [
+    "index",
+    "---Identity---",
+    "logos",
+    "avatars",
+    "pet",
+    "---Social media---",
+    "social-media-covers",
+    "social-posts",
+    "link-previews"
+  ]
+}

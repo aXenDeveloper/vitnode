@@ -24,7 +24,21 @@ export interface EditorInsertAreaRequest {
 
 export type VisualEditorSaveStatus = "error" | "idle" | "saved" | "saving";
 
+export type EditorPreviewDevice = "desktop" | "phone" | "tablet";
+
 export interface VisualEditorContextValue {
+  /** Whether another draft edit can be reapplied. */
+  canRedo: boolean;
+  /** Whether the most recent draft edit can be reverted. */
+  canUndo: boolean;
+  /** Simulated container size of every widget zone in preview. */
+  previewDevice: EditorPreviewDevice;
+  /** Reapply an undone edit. Saving or discarding clears draft history. */
+  redo: () => void;
+  /** Change preview width without altering the layout. */
+  setPreviewDevice: (device: EditorPreviewDevice) => void;
+  /** Restore the draft before its last edit. */
+  undo: () => void;
   arrivingNodeId: null | string;
   canInsertBlock: (type: string) => boolean;
   dirty: boolean;

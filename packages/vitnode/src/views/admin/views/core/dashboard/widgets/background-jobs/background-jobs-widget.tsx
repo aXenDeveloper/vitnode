@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
@@ -13,18 +12,11 @@ import { cn } from "cn";
 import { useNow, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminCronSummary } from "./summary-query";
 
@@ -52,7 +44,7 @@ const VERDICT_ICON: Record<BackgroundJobsVerdict, React.ElementType> = {
   failed: XCircleIcon,
   first_run: ClockIcon,
   idle: CheckCircleIcon,
-  running: SpinnerGapIcon,
+  running: lineIcon(SpinnerGapIcon),
 };
 
 const VERDICT_TONE: Record<BackgroundJobsVerdict, string> = {
@@ -60,7 +52,7 @@ const VERDICT_TONE: Record<BackgroundJobsVerdict, string> = {
   failed: "text-destructive",
   first_run: "text-muted-foreground",
   idle: "text-success",
-  running: "text-primary motion-safe:animate-spin",
+  running: "text-primary",
 };
 
 const STATUS_TONE: Record<SchedulerStatus, { dot: string; text: string }> = {
@@ -78,8 +70,8 @@ const jobsLayout =
 
 const BackgroundJobsSkeleton = () => (
   <div aria-hidden="true" className={jobsLayout}>
-    <div className="flex items-start gap-3">
-      <Skeleton className="size-5 shrink-0 rounded-full" />
+    <div className="flex items-start gap-2.5">
+      <Skeleton className="size-8 shrink-0 rounded-lg" />
       <div className="flex flex-1 flex-col gap-2">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-4 w-full max-w-sm" />
@@ -175,14 +167,24 @@ const Verdict = ({ summary }: { summary: AdminCronSummary }) => {
                 : t("verdict.idle.desc", { count: queue.completedLastDay });
 
   return (
-    <div className="flex items-start gap-3">
-      <Icon
-        aria-hidden="true"
-        className={cn("mt-0.5 size-5 shrink-0", VERDICT_TONE[verdict])}
-        weight="duotone"
-      />
+    <div className="flex items-start gap-2.5">
+      <span
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-lg bg-current/10",
+          VERDICT_TONE[verdict],
+        )}
+      >
+        <Icon
+          aria-hidden
+          className={cn(
+            "size-5",
+            verdict === "running" && "motion-safe:animate-spin",
+          )}
+          weight="duotone"
+        />
+      </span>
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
-        <p className="font-medium text-balance">{title}</p>
+        <p className="font-semibold text-balance">{title}</p>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {desc}
         </p>
@@ -216,7 +218,6 @@ const RunningJobs = ({
             <SpinnerGapIcon
               aria-hidden="true"
               className="text-primary size-4 shrink-0 motion-safe:animate-spin"
-              weight="duotone"
             />
             <span
               className="min-w-0 flex-1 truncate font-mono text-xs"
@@ -366,26 +367,18 @@ export const BackgroundJobsWidget = () => {
 
   if (query.isError) {
     return (
-      <Empty className="flex-1 p-0" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <GearIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="flex-1 p-0"
+        description={t("load_error.desc")}
+        icon={<GearIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+          size: "sm",
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 
@@ -402,14 +395,13 @@ export const BackgroundJobsWidget = () => {
       )}
       <SchedulerLine summary={summary} />
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         {summary.queue === null ? null : (
           <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
             {t("unfinished_jobs")}
             <ArrowRightIcon
               aria-hidden="true"
-              className="size-4"
-              weight="duotone"
+              className="size-4 rtl:rotate-180"
             />
           </AdminLink>
         )}
@@ -417,8 +409,7 @@ export const BackgroundJobsWidget = () => {
           {t("cron")}
           <ArrowRightIcon
             aria-hidden="true"
-            className="size-4"
-            weight="duotone"
+            className="size-4 rtl:rotate-180"
           />
         </AdminLink>
       </div>

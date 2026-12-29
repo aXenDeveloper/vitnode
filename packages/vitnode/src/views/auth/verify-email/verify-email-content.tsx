@@ -20,7 +20,7 @@ export const BackToSignIn = ({ to = AUTH_HREF.signIn }: { to?: string }) => {
       replace
       to={to}
     >
-      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" weight="duotone" />
+      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
       {t("back")}
     </Link>
   );

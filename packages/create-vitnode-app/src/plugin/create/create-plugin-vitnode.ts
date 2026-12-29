@@ -123,22 +123,14 @@ export const createPluginVitNode = async ({
   pluginName: string;
   pluginPath: string;
 }) => {
-  const packageManager = getPackageManagerFromRoot(process.cwd());
-
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = dirname(__filename);
-  const templatePath = join(
-    __dirname,
-    "..",
-    "..",
-    "..",
-    "..",
-    "copy-of-vitnode-plugin",
-    "root",
-  );
+  // `validationProjectForPlugin` made sure this is the workspace root.
+  const rootPath = process.cwd();
+  const packageManager = getPackageManagerFromRoot(rootPath);
+  const packageRoot = fileURLToPath(new URL("../../../..", import.meta.url));
+  const templatePath = join(packageRoot, "copy-of-vitnode-plugin", "root");
   if (!existsSync(templatePath)) {
     log.error(
-      `${color.red("Error!")} Template path ${color.cyan(templatePath)} does not exist.`,
+      `${color.red("Error!")} Template path ${color.cyan(templatePath)} doesn’t exist.`,
     );
     process.exit(1);
   }
@@ -160,9 +152,8 @@ export const createPluginVitNode = async ({
   await cp(templatePath, pluginPath, { recursive: true });
 
   const npmIgnoreTemplatePath = join(pluginPath, "npmignore.template");
-  const dotNpmIgnorePath = join(pluginPath, ".npmignore");
   if (existsSync(npmIgnoreTemplatePath)) {
-    await rename(npmIgnoreTemplatePath, dotNpmIgnorePath);
+    await rename(npmIgnoreTemplatePath, join(pluginPath, ".npmignore"));
   }
 
   spinner.message("Writing the plugin's first route and API...");
@@ -183,36 +174,20 @@ export const createPluginVitNode = async ({
   if (oxlint) {
     spinner.message("Setting up Oxlint...");
     const templateOxlintPath = join(
-      __dirname,
-      "..",
-      "..",
-      "..",
-      "..",
+      packageRoot,
       "copy-of-vitnode-app",
       "oxlint-react",
     );
-
     if (!existsSync(templateOxlintPath)) {
       spinner.error(
         `${color.red("Error!")} Oxlint template path ${color.cyan(
           templateOxlintPath,
-        )} does not exist.`,
+        )} doesn’t exist.`,
       );
       process.exit(1);
     }
 
     await cp(templateOxlintPath, pluginPath, { recursive: true });
-  }
-
-  // Find the root of the monorepo (where turbo.json is located)
-  let rootPath = process.cwd();
-  let currentDir = rootPath;
-  while (currentDir !== dirname(currentDir)) {
-    if (existsSync(join(currentDir, "turbo.json"))) {
-      rootPath = currentDir;
-      break;
-    }
-    currentDir = dirname(currentDir);
   }
 
   spinner.message("Adding plugin to workspace packages...");
@@ -253,7 +228,7 @@ export const createPluginVitNode = async ({
       // `stop` below has a spinner to close with the success line.
       spinner.clear();
       log.warn(
-        `${color.yellow("Could not build")} ${color.cyan(pluginName)}. Run ${color.cyan(`${packageManager.split("@")[0]} run ${BUILD_SCRIPT}`)} in ${color.cyan(relative(rootPath, pluginPath))} and restart your dev server.`,
+        `${color.yellow("Couldn’t build")} ${color.cyan(pluginName)}. Run ${color.cyan(`${packageManager.split("@")[0]} run ${BUILD_SCRIPT}`)} in ${color.cyan(relative(rootPath, pluginPath))} and restart your dev server.`,
       );
       console.log(color.dim(build.output.trimEnd()));
       spinner.start("Finishing up...");

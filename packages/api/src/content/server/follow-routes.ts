@@ -15,6 +15,7 @@ import { followDeliverySchema } from "../../lib/notifications/follow";
 import { NOTIFICATION_EMAIL_MODES } from "../../lib/notifications/types";
 import { loadPublicPeople, zodPublicPerson } from "../../lib/public-people";
 import { buildRoute } from "../../lib/route";
+import { json, jsonBody } from "../../modules/openapi";
 import { CONTENT_ACCESS_PRIVATE_HEADERS } from "../access/server/http";
 import { contentTypeName } from "../admin/labels";
 import { ContentEngineError } from "../errors";
@@ -108,10 +109,7 @@ export const buildFollowRoutes = <
   };
 
   const responses = {
-    200: {
-      content: { "application/json": { schema: zodContentFollowState } },
-      description: "The viewer's follow",
-    },
+    200: json(zodContentFollowState, "The viewer's follow"),
     400: { description: "Malformed id or delivery" },
     401: { description: "Not signed in" },
     404: { description: `${name} not found` },
@@ -154,10 +152,7 @@ export const buildFollowRoutes = <
       path: "/{id}/follow",
       description: `Follow a ${name}: \`{}\` with the account defaults, or a \`delivery\` and \`anonymous\` to save`,
       request: {
-        body: {
-          content: { "application/json": { schema: zodContentFollowBody } },
-          required: true,
-        },
+        body: jsonBody(zodContentFollowBody),
         params,
       },
       responses,
@@ -211,10 +206,7 @@ export const buildFollowRoutes = <
         query: z.object({ cursor: z.string().max(200).optional() }),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodContentFollowers } },
-          description: "Followers",
-        },
+        200: json(zodContentFollowers, "Followers"),
         400: { description: "Malformed id" },
         401: { description: "Not signed in" },
         404: { description: `${name} not found` },

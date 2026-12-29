@@ -1,0 +1,176 @@
+---
+title: Import profile fields
+description: Create custom VitNode profile fields from another system in your own transaction, and store members' old answers without showing them to more people.
+icon: ListPlus
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import fields from '../../guides/users/profile-fields-list.webp'
+
+`insertImportedProfileField` creates a [custom profile field](/docs/dev/working-with-users/profile-fields#custom-profile-fields) inside a transaction you already have. Use it in an import script. It checks no permission, so never call it with values from a request.
+
+## Before you begin
+
+- Decide for each field who may see it. Old answers can be sensitive.
+- Create the categories in **AdminCP → Core → Members → Profile fields**. An import doesn't create them.
+
+## Import a field
+
+Keep a table that says which field each source field became:
+
+```ts title="plugins/archive/src/database/profile-fields.ts"
+import { camelCase } from 'drizzle-orm/pg-core'
+
+export const archive_fields = camelCase.table.withRLS('archive_fields', t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(), // "field:7"
+  fieldId: t.integer().notNull(),
+  options: t.jsonb().$type<{ optionId: string; sourceId: string }[]>().notNull(),
+}))
+```
+
+```ts title="plugins/archive/src/lib/import-field.ts"
+import type { Context } from 'hono'
+
+import { insertImportedProfileField } from '@vitnode/api/lib/profile-fields/import-field.server'
+
+import { archive_fields } from '@/database/profile-fields'
+
+const en = (value: string) => [{ languageCode: 'en', value }]
+
+export const importPlatform = async (c: Context): Promise<void> => {
+  await c.get('db').transaction(async tx => {
+    const { fieldId, options } = await insertImportedProfileField(c, tx, {
+      audience: 'members',
+      categoryId: 1,
+      editableBy: 'member',
+      key: 'platform',
+      label: en('Platform'),
+      required: false,
+      roleIds: [],
+      settings: {
+        options: [
+          { archived: false, label: en('PC'), sourceId: '0' },
+          { archived: true, label: en('Amiga'), sourceId: '1' },
+        ],
+      },
+      status: 'active',
+      type: 'select',
+    })
+    await tx
+      .insert(archive_fields)
+      .values({ fieldId, options, sourceId: 'field:7' })
+  })
+}
+```
+
+The field is now the last one in its category:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={fields} alt="AdminCP list of profile fields grouped by category, with a custom field below the built-in names" />
+
+## Field settings
+
+Only `description` is optional. Everything else has to be said, so a missing setting never makes a field public or required.
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `key` | `string` | The part after `custom.`: 2 to 40 lowercase letters, digits and `_`, starting with a letter |
+| `type` | `string` | `text`, `textarea`, `url`, `integer`, `date`, `checkbox`, `select` or `multiselect` |
+| `label`, `description` | `{ languageCode, value }[]` | Plain text, up to 100 and 300 characters. Each language must be one the app has and doesn't turn off |
+| `categoryId` | `number` | A category of the site |
+| `audience` | `string` | [Who can see an answer](/docs/dev/working-with-users/profile-fields#who-sees-and-edits-an-answer): `public`, `members`, `owner` or `staff` |
+| `editableBy` | `string` | `member` or `staff` |
+| `required` | `boolean` | With `true`, members can't save their profile settings without an answer |
+| `roleIds` | `number[]` | Roles that have the field, or `[]` for every member |
+| `status` | `string` | `active`, or `disabled` to hide the field for now |
+| `settings` | `object` | The limits of the type |
+
+| Type | `settings` |
+| --- | --- |
+| `text`, `textarea` | `{ maxLength }`, up to 255 and 2,000 |
+| `integer` | `{ minValue, maxValue }`, each a number or `null` for no limit |
+| `date` | `{ minDate, maxDate }`, each `YYYY-MM-DD` or `null` |
+| `select` | `{ options }`, up to 50, each `{ sourceId, label, archived }` |
+| `multiselect` | `{ options, maxSelections }`, with `null` for no limit |
+| `url`, `checkbox` | None |
+
+The call returns `{ fieldId, key, options }`. `options` says which `optionId` each `sourceId` became. An answer holds option ids, so store the list.
+
+VitNode has no patterns, HTML, file or decimal fields, never asks for a field at sign-up and doesn't search answers. Such settings are refused, not dropped.
+
+## Import answers
+
+Check the answers with the same rules as for staff, then store the ones the member doesn't have yet. This works in the transaction that created the field, and in a later one:
+
+```ts title="plugins/archive/src/lib/import-answer.ts"
+import type { Context } from 'hono'
+import type { ProfileFieldAudience } from '@vitnode/api/lib/profile-fields/contract'
+
+import { narrowerProfileFieldAudience } from '@vitnode/api/lib/profile-fields/policy'
+import {
+  insertMissingProfileAnswers,
+  readProfileFieldDefinitions,
+} from '@vitnode/api/lib/profile-fields/service.server'
+import { planProfileFieldWrite } from '@vitnode/api/lib/profile-fields/write'
+
+interface OldAnswer {
+  fieldId: number
+  shownTo: ProfileFieldAudience // who could see it in the old system
+  userId: number
+  value: boolean | number | string | string[]
+}
+
+export const importAnswer = async (
+  tx: Omit<Context['var']['db'], '$client'>,
+  { fieldId, shownTo, userId, value }: OldAnswer,
+): Promise<string> => {
+  const planned = planProfileFieldWrite({
+    canRead: () => true,
+    canWrite: definition => definition.id === fieldId,
+    definitions: await readProfileFieldDefinitions(tx),
+    isRequired: () => false,
+    stored: new Map(),
+    write: { values: { [fieldId]: value } },
+    writer: 'staff',
+  })
+  if (!planned.ok) return planned.errors[0].code
+
+  const stored = await insertMissingProfileAnswers(tx, userId, {
+    upserts: planned.plan.upserts.map(answer => ({
+      ...answer,
+      audience: narrowerProfileFieldAudience(answer.audience, shownTo), // [!code highlight]
+    })),
+  })
+
+  return stored.length > 0 ? 'stored' : 'kept'
+}
+```
+
+- **Privacy:** a planned answer gets the audience of its field. The highlighted line keeps it as narrow as it was for this member.
+- **Newer answers:** an answer the member has stays, also one they save at the same moment. One they cleared looks like one that was never there, so check your own table first.
+- **After the commit:** call `invalidateProfileFieldPages()` from the same module, with a member's id, or once without it after many. From a script, that reaches the running app [only through Redis](/docs/dev/advanced/server-scripts).
+- **Word filters** aren't applied.
+
+## Errors
+
+`insertImportedProfileField` throws a `ProfileFieldImportError` before it writes anything, so your transaction stays usable. `field` names the key.
+
+| `code` | When |
+| --- | --- |
+| `setting_required` | A setting is missing |
+| `not_allowed` | VitNode has nothing for this key, or the type doesn't use it |
+| `type_unsupported` | VitNode has no such type |
+| `invalid` | A value has the wrong type or is out of range, something is named twice, or every choice is archived |
+| `incompatible` | Members fill in a field only staff see, or a field for staff is required |
+| `key_reserved` | The key would shadow a built-in field, such as `email` |
+| `key_taken` | A field has the key. `fieldId` names it. It may be shown to more people, so don't reuse it automatically |
+| `language_unknown`, `language_disabled` | The app doesn't have the language, or its config turns it off |
+| `role_unknown` | A role doesn't exist. `roleIds` names it |
+| `category_unknown` | No such category |
+| `limit_reached` | The site has 50 custom fields |
+| `transaction_required` | `tx` isn't a transaction |
+
+## What stays quiet
+
+Neither function emits an event, so a plugin that listens to [`profile_field.created`](/docs/dev/events/built-in-events/users-and-roles#profile-field-events) or `user.profile_fields.updated` hears nothing. A new field gets a system entry in [Activity Logs](/docs/dev/audit-logs), dated now. Answers get none.
+
+Until your transaction ends, administrators who change a profile field wait. Create the fields in a short transaction of their own when there are many answers.

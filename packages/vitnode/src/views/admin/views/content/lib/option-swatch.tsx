@@ -5,7 +5,7 @@ export const ContentOptionSwatch = ({ option }: { option: ContentOption }) => (
     {!!option.color && (
       <span
         aria-hidden
-        className="border-border/50 size-3 shrink-0 rounded-[4px] border"
+        className="border-border/50 size-3 shrink-0 rounded-sm border"
         style={{ backgroundColor: option.color }}
       />
     )}

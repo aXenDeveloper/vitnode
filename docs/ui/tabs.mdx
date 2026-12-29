@@ -1,0 +1,105 @@
+---
+title: Tabs
+description: Switch between related panels with a segmented control.
+icon: Layout
+---
+
+Click a tab or drag the raised segment to another tab. To pick a setting
+without changing panels, use a [Toggle Group](/docs/ui/toggle-group).
+
+## Preview
+
+<Playground
+  name="tabs"
+  type={{
+    variant: {
+      description:
+        'Choose a raised segment on a muted track or an underline for `TabsList`.',
+      type: 'default | line',
+      default: 'default',
+    },
+    orientation: {
+      description:
+        'Lays the triggers out in a row or a column beside the panels.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    defaultValue: {
+      description: 'The tab selected on the first render.',
+      type: 'string | number | null',
+      default: '0',
+    },
+    value: {
+      description: 'Controls the selected tab.',
+      type: 'string | number | null',
+    },
+    onValueChange: {
+      description: 'Called when another tab is selected.',
+      type: '(value, eventDetails) => void',
+    },
+    disabled: {
+      description: 'On `TabsTrigger`: shows the tab but blocks selecting it.',
+      type: 'boolean',
+      default: 'false',
+    },
+    keepMounted: {
+      description:
+        'On `TabsContent`: keeps the panel in the DOM while it is hidden.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsPanels,
+  TabsTrigger,
+} from '@vitnode/core/components/ui/tabs'
+```
+
+```tsx
+<Tabs defaultValue="profile">
+  <TabsList aria-label="Account settings">
+    <TabsTrigger value="profile">Profile</TabsTrigger>
+    <TabsTrigger value="security">Security</TabsTrigger>
+  </TabsList>
+  <TabsPanels>
+    <TabsContent value="profile">Display name and photo</TabsContent>
+    <TabsContent value="security">Password and sign-in methods</TabsContent>
+  </TabsPanels>
+</Tabs>
+```
+
+Give the list a name with `aria-label` or `aria-labelledby`. Match each trigger
+to its panel with the same `value`. Use `orientation="vertical"` on `Tabs` to
+stack the tabs beside the panels.
+
+## Interaction
+
+- Arrow keys move focus. Press **Enter** or **Space** to select the focused
+  tab. Set `activateOnFocus` on `TabsList` to select as focus moves.
+- Drag from the selected button to switch panels as you cross the other
+  buttons. Dragging skips disabled tabs and links.
+- The indicator glides from the previous selection. If you change direction,
+  it continues from its current position. Wrap the panels in `TabsPanels` to animate
+  height changes and clip the outgoing panel.
+- Keyboard selection is immediate. With reduced motion, only the panels fade.
+
+## Keep panels mounted
+
+Inactive panels unmount. In forms, pass `keepMounted` so fields on hidden tabs
+still submit. [Auto Form](/docs/ui/auto-form) does this for its tabs.
+
+```tsx
+<TabsContent keepMounted value="overview">
+```
+
+## API Reference
+
+[Base UI - Tabs](https://base-ui.com/react/components/tabs)

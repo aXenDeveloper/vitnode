@@ -77,9 +77,8 @@ const pinnedGeneration = async (
 
 /**
  * A generation-keyed read-through: `<prefix>:g<generation>:<sha256(key)>`.
- *
- * Concurrent misses for the same key in one process share one load, and the
- * value is wrapped so a cached `null` is a hit rather than a miss.
+ * Concurrent misses in one process share one load, and the value is wrapped so
+ * a cached `null` is a hit.
  */
 const rememberInGeneration = async <T>(
   c: Context,
@@ -201,12 +200,11 @@ const containerGenerationKey = (definitionId: string): string =>
 export const bumpContentContainerGeneration = async (
   c: Context,
   definitionId: string,
+  // Usually nothing retries it: a failed bump leaves the tree until its TTL
+  // rather than failing the request.
+  { strict = false }: { strict?: boolean } = {},
 ): Promise<void> => {
-  // Runs after the container write commits, with no retry behind it: a failed
-  // bump leaves the tree until its TTL rather than failing the request.
-  await bumpGeneration(c, containerGenerationKey(definitionId), {
-    strict: false,
-  });
+  await bumpGeneration(c, containerGenerationKey(definitionId), { strict });
 };
 
 /** One container collection's `{ id, parentId }` tree, cached per generation. */

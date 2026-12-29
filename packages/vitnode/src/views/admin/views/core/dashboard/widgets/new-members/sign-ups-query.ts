@@ -8,7 +8,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_DASHBOARD_SCREEN,
   adminScopedQueryKey,
@@ -31,11 +31,7 @@ export const fetchSignUps = async (
     path: "/sign-ups",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the sign-ups");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the sign-ups");
 };
 
 export const signUpsQueryOptions = ({

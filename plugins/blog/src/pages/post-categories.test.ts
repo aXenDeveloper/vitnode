@@ -6,6 +6,7 @@ import { postCategories } from "./post-categories";
 const category = (id: number, canComment = true) => ({
   access: {
     canComment,
+    canCreate: true,
     canDownloadAttachments: true,
     canRead: true,
     canView: true,

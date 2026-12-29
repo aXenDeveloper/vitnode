@@ -13,13 +13,10 @@ export const runCronInBrowser: RunCron = async id => {
       args: { params: { id: String(id) } },
       method: "post",
       module: "admin/advanced/cron",
-      options: { credentials: "include" },
       path: "/{id}",
     });
 
-    if (!response.ok) return { error: "Failed to run cron job" };
-
-    return undefined;
+    return response.ok ? undefined : { error: "Failed to run cron job" };
   } catch {
     return { error: "Failed to run cron job" };
   }

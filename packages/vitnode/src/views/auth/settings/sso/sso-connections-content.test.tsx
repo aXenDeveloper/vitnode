@@ -284,7 +284,9 @@ describe("SsoConnectionsContent profile fields", () => {
         sources: { avatar: "google" },
         sync: {},
       });
-      expect(success).toHaveBeenCalledWith(label("source.saved_from"));
+      expect(success).toHaveBeenCalledWith(label("source.saved_from"), {
+        description: label("source.saved_from_desc"),
+      });
     });
   });
 

@@ -1,9 +1,8 @@
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 // @vitest-environment node
 import React from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { beforeAll, expect, test } from "vitest";
-
-import { HouseIcon } from "@phosphor-icons/react/ssr";
 
 import { DynamicIcon } from "./dynamic-icon";
 import {

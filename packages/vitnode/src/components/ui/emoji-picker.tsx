@@ -2,11 +2,30 @@ import { EmojiPicker as Picker } from "@ferrucc-io/emoji-picker";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { textFieldControlClassName } from "./field-styles";
+
 export const EMOJI_PICKER_EMOJIS_PER_ROW = 9;
 export const EMOJI_PICKER_EMOJI_SIZE = 30;
 export const EMOJI_PICKER_LIST_HEIGHT = 288;
-export const EMOJI_PICKER_INPUT_CLASS =
-  "bg-muted text-foreground focus:ring-ring h-8 text-base focus:ring-2 pointer-fine:text-sm";
+const inputClassName = `${textFieldControlClassName} dark:text-card-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground h-9 ps-8 text-base focus:ring-0 pointer-fine:text-sm`;
+
+/** Keep the editor and form search fields in sync with the icon grid. */
+export const EmojiPickerSearch = ({
+  autoFocus,
+  placeholder,
+}: {
+  autoFocus?: boolean;
+  placeholder: string;
+}) => (
+  <Picker.Header className="[&_svg]:text-muted-foreground p-2">
+    <Picker.Input
+      aria-label={placeholder}
+      autoFocus={autoFocus}
+      className={inputClassName}
+      placeholder={placeholder}
+    />
+  </Picker.Header>
+);
 
 /**
  * A searchable emoji grid. Calls `onSelect` with the picked emoji; `height` is
@@ -30,20 +49,17 @@ export const EmojiPicker = ({
       emojisPerRow={EMOJI_PICKER_EMOJIS_PER_ROW}
       onEmojiSelect={onSelect}
     >
-      <Picker.Header className="px-2 pt-2 pb-1">
-        <Picker.Input
-          autoFocus={autoFocus}
-          className={EMOJI_PICKER_INPUT_CLASS}
-          placeholder={t("search_emoji")}
-        />
-      </Picker.Header>
+      <EmojiPickerSearch
+        autoFocus={autoFocus}
+        placeholder={t("search_emoji")}
+      />
 
       <Picker.Group>
         <Picker.List containerHeight={height} />
       </Picker.Group>
 
-      <div className="flex min-h-11 items-center gap-1 border-t px-2 py-1">
-        <Picker.Preview className="min-w-0 flex-1 border-0 bg-transparent p-0">
+      <div className="bg-muted/50 text-foreground flex h-11 items-center gap-1 border-t px-3">
+        <Picker.Preview className="min-w-0 flex-1 border-0 bg-transparent p-0 dark:bg-transparent">
           {({ previewedEmoji }) => (
             <span className="flex min-w-0 items-center gap-2">
               {previewedEmoji ? (

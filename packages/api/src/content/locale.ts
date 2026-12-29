@@ -43,8 +43,7 @@ export const parseAcceptLanguage = (header: string): string[] =>
 
       return [{ q: parsed, tag }];
     })
-    // A stable sort, so two tags with the same `q` keep the order they were sent
-    // in - which is the order the client meant.
+    // A stable sort: tags with the same `q` keep the order the client sent.
     .sort((a, b) => b.q - a.q)
     .map(entry => entry.tag);
 
@@ -109,9 +108,8 @@ export const resolveContentPublicLocale = ({
       return { locale: negotiated, source: "negotiated" };
   }
 
-  // The default locale is not required to be in `available`: an install that
-  // switched its own default off is misconfigured, and the boot guard says so far
-  // more usefully than a 404 here would.
+  // The default locale may be missing from `available`: the boot guard reports
+  // that misconfiguration more usefully than a 404 here would.
   const matched = byNormalized.get(normalizeContentLocale(defaultLocale));
 
   return { locale: matched ?? defaultLocale, source: "default" };

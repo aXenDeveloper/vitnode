@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 
 import { cn } from "cn";
 
@@ -19,9 +19,9 @@ export const categoryBorder =
 export const BlogCategorySwatch = ({
   category,
   className,
-}: {
+  ...props
+}: Omit<ComponentProps<"span">, "children" | "style"> & {
   category?: Pick<BlogCategory, "color">;
-  className?: string;
 }) => (
   <span
     aria-hidden="true"
@@ -30,5 +30,6 @@ export const BlogCategorySwatch = ({
       className,
     )}
     style={categoryStyle(category)}
+    {...props}
   />
 );

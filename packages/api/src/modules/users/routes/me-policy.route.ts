@@ -1,5 +1,4 @@
 import { z } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import {
@@ -8,6 +7,8 @@ import {
 } from "@/lib/personal-info-policy";
 import { BROWSE_ANONYMOUSLY_POLICIES } from "@/lib/user-presence";
 import { resolveBrowseAnonymouslyPolicies } from "@/models/user-presence";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const mePolicyRoute = buildRoute({
   route: {
@@ -16,26 +17,19 @@ export const mePolicyRoute = buildRoute({
       "What the signed-in user may change on their own account, from their roles.",
     path: "/me/policy",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodPersonalInfoPolicy.extend({
-              browseAnonymously: z.enum(BROWSE_ANONYMOUSLY_POLICIES),
-            }),
-          },
-        },
-        description: "Account allowances",
-      },
+      200: json(
+        zodPersonalInfoPolicy.extend({
+          browseAnonymously: z.enum(BROWSE_ANONYMOUSLY_POLICIES),
+        }),
+        "Account allowances",
+      ),
       401: {
         description: "Not signed in",
       },
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const [personalInfo, browseAnonymously] = await Promise.all([
       resolvePersonalInfoPolicy(c, user),

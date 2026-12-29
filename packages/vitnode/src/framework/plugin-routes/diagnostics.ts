@@ -36,9 +36,6 @@ export const annotatePluginRouteError = (
 
 /**
  * Runs a step of the compilation with {@link annotatePluginRouteError} applied.
- *
- * A wrapper rather than a `try`/`catch` at each call site, so every step of the
- * compiler is annotated the same way and adding one cannot mean forgetting to.
  */
 export const withPluginRouteDiagnostics = <T>(
   routesSpecifiers: ReadonlyMap<string, string>,

@@ -14,6 +14,7 @@ import {
   CONTENT_EDITORIAL_FIELDS,
   CONTENT_PUBLICATION_FIELDS,
   CONTENT_SYSTEM_FIELDS,
+  CONTENT_THREAD_FIELDS,
   CONTENT_VISIBILITY_FIELDS,
 } from "../const";
 import { partitionContentFields } from "../localization";
@@ -40,6 +41,8 @@ export const contentRecordShape = (
     // Read with every row, so a write and the admin detail can tell a record
     // in the Recycle Bin from a live one without a second query.
     ...(definition.trash.enabled ? ["trashedAt"] : []),
+    // A deleted reply with answers keeps its row; without these it reads as public.
+    ...(definition.thread.enabled ? CONTENT_THREAD_FIELDS : []),
   ];
   const ownColumnNames = [
     ...generatedColumnNames,

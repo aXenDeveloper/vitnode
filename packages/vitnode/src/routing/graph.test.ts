@@ -145,9 +145,8 @@ describe("nesting", () => {
     const graph = buildPluginRouteGraph(manifestOf(settings()));
     const parent = graph.byId.get("@vitnode/example:settings");
 
-    // The index first, then the two siblings in path order: a shorter path sorts
-    // ahead of a longer one that starts the same way, and nothing here depends
-    // on the order the routes were declared in.
+    // A shorter path sorts ahead of a longer one that starts the same way,
+    // whatever the declaration order.
     expect(parent?.children.map(node => node.route.routeId)).toEqual([
       "settings-index",
       "devices",
@@ -212,8 +211,8 @@ describe("nesting", () => {
   });
 
   /**
-   * Parents before children, which is what lets a router be built in one pass:
-   * by the time a node is reached, the route it hangs from exists.
+   * Lets a router be built in one pass: the parent of every node already
+   * exists.
    */
   it("orders nodes with every parent before its children", () => {
     const graph = buildPluginRouteGraph(
@@ -496,10 +495,7 @@ describe("two routes answering one URL", () => {
     ]);
   });
 
-  /**
-   * The same clash inside one plugin: a layout and a page at its path that is
-   * not the layout's child. Legal-looking, and the router refuses it too.
-   */
+  /** The router refuses this one too. */
   it("refuses a page at its own plugin's layout path that is not its index", () => {
     const error = thrownBy(() =>
       buildPluginRouteGraph(
@@ -544,8 +540,6 @@ describe("requirements", () => {
       ),
     );
 
-    // Declared where it is decided, and inherited by the tree rather than
-    // restated: a page under the frame says nothing about sessions.
     expect(graph.byId.get("@vitnode/example:index")?.route.requires).toBeNull();
     expect(nodeOf(graph, "@vitnode/example:settings").route.requires).toBe(
       "authenticated",
@@ -659,10 +653,6 @@ describe("requirements", () => {
     ).not.toThrow();
   });
 
-  /**
-   * A requirement first declared *below* an unguarded root is not in conflict
-   * with anything - there is nothing above it to disagree with.
-   */
   it("accepts a requirement introduced part-way down an open subtree", () => {
     expect(() =>
       buildPluginRouteGraph(

@@ -33,7 +33,7 @@ export const Error500Page = ({ actions }: { actions?: React.ReactNode }) => {
           onClick={() => window.location.reload()}
           size="lg"
         >
-          <ArrowClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden />
           {t("errors.try_again")}
         </Button>
       }

@@ -19,6 +19,7 @@ import { MotionFeatures } from "@/components/motion-features";
 
 import type { LightboxItem } from "./types";
 
+import { ActionSwapIcon } from "../action-swap";
 import { LightboxSlide, type LightboxSlideHandle } from "./slide";
 import { setLightboxThumbHidden } from "./thumb";
 
@@ -108,7 +109,7 @@ const CONTROL_CLASS_NAME =
   "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none";
 /** Bare chevrons beside the counter: the bottom gradient already gives contrast. */
 const NAV_CONTROL_CLASS_NAME =
-  "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none";
+  "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 aria-disabled:pointer-events-none aria-disabled:opacity-30 motion-reduce:transition-none";
 
 /**
  * The full-screen viewer of a {@link LightboxGroup}: a carousel of pictures
@@ -229,7 +230,7 @@ export const LightboxDialog = ({
             className={cn(
               "reduced-transparency:bg-black fixed inset-0 z-50 bg-black/90",
               !morph &&
-                "transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0",
+                "transition-opacity duration-(--motion-dialog-enter) ease-out data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-starting-style:opacity-0",
             )}
             data-slot="lightbox-backdrop"
             ref={backdropRef}
@@ -239,7 +240,7 @@ export const LightboxDialog = ({
             className={cn(
               "fixed inset-0 z-50 text-white outline-none",
               !morph &&
-                "transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100",
+                "transition-[opacity,scale] duration-(--motion-dialog-enter) ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-(--motion-dialog-exit) data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100",
             )}
             data-slot="lightbox"
             onKeyDown={event => {
@@ -307,29 +308,25 @@ export const LightboxDialog = ({
                     onClick={() => activeSlide()?.toggleZoom()}
                     type="button"
                   >
-                    {zoomed ? (
-                      <MagnifyingGlassMinusIcon
-                        aria-hidden="true"
-                        className="size-5"
-                        weight="duotone"
-                      />
-                    ) : (
-                      <MagnifyingGlassPlusIcon
-                        aria-hidden="true"
-                        className="size-5"
-                        weight="duotone"
-                      />
-                    )}
+                    <ActionSwapIcon value={zoomed ? "out" : "in"}>
+                      {zoomed ? (
+                        <MagnifyingGlassMinusIcon
+                          className="size-5"
+                          weight="duotone"
+                        />
+                      ) : (
+                        <MagnifyingGlassPlusIcon
+                          className="size-5"
+                          weight="duotone"
+                        />
+                      )}
+                    </ActionSwapIcon>
                   </button>
                   <DialogPrimitive.Close
                     aria-label={tGlobal("close")}
                     className={CONTROL_CLASS_NAME}
                   >
-                    <XIcon
-                      aria-hidden="true"
-                      className="size-5"
-                      weight="duotone"
-                    />
+                    <XIcon aria-hidden="true" className="size-5" />
                   </DialogPrimitive.Close>
                 </div>
               </div>
@@ -343,19 +340,15 @@ export const LightboxDialog = ({
                 {total > 1 ? (
                   <div className="flex items-center gap-2">
                     <button
+                      aria-disabled={selected === 0}
                       aria-label={t("previous")}
                       className={NAV_CONTROL_CLASS_NAME}
-                      disabled={selected === 0}
                       onClick={() => {
-                        go(selected - 1);
+                        if (selected > 0) go(selected - 1);
                       }}
                       type="button"
                     >
-                      <CaretLeftIcon
-                        aria-hidden="true"
-                        className="size-6"
-                        weight="duotone"
-                      />
+                      <CaretLeftIcon aria-hidden="true" className="size-6" />
                     </button>
                     {/* Flex keeps the rolling number on the text's line;
                         whitespace-pre keeps the space before "of". */}
@@ -382,19 +375,15 @@ export const LightboxDialog = ({
                       </span>
                     </p>
                     <button
+                      aria-disabled={selected === total - 1}
                       aria-label={t("next")}
                       className={NAV_CONTROL_CLASS_NAME}
-                      disabled={selected === total - 1}
                       onClick={() => {
-                        go(selected + 1);
+                        if (selected < total - 1) go(selected + 1);
                       }}
                       type="button"
                     >
-                      <CaretRightIcon
-                        aria-hidden="true"
-                        className="size-6"
-                        weight="duotone"
-                      />
+                      <CaretRightIcon aria-hidden="true" className="size-6" />
                     </button>
                   </div>
                 ) : null}

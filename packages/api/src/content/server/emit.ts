@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import type { EventEmitResult } from "../../models/events";
 import type {
+  ContentAttributionChangedPayload,
   ContentClosedPayload,
   ContentCreatedPayload,
   ContentDeletedPayload,
@@ -30,18 +31,21 @@ import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentPublicState } from "./page-cache";
 
+import { describeError } from "../../lib/error-details";
 import { EventPayloadValidationError } from "../../lib/event-definition";
 import { deleteReactions } from "../../lib/reactions/service";
 import { followContentSubmissionContainer } from "../approvals/server/follow-container";
 import { contentContainerFieldOf } from "../containers/association";
 import { contentEventDefinitionOf } from "../event-definitions";
 import { contentIdKey } from "../ids";
+import { recordContentEventActivity } from "./activity";
 import { queueContentAutoTranslations } from "./auto-translate-on-write";
 import { queueContentMentions } from "./mentions";
 import { invalidateContentPages } from "./page-cache";
 import { publishContentRefresh } from "./refresh/publish";
 
 type ContentPayload =
+  | ContentAttributionChangedPayload<ContentId>
   | ContentClosedPayload<ContentId>
   | ContentCreatedPayload<ContentId>
   | ContentDeletedPayload<ContentId>
@@ -107,12 +111,12 @@ export const emitContentEvent = async (
       value instanceof Date ? value.toISOString() : value,
     ]),
   );
-  // Every content write announces itself here once its transaction has
-  // committed, so this is where cached pages learn the content moved. Neither
-  // waits for the other: a listener does not read the page cache, and the cache
-  // does not care who listened. A failure travels with the event's own, so the
-  // scheduled path retries it.
+  // Every content write announces itself here after its transaction commits, so
+  // this is where cached pages learn of it. The two are independent, and either
+  // failure is reported so the scheduled path retries.
   const event = contentEventDefinitionOf(definition, action);
+  // Before the pages expire, so a thread re-rendered next shows the entry.
+  await recordContentEventActivity(c, definition, action, wire);
   const announce = async (): Promise<EventEmitResult> => {
     try {
       return await c
@@ -166,7 +170,7 @@ export const emitContentEvent = async (
       await c
         .get("log")
         ?.error(
-          `[content-approvals] ${definition.id}: pending submissions could not follow the record to its new container (${error instanceof Error ? error.message : String(error)}).`,
+          `[content-approvals] ${definition.id}: pending submissions could not follow the record to its new container (${describeError(error)}).`,
         );
     });
   }
@@ -181,7 +185,7 @@ export const emitContentEvent = async (
       await c
         .get("log")
         ?.error(
-          `[reactions] ${definition.id}: reactions of a deleted record were not removed (${error instanceof Error ? error.message : String(error)}). The daily cleanup will.`,
+          `[reactions] ${definition.id}: reactions of a deleted record were not removed (${describeError(error)}). The daily cleanup will.`,
         );
     });
   }

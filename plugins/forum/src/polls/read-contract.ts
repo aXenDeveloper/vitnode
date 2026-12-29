@@ -1,0 +1,123 @@
+import { z } from "zod";
+
+// The poll as the API reads it out: what a topic page's loader parses. Kept
+// apart from the input rules (`contract.ts`) so the shared topic route does
+// not carry the editor's validation. Browser-safe.
+
+/** Topic room signal for a fresh, permission-checked poll read. */
+export const FORUM_POLL_LIVE_KEY = "forum.poll";
+
+/** How many choices one ballot may hold. */
+export const FORUM_POLL_MODES = ["single", "multiple"] as const;
+export type ForumPollMode = (typeof FORUM_POLL_MODES)[number];
+
+/**
+ * When readers see the totals: `always`, once they voted (`after_vote`), or
+ * once the poll is closed (`after_close`). A closed poll shows its totals to
+ * everyone who may read the topic, whichever was chosen.
+ */
+export const FORUM_POLL_RESULTS = [
+  "always",
+  "after_vote",
+  "after_close",
+] as const;
+export type ForumPollResults = (typeof FORUM_POLL_RESULTS)[number];
+
+/** A poll's public descriptor: the same for every reader, never any count. */
+export const zodForumPollDescriptor = z.object({
+  id: z.number(),
+  topicId: z.number(),
+  question: z.string(),
+  options: z.array(z.object({ id: z.number(), label: z.string() })),
+  mode: z.enum(FORUM_POLL_MODES),
+  maxChoices: z.number(),
+  allowVoteChange: z.boolean(),
+  results: z.enum(FORUM_POLL_RESULTS),
+  closesAt: z.string().nullable(),
+  closedAt: z.string().nullable(),
+  /** Whether at least one ballot exists: the poll's rules are frozen. */
+  locked: z.boolean(),
+  version: z.number(),
+});
+
+export type ForumPollDescriptor = z.infer<typeof zodForumPollDescriptor>;
+
+/**
+ * Why a viewer may not vote right now, as an i18n key under
+ * `@vitnode/forum.polls.state`; `null` when they may.
+ */
+export const FORUM_POLL_VOTE_BLOCKS = [
+  "sign_in",
+  "no_permission",
+  "closed",
+  "topic_closed",
+  "not_published",
+  "already_voted",
+] as const;
+export type ForumPollVoteBlock = (typeof FORUM_POLL_VOTE_BLOCKS)[number];
+
+/** Aggregate totals; never a voter. */
+export const zodForumPollResults = z.object({
+  /** Distinct members who voted. */
+  voters: z.number(),
+  /** Every chosen option over every ballot. */
+  selections: z.number(),
+  options: z.array(z.object({ id: z.number(), votes: z.number() })),
+});
+
+export type ForumPollResultsData = z.infer<typeof zodForumPollResults>;
+
+/** What the signed-in viewer sees of a poll: private, never cached. */
+export const zodForumPollViewer = z.object({
+  /** The viewer's ballot, or `null` before they voted. */
+  ballot: z
+    .object({ optionIds: z.array(z.number()), revision: z.number() })
+    .nullable(),
+  canVote: z.boolean(),
+  voteBlock: z.enum(FORUM_POLL_VOTE_BLOCKS).nullable(),
+  /** Whether the viewer may edit the poll's settings (no ballot yet). */
+  canEdit: z.boolean(),
+  /** Whether the viewer may close the poll: its author or a poll moderator. */
+  canClose: z.boolean(),
+  /** Whether the viewer moderates polls in this forum (suppress). */
+  canModerate: z.boolean(),
+  /** Totals, or `null` while the poll's rules hide them from this viewer. */
+  results: zodForumPollResults.nullable(),
+  /** When totals become visible, if hidden: after voting or after close. */
+  resultsHiddenUntil: z.enum(["vote", "close"]).nullable(),
+  /**
+   * For the author and moderators: the deadline passed before the topic was
+   * published, so the poll is hidden until it is corrected or removed.
+   */
+  held: z.boolean(),
+  /** For poll moderators: hidden from readers by a moderator. */
+  suppressed: z.boolean(),
+  /**
+   * For the author and moderators: an edit waiting for a moderator, apart
+   * from the live poll; `null` without one.
+   */
+  proposal: z
+    .object({
+      proposedAt: z.string(),
+      question: z.string(),
+      options: z.array(z.string()),
+      mode: z.enum(FORUM_POLL_MODES),
+      maxChoices: z.number(),
+      allowVoteChange: z.boolean(),
+      results: z.enum(FORUM_POLL_RESULTS),
+      closesAt: z.string().nullable(),
+    })
+    .nullable(),
+  /** Whether the viewer may apply or discard a waiting edit. */
+  canReviewProposal: z.boolean(),
+});
+
+export type ForumPollViewer = z.infer<typeof zodForumPollViewer>;
+
+/** The poll as a topic page reads it. */
+export const zodForumPollState = z.object({
+  poll: zodForumPollDescriptor.nullable(),
+  viewer: zodForumPollViewer.nullable(),
+});
+
+export type ForumPollState = z.infer<typeof zodForumPollState>;

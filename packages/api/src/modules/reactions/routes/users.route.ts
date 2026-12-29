@@ -1,14 +1,19 @@
 import { z } from "@hono/zod-openapi";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_reactions_entries } from "@/database/reactions";
 import { loadPublicPeople } from "@/lib/public-people";
 import { getReactionCatalog } from "@/lib/reactions/catalog";
 import { REACTIONS_LIMITS } from "@/lib/reactions/const";
+import {
+  entriesAfterCursor,
+  NEWEST_ENTRIES_FIRST,
+} from "@/lib/reactions/entry-order";
+import { json } from "@/modules/openapi";
 
 import { reactionTargetOf } from "../lib/target";
-import { json, reactionUserSchema, targetFields } from "../reactions.schema";
+import { reactionUserSchema, targetFields } from "../reactions.schema";
 
 export const reactionUsersRoute = buildRoute({
   route: {
@@ -70,12 +75,12 @@ export const reactionUsersRoute = buildRoute({
           ...(reaction
             ? [eq(core_reactions_entries.reactionId, reaction.id)]
             : []),
-          ...(query.cursor
-            ? [lt(core_reactions_entries.id, Number(query.cursor))]
-            : []),
+          query.cursor
+            ? await entriesAfterCursor(c.get("db"), Number(query.cursor))
+            : undefined,
         ),
       )
-      .orderBy(desc(core_reactions_entries.id))
+      .orderBy(...NEWEST_ENTRIES_FIRST)
       .limit(REACTIONS_LIMITS.usersPerPage + 1);
 
     const page = rows.slice(0, REACTIONS_LIMITS.usersPerPage);

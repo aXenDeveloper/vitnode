@@ -35,7 +35,6 @@ export const FileActionButtons = ({
   }) => Promise<DeleteFileResult>;
 }) => {
   const t = useTranslations(namespace);
-  const tGlobal = useTranslations("core.global.errors");
   const [isDownloading, setIsDownloading] = React.useState(false);
   const [heldByRevisions, setHeldByRevisions] =
     React.useState<FileInUse | null>(null);
@@ -49,8 +48,8 @@ export const FileActionButtons = ({
 
       saveBlob(await res.blob(), name, "attached");
     } catch {
-      toast.error(tGlobal("title"), {
-        description: t("download.error"),
+      toast.error(t("download.error"), {
+        description: t("download.error_desc", { name }),
       });
     } finally {
       setIsDownloading(false);
@@ -64,6 +63,7 @@ export const FileActionButtons = ({
           <Button
             aria-label={t("actions.download")}
             disabled={isDownloading}
+            focusableWhenDisabled
             onClick={handleDownload}
             size="icon-sm"
             variant="ghost"
@@ -71,11 +71,10 @@ export const FileActionButtons = ({
             {isDownloading ? (
               <SpinnerGapIcon
                 aria-hidden
-                className="animate-spin"
-                weight="duotone"
+                className="animate-spin motion-reduce:animate-none"
               />
             ) : (
-              <DownloadIcon aria-hidden weight="duotone" />
+              <DownloadIcon aria-hidden />
             )}
           </Button>
         </TooltipWithContent>
@@ -108,16 +107,18 @@ export const FileActionButtons = ({
                 return;
               }
 
-              toast.error(tGlobal("title"), {
+              toast.error(t("delete.error"), {
                 description: inUse
                   ? t("delete.in_use.content")
-                  : tGlobal("internal_server_error"),
+                  : t("delete.error_desc", { name }),
               });
 
               return;
             }
 
-            toast.success(t("delete.success"));
+            toast.success(t("delete.success"), {
+              description: t("delete.success_desc", { name }),
+            });
             onClose();
           }}
           textSubmit={
@@ -125,7 +126,7 @@ export const FileActionButtons = ({
               ? t("delete.in_use.revisions.confirm")
               : t("delete.confirm")
           }
-          title={t("delete.title")}
+          title={t("delete.title", { name })}
         >
           <Button
             aria-label={t("actions.delete")}

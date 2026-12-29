@@ -137,11 +137,8 @@ export const withTablePageSize = (
 };
 
 /**
- * Steps one page forwards or backwards from `cursor`.
- *
- * Direction is the parameter name: `first` reads forwards from the cursor,
- * `last` reads backwards from it, and the two are mutually exclusive, so the
- * one not being used is removed rather than left behind to contradict it.
+ * Steps one page forwards (`first`) or backwards (`last`) from `cursor`. The two
+ * are mutually exclusive, so the other one is removed.
  *
  * A missing cursor - the API returns none for an empty page - removes the
  * parameter instead of writing `?cursor=`, which lands on the first page.

@@ -5,6 +5,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContentFormField } from "@vitnode/core/content/admin-form";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { ContentAccessEffectiveNotice } from "@vitnode/core/views/admin/views/access/effective-notice";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +17,8 @@ import type { ArticleEditorState } from "./use-article-editor";
 import { EditorFrame } from "./frame";
 import { CheckMark, ProgressMeter } from "./progress";
 import { TranslationChecklist } from "./translate";
+
+const ListChecksLineIcon = lineIcon(ListChecksIcon);
 
 /** Categories (with who can see the article) and authors. */
 export const OrganisationFrame = ({
@@ -68,7 +71,7 @@ const ReadinessFrame = ({ editor }: { editor: ArticleEditorState }) => {
           {done}/{rows.length}
         </span>
       }
-      icon={ListChecksIcon}
+      icon={ListChecksLineIcon}
       panelClassName="gap-3"
       title={t("publish.title")}
     >

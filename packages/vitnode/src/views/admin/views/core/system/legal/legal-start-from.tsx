@@ -5,7 +5,6 @@ import {
   FileIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
-import { useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { pickLegalTranslation } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
@@ -26,13 +25,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useFormApi } from "@/components/ui/form";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLegalDay } from "@/views/legal/format";
 
 import type { AdminLegalDocument } from "./legal-admin-query";
 
 import { adminLegalVersionQueryOptions } from "./legal-admin-query";
+import { LegalLoadError } from "./legal-load-error";
+import { useHasUnsavedLegalDraft } from "./legal-unsaved";
 
 /** The new preview settles in: a 4px rise and a fade, fade only with reduced motion. */
 const ENTER =
@@ -55,6 +56,14 @@ const VersionText = ({
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-5/6" />
       </div>
+    );
+  }
+  if (query.isError) {
+    return (
+      <LegalLoadError
+        isLoading={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
   const translation = query.data
@@ -102,13 +111,12 @@ const Option = ({
 
   return (
     <button
-      aria-selected={selected}
+      aria-pressed={selected}
       className={cn(
-        "relative flex w-full items-start gap-3 rounded-md px-3 py-2 text-start transition-colors duration-150 outline-none",
+        "focus-visible:ring-ring/50 relative flex w-full items-start gap-3 rounded-md px-3 py-2 text-start transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-inset",
         selected ? "text-foreground" : "hover:bg-muted focus-visible:bg-muted",
       )}
       onClick={onSelect}
-      role="option"
       type="button"
     >
       {selected ? (
@@ -153,8 +161,7 @@ export const LegalStartFromButton = ({
   const t = useTranslations("admin.system.legal.editor");
   const tStatus = useTranslations("core.legal.status");
   const locale = useLocale();
-  const { form } = useFormApi();
-  const isDirty = useSelector(form.store, state => !state.isDefaultValue);
+  const isDirty = useHasUnsavedLegalDraft();
   const [open, setOpen] = React.useState(false);
   const [selected, setSelected] = React.useState<null | number>(
     document.effective?.version ?? document.versions[0]?.version ?? null,
@@ -180,12 +187,11 @@ export const LegalStartFromButton = ({
             <DialogTitle>{t("start_title")}</DialogTitle>
             <DialogDescription>{t("start_desc")}</DialogDescription>
           </DialogHeader>
-          <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
+          <div className="grid flex-1 gap-4 max-md:shrink-0 md:min-h-0 md:grid-cols-[16rem_minmax(0,1fr)]">
             <MotionFeatures withLayoutAndDrag>
               <ul
                 aria-label={t("versions")}
-                className="flex flex-col gap-1 overflow-y-auto"
-                role="listbox"
+                className="flex flex-col gap-1 overflow-y-auto overscroll-contain max-md:max-h-48"
               >
                 {document.versions.map(item => (
                   <li key={item.version}>
@@ -230,7 +236,7 @@ export const LegalStartFromButton = ({
                 </li>
               </ul>
             </MotionFeatures>
-            <div className="bg-muted/30 min-h-64 overflow-y-auto rounded-lg border p-4">
+            <div className="bg-muted/30 overflow-y-auto overscroll-contain rounded-lg border p-4 max-md:max-h-[40dvh] md:min-h-64">
               {selected === null ? (
                 <p
                   className={cn(
@@ -253,7 +259,7 @@ export const LegalStartFromButton = ({
           <DialogFooter className="items-center sm:justify-between">
             <p
               className={cn(
-                "flex items-center gap-1.5 text-sm",
+                "flex items-center gap-1.5 text-sm max-sm:justify-center",
                 isDirty ? "text-warn" : "text-muted-foreground",
               )}
             >
@@ -266,7 +272,7 @@ export const LegalStartFromButton = ({
               ) : null}
               {isDirty ? t("start_replaces") : t("start_nothing_saved")}
             </p>
-            <div className="flex gap-2">
+            <div className={modalActionsClassName}>
               <DialogClose render={<Button variant="ghost" />}>
                 {t("cancel")}
               </DialogClose>

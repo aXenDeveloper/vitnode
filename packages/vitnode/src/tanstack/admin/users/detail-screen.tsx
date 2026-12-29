@@ -5,6 +5,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -37,8 +38,10 @@ import {
 } from "@/views/admin/views/core/users/detail/user-delete-card";
 import { UserDetailContent } from "@/views/admin/views/core/users/detail/user-detail-content";
 import { UserDevicesCard } from "@/views/admin/views/core/users/detail/user-devices";
+import { canManageAdminUserHolds } from "@/views/admin/views/core/users/detail/user-holds-query";
 import { UserNotificationsPanel } from "@/views/admin/views/core/users/detail/user-notifications";
 import { UserPresenceCard } from "@/views/admin/views/core/users/detail/user-presence";
+import { UserProfileFieldsCard } from "@/views/admin/views/core/users/detail/user-profile-fields";
 import { canEditAdminUser } from "@/views/admin/views/core/users/detail/user-query";
 import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-security";
 import { UserTermsCard } from "@/views/admin/views/core/users/detail/user-terms";
@@ -157,6 +160,13 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
     module: "legal",
     permission: "can_view_records",
   });
+  const canViewProfileFields = useAdminStaffPermission(
+    ADMIN_USER_PERMISSIONS.viewProfileFields,
+  );
+  const canEditProfileFields =
+    hasStaffPermission(permissions, ADMIN_USER_PERMISSIONS.editProfileFields) &&
+    (!user.isStaff ||
+      hasStaffPermission(permissions, ADMIN_USER_PERMISSIONS.editAdmin));
   const hasDeletePermission = useAdminStaffPermission(
     ADMIN_USER_PERMISSIONS.delete,
   );
@@ -269,13 +279,27 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
         presence={
           <UserPresenceCard adminUserId={adminUserId} userId={user.id} />
         }
+        profileFields={
+          canViewProfileFields ? (
+            <UserProfileFieldsCard
+              adminUserId={adminUserId}
+              canEdit={canEditProfileFields}
+              userId={user.id}
+            />
+          ) : null
+        }
         runningTemporaryRoles={runningTemporaryRoles}
         searchRoles={searchAdminRolesInBrowser}
         security={
           <UserSecurityPanel
             adminUserId={adminUserId}
             canEdit={canEdit}
+            canManageHolds={canManageAdminUserHolds(permissions, user)}
             canResetMfa={canResetMfa}
+            canViewHolds={hasStaffPermission(
+              permissions,
+              ADMIN_USER_PERMISSIONS.manageHolds,
+            )}
             user={user}
           />
         }

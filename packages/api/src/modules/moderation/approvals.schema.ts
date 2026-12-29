@@ -4,12 +4,12 @@ import {
   CONTENT_SUBMISSION_DECISION_CODES,
   CONTENT_SUBMISSION_KINDS,
   CONTENT_SUBMISSION_LIMITS,
+  CONTENT_SUBMISSION_REQUIREMENTS,
   CONTENT_SUBMISSION_STATUSES,
 } from "@/content/approvals/const";
 import { zodFilterReason } from "@/lib/moderation/spam/const";
 import { zodPublicPerson } from "@/lib/public-people";
-
-import { json } from "./moderation.schema";
+import { json } from "@/modules/openapi";
 
 const containerSchema = z.object({
   id: z.number(),
@@ -30,6 +30,7 @@ export const itemSchema = z.object({
   kind: z.enum(CONTENT_SUBMISSION_KINDS),
   pluginId: z.string(),
   reason: z.string().nullable(),
+  requirement: z.enum(CONTENT_SUBMISSION_REQUIREMENTS).nullable(),
   reviewer: zodPublicPerson.nullable(),
   status: z.enum(CONTENT_SUBMISSION_STATUSES),
   title: z.string().nullable(),
@@ -64,10 +65,13 @@ export const idParams = z.object({
 export const decisionResponses = {
   200: json(itemSchema.pick({ id: true, status: true }), "Decided"),
   401: { description: "Sign in first" },
-  403: json(decisionErrorSchema, "The record moved out of your scope"),
+  403: json(
+    decisionErrorSchema,
+    "The record moved out of your scope, or it is your own and another person has to approve it",
+  ),
   404: json(decisionErrorSchema, "No such submission in your scope"),
   409: json(
     decisionErrorSchema,
-    "Already decided, the record is gone, or it changed since the proposal",
+    "Already decided, the record is gone, or it changed since the proposal or since it was reviewed",
   ),
 };

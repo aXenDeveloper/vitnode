@@ -4,6 +4,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodAltPolicy } from "../alt.schema";
 
@@ -16,20 +17,10 @@ export const updateFileAltPolicyAdminRoute = buildRoute({
     path: "/{id}/alt-policy",
     request: {
       params: z.object({ id: z.coerce.number().int() }),
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: z.object({ altPolicy: zodAltPolicy }) },
-        },
-      },
+      body: jsonBody(z.object({ altPolicy: zodAltPolicy })),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {

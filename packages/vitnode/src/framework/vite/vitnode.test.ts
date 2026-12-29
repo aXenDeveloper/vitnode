@@ -30,8 +30,7 @@ describe("the composed plugin", () => {
       clientEnv: ["VITNODE_MAP_KEY"],
     });
     const defined = Object.keys(
-      // `config` is the hook the plugin does its work in; calling it directly is
-      // what Vite does, and it is the only way to see what was inlined.
+      // Calling the `config` hook directly is what Vite does.
       (
         (env as { config: (config: object, env: object) => object }).config(
           { root: import.meta.dirname },

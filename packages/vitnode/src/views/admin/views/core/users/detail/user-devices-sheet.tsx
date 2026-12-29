@@ -181,7 +181,7 @@ export const UserDevicesSheetContent = ({
                     updateKinds([]);
                   }}
                 >
-                  <XIcon aria-hidden="true" weight="duotone" />
+                  <XIcon aria-hidden="true" />
                   {t("clearFilters")}
                 </DropdownMenuItem>
               </>
@@ -237,7 +237,7 @@ export const UserDevicesSheetContent = ({
             size="sm"
             variant="outline"
           >
-            <CaretDoubleDownIcon aria-hidden="true" weight="duotone" />
+            <CaretDoubleDownIcon aria-hidden="true" />
             {t("showMore", {
               count: Math.min(PAGE_SIZE, filtered.length - visible),
             })}

@@ -10,6 +10,11 @@ import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
 import { revokeSessions } from "@/models/session-revoke";
+import {
+  clearPasswordAttempts,
+  sessionAttemptKey,
+  takePasswordAttempt,
+} from "@/models/user/password-attempts";
 
 import { requireSignedInUser } from "../../passkeys/lib/failure";
 
@@ -27,10 +32,40 @@ export const requireSessionUser = (c: Context, { admin }: { admin: boolean }) =>
  */
 export const MFA_RECENT_AUTH_MS = 10 * 60_000;
 
+/** Why {@link checkCurrentPassword} refused a password. */
+export type CurrentPasswordError = "invalid_password" | "too_many_attempts";
+
 export type IdentityProofError =
-  | "invalid_password"
   | "password_required"
-  | "reauthentication_required";
+  | "reauthentication_required"
+  | CurrentPasswordError;
+
+/**
+ * Checks the password a signed-in member typed to confirm it is them. After
+ * five wrong ones in a row the account has to wait up to about a minute before
+ * each next try, whichever address they come from. Public sign-ins have their
+ * own count.
+ *
+ * @returns why it was refused, or `null` when it is right.
+ */
+export const checkCurrentPassword = async (
+  c: Context,
+  {
+    password,
+    passwordHash,
+    userId,
+  }: { password: string; passwordHash: string; userId: number },
+): Promise<CurrentPasswordError | null> => {
+  const db = c.get("db");
+  const attemptKey = sessionAttemptKey(userId);
+  if (!(await takePasswordAttempt(db, attemptKey))) return "too_many_attempts";
+  if (!(await new PasswordModel().verifyPassword(password, passwordHash))) {
+    return "invalid_password";
+  }
+  await clearPasswordAttempts(db, attemptKey);
+
+  return null;
+};
 
 /**
  * Proves the person at the keyboard is the member, so a hijacked session
@@ -62,9 +97,11 @@ export const proveIdentity = async (
   if (row?.password) {
     if (!password) return "password_required";
 
-    return (await new PasswordModel().verifyPassword(password, row.password))
-      ? null
-      : "invalid_password";
+    return await checkCurrentPassword(c, {
+      password,
+      passwordHash: row.password,
+      userId,
+    });
   }
 
   const signedInAt = await (

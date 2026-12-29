@@ -1,0 +1,86 @@
+---
+title: Colors
+description: VitNode's semantic OKLCH color tokens for surfaces, brand, status, borders and charts, in light and dark mode.
+icon: Palette
+---
+
+Colors are **semantic tokens**: they name a job (`card`, `primary`), not a hue,
+so every component follows your theme and dark mode. Switch the theme to see
+the values below change.
+
+## Tokens
+
+<Preview name="colors-tokens" className="*:max-w-full" />
+
+The host imports `@vitnode/core/styles/theme.css` in `src/styles.css`.
+Each swatch shows a live token value. Its copy button gives you the
+background and text classes together.
+
+Use `text-foreground` for labels, `text-muted-foreground` for hints,
+`border` for dividers and `border-input` for field edges. Reserve `ring` for
+keyboard focus.
+
+## Written in OKLCH
+
+```css
+--primary: oklch(0.54 0.17 262);
+```
+
+| `L` Lightness         | `C` Chroma               | `H` Hue                             |
+| --------------------- | ------------------------ | ----------------------------------- |
+| `0` black - `1` white | `0` gray - `~0.37` vivid | `27` red · `155` green · `264` blue |
+
+Adjust lightness first, then [check the contrast](/docs/ui/accessibility#contrast)
+on each surface in both themes.
+
+## Surfaces stack
+
+<Preview name="colors-layers" />
+
+`background` → `card` → `popover`. In dark mode each layer gets lighter as it
+rises. Always pair a surface with its `-foreground` text.
+
+```tsx
+<div className="bg-card text-card-foreground rounded-lg border p-4">
+  <p className="text-muted-foreground">3 drafts waiting for review</p>
+</div>
+```
+
+## Status
+
+<Preview name="colors-status" />
+
+Use the `success`, `warning` and `destructive` variants on Badge or Alert.
+For a custom surface, choose `bg-success-soft`, `bg-warn-soft` or
+`bg-destructive-soft`. The theme handles the tint in both modes. Keep the
+status visible in words.
+
+```tsx
+<span className="bg-success-soft text-success rounded-sm px-2 py-1 text-sm">
+  Published
+</span>
+```
+
+## Chart palette
+
+<Preview name="colors-chart" className="*:max-w-full" />
+
+Use `chart-1` to `chart-5` in order: blue, orange, gray, green, red. Green and
+red are never neighbors and differ in lightness, so they stay apart for
+color-blind readers.
+
+```ts
+const chartConfig = {
+  posts: { label: 'Posts', color: 'var(--chart-1)' },
+  replies: { label: 'Replies', color: 'var(--chart-2)' },
+}
+```
+
+## Do and don't
+
+<Preview name="colors-do-dont" className="*:max-w-full" />
+
+- Keep a screen to 3-5 colors: neutrals, primary and one status.
+- Never use purple prominently, and never change `--primary`.
+- Pair a filled primary action with `text-primary-foreground`. Use the default
+  foreground for paragraphs.

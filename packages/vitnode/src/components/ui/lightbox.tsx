@@ -23,9 +23,16 @@ let LoadedDialog: null | typeof LightboxDialogComponent = null;
 let dialogLoading: null | Promise<void> = null;
 
 const loadDialog = async (): Promise<void> => {
-  dialogLoading ??= import("./lightbox/dialog").then(loaded => {
-    LoadedDialog = loaded.LightboxDialog;
-  });
+  dialogLoading ??= import("./lightbox/dialog").then(
+    loaded => {
+      LoadedDialog = loaded.LightboxDialog;
+    },
+    (error: unknown) => {
+      // The next hover or click tries again.
+      dialogLoading = null;
+      throw error;
+    },
+  );
 
   await dialogLoading;
 };
@@ -321,7 +328,7 @@ const LightboxTrigger = ({
       aria-haspopup="dialog"
       aria-label={alt ? t("open", { alt }) : t("open_untitled")}
       className={cn(
-        "focus-visible:ring-ring/50 block cursor-zoom-in rounded-md outline-none focus-visible:ring-3",
+        "focus-visible:outline-ring block cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2",
         className,
       )}
       data-slot="lightbox-image"

@@ -14,6 +14,7 @@ import {
   saveSiteNavigation,
   throwSiteNavigationSaveError,
 } from "@/lib/site-navigation.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   zodSiteNavigationError,
@@ -28,26 +29,18 @@ export const updateSiteNavigationAdminRoute = buildRoute({
       "Publish the header and mobile bottom bar together in one save, against the revision the form was loaded at. `document: null` restores the configured menus (Admin only).",
     path: "/navigation",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSiteNavigationUpdate } },
-      },
+      body: jsonBody(zodSiteNavigationUpdate),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteNavigationSaved } },
-        description: "Saved, or nothing to save",
-      },
-      400: {
-        content: { "application/json": { schema: zodSiteNavigationError } },
-        description:
-          "A row breaks a limit: a missing label in the default language, text over its hard limit, an unsupported link or icon, or too many rows",
-      },
-      409: {
-        content: { "application/json": { schema: zodSiteNavigationError } },
-        description:
-          "The menus were saved by someone else since the form loaded",
-      },
+      200: json(zodSiteNavigationSaved, "Saved, or nothing to save"),
+      400: json(
+        zodSiteNavigationError,
+        "A row breaks a limit: a missing label in the default language, text over its hard limit, an unsupported link or icon, or too many rows",
+      ),
+      409: json(
+        zodSiteNavigationError,
+        "The menus were saved by someone else since the form loaded",
+      ),
     },
   },
   handler: async c => {

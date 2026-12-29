@@ -30,16 +30,8 @@ export const ContentFormScreen = ({
 
   return (
     <ContentFormHost>
-      {/*
-       * The boundary the lazy body suspends against.
-       *
-       * The form's own placeholder, matching what `ContentFormDialog` shows
-       * while the dialog body arrives - the two are the same form reached two
-       * ways, and they should not wait differently. It is also the boundary the
-       * edit screen's two `useSuspenseQuery` reads would fall to, though in
-       * practice they do not suspend: the route's loader warmed both entries
-       * with the identical options before this rendered.
-       */}
+      {/* The form's own placeholder, matching what `ContentFormDialog` shows
+          while its body arrives. */}
       <React.Suspense
         fallback={
           <ContentFormPageSkeleton

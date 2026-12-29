@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import type { FilterReason } from "../../../lib/moderation/spam/const";
 import type { ContentRecordContainer } from "../../containers/server/policy";
@@ -8,7 +8,10 @@ import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
 import type { ContentDatabase } from "../../server/service";
 import type { AnyContentTypeDefinition } from "../../types";
-import type { ContentSubmissionKind } from "../const";
+import type {
+  ContentSubmissionKind,
+  ContentSubmissionRequirement,
+} from "../const";
 import type { ContentApprovalState } from "../schema";
 
 import { core_content_submissions } from "../../../database/content-submissions";
@@ -33,6 +36,25 @@ export const toContentApprovalState = (
   submittedAt: row.createdAt,
   values: row.status === "pending" && row.kind === "edit" ? row.values : null,
 });
+
+/**
+ * What a moderator reviews of a new record, as one opaque token: the submission
+ * and the draft it describes. It changes with every edit of either, from the
+ * site or the AdminCP. Times count in milliseconds, as the driver reads them.
+ */
+export const contentSubmissionRevision = (
+  definition: AnyContentTypeDefinition | null,
+  submission: Pick<ContentSubmissionRow, "updatedAt">,
+  record: null | Record<string, unknown>,
+): string => {
+  const { updatedAt } = submission;
+  const state = definition?.editorial.enabled
+    ? record?.version
+    : record?.updatedAt;
+  const draft = state instanceof Date ? state.getTime() : state;
+
+  return `${updatedAt.getTime()}-${typeof draft === "number" ? draft : ""}`;
+};
 
 export const findSubmissionModel = (
   c: Context,
@@ -91,7 +113,8 @@ export const findLatestContentSubmission = async (
 };
 
 export interface OpenContentSubmissionInput {
-  authorId: number;
+  /** `null` only for an older record whose author has no account. */
+  authorId: null | number;
   baseUpdatedAt?: Date | null;
   baseValues?: null | Record<string, unknown>;
   baseVersion?: null | number;
@@ -102,6 +125,8 @@ export interface OpenContentSubmissionInput {
   itemId: ContentId;
   kind: ContentSubmissionKind;
   pluginId: string;
+  /** Set when the author may not approve it themselves. */
+  requirement?: ContentSubmissionRequirement | null;
   values: Record<string, unknown>;
 }
 
@@ -132,9 +157,26 @@ export const openContentSubmission = async (
     await recordContentApprovalResolved(c, tx, previous);
   }
 
+  const row = await insertContentSubmission(tx, input);
+  await recordContentApprovalSubmitted(c, tx, row);
+
+  return { replaced: previous?.id ?? null, row };
+};
+
+/**
+ * Stores a pending submission and tells nobody. The caller has made sure that
+ * the record has no other pending one.
+ */
+export const insertContentSubmission = async (
+  tx: ContentDatabase,
+  input: OpenContentSubmissionInput,
+  /** When it was sent in, if that wasn't now. */
+  submittedAt?: Date,
+): Promise<ContentSubmissionRow> => {
   const [row] = await tx
     .insert(core_content_submissions)
     .values({
+      ...(submittedAt ? { createdAt: submittedAt } : {}),
       authorId: input.authorId,
       baseUpdatedAt: input.baseUpdatedAt ?? null,
       baseValues: input.baseValues ?? null,
@@ -146,30 +188,83 @@ export const openContentSubmission = async (
       itemId: contentIdKey(input.itemId),
       kind: input.kind,
       pluginId: input.pluginId,
+      requirement: input.requirement ?? null,
       values: input.values,
     })
     .returning();
-  await recordContentApprovalSubmitted(c, tx, row);
 
-  return { replaced: previous?.id ?? null, row };
+  return row;
 };
 
 /**
  * Keeps a pending create's snapshot in step with the draft it describes. With
  * `filter`, the content filters' reasons of the new text replace the old ones.
+ * A `requirement` is added and never taken away here.
  */
 export const refreshContentSubmissionValues = async (
   tx: ContentDatabase,
   id: number,
   values: Record<string, unknown>,
-  filter?: { filterReasons: FilterReason[] | null },
+  {
+    filter,
+    requirement,
+  }: {
+    filter?: { filterReasons: FilterReason[] | null };
+    requirement?: ContentSubmissionRequirement | null;
+  } = {},
 ): Promise<void> => {
+  // Merged, not replaced: review values a create contribution added (a forum
+  // poll beside its topic) are not fields and stay as they are.
   await tx
     .update(core_content_submissions)
-    .set({ values, ...filter })
+    .set({
+      values: sql`${core_content_submissions.values} || ${sql.param(values)}::jsonb`,
+      ...filter,
+      ...(requirement ? { requirement } : {}),
+    })
     .where(
       and(
         eq(core_content_submissions.id, id),
+        eq(core_content_submissions.status, "pending"),
+      ),
+    );
+};
+
+/**
+ * Sets plain-text review values on a new record's pending submission, beside
+ * its fields - what a plugin's create contribution showed the moderator, after
+ * the author changed it. `null` removes a key. Does nothing while no new record
+ * waits: the values of a proposed edit are written to the record as they are.
+ * Keys must not name fields of the content type. Server-only.
+ */
+export const setContentSubmissionReview = async (
+  tx: ContentDatabase,
+  definition: AnyContentTypeDefinition,
+  itemId: ContentId,
+  review: Readonly<Record<string, null | string>>,
+): Promise<void> => {
+  const keys = Object.keys(review);
+  if (keys.length === 0) return;
+  if (keys.some(key => key in definition.fields)) {
+    throw new Error(
+      `A submission review key names a field of "${definition.id}".`,
+    );
+  }
+
+  const set = Object.fromEntries(
+    Object.entries(review).filter(([, value]) => value !== null),
+  );
+  let next = sql`${core_content_submissions.values}`;
+  for (const key of keys.filter(name => review[name] === null)) {
+    next = sql`(${next} - ${key}::text)`;
+  }
+  await tx
+    .update(core_content_submissions)
+    .set({ values: sql`${next} || ${sql.param(set)}::jsonb` })
+    .where(
+      and(
+        itemCondition(definition, itemId),
+        eq(core_content_submissions.kind, "create"),
         eq(core_content_submissions.status, "pending"),
       ),
     );

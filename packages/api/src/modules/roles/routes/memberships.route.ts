@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_users_role_grants } from "@/database/users";
@@ -8,7 +7,8 @@ import {
   ROLE_GRANT_SLOTS,
   ROLE_GRANT_SOURCES,
 } from "@/lib/shared/role-automation";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import { loadRoleRefs, zodRoleRef } from "../lib/role-refs";
 
@@ -39,8 +39,7 @@ export const myMembershipsRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) throw new HTTPException(401, { message: "Unauthorized" });
+    const user = requireSignedInUser(c.get("user"));
     const rows = await c
       .get("db")
       .select({

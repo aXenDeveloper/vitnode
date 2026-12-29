@@ -51,7 +51,7 @@ const DiscardChanges = ({
   return (
     <ConfirmActionAlertDialog
       description={t("discard_desc")}
-      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden />}
       onSubmit={({ onClose }) => {
         onClose();
         window.setTimeout(() => {
@@ -68,7 +68,7 @@ const DiscardChanges = ({
         type="button"
         variant="ghost"
       >
-        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowCounterClockwiseIcon aria-hidden />
         <span className="max-sm:sr-only">{t("discard")}</span>
       </Button>
     </ConfirmActionAlertDialog>

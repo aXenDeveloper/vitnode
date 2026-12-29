@@ -1,8 +1,9 @@
+import type { StaffPermissionSet } from "@vitnode/api/lib/permission-staff";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { StaffPermissionSet } from "@vitnode/api/lib/permission-staff";
 import type { AdminUpdateSummary } from "@/views/admin/views/core/system/plugins/update-summary-query";
 
 import { AdminStaffPermissionProvider } from "@/components/staff-permission/provider";
@@ -49,7 +50,9 @@ describe("AdminUpdateNavBadges", () => {
   it("counts the available updates next to Plugins", () => {
     renderBadges(summary({ updatesAvailable: 3 }));
 
-    expect(screen.getByText("3")).toBeTruthy();
+    expect(
+      screen.getByText("3", { selector: "[data-slot=sliding-number-value]" }),
+    ).toBeTruthy();
     expect(screen.getByText(LABEL)).toBeTruthy();
   });
 

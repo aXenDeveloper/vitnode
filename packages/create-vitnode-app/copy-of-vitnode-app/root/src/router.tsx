@@ -7,6 +7,7 @@ import { createLocaleRewrite } from "@vitnode/core/tanstack/i18n";
 import { setupPhosphorIconSsr } from "@vitnode/core/tanstack/icons";
 import {
   ErrorActions,
+  getDocumentNonce,
   NotFound,
   RouteErrorPage,
 } from "@vitnode/core/tanstack/layout";
@@ -21,14 +22,14 @@ import { navigationViewTransition } from "@vitnode/core/tanstack/view-transition
 // Imported for its side effect: this module calls `configureIntl`, which is
 // what registers the locale rules every route's redirects are rewritten by.
 import "./lib/i18n";
-import { pluginRouteSources } from "./plugin-routes.gen";
+import { pluginRouteSources } from "./generated/plugin-routes.gen";
 import { Route as adminShellRoute } from "./routes/_admin";
 import { Route as mainShellRoute } from "./routes/_main";
 import { routeTree as fileRouteTree } from "./routeTree.gen";
 import { vitNodeConfig } from "./vitnode.config";
 
 configureContentRegistry(
-  async () => (await import("./content-registry.gen")).contentRegistry,
+  async () => (await import("./generated/content-registry.gen")).contentRegistry,
 );
 
 const routeTree = withVitNodeRoutes(
@@ -50,6 +51,7 @@ export function getRouter() {
 
   const router = createTanStackRouter({
     context: { queryClient },
+    ssr: vitNodeConfig.documentSecurity?.strictCsp ? { nonce: getDocumentNonce() } : undefined,
     // The suspense fallback of a route without its own `pendingComponent`.
     defaultPendingComponent: RoutePendingSpinner,
     // Client navigations keep the current page on screen; `NavigationProgress`

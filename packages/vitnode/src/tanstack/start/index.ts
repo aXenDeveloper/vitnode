@@ -1,6 +1,9 @@
 export type { VitNodeStartOptions } from "./create-start";
 export { createVitNodeStart } from "./create-start";
-export type { DocumentSecurityHeaders } from "./document-headers";
+export type {
+  DocumentSecurity,
+  DocumentSecurityHeaders,
+} from "./document-headers";
 export {
   applyDocumentCacheControl,
   applyDocumentSecurityHeaders,

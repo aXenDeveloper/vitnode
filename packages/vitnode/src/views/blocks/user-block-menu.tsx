@@ -55,7 +55,7 @@ export const BlockDialog = ({
       textSubmit={
         <>
           <ProhibitIcon aria-hidden="true" weight="duotone" />
-          {t("action.block")}
+          {t("dialog.confirm")}
         </>
       }
       title={t("dialog.title", { name: user.name })}

@@ -48,6 +48,9 @@ export const loadI18nConfig = async (baseDir: string) => {
   };
 };
 
+/** Where an app keeps the message overrides its server config registers. */
+export const APP_MESSAGES_FILE = join("src", "locales", "app.ts");
+
 export const i18nRoot = (appDir: string) => {
   try {
     return findRepoRoot(appDir);

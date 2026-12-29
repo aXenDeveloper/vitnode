@@ -9,8 +9,7 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { FilterDataTable, FilterOption } from "./filters";
-
+import { OptionsError } from "../options-error";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import {
@@ -20,8 +19,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { SlidingNumber } from "../ui/sliding-number";
+import {
+  type FilterDataTable,
+  type FilterOption,
+  filterSelectionOf,
+  withFilterSelection,
+} from "./filters";
 import { useDataTableUrl } from "./navigation";
-import { readTableFilter, withTableFilter } from "./url-state";
 
 const ALL = "__all__";
 
@@ -30,8 +35,11 @@ export const activeFiltersCount = (
   searchParams: URLSearchParams,
   filters: FilterDataTable[],
 ): number =>
-  filters.filter(filter => readTableFilter(searchParams, filter.id).length)
-    .length;
+  filters.filter(
+    filter =>
+      searchParams.has(filter.id) &&
+      filterSelectionOf(filter, searchParams).length > 0,
+  ).length;
 
 /**
  * The button that opens and closes a {@link FiltersPanelDataTable}, with the
@@ -65,27 +73,31 @@ export const FiltersPanelToggle = ({
     >
       <SlidersHorizontalIcon aria-hidden weight="duotone" />
       {t("toggle")}
-      {count ? (
+      <span aria-hidden className="grid size-5 place-items-center">
         <span
-          aria-hidden
-          className="bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full text-xs tabular-nums"
+          className={cn(
+            "bg-primary text-primary-foreground col-start-1 row-start-1 flex size-5 items-center justify-center rounded-full text-xs tabular-nums transition-opacity duration-150",
+            !count && "opacity-0",
+          )}
         >
-          {count}
+          <SlidingNumber value={count} />
         </span>
-      ) : null}
-      <CaretDownIcon
-        aria-hidden
-        className={cn(
-          "transition-transform duration-200 ease-out motion-reduce:transition-none",
-          isOpen && "rotate-180",
-        )}
-        weight="duotone"
-      />
+        <CaretDownIcon
+          aria-hidden
+          className={cn(
+            "ease-fluid col-start-1 row-start-1 transition-[opacity,rotate] duration-150 motion-reduce:transition-opacity",
+            count > 0 && "opacity-0",
+            isOpen && "rotate-180",
+          )}
+        />
+      </span>
     </Button>
   );
 };
 
-const useFieldOptions = (filter: FilterDataTable): FilterOption[] => {
+const useFieldOptions = (
+  filter: FilterDataTable,
+): { options: FilterOption[]; retry?: () => void } => {
   const { onSearch } = filter;
   const remote = useQuery({
     enabled: Boolean(onSearch),
@@ -94,7 +106,13 @@ const useFieldOptions = (filter: FilterDataTable): FilterOption[] => {
     retry: false,
   });
 
-  return onSearch ? (remote.data ?? []) : (filter.options ?? []);
+  if (!onSearch) return { options: filter.options ?? [] };
+
+  return {
+    options: remote.data ?? [],
+    retry:
+      remote.isError && !remote.data ? () => void remote.refetch() : undefined,
+  };
 };
 
 const FilterField = ({
@@ -107,13 +125,22 @@ const FilterField = ({
   value: string[];
 }) => {
   const t = useTranslations("core.global.filters_panel");
-  const options = useFieldOptions(filter);
+  const { options, retry } = useFieldOptions(filter);
   const id = React.useId();
   const allLabel = filter.single?.allLabel ?? t("all");
   const items = [
     ...(filter.single ? [{ label: allLabel, value: ALL }] : []),
     ...options.map(option => ({ label: option.label, value: option.value })),
   ];
+  const list = (
+    <SelectContent>
+      {items.map(item => (
+        <SelectItem key={item.value} value={item.value}>
+          {item.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -129,13 +156,7 @@ const FilterField = ({
           <SelectTrigger className="w-full" id={id}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            {items.map(item => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          {list}
         </Select>
       ) : (
         <Select
@@ -155,25 +176,17 @@ const FilterField = ({
           <SelectTrigger className="w-full" id={id}>
             <SelectValue placeholder={allLabel} />
           </SelectTrigger>
-          <SelectContent>
-            {items.map(item => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          {list}
         </Select>
       )}
+      {retry ? <OptionsError onRetry={retry} /> : null}
     </div>
   );
 };
 
 const draftOf = (searchParams: URLSearchParams, filters: FilterDataTable[]) =>
   Object.fromEntries(
-    filters.map(filter => [
-      filter.id,
-      readTableFilter(searchParams, filter.id),
-    ]),
+    filters.map(filter => [filter.id, filterSelectionOf(filter, searchParams)]),
   );
 
 /**
@@ -211,13 +224,23 @@ export const FiltersPanelDataTable = ({
     if (isOpen) setDraft(draftOf(searchParams, filters));
   }
 
+  // The closed panel is inert, which would drop focus to the page.
+  const close = () => {
+    if (!onApplied) return;
+
+    onApplied();
+    document
+      .querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`)
+      ?.focus();
+  };
+
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows] motion-reduce:transition-none",
+        "@container grid transition-[grid-template-rows,opacity] motion-reduce:transition-opacity",
         isOpen
-          ? "grid-rows-[1fr] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          : "grid-rows-[0fr] duration-180 ease-[cubic-bezier(0.4,0,1,1)]",
+          ? "ease-fluid grid-rows-[1fr] opacity-100 duration-200"
+          : "grid-rows-[0fr] opacity-0 duration-150 ease-in-out",
       )}
       id={id}
       inert={!isOpen}
@@ -225,24 +248,23 @@ export const FiltersPanelDataTable = ({
       <div className="min-h-0 overflow-hidden">
         <form
           aria-label={t("toggle")}
-          className="bg-muted/40 mt-3 flex flex-col gap-4 rounded-lg p-4"
+          className="mt-3 flex flex-col gap-4"
           onKeyDown={event => {
-            if (event.key === "Escape") onApplied?.();
+            // An open select's list is portaled, so its Escape bubbles here too.
+            const isInside = event.currentTarget.contains(event.target as Node);
+            if (event.key === "Escape" && isInside) close();
           }}
           onSubmit={event => {
             event.preventDefault();
             let next = searchParams.toString();
             for (const filter of filters) {
-              next = withTableFilter(next, {
-                id: filter.id,
-                values: draft[filter.id] ?? [],
-              });
+              next = withFilterSelection(filter, next, draft[filter.id] ?? []);
             }
             navigate(next);
-            onApplied?.();
+            close();
           }}
         >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
             {filters.map(filter => (
               <FilterField
                 filter={filter}
@@ -264,11 +286,11 @@ export const FiltersPanelDataTable = ({
               type="button"
               variant="ghost"
             >
-              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowCounterClockwiseIcon aria-hidden />
               {t("clear_all")}
             </Button>
             <Button isLoading={isPending} type="submit">
-              <CheckIcon aria-hidden weight="duotone" />
+              <CheckIcon aria-hidden />
               {t("apply")}
             </Button>
           </div>

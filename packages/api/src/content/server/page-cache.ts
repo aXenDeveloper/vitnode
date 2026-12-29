@@ -17,11 +17,9 @@ import { bumpContentPublicGeneration } from "./public-cache";
 import { isContentBaseRowPublic } from "./visibility";
 
 /**
- * Whether the record was publicly readable before and after one write.
- *
- * Travels beside the event rather than in its payload, so listeners' payloads
- * stay minimal. Absent means "unknown", which is treated as public:
- * a skipped invalidation serves a stale page, a needless one costs a render.
+ * Whether the record was publicly readable before and after one write. Absent
+ * means "unknown", which is treated as public: a skipped invalidation serves a
+ * stale page, a needless one costs a render.
  */
 export interface ContentPublicState {
   isPublic: boolean;
@@ -95,9 +93,11 @@ export const contentSitemapPageCacheTags = (
 
 /**
  * Changes after which a page must not be served again, even once. `moved` is
- * here because the new container may be one guests cannot read.
+ * here because the new container may be one guests cannot read, and
+ * `attribution_changed` because it may have erased somebody's name.
  */
 const HARD_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
+  "attribution_changed",
   "deleted",
   "delivery_redirect_created",
   "delivery_slug_changed",
@@ -192,8 +192,7 @@ export const contentPageInvalidationMode = (
   publicState?: ContentPublicState,
 ): null | PageCacheInvalidationMode => {
   if (PRIVATE_ACTIONS.has(action)) return null;
-  // The same rule as `contentInvalidationTags`: a record that was never public
-  // and still is not - a draft being autosaved - is on no cached page.
+  // Never public and still not, like a draft being autosaved: on no page.
   if (publicState && !publicState.wasPublic && !publicState.isPublic) {
     return null;
   }
@@ -238,13 +237,39 @@ export const invalidateContentPages = async (
   );
   if (mode === null) return null;
 
-  // The API's own cached public reads go with the pages, on the same rule. This
-  // runs from `emitContentEvent`, after the write committed - a bump before the
-  // commit would let a reader store the old row under the new generation.
+  return await expireContentReads(c, definition, {
+    ids: [recordIdOf(payload)],
+    mode,
+    reason: action,
+    sitemapMode: noIndexChanged(definition, payload) ? "hard" : mode,
+  });
+};
+
+/**
+ * Expires the cached pages, public reads and sitemap files that show `ids` or
+ * list their content type, the types filed under it included. `null` when it
+ * is done; otherwise the failure, already logged.
+ */
+export const expireContentReads = async (
+  c: Context,
+  definition: AnyContentTypeDefinition,
+  {
+    ids,
+    mode,
+    reason,
+    sitemapMode = mode,
+  }: {
+    ids: readonly (ContentId | null)[];
+    mode: PageCacheInvalidationMode;
+    /** What happened to the records, for the log. */
+    reason: string;
+    sitemapMode?: PageCacheInvalidationMode;
+  },
+): Promise<EventEmitFailure | null> => {
+  // The API's cached public reads go with the pages. After the commit: an
+  // earlier bump would let a reader store the old row under the new generation.
   const dependents = contentDependentDefinitions(c, definition);
-  // The site's sitemap files are cached with the HTML and expire on the same
-  // write, so a record that left the public site leaves its sitemap too.
-  const sitemapMode = noIndexChanged(definition, payload) ? "hard" : mode;
+  // The sitemap files are cached with the HTML and expire on the same write.
   const sitemapTags = [definition, ...dependents].flatMap(target =>
     contentSitemapPageCacheTags(target),
   );
@@ -252,7 +277,7 @@ export const invalidateContentPages = async (
     Promise.all([
       invalidatePageCacheTags(
         [
-          ...contentRecordPageCacheTags(definition, recordIdOf(payload)),
+          ...ids.flatMap(id => contentRecordPageCacheTags(definition, id)),
           ...contentListPageCacheTags(definition),
           ...dependents.flatMap(dependent =>
             contentListPageCacheTags(dependent),
@@ -283,7 +308,7 @@ export const invalidateContentPages = async (
 
     await logFailure(
       c,
-      `[content-public-cache] ${definition.id} ${action}: cached public reads could not be expired (${error}). They are served until they expire.`,
+      `[content-public-cache] ${definition.id} ${reason}: cached public reads could not be expired (${error}). They are served until they expire.`,
     );
 
     if (result.status !== "failed") {
@@ -303,7 +328,7 @@ export const invalidateContentPages = async (
 
   await logFailure(
     c,
-    `[page-cache] ${definition.id} ${action}: cached pages could not be invalidated (${error}). This server stops serving cached pages until they expire; other servers sharing the cache keep theirs.`,
+    `[page-cache] ${definition.id} ${reason}: cached pages could not be invalidated (${error}). This server stops serving cached pages until they expire; other servers sharing the cache keep theirs.`,
   );
 
   return {

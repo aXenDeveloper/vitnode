@@ -208,12 +208,12 @@ const FieldTranslateButton = ({
     <TooltipWithContent text={label}>
       <Button
         aria-label={label}
-        className="text-primary size-8 px-0"
+        className="text-primary"
         disabled={pending}
         onClick={() => {
           void editor.translateField(field, to);
         }}
-        size="sm"
+        size="icon-sm"
         type="button"
         variant="ghost"
       >
@@ -221,7 +221,6 @@ const FieldTranslateButton = ({
           <SpinnerGapIcon
             aria-hidden
             className="animate-spin motion-reduce:animate-none"
-            weight="duotone"
           />
         ) : (
           <SparkleIcon aria-hidden weight="duotone" />
@@ -231,13 +230,15 @@ const FieldTranslateButton = ({
   );
 };
 
-/** Scrolls to a field, focuses it and rings it for a moment. */
+const FIELD_HIGHLIGHT = "blog-translation-field";
+
+/** Focus stays visible while a separate tint briefly identifies the field. */
 const focusField = (field: TranslatedField) => {
   const element = document.querySelector<HTMLElement>(
     field === "content" ? ".ProseMirror" : `[name="${field}"]`,
   );
   if (!element) return;
-  const ringed =
+  const target =
     element.closest<HTMLElement>("[data-slot=input-group]") ?? element;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   element.scrollIntoView({
@@ -245,13 +246,19 @@ const focusField = (field: TranslatedField) => {
     block: "center",
   });
   element.focus({ preventScroll: true });
-  ringed.style.transition = "box-shadow 150ms ease-out";
-  ringed.style.boxShadow =
-    "0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent)";
-  window.setTimeout(() => {
-    ringed.style.transition = "box-shadow 700ms ease-out";
-    ringed.style.boxShadow = "";
-  }, 700);
+  for (const animation of target.getAnimations()) {
+    if (animation.id === FIELD_HIGHLIGHT) animation.cancel();
+  }
+  target.animate(
+    [
+      {
+        backgroundColor:
+          "color-mix(in oklab, var(--primary) 15%, var(--background))",
+        offset: 0.65,
+      },
+    ],
+    { id: FIELD_HIGHLIGHT, duration: 900, easing: "ease-out" },
+  );
 };
 
 /**
@@ -326,7 +333,7 @@ export const TranslationChecklist = ({
           type="button"
           variant="ghost"
         >
-          <ChecksIcon aria-hidden weight="duotone" />
+          <ChecksIcon aria-hidden />
           {t("admin.article.editor.translate.mark_reviewed")}
         </Button>
       ) : null}
@@ -386,7 +393,6 @@ export const ContentSourceLine = ({
             "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",
             expanded && "rotate-180",
           )}
-          weight="duotone"
         />
         <span className="shrink-0 font-medium">
           {t("source_label", { language: editor.sourceName })}

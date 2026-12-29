@@ -6,7 +6,11 @@ import { core_users } from "@/database/users";
 import { moderationReportAssignedEvent } from "@/events/moderation";
 import { auditDiff } from "@/lib/audit/diff";
 import { resolveStaffPermissions } from "@/lib/check-staff-permission";
-import { canOnReport, requireModerator } from "@/lib/moderation/access";
+import {
+  canOnReport,
+  isReportedAuthor,
+  requireModerator,
+} from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
 
 import { recordReportAudit } from "../lib/audit";
@@ -65,6 +69,7 @@ export const assignReportRoute = buildRoute({
         : null;
       const eligible =
         set?.staff === true &&
+        !isReportedAuthor({ set, user }, report) &&
         canOnReport(
           c,
           set,

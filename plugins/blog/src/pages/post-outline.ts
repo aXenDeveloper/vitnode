@@ -3,7 +3,10 @@ import type {
   RichTextNode,
 } from "@vitnode/core/content/rich-text";
 
-import { richTextToPlainText } from "@vitnode/core/content/rich-text";
+import {
+  RICH_TEXT_SPOILER_NODE,
+  richTextToPlainText,
+} from "@vitnode/core/content/rich-text";
 
 const WORDS_PER_MINUTE = 220;
 
@@ -48,6 +51,8 @@ export const postOutline = (
   const headings: PostHeading[] = [];
 
   const visit = (node: RichTextNode) => {
+    // The outline would name what the spoiler hides.
+    if (node.type === RICH_TEXT_SPOILER_NODE) return;
     if (node.type === "heading") {
       const title = textOf(node).trim();
       const base = slugify(title) || "section";

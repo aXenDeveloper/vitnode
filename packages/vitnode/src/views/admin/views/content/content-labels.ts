@@ -23,6 +23,20 @@ export type ContentRouteLabels = Pick<
   "desc" | "plural" | "singular" | "title"
 >;
 
+/**
+ * A content type's noun for a message, in both spellings: `name` as its label
+ * is written ("Article") and `noun` for the middle of a sentence ("article").
+ * Acronyms and mixed-case names ("FAQ", "YouTube video") keep their capitals.
+ */
+export const contentNounArgs = (
+  name: string,
+): { name: string; noun: string } => ({
+  name,
+  noun: /^\p{Lu}[^\p{Lu}\s]*(?:\s|$)/u.test(name)
+    ? name.charAt(0).toLocaleLowerCase() + name.slice(1)
+    : name,
+});
+
 /** {@link ContentLabels}, narrowed to what a loader may return. */
 export const contentRouteLabels = ({
   desc,
@@ -37,27 +51,19 @@ export const contentLabelsFrom = (
 ): ContentLabels => {
   const { definition, pluginId } = entry;
   const keys = contentI18nKeys(definition, pluginId);
+  const labelOr = (key: string, name: string) =>
+    t.has(key) ? t(key) : humanizeFieldName(name);
 
   return {
     desc: t.has(keys.desc) ? t(keys.desc) : undefined,
-    labelEnum: (field, value) => {
-      const key = keys.enumValue(field, value);
-
-      return t.has(key) ? t(key) : humanizeFieldName(value);
-    },
-    labelField: name => {
-      const key = keys.field(name);
-
-      return t.has(key) ? t(key) : humanizeFieldName(name);
-    },
+    labelEnum: (field, value) => labelOr(keys.enumValue(field, value), value),
+    labelField: name => labelOr(keys.field(name), name),
     labelSection: name => {
       const section = keys.section(name);
 
       return {
         desc: t.has(section.desc) ? t(section.desc) : undefined,
-        title: t.has(section.title)
-          ? t(section.title)
-          : humanizeFieldName(name),
+        title: labelOr(section.title, name),
       };
     },
     ...contentNouns(definition, pluginId, t),

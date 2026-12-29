@@ -1,6 +1,16 @@
 import type { SQL } from "drizzle-orm";
 
-import { and, count, desc, eq, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { ContentDatabase } from "@/content/server/service";
 import type { FollowDelivery } from "@/lib/notifications/follow";
@@ -73,12 +83,16 @@ export const readMemberFollow = async (
   return stateOf(row);
 };
 
-/** Counts on both sides of a follow; `step` is `1` or `-1`. Never below zero. */
-const shiftCounters = async (
+/**
+ * Counts on both sides of a follow; `step` is `1` or `-1`. Never below zero.
+ * Returns how many members the follower follows now. Call it once, in the
+ * transaction that started or stopped the follow. Server-only.
+ */
+export const shiftMemberFollowCounters = async (
   tx: ContentDatabase,
   { followerId, followingId }: MemberFollowKey,
   step: -1 | 1,
-) => {
+): Promise<number> => {
   const shift = (column: typeof core_users.followersCount): SQL =>
     sql`GREATEST(${column} + ${step}, 0)`;
 
@@ -86,11 +100,22 @@ const shiftCounters = async (
     .update(core_users)
     .set({ followersCount: shift(core_users.followersCount) })
     .where(eq(core_users.id, followingId));
-  await tx
+  const [follower] = await tx
     .update(core_users)
     .set({ followingCount: shift(core_users.followingCount) })
-    .where(eq(core_users.id, followerId));
+    .where(eq(core_users.id, followerId))
+    .returning({ following: core_users.followingCount });
+
+  return follower?.following ?? 0;
 };
+
+/** The follower already follows as many members as their roles allow. */
+export class MemberFollowLimitError extends Error {
+  constructor() {
+    super("The member follow limit is reached.");
+    this.name = "MemberFollowLimitError";
+  }
+}
 
 /** What {@link followMember} did. */
 export interface MemberFollowResult {
@@ -106,7 +131,10 @@ export interface MemberFollowResult {
  * is saved. `anonymous` works the same way, falling back to
  * `defaultAnonymous`. Concurrent follows of the same pair count once: the
  * insert and the restart each change a row only when it was not active.
- * The caller checks that the follow is allowed. Server-only.
+ * The caller checks that the follow is allowed, except for `maxFollowing`: only
+ * the locked counter can hold parallel follows to it. Server-only.
+ *
+ * @throws {MemberFollowLimitError} When a new follow goes over `maxFollowing`.
  */
 export const followMember = async (
   db: ContentDatabase,
@@ -115,10 +143,13 @@ export const followMember = async (
     anonymous,
     defaultAnonymous = false,
     delivery,
+    maxFollowing = null,
   }: {
     anonymous?: boolean;
     defaultAnonymous?: boolean;
     delivery?: FollowDelivery;
+    /** The most members the follower may follow; `null` for no limit. */
+    maxFollowing?: null | number;
   } = {},
 ): Promise<MemberFollowResult> =>
   await db.transaction(async tx => {
@@ -150,7 +181,10 @@ export const followMember = async (
 
     const started = inserted ?? restarted;
     if (started) {
-      await shiftCounters(tx, key, 1);
+      const following = await shiftMemberFollowCounters(tx, key, 1);
+      if (maxFollowing !== null && following > maxFollowing) {
+        throw new MemberFollowLimitError();
+      }
 
       return { started: true, state: stateOf(started) };
     }
@@ -188,7 +222,7 @@ export const unfollowMember = async (
       .where(and(whereKey(key), isNull(t.unfollowedAt)))
       .returning({ followerId: t.followerId });
     if (changed.length === 0) return false;
-    await shiftCounters(tx, key, -1);
+    await shiftMemberFollowCounters(tx, key, -1);
 
     return true;
   });
@@ -318,4 +352,65 @@ export const releaseMemberFollowCounters = async (
       AND f."followerId" = u."id"
       AND f."unfollowedAt" IS NULL
   `);
+};
+
+/**
+ * Sets both counters of `userIds` to what the follows say, for a repair: every
+ * follow, unfollow and import already keeps them right. Returns how many
+ * members were wrong, so a second call answers `0`. Pass a few hundred ids at a
+ * time and the transaction, not the database: the members stay locked while
+ * their follows are counted. Server-only.
+ */
+export const recountMemberFollows = async (
+  tx: ContentDatabase,
+  userIds: readonly number[],
+): Promise<number> => {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return 0;
+
+  // Locked before counting. A follow in progress stored its row first: it is
+  // either committed and counted, or still waits to add itself afterwards.
+  const members = await tx
+    .select({
+      followersCount: core_users.followersCount,
+      followingCount: core_users.followingCount,
+      id: core_users.id,
+    })
+    .from(core_users)
+    .where(inArray(core_users.id, ids))
+    .orderBy(asc(core_users.id))
+    .for("no key update");
+  const countBy = async (member: typeof t.followerId) => {
+    const rows = await tx
+      .select({ id: member, total: count() })
+      .from(t)
+      .where(and(inArray(member, ids), isNull(t.unfollowedAt)))
+      .groupBy(member);
+
+    return new Map(rows.map(row => [row.id, row.total]));
+  };
+  // One connection under the members' locks: these run in order.
+  const followers = await countBy(t.followingId);
+  // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
+  const following = await countBy(t.followerId);
+
+  let corrected = 0;
+  for (const member of members) {
+    const followersCount = followers.get(member.id) ?? 0;
+    const followingCount = following.get(member.id) ?? 0;
+    if (
+      member.followersCount === followersCount &&
+      member.followingCount === followingCount
+    ) {
+      continue;
+    }
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    await tx
+      .update(core_users)
+      .set({ followersCount, followingCount })
+      .where(eq(core_users.id, member.id));
+    corrected += 1;
+  }
+
+  return corrected;
 };

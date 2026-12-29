@@ -111,7 +111,7 @@ export const AutoFormStickyHeader = ({
     >
       <div
         className={cn(
-          "bg-background/90 supports-backdrop-filter:bg-background/75 ring-foreground/10 absolute inset-x-0 top-0 flex items-center gap-2 rounded-xl px-2 py-2 shadow-lg ring-1 backdrop-blur transition-[opacity,translate] ease-out motion-reduce:transition-opacity sm:px-3",
+          "bg-background/90 supports-backdrop-filter:bg-background/75 ring-foreground/10 absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 rounded-xl px-2 py-2 shadow-lg ring-1 backdrop-blur transition-[opacity,translate] ease-out motion-reduce:transition-opacity sm:px-3",
           past
             ? "translate-y-0 opacity-100 duration-200"
             : "pointer-events-none -translate-y-2 opacity-0 duration-150",
@@ -119,8 +119,8 @@ export const AutoFormStickyHeader = ({
         )}
         inert={!past}
       >
-        {children ? <div className="min-w-0">{children}</div> : null}
-        <div className="ms-auto flex shrink-0 items-center gap-2">
+        {children ? <div className="max-w-full min-w-0">{children}</div> : null}
+        <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
           <p
             aria-live="polite"
             className="text-muted-foreground text-sm whitespace-nowrap max-sm:sr-only"

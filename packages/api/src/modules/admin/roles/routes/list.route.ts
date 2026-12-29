@@ -14,6 +14,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import { assertCanListRoles } from "../lib/assert-can-list-roles";
 import { withRolesAdminListFields } from "../lib/list-mapping";
@@ -42,14 +43,7 @@ export const listRolesAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: rolesAdminListSchema,
-          },
-        },
-        description: "List of roles",
-      },
+      200: json(rolesAdminListSchema, "List of roles"),
       403: {
         description: "Access Denied",
       },

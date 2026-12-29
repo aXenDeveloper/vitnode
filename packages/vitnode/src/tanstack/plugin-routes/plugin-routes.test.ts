@@ -80,11 +80,9 @@ describe("withVitNodeRoutes", () => {
   });
 
   /**
-   * The property that keeps a dev server honest. Vite re-evaluates the module
-   * that composes the tree without re-evaluating `routeTree.gen.ts`, so the
-   * composition runs more than once against the same root route object - and
-   * `addChildren` replaces rather than appends only because the plugin subtree is
-   * one identifiable child.
+   * Vite re-evaluates the module that composes the tree without re-evaluating
+   * `routeTree.gen.ts`, so the composition runs more than once against the same
+   * root route object.
    */
   it("replaces the plugin subtree rather than appending a second copy", () => {
     const tree = appTree();
@@ -97,13 +95,9 @@ describe("withVitNodeRoutes", () => {
   });
 
   /**
-   * The same property, read the other way: uninstalling the *last* plugin.
-   *
-   * The tree a second pass is handed is the one the first pass already mutated,
-   * so "no plugin declares a route" cannot mean "add nothing" - the subtree
-   * nobody declares any more has to come off. Measured in a dev server, an early
-   * return here left `/example` answering from memory until the server was
-   * restarted, with both generated files already empty.
+   * A second pass is handed the tree the first one mutated, so "no plugin
+   * declares a route" has to take the subtree off. An early return left
+   * `/example` answering until the server was restarted.
    */
   it("takes the plugin subtree off again when the last plugin goes away", () => {
     const tree = appTree();
@@ -118,12 +112,6 @@ describe("withVitNodeRoutes", () => {
     expect(tree.children).toHaveLength(2);
   });
 
-  /**
-   * A plugin route declares `area: "main"`, which is a statement about layout -
-   * and in a router a layout is a parent. Mounting under the shell route is the
-   * whole of what honouring that declaration amounts to; there is no per-route
-   * shell metadata and no second copy of the header.
-   */
   it("hangs the subtree from the route it is told to, not from the root", () => {
     const root = createRootRoute();
     const shell = createRoute({ getParentRoute: () => root, id: "_main" });
@@ -145,8 +133,8 @@ describe("withVitNodeRoutes", () => {
   });
 
   /**
-   * The routing layer rejects two plugins claiming one URL and cannot see this
-   * case - it does not know which application it is being built for.
+   * The routing layer does not know which application it is being built for, so
+   * it cannot see this collision.
    */
   it("refuses a plugin route that would shadow one of the app’s own pages", () => {
     expect(() => mount(appTree(), specsOf(pageAt("/discover")))).toThrow(
@@ -156,12 +144,9 @@ describe("withVitNodeRoutes", () => {
 });
 
 /**
- * Which shell a plugin page is framed by, as the only thing an `area` decides.
- *
- * The declaration is a statement about layout, a layout is a parent, and this is
- * where the two meet: one subtree per shell, hung from the route the host named
- * for it. Nothing here rewrites a path - an admin route's `/admin/…` is the path
- * its manifest spells out in full, and both shells are pathless.
+ * Which shell a plugin page is framed by: one subtree per shell, hung from the
+ * route the host named for it. Nothing here rewrites a path, both shells are
+ * pathless.
  */
 describe("plugin route areas", () => {
   const adminRoute = (path = "/admin/reports") =>
@@ -235,12 +220,8 @@ describe("plugin route areas", () => {
   });
 
   /**
-   * The whole reason `mountUnder` is a record rather than one route.
-   *
    * Falling back to the other shell would put an AdminCP page on the public
-   * site: outside the admin session guard, wearing the site header, and looking
-   * for all the world like it had worked. So it fails, and the message names the
-   * route that asked and the area it asked for.
+   * site, outside the admin session guard.
    */
   it("refuses a route whose area this application has not named", () => {
     const { main, tree } = shells();
@@ -262,15 +243,8 @@ describe("plugin route areas", () => {
   });
 
   /**
-   * `main` and `admin` at one pathname are **one URL claimed twice**, and this
-   * composition never gets to see them.
-   *
-   * Both shells are pathless - neither contributes a segment - so mounting two
-   * routes under different frames does not put them in different pathname
-   * spaces: `/reports` would match both, and the router's own ranking would pick
-   * one. `pluginRouteSpecs` rebuilds the graph before anything is mounted, which
-   * is where that is refused, so the two areas cannot be separated *here* by
-   * mounting them somewhere clever.
+   * Both shells are pathless, so `main` and `admin` at one pathname are one URL
+   * claimed twice. `pluginRouteSpecs` refuses it before anything is mounted.
    */
   it("refuses two plugins whose areas claim one pathname", () => {
     expect(() =>
@@ -288,9 +262,8 @@ describe("plugin route areas", () => {
   });
 
   /**
-   * And one plugin claiming it twice is refused where it is written: a route id
-   * is derived from the kind and the path, so two pages at one path are two
-   * routes with one identity rather than two shells to choose between.
+   * A route id is derived from the kind and the path, so these are two routes
+   * with one identity.
    */
   it("refuses one plugin claiming a pathname in both areas", () => {
     expect(() => specsOf(pageAt("/reports"), adminRoute("/reports"))).toThrow(
@@ -298,9 +271,6 @@ describe("plugin route areas", () => {
     );
   });
 
-  /**
-   * The pair a plugin actually writes: two areas, two URLs, two shells.
-   */
   it("mounts two areas whose paths genuinely differ", () => {
     const { admin, main, tree } = shells();
 
@@ -314,11 +284,8 @@ describe("plugin route areas", () => {
   });
 
   /**
-   * Idempotence, per shell.
-   *
-   * The tree a second pass is handed is the one the first already mutated, so
-   * the AdminCP's container has to come off when its last plugin route goes -
-   * and the public one has to survive that, having lost nothing.
+   * Idempotence, per shell: the AdminCP's container comes off when its last
+   * plugin route goes, and the public one survives that.
    */
   it("clears one shell's subtree without touching the other's", () => {
     const { admin, main, tree } = shells();
@@ -340,9 +307,8 @@ describe("plugin route areas", () => {
   });
 
   /**
-   * A host may render two areas in one place - an app whose AdminCP is not a
-   * separate shell, say. Two containers under one parent would be two children
-   * with one id, which is a router invariant failure rather than a diagnostic.
+   * Two containers under one parent would be two children with one id, a router
+   * invariant failure.
    */
   it("shares one container when two areas name the same route", () => {
     const { main, tree } = shells();
@@ -358,8 +324,7 @@ describe("plugin route areas", () => {
 
   /**
    * The collision check walks the tree from its root, so it sees the AdminCP's
-   * own pages as readily as the public ones - which is what stops a plugin
-   * taking `/admin/core` from the screens Stage 12 migrated.
+   * own pages too.
    */
   it("refuses an admin route that shadows one of the AdminCP's own pages", () => {
     const { admin, main, tree } = shells();
@@ -374,11 +339,8 @@ describe("plugin route areas", () => {
 });
 
 /**
- * A plugin's own hierarchy, as actual parent and child routes.
- *
- * The compiled graph decides the shape and this builds it - so a layout is a
- * real TanStack parent with its pages underneath, rather than three flat routes
- * that happen to share a prefix and each redraw the frame.
+ * A plugin's own hierarchy, as actual parent and child routes: a layout is a
+ * real TanStack parent with its pages underneath.
  */
 describe("a nested plugin subtree", () => {
   const guide = () =>
@@ -436,10 +398,8 @@ describe("a nested plugin subtree", () => {
   });
 
   /**
-   * A nested route claims a URL of its own, so it is checked against the app's
-   * route files like any other - a layout included, because a layout beside an
-   * application's own route of the same path is two routes competing for one
-   * subtree.
+   * A layout is checked too: one beside an application's own route of the same
+   * path is two routes competing for one subtree.
    */
   it.each([
     ["a nested page", "/example/guide/$topic"],
@@ -457,12 +417,8 @@ describe("a nested plugin subtree", () => {
 });
 
 /**
- * Plugin-vs-application collisions, compared by the URLs a route matches rather
- * than by the text of its path.
- *
- * The two sides are written in different syntaxes and name their parameters
- * independently, so `/users/$id` and `/users/:userId` are the same route spelled
- * two ways - and a string comparison sees two different strings.
+ * Plugin-vs-application collisions, compared by the URLs a route matches:
+ * `/users/$id` and `/users/:userId` are the same route spelled two ways.
  */
 describe("plugin ↔ application collisions", () => {
   const treeWith = (...paths: string[]) => {
@@ -510,10 +466,8 @@ describe("plugin ↔ application collisions", () => {
 });
 
 /**
- * What the application is understood to already claim.
- *
- * A TanStack route can be a page *and* a layout at once, so "has children" does
- * not mean "claims no URL" - and a pathless route claims nothing by definition.
+ * What the application already claims. A TanStack route can be a page and a
+ * layout at once, and a pathless route claims nothing.
  */
 describe("fileRoutePaths", () => {
   it("includes a route that has both a path and children", () => {
@@ -558,10 +512,6 @@ describe("fileRoutePaths", () => {
     expect(fileRoutePaths(tree)).toEqual(["/discover"]);
   });
 
-  /**
-   * The regression the leaf-only walk allowed: a parent route that is also a
-   * page could be claimed by a plugin.
-   */
   it("protects a parent route that is also a page", () => {
     const root = createRootRoute();
     const blog = createRoute({ getParentRoute: () => root, path: "/blog" });
@@ -576,19 +526,9 @@ describe("fileRoutePaths", () => {
   });
 });
 
-/**
- * What the loader hands a plugin, asserted by calling it.
- *
- * A plain function call, not a rendered route: the loader is where two of this
- * runtime's promises are actually kept, and neither is visible in the route
- * tree's shape. Nothing here mounts a router or renders a component.
- */
+/** What the loader hands a plugin, asserted by calling it. */
 describe("a plugin route's loader", () => {
-  /**
-   * The host's context, with a field of its own that no route was promised.
-   *
-   * The marker lets the tests check that the host's own query client arrives.
-   */
+  /** The host's context, with a field of its own that no route was promised. */
   const queryClient = { marker: "the host's own" } as never;
   const context = {
     locale: "pl",
@@ -644,10 +584,8 @@ describe("a plugin route's loader", () => {
   });
 
   /**
-   * `parseSearch` is applied here rather than registered on the route, because
-   * the module is lazy and a router's own `validateSearch` runs before any chunk
-   * is fetched. What it returns is what `load` sees, and - through the envelope -
-   * what `head` and the component see.
+   * Applied here rather than registered on the route, because `validateSearch`
+   * runs before the lazy module is fetched.
    */
   it("applies `parseSearch` and hands the result to `load`", async () => {
     const load = vi.fn(() => "loaded");
@@ -706,25 +644,17 @@ describe("a plugin route's loader", () => {
   };
 
   /**
-   * The context boundary, from the runtime's side: the host's context is
-   * projected rather than forwarded, so a field this particular host happens to
-   * carry does not become public API by accident - compiling today and arriving
-   * `undefined` on the next host.
-   *
-   * The locale and the query client are what every host promises. The client is
-   * in because VitNode's whole caching story is "warm the route's data in its
-   * loader", and a loader with no client has to fetch in render instead.
+   * The host's context is projected rather than forwarded, so a field this host
+   * happens to carry does not become public API by accident.
    */
   it("projects the promised context, and does not forward the host's", async () => {
     expect(await contextOf()).toEqual({ locale: "pl", queryClient });
   });
 
   /**
-   * `auth` and `adminAccess` are not promises a route makes to itself - they are
-   * promises it has *earned*, by declaring `requires` or by being in the `admin`
-   * area. A route that declared neither must not be able to observe one, or the
-   * narrower authoring types would be describing a guarantee the runtime does
-   * not keep.
+   * A route that declared neither `requires` nor the `admin` area must not
+   * observe `auth` or `adminAccess`, or the narrower authoring types would
+   * promise something the runtime does not keep.
    */
   it("omits a session the host never resolved for this route", async () => {
     const projected = await contextOf();
@@ -747,23 +677,12 @@ describe("a plugin route's loader", () => {
 });
 
 /**
- * The one seam a lazy route module cannot reach.
+ * The one seam a lazy route module cannot reach: `validateSearch` runs during
+ * path matching, before any chunk is fetched. A route gets one by declaring
+ * `search` in its plugin's `routes.ts`, which the app imports statically.
  *
- * `validateSearch` runs during **path matching**, which is before any chunk is
- * fetched - so for as long as everything a plugin contributed arrived with its
- * module, a plugin route could not have one, and `parseSearch` (in the loader,
- * normalising rather than validating) was the whole of the answer. That is fine
- * for a page that reads a query parameter and wrong for a screen whose URL *is*
- * its state: a paginated table needs `?page=999` clamped and redirected, and a
- * filter needs links the router can build and check.
- *
- * A route earns a real one by declaring `search` in its plugin's `routes.ts`,
- * which the app imports statically - so the function is in hand before the
- * router matches, while the page stays in its own chunk.
- *
- * Asserted on the constructed route's own options, because that is the only
- * place the difference is observable: the same manifest with and without a
- * schema produces the same paths, the same loader and the same component.
+ * Asserted on the constructed route's options, the only place the difference is
+ * observable.
  */
 describe("a route's eager search schema", () => {
   const validateSearch = (input: Record<string, unknown>) => ({
@@ -799,9 +718,8 @@ describe("a route's eager search schema", () => {
   });
 
   /**
-   * And a route that declares none has no `validateSearch` **key at all**, not
-   * an `undefined` one: TanStack reads the option's presence, so a key set to
-   * `undefined` is not the same as an absent one.
+   * No key at all: TanStack reads the option's presence, so `undefined` is not
+   * the same.
    */
   it("is absent for a route that declares none", () => {
     const options = mountedOptions(specsOf(pageAt("/page")));
@@ -809,12 +727,6 @@ describe("a route's eager search schema", () => {
     expect("validateSearch" in options).toBe(false);
   });
 
-  /**
-   * There is nothing left for the schema to get out of step *with*, which is the
-   * point of it living in the tree: the route that declares it and the function
-   * itself are one declaration, so a route cannot lose its `validateSearch`
-   * while still matching, loading and rendering a query string nobody validated.
-   */
   it("belongs to the route that declared it, and to no other", () => {
     const specs = specsOf(
       page("/browse", { component: lazyModule(), search: validateSearch }),
@@ -828,10 +740,8 @@ describe("a route's eager search schema", () => {
   });
 
   /**
-   * And the loader hands that validated value through rather than re-normalising
-   * it: `deps` for a route with a schema is already the router's own output, so
-   * a second pass would let the module quietly disagree with the URL the router
-   * built its links from.
+   * `deps` is already the router's own output, so a second pass would let the
+   * module disagree with the URL the router built its links from.
    */
   it("passes the router's validated search through the loader", async () => {
     const [spec] = specsOf(
@@ -860,10 +770,8 @@ describe("a route's eager search schema", () => {
 });
 
 /**
- * `head` is the other half of the translator story, and the half that could not
- * work before: it runs outside the React tree, so `useTranslations` has no
- * provider to read. The strings reach it through the route's declared
- * namespaces instead.
+ * `head` runs outside the React tree, so `useTranslations` has no provider to
+ * read.
  */
 describe("a plugin route's head", () => {
   const messages = { "@acme/notes": { home: { title: "Notatki" } } };

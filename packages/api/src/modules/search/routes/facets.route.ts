@@ -2,12 +2,15 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { json } from "@/modules/openapi";
 
 import {
   dateOrUndefined,
   positiveIntListOrUndefined,
   positiveIntOrUndefined,
 } from "../lib/query-params";
+import { resolveSearchTagFilter } from "../lib/tag-filter";
+import { zodSearchTagsQuery } from "../search.schema";
 
 export const facetsRoute = buildRoute({
   route: {
@@ -23,23 +26,22 @@ export const facetsRoute = buildRoute({
         from: z.string().optional(),
         to: z.string().optional(),
         lang: z.string().max(32).optional(),
+        tags: zodSearchTagsQuery,
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              types: z.record(z.string(), z.number()).nullable(),
-            }),
-          },
-        },
-        description: "Result counts per content type",
-      },
+      200: json(
+        z.object({
+          types: z.record(z.string(), z.number()).nullable(),
+        }),
+        "Result counts per content type",
+      ),
     },
   },
   handler: async c => {
     const query = c.req.valid("query");
+    const filter = await resolveSearchTagFilter(c, query.tags);
+    if (filter.missingTags.length > 0) return c.json({ types: {} });
 
     const types = await c.get("search").countByType({
       term: query.search,
@@ -50,6 +52,7 @@ export const facetsRoute = buildRoute({
       languageCode: query.lang,
       hiddenAccess: await contentSearchHiddenAccess(c),
       includePrivate: false,
+      tagIds: filter.tagIds,
     });
 
     return c.json({ types });

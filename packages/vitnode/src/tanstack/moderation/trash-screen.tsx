@@ -16,6 +16,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { PageTitle } from "@/components/ui/page-title";
 import { MAX_NAMESPACES } from "@/routing/namespaces";
 import { TablePendingSkeleton } from "@/tanstack/pending";
 import { approvalTypeLabelKey } from "@/views/moderation/modcp/approvals/approval-labels";
@@ -93,14 +94,7 @@ export const ModcpTrashRouteContent = ({
   return (
     <RouteMessages namespaces={namespaces}>
       <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance md:text-3xl">
-            {title}
-          </h1>
-          <p className="text-muted-foreground leading-relaxed text-pretty">
-            {description}
-          </p>
-        </header>
+        <PageTitle className="mb-0" desc={description} h1={title} />
 
         {query.isPending ? (
           <TablePendingSkeleton />

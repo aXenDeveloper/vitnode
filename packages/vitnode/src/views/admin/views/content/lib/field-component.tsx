@@ -4,6 +4,7 @@ import type {
 } from "@vitnode/api/content/files";
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { getBy, useSelector } from "@tanstack/react-form";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -22,6 +23,7 @@ import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { AutoFormSelect } from "@/components/form/fields/select";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
+import { useFormApi } from "@/components/ui/form";
 
 import { ContentFormFieldSkeleton } from "../form/skeleton";
 import { ContentContainerField } from "./container-field";
@@ -203,7 +205,39 @@ const ContentRelationField = ({
   );
 };
 
-export const ContentField = ({
+/** Renders `children` only while the form's `field` equals `equals`. */
+const VisibleWhen = ({
+  children,
+  equals,
+  field,
+}: {
+  children: React.ReactNode;
+  equals: boolean | null | number | string;
+  field: string;
+}) => {
+  const { form } = useFormApi();
+  const visible = useSelector(
+    form.store,
+    state => (getBy(state.values, field) ?? null) === equals,
+  );
+
+  return visible ? <>{children}</> : null;
+};
+
+/**
+ * A content or container field in an AdminCP form, picked by its kind. A
+ * field with `visibleWhen` shows only while its sibling has that value.
+ */
+export const ContentField = (props: ContentFieldProps) =>
+  props.spec.visibleWhen ? (
+    <VisibleWhen {...props.spec.visibleWhen}>
+      <ContentFieldControl {...props} />
+    </VisibleWhen>
+  ) : (
+    <ContentFieldControl {...props} />
+  );
+
+const ContentFieldControl = ({
   files,
   loadOptions,
   spec,
@@ -222,7 +256,13 @@ export const ContentField = ({
 
   switch (spec.kind) {
     case "boolean":
-      return <AutoFormSwitch label={spec.label} {...props} />;
+      return (
+        <AutoFormSwitch
+          description={spec.description}
+          label={spec.label}
+          {...props}
+        />
+      );
 
     case "container":
       return <ContentContainerField spec={spec} {...props} />;

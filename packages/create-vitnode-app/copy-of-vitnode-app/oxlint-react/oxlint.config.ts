@@ -9,6 +9,6 @@ export default defineConfig({
     ".nitro/**",
     ".output/**",
     ".tanstack/**",
-    "src/*.gen.ts",
+    "src/**/*.gen.ts",
   ],
 });

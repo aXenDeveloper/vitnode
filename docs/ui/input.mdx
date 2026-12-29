@@ -1,0 +1,161 @@
+---
+title: Input
+description: A single-line text input for usernames, emails, passwords and more, with AutoForm validation or as a plain controlled field.
+icon: Textbox
+---
+
+## Preview
+
+<Playground
+  name="input"
+  type={{
+    type: {
+      description: 'Native input type.',
+      type: 'string',
+      default: 'text',
+    },
+    placeholder: {
+      description: 'Hint shown while empty. Not a label replacement.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Dims the input and blocks typing.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'Error style. Point `aria-describedby` at the error.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Manual']}>
+  <Tab value="Auto Form">
+
+<Preview name="input" />
+
+```tsx
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
+import { z } from 'zod'
+
+const formSchema = z.object({
+  username: z.string().min(3, 'Use at least 3 characters.').default(''),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'username',
+      component: (props) => (
+        <AutoFormInput {...props} label="Username" autoComplete="username" />
+      ),
+    },
+  ]}
+/>
+```
+
+  </Tab>
+  <Tab value="Manual">
+
+```tsx
+import { Input } from '@vitnode/core/components/ui/input'
+```
+
+```tsx
+<Input aria-label="Username" autoComplete="username" />
+```
+
+  </Tab>
+</Tabs>
+
+## States
+
+Set `aria-invalid` for the error style and `disabled` to dim it. `type="file"`
+gets a styled picker button. Wrap it in a [Field](/docs/ui/field) for the
+label, description and error.
+
+```tsx
+<Input aria-invalid aria-describedby="email-error" id="email" type="email" />
+```
+
+## Addons
+
+Pass `InputGroupAddon` children to `AutoFormInput` and it renders an
+[Input Group](/docs/ui/input-group): icons, prefixes, buttons.
+
+```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<AutoFormInput {...props} label="Search">
+  <InputGroupAddon>
+    <MagnifyingGlassIcon aria-hidden weight="duotone" />
+  </InputGroupAddon>
+</AutoFormInput>
+```
+
+## Multi-language
+
+`multiLang` collects one value per enabled language. A language select appears
+inside the input when there's more than one.
+
+```ts
+import { multiLangValueSchema } from '@vitnode/core/lib/helpers/multi-lang'
+
+const formSchema = z.object({
+  name: multiLangValueSchema({ minLength: 1, maxLength: 255 }).min(1),
+})
+```
+
+```tsx
+<AutoFormInput {...props} label="Name" multiLang />
+```
+
+The value is `{ languageCode, value }[]`. See
+[Auto Form - Multi-language fields](/docs/ui/auto-form#multi-language-fields)
+for saving it.
+
+## Props
+
+`AutoFormInput` also accepts every native `<input>` prop.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    label: {
+      description: 'Shown above the input.',
+      type: 'ReactNode',
+    },
+    labelRight: {
+      description: "Content pinned to the label's right edge.",
+      type: 'ReactNode',
+    },
+    description: {
+      description:
+        "Shown below the input. Defaults to the schema's `.describe()`.",
+      type: 'ReactNode',
+    },
+    multiLang: {
+      description:
+        'Collect one value per language as `{ languageCode, value }[]`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    children: {
+      description:
+        '`InputGroupAddon` elements. Turns the input into an input group.',
+      type: 'ReactNode',
+    },
+  }}
+/>

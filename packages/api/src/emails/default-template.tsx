@@ -1,3 +1,5 @@
+import type { EmailModelSendArgs } from "@/models/email";
+
 import {
   Body,
   Container,
@@ -10,9 +12,7 @@ import {
   Tailwind,
   type TailwindConfig,
   Text,
-} from "react-email";
-
-import type { EmailModelSendArgs } from "@/models/email";
+} from "@/emails/components";
 
 import { CONFIG } from "../lib/config";
 
@@ -25,10 +25,6 @@ DefaultTemplateEmail.PreviewProps = {
       url: CONFIG.web.href,
     },
     logo: {
-      // Resolved against the configured web origin rather than hardcoded. It
-      // was `http://localhost:3000`, which was the app that served the asset at
-      // the time; an install that configures its own origin was never served by
-      // a literal either.
       src: new URL("/logo_vitnode_dark.png", CONFIG.web).href,
     },
   },

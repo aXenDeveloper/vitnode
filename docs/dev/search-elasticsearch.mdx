@@ -1,0 +1,139 @@
+---
+title: Elasticsearch
+description: Switch site-wide search from Postgres to Elasticsearch or OpenSearch with the @vitnode/elasticsearch adapter, then fill the index.
+icon: MagnifyingGlassPlus
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+Use Elasticsearch when site-wide search needs fuzzy matching, custom ranking or
+a search cluster separate from Postgres. The adapter mirrors the Postgres index,
+which stays the source of truth.
+
+## Before you begin
+
+- **An Elasticsearch or OpenSearch cluster.** For a local try, start a single-node Elasticsearch in Docker. It has security switched off, so keep it on your machine:
+
+  ```bash
+  docker run -d --name vitnode-elasticsearch -p 9200:9200 \
+    -e discovery.type=single-node -e xpack.security.enabled=false \
+    docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+  ```
+
+  `curl http://localhost:9200` answers with the cluster name and version once it is up.
+
+- **An AdminCP account with `system:can_manage_search`** (root roles have it) to run the first rebuild.
+
+## Switch to Elasticsearch
+
+<Steps>
+<Step>
+
+### Install the adapter
+
+Run this in the app or API workspace that owns `vitnode.api.config.ts`.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install Elasticsearch support">
+
+```bash tab="bun"
+bun add @vitnode/elasticsearch@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/elasticsearch@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/elasticsearch@canary
+```
+
+</Tabs>
+
+</Step>
+<Step>
+
+### Add the cluster URL and adapter
+
+Set `ELASTICSEARCH_NODE` to your cluster endpoint, then register the adapter in
+the API config:
+
+```bash title=".env"
+ELASTICSEARCH_NODE=http://localhost:9200
+```
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+import { ElasticsearchSearchAdapter } from '@vitnode/elasticsearch' // [!code ++]
+
+export const vitNodeApiConfig = buildApiConfig({
+  // [!code ++:5]
+  search: {
+    adapter: ElasticsearchSearchAdapter({
+      node: process.env.ELASTICSEARCH_NODE,
+      index: 'vitnode',
+    }),
+  },
+  plugins: [blogApiPlugin()],
+})
+```
+
+| Option                 | Use it for                                        |
+| ---------------------- | ------------------------------------------------- |
+| `node`                 | The cluster URL. Required unless `cloudId` is set |
+| `cloudId`, `apiKey`    | Elastic Cloud, in place of `node`                 |
+| `username`, `password` | A self-hosted cluster with security on            |
+| `index`                | The index name, `vitnode` by default              |
+
+</Step>
+<Step>
+
+### Fill the index
+
+Restart the API. On first use, the adapter creates the index and queues a full
+rebuild that copies the records already in Postgres, then mirrors every new
+change. The rebuild runs once [cron](/docs/dev/cron) is running.
+
+To rebuild by hand, open **Debug Panel → Search** in the AdminCP
+(`/admin/core/debug/search`) and click **Rebuild index**. This needs the
+**Rebuild and clear the search index** permission (`system:can_manage_search`),
+not only access to the section.
+
+{/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/search showing the Search section with Elasticsearch as the engine, a “Rebuild index” button in the header, and collection counts. Dark theme, 1440x900. */}
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Keep Postgres">
+  Do not delete `core_search_index`. It stays the source of truth, and lets you
+  switch engines or rebuild the cluster's index.
+</Callout>
+
+## Check the result
+
+- **Debug Panel → Search** names `elasticsearch` on the **Engine** card, and every collection reads **Indexed**. A collection whose Elasticsearch count differs from Postgres reads **Stale**, with a line saying how many documents Elasticsearch holds.
+- A search from the public API returns hits from the cluster:
+
+  ```bash
+  curl "http://localhost:3000/api/@vitnode/core/search?search=hello"
+  ```
+
+## Keep the index in sync
+
+Every ten minutes the `search-drift` cron job compares each collection's
+document count in Elasticsearch with Postgres. When they differ, it logs a
+warning and queues a rebuild of that collection. The rebuild waits two minutes
+and runs only if the counts still differ, so a save in flight doesn't trigger
+one. This repairs writes that failed while the cluster was down, and indexes
+that were wiped or replaced.
+
+## Limits
+
+- Elasticsearch counts matches up to 10,000, the same depth you can page to.
+  Past that, `totalCount` reads 10,000 and means "at least this many".
+- Search finds [uuid and bigint](/docs/content-engine/id-strategy) records
+  through each document's `itemKey` field. Documents indexed without it fall
+  back to the numeric `itemId`, which works for serial ids only. **Rebuild
+  index** fills it in.
+- [Topic tags](/docs/content-engine/tags) are stored as an exact `tagIds` integer field and an analyzed `tagLabels` field. The adapter adds both mappings on start, but documents indexed before need **Rebuild index** to get them; until then a tag filter only finds re-indexed documents. The drift check compares counts, so it cannot see documents holding stale tags. To go back to Postgres, remove the adapter: `core_search_index` already holds every tag.
+- An index without the `authorIds` list mapping needs a fresh start: delete it
+  in Elasticsearch and restart the API. VitNode recreates it and queues the
+  rebuild.

@@ -295,6 +295,9 @@ const pageLayoutGenerationCache = defineCacheEntry({
 /** The zones as JSON: `selectPageLayout` checked that each one is a list. */
 const zodStoredZones = z.record(z.string(), z.array(z.json()));
 
+/** Links cached HTML to the layout it rendered, including the shipped default. */
+export const pageLayoutTag = (pageId: string) => `layout:${pageId}`;
+
 /** A page's stored layout row (`null` for none), per layout generation. */
 const pageLayoutCache = defineCacheEntry({
   name: "page-layout",

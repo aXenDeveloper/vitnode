@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
-import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, not, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import {
@@ -73,10 +73,54 @@ export const canOnReport = (
   });
 };
 
+type ReportRow = typeof core_moderation_reports.$inferSelect;
+
+/** The members who wrote the reported content, as the snapshot recorded them. */
+export const reportAuthorIds = ({
+  snapshot,
+}: Pick<ReportRow, "snapshot">): number[] =>
+  Array.isArray(snapshot.authors)
+    ? snapshot.authors.flatMap(author =>
+        typeof author.id === "number" ? [author.id] : [],
+      )
+    : [];
+
+/**
+ * Whether someone else reported what this moderator wrote. They may not see or
+ * handle such a report, which names the reporter. A root role still may.
+ */
+export const isReportedAuthor = (
+  moderator: ModeratorContext,
+  report: Pick<ReportRow, "reporterId" | "snapshot">,
+): boolean =>
+  !moderator.set.root &&
+  report.reporterId !== moderator.user.id &&
+  reportAuthorIds(report).includes(moderator.user.id);
+
+/** Leaves out the reports {@link isReportedAuthor} is `true` for. */
+export const notReportedAuthorCondition = (
+  moderator: ModeratorContext,
+): SQL | undefined => {
+  if (moderator.set.root) return undefined;
+  const { reporterId, snapshot } = core_moderation_reports;
+
+  return or(
+    eq(reporterId, moderator.user.id),
+    not(
+      sql`jsonb_path_exists(${snapshot}, '$.authors[*] ? (@.id == $author)', ${sql.param({ author: moderator.user.id })}::jsonb)`,
+    ),
+  );
+};
+
+/**
+ * The reports a moderator may see: those of the content types and scopes their
+ * `can_view_reports` covers, without the ones about their own content.
+ */
 export const viewableReportsCondition = (
   c: Context,
-  set: ResolvedStaffPermissionSet,
+  moderator: ModeratorContext,
 ): SQL | undefined => {
+  const { set } = moderator;
   if (set.root) return undefined;
 
   const table = core_moderation_reports;
@@ -109,9 +153,9 @@ export const viewableReportsCondition = (
     );
   }
 
-  return (
-    (conditions.length > 0 ? or(...conditions) : undefined) ?? eq(table.id, 0)
-  );
+  return conditions.length > 0
+    ? and(or(...conditions), notReportedAuthorCondition(moderator))
+    : eq(table.id, 0);
 };
 
 interface ReportVersion {

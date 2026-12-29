@@ -20,18 +20,12 @@ import {
 } from "./editor-shell";
 
 /**
- * The site shell edit mode lives in.
+ * The site shell edit mode lives in. It sits above the header, the page and the
+ * footer, so the **Edit widgets** action works in the user menu on every page and
+ * the sidebar reserves its width from the whole site.
  *
- * It sits above the header, the page and the footer, which is what lets the
- * **Edit widgets** action live in the user menu on every page and the editing
- * sidebar reserve its width from the whole site rather than from one `<main>`.
- *
- * It is a plain block box at all times, carrying nothing but the transition and
- * two custom properties. That is what makes the room it gives the sidebar
- * *animate*: padding can only transition between two values of an element that
- * already has a box, so a wrapper that appeared - or went back to
- * `display: contents` - on the frame the padding changed would snap instead, in
- * whichever direction it was going.
+ * It stays a plain block box at all times: padding only transitions on an element
+ * that already has a box, so toggling `display: contents` would make it snap.
  */
 export const EditWidgetsHost = ({
   children,

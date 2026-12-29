@@ -7,18 +7,15 @@ import type { AdminRoleSearch } from "@/views/admin/views/core/users/roles/roles
 import type { TemporaryPrimaryRole } from "@/views/admin/views/core/users/users-mutations";
 
 import { RoleFormat } from "@/components/role-format";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TooltipWithContent } from "@/components/ui/tooltip";
-
-import { DetailFrame } from "./user-profile-cards";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 const UserRolesForm = React.lazy(async () => await import("./user-roles-form"));
 
@@ -83,19 +80,9 @@ export const UserRolesCardContent = ({
       action={
         canEdit ? (
           <Dialog>
-            <TooltipWithContent text={t("editRoles")}>
-              <DialogTrigger
-                render={
-                  <Button
-                    aria-label={t("editRoles")}
-                    size="icon-sm"
-                    variant="ghost"
-                  />
-                }
-              >
-                <PencilIcon aria-hidden weight="duotone" />
-              </DialogTrigger>
-            </TooltipWithContent>
+            <IconDialogTrigger tooltip={t("editRoles")}>
+              <PencilIcon aria-hidden weight="duotone" />
+            </IconDialogTrigger>
 
             <DialogContent className="sm:max-w-md">
               <DialogHeader>

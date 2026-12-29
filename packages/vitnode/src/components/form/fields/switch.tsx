@@ -22,12 +22,8 @@ export const AutoFormSwitch = ({
   label,
   field,
   children,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   labelRight,
   otherProps: { isOptional },
   className,
@@ -49,11 +45,11 @@ export const AutoFormSwitch = ({
         aria-expanded={children ? isChecked : undefined}
         checked={isChecked}
         className="shrink-0"
+        {...props}
         onCheckedChange={(checked, eventDetails) => {
           field.onChange(checked);
-          props?.onCheckedChange?.(checked, eventDetails);
+          props.onCheckedChange?.(checked, eventDetails);
         }}
-        {...props}
       />
     </FormControl>
   );

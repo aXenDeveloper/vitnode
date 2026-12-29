@@ -2,9 +2,10 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { requireModerator } from "@/lib/moderation/access";
+import { json } from "@/modules/openapi";
 
 import { markAsSpammer } from "../lib/spammer";
-import { errorSchema, json } from "../moderation.schema";
+import { errorSchema } from "../moderation.schema";
 import { body } from "../warnings.schema";
 
 export const markSpammerRoute = buildRoute({

@@ -6,7 +6,7 @@ import type {
 } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, asc, count, eq, gt, or } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, or } from "drizzle-orm";
 
 import type {
   SearchDocument,
@@ -103,8 +103,7 @@ const resolveSearchSources = (
     if (!container) continue;
 
     if (container.kind !== "group") {
-      // A repeatable or a to-many relation: its rows are on their own table, so
-      // the parent is loaded whole rather than projected into this SELECT.
+      // Its rows are on their own table, so the collection is loaded whole.
       if (!sources.collections.includes(owner)) sources.collections.push(owner);
       continue;
     }
@@ -189,6 +188,14 @@ export interface ContentSearchRelationPage {
 }
 
 export interface ContentSearchRelationIndexer extends ContentSearchIndexer {
+  /**
+   * The documents of these records as they are now. An id without one was
+   * deleted or can't be indexed.
+   */
+  loadByIds: (
+    c: Context,
+    ids: readonly ContentId[],
+  ) => Promise<SearchDocument[]>;
   loadByRelation: (
     c: Context,
     args: {
@@ -215,8 +222,7 @@ export const createContentSearchIndexer = <
   { pluginId }: { pluginId: string },
 ): ContentSearchRelationIndexer => {
   const { definition } = model;
-  // Widened the same way `createContentPublicService` takes it: the query
-  // builders are written against the erased table, not this content type's.
+  // Widened: the query builders are written against the erased table.
   const table: PgTableWithColumns<TableConfig> = model.table;
   const columns = model.columns as Record<string, PgColumn>;
   assertPublicationColumns(definition, columns);
@@ -243,8 +249,7 @@ export const createContentSearchIndexer = <
       fixedContext?: ContentSearchContext;
     },
   ): Promise<{ document: null | SearchDocument; id: ContentId | null }[]> => {
-    // One batch for the whole page, and only the collections the search
-    // configuration names - never one query per document.
+    // One batch for the page, never one query per document.
     const collections = await loadSearchCollections({
       advanced,
       c,
@@ -261,9 +266,8 @@ export const createContentSearchIndexer = <
           definition,
           {
             ...values,
-            // Folded back into the nested logical shape the document builder
-            // reads: it is handed `seo.description`, and a flat `seoDescription`
-            // column would resolve to nothing.
+            // Folded back into the nested shape: the document builder reads
+            // `seo.description`, not `seoDescription`.
             ...contentColumnsToValues(sources.sharedGroups, values),
             ...collections.get(rowKey(values)),
           },
@@ -292,8 +296,7 @@ export const createContentSearchIndexer = <
     },
 
     load: async (c, offset, limit) => {
-      // The contract's only signal that this is a fresh pass rather than the
-      // next page of one.
+      // The contract's only signal of a fresh pass.
       if (offset === 0) cursors.delete(c);
       const cursor = cursors.get(c);
 
@@ -321,6 +324,21 @@ export const createContentSearchIndexer = <
         ),
         itemsRead: rows.length,
       };
+    },
+
+    loadByIds: async (c, ids) => {
+      if (ids.length === 0) return [];
+
+      const rows = await c
+        .get("db")
+        .select(selection)
+        .from(table)
+        .where(inArray(primaryCursor, [...ids]));
+      const built = await buildDocuments(c, rows, {
+        contexts: await loadContentSearchContexts(c, definition, rows),
+      });
+
+      return built.flatMap(({ document }) => (document ? [document] : []));
     },
 
     loadByRelation: async (c, { after, context, field, limit, value }) => {
@@ -401,9 +419,8 @@ export const createContentLocalizedSearchIndexer = <
   return {
     itemType: definition.id,
 
-    // Translations, not records: the coverage bar compares this against the
-    // number of indexed documents, and a record counts once per language it has,
-    // drafts included.
+    // Translations, not records, drafts included: the coverage bar compares
+    // this against the number of indexed documents.
     count: async c => {
       const [row] = await c
         .get("db")
@@ -415,8 +432,7 @@ export const createContentLocalizedSearchIndexer = <
     },
 
     load: async (c, offset, limit) => {
-      // `offset === 0` is the start of a rebuild - the contract's only signal
-      // that this is a fresh pass rather than the next page of one.
+      // The contract's only signal of a fresh pass.
       if (offset === 0) cursors.delete(c);
       const cursor = cursors.get(c);
 
@@ -466,9 +482,8 @@ export const createContentLocalizedSearchIndexer = <
         languages.map(language => [language.id, language.locale]),
       );
 
-      // Deduplicated across locales: a collection is shared, so three
-      // translations of one record reuse one loaded value rather than issuing
-      // three identical child queries.
+      // Deduplicated across locales: three translations of a record share one
+      // loaded value.
       const collections = await loadSearchCollections({
         advanced,
         c,
@@ -480,9 +495,8 @@ export const createContentLocalizedSearchIndexer = <
       const documents = page.flatMap(row => {
         const values = row as Record<string, unknown>;
         const locale = localeOf.get(values._languageId as number);
-        // A translation whose language row has been deleted has no locale to
-        // index under. Skipped rather than guessed - a document under an invented
-        // code is one nothing would ever query.
+        // A translation whose language row is deleted has no locale to index
+        // under; nothing would ever query an invented code.
         if (locale === undefined) return [];
 
         const translationColumnValues = Object.fromEntries(
@@ -503,9 +517,8 @@ export const createContentLocalizedSearchIndexer = <
               status: values._status,
               updatedAt: values._updatedAt,
               ...translationColumnValues,
-              // Localized groups fold from the translation's own columns, so a
-              // localized `seo.description` reads from the language being built
-              // rather than from the base row.
+              // Localized groups fold from the translation's own columns, so
+              // `seo.description` is in the language being built.
               ...contentColumnsToValues(
                 sources.localizedGroups,
                 translationColumnValues,
@@ -518,9 +531,8 @@ export const createContentLocalizedSearchIndexer = <
         return document ? [document] : [];
       }) satisfies SearchDocument[];
 
-      // Translation rows, not documents: a published translation with no usable
-      // title projects to nothing, and reporting that as "no items" would end the
-      // rebuild before the rows behind it.
+      // Translation rows, not documents: a translation with no usable title
+      // projects to nothing, and "no items" would end the rebuild early.
       return { documents, itemsRead: page.length };
     },
   };

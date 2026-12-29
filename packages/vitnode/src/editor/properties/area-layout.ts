@@ -17,6 +17,11 @@ export const AREA_LAYOUT_OPTIONS = {
   justify: AREA_JUSTIFIES,
 } as const;
 
+/** Display the ratio of both tracks, in reading order. */
+export const areaRatio = (
+  split: NonNullable<BlockAreaLayout["split"]>,
+): string => (split === 4 ? "1∶2" : split === 8 ? "2∶1" : "1∶1");
+
 export const AREA_SPACING_RANGE = {
   max: AREA_SPACING_MAX,
   min: AREA_SPACING_MIN,
@@ -29,7 +34,7 @@ export const clampAreaSpacing = (value: number): number =>
 export const nextAreaLayout = (
   layout: BlockAreaLayout,
   patch: Partial<BlockAreaLayout>,
-): Required<BlockAreaLayout> => ({
+): ReturnType<typeof areaLayoutWithDefaults> => ({
   ...areaLayoutWithDefaults(layout),
   ...patch,
 });

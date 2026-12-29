@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { resolveStaffPermissions } from "@/lib/check-staff-permission";
 import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
 import { manifest } from "@/manifest";
+import { json } from "@/modules/openapi";
 
 export const sessionAdminRoute = buildRoute({
   route: {
@@ -17,47 +18,43 @@ export const sessionAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              user: z.object({
-                id: z.number(),
-                email: z.string(),
-                name: z.string(),
-                nameCode: z.string(),
-                createdAt: z.date(),
-                newsletter: z.boolean(),
-                avatarColor: z.string(),
-                avatarUrl: z.string().nullable(),
-                coverUrl: z.string().nullable(),
-                emailVerified: z.boolean(),
-                roleId: z.number(),
-                birthday: z.date().nullable(),
+      200: json(
+        z.object({
+          user: z.object({
+            id: z.number(),
+            email: z.string(),
+            name: z.string(),
+            nameCode: z.string(),
+            createdAt: z.date(),
+            newsletter: z.boolean(),
+            avatarColor: z.string(),
+            avatarUrl: z.string().nullable(),
+            coverUrl: z.string().nullable(),
+            emailVerified: z.boolean(),
+            roleId: z.number(),
+            birthday: z.date().nullable(),
+          }),
+          permissions: z.object({
+            root: z.boolean(),
+            permissions: z.array(
+              z.object({
+                plugin: z.string(),
+                module: z.string(),
+                permission: z.string(),
               }),
-              permissions: z.object({
-                root: z.boolean(),
-                permissions: z.array(
-                  z.object({
-                    plugin: z.string(),
-                    module: z.string(),
-                    permission: z.string(),
-                  }),
-                ),
-              }),
-              mfaEnrollmentRequired: z
-                .boolean()
-                .describe(
-                  "The admin must set up two-factor sign-in first; every other admin route answers `403 MFA_ENROLLMENT_REQUIRED`",
-                ),
-              vitnode_version: z.string(),
-              expiresAt: z.date(),
-              signOutWhenTabsClose: z.boolean(),
-            }),
-          },
-        },
-        description: "User",
-      },
+            ),
+          }),
+          mfaEnrollmentRequired: z
+            .boolean()
+            .describe(
+              "The admin must set up two-factor sign-in first; every other admin route answers `403 MFA_ENROLLMENT_REQUIRED`",
+            ),
+          vitnode_version: z.string(),
+          expiresAt: z.date(),
+          signOutWhenTabsClose: z.boolean(),
+        }),
+        "User",
+      ),
       403: {
         description: "Access Denied",
       },

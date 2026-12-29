@@ -1,0 +1,88 @@
+---
+title: Production migrations
+description: Review database changes, decide when to pause a deployment and recover from failed migrations on a VitNode VPS.
+icon: Database
+---
+
+A routine deployment applies committed migrations once before starting the new app. Plan a manual step when a change depends on existing data, needs a database permission, takes a long lock or breaks a running version.
+
+<Callout type="warn" title="Both slots write to the same database">
+  Blue-green deployment switches application traffic. The old version can still write while the migration runs. Switching back leaves the new schema and data in place. If either version would corrupt data, stop writes and background jobs before proceeding.
+</Callout>
+
+## Decide before merging
+
+| Change | Release plan |
+| --- | --- |
+| Add a nullable column or a table | Test both versions on the new schema. Use the normal rollout if the lock time is acceptable. |
+| Add a unique constraint, foreign key or required field | Check for duplicates, orphaned rows or missing values. Decide how to repair them with the data owner. Prevent new violations and repeat the check. |
+| Rename or remove a column | Split the change across releases. Keep the old column until the rollback version has stopped using it. |
+| Rewrite a large table, build a large index or change a type | Rehearse on representative data. Measure [lock waits](https://www.postgresql.org/docs/current/explicit-locking.html), duration and peak disk use. Schedule downtime if writes cannot continue safely. |
+| Install an extension or change ownership | Have the database administrator check availability and apply the reviewed prerequisite separately. Keep the application role's grants limited. |
+
+For a rename, first add the new column and deploy code that writes both fields and falls back to the old value when reading. After older writers drain, copy missing values in small, restartable batches. Compare counts and values under normal traffic. Switch reads, then stop writing the old field in a later release. Remove it only when every supported rollback version can run without it.
+
+## Prepare a release
+
+<Steps>
+<Step>
+
+### Review the SQL locally
+
+Build changed plugins first. In the workspace with `drizzle.config.ts`, run [`vitnode db generate`](/docs/dev/cli/database#generate-a-migration) interactively. Resolve rename questions locally. Review the SQL and commit the generated files together with the code. Review plugin migrations when updating dependencies too.
+
+Record any prerequisite, the person responsible, when to run it, a verification query, the maximum acceptable disruption and a recovery plan in the pull request. Keep production credentials and data out of the PR.
+
+</Step>
+<Step>
+
+### Rehearse on an isolated database
+
+Restore a recent protected copy into an isolated environment with outgoing emails, webhooks and scheduled jobs disabled. Confirm the connection points to the copy. Use the proposed release and its locked dependencies. For a Bun split app, run these commands from `apps/api`. A generated Single App with Turborepo uses `apps/web`.
+
+```bash
+bun run vitnode db status
+bun run vitnode db migrate --yes
+bun run vitnode db status
+```
+
+Run each command separately and stop on error. Match the first list to the reviewed files. Expect zero pending migrations afterward. Test a read and a write on the changed feature with both versions. Verify seed data separately. A readiness check alone cannot confirm the business data survived.
+
+</Step>
+<Step>
+
+### Control the production rollout
+
+If manual work is required, **pause the deployment timer before merging**. Wait for any running deployment to finish. Freeze unrelated releases so the marker cannot advance past the reviewed commit. Record the active revision, confirm free space and verify that a recent backup can be restored. Keep a separate copy before a destructive change.
+
+For incompatible changes, enter maintenance mode on both origins, drain requests and stop all writers including workers, scheduled jobs and old containers. Check whether the controller could restart an incompatible version on failure. If so, use a supervised maintenance release with automatic fallback disabled. Keep the site closed until a compatible pair is verified.
+
+Run the reviewed prerequisite once, check its result and let one release job apply the migrations. The [CLI](/docs/dev/cli/database#apply-migrations) uses `--yes` to confirm applying pending files. This flag cannot resolve a rename, fix invalid rows or authorize a destructive change on your behalf.
+
+</Step>
+</Steps>
+
+## Recover a failed migration
+
+Stop automatic retries. Keep logs private. Check the last completed step in the deployment journal and run the [read-only status command](/docs/dev/cli/database#check-the-status) with the **failed release's** migration files against the intended database. The live slot may lack those files.
+
+| Symptom | Action before retrying |
+| --- | --- |
+| Pull, connection or dump failed before migration | Check the registry, disk, credentials and database health. Confirm the schema is unchanged. |
+| Migration lock timed out | Find the other deployment or long transaction. Wait for its owner to finish. Do not start a parallel migration or terminate sessions blindly. |
+| Constraint failed | Identify affected rows with a read-only query. Rehearse a reviewed repair, apply it under controlled writes and verify no violations remain. Never silently discard records. |
+| Applied file changed or is missing | Compare the release with the migration history. Recover the exact applied file from Git. Put corrections in a new migration. |
+| Seed or readiness failed after SQL | Check applied migrations, required initial data and both versions' compatibility. Repair forward with a tested revision if necessary. |
+| Process died or the active slot is unclear | Preserve release state, logs and dumps. Reconcile the actual schema, proxy target and healthy containers before clearing any marker. |
+
+PostgreSQL rolls back a failed migration transaction. A later seed, startup or proxy failure can leave committed changes in place. If the **first pending file** still fails, adding a file after it cannot fix that prerequisite. Resolve the cause first. Only replace an unreleased file after verifying that no environment has applied it.
+
+<Callout type="warn" title="Preserve the recovery path">
+  Never run `db push --force`, edit the migration journal, remove a volume or rerun a data repair just to clear an error. If data is damaged, stop writes, preserve the current database, [restore the verified backup](https://www.postgresql.org/docs/current/app-pgrestore.html) to a separate database and compare changes since the backup. Reconcile later writes with the owner before switching. Restoring over live data can lose new registrations and posts.
+</Callout>
+
+## Check the result
+
+Check the intended revision, zero pending migrations, expected seed records and data counts. Verify [API readiness](/docs/dev/deployments/health-checks), sign-in and the changed workflow. Confirm one scheduler is running where required. Reopen traffic, observe errors and re-enable the previous timer only after the release is stable.
+
+For the [Single App recovery procedure](/docs/dev/deployments/auto-deploy#recover-a-failed-release), keep the pending file until manual verification succeeds. For blue-green, follow the controller's recovery procedure and compare both proxy targets with the recorded release before resuming.

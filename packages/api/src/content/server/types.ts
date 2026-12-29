@@ -19,6 +19,7 @@ import type {
   SetNotNull,
 } from "drizzle-orm/pg-core";
 
+import type { CONTENT_ATTRIBUTION_STATES } from "../const";
 import type { ContentIdStrategy } from "../ids";
 import type { RichTextDocument } from "../rich-text/document";
 import type {
@@ -299,10 +300,8 @@ type LeafDescriptorAt<TFields, TPath> =
     : never;
 
 /**
- * The base `pgTable` for one definition.
- *
- * Shared fields only. For a content type without localization every field is
- * shared, so this is exactly the table it always generated.
+ * The base `pgTable` for one definition: shared fields only, which is every
+ * field of a content type without localization.
  */
 export type ContentTableFor<TDefinition> = TDefinition extends {
   editorial: { enabled: infer TEditorial extends boolean };
@@ -321,14 +320,11 @@ export type ContentTableFor<TDefinition> = TDefinition extends {
 
 /**
  * Column name -> Drizzle column, used for allowlisted filters and ordering.
+ * Shared fields only: {@link ContentTranslationColumnName} names the localized
+ * ones.
  *
- * Shared fields only: a localized field is a column on the translation table,
- * and {@link ContentTranslationColumnName} is the union that names those.
- *
- * A group appears as its generated leaf columns **and** under its canonical
- * paths: `contentTableColumns` registers `seo.title` as an alias of `seoTitle`,
- * so a filter, an `orderBy` or a search that was configured in paths resolves
- * without every one of them learning the mapping.
+ * A group appears as its generated leaf columns and under its canonical paths:
+ * `contentTableColumns` registers `seo.title` as an alias of `seoTitle`.
  */
 export type ContentColumnName<TDefinition> =
   | ContentLeafPath<ContentFieldsOf<TDefinition>>
@@ -347,17 +343,12 @@ export type ContentColumnName<TDefinition> =
 /**
  * One thunk per `relation` field, resolving to the target table's `id`. Missing
  * or extra keys are a compile error, and the thunk keeps circular content type
- * references safe - Drizzle resolves it lazily, at serialization time.
+ * references safe, as Drizzle resolves it lazily.
  *
- * A **to-many** relation needs one too: its foreign key is `relatedItemId` on
- * the generated junction table rather than a column on the row, but the target
- * it points at is exactly as much a fact the database module has to supply.
- *
- * A **self**-relation does not, and must not: `() => thisContent.table.id`
- * would reference the model inside its own initializer, and TypeScript resolves
- * that by widening the model to `any` - silently taking every typed service,
- * schema and column map with it. `createContentModel` resolves it from the
- * table it is building, which is the only place that reference exists anyway.
+ * A to-many relation needs one too, for the foreign key on its junction table.
+ * A self-relation must not have one: `() => thisContent.table.id` inside the
+ * model's own initializer would widen the model to `any`, so
+ * `createContentModel` resolves it from the table it is building.
  */
 export type ContentReferences<TFields> = {
   [
@@ -370,12 +361,8 @@ export type ContentReferences<TFields> = {
 };
 
 /**
- * The generated junction table for one to-many relation field.
- *
- * `string` for the table name for the same reason
- * {@link ContentTranslationTableFor} uses one: the name is derived at runtime
- * and clamped with a fingerprint, and re-deriving that clamp in the type system
- * would be a second implementation of it.
+ * The generated junction table for one to-many relation field. The table name
+ * is `string` because it is clamped with a fingerprint at runtime.
  */
 export type ContentJunctionTable<
   TOwner extends ContentIdStrategy = "serial",
@@ -417,6 +404,69 @@ export type ContentRepeatableChildTable<
   name: string;
   schema: undefined;
 }>;
+
+/** `<tableName>_attributions`: who wrote a record that has no account. */
+export type ContentAttributionTable<
+  TOwner extends ContentIdStrategy = "serial",
+> = PgTableWithColumns<{
+  columns: PgBuildColumns<
+    string,
+    {
+      anonymizedAt: PgTimestampBuilder;
+      createdAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+      field: SetNotNull<PgVarcharBuilder>;
+      itemId: SetNotNull<ContentIdFkBuilder<TOwner>>;
+      name: PgVarcharBuilder;
+      revision: SetNotNull<SetHasDefault<PgIntegerBuilder>>;
+      state: SetNotNull<
+        PgVarcharBuilder<Mutable<typeof CONTENT_ATTRIBUTION_STATES>>
+      >;
+      updatedAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+    }
+  >;
+  dialect: "pg";
+  isAlias: false;
+  name: string;
+  schema: undefined;
+}>;
+
+/** `<tableName>_file_bindings`: files confirmed to belong to a record's field. */
+export type ContentFileBindingTable<
+  TOwner extends ContentIdStrategy = "serial",
+> = PgTableWithColumns<{
+  columns: PgBuildColumns<
+    string,
+    {
+      createdAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+      field: SetNotNull<PgVarcharBuilder>;
+      fileId: SetNotNull<PgIntegerBuilder>;
+      id: PgSerialBuilder;
+      itemId: SetNotNull<ContentIdFkBuilder<TOwner>>;
+      languageId: PgIntegerBuilder;
+      revision: SetNotNull<SetHasDefault<PgIntegerBuilder>>;
+      revokedAt: PgTimestampBuilder;
+      updatedAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+    }
+  >;
+  dialect: "pg";
+  isAlias: false;
+  name: string;
+  schema: undefined;
+}>;
+
+export interface ContentProvenanceTables {
+  /** `null` unless a user field has `historicalAttribution: true`. */
+  attributions: ContentAttributionTable<ContentIdStrategy> | null;
+  /** `null` unless a rich-text field has `attachmentBindings: true`. */
+  fileBindings: ContentFileBindingTable<ContentIdStrategy> | null;
+}
+
+type Mutable<TValues extends readonly string[]> = TValues extends readonly [
+  infer THead extends string,
+  ...infer TRest extends string[],
+]
+  ? [THead, ...TRest]
+  : never;
 
 export interface ContentAdvancedTables {
   junctions: Record<

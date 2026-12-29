@@ -5,8 +5,10 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
 
 import { loadPublicPeople } from "../../lib/public-people";
-import { isContentId } from "../ids";
+import { contentIdKey, isContentId } from "../ids";
 import { splitContentFieldPath } from "../paths";
+import { readContentTags } from "../tags/server/associations";
+import { loadContentPublicAttributions } from "./attributions";
 import { resolveContentPublicRowFiles } from "./files";
 
 export const isContentPublicPeopleList = (
@@ -22,9 +24,11 @@ export const isContentPublicPeopleList = (
  * The `publicApi.people` half of each row - every to-one name mapped to its
  * public summary or `null`, every to-many name to its summaries in stored
  * order with deleted users left out - without the rest of the row, so it can
- * be merged onto rows another step is still building.
+ * be merged onto rows another step is still building. A field with
+ * `historicalAttribution` brings its `<field>Attribution` along.
  *
- * One query for the whole page, whatever number of people fields and rows.
+ * Two queries for the whole page, whatever number of people fields and rows, and
+ * one more when some of its records have no account but may have an attribution.
  */
 const loadContentPublicPeopleOverlay = async (
   c: Context,
@@ -34,15 +38,19 @@ const loadContentPublicPeopleOverlay = async (
 ): Promise<Record<string, unknown>[]> => {
   if (people.length === 0 || rows.length === 0) return rows.map(() => ({}));
 
-  const loaded = await loadPublicPeople(
-    c,
-    rows.flatMap(row => people.flatMap(name => row[name])),
-  );
+  const [loaded, attributions] = await Promise.all([
+    loadPublicPeople(
+      c,
+      rows.flatMap(row => people.flatMap(name => row[name])),
+    ),
+    loadContentPublicAttributions(c, definition, people, rows),
+  ]);
   const personOf = (id: unknown) =>
     typeof id === "number" ? loaded.get(id) : undefined;
 
-  return rows.map(row =>
-    Object.fromEntries(
+  return rows.map((row, index) => ({
+    ...attributions[index],
+    ...Object.fromEntries(
       people.map(name => {
         const value = row[name];
 
@@ -56,7 +64,7 @@ const loadContentPublicPeopleOverlay = async (
         return [name, personOf(value) ?? null];
       }),
     ),
-  );
+  }));
 };
 
 /**
@@ -64,7 +72,7 @@ const loadContentPublicPeopleOverlay = async (
  * and each to-many people field's ids for their summaries. The rows must
  * already carry a to-many field's ids, as a revision snapshot does.
  *
- * One query for the whole page, whatever number of people fields and rows.
+ * Two queries for the whole page, whatever number of people fields and rows.
  */
 export const resolveContentPublicRowPeople = async (
   c: Context,
@@ -85,10 +93,8 @@ export const resolveContentPublicRowPeople = async (
 };
 
 /**
- * Puts a group's leaves back under their owner.
- *
- * A group leaf is a column, registered under its canonical `"seo.title"` path,
- * so a public statement hands it back flat and this is what re-nests it.
+ * Puts a group's leaves back under their owner: a public statement returns them
+ * flat, as `"seo.title"`.
  */
 export const nestContentPublicRow = (
   row: Record<string, unknown>,
@@ -112,24 +118,17 @@ export const nestContentPublicRow = (
 };
 
 /**
- * Turns the rows one public statement returned into the rows a projector reads.
+ * Turns the rows one public statement returned into the rows a projector reads,
+ * in one batch per page:
  *
- * 1. nest the group leaves back under their owner, since they arrive as
- *    `"seo.title"` columns;
- * 2. batch-load the collections - and only the ones the allowlist actually
- *    exposes, because querying a private junction table to discard its rows
- *    afterwards is work with no answer attached;
+ * 1. nest the group leaves back under their owner;
+ * 2. batch-load the collections the allowlist exposes, and only those;
  * 3. batch-resolve the file fields and the `publicApi.people` summaries.
  *
- * Steps 2 and 3 run side by side: none of them reads what another writes. The
- * exceptions are a `multiple: true` file or people field, which has no column -
- * its identifiers only exist on the row once `loadMany` has put them there - so
- * the files wait for the collections when the allowlist exposes such a file,
- * and the people wait for them when `people` names such a user field.
- *
- * One batch per page either way. Shared by the localized public service and the
- * plain one, whose statements and localization strategies are deliberately
- * different but whose hydration is the same work.
+ * Steps 2 and 3 run side by side, as none reads what another writes. The
+ * exceptions are a `multiple: true` file or people field, whose identifiers
+ * only exist on the row once `loadMany` has put them there: those wait for the
+ * collections.
  */
 export const createContentPublicRowHydrator = ({
   advanced,
@@ -179,6 +178,24 @@ export const createContentPublicRowHydrator = ({
         ? loaded.get(row.id)
         : undefined;
 
+    // Summaries only, one query for the page: an archived tag is not shown.
+    const tagSummaries = definition.tags.enabled
+      ? readContentTags(c.get("db"), definition.id, ids.map(contentIdKey))
+      : Promise.resolve(undefined);
+    const withTags = async (
+      hydrated: Record<string, unknown>[],
+    ): Promise<Record<string, unknown>[]> => {
+      const tags = await tagSummaries;
+      if (!tags) return hydrated;
+
+      return hydrated.map(row => ({
+        ...row,
+        tags: isContentId(definition.idStrategy, row.id)
+          ? (tags.get(contentIdKey(row.id)) ?? [])
+          : [],
+      }));
+    };
+
     const peopleOverlay =
       peopleLists.length === 0
         ? loadContentPublicPeopleOverlay(c, definition, people, nested)
@@ -195,9 +212,8 @@ export const createContentPublicRowHydrator = ({
               ),
           );
 
-    // The identifier is replaced by the descriptor here rather than in the
-    // projector, so the projector stays the one place that decides *what* is
-    // public and this stays the one place that decides what it looks like.
+    // Descriptors replace identifiers here, so the projector only decides what
+    // is public, not what it looks like.
     if (filesNeedCollections) {
       const [withFiles, overlay] = await Promise.all([
         collections.then(
@@ -214,7 +230,9 @@ export const createContentPublicRowHydrator = ({
         peopleOverlay,
       ]);
 
-      return withFiles.map((row, index) => ({ ...row, ...overlay[index] }));
+      return await withTags(
+        withFiles.map((row, index) => ({ ...row, ...overlay[index] })),
+      );
     }
 
     // No public collection is a file field here, so the collection values and
@@ -225,10 +243,12 @@ export const createContentPublicRowHydrator = ({
       peopleOverlay,
     ]);
 
-    return withFiles.map((row, index) => ({
-      ...row,
-      ...collectionValuesOf(loaded, row),
-      ...overlay[index],
-    }));
+    return await withTags(
+      withFiles.map((row, index) => ({
+        ...row,
+        ...collectionValuesOf(loaded, row),
+        ...overlay[index],
+      })),
+    );
   };
 };

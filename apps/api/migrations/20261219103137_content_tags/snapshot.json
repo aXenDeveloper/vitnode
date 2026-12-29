@@ -1,0 +1,1024 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "33446677-6c03-4f56-943f-175e5851ed0f",
+  "prevIds": [
+    "db8883a7-ff1b-4d99-a58f-2e18db79fa33"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_content_tags"
+      ],
+      "writes": [
+        "s|tbl|public.core_content_tags",
+        "n|tbl|public.core_content_tags",
+        "e|tbl|public.core_content_tags",
+        "n|rel|public.core_content_tags",
+        "n|type|public.core_content_tags",
+        "n|rel|public.core_content_tags_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_tag_aliases"
+      ],
+      "writes": [
+        "s|tbl|public.core_tag_aliases",
+        "n|tbl|public.core_tag_aliases",
+        "e|tbl|public.core_tag_aliases",
+        "n|rel|public.core_tag_aliases",
+        "n|type|public.core_tag_aliases",
+        "n|rel|public.core_tag_aliases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_tags"
+      ],
+      "writes": [
+        "s|tbl|public.core_tags",
+        "n|tbl|public.core_tags",
+        "e|tbl|public.core_tags",
+        "n|rel|public.core_tags",
+        "n|type|public.core_tags",
+        "n|rel|public.core_tags_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_search_index",
+        "tagIds"
+      ],
+      "writes": [
+        "s|col|public.core_search_index.tagIds",
+        "n|col|public.core_search_index.tagIds",
+        "e|col|public.core_search_index.tagIds"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_search_index",
+        "tagLabels"
+      ],
+      "writes": [
+        "s|col|public.core_search_index.tagLabels",
+        "n|col|public.core_search_index.tagLabels",
+        "e|col|public.core_search_index.tagLabels"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_search_index",
+        "search_vector"
+      ],
+      "writes": [
+        "s|col|public.core_search_index.search_vector",
+        "n|col|public.core_search_index.search_vector",
+        "e|col|public.core_search_index.search_vector"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public"
+      ],
+      "sqlHash": "7b0031eca398fe53"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_search_index",
+        "core_search_index_tag_ids_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_search_index_tag_ids_idx",
+        "n|idx|public.core_search_index_tag_ids_idx",
+        "e|idx|public.core_search_index_tag_ids_idx",
+        "n|rel|public.core_search_index_tag_ids_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public",
+        "n|col|public.core_search_index.tagIds"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_content_tags",
+        "core_content_tags_tag_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_content_tags_tag_idx",
+        "n|idx|public.core_content_tags_tag_idx",
+        "e|idx|public.core_content_tags_tag_idx",
+        "n|rel|public.core_content_tags_tag_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_tags",
+        "n|sch|public",
+        "n|col|public.core_content_tags.tagId",
+        "n|col|public.core_content_tags.contentTypeId",
+        "n|col|public.core_content_tags.itemId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_tag_aliases",
+        "core_tag_aliases_tag_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_tag_aliases_tag_idx",
+        "n|idx|public.core_tag_aliases_tag_idx",
+        "e|idx|public.core_tag_aliases_tag_idx",
+        "n|rel|public.core_tag_aliases_tag_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_tag_aliases",
+        "n|sch|public",
+        "n|col|public.core_tag_aliases.tagId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_tags",
+        "core_tags_key_unique"
+      ],
+      "writes": [
+        "s|idx|public.core_tags_key_unique",
+        "n|idx|public.core_tags_key_unique",
+        "e|idx|public.core_tags_key_unique",
+        "n|rel|public.core_tags_key_unique"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tags.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_tags",
+        "core_tags_slug_unique"
+      ],
+      "writes": [
+        "s|idx|public.core_tags_slug_unique",
+        "n|idx|public.core_tags_slug_unique",
+        "e|idx|public.core_tags_slug_unique",
+        "n|rel|public.core_tags_slug_unique"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tags.slug"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_tags",
+        "core_tags_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_tags_status_idx",
+        "n|idx|public.core_tags_status_idx",
+        "e|idx|public.core_tags_status_idx",
+        "n|rel|public.core_tags_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tags.status",
+        "n|col|public.core_tags.label"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_tags",
+        "core_tags_merged_into_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_tags_merged_into_idx",
+        "n|idx|public.core_tags_merged_into_idx",
+        "e|idx|public.core_tags_merged_into_idx",
+        "n|rel|public.core_tags_merged_into_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tags.mergedIntoId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_search_index",
+        "core_search_index_search_vector_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_search_index_search_vector_idx",
+        "n|idx|public.core_search_index_search_vector_idx",
+        "e|idx|public.core_search_index_search_vector_idx",
+        "n|rel|public.core_search_index_search_vector_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public",
+        "n|col|public.core_search_index.search_vector"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_content_tags"
+      ],
+      "writes": [
+        "s|fk|public.core_content_tags.core_content_tags_tagId_core_tags_id_fkey",
+        "n|fk|public.core_content_tags.core_content_tags_tagId_core_tags_id_fkey",
+        "e|fk|public.core_content_tags.core_content_tags_tagId_core_tags_id_fkey",
+        "n|con|public.core_content_tags.core_content_tags_tagId_core_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_tags",
+        "n|sch|public",
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_content_tags.tagId",
+        "n|col|public.core_tags.id",
+        "e|uniqueness|public.core_tags.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_tag_aliases"
+      ],
+      "writes": [
+        "s|fk|public.core_tag_aliases.core_tag_aliases_tagId_core_tags_id_fkey",
+        "n|fk|public.core_tag_aliases.core_tag_aliases_tagId_core_tags_id_fkey",
+        "e|fk|public.core_tag_aliases.core_tag_aliases_tagId_core_tags_id_fkey",
+        "n|con|public.core_tag_aliases.core_tag_aliases_tagId_core_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_tag_aliases",
+        "n|sch|public",
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tag_aliases.tagId",
+        "n|col|public.core_tags.id",
+        "e|uniqueness|public.core_tags.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_tags"
+      ],
+      "writes": [
+        "s|fk|public.core_tags.core_tags_mergedIntoId_core_tags_id_fkey",
+        "n|fk|public.core_tags.core_tags_mergedIntoId_core_tags_id_fkey",
+        "e|fk|public.core_tags.core_tags_mergedIntoId_core_tags_id_fkey",
+        "n|con|public.core_tags.core_tags_mergedIntoId_core_tags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tags.mergedIntoId",
+        "n|col|public.core_tags.id",
+        "e|uniqueness|public.core_tags.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_tags"
+      ],
+      "writes": [
+        "s|fk|public.core_tags.core_tags_createdBy_core_users_id_fkey",
+        "n|fk|public.core_tags.core_tags_createdBy_core_users_id_fkey",
+        "e|fk|public.core_tags.core_tags_createdBy_core_users_id_fkey",
+        "n|con|public.core_tags.core_tags_createdBy_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_tags.createdBy",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_content_tags",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_tag_aliases",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_tags",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_search_index",
+        "name": "tagIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_search_index",
+        "name": "tagLabels",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "contentTypeId",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "itemId",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "tagId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tag_aliases",
+        "name": "slug",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tag_aliases",
+        "name": "tagId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tag_aliases",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "label",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "key",
+        "type": "varchar(160)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "slug",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "status",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "mergedIntoId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "createdBy",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_search_index",
+        "name": "core_search_index_tag_ids_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tagIds",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "core_content_tags_tag_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tagId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contentTypeId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "itemId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tag_aliases",
+        "name": "core_tag_aliases_tag_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tagId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_key_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_slug_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "slug",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "label",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_merged_into_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "mergedIntoId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"mergedIntoId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "core_content_tags_tagId_core_tags_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tagId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_tags",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tag_aliases",
+        "name": "core_tag_aliases_tagId_core_tags_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tagId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_tags",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_mergedIntoId_core_tags_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "mergedIntoId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_tags",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_createdBy_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "createdBy"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_content_tags",
+        "name": "core_content_tags_pkey",
+        "columns": [
+          "contentTypeId",
+          "itemId",
+          "tagId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tag_aliases",
+        "name": "core_tag_aliases_pkey",
+        "columns": [
+          "slug"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"core_search_index\",\"search_vector\"]",
+      "set": {
+        "generated": {
+          "as": "setweight(to_tsvector(CASE lower(split_part(\"core_search_index\".\"languageCode\", '-', 1)) WHEN 'da' THEN 'danish'::regconfig WHEN 'de' THEN 'german'::regconfig WHEN 'en' THEN 'english'::regconfig WHEN 'es' THEN 'spanish'::regconfig WHEN 'fi' THEN 'finnish'::regconfig WHEN 'fr' THEN 'french'::regconfig WHEN 'hu' THEN 'hungarian'::regconfig WHEN 'it' THEN 'italian'::regconfig WHEN 'nl' THEN 'dutch'::regconfig WHEN 'no' THEN 'norwegian'::regconfig WHEN 'pl' THEN 'polish'::regconfig WHEN 'pt' THEN 'portuguese'::regconfig WHEN 'ro' THEN 'romanian'::regconfig WHEN 'ru' THEN 'russian'::regconfig WHEN 'sv' THEN 'swedish'::regconfig WHEN 'tr' THEN 'turkish'::regconfig ELSE 'simple'::regconfig END, coalesce(\"core_search_index\".\"title\", '')), 'A') || setweight(to_tsvector(CASE lower(split_part(\"core_search_index\".\"languageCode\", '-', 1)) WHEN 'da' THEN 'danish'::regconfig WHEN 'de' THEN 'german'::regconfig WHEN 'en' THEN 'english'::regconfig WHEN 'es' THEN 'spanish'::regconfig WHEN 'fi' THEN 'finnish'::regconfig WHEN 'fr' THEN 'french'::regconfig WHEN 'hu' THEN 'hungarian'::regconfig WHEN 'it' THEN 'italian'::regconfig WHEN 'nl' THEN 'dutch'::regconfig WHEN 'no' THEN 'norwegian'::regconfig WHEN 'pl' THEN 'polish'::regconfig WHEN 'pt' THEN 'portuguese'::regconfig WHEN 'ro' THEN 'romanian'::regconfig WHEN 'ru' THEN 'russian'::regconfig WHEN 'sv' THEN 'swedish'::regconfig WHEN 'tr' THEN 'turkish'::regconfig ELSE 'simple'::regconfig END, coalesce(\"core_search_index\".\"tagLabels\", '')), 'B') || setweight(to_tsvector(CASE lower(split_part(\"core_search_index\".\"languageCode\", '-', 1)) WHEN 'da' THEN 'danish'::regconfig WHEN 'de' THEN 'german'::regconfig WHEN 'en' THEN 'english'::regconfig WHEN 'es' THEN 'spanish'::regconfig WHEN 'fi' THEN 'finnish'::regconfig WHEN 'fr' THEN 'french'::regconfig WHEN 'hu' THEN 'hungarian'::regconfig WHEN 'it' THEN 'italian'::regconfig WHEN 'nl' THEN 'dutch'::regconfig WHEN 'no' THEN 'norwegian'::regconfig WHEN 'pl' THEN 'polish'::regconfig WHEN 'pt' THEN 'portuguese'::regconfig WHEN 'ro' THEN 'romanian'::regconfig WHEN 'ru' THEN 'russian'::regconfig WHEN 'sv' THEN 'swedish'::regconfig WHEN 'tr' THEN 'turkish'::regconfig ELSE 'simple'::regconfig END, coalesce(\"core_search_index\".\"content\", '')), 'B')",
+          "type": "stored"
+        }
+      }
+    }
+  ]
+}

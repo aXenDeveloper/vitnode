@@ -148,7 +148,7 @@ export const ContentTrashPurgeDialog = ({
           aria-busy={isPending}
           className="flex flex-col gap-3 text-start text-sm leading-relaxed"
         >
-          <div className="bg-destructive/10 text-foreground flex items-start gap-3 rounded-lg p-3">
+          <div className="bg-destructive-soft text-foreground flex items-start gap-3 rounded-lg p-3">
             <TreeViewIcon
               aria-hidden
               className="text-destructive mt-0.5 size-5 shrink-0"

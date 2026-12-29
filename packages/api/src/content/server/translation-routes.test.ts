@@ -1,3 +1,4 @@
+import type { Context } from "hono";
 import type { MiddlewareHandler } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -5,12 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import {
   testCategoryContentType,
   testLocalizedArticleContentType,
   testPostContentType,
 } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
   ROOT_STAFF_PERMISSIONS,
@@ -35,29 +38,6 @@ const posts = createContentModel(testPostContentType, {
   references: { category: () => categories.table.id },
 });
 const PLUGIN_ID = "@vitnode/example";
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 const translationRow = (overrides: Record<string, unknown> = {}) => ({
   createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -84,9 +64,7 @@ const harness = async (
     create: vi.fn(),
     delete: vi.fn(),
     exists: vi.fn(),
-    // Stage 8 reads the base row's publication state to decide whether a
-    // translation's address is publicly reachable. Resolved as "published" so
-    // these suites keep exercising what they were written for.
+    // Published, so a translation's address counts as publicly reachable.
     findBasePublication: vi
       .fn()
       .mockResolvedValue({ publishedAt: new Date(0), status: "published" }),
@@ -112,11 +90,10 @@ const harness = async (
   const app = new OpenAPIHono();
 
   const context: MiddlewareHandler = async (c, next) => {
+    c.set("db", createMemoryDb([]).db as unknown as Context["var"]["db"]);
     c.set("admin", { user: adminUser });
     c.set("cache", cache);
-    // Every write route announces itself after the commit. The transport is not
-    // what these tests are about, so it records instead of delivering - and a
-    // missing one would surface as a 500 rather than as a missing event.
+    // Records instead of delivering; a missing transport would be a 500.
     c.set("events", { emit: emitted } as never);
     await next();
   };
@@ -186,8 +163,6 @@ describe("GET /{id}/translations", () => {
       }[];
     };
     expect(body.edges.map(edge => edge.locale)).toEqual(["en", "pl"]);
-    // The AdminCP form opens on every language at once, so the values come with
-    // the metadata rather than one request per language behind them.
     expect(body.edges[0].values).toBeDefined();
     // One query for the whole set - never one per locale.
     expect(translations.findManyRowsForItem).toHaveBeenCalledTimes(1);
@@ -253,16 +228,17 @@ describe("POST /{id}/translations/{locale}", () => {
     const response = await post(app, { values: { title: "Witaj" } });
 
     expect(response.status).toBe(201);
-    expect(translations.create).toHaveBeenCalledWith(7, "pl", {
-      title: "Witaj",
-    });
+    expect(translations.create).toHaveBeenCalledWith(
+      7,
+      "pl",
+      { title: "Witaj" },
+      { tx: expect.anything() },
+    );
   });
 
   it("rejects values outside the envelope", async () => {
     const { app } = await harness();
 
-    // `expectedVersion`, `locale` and `itemId` are transport, so they can never
-    // be part of a strict `values` object.
     expect((await post(app, { title: "Witaj" })).status).toBe(400);
     expect(
       (await post(app, { values: { itemId: 9, title: "Witaj" } })).status,
@@ -394,7 +370,7 @@ describe("PUT /{id}/translations/{locale}", () => {
       7,
       "en",
       { title: "New" },
-      { expectedVersion: 3 },
+      { expectedVersion: 3, tx: expect.anything() },
     );
   });
 

@@ -1,16 +1,13 @@
-import type { ContentfulStatusCode } from "hono/utils/http-status";
-
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import type { SSOApiPlugin } from "@/models/sso";
 
+import { discordIntegration } from "@/integrations/discord";
+import { formPost, requestSsoProviderJson } from "@/lib/sso-protocol";
 import { getRedirectUri } from "@/models/sso";
 
 import { DISCORD_ICON } from "./icons";
-
-// A provider that stops answering would otherwise hang the sign-in request.
-const PROVIDER_TIMEOUT_MS = 10_000;
 
 const DISCORD_AVATAR_HASH = /^(?:a_)?[\da-f]{16,64}$/i;
 
@@ -34,6 +31,8 @@ const discordAvatarUrl = ({
  * redirects back to `login/sso/discord` under `VITNODE_WEB_URL` - register that URL
  * as the OAuth redirect URI. Refuses (`400`) a Discord account whose email is not verified. Supplies the avatar for profile sync.
  *
+ * With both credentials, plugins can also read guilds and member roles. Scopes they
+ * need are requested on every sign-in.
  * Server-only.
  *
  * @example
@@ -73,62 +72,42 @@ export const DiscordSSOApiPlugin = ({
   });
   const tokenSchema = z.object({
     access_token: z.string(),
+    expires_in: z.number().optional(),
+    refresh_token: z.string().optional(),
+    scope: z.string().optional(),
     token_type: z.string(),
   });
 
   return {
+    integration:
+      clientId && clientSecret
+        ? discordIntegration(clientId, clientSecret)
+        : undefined,
     fetchToken: async code => {
       if (!(clientId && clientSecret)) {
         throw new Error("Missing Discord client ID or secret");
       }
 
-      const res = await fetch("https://discord.com/api/oauth2/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: new URLSearchParams({
+      return await requestSsoProviderJson({
+        init: formPost({
           code,
           redirect_uri: redirectUri,
           grant_type: "authorization_code",
           client_id: clientId,
           client_secret: clientSecret,
         }),
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        schema: tokenSchema,
+        step: "token",
+        url: "https://discord.com/api/oauth2/token",
       });
-
-      if (!res.ok) {
-        throw new HTTPException(
-          +res.status.toString() as ContentfulStatusCode,
-          {
-            message: "Internal error requesting token",
-          },
-        );
-      }
-
-      const { data, error } = tokenSchema.safeParse(await res.json());
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid token response",
-        });
-      }
-
-      return data;
     },
     fetchUser: async ({ token_type, access_token }) => {
-      const res = await fetch("https://discord.com/api/users/@me", {
-        headers: {
-          Authorization: `${token_type} ${access_token}`,
-        },
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      const data = await requestSsoProviderJson({
+        init: { headers: { Authorization: `${token_type} ${access_token}` } },
+        schema: userSchema,
+        step: "profile",
+        url: "https://discord.com/api/users/@me",
       });
-      const { data, error } = userSchema.safeParse(await res.json());
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid user response",
-        });
-      }
 
       // As the Google adapter does. An address Discord has not confirmed is an
       // address the person signing in may not own, and VitNode keys an account
@@ -148,7 +127,7 @@ export const DiscordSSOApiPlugin = ({
         username: data.username,
       };
     },
-    getUrl: ({ state }) => {
+    getUrl: ({ scopes = [], state }) => {
       if (!clientId) {
         throw new Error("Missing Discord client ID");
       }
@@ -157,7 +136,7 @@ export const DiscordSSOApiPlugin = ({
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("redirect_uri", redirectUri);
       url.searchParams.set("response_type", "code");
-      url.searchParams.set("scope", "identify email");
+      url.searchParams.set("scope", ["identify", "email", ...scopes].join(" "));
       url.searchParams.set("state", state);
 
       return url.toString();

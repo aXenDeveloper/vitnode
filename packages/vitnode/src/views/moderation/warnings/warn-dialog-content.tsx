@@ -31,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 
 import type { DocumentDraft, MessageDraft } from "./warn-dialog-parts";
 import type {
@@ -200,6 +201,7 @@ const WarnForm = ({
   reasons: ModcpWarningReason[];
 }) => {
   const t = useTranslations("core.moderation.warn");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const format = useFormatter();
   const queryClient = useQueryClient();
   const failure = useFailureMessage();
@@ -223,23 +225,29 @@ const WarnForm = ({
         .enum([NO_REASON, ...reasons.map(reason => String(reason.id))])
         .default(first ? String(first.id) : NO_REASON),
       points: z
-        .number()
-        .int()
-        .min(0)
-        .max(WARNING_LIMITS.maxPoints)
+        .number({ error: t("errors.invalid_points") })
+        .int({ error: t("errors.invalid_points") })
+        .min(0, { error: t("errors.invalid_points") })
+        .max(WARNING_LIMITS.maxPoints, { error: t("errors.invalid_points") })
         .default(first?.points ?? 0),
       expirationMode: z.enum(EXPIRATION_MODES).default("default"),
       expirationHours: z
-        .number()
-        .int()
-        .min(1)
-        .max(WARNING_LIMITS.maxDurationHours)
+        .number({ error: t("errors.invalid_expiration") })
+        .int({ error: t("errors.invalid_expiration") })
+        .min(1, { error: t("errors.invalid_expiration") })
+        .max(WARNING_LIMITS.maxDurationHours, {
+          error: t("errors.invalid_expiration"),
+        })
         .default(24),
       expirationAt: z.string().nullable().default(null),
       overrideNote: z
         .string()
         .trim()
-        .max(WARNING_LIMITS.noteMaxLength)
+        .max(WARNING_LIMITS.noteMaxLength, {
+          error: tConfirm("reason_max", {
+            count: WARNING_LIMITS.noteMaxLength,
+          }),
+        })
         .default(""),
       message: z
         .array(z.object({ languageCode: z.string(), value: documentSchema }))
@@ -485,7 +493,7 @@ const WarnForm = ({
                 canOverridePoints={permissions.overridePoints}
                 initial={initial}
               />
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <div className={modalActionsClassName}>
                 <DialogClose render={<Button type="button" variant="link" />}>
                   {t("cancel")}
                 </DialogClose>
@@ -640,7 +648,7 @@ export const WarnDialogContent = ({
       <ModerationDialogCard
         description={<span role="alert">{failure(failureOfError(error))}</span>}
         icon={ShieldWarningIcon}
-        title={t("title_loading")}
+        title={t("load_error_title")}
       />
     );
   }

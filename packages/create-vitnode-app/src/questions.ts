@@ -106,7 +106,7 @@ export const createQuestionsCli = async (
     options.mode !== "apiMonorepo"
   ) {
     options.monorepo = await askConfirm({
-      message: `Would you like to use ${color.blue("TurboRepo")} for monorepo management? ${color.red("(Required for plugins development)")}`,
+      message: `Would you like to use ${color.blue("TurboRepo")} to manage a monorepo? ${color.red("(needed to develop plugins)")}`,
       initialValue: false,
     });
   }
@@ -174,14 +174,14 @@ export const createQuestionsCli = async (
 
   if (optionsFromProgram.skipGit === undefined) {
     options.git = await askConfirm({
-      message: `Would you like to initialize a ${color.blue("Git repository")}?`,
+      message: `Would you like to create a ${color.blue("Git repository")}?`,
       initialValue: true,
     });
   }
 
   if (optionsFromProgram.skipInstall === undefined) {
     options.install = await askConfirm({
-      message: `Would you like to ${color.blue("Install dependencies")}?`,
+      message: `Would you like to ${color.blue("install the dependencies")}?`,
     });
   }
 

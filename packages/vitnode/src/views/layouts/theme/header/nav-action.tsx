@@ -122,7 +122,7 @@ export const NavActionHeaderButton = ({
 
       <PopoverContent
         align="end"
-        className="bg-popover ring-border w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 backdrop-blur-none sm:w-96"
+        className="bg-popover ring-border w-[calc(100vw-2rem)] gap-0 overflow-x-hidden p-0 backdrop-blur-none sm:w-96"
         // The panel itself takes focus: its first control may carry a tooltip
         // that would pop open over the trigger and swallow the first Escape.
         initialFocus={popupRef}

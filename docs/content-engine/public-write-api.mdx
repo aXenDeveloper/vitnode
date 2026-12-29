@@ -1,0 +1,530 @@
+---
+title: Write API
+description: "Reference for Content Engine publicWrite: options, writable fields, create and edit routes, error codes and createContentPublicWriteService."
+icon: FileJs
+---
+
+Everything `publicWrite` accepts and everything its routes answer. For a guided setup, follow [Member writing](/docs/content-engine/public-write).
+
+Examples use `newsroom.letter` from the newsroom plugin, whose write routes live at `/api/newsroom/content/letters`.
+
+## `publicWrite` options
+
+`publicWrite` is a block of `defineContentType` from `@vitnode/core/content`. Leave it out, or set `false`, to keep public writing off.
+
+```ts title="plugins/newsroom/src/content/letter.ts"
+publicWrite: {
+  ownership: { field: "author" },
+  create: { fields: ["title", "body", "desk"], status: "published" },
+  update: { fields: ["title", "body"] },
+},
+```
+
+| Name              | Type                       | Required | Default   | Description                                                                                             |
+| ----------------- | -------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------- |
+| `ownership.field` | field name                 | Yes      |           | A single, shared `field.user()`. The server stamps it with the signed-in user on create                 |
+| `create`          | object                     | No       | off       | Adds `POST /`. At least one of `create` and `update` is required                                        |
+| `create.fields`   | field names                | Yes      |           | Non-empty allowlist of [writable fields](#writable-fields). Must include every field a new record needs |
+| `create.status`   | `"draft"` \| `"published"` | No       | `"draft"` | What a new record starts as. The server decides; the payload never does. [Container policies](/docs/content-engine/container-policies) take over when the container collection has them |
+| `create.captcha`  | `boolean`                  | No       | `false`   | Requires a [captcha](/docs/dev/captcha) token on every create, when a captcha provider is configured    |
+| `update`          | object                     | No       | off       | Adds `GET /{id}/edit` and `PATCH /{id}`, and registers the `can_edit` moderator permission              |
+| `update.fields`   | field names                | Yes      |           | Non-empty allowlist of writable fields                                                                  |
+| `update.own`      | `boolean`                  | No       | `true`    | Lets the owner edit their own record while it is not hidden and the container's `authorEdit` allows it. With `false`, only moderators edit |
+
+The content type also needs `publicApi` (and so `publication`), and no `localization`: public writes do not create translations yet. The read and write allowlists are independent, so a field can be writable without being in `publicApi.fields`, and the other way around.
+
+### Writable fields
+
+`create.fields` and `update.fields` accept top-level, shared fields of these kinds (`CONTENT_PUBLIC_WRITABLE_KINDS`):
+
+`boolean`, `container`, `dateTime`, `enum`, `number`, `relation`, `richText`, `slug`, `text`, `textarea`
+
+They never accept:
+
+| Field                                                                                                    | Why                                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `file`                                                                                                   | A file id names somebody's upload, and the upload routes are AdminCP-only                      |
+| `user`                                                                                                   | A user id names a person. Ownership is stamped by the server instead                           |
+| `group`, `repeatable`, `blocks`                                                                          | Each hides more fields or child rows behind one name, which a strict allowlist cannot describe |
+| A group leaf such as `"seo.title"`                                                                       | Only top-level fields can be written publicly                                                  |
+| A slug with a `source`                                                                                   | Derived on the server. List its source field instead, so nobody can squat on another address   |
+| A `localized: true` field                                                                                | Public writes do not create translations yet                                                   |
+| The ownership field                                                                                      | Only the server sets the owner                                                                 |
+| `id`, `createdAt`, `updatedAt`, `status`, `publishedAt`, `version`, `hiddenAt`, `hiddenBy`, `visibility` | Managed by the server                                                                          |
+
+A `relation` is writable only when its target content type has a `publicApi`. On each request, every referenced record must be published and not hidden.
+
+A `container` is writable in `create.fields` only, so moving a record later stays a staff edit. On each create, the server reads the container inside the write's transaction and checks that it belongs to the field's collection. A missing or foreign container answers `400` with an `unavailable` issue on that field. See [Container pages](/docs/content-engine/container-frontend#let-members-pick-a-desk).
+
+### Moderator permission
+
+`update` adds `can_edit` to the plugin's moderator permissions, under the content type's permission module, such as `letter`. It shares the `newsroom:letter:can_edit` label with the admin permission. A module the plugin declares itself under `permissionStaff.moderator` keeps its declared list.
+
+When the content type lives in a container collection with [publishing policies](/docs/content-engine/container-policies), `can_edit` is scoped by that collection and `can_approve` is added next to it. See [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+
+## Generated routes
+
+The routes live under `/api/{pluginId}/content/{publicApi.path}`, next to the [public read routes](/docs/content-engine/public-api). Only the enabled ones are mounted, and the [fetcher](/docs/dev/fetcher) types them the same way: a `post` to a content type without `create` is a compile error.
+
+| Method and path  | Enabled by | Body                          | Success                                                                    |
+| ---------------- | ---------- | ----------------------------- | -------------------------------------------------------------------------- |
+| `POST /`         | `create`   | `{ values }`                  | `201` with the record                                                      |
+| `GET /{id}/edit` | `update`   |                               | `200` with the record, drafts included, `Cache-Control: private, no-store` |
+| `PATCH /{id}`    | `update`   | `{ values, expectedVersion }` | `200` with the record                                                      |
+| `POST /{id}/move` | `publicWrite` and [`move`](/docs/content-engine/move-content) | `{ to, expectedVersion? }` | `200` with `{ id, changed }` |
+| `GET /permissions?ids=1,2` | `publicWrite`, `reports`, `visibility` or `close` |                 | `200` with `{ items }`, one set of `can*` flags per record. See [Permissions API](/docs/content-engine/public-permissions-api) |
+
+| Route | Who it answers |
+| --- | --- |
+| `GET /{id}/edit`, `PATCH /{id}` | The owner and moderators |
+| `POST /{id}/move` | Moderators with `can_move` in both the current and the target container, and staff with the AdminCP `can_move` |
+| `GET /permissions` | Everyone, guests included. Up to 50 ids |
+
+There is no public publish route. Before anything is written, a request passes these checks in order: the rate limit, the captcha (create only), the session, the body, then for an edit the owner or moderator check and the relation targets.
+
+### Request bodies
+
+Both bodies are strict JSON objects: a key outside the allowlist is refused, never dropped.
+
+| Body          | Field             | Rules                                                                                                                                    |
+| ------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /`      | `values`          | The fields in `create.fields`. Required fields must be present; optional fields may be left out                                          |
+| `PATCH /{id}` | `values`          | Any non-empty subset of `update.fields`. Only the fields sent change                                                                     |
+| `PATCH /{id}` | `expectedVersion` | Positive integer, required on an [editorial](/docs/content-engine/editorial#safe-concurrent-edits) content type and refused on any other |
+
+Each value uses the field's own validation, as in the AdminCP. Rich text takes a ProseMirror document; a relation takes an id, or an array of ids for `multiple: true`.
+
+```http title="PATCH request"
+PATCH /api/newsroom/content/letters/1
+Content-Type: application/json
+Cookie: vitnode_auth=<session>
+
+{ "values": { "title": "How do I add a widget zone below an article?" }, "expectedVersion": 2 }
+```
+
+### Response record
+
+Every success answers with this record:
+
+| Name          | Type                       | Description                                                                            |
+| ------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `id`          | `number` or `string`       | A string for the `uuid` and `bigint` [ID strategies](/docs/content-engine/id-strategy) |
+| `slug`        | `string` \| `null`         | The value of the `publicApi` slug field, the key of `GET /{slug}`                      |
+| `status`      | `"draft"` \| `"published"` | Only `"published"` is public. A draft may or may not wait for a moderator; check `approval` |
+| `publishedAt` | ISO date string \| `null`  |                                                                                        |
+| `version`     | `number`                   | Editorial content types only. Send it back as `expectedVersion`; without `editorial`, `expectedVersion` is refused with `400` |
+| `approval`    | object \| `null`           | The record's pending submission, or a rejection nothing replaced yet. Always `null` outside a container with policies, even for drafts. See [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval) |
+| `values`      | object                     | Every field in `create.fields` or `update.fields`, `null` when empty. Nothing else     |
+
+```json title="200"
+{
+  "approval": null,
+  "id": 1,
+  "slug": "how-do-i-add-a-widget-zone-below-an-article",
+  "status": "published",
+  "publishedAt": "2026-10-13T09:12:44.512Z",
+  "version": 3,
+  "values": {
+    "title": "How do I add a widget zone below an article?",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "I want one under my article." }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+## Status codes
+
+| Status | Body                                 | When                                                                                                                 |
+| ------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `200`  | Record                               | `GET /{id}/edit` or `PATCH /{id}` succeeded                                                                          |
+| `201`  | Record                               | `POST /` succeeded                                                                                                   |
+| `400`  | Rejection, `CONTENT_INVALID_INPUT`   | The body is not JSON, breaks a rule, names a field outside the allowlist, or links to a record that is not available |
+| `400`  | Plain text                           | `create.captcha` is on and the captcha token is missing or invalid                                                   |
+| `401`  | Rejection, `CONTENT_UNAUTHENTICATED` | No user session                                                                                                      |
+| `403`  | Rejection, `CONTENT_FORBIDDEN`       | The record is publicly readable, but you are not its owner or a moderator, the author's edit window closed, the container lets only moderators create, the access rules refuse the write, or the thread is closed |
+| `404`  | Rejection, `CONTENT_NOT_FOUND`       | The record does not exist, or it is a draft or hidden and you may not edit it                                        |
+| `409`  | Conflict                             | A unique value is taken, or the record changed since `expectedVersion`                                               |
+| `422`  | Rejection, `CONTENT_FILTERED`        | A [word filter](/docs/dev/moderation/word-filter) or the new-member link rule refused the text                       |
+| `429`  | `{ error, retryAfter }`              | The [rate limit](#rate-limit) is used up                                                                             |
+
+Validation failures are `400`, like every VitNode input error, not `422`.
+
+### Rejection
+
+`400`, `401`, `403`, `404` and `422` answer with one JSON shape, `zodContentPublicWriteRejection` from `@vitnode/core/content`:
+
+```ts
+type ContentPublicWriteRejection = {
+  code:
+    | "CONTENT_FILTERED"
+    | "CONTENT_FORBIDDEN"
+    | "CONTENT_INVALID_INPUT"
+    | "CONTENT_NOT_FOUND"
+    | "CONTENT_UNAUTHENTICATED";
+  contentTypeId: string;
+  issues: { code: string; field: string | null; message: string }[];
+};
+```
+
+`issues` is empty for `401` and `404`, and for `403` unless a [container policy](/docs/content-engine/container-policies-api#refusals-on-the-public-write-routes) refused the write. On a `400`, each issue names its field, or `null` for the whole request. Translate an issue by its `code`; `message` is English text for developers.
+
+A title that is too short and an owner the client tried to set:
+
+```json title="400"
+{
+  "code": "CONTENT_INVALID_INPUT",
+  "contentTypeId": "newsroom.letter",
+  "issues": [
+    {
+      "code": "too_small",
+      "field": "title",
+      "message": "Too small: expected string to have >=3 characters"
+    },
+    {
+      "code": "not_writable",
+      "field": "author",
+      "message": "This field cannot be written."
+    }
+  ]
+}
+```
+
+A body that is not JSON:
+
+```json title="400"
+{
+  "code": "CONTENT_INVALID_INPUT",
+  "contentTypeId": "newsroom.letter",
+  "issues": [
+    {
+      "code": "invalid_json",
+      "field": null,
+      "message": "The body must be JSON."
+    }
+  ]
+}
+```
+
+A draft, hidden or missing relation target, such as a `category`, gets one answer:
+
+```json title="400"
+{
+  "code": "CONTENT_INVALID_INPUT",
+  "contentTypeId": "newsroom.letter",
+  "issues": [
+    {
+      "code": "unavailable",
+      "field": "category",
+      "message": "The selected record is not available."
+    }
+  ]
+}
+```
+
+A member editing somebody else's published letter:
+
+```json title="403"
+{
+  "code": "CONTENT_FORBIDDEN",
+  "contentTypeId": "newsroom.letter",
+  "issues": []
+}
+```
+
+Editing somebody else's draft gets `404` with `"code": "CONTENT_NOT_FOUND"`, so the answer never confirms that the draft exists.
+
+### Conflict
+
+`409` answers with `zodContentConflict`, the same shape the AdminCP's editorial routes use:
+
+```json title="409 version conflict"
+{
+  "code": "CONTENT_VERSION_CONFLICT",
+  "contentTypeId": "newsroom.letter",
+  "currentVersion": 4,
+  "expectedVersion": 3,
+  "itemId": 1
+}
+```
+
+```json title="409 unique conflict"
+{
+  "code": "CONTENT_UNIQUE_CONFLICT",
+  "contentTypeId": "newsroom.letter",
+  "itemId": null
+}
+```
+
+`itemId` is `null` for a unique conflict on create. On `newsroom.letter`, it means the slug derived from the title is taken.
+
+### Rate limit
+
+| Setting | Value |
+| --- | --- |
+| Applies to | `POST` and `PATCH` to a path containing `/content/`, outside `/admin/`, on top of the general write budget |
+| Default | 20 requests per 60 seconds, set with `rateLimiter.contentWrite` in `apps/api/src/vitnode.api.config.ts` |
+| Counted | Per signed-in user with a session cookie, otherwise per IP (`rateLimiter.perUser`, on by default) |
+| Development | Off when `NODE_ENV=development` |
+
+See [Rate limiter](/docs/dev/advanced/rate-limiter) for the `429` body and Redis-backed counters.
+
+### Codes
+
+| Constant                                     | Value                      |
+| -------------------------------------------- | -------------------------- |
+| `CONTENT_PUBLIC_WRITE_CODES.invalidInput`    | `CONTENT_INVALID_INPUT`    |
+| `CONTENT_PUBLIC_WRITE_CODES.unauthenticated` | `CONTENT_UNAUTHENTICATED`  |
+| `CONTENT_PUBLIC_WRITE_CODES.forbidden`       | `CONTENT_FORBIDDEN`        |
+| `CONTENT_PUBLIC_WRITE_CODES.notFound`        | `CONTENT_NOT_FOUND`        |
+| `CONTENT_PUBLIC_WRITE_CODES.filtered`        | `CONTENT_FILTERED`         |
+| `CONTENT_CONFLICT_CODES.version`             | `CONTENT_VERSION_CONFLICT` |
+| `CONTENT_CONFLICT_CODES.unique`              | `CONTENT_UNIQUE_CONFLICT`  |
+
+Issue codes:
+
+| Code                                                    | Source                                         | Meaning                                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `not_writable`                                          | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.notWritable` | A key in `values` outside the allowlist. One issue per key                              |
+| `unavailable`                                           | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable` | A relation names a record that is missing, a draft or hidden                            |
+| `invalid_json`                                          | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.invalidJson` | The body is not JSON                                                                    |
+| `edit_window_closed`                                    | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed` | On `403`: the container's `authorEdit` no longer lets the owner edit               |
+| `moderators_only`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.moderatorsOnly` | On `403`: the container has `create: "moderators"` and you hold no `can_edit` there  |
+| `access_denied`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied` | On `403`: the [access rules](/docs/content-engine/access) of the record's scope keep you from writing there: **Create** for a new top-level record, **Comment** for a reply, **Read** for an edit |
+| `closed`                                                | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed`      | On `403`: a reply under a [closed](/docs/content-engine/close) thread root                |
+| `filtered_word`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filteredWord` | On `422`: a word filter refused the field. `message` lists the words to remove          |
+| `files_too_large`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge` | The member's files in the record are larger together than their roles' **Maximum per post**; `message` is the limit, such as `5 MB` |
+| `too_many_tags`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.tooManyTags` | A new tag beyond the record's [limit](/docs/content-engine/tags#choose-the-limit); `message` is the limit, such as `5` |
+| `new_member_link`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink` | On `422`: members below the trust threshold may not post links yet                     |
+| `too_small`, `too_big`, `invalid_type`, `invalid_value` | Zod                                            | A value breaks the field's rules, such as `minLength` or an enum                        |
+| `custom`                                                | Zod                                            | A custom rule, such as an empty required rich text document or an update with no fields |
+| `unrecognized_keys`                                     | Zod                                            | A key beside `values`, such as `expectedVersion` on a content type without `editorial`  |
+
+`parseContentPublicWriteRejection(body)` takes the parsed JSON body, not a string like `parseContentConflict`, and returns the rejection or `null`.
+
+```ts
+import { parseContentPublicWriteRejection } from "@vitnode/core/content";
+
+const rejection = parseContentPublicWriteRejection(
+  await res.json().catch(() => null),
+);
+```
+
+## Frontend helpers
+
+| Hook from `@vitnode/core/tanstack/content` | What it does |
+| --- | --- |
+| [`useContentPublicWrite`](/docs/content-engine/public-write-form-api) | Sends a create or edit from an `AutoForm` and shows field errors, refusals and version conflicts |
+| [`useContentPermissions`](/docs/content-engine/public-permissions-api#usecontentpermissions) | Reads `GET /permissions` for any number of records, in batches of 50 |
+
+## Server API
+
+Use these from `@vitnode/api/content/server` for a custom write route with the same ownership, authorization and effects as the generated routes.
+
+### `createContentPublicWriteService`
+
+```ts
+createContentPublicWriteService({ c, model, pluginId });
+```
+
+`c` is the Hono context, `model` the content model, such as `letterContent`, and `pluginId` the plugin that owns the content type. The service acts as the user session of `c`, never as an AdminCP session.
+
+| Method             | Returns                             | Behavior                                                                                                                                                                                                  |
+| ------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create(values, options?)` | `Promise<ContentPublicWriteRecord>` | Validates `values` against `create.fields`, stamps the owner, checks relation targets, creates and, when the policy says so, publishes or opens an approval submission in one transaction. Emits events and syncs search after the commit. `options.contribution` writes a plugin's own rows in the same transaction, see [Write your own rows with a create](#write-your-own-rows-with-a-create) |
+| `findEditable(id)` | `Promise<ContentPublicWriteRecord>` | Reads one record for its owner or a moderator, drafts included                                                                                                                                            |
+| `update(id, body)` | `Promise<ContentPublicWriteRecord>` | Validates `{ values, expectedVersion }`, locks the row, authorizes, checks relation targets and writes, or stores a proposal when the container reviews edits, in one transaction. Emits events and syncs search after the commit                                 |
+
+The methods throw instead of answering:
+
+| Error                          | When                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `ContentPublicWriteDenied`     | `reason` is `"unauthenticated"`, `"forbidden"` or `"notFound"`. Also `"notFound"` when `create` or `update` is off. `issue` is `"edit_window_closed"`, `"moderators_only"` or `null` |
+| `ContentPublicWriteInputError` | A relation target is not available. Carries `field` and `detail`                                                   |
+| `ZodError`                     | `values` or the body breaks the allowlist or a field rule                                                          |
+| `ContentVersionConflict`       | `expectedVersion` is out of date (editorial content types)                                                         |
+| Postgres unique violation      | A unique value is taken                                                                                            |
+
+This route starts a letter from a question on a chosen desk. `withHttpErrors` turns a unique conflict into the structured `409`, and the `catch` maps a refusal to its status:
+
+```ts title="Example: a letter from a question"
+import { ContentPublicWriteDenied } from "@vitnode/core/content";
+import {
+  createContentPublicWriteService,
+  withHttpErrors,
+} from "@vitnode/api/content/server";
+import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
+
+import { buildRoute } from "@/api/builders";
+import { letterContent } from "@/database/letters";
+import { manifest } from "@/manifest.gen";
+
+export const askRoute = buildRoute({
+  route: {
+    method: "post",
+    path: "/ask",
+    description: "Start a letter from a question",
+    withCaptcha: true,
+    request: {
+      body: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: z.object({
+              question: z.string().trim().min(3).max(200),
+              desk: z.number().int().positive(),
+            }),
+          },
+        },
+      },
+    },
+    responses: {
+      201: {
+        content: {
+          "application/json": {
+            schema: z.object({ id: z.number(), slug: z.string().nullable() }),
+          },
+        },
+        description: "Letter started",
+      },
+      401: { description: "Not signed in" },
+      409: { description: "A letter with this title exists" },
+    },
+  },
+  handler: async c => {
+    const { question, desk } = c.req.valid("json");
+    const service = createContentPublicWriteService({
+      c,
+      model: letterContent,
+      pluginId: manifest.id,
+    });
+
+    try {
+      const record = await withHttpErrors(
+        "create",
+        async () =>
+          await service.create({
+            title: question,
+            desk,
+            body: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: question }],
+                },
+              ],
+            },
+          }),
+        { contentTypeId: letterContent.definition.id, structured: true },
+      );
+
+      return c.json({ id: record.id, slug: record.slug }, 201);
+    } catch (error) {
+      if (error instanceof ContentPublicWriteDenied) {
+        throw new HTTPException(error.reason === "unauthenticated" ? 401 : 404);
+      }
+      throw error;
+    }
+  },
+});
+```
+
+A route outside `/content/` only gets the general write budget, so this one asks for a captcha.
+
+### Write your own rows with a create
+
+Pass `contribution` to `create` when a record needs rows of your plugin's own tables written with it, such as the poll a [forum topic](/docs/guides/forum/polls) starts with. The rows are written in the record's transaction, so the record and your rows are both saved or neither is.
+
+```ts title="Excerpt: a topic with a poll"
+import {
+  createContentPublicWriteService,
+  throwContentPublicWriteError,
+} from "@vitnode/api/content/server";
+
+// Inside your route handler:
+try {
+  const record = await createContentPublicWriteService({
+    c,
+    model: topicContent,
+    pluginId: manifest.id,
+  }).create(values, {
+    contribution: {
+      texts: { "poll.question": poll.question },
+      write: async (tx, { itemId, texts }) => {
+        await tx
+          .insert(forum_polls)
+          .values({ question: texts["poll.question"], topicId: itemId });
+
+        return { review: { poll: texts["poll.question"] } };
+      },
+    },
+  });
+
+  return c.json(record, 201);
+} catch (error) {
+  return throwContentPublicWriteError(error, {
+    action: "create",
+    contentTypeId: topicContent.definition.id,
+  });
+}
+```
+
+| Option  | Type                                                                                   | Required | Description |
+| ------- | -------------------------------------------------------------------------------------- | -------- | ----------- |
+| `texts` | `Record<string, string>`                                                               | No       | Plain text your rows store, keyed by the name a filter issue reports. It goes through the [word filter](/docs/dev/moderation/word-filter) and new-member link rules with the record's fields: a rejected word refuses the whole create with `422`, a word or link that needs review holds the whole create for a moderator. A key must not name a field of the content type |
+| `write` | `(tx, { decision, itemId, row, texts }) => Promise<undefined \| { review? }>`           | Yes      | Runs in the transaction after every authorization, access and container check, once the row exists and before it is published or submitted. `texts` holds the filtered text. Throwing rolls the record back. `review` adds plain-text values to the moderator's view of the [approval](/docs/content-engine/approvals), labelled from your plugin's `content.<type>.fields.<key>` message |
+
+The generated `POST /` route never takes a contribution, so content types without one keep their schemas. Keep your rows' own validation in `write` or before the call, and keep the record's `publicWrite.create.fields` unchanged: nested shapes stay out of the public writer.
+
+### Helpers
+
+| Function                                                                       | Returns                                            | Behavior                                                                                                                               |
+| ------------------------------------------------------------------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolveContentPublicWriteActor(c)`                                            | `{ type: "api", userId }` \| `null`                | The signed-in user of the public session. Never an AdminCP session, never the body                                                     |
+| `authorizeContentPublicWrite(c, { action, actor, container?, definition, pluginId, policy?, row })` | `{ allowed, via, reason? }` | The owner and moderator rules above, for a stored `row`. `action` is `"update"`. With a `policy`, a closed edit window gives `reason: "editWindowClosed"` |
+| `contentPublicWriteRefusal(row)`                                               | `"forbidden"` \| `"notFound"`                      | `"forbidden"` only when the public can already read `row`                                                                              |
+| `throwContentPublicWriteError(error, { action, contentTypeId, itemId? })` | `never` | Answers an error the service threw as the generated routes do: `401`, `403`, `404`, `400`, `409` or `422` with the rejection body. Rethrows anything else |
+| `setContentSubmissionReview(tx, definition, itemId, review)` | `Promise<void>` | Sets or, with `null`, removes plain-text review values on a new record's pending submission, after a contribution's rows changed. Keys must not name fields |
+| `resolveContentPublicationPolicy({ actor, c, container, definition, operation, pluginId })` | `{ approval, policy, status }` | How a public create starts. Without container policies, `status` is `publicWrite.create.status`. With them, see [Publishing policies reference](/docs/content-engine/container-policies-api#server-helpers) |
+
+## Definition errors
+
+`defineContentType` checks `publicWrite` when the definition loads and throws a `ContentEngineError` starting with `[Content Engine] <id>:`. Relation targets that were still loading are checked again when the routes are built at boot. Field-list errors name `publicWrite.update.fields` for the `update` list.
+
+| Problem                                                   | Error starts with                                                                            |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| No `publicApi`                                            | ``publicWrite needs `publicApi`.``                                                           |
+| A localized content type                                  | `publicWrite is not available on a localized content type yet.`                              |
+| Not an object or `false`                                  | ``publicWrite is an options object or `false`.``                                             |
+| An unknown option                                         | `publicWrite.x is not an option. publicWrite accepts: create, ownership, update.`            |
+| `delete`                                                  | `publicWrite.delete is not supported.`                                                       |
+| `permissions`, `create.permission` or `update.permission` | `publicWrite.permissions is not an option.`                                                  |
+| No `ownership`                                            | `publicWrite.ownership is required`                                                          |
+| `ownership.assignOnCreate`                                | `publicWrite.ownership.assignOnCreate is not an option.`                                     |
+| `ownership.field` is unknown                              | `publicWrite.ownership.field references unknown field "x".`                                  |
+| `ownership.field` is not a single, shared user field      | ``publicWrite.ownership.field "x" must be a single, shared `field.user()`.``                 |
+| Neither `create` nor `update`                             | `publicWrite enables nothing.`                                                               |
+| An empty `fields` list                                    | `publicWrite.create.fields is empty. There is no wildcard`                                   |
+| A field listed twice                                      | `publicWrite.create.fields lists "x" twice.`                                                 |
+| A group leaf                                              | `publicWrite.create.fields includes the leaf path "x".`                                      |
+| A server-managed column                                   | `publicWrite.create.fields includes "x", which the server manages.`                          |
+| The ownership field                                       | `publicWrite.create.fields includes the ownership field "x".`                                |
+| An unknown field                                          | `publicWrite.create.fields references unknown field "x".`                                    |
+| A localized field                                         | `publicWrite.create.fields includes the localized field "x".`                                |
+| A kind that cannot be written                             | `publicWrite.create.fields includes "x" of kind "file", which cannot be written publicly.`   |
+| A slug with a `source`                                    | `publicWrite.create.fields includes the slug "slug", which is derived from "title"`          |
+| A relation whose target has no `publicApi`                | `publicWrite.create.fields includes the relation "x", but its target "y" has no public API.` |
+| A required field missing from `create.fields`             | `publicWrite.create.fields leaves out "x", which every new record needs.`                    |
+| A container field in `update.fields`                      | `publicWrite.update.fields includes the container field "x".`                                |
+| `create.status` is not a status                           | `publicWrite.create.status is "x". It is one of: draft, published.`                          |
+| `create.captcha` or `update.own` is not a boolean         | ``publicWrite.create.captcha is `true` or `false`.``                                         |

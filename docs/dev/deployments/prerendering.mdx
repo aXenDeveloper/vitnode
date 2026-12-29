@@ -1,0 +1,152 @@
+---
+title: Prerendering
+description: Render pages that look the same for every visitor once during the build, and serve them as static HTML in every locale.
+icon: FileCode
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+Prerendering renders a page once during `vitnode build` and saves it as an HTML file the server sends as-is. Use it for pages that look the same for every visitor, such as a home or pricing page; everything else stays server-rendered.
+
+## Prerender your pages
+
+<Steps>
+<Step>
+
+### List the pages
+
+Create a module that lists the pages to prerender. Write each path once, without a locale prefix:
+
+```ts title="src/prerender.ts"
+export const PRERENDERED_PATHS = ['/', '/pricing', '/solutions']
+```
+
+Routes with a parameter, such as `/solutions/$slug`, are never discovered. List each value you want as a file, such as `/solutions/help-center`.
+
+</Step>
+<Step>
+
+### Hand the list to Nitro
+
+Pass the paths through `prerenderRoutes` from `@vitnode/core/framework/vite` and give the result to Nitro's `prerender.routes` in `nitro()`:
+
+```ts title="vite.config.ts"
+import { prerenderRoutes, vitnode } from '@vitnode/core/framework/vite' // [!code highlight]
+import { nitro } from 'nitro/vite'
+import { defineConfig } from 'vite'
+
+import { PRERENDERED_PATHS } from './src/prerender.ts' // [!code highlight]
+import { vitNodeConfig } from './src/vitnode.config.ts' // [!code highlight]
+
+export default defineConfig({
+  plugins: [
+    vitnode({ appRoot: import.meta.dirname }),
+    // [!code highlight:8]
+    nitro({
+      prerender: {
+        routes: prerenderRoutes({
+          i18n: vitNodeConfig.i18n,
+          paths: PRERENDERED_PATHS,
+        }),
+      },
+    }),
+    // tailwindcss(), tanstackStart(), viteReact() as before
+  ],
+})
+```
+
+`prerenderRoutes` expands each path once per enabled locale with the router's URL rules. With English as default and Polish added, `/pricing` becomes `/pricing` and `/pl/pricing`. A translated path from `i18n.routePaths` is used where one exists.
+
+Vite loads this file before anything is built, so keep the `.ts` extension on local imports and keep components out of the path module.
+
+</Step>
+<Step>
+
+### Build
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build the app">
+
+```bash tab="bun"
+bun run build
+```
+
+```bash tab="pnpm"
+pnpm build
+```
+
+```bash tab="npm"
+npm run build
+```
+
+</Tabs>
+
+Nitro starts a temporary server, requests every route, and writes the HTML into `.output/public` before it packages your production server.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Each listed route has its own file, one folder per path:
+
+```text
+.output/public/index.html
+.output/public/pricing/index.html
+.output/public/pl/pricing/index.html
+```
+
+Start the app with `vitnode start` and compare the headers of a prerendered page and a server-rendered one:
+
+```bash
+curl -sI http://localhost:3000/pricing
+curl -sI http://localhost:3000/login
+```
+
+The prerendered page answers with an `etag` and a `last-modified` date. The server-rendered page answers with `cache-control: private, no-store`, unless its route has a [page cache](/docs/dev/cache/pages) policy.
+
+Check the [document security headers](/docs/dev/configuration#security-headers-on-every-page) on both responses. On [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare#static-security-headers), inspect the generated `_headers` file as well.
+
+## When a page fails to prerender
+
+A page that answers with an error is listed under **Errors prerendering** at the end of the build, and no file is written for it. The server still renders it on each request.
+
+A page that throws inside a `<Suspense>` boundary also counts as failed, even though React answers `200` with the loading skeleton. Open the page in `vite dev` to see the real error.
+
+Nitro keeps building after a failed page. To stop the build instead, turn on `failOnError`:
+
+```ts title="vite.config.ts"
+nitro({
+  prerender: {
+    failOnError: true, // [!code highlight]
+    routes: prerenderRoutes({
+      i18n: vitNodeConfig.i18n,
+      paths: PRERENDERED_PATHS,
+    }),
+  },
+})
+```
+
+## What a prerendered page leaves out
+
+A prerendered file is shared by every visitor and built without your API, so the build needs no database. VitNode handles what would normally come from the database or the visitor:
+
+| Part | How it works on a prerendered page |
+| --- | --- |
+| User menu | The layout skips the session read. The header ships a placeholder for the avatar, and the browser fills it in after load. |
+| Site name, logo, header menu | The file ships `metadata`, `logo`, `webApp` and the menu from [`navigation` in `vitnode.config.ts`](/docs/ui/site/navigation). After an admin saves **AdminCP → System → General** or publishes menus in [**AdminCP → System → Navigation**](/docs/ui/site/navigation-admincp), the server renders those pages with the saved values and keeps them in the [page cache](/docs/dev/cache/pages) for up to an hour, re-rendering after every save. Going back to the defaults restores the built files. |
+| Language cookie | A static file has no server response to set the locale cookie, so the browser sets it on load. |
+
+VitNode stores prerendered HTML under `/_vitnode/prerendered/` in the build output, not at the page's own path, so it can choose between the file and a fresh render.
+
+## Pages you should not prerender
+
+<Callout type="warn" title="Per-domain locales cannot be prerendered">
+  With `i18n.domains`, one path serves a different language on each domain, which
+  one file cannot do. `prerenderRoutes` throws `PrerenderDomainsError` instead
+  of writing the wrong language.
+</Callout>
+
+Also keep these server-rendered:
+
+- **Pages behind a sign-in.** They would be prerendered as a signed-out visitor sees them, and every signed-in visitor would get that copy.
+- **Pages whose loader reads your API**, such as the latest blog posts. They need the API and database during the build, and their content freezes at build time.

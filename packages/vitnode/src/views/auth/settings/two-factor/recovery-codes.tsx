@@ -26,7 +26,7 @@ export const RecoveryCodeActions = ({ codes }: { codes: string[] }) => {
         size="sm"
         variant="outline"
       >
-        <DownloadIcon aria-hidden="true" weight="duotone" />
+        <DownloadIcon aria-hidden="true" />
         {t("download")}
       </Button>
     </div>
@@ -77,7 +77,7 @@ export const RecoveryCodes = ({
         {t("saved")}
       </label>
       <Button disabled={!saved} isLoading={isLeaving} onClick={onDone}>
-        <CheckIcon aria-hidden="true" weight="duotone" />
+        <CheckIcon aria-hidden="true" />
         {t("done")}
       </Button>
     </div>

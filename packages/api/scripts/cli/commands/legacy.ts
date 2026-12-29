@@ -5,6 +5,7 @@ import {
   generateDatabaseMigrations,
 } from "../../prepare-database";
 import { EXIT_CODE } from "../errors";
+import { generateAppRegistries } from "../plugins/registries";
 
 /**
  * `vitnode db:prepare` - generate, apply, seed: the bootstrap a `dev` script
@@ -12,10 +13,11 @@ import { EXIT_CODE } from "../errors";
  * and its failure through the CLI's error boundary.
  */
 export const runDbPrepareCommand = async (
-  { ui }: CommandContext,
+  { cwd, ui }: CommandContext,
   _options: OutputOptions,
 ): Promise<number> => {
   ui.header("Database");
+  await generateAppRegistries(cwd);
   await databaseBootstrap({
     log: message => {
       ui.note(message);
@@ -32,10 +34,11 @@ export const runDbPrepareCommand = async (
  * the migration.
  */
 export const runMigrateCommand = async (
-  { ui }: CommandContext,
+  { cwd, ui }: CommandContext,
   { generate }: OutputOptions & { generate?: boolean },
 ): Promise<number> => {
   ui.header("Database");
+  await generateAppRegistries(cwd);
 
   if (generate === true) {
     await generateDatabaseMigrations();

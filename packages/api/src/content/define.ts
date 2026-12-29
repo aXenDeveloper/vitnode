@@ -43,6 +43,8 @@ import type {
   ContentSearchEnabled,
   ContentSearchTextField,
   ContentSearchTitleField,
+  ContentTagsEnabled,
+  ContentTagsInput,
   ContentThreadInput,
   ContentTrashInput,
   ContentTypeDefinition,
@@ -57,6 +59,7 @@ import type {
   ResolvedContentMoveConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentSearchConfig,
+  ResolvedContentTagsConfig,
   ResolvedContentVisibilityConfig,
 } from "./types";
 
@@ -91,6 +94,7 @@ import {
   resolveVisibility,
 } from "./define-lifecycle";
 import { resolveMove } from "./define-move";
+import { resolveContentProvenance } from "./define-provenance";
 import { resolvePublicApi } from "./define-public-api";
 import { resolvePublicWrite } from "./define-public-write";
 import { resolveReactions } from "./define-reactions";
@@ -104,6 +108,7 @@ import {
   systemFields,
   visibilityFields,
 } from "./define-shared";
+import { resolveTags } from "./define-tags";
 import { resolveContentThread } from "./define-thread";
 import { defaultThreadSearch } from "./define-thread-search";
 import { resolveTrash } from "./define-trash";
@@ -260,16 +265,11 @@ export const defineContentType = <
   TPublicEnabled extends boolean = [TPublicField] extends [never]
     ? false
     : true,
-  // Inferred from the `search` literal and checked against the public allowlist.
-  // The constraint is verified once every other parameter is resolved, which is
-  // what makes "an indexed field is a public field" a compile error.
-  // The whole `search` argument, inferred as one type. Its *constraint* is what
-  // enforces the field rules, and a constraint is checked once every other
-  // parameter is resolved - spelling the same unions out inside the parameter
-  // type instead lets `TPublicField` fall back to its own constraint while the
-  // argument is still being checked, and a private field name slips through.
-  //
-  // Inferring the object rather than its parts is also what preserves the
+  // The whole `search` argument, inferred as one type: its constraint is
+  // checked once every other parameter is resolved, which makes "an indexed
+  // field is a public field" a compile error. Spelling the unions out in the
+  // parameter type lets `TPublicField` fall back to its own constraint and a
+  // private field name slips through. Inferring the object also preserves the
   // `enabled` literal: an intersection member is not an inference site.
   TSearch extends
     | ContentSearchConfig<
@@ -280,26 +280,19 @@ export const defineContentType = <
       >
     | false
     | undefined = undefined,
-  // The whole `editorial` argument, inferred as one type, for the same two
-  // reasons `TSearch` is: its constraint is checked once `TPublicEnabled` and
-  // `TPublication` are resolved - which is what makes "preview needs a public
-  // API" and "scheduling needs publication" compile errors - and an
-  // intersection member is not an inference site, so inferring the object is
-  // the only way the three `enabled` literals survive.
+  // Inferred as one type for the reasons `TSearch` is: "preview needs a public
+  // API" and "scheduling needs publication" become compile errors, and the
+  // three `enabled` literals survive.
   TEditorial extends ContentEditorialInput<TPublicEnabled, TPublication> =
     false,
-  // The whole `localization` argument, inferred as one type, for the same reason
-  // `TSearch` and `TEditorial` are: an intersection member is not an inference
-  // site, so this is the only way the `enabled` literal survives - and every
-  // conditional that decides whether a translation table, translation schemas
-  // and a translation service exist reads that literal.
+  // Inferred as one type like `TSearch`, so the `enabled` literal survives:
+  // every conditional that decides whether a translation table, schemas and
+  // service exist reads it.
   TLocalization extends ContentLocalizationConfig | false | undefined =
     undefined,
-  // The whole `delivery` argument, inferred as one type, for the same two reasons
-  // `TSearch` and `TEditorial` are. Its *constraint* is what enforces the field
-  // rules - a constraint is checked once `TPublicField` and `TPublicEnabled` are
-  // resolved, which is what makes "delivery needs a public API" and "an SEO field
-  // has to be public" compile errors rather than boot-time ones.
+  // Inferred as one type like `TSearch`: "delivery needs a public API" and "an
+  // SEO field has to be public" become compile errors rather than boot-time
+  // ones.
   TDelivery extends ContentDeliveryInput<
     TPublicEnabled,
     ContentEditorialEnabled<TEditorial>,
@@ -323,6 +316,7 @@ export const defineContentType = <
   TFollow extends boolean = false,
   TClose extends boolean = false,
   TMove extends ContentMoveInput<ContentMoveFieldOf<TFields>> | false = false,
+  TTags extends ContentTagsInput | undefined = undefined,
 >({
   access,
   admin = {},
@@ -347,6 +341,7 @@ export const defineContentType = <
   reports,
   search,
   tableName,
+  tags,
   thread,
   trash,
   views,
@@ -354,9 +349,9 @@ export const defineContentType = <
 }: {
   /**
    * Role-based access rules. `{ scope: true }` makes every record of this type
-   * an access scope with its own view, read, comment and download rules (a
-   * blog category); `{ from: "categoryId" }` files records under the scopes a
-   * relation points at, and a record is readable only when every one of them
+   * an access scope with its own view, read, create, comment and download rules
+   * (a blog category); `{ from: "categoryId" }` files records under the scopes
+   * a relation points at, and a record is readable only when every one of them
    * allows it. Records that answer a parent (thread replies, comments) inherit
    * their parent's access without any option. Omit it and nothing changes.
    */
@@ -412,7 +407,7 @@ export const defineContentType = <
   /**
    * Adds a "Duplicate" action that copies a record as a new draft. With
    * `titleSuffix` (on by default when `admin.titleField` is a text field), the
-   * copy's title gets a translated "(Copy)" suffix.
+   * copy's title gets a translated "(copy)" suffix.
    */
   duplication?: TDuplication;
 
@@ -532,6 +527,14 @@ export const defineContentType = <
    */
   tableName: string;
   /**
+   * Lets authors label records with up to `max` tags (default 5) from the
+   * shared vocabulary staff curate in AdminCP -> Content -> Tags, and readers
+   * follow a tag to a filtered search. Tags are saved in the record's own
+   * transaction, travel through approvals and revisions, and are indexed for
+   * search. Needs `publicApi`. Defaults to `false`.
+   */
+  tags?: TTags;
+  /**
    * Records that answer each other under one root - forum replies under a
    * topic. Adds the public `GET /thread` route and server-side parent checks.
    */
@@ -585,6 +588,7 @@ export const defineContentType = <
   close: ResolvedContentCloseConfig<TClose>;
   follow: ResolvedContentFollowConfig<TFollow>;
   move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
+  tags: ResolvedContentTagsConfig<ContentTagsEnabled<TTags>>;
 } => {
   if (!CONTENT_ID_PATTERN.test(id)) {
     throw new ContentEngineError(
@@ -606,20 +610,16 @@ export const defineContentType = <
     );
   }
 
-  // `ContentFieldsConstraint` only pins `kind` (see its doc comment), so widen
-  // to the real descriptor union here. This is the only unchecked widening in
-  // the engine, and `assertFieldKind` below makes it true at runtime for
-  // anything that skipped the `field.*` builders.
-  // Before the rebind, which is the only moment a supplied `target` and the
-  // self-relation placeholder are still distinguishable.
+  // `ContentFieldsConstraint` only pins `kind`, so widen to the real descriptor
+  // union; `assertFieldKind` below makes that true at runtime. This runs before
+  // the rebind, the only moment a supplied `target` and the self-relation
+  // placeholder are distinguishable.
   assertContentRelationTargets(id, fields as unknown as ContentFieldMap);
 
   const fieldMap = bindSelfRelations(
     fields as unknown as ContentFieldMap,
-    // Read lazily, so `definition` is fully assigned by the time a relation
-    // resolves. The widening is the same one `AnyContentTypeDefinition` exists
-    // for: a self-relation's target is read by code that cannot know which
-    // concrete content type it was handed.
+    // Read lazily, so `definition` is assigned by the time a relation resolves.
+    // Widened because a self-relation's reader cannot know the concrete type.
     () => definition as unknown as AnyContentTypeDefinition,
   );
   const fieldNames = Object.keys(fieldMap);
@@ -690,23 +690,19 @@ export const defineContentType = <
   assertSingleContainerField(id, fieldMap);
   assertFieldAiAssist(id, fieldMap);
 
-  // First, because every resolver below is stated in terms of what it produces:
-  // the generated table names, and above all the one leaf-path -> column mapping
-  // the indexes, the schemas, the services, the revisions, the public projection
-  // and the AdminCP all read. It throws on every advanced-field mistake, so
-  // nothing downstream has to defend against a half-valid group.
+  // First, because every resolver below reads the table names and the leaf-path
+  // -> column mapping it produces. It throws on every advanced-field mistake,
+  // so nothing downstream defends against a half-valid group.
   const resolvedAdvanced = resolveContentAdvanced({
     fields: fieldMap,
     id,
     tableName,
   });
 
-  // The one partition every subsystem downstream of here reads. A localized
-  // field is not a column on the base table, so it takes no part in the base
-  // indexes, the admin surfaces or the base schemas.
+  // A localized field is not a column on the base table, so it takes no part in
+  // the base indexes, the admin surfaces or the base schemas.
   const { localizedFields, sharedFields } = partitionContentFields(fieldMap);
-  // Groups flattened into the columns they generate, which is what an index and
-  // a unique constraint actually address.
+  // Groups flattened into the columns an index or unique constraint addresses.
   const sharedColumns = contentStorageColumns(sharedFields);
   const leafColumnByPath = new Map(
     resolvedAdvanced.leaves.map(leaf => [leaf.path, leaf.columnName]),
@@ -729,16 +725,14 @@ export const defineContentType = <
       assertIndexable(id, on, fieldMap, localizedFields);
       assertKnownColumns(id, "indexes", on, knownColumns);
 
-      // Declared in canonical paths, materialised against real columns: the
-      // author writes `["seo.title"]` and the migration gets `seo_title`.
+      // Declared as `["seo.title"]`, materialised as `seo_title`.
       return {
         ...index,
         on: on.map(name => leafColumnByPath.get(name) ?? name),
       };
     }),
-    // Shared only: a localized slug's unique index is scoped to a language and
-    // belongs to the translation table, which `resolveContentTranslationIndexes`
-    // builds.
+    // Shared only: `resolveContentTranslationIndexes` builds a localized slug's
+    // unique index, scoped to a language, on the translation table.
     fields: sharedColumns,
     publication: publicationEnabled,
     tableName,
@@ -747,8 +741,7 @@ export const defineContentType = <
     visibility: visibilityEnabled,
   });
 
-  // Every declared field, in declaration order: the AdminCP renders one form,
-  // and a localized input sits in it wherever it was written.
+  // Every declared field, in declaration order, localized ones included.
   const resolvedAdmin = resolveAdmin(
     id,
     fieldMap,
@@ -757,8 +750,8 @@ export const defineContentType = <
     publicationEnabled,
     editorialEnabled,
   );
-  // The id, not a display name: a permission module is written into every role
-  // that grants it, so it must not move when somebody rewords a heading.
+  // The id, not a display name: roles store the permission module, so it must
+  // not move when a heading is reworded.
   const permissionModule =
     admin.permissionModule ?? slugifyModule(contentEntityKey(id));
 
@@ -789,9 +782,8 @@ export const defineContentType = <
     publicationEnabled,
   );
 
-  // Last, because it reads the field partition every other resolver has already
-  // been checked against. There is no capability it refuses any more: every
-  // subsystem reads the language it was asked for.
+  // Last, because it reads the field partition the other resolvers were checked
+  // against.
   const resolvedLocalization = resolveContentLocalization({
     fields: fieldMap,
     id,
@@ -800,13 +792,13 @@ export const defineContentType = <
     tableName,
   });
 
-  // After localization, because "which language owns a historical URL" is read
-  // off the field partition, and after `publicApi`, because every canonical path
-  // and every SEO field is stated in terms of the resolved public allowlist.
+  // After localization, which decides which language owns a historical URL, and
+  // after `publicApi`, whose allowlist canonical paths and SEO fields come
+  // from.
   const resolvedDelivery = resolveContentDelivery({
     delivery: delivery as boolean | ContentDeliveryConfig | undefined,
-    // Read off the *resolved* editorial config rather than the argument, so the
-    // redirect check sees exactly what `resolveEditorial` decided.
+    // The resolved config, not the argument, so the redirect check sees what
+    // `resolveEditorial` decided.
     editorial: resolvedEditorial.enabled,
     fields: fieldMap,
     id,
@@ -861,6 +853,11 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedTags = resolveTags<ContentTagsEnabled<TTags>>(id, tags, {
+    fields: fieldMap,
+    publicApi: resolvedPublicApi,
+  });
+
   const resolvedTrash = resolveTrash(id, trash, {
     fields: fieldMap,
     publication: publicationEnabled,
@@ -900,6 +897,7 @@ export const defineContentType = <
     close: ResolvedContentCloseConfig<TClose>;
     follow: ResolvedContentFollowConfig<TFollow>;
     move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
+    tags: ResolvedContentTagsConfig<ContentTagsEnabled<TTags>>;
   } = {
     access: resolveContentTypeAccess(id, fieldMap, access),
     admin: resolvedAdmin,
@@ -939,6 +937,17 @@ export const defineContentType = <
       ContentLocalizationEnabled<TLocalization>
     >,
     permissionModule,
+    provenance: resolveContentProvenance({
+      fields: fieldMap,
+      id,
+      leaves: resolvedAdvanced.leaves,
+      localization: resolvedLocalization,
+      tableName,
+      tableNames: [
+        ...resolvedAdvanced.junctions,
+        ...resolvedAdvanced.repeatables,
+      ].map(entry => entry.tableName),
+    }),
     publication: {
       enabled: publicationEnabled as TPublication,
     },
@@ -987,12 +996,15 @@ export const defineContentType = <
       publicApi: resolvedPublicApi,
       publicWrite: resolvedPublicWrite,
       publication: publicationEnabled,
+      tags: resolvedTags,
       visibility: visibilityEnabled,
     }),
     search: resolvedSearch as ResolvedContentSearchConfig<
       ContentSearchEnabled<TSearch>
     >,
     tableName,
+    tags: resolvedTags as ResolvedContentTagsConfig &
+      ResolvedContentTagsConfig<ContentTagsEnabled<TTags>>,
     visibility:
       resolvedVisibility as ResolvedContentVisibilityConfig<TVisibility>,
   };

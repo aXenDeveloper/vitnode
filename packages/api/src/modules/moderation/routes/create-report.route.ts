@@ -12,6 +12,7 @@ import { isUniqueViolation } from "@/lib/db-errors";
 import { MODERATION_LIMITS } from "@/lib/moderation/const";
 import { findReportTarget } from "@/lib/moderation/registry";
 import { sealReportSnapshot } from "@/lib/moderation/snapshot";
+import { json } from "@/modules/openapi";
 
 import {
   appendReportEvent,
@@ -19,7 +20,7 @@ import {
   reportError,
   reportOpenKey,
 } from "../lib/reports";
-import { errorSchema, json, reasonSchema } from "../moderation.schema";
+import { errorSchema, reasonSchema } from "../moderation.schema";
 
 const localeSchema = z
   .string()

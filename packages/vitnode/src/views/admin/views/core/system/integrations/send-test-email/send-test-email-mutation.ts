@@ -20,7 +20,6 @@ export const sendTestEmailInBrowser: SendTestEmail = async body => {
       args: { body },
       method: "post",
       module: "admin/debug",
-      options: { credentials: "include" },
       path: "/send-test-email",
     });
 

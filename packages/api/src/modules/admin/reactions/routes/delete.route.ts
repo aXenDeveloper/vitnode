@@ -10,7 +10,7 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
 import { REACTION_WORDS } from "@/lib/reactions/const";
 import { authorsOfReaction } from "@/lib/reactions/reputation";
-import { json } from "@/modules/reactions/reactions.schema";
+import { json } from "@/modules/openapi";
 import { queueReputationRecount } from "@/modules/reactions/tasks/recount-reputation.task";
 
 import { deleteReactionFiles } from "../lib/image";

@@ -10,10 +10,10 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
 import { authorsOfReaction } from "@/lib/reactions/reputation";
-import { json } from "@/modules/reactions/reactions.schema";
+import { json, jsonBody } from "@/modules/openapi";
 import { queueReputationRecount } from "@/modules/reactions/tasks/recount-reputation.task";
 
-import { deleteReactionFiles } from "../lib/image";
+import { canUseReactionFiles, deleteReactionFiles } from "../lib/image";
 import { lookOf, replaceReactionRoles, saveReactionTitle } from "../lib/save";
 import { errorSchema, idParams, reactionBody } from "../reactions.schema";
 
@@ -26,17 +26,17 @@ export const updateReactionAdminRoute = buildRoute({
       "Edit a reaction (Admin only). New points apply to past reactions too: the reputation of everyone who received it is recounted in the background",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: reactionBody } },
-      },
+      body: jsonBody(reactionBody),
     },
     responses: {
       200: json(
         z.object({ id: z.number(), recounting: z.boolean() }),
         "Reaction updated",
       ),
-      400: json(errorSchema, "The look does not match `kind` (`invalid_look`)"),
+      400: json(
+        errorSchema,
+        "The look does not match `kind`, or a new file id is not an uploaded reaction image (`invalid_look`)",
+      ),
       403: { description: "Access Denied" },
       404: json(errorSchema, "Reaction not found"),
       409: json(errorSchema, "The code is taken (`code_taken`)"),
@@ -55,6 +55,9 @@ export const updateReactionAdminRoute = buildRoute({
       .where(eq(core_reactions.id, id))
       .limit(1);
     if (!row) return c.json({ error: "not_found" }, 404);
+    if (!(await canUseReactionFiles(c, look, row))) {
+      return c.json({ error: "invalid_look" }, 400);
+    }
 
     const [taken] = await db
       .select({ id: core_reactions.id })

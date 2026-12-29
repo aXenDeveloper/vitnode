@@ -76,9 +76,8 @@ describe("the query key names the language", () => {
   });
 
   it("sorts and de-duplicates the namespaces", () => {
-    // Without this, two callers asking for the same sets in different orders
-    // hold two cache entries with identical bytes, fetched twice and
-    // invalidated separately.
+    // Otherwise two orders of the same sets are two cache entries with
+    // identical bytes.
     expect(
       intlQueryOptions({
         locale: "en",
@@ -101,9 +100,8 @@ describe("the query key names the language", () => {
   });
 
   it("orders them by code unit, so no environment can reorder the key", () => {
-    // Mixed case is where a collator and a code-unit comparison part company:
     // `localeCompare` puts "core.global" before "Core.Global", code units put
-    // the capital first. Only one of the two is the same answer everywhere.
+    // the capital first. Only code units are the same everywhere.
     expect(
       intlQueryOptions({
         locale: "en",
@@ -244,8 +242,6 @@ describe("which namespace sets a client is holding", () => {
   });
 
   it("ignores the sets cached for another language", () => {
-    // The point of the locale being in the key: warming `pl` must not be told
-    // to fetch whatever `en` happens to hold under a different partition.
     const client = queryClient();
 
     client.setQueryData(
@@ -262,9 +258,7 @@ describe("using the runtime before an app configured it", () => {
   it("throws with the fix in the message", async () => {
     resetIntlRuntime();
 
-    // Not on building the options - the key is pure and a route may well
-    // describe a query before anything runs. The read happens where the answer
-    // is actually needed, which is the fetch and the input boundary.
+    // The key is pure: a route may describe a query before anything runs.
     await expect(
       fetchThrough(intlQueryOptions({ locale: "en" })),
     ).rejects.toThrow(/configureIntl/);

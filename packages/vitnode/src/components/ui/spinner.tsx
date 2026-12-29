@@ -26,7 +26,6 @@ const SpinnerIcon = ({ className, size, ...props }: SpinnerProps) => (
     data-size={size ?? "default"}
     data-slot="spinner"
     role="status"
-    weight="duotone"
     {...props}
   />
 );

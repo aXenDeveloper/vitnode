@@ -1,10 +1,14 @@
 import handler from "@tanstack/react-start/server-entry";
 import { withPageCache } from "@vitnode/core/tanstack/page-cache/server";
+import { withRedirects } from "@vitnode/core/tanstack/redirects/server";
 import { withSeo } from "@vitnode/core/tanstack/seo/server";
 import { withSiteManifest } from "@vitnode/core/tanstack/site-settings/server";
 
-import { pageCacheBuildId, pageCacheRoutes } from "@/page-cache.gen";
-import { sitemapManifest } from "@/sitemap-sources.gen";
+import {
+  pageCacheBuildId,
+  pageCacheRoutes,
+  sitemapManifest,
+} from "@/generated/server.gen";
 import { vitNodeConfig } from "@/vitnode.config";
 import { vitNodeServerConfig } from "@/vitnode.server.config";
 
@@ -14,7 +18,7 @@ import { vitNodeServerConfig } from "@/vitnode.server.config";
 // `/sitemap.xml` from `seo` in `vitnode.server.config.ts`. `withSiteManifest`
 // serves `/site.webmanifest` from `webApp` in `vitnode.config.ts` and AdminCP
 // → System → General.
-export default withSiteManifest(
+const site = withSiteManifest(
   withSeo(
     withPageCache(handler, {
       buildId: pageCacheBuildId,
@@ -25,3 +29,6 @@ export default withSiteManifest(
   ),
   { config: vitNodeConfig },
 );
+
+// Resolve migrated URLs before the page cache. Empty rules return site unchanged.
+export default withRedirects(site, { config: vitNodeServerConfig });

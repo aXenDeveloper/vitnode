@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 
 import type { ContentPanelProps } from "./content-panel";
 
+import { contentNounArgs } from "../content-labels";
 import { ContentPanel } from "./content-panel";
 
 // The panel carries a form and the whole schedule list, so it loads with the
@@ -35,7 +36,7 @@ export const ScheduleContentPanel = ({
       description={t.rich("desc", {
         title: () => <span className="text-foreground font-bold">{title}</span>,
       })}
-      title={t("title", { name: singular })}
+      title={t("title", contentNounArgs(singular))}
       {...panel}
     >
       <SchedulePanel

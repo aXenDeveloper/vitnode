@@ -3,12 +3,9 @@ import { MAX_SEARCH_SUGGESTIONS } from "@/lib/search-suggestions";
 /**
  * A query parameter as a positive integer, or nothing.
  *
- * `Number("abc")` is `NaN` and `new Date("abc")` is an Invalid Date, and both
- * used to travel straight into the query builder - where Postgres rejects them,
- * which reaches the caller as a `500` and writes a `core_logs` row on the way.
- * This is a public, unauthenticated endpoint, so that was a log-flooding
- * primitive as much as it was a bad status code. A filter nobody can parse is
- * not an error; it is a filter that was not asked for.
+ * Postgres rejects `NaN` and an Invalid Date, which would be a `500` and a
+ * `core_logs` row per request on a public, unauthenticated endpoint. A filter
+ * nobody can parse is not an error; it is a filter that was not asked for.
  */
 export const positiveIntOrUndefined = (
   value: string | undefined,

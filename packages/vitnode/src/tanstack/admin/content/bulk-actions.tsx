@@ -35,6 +35,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
 import { CONTENT_VISIBILITY_ICONS } from "@/views/admin/views/content/actions/visibility-dialog";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import {
   CONTENT_BULK_GROUPS,
   contentBulkActionApplies,
@@ -98,8 +99,10 @@ export const ContentBulkActions = ({
   }>(null);
 
   const rowsById = new Map(rows.map(row => [row.id, row]));
-  const nameFor = (count: number) =>
-    count === 1 ? labels.singular : labels.plural;
+  const nounsFor = (count: number) => ({
+    count,
+    ...contentNounArgs(count === 1 ? labels.singular : labels.plural),
+  });
   const target = contentApiTarget(definition, pluginId);
   const groups = CONTENT_BULK_GROUPS.map(group => ({
     ...group,
@@ -166,16 +169,9 @@ export const ContentBulkActions = ({
     { conflicted, failed, succeeded }: ContentBulkResult,
   ) => {
     if (succeeded.length > 0) {
-      toast.success(
-        t(
-          `${action === "delete" && definition.trash.enabled ? "trash" : action}.success`,
-          {
-            count: succeeded.length,
-            name: nameFor(succeeded.length),
-          },
-        ),
-        { description: titlesOf(succeeded) },
-      );
+      toast.success(t(`${messageKey(action)}.success`, nounsFor(succeeded.length)), {
+        description: titlesOf(succeeded),
+      });
     }
 
     if (conflicted > 0) {
@@ -259,11 +255,7 @@ export const ContentBulkActions = ({
             <span className="max-sm:sr-only">
               {tContent(`${group.id}.label`)}
             </span>
-            <CaretDownIcon
-              aria-hidden
-              className="text-muted-foreground"
-              weight="duotone"
-            />
+            <CaretDownIcon aria-hidden className="text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="w-56" side="top">
             {group.actions.map(action => {
@@ -331,8 +323,7 @@ export const ContentBulkActions = ({
         <ContentMoveDialog
           definition={definition}
           description={t("move.desc", {
-            count: pendingCount,
-            field: moveFieldLabel,
+            field: contentNounArgs(moveFieldLabel).noun,
           })}
           fieldLabel={moveFieldLabel}
           finalFocus={returnFocusRef}
@@ -343,10 +334,7 @@ export const ContentBulkActions = ({
           }}
           open={open}
           target={target}
-          title={t("move.title", {
-            count: pendingCount,
-            name: nameFor(pendingCount),
-          })}
+          title={t("move.title", nounsFor(pendingCount))}
         />
       ) : pending ? (
         <ConfirmActionAlertDialog
@@ -376,11 +364,8 @@ export const ContentBulkActions = ({
               ? "default"
               : "destructive"
           }
-          textSubmit={t(`${messageKey(pending)}.confirm`)}
-          title={t(`${messageKey(pending)}.title`, {
-            count: pendingCount,
-            name: nameFor(pendingCount),
-          })}
+          textSubmit={t(`${messageKey(pending)}.confirm`, nounsFor(pendingCount))}
+          title={t(`${messageKey(pending)}.title`, nounsFor(pendingCount))}
         />
       ) : null}
     </>

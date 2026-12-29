@@ -10,7 +10,11 @@ import type { Context } from "hono";
 import { and, eq, ne, sql } from "drizzle-orm";
 
 import type { ContentId, ContentIdOf } from "../ids";
-import type { ContentActor, ContentRevisionOperation } from "../revisions";
+import type {
+  ContentActor,
+  ContentRevisionOperation,
+  ContentRevisionSnapshot,
+} from "../revisions";
 import type { ContentSchemas } from "../schemas";
 import type {
   AnyContentTypeDefinition,
@@ -25,6 +29,7 @@ import type {
   ContentRepeatableInputRow,
   ContentRepeatableRow,
   ContentSelect,
+  ContentTagValues,
   ContentUpdateInput,
   ContentValuesOf,
 } from "../types";
@@ -34,12 +39,23 @@ import type {
   ContentDuplicateDependencies,
   ContentEditorialDuplicationMethods,
 } from "./duplicate";
+import type { ContentHeldFilesOptions } from "./files";
+import type { ContentHistoricalOutcome } from "./historical-effects";
+import type {
+  ContentHistoricalCreateOptions,
+  ResolvedContentHistoricalState,
+} from "./historical-state";
+import type {
+  ContentHistoricalUpdateOptions,
+  ContentHistoricalUpdateResult,
+} from "./historical-update";
 import type { ContentPublicState } from "./page-cache";
 import type { ContentRevisionsModel } from "./revisions-model";
 import type { ContentSchedulesModel } from "./schedules-model";
 import type { ContentDatabase } from "./service";
 import type { ContentTranslationEditorialService } from "./translation-editorial-service";
 import type { ContentTranslationModel } from "./translation-model";
+import type { ContentProvenanceTables } from "./types";
 import type {
   ContentEditorialVisibilityMethods,
   ContentEditorialVisibilityOptions,
@@ -60,11 +76,19 @@ import {
   ContentRevisionNotRestorable,
   ContentVersionConflict,
 } from "../errors";
-import { requireContentId } from "../ids";
+import { contentIdKey, requireContentId } from "../ids";
+import { deleteContentTags } from "../tags/server/associations";
+import { CONTENT_TAGS_KEY } from "../tags/server/store";
+import {
+  deleteContentActivity,
+  isContentThreadRoot,
+  recordContentUpdateActivity,
+} from "./activity";
 import {
   type ContentAdvancedStore,
   prepareCollectionWrite,
 } from "./advanced-store";
+import { createContentAttributionWithdrawal } from "./attributions";
 import {
   collectContentTranslationAudit,
   CONTENT_REVISION_AUDIT_ACTIONS,
@@ -75,17 +99,35 @@ import {
   writeContentAuditEntries,
 } from "./audit";
 import { buildContentCollections } from "./collection-api";
+import { takeOverContentHide } from "./content-actions-access";
 import {
   applyContentDeliveryWrite,
   contentSlugHistoryFor,
 } from "./delivery-writes";
 import { runContentDuplicate } from "./duplicate";
+import { createContentFileBindingRevocation } from "./file-bindings";
 import {
   assertContentFileReferences,
+  CONTENT_HELD_FILES,
   ContentFileReferenceError,
   contentSnapshotFileIds,
 } from "./files";
 import { deleteContentFollows } from "./follows";
+import {
+  recordContentHistoricalCorrection,
+  recordContentHistoricalEffects,
+} from "./historical-effects";
+import {
+  lockContentHistoricalUsers,
+  resolveContentHistoricalState,
+} from "./historical-state";
+import {
+  assertContentHistoricalFiles,
+  assertContentHistoricalUpdate,
+  contentHistoricalChanges,
+  findContentHistoricalConflict,
+  refreshContentHistoricalSubmission,
+} from "./historical-update";
 import { insertContentRecord } from "./insert-record";
 import { contentLocaleRouting } from "./locale-routing";
 import {
@@ -139,7 +181,7 @@ export interface ContentEditorialOutcome<TDefinition> {
   visibility?: ContentVisibilityChange;
 }
 
-export interface ContentEditorialOptions {
+export interface ContentEditorialOptions extends ContentHeldFilesOptions {
   actor: ContentActor;
   /** Join an existing transaction instead of opening one. */
   tx?: ContentDatabase;
@@ -173,6 +215,60 @@ export interface ContentEditorialServiceBase<TDefinition> {
     values: ContentCreateInput<TDefinition>,
     options: ContentEditorialOptions,
   ) => Promise<ContentEditorialOutcome<TDefinition>>;
+  /**
+   * Creates a record that already existed elsewhere, with the dates and the
+   * moderation state it had there. For trusted server code such as an import:
+   * no route, form or option of `create` reaches it.
+   *
+   * It validates `values` like `create` and writes the record once, so nothing
+   * replaces the given dates. The revision and the audit entry are dated now
+   * and name `actor`. The next ordinary edit sets `updatedAt` again.
+   *
+   * It only ever creates. Keep your own map of what you imported, and don't
+   * call it again for a record you have.
+   *
+   * With `tx` it commits nothing by itself, so a few records, your map of them
+   * and your checkpoint can be one transaction. Keep it that small in a long
+   * import. Let an error end the whole transaction: a refused address
+   * (`ContentDeliverySlugReserved`) is noticed after the row was inserted. To
+   * go on without the record, call this inside `tx.transaction()`.
+   *
+   * Nobody is told: no event, notification, email, follow or translation, now
+   * or later. The members it mentions are stored as already mentioned. Later
+   * writes behave as always, and publishing a draft for the first time
+   * announces it. Store `maintenance` in the same transaction as the record,
+   * and do that work after the commit. Attribute a guest's record and confirm
+   * its attachments in that transaction too, because readers can see it as
+   * soon as it commits.
+   *
+   * For a content type with `tags`, `values.tags` holds tag ids in display order,
+   * at most as many as `contentTagLimitOf` answers.
+   *
+   * @throws {ContentHistoricalStateError} When `state` can't be stored. Thrown
+   * before anything is written; branch on `code`.
+   * @throws {ZodError} When `values` does not satisfy `schemas.create`.
+   *
+   * @example
+   * ```ts
+   * const { maintenance, row } = await topics.createHistorical(
+   *   { body, forum, title },
+   *   {
+   *     actor: CONTENT_SYSTEM_ACTOR,
+   *     state: {
+   *       closed: { at: new Date("2015-03-02T08:00:00Z"), by: null },
+   *       createdAt: new Date("2014-06-01T12:30:00Z"),
+   *       publishedAt: new Date("2014-06-01T12:30:00Z"),
+   *     },
+   *     tx,
+   *   },
+   * );
+   * await savePending(tx, { maintenance, topicId: row.id });
+   * ```
+   */
+  createHistorical: (
+    values: ContentCreateInput<TDefinition> & ContentTagValues<TDefinition>,
+    options: ContentHistoricalCreateOptions,
+  ) => Promise<ContentHistoricalOutcome<TDefinition>>;
 
   delete: (
     id: ContentIdOf<TDefinition>,
@@ -215,6 +311,54 @@ export interface ContentEditorialServiceBase<TDefinition> {
     values: ContentUpdateInput<TDefinition>,
     options: ContentEditorialWriteOptions,
   ) => Promise<ContentEditorialOutcome<TDefinition> | null>;
+  /**
+   * Corrects a record that `createHistorical` wrote, such as a link to a post
+   * that was imported later. For the import that wrote it, and nothing else:
+   * it leaves no "edited" mark, so it works only in `withServerContext`, in
+   * your transaction, and only while the newest revision is the import's own.
+   * Any later edit, hide, move or restore ends that for good, and answers
+   * `conflict`.
+   *
+   * It sets text, rich text and plain values, validated like in `update`. The
+   * author, the container, relations, the address, tags and file fields are
+   * refused. Every date stays, and so do a hide, a close and who wrote it. The
+   * correction is a new version with a revision and an audit entry, dated now
+   * and marked `historical`. Values the record already has write nothing.
+   *
+   * Nobody is told, now or later. New mentions count as already notified, and
+   * those that are gone are forgotten. The next ordinary edit behaves as
+   * always.
+   *
+   * Confirmations of files that are still in the text stay in force. One whose
+   * file is gone ends in the same transaction. Confirm newly named private
+   * files with `bindContentAttachment` afterwards, and throw when that answers
+   * `conflict`, so the text goes away with it.
+   *
+   * Store the returned `revisionId` in your map, and `maintenance` like that of
+   * `createHistorical`, in the same transaction.
+   *
+   * @throws {ContentHistoricalUpdateError} Before anything is written; branch
+   * on `code`.
+   * @throws {ZodError} When `values` does not satisfy `schemas.update`.
+   *
+   * @example
+   * ```ts
+   * const result = await topics.updateHistorical(
+   *   topicId,
+   *   { body: withResolvedLinks },
+   *   { actor: CONTENT_SYSTEM_ACTOR, expectedRevisionId: mapped.revisionId, tx },
+   * );
+   * if (result.status === "conflict") return report(result.reason);
+   * if (result.status === "applied") {
+   *   await saveCorrected(tx, topicId, result);
+   * }
+   * ```
+   */
+  updateHistorical: (
+    id: ContentIdOf<TDefinition>,
+    values: ContentUpdateInput<TDefinition>,
+    options: ContentHistoricalUpdateOptions,
+  ) => Promise<ContentHistoricalUpdateResult>;
 }
 
 export interface ContentEditorialRelationMethods<
@@ -299,6 +443,7 @@ export const createContentEditorialService = <
   columns,
   definition,
   pluginId,
+  provenance,
   schemas,
   table,
   translations,
@@ -318,6 +463,8 @@ export const createContentEditorialService = <
   columns: Record<string, PgColumn>;
   definition: TDefinition;
   pluginId: string;
+  /** Needed by a content type with `historicalAttribution` or `attachmentBindings`. */
+  provenance?: ContentProvenanceTables;
   schemas: ContentSchemas<TDefinition>;
   table: PgTableWithColumns<TableConfig>;
   translations?: {
@@ -336,6 +483,14 @@ export const createContentEditorialService = <
 
   const contentTypeId = definition.id;
   const store = advanced;
+  const withdrawAttributions = createContentAttributionWithdrawal(
+    definition,
+    provenance?.attributions,
+  );
+  const revokeFileBindings = createContentFileBindingRevocation(
+    definition,
+    provenance?.fileBindings,
+  );
   const {
     fields,
     collectionFields,
@@ -371,10 +526,9 @@ export const createContentEditorialService = <
     ? createContentSchedulesModel({ c, definition, pluginId })
     : undefined;
 
-  // Only a **shared** slug is this service's business. A localized slug is a column
-  // on the translation table, so a base-row mutation cannot move it and
-  // `translation-editorial-service` owns its history - which is also why a localized
-  // content type's redirects are per language while a shared slug's are not.
+  // Only a shared slug is this service's business: a localized one is a column
+  // on the translation table, and `translation-editorial-service` owns its
+  // history.
   const deliveryEnabled =
     definition.delivery.enabled && definition.delivery.slugScope === "shared";
   const slugHistory = contentSlugHistoryFor({ c, definition, pluginId });
@@ -400,12 +554,9 @@ export const createContentEditorialService = <
       : {};
 
   /**
-   * The row as it stood *before* a publish or an unpublish.
-   *
-   * Reconstructed rather than re-read, and it is not a guess: a transition is
-   * guarded on the state it changes, so a `publish` that returned a row can only
-   * have found it unpublished, and an `unpublish` can only have found it published.
-   * A second `SELECT` would race with the writer that just won.
+   * The row as it stood before a publish or an unpublish. Reconstructed, not
+   * re-read: the transition is guarded on the state it changes, and a second
+   * `SELECT` would race with the writer that just won.
    */
   const invert = (
     operation: "publish" | "unpublish",
@@ -417,11 +568,9 @@ export const createContentEditorialService = <
   });
 
   /**
-   * The delivery half of one mutation, inside its transaction.
-   *
-   * `undefined` for a content type without delivery, which is what keeps every
-   * Stage 1-7 outcome byte-identical - and `before`/`after` are the rows the caller
-   * already holds on each side of its own guarded write, never a re-read.
+   * The delivery half of one mutation, inside its transaction. `before` and
+   * `after` are the rows the caller holds on each side of its guarded write,
+   * never a re-read. `undefined` for a content type without delivery.
    */
   const applyDelivery = async (
     tx: ContentDatabase,
@@ -510,6 +659,7 @@ export const createContentEditorialService = <
       auditLabel: knownLabel,
       auditMetadata,
       changedFields,
+      historical = false,
       operation,
       restoredFromRevisionId,
       row,
@@ -520,6 +670,8 @@ export const createContentEditorialService = <
       auditLabel?: null | string;
       auditMetadata?: Record<string, unknown>;
       changedFields: readonly string[];
+      /** Written by an import. See {@link ContentRevisionSnapshot.historical}. */
+      historical?: boolean;
       operation: ContentRevisionOperation;
       restoredFromRevisionId?: number;
       row: Record<string, unknown>;
@@ -531,41 +683,39 @@ export const createContentEditorialService = <
       row.id,
       contentTypeId,
     );
-    // Read **after** the write and **inside** the transaction, so the snapshot
-    // is the post-mutation state rather than the state the caller sent. A delete
-    // is the one case where the rows are already gone, and the caller passes the
-    // collections it read beforehand instead.
+    // Read after the write and inside the transaction, so the snapshot is the
+    // post-mutation state. A delete passes the collections it read beforehand,
+    // as the rows are already gone.
     const collections =
       operation === "delete"
         ? ((row.__collections as Record<string, unknown> | undefined) ?? {})
         : ((await store?.load(itemId, tx)) ?? {});
 
-    const snapshot = contentRevisionSnapshot(definition, {
-      ...row,
-      ...collections,
-      version,
-    });
+    const snapshot: ContentRevisionSnapshot = {
+      ...contentRevisionSnapshot(definition, {
+        ...row,
+        ...collections,
+        version,
+      }),
+      ...(historical ? { historical } : {}),
+    };
 
     const revisionId = await revisions.capture(tx, {
       actor,
       changedFields,
-      // Pinned in the same statement batch as the revision: a snapshot naming a
-      // file has to keep that file undeletable for as long as it is retained, or
-      // "restore version 3" restores a broken image. Empty for every content
-      // type with no file fields.
+      // Pinned with the revision: a file named by a retained snapshot has to
+      // stay undeletable, or a restore brings back a broken image.
       fileIds: contentSnapshotFileIds(definition, snapshot),
       itemId,
       operation,
       restoredFromRevisionId,
-      // Stamped with the version the record now holds, which for a delete is the
-      // one it would have had - see `remove` below.
+      // The version the record now holds; for a delete see `remove` below.
       snapshot,
       version,
     });
 
-    // One revision, one audit entry, one transaction: the entry exists exactly
-    // when the write does. It points at the revision rather than copying the
-    // values, which the revision already holds.
+    // In the revision's transaction, so the entry exists exactly when the write
+    // does. It points at the revision, which already holds the values.
     await recordContentAudit(c, tx, {
       action: CONTENT_REVISION_AUDIT_ACTIONS[operation],
       actor,
@@ -585,6 +735,30 @@ export const createContentEditorialService = <
     });
 
     return revisionId;
+  };
+
+  /**
+   * After a guarded write matched nothing: `null` for a record that is gone
+   * (404), a conflict for one that moved (409).
+   */
+  const goneOrConflict = async (
+    tx: ContentDatabase,
+    id: ContentId,
+    expectedVersion: number,
+  ): Promise<null> => {
+    const [current] = await tx
+      .select({ version: versionColumn })
+      .from(table)
+      .where(eq(primaryCursor, id))
+      .limit(1);
+    if (!current) return null;
+
+    throw new ContentVersionConflict({
+      contentTypeId,
+      currentVersion: versionOf(current),
+      expectedVersion,
+      itemId: id,
+    });
   };
 
   /**
@@ -611,13 +785,9 @@ export const createContentEditorialService = <
   };
 
   /**
-   * The conditional write every editorial mutation goes through.
-   *
-   * `WHERE id = $id AND version = $expected` is the whole locking mechanism:
-   * two editors racing produce one `UPDATE` that matches and one that does not,
-   * with no read-then-write window in between. The follow-up `SELECT` runs only
-   * when nothing matched, to tell a deleted record (404) from a moved one (409)
-   * - the same shape `transition` in the plain service already uses.
+   * The conditional write every editorial mutation goes through. `WHERE id =
+   * $id AND version = $expected` is the whole locking mechanism, with no
+   * read-then-write window.
    */
   const guardedWrite = async (
     tx: ContentDatabase,
@@ -632,40 +802,17 @@ export const createContentEditorialService = <
       .where(and(eq(primaryCursor, id), eq(versionColumn, expectedVersion)))
       .returning(ownSelection());
 
-    if (row) return row;
-
-    const [current] = await tx
-      .select({ version: versionColumn })
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1);
-
-    if (!current) return null;
-
-    throw new ContentVersionConflict({
-      contentTypeId,
-      currentVersion: versionOf(current),
-      expectedVersion,
-      itemId: id,
-    });
+    return row ?? (await goneOrConflict(tx, id, expectedVersion));
   };
 
   /**
    * Moves every language of one record with the record itself.
    *
-   * Publishing an article means the article is published - in the languages it
-   * has. Before this, a record's publish moved only the base row, so a localized
-   * record stayed unreachable in every language and unindexed by search until each
-   * translation was published separately: the AdminCP said "published" and the
-   * canonical URL said "not published", and both were telling the truth about
-   * different rows.
-   *
-   * Each language goes through the translation editorial layer rather than through
-   * one bulk `UPDATE`, in this transaction. Two columns would be the wrong shortcut
-   * twice over: a published language needs its delivery address reserved, or it is
-   * marked published and still resolves nowhere, and its history should say when it
-   * went out. Those transitions are guarded on state, so a language already in the
-   * requested state is untouched and a republish stays a no-op for it.
+   * Each goes through the translation editorial layer, in this transaction,
+   * rather than one bulk `UPDATE`: a published language needs its delivery
+   * address reserved, or it resolves nowhere, and its history should say when
+   * it went out. Those transitions are guarded on state, so a language already
+   * in the requested one is untouched.
    */
   const cascade = async (
     tx: ContentDatabase,
@@ -679,14 +826,24 @@ export const createContentEditorialService = <
     return await cascadeTranslations({ actor, itemId, operation, tx });
   };
 
+  const unchanged = (
+    operation: ContentRevisionOperation,
+    current: Record<string, unknown>,
+  ): ContentEditorialOutcome<TDefinition> => ({
+    changed: false,
+    changedFields: [],
+    operation,
+    previousSlug: slugOf(current),
+    restoredFromRevisionId: null,
+    revisionId: null,
+    row: toRow(current),
+    version: versionOf(current),
+  });
+
   /**
-   * Publish and unpublish, which guard on the *state* rather than the version.
-   *
-   * The state guard is what makes them idempotent, and idempotency is what makes
-   * a retried queue task harmless. An `expectedVersion`, when supplied, is
-   * `AND`ed on top rather than replacing it.
-   *
-   * A localized record moves its translations with it - see
+   * Publish and unpublish, which guard on the state rather than the version, so
+   * a retried queue task is harmless. A supplied `expectedVersion` is `AND`ed
+   * on top. A localized record moves its translations with it - see
    * `cascadeTranslations`.
    */
   const transition = async (
@@ -703,9 +860,8 @@ export const createContentEditorialService = <
         conditions.push(eq(versionColumn, options.expectedVersion));
       }
 
-      // `publishedAt` is never rewritten, so NULL under the row lock means
-      // this is the record's first publication - read only when a content
-      // notification rule wants to know.
+      // `publishedAt` is never rewritten, so NULL under the row lock means the
+      // first publication - read only when a notification rule wants to know.
       const [unpublished] =
         operation === "publish" &&
         hasContentFirstPublicationRules(c, definition)
@@ -750,32 +906,21 @@ export const createContentEditorialService = <
           });
         }
 
-        // The base row was already where it was asked to be - but its languages
-        // may not be, and this is the only request that can say so. A record
-        // published before publishing meant "publish the languages too" has a
-        // published base row and draft translations, and nothing else would ever
-        // reconcile them: the transition is guarded on the base row, so it would
-        // short-circuit here for ever. Publishing means "make this published",
-        // and each language's own guard keeps it a no-op once it is.
+        // The base row was already there, but its languages may not be: a
+        // record can be published with draft translations, and nothing else
+        // would reconcile them. Each language's own guard keeps it a no-op once
+        // it is published.
         const { entries, result: moved } = await cascadeAudited();
         // The record did not move, so there is no entry to fold into: each
         // language that did move is its own operation after all.
         await writeContentAuditEntries(c, tx, entries);
 
         return {
-          changed: false,
-          changedFields: [],
-          operation,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId: null,
-          // `changed` describes the base row, which did not move. The languages
-          // that did are reported separately, so a caller can invalidate what it
-          // has to: an idempotent transition that nonetheless published three
-          // languages is not a no-op for search or for the sitemap.
+          ...unchanged(operation, current),
+          // `changed` describes the base row; the languages that moved are
+          // reported separately, because they still matter to search and the
+          // sitemap.
           ...(moved === 0 ? {} : { movedTranslations: moved }),
-          row: toRow(current),
-          version: versionOf(current),
         };
       }
 
@@ -803,10 +948,8 @@ export const createContentEditorialService = <
         version,
       });
 
-      // The moment an address becomes - or stops being - publicly addressable, which
-      // is exactly when a slug earns its reservation. A publish reserves the current
-      // slug; an unpublish leaves the history where it is, because the record is
-      // coming back and its old URLs should redirect again when it does.
+      // A publish reserves the current slug; an unpublish leaves the history,
+      // so the old URLs redirect again when the record comes back.
       const before = invert(operation, row);
       const delivery = await applyDelivery(tx, {
         after: row,
@@ -856,15 +999,24 @@ export const createContentEditorialService = <
       }
 
       if (isInVisibilityState(action, current)) {
+        const row =
+          action === "hide"
+            ? await takeOverContentHide(
+                tx,
+                { columns, definition, table },
+                current,
+                options.actor.userId,
+              )
+            : current;
+
         return {
-          changed: false,
-          changedFields: [],
-          operation: action,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId: null,
-          row: toRow(current),
-          version: versionOf(current),
+          ...unchanged(action, current),
+          row: toRow(row),
+          visibility: visibilityChange({
+            actorUserId: options.actor.userId,
+            after: row,
+            before: current,
+          }),
         };
       }
 
@@ -919,10 +1071,8 @@ export const createContentEditorialService = <
 
   /**
    * Every editorial collection mutation needs an actor and an expected version.
-   *
-   * Checked rather than defaulted: a collection mutation is an edit of the record,
-   * and defaulting the version would make this the one editorial write that
-   * silently overwrites whatever it finds.
+   * Checked, not defaulted: a defaulted version would silently overwrite
+   * whatever it finds.
    */
   const assertWriteOptions = (
     field: string,
@@ -938,25 +1088,31 @@ export const createContentEditorialService = <
     );
   };
 
-  // A collection mutation already read and locked its parent in this transaction.
+  /**
+   * `locked` is the record a caller already read and locked in this
+   * transaction. `correction` is an argument of its own, so nothing in
+   * `update`'s options can ask for it: it runs right before the write, and a
+   * `false` leaves everything as it is.
+   */
   const updateRecord = async (
     id: ContentIdOf<TDefinition>,
     values: ContentUpdateInput<TDefinition>,
     options: ContentEditorialWriteOptions,
     locked?: Record<string, unknown>,
+    correction?: {
+      allow: (patch: Record<string, unknown>) => Promise<boolean>;
+    },
   ): Promise<ContentEditorialOutcome<TDefinition> | null> =>
     await transact(options, async tx => {
-      // Parsed before the row is read, so an invalid payload never costs a
-      // query. Slugs are normalised before the diff, so re-sending the stored
-      // slug in a different case counts as no change.
+      // Parsed before the row is read, so an invalid payload costs no query,
+      // and slugs normalised before the diff, so a different case is no change.
       const patch = withUpdateSlugs(schemas.update.parse(values), { id });
 
       // Locked before the collections are read, so a collection mutation
       // derives its next state from the committed one. The version guard below
-      // is still what decides the winner - the lock only makes the loser wait
-      // long enough to be told it lost, instead of overwriting from a state it
-      // read before the winner existed. Without collections the guarded `UPDATE`
-      // alone serialises the write, so there is nothing to lock for.
+      // still decides the winner; the lock makes the loser wait to be told it
+      // lost. Without collections the guarded `UPDATE` alone serialises the
+      // write.
       const current =
         locked ??
         (await readOne(id, tx, {
@@ -965,38 +1121,26 @@ export const createContentEditorialService = <
       if (!current) return null;
 
       const changedPaths = diffChangedPaths(fields, current, patch);
-      // Computed before the guarded write, so "nothing moved" is one decision:
-      // a reorder to the order that is already stored is a no-op exactly like
-      // re-sending an unchanged title.
+      // Before the guarded write, so a reorder to the stored order is a no-op
+      // exactly like re-sending an unchanged title.
       const collections = await prepareCollectionWrite(store, tx, id, patch);
       const changedFields = [
         ...changedPaths,
         ...collections.fields,
       ] as ContentChangedPath<TDefinition>[];
 
-      // A no-op is still a *successful* write from the caller's point of view,
-      // but it must not bump the version or leave a revision: an editor who
-      // pressed save twice has not created two versions of anything. The stale
-      // `expectedVersion` is deliberately not checked here - there is nothing
-      // to overwrite, so there is nothing to conflict about.
-      if (changedFields.length === 0) {
-        return {
-          changed: false,
-          changedFields,
-          operation: "update" as const,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId: null,
-          row: toRow(current),
-          version: versionOf(current),
-        };
-      }
+      // A no-op succeeds without bumping the version or leaving a revision. A
+      // stale `expectedVersion` is deliberately not checked: there is nothing
+      // to overwrite.
+      if (changedFields.length === 0) return unchanged("update", current);
+      if (correction && !(await correction.allow(patch))) return null;
 
       await assertContentFileReferences(c, definition, patch, tx, {
         existing: async () => ({
           ...projectRow(current),
           ...(await store?.load(id, tx, galleryFieldNames)),
         }),
+        itemId: id,
       });
       assertNoContentSelfReference(definition, id, patch);
       await assertContentThreadPlacement(
@@ -1007,38 +1151,56 @@ export const createContentEditorialService = <
           values: patch,
         },
       );
-      await resolveContentContainerAssignment(tx, definition, patch);
+      await resolveContentContainerAssignment(tx, definition, patch, current);
 
-      // The version guard runs **first**, before a single junction or child
-      // row is touched. That ordering is the whole concurrency story: a writer
-      // holding a stale `expectedVersion` fails here and leaves the
-      // collections exactly as it found them, so there is no partial mutation
-      // to roll back and no window where one writer's categories sit under
-      // another writer's version.
-      const row = await guardedWrite(
-        tx,
-        id,
-        options.expectedVersion,
-        changedPaths.length > 0
+      // The version guard runs first, before a junction or child row is
+      // touched: a writer with a stale `expectedVersion` fails here and leaves
+      // the collections as it found them.
+      const row = await guardedWrite(tx, id, options.expectedVersion, {
+        ...(changedPaths.length > 0
           ? changedPathsToColumns(fields, patch, changedPaths)
-          : {},
-      );
+          : {}),
+        // Its own value, or the column's `$onUpdate` would set today.
+        ...(correction ? { updatedAt: sql`${columns.updatedAt}` } : {}),
+      });
       if (!row) return null;
+      await withdrawAttributions(tx, id, { changed: changedPaths, row });
+      await revokeFileBindings(tx, id, { changed: changedPaths, row });
 
+      // What the timeline under a thread's root shows: read before the write.
+      const tagsBefore =
+        collections.fields.includes(CONTENT_TAGS_KEY) &&
+        isContentThreadRoot(c, definition.id)
+          ? (await store?.load(id, tx, [CONTENT_TAGS_KEY]))?.[CONTENT_TAGS_KEY]
+          : undefined;
       if (collections.fields.length) await collections.apply();
 
       const version = versionOf(row);
       const revisionId = await capture(tx, {
         actor: options.actor,
+        ...(correction ? { auditMetadata: { historical: true } } : {}),
         changedFields,
+        historical: correction !== undefined,
         operation: "update",
         row,
         version,
       });
 
-      // After the guarded write, so the reservation is only taken by the writer
-      // that actually won the version race - a loser throws above and leaves the
-      // history exactly as it found it.
+      // The timeline would say that the title changed today.
+      if (!correction) {
+        await recordContentUpdateActivity(c, tx, definition, {
+          after: row,
+          before: current,
+          changedFields,
+          itemId: id,
+          ...(tagsBefore === undefined
+            ? {}
+            : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
+        });
+      }
+
+      // After the guarded write, so only the writer that won the version race
+      // takes the reservation.
       const delivery = await applyDelivery(tx, {
         after: row,
         before: current,
@@ -1103,9 +1265,7 @@ export const createContentEditorialService = <
       options: Partial<ContentEditorialWriteOptions> | undefined,
     ) => {
       // `set` replaces the collection whole, so it reads nothing and needs no
-      // lock of its own - the guarded `UPDATE` inside `update` is the whole
-      // story. It still needs the actor and the expected version, for the same
-      // reason every other editorial write does.
+      // lock of its own; the guarded `UPDATE` inside `update` serialises it.
       const write = assertWriteOptions(field, options);
 
       return await editorial.update(
@@ -1119,66 +1279,177 @@ export const createContentEditorialService = <
   const { relations: mutableRelations, repeatable: mutableRepeatables } =
     buildContentCollections(definition, store?.fields ?? [], collectionApi);
 
-  const editorial: ContentEditorialServiceBase<TDefinition> = {
-    create: async (values, options) =>
-      await transact(options, async tx => {
-        const parsed = schemas.create.parse(values) as Record<string, unknown>;
+  // `historical` is an argument of its own, so nothing in `create`'s options
+  // can ask for it.
+  const createRecord = async (
+    values: ContentCreateInput<TDefinition>,
+    options: ContentEditorialOptions,
+    historical?: ResolvedContentHistoricalState,
+  ): Promise<ContentEditorialOutcome<TDefinition>> =>
+    await transact(options, async tx => {
+      const parsed = schemas.create.parse(values) as Record<string, unknown>;
+      if (historical) {
+        await lockContentHistoricalUsers(tx, definition, historical);
+      }
 
-        const { itemId, row } = await insertContentRecord(
-          c,
-          tx,
-          {
-            columns,
-            definition,
-            fields,
-            idPrefixedSlug,
-            ownSelection,
-            store,
-            table,
-            withCreateSlugs,
-          },
-          parsed,
+      const { itemId, row } = await insertContentRecord(
+        c,
+        tx,
+        {
+          columns,
+          definition,
+          fields,
+          idPrefixedSlug,
+          ownSelection,
+          store,
+          systemValues: historical?.columns,
+          table,
+          withCreateSlugs,
+        },
+        parsed,
+        options[CONTENT_HELD_FILES],
+      );
+
+      const version = versionOf(row);
+      const revisionId = await capture(tx, {
+        actor: options.actor,
+        auditMetadata: historical?.auditMetadata,
+        historical: historical !== undefined,
+        // Everything is new, so every path "changed".
+        changedFields: allPaths,
+        operation: "create",
+        row,
+        version,
+      });
+
+      // A draft reserves nothing, but a taken address is better reported now
+      // than at publish time. A historical record that is public reserves it.
+      const delivery = await applyDelivery(tx, {
+        after: row,
+        before: null,
+        itemId,
+      });
+
+      return {
+        changed: true,
+        changedFields: allPaths,
+        ...(delivery === undefined ? {} : { delivery }),
+        operation: "create",
+        ...publicStateOf(null, row),
+        previousSlug: null,
+        restoredFromRevisionId: null,
+        revisionId,
+        row: toRow(row),
+        version,
+      };
+    });
+
+  const correctRecord = async (
+    id: ContentIdOf<TDefinition>,
+    values: ContentUpdateInput<TDefinition>,
+    { actor, expectedRevisionId, tx }: ContentHistoricalUpdateOptions,
+  ): Promise<ContentHistoricalUpdateResult> => {
+    const registered = assertContentHistoricalUpdate(c, tx, definition, values);
+    const parsed = schemas.update.parse(values) as Record<string, unknown>;
+
+    const locked = await readOne(id, tx, { forUpdate: true });
+    // A deleted reply with answers keeps its row, and its text.
+    if (!locked || locked.deletedAt instanceof Date) {
+      return { current: null, reason: "record_gone", status: "conflict" };
+    }
+    const latest = await revisions.latest(id, tx);
+    const current = latest && {
+      revisionId: latest.id,
+      version: latest.version,
+    };
+    const changes = new Set(
+      contentHistoricalChanges(definition, { current: locked, values: parsed }),
+    );
+    if (changes.size === 0) return { current, status: "unchanged" };
+
+    const reason = await findContentHistoricalConflict(tx, {
+      current,
+      definition,
+      expectedRevisionId,
+      itemId: id,
+      revisions,
+      version: versionOf(locked),
+    });
+
+    const outcome = await updateRecord(
+      id,
+      Object.fromEntries(
+        Object.entries(values).filter(([name]) => changes.has(name)),
+      ) as ContentUpdateInput<TDefinition>,
+      { actor, expectedVersion: versionOf(locked), tx },
+      locked,
+      {
+        // Asked once something would change, so a repeated call answers
+        // `unchanged` whoever wrote the newest revision.
+        allow: async patch => {
+          if (reason !== null) return false;
+          await assertContentHistoricalFiles(tx, definition, {
+            current: locked,
+            patch,
+          });
+
+          return true;
+        },
+      },
+    );
+    if (!outcome) {
+      return reason === null
+        ? { current: null, reason: "record_gone", status: "conflict" }
+        : { current, reason, status: "conflict" };
+    }
+    if (outcome.revisionId === null) return { current, status: "unchanged" };
+
+    const row = outcome.row as Record<string, unknown>;
+    await refreshContentHistoricalSubmission(c, tx, registered, id, row);
+
+    return {
+      maintenance: await recordContentHistoricalCorrection(c, tx, {
+        changedFields: outcome.changedFields,
+        definition,
+        itemId: id,
+        pluginId: registered.pluginId,
+        row,
+      }),
+      revisionId: outcome.revisionId,
+      status: "applied",
+      version: outcome.version,
+    };
+  };
+
+  const editorial: ContentEditorialServiceBase<TDefinition> = {
+    create: async (values, options) => await createRecord(values, options),
+
+    createHistorical: async (values, { actor, state, tx }) => {
+      const historical = resolveContentHistoricalState(c, definition, state);
+
+      return await transact({ actor, tx }, async database => {
+        const { revisionId, row } = await createRecord(
+          values,
+          { actor, tx: database },
+          historical,
         );
 
-        const version = versionOf(row);
-        const revisionId = await capture(tx, {
-          actor: options.actor,
-          // Everything is new, so every path "changed" - which is what the
-          // history should say about a create.
-          changedFields: allPaths,
-          operation: "create",
-          row,
-          version,
-        });
-
-        // A created row is a draft, so it reserves nothing - but its slug is still
-        // checked against the reservations, because "that address belongs to an
-        // article that moved" is far better heard now than at publish time.
-        const delivery = await applyDelivery(tx, {
-          after: row,
-          before: null,
-          itemId,
-        });
-
         return {
-          changed: true,
-          changedFields: allPaths,
-          ...(delivery === undefined ? {} : { delivery }),
-          operation: "create",
-          ...publicStateOf(null, row),
-          previousSlug: null,
-          restoredFromRevisionId: null,
+          maintenance: await recordContentHistoricalEffects(c, database, {
+            definition,
+            historical,
+            row,
+          }),
           revisionId,
-          row: toRow(row),
-          version,
+          row,
         };
-      }),
+      });
+    },
 
     delete: async (id, options) =>
       await transact(options, async tx => {
-        // Read before the `DELETE`: `ON DELETE CASCADE` takes the junction and
-        // child rows with the record, so this is the last moment the history can
-        // record what the record was related to.
+        // Before the `DELETE`, whose cascade takes the junction and child rows:
+        // the last moment the history can record them.
         const collections = (await store?.load(id, tx)) ?? {};
         // Likewise the title: a localized one goes with the translation rows.
         const label = definition.localization.enabled
@@ -1204,29 +1475,11 @@ export const createContentEditorialService = <
           )
           .returning(ownSelection());
 
-        if (!row) {
-          const [current] = await tx
-            .select({ version: versionColumn })
-            .from(table)
-            .where(eq(primaryCursor, id))
-            .limit(1);
+        if (!row) return await goneOrConflict(tx, id, options.expectedVersion);
 
-          // Gone already is a 404 and not a conflict: the caller wanted the
-          // record removed, and it is.
-          if (!current) return null;
-
-          throw new ContentVersionConflict({
-            contentTypeId,
-            currentVersion: versionOf(current),
-            expectedVersion: options.expectedVersion,
-            itemId: id,
-          });
-        }
-
-        // The row is gone, so no version survives to hold this one. Recording
-        // `version + 1` keeps the per-record history strictly increasing and
-        // keeps the unique index meaningful - the alternative collides with the
-        // revision that last wrote this version.
+        // The row is gone, so `version + 1` keeps the history strictly
+        // increasing instead of colliding with the revision that last wrote
+        // this version.
         const version = versionOf(row) + 1;
         const revisionId = await capture(tx, {
           actor: options.actor,
@@ -1237,10 +1490,9 @@ export const createContentEditorialService = <
           version,
         });
 
-        // History is deliberately **kept**: an incoming link to a deleted article is
-        // exactly the diagnostic somebody will want, and the resolver answers 404
-        // for it by reading the live record rather than by having forgotten the URL.
-        // So there is nothing to write here - only a sitemap that has lost a line.
+        // The history is kept: the resolver answers 404 by reading the live
+        // record, and an incoming link to a deleted article stays diagnosable.
+        // Only the sitemap has lost a line.
         const delivery = await applyDelivery(tx, {
           after: null,
           before: row,
@@ -1250,6 +1502,10 @@ export const createContentEditorialService = <
         await cancelCascadedContentSubmissions(c, tx, cascaded);
         await deleteContentFollows(tx, definition, id);
         await deleteContentViews(tx, definition, id);
+        await deleteContentActivity(tx, definition, id);
+        if (definition.tags.enabled) {
+          await deleteContentTags(tx, definition.id, [contentIdKey(id)]);
+        }
         await recordContentNotificationCleanup(c, tx, {
           definition,
           itemId: id,
@@ -1293,9 +1549,8 @@ export const createContentEditorialService = <
         });
         if (!current) return null;
 
-        // Currently declared fields only. A field the content type has since
-        // dropped is ignored; one added since is absent, so the record keeps
-        // what it has.
+        // Declared fields only: a dropped one is ignored, and one added since
+        // is absent, so the record keeps what it has.
         const projected = projectRevisionSnapshot(
           definition,
           revision.snapshot,
@@ -1305,8 +1560,7 @@ export const createContentEditorialService = <
         if (!parsed.success) {
           throw new ContentRevisionNotRestorable({
             contentTypeId,
-            // Field names only - never the issue tree, which names internal
-            // paths and is already described by the route's OpenAPI schema.
+            // Field names only: the issue tree names internal paths.
             fields: [
               ...new Set(
                 parsed.error.issues
@@ -1318,10 +1572,9 @@ export const createContentEditorialService = <
           });
         }
 
-        // Made applicable to the record as it stands *before* anything is
-        // compared: a child whose id is gone comes back as a new entry, and a
-        // relation target that is gone stops the restore entirely rather than
-        // letting it write half a state.
+        // Made applicable to the record as it stands before anything is
+        // compared: a child whose id is gone becomes a new entry, and a missing
+        // relation target stops the restore entirely.
         const prepared = (await store?.prepareRestore(tx, id, parsed.data)) ?? {
           missingRelations: [],
           patch: parsed.data,
@@ -1339,17 +1592,20 @@ export const createContentEditorialService = <
 
         const patch = withUpdateSlugs(prepared.patch, { id });
 
-        // A restore is the one write whose file ids come from the past, so a
-        // rejection means the field's rules changed after the snapshot was taken -
-        // "this version no longer fits", not "your payload is wrong". The pin on
-        // the revision guarantees the file still *exists*; whether it still
-        // satisfies a `maxBytes` somebody has since lowered is a different
-        // question, and the answer is the same 422 a dropped column gets.
+        // A restore's file ids come from the past, so a rejection means the
+        // field's rules changed since: "this version no longer fits", the 422 a
+        // dropped column gets. The revision's pin guarantees the file still
+        // exists, not that it satisfies a lowered `maxBytes`.
         try {
           await assertContentFileReferences(c, definition, patch, tx, {
             existing: async () => Promise.resolve(patch),
           });
-          await resolveContentContainerAssignment(tx, definition, patch);
+          await resolveContentContainerAssignment(
+            tx,
+            definition,
+            patch,
+            current,
+          );
         } catch (error) {
           if (
             !(error instanceof ContentFileReferenceError) &&
@@ -1372,19 +1628,7 @@ export const createContentEditorialService = <
           ...collections.fields,
         ] as ContentChangedPath<TDefinition>[];
 
-        if (changedFields.length === 0) {
-          return {
-            changed: false,
-            changedFields,
-            operation: "restore" as const,
-            previousSlug: slugOf(current),
-            // Nothing was restored, so nothing was restored *from*.
-            restoredFromRevisionId: null,
-            revisionId: null,
-            row: toRow(current),
-            version: versionOf(current),
-          };
-        }
+        if (changedFields.length === 0) return unchanged("restore", current);
 
         const row = await guardedWrite(
           tx,
@@ -1395,6 +1639,8 @@ export const createContentEditorialService = <
             : {},
         );
         if (!row) return null;
+        await withdrawAttributions(tx, id, { changed: changedPaths, row });
+        await revokeFileBindings(tx, id, { changed: changedPaths, row });
 
         if (collections.fields.length) await collections.apply();
 
@@ -1408,10 +1654,9 @@ export const createContentEditorialService = <
           version,
         });
 
-        // A restore that brings an older slug back moves the canonical URL exactly
-        // like an edit does, so it retires the current address and redirects it at
-        // the restored one. A restore that changed no slug writes nothing - which is
-        // also why this runs after the guarded write rather than before it.
+        // Restoring an older slug moves the canonical URL like an edit does.
+        // After the guarded write, so a restore that changed no slug writes
+        // nothing.
         const delivery = await applyDelivery(tx, {
           after: row,
           before: current,
@@ -1454,6 +1699,9 @@ export const createContentEditorialService = <
 
     update: async (id, values, options) =>
       await updateRecord(id, values, options),
+
+    updateHistorical: async (id, values, options) =>
+      await correctRecord(id, values, options),
   };
 
   const duplication: ContentEditorialDuplicationMethods<TDefinition> = {
@@ -1477,11 +1725,12 @@ export const createContentEditorialService = <
             sourceId,
             options,
             {
-              base: async (values, tx) =>
+              base: async (values, tx, held) =>
                 await editorial.create(
                   values as ContentCreateInput<TDefinition>,
                   {
                     actor: options.actor,
+                    [CONTENT_HELD_FILES]: held,
                     tx,
                   },
                 ),
@@ -1491,7 +1740,7 @@ export const createContentEditorialService = <
                   (outcome.row as { id: unknown }).id,
                   contentTypeId,
                 ),
-              translation: async (itemId, locale, values, tx) => {
+              translation: async (itemId, locale, values, tx, held) => {
                 if (!translations) {
                   throw new ContentEngineError(
                     "Duplicating a translation needs the translation editorial service.",
@@ -1505,7 +1754,11 @@ export const createContentEditorialService = <
                     itemId as ContentIdOf<TDefinition>,
                     locale,
                     values as ContentLocalizedValues<TDefinition>,
-                    { actor: options.actor, tx },
+                    {
+                      actor: options.actor,
+                      [CONTENT_HELD_FILES]: held,
+                      tx,
+                    },
                   );
               },
             },

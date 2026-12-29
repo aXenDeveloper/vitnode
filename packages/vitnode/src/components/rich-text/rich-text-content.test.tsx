@@ -1,11 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-
 import type {
   RichTextDocument,
   RichTextMark,
   RichTextNode,
 } from "@vitnode/api/content/rich-text/document";
+
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import { RichTextContent } from "./rich-text-content";
 
@@ -193,8 +193,8 @@ describe("RichTextContent", () => {
     expect(textOf(container.querySelector("blockquote"))).toBe("Quoted");
     const [typed, untyped] = container.querySelectorAll("pre > code");
     expect(textOf(typed)).toBe("const a = 1;");
-    expect(typed.getAttribute("class")).toBe("language-ts");
-    expect(untyped.hasAttribute("class")).toBe(false);
+    expect(typed.closest("figure")?.textContent).toContain("TypeScript");
+    expect(textOf(untyped.closest("figure"))).toBe("plain");
     expect(screen.getByRole("separator").tagName).toBe("HR");
     expect(container.querySelector("p br")).not.toBeNull();
   });
@@ -335,7 +335,7 @@ describe("RichTextContent", () => {
     const container = renderDoc(
       doc({
         content: [p(text("Hidden", [{ type: "sparkle" }]))],
-        type: "spoiler",
+        type: "timeline",
       }),
     );
 

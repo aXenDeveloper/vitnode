@@ -68,7 +68,7 @@ const cut = (value: string, max: number): string =>
 
 /**
  * Who the request is acting as: the AdminCP admin as staff, a signed-in user
- * as staff in the ModeratorCP or as `api` elsewhere, and nobody as the system.
+ * as staff in the ModCP or as `api` elsewhere, and nobody as the system.
  * Only the session decides - never a value from the request body.
  */
 export const resolveAuditActor = (c: Context, area: AuditArea): AuditActor => {

@@ -22,8 +22,10 @@ import { core_queue } from "@/database/queue";
 import { resolveQueueTaskOutcome } from "@/lib/api/resolve-queue-task-outcome";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { cacheStore } from "@/lib/cache";
+import { describeError } from "@/lib/error-details";
 import { parseJsonWire } from "@/lib/json-wire";
 import { QueueDeferError } from "@/lib/queue";
+import { hasNoRequest } from "@/lib/request-scope";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 const QUEUE_BATCH_SIZE = 25;
@@ -33,7 +35,8 @@ const QUEUE_LOCK_TTL_SECONDS = 55;
 const QUEUE_DRAIN_BUDGET_MS = 45_000;
 const DEFAULT_QUEUE_LEASE_SECONDS = 600;
 
-const DEDICATED_QUEUES = ["ai"] as const;
+export const CONTENT_TRANSLATE_QUEUE = "content-translation";
+const DEDICATED_QUEUES = ["ai", CONTENT_TRANSLATE_QUEUE] as const;
 
 interface ProcessQueueOptions {
   batchSize?: number;
@@ -240,7 +243,7 @@ const runQueueTask = async (
           status: "pending",
         };
       }
-      error = err instanceof Error ? err.message : String(err);
+      error = describeError(err);
       await c.get("log").error(`Queue task "${key}" failed: ${error}`);
     }
   }
@@ -272,6 +275,11 @@ const saveQueueTaskResult = async (
     .get("db")
     .update(core_queue)
     .set({
+      ...(task.pluginId === "@vitnode/core" &&
+      task.name === "send-email" &&
+      result.status === "completed"
+        ? { payload: {} }
+        : {}),
       attempts: result.deferred
         ? sql`GREATEST(${core_queue.attempts} - 1, 0)`
         : undefined,
@@ -307,11 +315,16 @@ const runClaimedQueueTasks = async (
   });
 };
 
+/**
+ * Runs just-dispatched tasks now instead of on the next worker tick. Does
+ * nothing in a script (`withServerContext`), which never consumes the queue:
+ * the tasks wait for the app's worker.
+ */
 export const processQueueTasksByIds = async (
   c: Context<EnvVitNode>,
   ids: number[],
 ): Promise<void> => {
-  if (ids.length === 0) return;
+  if (ids.length === 0 || hasNoRequest(c)) return;
 
   const claimed = await claimQueueTasks(
     c,

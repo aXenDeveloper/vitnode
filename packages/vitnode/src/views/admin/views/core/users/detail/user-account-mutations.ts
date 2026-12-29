@@ -7,41 +7,28 @@ import type { NotificationPreferenceTypeView } from "@/views/notifications/notif
 import { fetcherClient } from "@/lib/fetcher-client";
 import {
   type AdminMutationResult,
+  runAdminAction,
   runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminUserPasskey } from "./user-account-query";
 
-const OPTIONS = { credentials: "include" } as const;
-
-const ok = () => true as const;
-
-export const setAdminUserPassword = async (
-  id: number,
-  password: string,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const setAdminUserPassword = async (id: number, password: string) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { password }, params: { id: String(id) } },
         method: "put",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/password",
       }),
-  });
+  );
 
-export const revokeAdminUserDevice = async (
-  id: number,
-  publicId: string,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const revokeAdminUserDevice = async (id: number, publicId: string) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: {
@@ -49,37 +36,29 @@ export const revokeAdminUserDevice = async (
         },
         method: "delete",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/devices/{publicId}",
       }),
-  });
+  );
 
-export const revokeAdminUserDevices = async (
-  id: number,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const revokeAdminUserDevices = async (id: number) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id: String(id) } },
         method: "delete",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/devices",
       }),
-  });
+  );
 
 export const renameAdminUserPasskey = async (
   id: number,
   passkeyId: number,
   name: string,
 ): Promise<AdminMutationResult<AdminUserPasskey>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as AdminUserPasskey,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: {
@@ -88,37 +67,25 @@ export const renameAdminUserPasskey = async (
         },
         method: "patch",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/passkeys/{passkeyId}",
       }),
-  });
+  );
 
-export const deleteAdminUserPasskey = async (
-  id: number,
-  passkeyId: number,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const deleteAdminUserPasskey = async (id: number, passkeyId: number) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id: String(id), passkeyId: String(passkeyId) } },
         method: "delete",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/passkeys/{passkeyId}",
       }),
-  });
+  );
 
-export const disconnectAdminUserSso = async (
-  id: number,
-  providerId: string,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const disconnectAdminUserSso = async (id: number, providerId: string) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: {
@@ -129,10 +96,9 @@ export const disconnectAdminUserSso = async (
         },
         method: "delete",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/sso/{providerId}",
       }),
-  });
+  );
 
 export interface AdminUserSsoPreferencesInput {
   sources: Partial<Record<SsoProfileField, null | string>>;
@@ -142,20 +108,17 @@ export interface AdminUserSsoPreferencesInput {
 export const updateAdminUserSsoPreferences = async (
   id: number,
   body: AdminUserSsoPreferencesInput,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { id: String(id) } },
         method: "put",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/sso/preferences",
       }),
-  });
+  );
 
 export type AdminUserNotificationPatch = Partial<
   NotificationPreferenceTypeView["value"]
@@ -176,7 +139,6 @@ export const updateAdminUserNotificationPreferences = async (
         args: { body: { types }, params: { id: String(id) } },
         method: "put",
         module: "admin/users",
-        options: OPTIONS,
         path: "/{id}/notification-preferences",
       }),
   });

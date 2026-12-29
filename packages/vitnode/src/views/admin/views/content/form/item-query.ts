@@ -80,15 +80,10 @@ export const fetchContentTranslations: ContentTranslationsFetcher =
     ).edges as unknown as TranslationRow[];
 
 /**
- * The record, as the one query definition a loader warms and a screen reads.
+ * The record. A loader and the screen must build it with the same request, or
+ * the warmed entry is never read.
  *
- * Both sides **must** build it from this function with the same request, or the
- * loader fills an entry the component never looks at and the first paint costs a
- * round trip that was already paid for.
- *
- * `retry: false`, the rule every AdminCP read follows: a `404` on a record
- * somebody just deleted is an answer, a `403` is an answer, and a `429` is the
- * limiter asking for fewer requests rather than three of them.
+ * `retry: false`: a `404`, `403` or `429` is an answer, not a reason to ask again.
  */
 export const contentItemQueryOptions = ({
   fetchItem,
@@ -105,11 +100,7 @@ export const contentItemQueryOptions = ({
     staleTime: RECORD_STALE_TIME,
   });
 
-/**
- * Every language of one record. Only ever asked for a localized content type.
- *
- * `retry: false`, for the reason {@link contentItemQueryOptions} gives.
- */
+/** Every language of one record. Only ever asked for a localized content type. */
 export const contentTranslationsQueryOptions = ({
   fetchTranslations,
   request,
@@ -127,13 +118,8 @@ export const contentTranslationsQueryOptions = ({
   });
 
 /**
- * The record's title, as the edit screen's heading and its toasts read it.
- *
- * The reading `ContentEditPageView` has always done, moved here because both
- * hosts need it and neither should own it: the title field may be localized, in
- * which case it is not on the row at all and has to come from the translation
- * for the language the administrator is reading in. A record with no usable
- * title falls back to `#id`, which is what the list's own title column does.
+ * The record's title for a heading or toast. A localized title comes from the
+ * translation in the administrator's language; without one it is `#id`.
  */
 export const contentItemTitle = ({
   definition,

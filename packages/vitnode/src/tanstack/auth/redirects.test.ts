@@ -30,10 +30,7 @@ describe("postAuthDestination", () => {
     expect(postAuthDestination(input)).toBe("/");
   });
 
-  /**
-   * The loop guard. Without it, `/login?returnTo=/login` sends a signed-in
-   * visitor to the login page, whose guard sends them to the login page.
-   */
+  /** Otherwise the login page's guard would redirect to itself. */
   it.each([
     LOGIN_PATH,
     `${LOGIN_PATH}?returnTo=/discover`,
@@ -67,11 +64,8 @@ describe("returnToFor", () => {
   });
 
   /**
-   * The locale is deliberately absent. `location.pathname` is what the route
-   * tree matched - the rewrite has already stripped `/pl` - so the value that
-   * round-trips through the login URL carries no language and the prefix is
-   * written back exactly once, by the rewrite, when the router builds the way
-   * home.
+   * `location.pathname` is what the route tree matched, already without `/pl`;
+   * the rewrite writes the prefix back when the router builds the way home.
    */
   it("carries no locale prefix, because the internal path has none", () => {
     expect(returnToFor({ pathname: "/settings" })).toBe("/settings");
@@ -89,10 +83,8 @@ describe("returnToFor", () => {
 
 describe("parseInternalDestination", () => {
   /**
-   * Split rather than handed over as one `href`, because a redirect carrying
-   * `href` is used verbatim by `Router.resolveRedirect` - it never reaches
-   * `buildLocation`, so it never runs the locale rewrite, and a Polish visitor
-   * would land on the English page.
+   * A redirect carrying `href` is used verbatim by `Router.resolveRedirect` and
+   * never runs the locale rewrite.
    */
   it("splits a path into the fields a router navigation takes", () => {
     expect(

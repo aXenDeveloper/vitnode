@@ -52,7 +52,9 @@ export type FetcherClientOptions = Omit<
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
  * logged to the console. Rejects on a `500` (with the response body in the
- * message) and on network failure.
+ * message), on network failure, and before sending anything when a path
+ * parameter is not one URL segment: pass text such as a slug through
+ * `encodeURIComponent`.
  */
 export async function fetcherClient<
   P extends RegisteredPluginId,
@@ -102,13 +104,10 @@ export async function fetcherClient<
 }
 
 /**
- * The one signature a fetch can have in **both** runtimes.
- *
- * The browser's, deliberately: it is the narrower of the two, so a call typed
- * against it carries no `allowSaveCookies`, no forwarded headers and no origin
- * override - none of which a browser can honour. `tanstack/fetcher`'s universal
- * `fetcher` and this module's `fetcherClient` both satisfy it, which is what
- * lets a feature take its transport as an argument.
+ * The one signature a fetch can have in **both** runtimes: the browser's, which
+ * has no `allowSaveCookies`, forwarded headers or origin override. The universal
+ * `fetcher` of `tanstack/fetcher` and `fetcherClient` both satisfy it, so a
+ * feature can take its transport as an argument.
  */
 export type UniversalFetcher = typeof fetcherClient;
 

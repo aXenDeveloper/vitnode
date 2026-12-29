@@ -1,6 +1,18 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { createTestContext } from "./cli/testing";
 import {
+  i18nDelete,
   removeLocaleFromConfig,
   removeMessagesFromConfig,
 } from "./i18n-delete";
@@ -89,6 +101,12 @@ describe("removeMessagesFromConfig", () => {
     );
   });
 
+  it("does not mistake a longer key ending in the code for the locale", () => {
+    const source = `const map = {\n  mode: { a: 1 },\n  "x-de": { b: 2 },\n};\n`;
+
+    expect(removeMessagesFromConfig(source, "de")).toBe(source);
+  });
+
   it("returns the source unchanged when the locale has no block", () => {
     // `de` is declared but imagine only its files exist, not a messages block.
     const noBlock = removeMessagesFromConfig(config, "de");
@@ -107,5 +125,57 @@ describe("remove then the config still parses as expected", () => {
     expect(out).not.toContain("Deutsch");
     expect(out).toContain('{ code: "en", name: "English" },');
     expect(out).toContain("pl: {");
+  });
+});
+
+describe("i18nDelete", () => {
+  it("unregisters the deleted files from the app's messages too", async () => {
+    const app = mkdtempSync(join(tmpdir(), "vitnode-i18n-delete-"));
+    const locales = join(app, "src", "locales");
+    const messages = join(locales, "app.ts");
+    try {
+      mkdirSync(join(locales, "app"), { recursive: true });
+      writeFileSync(join(locales, "app", "de.json"), "{}");
+      writeFileSync(
+        join(app, "src", "vitnode.config.ts"),
+        `export const vitNodeConfig = {
+  i18n: {
+    defaultLocale: "en",
+    locales: [
+      { code: "de", name: "Deutsch" },
+      { code: "en", name: "English" },
+    ],
+  },
+  plugins: [],
+};
+`,
+      );
+      writeFileSync(
+        messages,
+        `export const appMessages = {
+  "de": {
+    "app": () => import("./app/de.json"),
+  },
+  en: {
+    app: async () => await import("./app/en.json"),
+  },
+};
+`,
+      );
+      const { context, runtime } = createTestContext({ cwd: app });
+
+      await i18nDelete({ code: "de", context, yes: true });
+
+      expect(existsSync(join(locales, "app", "de.json"))).toBe(false);
+      expect(readFileSync(messages, "utf-8")).toBe(`export const appMessages = {
+  en: {
+    app: async () => await import("./app/en.json"),
+  },
+};
+`);
+      expect(runtime.output()).toContain("update  src/locales/app.ts");
+    } finally {
+      rmSync(app, { force: true, recursive: true });
+    }
   });
 });

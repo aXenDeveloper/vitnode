@@ -10,10 +10,7 @@ export interface PasswordResetRouteData {
 
 /**
  * Warms the namespaces this screen renders, which depend on the mode the URL is
- * asking for - the change-password form has copy the request form does not.
- *
- * The route's *title* is not here: it lives in `core.auth.reset_password`, which
- * both modes declare, so `head` translates it directly.
+ * asking for: the change-password form has its own copy.
  */
 export const loadPasswordResetRoute = async ({
   locale,

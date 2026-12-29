@@ -1,6 +1,17 @@
-import type { CONTENT_ADVANCED_CODES } from "./const";
+import type {
+  CONTENT_ADVANCED_CODES,
+  CONTENT_HISTORICAL_STATE_CODES,
+  CONTENT_HISTORICAL_UPDATE_CODES,
+  CONTENT_PROVENANCE_CODES,
+} from "./const";
 import type { ContentId } from "./ids";
 import type { ContentScheduleCode } from "./schedules";
+
+import { CONTENT_PUBLIC_WRITE_ISSUE_CODES } from "./const";
+
+/** An issue code the public write routes add next to Zod's own. */
+export type ContentPublicWriteIssueCode =
+  (typeof CONTENT_PUBLIC_WRITE_ISSUE_CODES)[keyof typeof CONTENT_PUBLIC_WRITE_ISSUE_CODES];
 
 export type ContentAdvancedCode =
   (typeof CONTENT_ADVANCED_CODES)[keyof typeof CONTENT_ADVANCED_CODES];
@@ -25,13 +36,11 @@ export class ContentEngineError extends Error {
 }
 
 /**
- * A payload the engine understood but cannot write - today, a slug that
+ * A payload the engine understood but cannot write, such as a slug that
  * normalises to nothing.
  *
- * The only per-request member of the family, and the only one whose message is
- * meant for the client: it says which field is wrong and what to do about it,
- * with nothing internal in it. The generated routes turn it into a 400, where
- * every other `ContentEngineError` is a configuration bug and becomes a 500.
+ * Per-request, with a message meant for the client: the generated routes answer
+ * 400, where every other `ContentEngineError` is a configuration bug and a 500.
  */
 export class ContentInputError extends ContentEngineError {
   constructor(
@@ -46,12 +55,10 @@ export class ContentInputError extends ContentEngineError {
 
 /**
  * A write lost the race: the record moved between the read the editor started
- * from and the write they just sent.
+ * from and the write they sent.
  *
- * Per-request like {@link ContentInputError}, and carries both versions rather
- * than only a message - the AdminCP reloads the newer row and shows what
- * changed, which it cannot do from prose. The generated routes turn it into a
- * structured 409; nothing from the driver is in it.
+ * Carries both versions, so the AdminCP can reload the newer row and show what
+ * changed. The generated routes turn it into a structured 409.
  */
 export class ContentVersionConflict extends ContentEngineError {
   constructor({
@@ -120,11 +127,9 @@ export const assertContentNotTrashed = (
 };
 
 /**
- * A revision that cannot be applied to the record as it stands today.
- *
- * Thrown before anything is written, so a restore is all or nothing. `fields`
- * names the content type's own fields and nothing else - never a Zod issue
- * tree, which would leak internal paths.
+ * A revision that cannot be applied to the record as it stands today. Thrown
+ * before anything is written. `fields` names the content type's own fields,
+ * never a Zod issue tree, which would leak internal paths.
  */
 export class ContentRevisionNotRestorable extends ContentEngineError {
   constructor({
@@ -151,12 +156,9 @@ export class ContentRevisionNotRestorable extends ContentEngineError {
 }
 
 /**
- * A translation write lost the race against another edit of the *same locale*.
- *
- * Separate from {@link ContentVersionConflict} because the two guard different
- * rows and mean different things to an editor: the base row's version is shared
- * by everybody, a translation's belongs to one language. Somebody editing Polish
- * must never be told the English copy moved.
+ * A translation write lost the race against another edit of the same locale.
+ * Separate from {@link ContentVersionConflict} because a translation's version
+ * belongs to one language and the base row's is shared.
  */
 export class ContentTranslationVersionConflict extends ContentEngineError {
   constructor({
@@ -191,12 +193,10 @@ export class ContentTranslationVersionConflict extends ContentEngineError {
 }
 
 /**
- * An attempt to remove the one translation a record cannot be without.
- *
- * The default-locale translation is created in the same transaction as the base
- * row, which is what lets every later stage assume a record always resolves in
- * at least one language. Deleting it would break that invariant silently - the
- * row would still be there, addressable, and empty in every language.
+ * An attempt to remove the default-locale translation. It is created in the
+ * same transaction as the base row, so a record always resolves in at least one
+ * language; deleting it would leave the row addressable and empty in all of
+ * them.
  */
 export class ContentDefaultTranslationRequired extends ContentEngineError {
   constructor({
@@ -290,17 +290,13 @@ export class ContentTranslationItemMissing extends ContentEngineError {
 }
 
 /**
- * A collection write the engine understood but cannot apply: a relation target
- * that does not exist, or a repeatable child that belongs to another record.
+ * A collection write the engine cannot apply: a relation target that does not
+ * exist, or a repeatable child that belongs to another record.
  *
- * Per-request, like {@link ContentInputError}, and checked **before** anything is
- * written so a collection mutation stays all or nothing. It exists rather than
- * leaving the foreign key to fail because the driver's `23503` cannot say which
- * of a junction row's two references was the bad one - and "category 99 is gone"
- * and "article 99 is gone" want different answers.
- *
- * `ids` names the offending identifiers and nothing else. It is the caller's own
- * input echoed back, so there is nothing internal in it for a client to read.
+ * Per-request, like {@link ContentInputError}, and checked before anything is
+ * written. The driver's `23503` cannot say which of a junction row's two
+ * references was the bad one. `ids` echoes the caller's own offending
+ * identifiers and nothing else.
  */
 export class ContentAdvancedInputError extends ContentInputError {
   constructor({
@@ -332,18 +328,13 @@ export class ContentAdvancedInputError extends ContentInputError {
 /**
  * A slug that another record's public URL history already owns.
  *
- * A historical public URL stays reserved for the content type and locale that
- * retired it, for as long as redirects are enabled, and this is what enforces
- * that. Without the reservation `/articles/hello` could stop redirecting to the
- * article it belonged to and start resolving to an unrelated one - so every link,
- * bookmark and search result pointing at it would silently change meaning.
+ * A historical public URL stays reserved for its content type and locale while
+ * redirects are enabled: otherwise `/articles/hello` could stop redirecting to
+ * its article and start resolving to an unrelated one.
  *
- * Per-request, like {@link ContentInputError}, and structured for the same reason
- * {@link ContentVersionConflict} is: the AdminCP points at the slug field and says
- * which URL is taken, which it cannot do from prose. Everything it carries is the
- * caller's own input echoed back plus the content type id, so there is nothing
- * internal in it - in particular never the owning record's identifier, which would
- * let a public write probe for records it cannot read.
+ * Per-request, like {@link ContentInputError}. It echoes only the caller's own
+ * input and the content type id, never the owning record's identifier, which
+ * would let a public write probe for records it cannot read.
  */
 export class ContentDeliverySlugReserved extends ContentEngineError {
   constructor({
@@ -372,11 +363,9 @@ export class ContentDeliverySlugReserved extends ContentEngineError {
 }
 
 /**
- * A delivery operation on a content type that has no delivery layer.
- *
- * A configuration bug rather than a per-request one - the model exposes no
- * `deliveryService` at all for such a content type, so reaching this means
- * somebody built the service by hand.
+ * A delivery operation on a content type that has no delivery layer. A
+ * configuration bug: the model exposes no `deliveryService` for it, so somebody
+ * built the service by hand.
  */
 export class ContentDeliveryNotEnabled extends ContentEngineError {
   constructor({ contentTypeId }: { contentTypeId: string }) {
@@ -391,11 +380,8 @@ export class ContentDeliveryNotEnabled extends ContentEngineError {
 
 /**
  * A schedule that does not make sense: a time already past, or an unpublish
- * that would fire before the publish it is meant to follow.
- *
- * Carries a `code` rather than only prose, because the AdminCP shows a
- * different message - and points at a different field - for each one, and
- * because the same rule runs client-side before the round trip.
+ * that would fire before the publish it follows. `code` picks the message and
+ * the field in the AdminCP; the same rule also runs client-side.
  */
 export class ContentScheduleError extends ContentEngineError {
   constructor(
@@ -464,6 +450,128 @@ export class ContentDuplicateUniqueRequired extends ContentEngineError {
   readonly fields: string[];
 }
 
+export type ContentProvenanceCode =
+  (typeof CONTENT_PROVENANCE_CODES)[keyof typeof CONTENT_PROVENANCE_CODES];
+
+/**
+ * A provenance write that cannot apply as sent: an unknown record, a field
+ * that did not opt in, a file that is missing, public or not in the document.
+ *
+ * For the server code that made the call, which branches on `code`. The
+ * message never repeats a rejected name, so it is safe to log. A record whose
+ * stored state differs from the request is not an error: the functions return
+ * `status: "conflict"` for it.
+ */
+export class ContentProvenanceError extends ContentEngineError {
+  constructor(
+    message: string,
+    {
+      code,
+      contentTypeId,
+      field,
+      itemId,
+    }: {
+      code: ContentProvenanceCode;
+      contentTypeId: string;
+      field: string;
+      itemId: ContentId;
+    },
+  ) {
+    super(message, { contentTypeId });
+
+    this.name = "ContentProvenanceError";
+    this.code = code;
+    this.field = field;
+    this.itemId = itemId;
+  }
+
+  readonly code: ContentProvenanceCode;
+  readonly field: string;
+  readonly itemId: ContentId;
+}
+
+export type ContentHistoricalStateCode =
+  (typeof CONTENT_HISTORICAL_STATE_CODES)[keyof typeof CONTENT_HISTORICAL_STATE_CODES];
+
+/**
+ * The dates or the moderation state given to `createHistorical` can't be
+ * stored. Thrown before anything is written, so the caller's transaction stays
+ * usable.
+ *
+ * - `stateInvalid`: not a `Date`, an invalid one, or an unknown key.
+ * - `dateInFuture`: a date after the current time.
+ * - `stateConflict`: dates that contradict each other, such as an edit before
+ *   the record was written.
+ * - `unsupported`: the content type or the service has no such state.
+ * - `userMissing`: `hidden.by` or `closed.by` names nobody.
+ */
+export class ContentHistoricalStateError extends ContentEngineError {
+  constructor(
+    message: string,
+    {
+      code,
+      contentTypeId,
+      field,
+    }: {
+      code: ContentHistoricalStateCode;
+      contentTypeId: string;
+      field: null | string;
+    },
+  ) {
+    super(message, { contentTypeId });
+
+    this.name = "ContentHistoricalStateError";
+    this.code = code;
+    this.field = field;
+  }
+
+  readonly code: ContentHistoricalStateCode;
+  /** The refused key, such as `hidden.at`, or `null` when it isn't about one. */
+  readonly field: null | string;
+}
+
+export type ContentHistoricalUpdateCode =
+  (typeof CONTENT_HISTORICAL_UPDATE_CODES)[keyof typeof CONTENT_HISTORICAL_UPDATE_CODES];
+
+/**
+ * `updateHistorical` refused the call itself. Thrown before anything is
+ * written, so the caller's transaction stays usable.
+ *
+ * - `requestContext`: the context belongs to an HTTP request. Only a script
+ *   opened with `withServerContext` can correct imported records.
+ * - `transactionRequired`: `tx` is the database, not a transaction.
+ * - `unsupported`: the content type is localized, or no installed plugin
+ *   registers it.
+ * - `fieldProtected`: a correction can't set this field.
+ * - `fileMissing`: the document newly names a file that doesn't exist.
+ * - `fileNotConfirmable`: the document newly names somebody else's private
+ *   file, in a field without `attachmentBindings`.
+ */
+export class ContentHistoricalUpdateError extends ContentEngineError {
+  constructor(
+    message: string,
+    {
+      code,
+      contentTypeId,
+      field,
+    }: {
+      code: ContentHistoricalUpdateCode;
+      contentTypeId: string;
+      field: null | string;
+    },
+  ) {
+    super(message, { contentTypeId });
+
+    this.name = "ContentHistoricalUpdateError";
+    this.code = code;
+    this.field = field;
+  }
+
+  readonly code: ContentHistoricalUpdateCode;
+  /** The field it is about, or `null`. */
+  readonly field: null | string;
+}
+
 export type ContentPublicWriteDenial =
   | "forbidden"
   | "notFound"
@@ -472,8 +580,8 @@ export type ContentPublicWriteDenial =
 /**
  * A public write refused: `reason` is `unauthenticated`, `forbidden` or
  * `notFound` (also used when `create`/`update` is switched off), and `issue` names a container rule
- * (`edit_window_closed`, `moderators_only`) or a closed thread root
- * (`closed`) when one decided it.
+ * (`edit_window_closed`, `moderators_only`), a closed thread root (`closed`) or
+ * a sanction (`posting_restricted`, `approval_required`) when one decided it.
  */
 export class ContentPublicWriteDenied extends ContentEngineError {
   constructor({
@@ -485,9 +593,11 @@ export class ContentPublicWriteDenied extends ContentEngineError {
     /** Why, when the reason alone would leave the member guessing. */
     issue?:
       | "access_denied"
+      | "approval_required"
       | "closed"
       | "edit_window_closed"
       | "moderators_only"
+      | "posting_restricted"
       | null;
     reason: ContentPublicWriteDenial;
   }) {
@@ -500,19 +610,24 @@ export class ContentPublicWriteDenied extends ContentEngineError {
 
   readonly issue:
     | "access_denied"
+    | "approval_required"
     | "closed"
     | "edit_window_closed"
     | "moderators_only"
+    | "posting_restricted"
     | null;
   readonly reason: ContentPublicWriteDenial;
 }
 
 export class ContentPublicWriteInputError extends ContentInputError {
   constructor({
+    code = CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
     contentTypeId,
     field,
     message,
   }: {
+    /** The issue code the routes answer with. Defaults to `unavailable`. */
+    code?: ContentPublicWriteIssueCode;
     contentTypeId: string;
     field: string;
     message: string;
@@ -520,10 +635,12 @@ export class ContentPublicWriteInputError extends ContentInputError {
     super(message, { contentTypeId });
 
     this.name = "ContentPublicWriteInputError";
+    this.code = code;
     this.field = field;
     this.detail = message;
   }
 
+  readonly code: ContentPublicWriteIssueCode;
   readonly detail: string;
   readonly field: string;
 }

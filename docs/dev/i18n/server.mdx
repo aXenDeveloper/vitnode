@@ -1,0 +1,186 @@
+---
+title: API translations
+description: Translate emails and other UI-less API output with the request-scoped translator from c.get("i18n").
+icon: HardDrives
+---
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+The API has its own translator, `c.get("i18n")`, for output with no UI to translate it, such as an email. Anything the web app shows, return as an i18n key, so the frontend translates it and a cached response works in every language.
+
+```ts
+const t = await c.get('i18n').getTranslator()
+
+const subject = t('welcome.email.subject')
+```
+
+The API loads only the server tree each package ships in `src/locales/api/`, never the frontend's `src/locales/`, so an API-only app doesn't load AdminCP UI copy. Package strings come from the installed packages. You register only your app's rewordings and extra languages, as `i18n.messages` in `vitnode.api.config.ts`; see [Override strings](/docs/dev/i18n#override-strings).
+
+## Which locale a request gets
+
+`resolveLocale` takes the first of these that is listed in `i18n.locales`:
+
+1. **An explicit choice:** `getTranslator("pl")`, or the `locale` passed to `email.send()`. Use it when the language belongs to what you render, not to the caller.
+2. **The signed-in user's language:** `core_users.language`, already on `c.get("user")`.
+3. **The `Accept-Language` header:** parsed with `q` weights, matched exactly first, then on the primary subtag, so `pl-PL` finds `pl`.
+4. **`defaultLocale`:** `en` unless your `i18n` config says otherwise.
+
+A language not in `i18n.locales` is skipped, so a stale code on a user row can't produce a half-translated page.
+
+### Rendering for someone else
+
+When the language belongs to someone other than the caller, such as an email recipient or a queued job's target, use `resolveSupportedLocale`:
+
+```ts
+const locale = c.get('i18n').resolveSupportedLocale(recipient.language)
+```
+
+It returns the language you pass when the app ships it, and `defaultLocale` otherwise. It never reads the request, so a recipient never gets the language of the admin who clicked the button.
+
+## The API
+
+<TypeTable
+  type={{
+    getTranslator: {
+      description:
+        'use-intl translator for the resolved locale. Pass a locale to override the resolution.',
+      type: '(locale?: string) => Promise<Translator>',
+    },
+    getMessages: {
+      description: 'The merged message tree, if you need the raw object.',
+      type: '(locale?: string) => Promise<Messages>',
+    },
+    resolveLocale: {
+      description:
+        'Runs the resolution above for the caller, without loading anything.',
+      type: '(explicit?: string) => string',
+    },
+    resolveSupportedLocale: {
+      description:
+        'A locale you already have, or defaultLocale if the app does not ship it. Never reads the request.',
+      type: '(preferred?: string) => string',
+    },
+    locales: {
+      description: 'Every locale the app accepts.',
+      type: 'LocaleConfig[]',
+    },
+    defaultLocale: {
+      description: 'The fallback locale.',
+      type: 'string',
+    },
+  }}
+/>
+
+Outside development, merged trees are cached per locale for the life of the process, so only the first call per language reads the files.
+
+## Emails
+
+`email.send()` resolves the locale with `resolveSupportedLocale`, so an email renders in the recipient's language or `defaultLocale`, never the sender's:
+
+```ts title="src/api/modules/users/routes/welcome.route.ts"
+await c.get("email").send({
+  user, // `user.language` decides the locale
+  subject: ({ i18n }) => createTranslator(i18n)("welcome.email.subject"),
+  content: props => <WelcomeEmail {...props} />,
+});
+```
+
+To send to a bare address, pass `locale`:
+
+```ts
+await c.get("email").send({
+  to: "hello@example.com",
+  locale: "pl", // [!code highlight]
+  subject: "Cześć",
+  content: props => <WelcomeEmail {...props} />,
+});
+```
+
+The template receives `i18n` as a prop and turns it into a translator with `createTranslator` from `use-intl`:
+
+```tsx title="src/emails/welcome.tsx"
+import { createTranslator } from 'use-intl' // [!code ++]
+
+export default function WelcomeEmail({ i18n }: DefaultTemplateEmailProps) {
+  const t = createTranslator(i18n)
+
+  return <Text>{t('welcome.email.body')}</Text>
+}
+```
+
+## Shipping translations with a plugin
+
+A plugin splits its strings like core: frontend strings in `src/locales/`, registered with `buildPlugin` in `config.tsx`, and server strings (emails) in `src/locales/api/`, registered with `buildApiPlugin` in `config.api.ts`. Everything goes under the plugin's own [namespace](/docs/dev/i18n/namespaces), or it collides with core.
+
+Most plugins ship only the frontend tree, registered twice:
+
+```ts title="plugins/{your_plugin}/src/config.tsx"
+import messages from './locales'
+
+export const yourPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: {
+      // [!code ++:2]
+      en: 'your-plugin/locales/en.json',
+    },
+    messages,
+  })
+```
+
+| Option | Holds | Used by |
+| :--- | :--- | :--- |
+| `messages` | Your barrel, with `import('./en.json')` relative to your build output | Code running inside your package |
+| `localeFiles` | The same list as subpaths your `package.json` exports | The app build, which writes them as literal imports into `src/generated/package-messages.gen.ts` |
+
+Ship both and keep them in step. Add the `api/` tree only when your plugin sends email:
+
+```ts title="plugins/{your_plugin}/src/locales/api/index.ts"
+import type { LocaleMessagesMap } from '@vitnode/core/lib/i18n/types'
+
+const messages: LocaleMessagesMap = {
+  en: async () => await import('./en.json', { with: { type: 'json' } }),
+}
+
+export default messages
+```
+
+```ts title="plugins/{your_plugin}/src/config.api.ts"
+import messages from './locales/api' // [!code ++]
+
+export const yourApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    messages, // [!code ++]
+    modules: [postsModule],
+  })
+```
+
+To add a language later, add its file and one line in each list. Apps can also translate your plugin without forking it, with a file in their own `src/locales/{your_plugin}/`.
+
+## Typing the keys
+
+`t()` autocompletes from a `global.d.ts` that augments use-intl's `Messages`. Type against the trees the app uses: the server tree for an API-only app, the frontend tree for a frontend-only app, and both for a single app.
+
+```ts title="global.d.ts (single app)"
+/// <reference types="use-intl" />
+
+import coreApi from '@vitnode/api/locales/en.json' with { type: 'json' }
+import core from '@vitnode/core/locales/en.json' with { type: 'json' }
+
+declare module 'use-intl' {
+  interface AppConfig {
+    Messages: typeof core & typeof coreApi // [!code highlight]
+  }
+}
+```
+
+## When a translation goes missing
+
+VitNode warns once per package and locale:
+
+```
+[VitNode i18n] Could not load "pl" messages for "@vitnode/blog" - its strings will render as raw keys.
+```
+
+Run [`vitnode i18n check`](/docs/dev/i18n#add-a-language) to find gaps before your users do.
