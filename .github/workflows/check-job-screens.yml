@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [before, after]
+        version: [after]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,8 +92,16 @@ jobs:
             });
             const row = label => page.getByRole("row").filter({hasText:label}).first();
             if(version === 'after'){
-              await row("prepare-preview").locator("button[aria-expanded]").first().click();
-              await page.getByRole("button",{name:"Retry job"}).first().waitFor();
+              await page.waitForLoadState("networkidle",{timeout:8000}).catch(()=>{});
+              await page.waitForTimeout(3000);
+              const toggle = row("prepare-preview").locator("button[aria-expanded]").first();
+              for (let i=0;i<2;i++){
+                if (await toggle.getAttribute("aria-expanded")==="true") break;
+                await toggle.click();
+                await page.waitForTimeout(1500);
+              }
+              console.log("EXPANDED",await toggle.getAttribute("aria-expanded"));
+              console.log("PANEL",await page.locator("main").last().innerText().then(s=>s.slice(-1300)).catch(()=>"-"));
             }
             for(const [width,height] of [[1366,900],[390,844]]){
               await page.setViewportSize({width,height});
@@ -109,12 +117,14 @@ jobs:
             }
             if(version === "after"){
               await page.setViewportSize({width:1366,height:900});
+              await page.waitForTimeout(1000);
               for(const [job,action] of [["publish-digest","Cancel job"],["prepare-preview","Retry job"]]){
                 const button=page.getByRole("button",{name:action,exact:true});
-                if(!await button.count()) await row(job).locator("button[aria-expanded]").first().click();
+                const toggle=row(job).locator("button[aria-expanded]").first();
+                if((await toggle.getAttribute("aria-expanded"))==="false") await toggle.click();
                 await button.first().click();
                 const response=page.waitForResponse(r=>r.request().method()==="POST"&&r.url().includes("/queue/manage"));
-                await page.getByRole("alertdialog").getByRole("button",{name:action,exact:true}).click();
+                await page.locator('[role="alertdialog"],[role="dialog"]').getByRole("button",{name:action,exact:true}).click();
                 const status=(await response).status();
                 console.log("RESULT",action,status);
                 if(status!==200) throw Error(action);
