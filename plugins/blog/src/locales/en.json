@@ -258,6 +258,19 @@
     "nav": {
       "articles": "Blog",
       "articles_desc": "Articles and news from the team."
+    },
+    "widgets": {
+      "latest": "Latest articles",
+      "featured": "Featured articles",
+      "carousel": "Article carousel",
+      "previous": "Previous article",
+      "next": "Next article",
+      "position": "{current} of {total}",
+      "retry": "Try again",
+      "load_error": {
+        "title": "Articles couldn’t load",
+        "desc": "Check your connection and try again."
+      }
     }
   },
   "@vitnode/blog:posts": "Articles",

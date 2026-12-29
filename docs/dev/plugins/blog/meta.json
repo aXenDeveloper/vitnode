@@ -3,6 +3,7 @@
   "icon": "NotePencil",
   "pages": [
     "index",
-    "api"
+    "api",
+    "widgets"
   ]
 }

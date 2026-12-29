@@ -222,7 +222,7 @@ const BlogPostByline = ({
   );
 };
 
-const BlogPostCover = ({
+export const BlogPostCover = ({
   className,
   isPriority = false,
   post,
