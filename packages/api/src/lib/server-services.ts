@@ -5,7 +5,6 @@ import type { RegisteredContentModel } from "@/content/server/model";
 import type { CacheClient } from "@/lib/cache";
 import type { RegisteredEditablePage } from "@/lib/editable-pages";
 import type { EventListenerConfig } from "@/lib/events";
-import type { AnnouncementRegistry } from "@/lib/announcements/registry";
 import type { ModerationRegistry } from "@/lib/moderation/registry";
 import type { PermissionStaffCatalogEntry } from "@/lib/permission-staff";
 import type { WebSocketConfig } from "@/lib/websocket";
@@ -398,16 +397,10 @@ export const createServerServices = ({
     targets: definitionsOf(plugin => plugin.moderation?.reportTargets),
   });
 
-  const announcementsMetadata: AnnouncementRegistry =
-    validateAnnouncementRegistry({
-      moderation: moderationMetadata,
-      placements: plugins.flatMap(plugin =>
-        (plugin.announcements?.placements ?? []).map(definition => ({
-          definition,
-          pluginId: plugin.pluginId,
-        })),
-      ),
-    });
+  const announcementsMetadata = validateAnnouncementRegistry({
+    moderation: moderationMetadata,
+    placements: definitionsOf(plugin => plugin.announcements?.placements),
+  });
 
   const mentionsMetadata = validateMentionsRegistry(
     definitionsOf(plugin => plugin.mentions?.targets),
