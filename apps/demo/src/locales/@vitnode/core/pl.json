@@ -5140,7 +5140,13 @@
               "title": "Włączono logowanie dwuetapowe",
               "desc": "Przy następnym logowaniu poprosimy o kod. Wylogowano Cię z pozostałych urządzeń."
             },
-            "already_enabled_title": "Logowanie dwuetapowe jest już włączone"
+            "already_enabled_title": "Logowanie dwuetapowe jest już włączone",
+            "progress": {
+              "label": "Postęp konfiguracji aplikacji uwierzytelniającej",
+              "verify": "Potwierdź tożsamość",
+              "connect": "Połącz aplikację",
+              "complete": "Gotowe"
+            }
           },
           "recovery_codes": {
             "desc": "Każdy kod zastępuje kod z aplikacji tylko raz. Zapisz je teraz w bezpiecznym miejscu. Nie zobaczysz ich ponownie.",
