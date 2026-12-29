@@ -11,15 +11,28 @@ export const approveApprovalRoute = buildRoute({
     method: "post",
     path: "/approvals/{id}/approve",
     description:
-      "Approve a submission: publish the new record, or apply the proposed edit. A new record whose author asked for a later publication time is booked for that time instead (or held, when the time has passed) unless `publishNow` is set",
+      "Approve a submission: publish the new record, or apply the proposed edit. A requested publication time is preserved unless publishNow is true. A new record that changed since `revision` was read answers 409 `stale`",
     request: {
       params: idParams,
       query: z.object({
-        /** Publish a new record now even though its author asked for a later time. */
         publishNow: z.enum(["true", "false"]).optional(),
       }),
+      body: {
+        required: true,
+        content: {
+          "application/json": {
+            schema: z.object({
+              /** `revision` of the submission as the moderator read it. */
+              revision: z.string().min(1).max(100),
+            }),
+          },
+        },
+      },
     },
-    responses: decisionResponses,
+    responses: {
+      ...decisionResponses,
+      400: { description: "`revision` is missing" },
+    },
   },
   handler: async c => {
     const { moderator, row } = await reviewableSubmission(
@@ -33,6 +46,7 @@ export const approveApprovalRoute = buildRoute({
         id: row.id,
         publishNow: c.req.valid("query").publishNow === "true",
         reviewerId: moderator.user.id,
+        revision: c.req.valid("json").revision,
       });
 
       return c.json({ id: decided.id, status: decided.status }, 200);

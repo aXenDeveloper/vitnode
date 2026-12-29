@@ -12,6 +12,7 @@ import type {
   ContentDateTimeField,
   ContentEnumField,
   ContentFieldAiAssist,
+  ContentFieldVisibleWhen,
   ContentFileField,
   ContentGroupField,
   ContentNumberField,
@@ -52,6 +53,14 @@ interface SharedArgs<
    * inferred create input type makes the property optional accordingly.
    */
   required?: TRequired;
+  /**
+   * Shows the field in the AdminCP form only while another field has a value,
+   * like a setting that only matters when a switch above it is on. The value
+   * is kept while hidden.
+   *
+   * @example `visibleWhen: { field: "polls", equals: true }`
+   */
+  visibleWhen?: ContentFieldVisibleWhen;
 }
 
 const shared = <TRequired extends boolean, TNullable extends boolean>(
@@ -134,6 +143,15 @@ const richText = <
 >(
   args: LocalizableArgs<TLocalized> &
     SharedArgs<TRequired, TNullable> & {
+      /**
+       * Lets server code confirm that a private file belongs to this field of
+       * one record, even though somebody else uploaded it or the uploader's
+       * account is gone. Generates `<tableName>_file_bindings`; export it from
+       * `src/database` as `model.provenanceTables.fileBindings`. Only
+       * `bindContentAttachment()` writes it - never a form or an API payload.
+       * Defaults to `false`.
+       */
+      attachmentBindings?: boolean;
       /** Largest serialised document accepted, in bytes. Defaults to 1 MiB. */
       maxBytes?: number;
       /**
@@ -278,9 +296,8 @@ const dateTime = <
 const file = <
   TRequired extends boolean = false,
   TMultiple extends boolean = false,
-  // Declared after `TMultiple` so its default can read it: a gallery has no
-  // column to be null, so the `nullable: true` that lets a record exist before
-  // anybody uploads a cover would be a definition-time error here.
+  // After `TMultiple` so its default can read it: a gallery has no column to be
+  // null.
   TNullable extends boolean = TMultiple extends true ? false : true,
   TOrdered extends boolean = TMultiple,
 >(
@@ -301,9 +318,8 @@ const file = <
     ordered?: TOrdered;
   },
 ): ContentFileField<TRequired, TNullable, TMultiple, TOrdered> => {
-  // Destructured rather than spread: the arguments accept `readonly string[]` so
-  // an `as const` list is ergonomic, and the descriptor stores the normalised
-  // mutable copy. Spreading `args` would carry the readonly originals through.
+  // Destructured because `args` accepts readonly lists while the descriptor
+  // stores the normalised mutable copy.
   const { allowedExtensions, allowedMimeTypes, maxBytes, ...rest } = args;
   const multiple = (args.multiple ?? false) as TMultiple;
 
@@ -319,24 +335,39 @@ const file = <
       : {}),
     kind: "file",
     maxBytes: assertContentFileMaxBytes(maxBytes),
-    // The assertions keep the literal the caller inferred, exactly as `shared`
-    // does: `?? false` alone widens back to `boolean`, and every
-    // `multiple extends true` partition would resolve to the single-file branch.
+    // The assertions keep the inferred literal: `?? false` alone widens to
+    // `boolean` and every `multiple extends true` resolves to the single
+    // branch.
     multiple,
     ordered: (args.ordered ?? multiple) as TOrdered,
   };
 };
 
+/** Keeps the `true` a caller wrote, so a result type can read the opt-in. */
+type HistoricalAttributionFlag<THistorical extends boolean> =
+  THistorical extends true ? { historicalAttribution: true } : unknown;
+
 const user = <
   TRequired extends boolean = false,
   TMultiple extends boolean = false,
-  // Declared after `TMultiple` so its default can read it: a to-many field has
-  // no column to be null, so the `nullable: true` that lets a single author
-  // survive a deleted account would be a definition-time error here.
+  // After `TMultiple` so its default can read it: a to-many field has no column
+  // to be null.
   TNullable extends boolean = TMultiple extends true ? false : true,
   TOrdered extends boolean = false,
+  THistorical extends boolean = false,
 >(
   args: SharedArgs<TRequired, TNullable> & {
+    /**
+     * Lets server code say who wrote a record that has no account: a guest's
+     * name, or that the author was deleted, anonymous or unknown. For content
+     * that predates the site. Needs a single, optional and nullable field, and
+     * reserves the name `<field>Attribution`. Generates
+     * `<tableName>_attributions`; export it from `src/database` as
+     * `model.provenanceTables.attributions`. Only
+     * `setContentHistoricalAttribution()` writes it - never a form or an API
+     * payload - and it never grants anybody ownership. Defaults to `false`.
+     */
+    historicalAttribution?: THistorical;
     /** The fewest people to accept. `multiple: true` only. */
     min?: number;
     /** Several people, stored in a generated junction table. Defaults to `false`. */
@@ -350,12 +381,12 @@ const user = <
     /** Keep the people in the order they were given. Defaults to `false`. */
     ordered?: TOrdered;
   } = {},
-): ContentUserField<TRequired, TNullable, TMultiple, TOrdered> => {
+): ContentUserField<TRequired, TNullable, TMultiple, TOrdered> &
+  HistoricalAttributionFlag<THistorical> => {
   const multiple = (args.multiple ?? false) as TMultiple;
   const nullable = (args.nullable ?? !multiple) as TNullable;
   // `cascade` is the to-many analogue of `set null`: the reference is a row, so
-  // forgetting a deleted person's authorship means deleting it. A to-one field
-  // keeps the nullable column it always had.
+  // forgetting a deleted person's authorship means deleting it.
   const onDeleteDefault = multiple
     ? "cascade"
     : nullable
@@ -367,13 +398,12 @@ const user = <
     nullable,
     required: (args.required ?? false) as TRequired,
     kind: "user",
-    // The assertions keep the literal the caller inferred, exactly as `shared`
-    // does: `?? false` alone widens back to `boolean`, and every
-    // `multiple extends true` partition would resolve to the to-one branch.
+    // Keeps the inferred literal - see `file` above.
     multiple,
     onDelete: args.onDelete ?? onDeleteDefault,
     ordered: (args.ordered ?? false) as TOrdered,
-  };
+  } as ContentUserField<TRequired, TNullable, TMultiple, TOrdered> &
+    HistoricalAttributionFlag<THistorical>;
 };
 
 export const unboundSelfTarget = (): AnyContentTypeDefinition => {
@@ -426,9 +456,7 @@ const relation = <
   ...shared(args),
   container: (args.container ?? false) as TContainer,
   kind: "relation",
-  // The assertions keep the literal the caller inferred, exactly as `shared`
-  // and `localizedOf` do: `?? false` alone widens back to `boolean`, and every
-  // `multiple extends true` partition would resolve to the to-one branch.
+  // Keeps the inferred literal - see `file` above.
   multiple: (args.multiple ?? false) as TMultiple,
   onDelete: args.onDelete ?? "restrict",
   ordered: (args.ordered ?? false) as TOrdered,

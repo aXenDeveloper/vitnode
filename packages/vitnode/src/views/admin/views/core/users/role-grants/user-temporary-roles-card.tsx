@@ -8,13 +8,13 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 
 import { RoleFormat } from "@/components/role-format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 
 import type {
   AdminRoleGrantInput,
   AdminUserRoleGrants,
 } from "./role-grants-api";
 
-import { DetailFrame } from "../detail/user-profile-cards";
 import {
   GrantRoleAction,
   RoleGrantExpiry,

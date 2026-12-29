@@ -3,6 +3,7 @@ import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ADMIN_LEGAL_TAB_PATHS } from "@/tanstack/admin/legal/route-search";
@@ -18,6 +19,7 @@ import {
 import { LegalDraftForm } from "./legal-draft-form";
 import { LegalAnnounceButton, LegalPreviewButton } from "./legal-review";
 import { LegalStartFromButton } from "./legal-start-from";
+import { LegalLoadedVersionContext } from "./legal-unsaved";
 
 const seedOf = (draft: AdminLegalDraft): LegalDraftSeed => ({
   effectiveAt: draft.effectiveAt,
@@ -49,26 +51,35 @@ export const LegalEditor = ({
   const [seed, setSeed] = React.useState(() => seedOf(draft));
   const [formKey, setFormKey] = React.useState(0);
   const [revision, setRevision] = React.useState(draft.revision);
+  const savedRevisionRef = React.useRef(draft.revision);
+  const [isLoadedVersion, setIsLoadedVersion] = React.useState(false);
   const [isLoadingSource, setIsLoadingSource] = React.useState(false);
   if (!document) return null;
+
+  const showSeed = (next: LegalDraftSeed, isLoaded: boolean) => {
+    setSeed(next);
+    setIsLoadedVersion(isLoaded);
+    setFormKey(key => key + 1);
+  };
 
   const reload = async () => {
     await queryClient.invalidateQueries({ queryKey: adminLegalQueryRoot });
     const fresh = await queryClient.query(adminLegalDraftQueryOptions(kind));
-    setSeed(seedOf(fresh));
     setRevision(fresh.revision);
-    setFormKey(key => key + 1);
+    showSeed(seedOf(fresh), false);
   };
 
   const loadVersion = async (version: null | number) => {
     if (version === null) {
-      setSeed({
-        effectiveAt: null,
-        sourceVersion: null,
-        termsAction: "require",
-        translations: [],
-      });
-      setFormKey(key => key + 1);
+      showSeed(
+        {
+          effectiveAt: null,
+          sourceVersion: null,
+          termsAction: "require",
+          translations: [],
+        },
+        true,
+      );
 
       return;
     }
@@ -77,13 +88,19 @@ export const LegalEditor = ({
       const detail = await queryClient.query(
         adminLegalVersionQueryOptions(kind, version),
       );
-      setSeed({
-        effectiveAt: null,
-        sourceVersion: version,
-        termsAction: detail.action,
-        translations: detail.translations,
+      showSeed(
+        {
+          effectiveAt: null,
+          sourceVersion: version,
+          termsAction: detail.action,
+          translations: detail.translations,
+        },
+        true,
+      );
+    } catch {
+      toast.error(t("load_error.title"), {
+        description: t("load_error.desc"),
       });
-      setFormKey(key => key + 1);
     } finally {
       setIsLoadingSource(false);
     }
@@ -103,41 +120,46 @@ export const LegalEditor = ({
   };
 
   return (
-    <LegalDraftForm
-      actions={preview}
-      announce={
-        <LegalAnnounceButton
-          defaultLanguageCode={overview.defaultLanguageCode}
-          document={document}
-          draft={draft}
-          emailConfigured={overview.emailConfigured}
-          onAnnounced={onAnnounced}
-        />
-      }
-      back={{ href: ADMIN_LEGAL_TAB_PATHS[kind], label: t("editor.back") }}
-      defaultLanguageCode={overview.defaultLanguageCode}
-      documentAction={
-        <LegalStartFromButton
-          currentVersion={seed.sourceVersion}
-          document={document}
-          isLoading={isLoadingSource}
-          onLoad={version => void loadVersion(version)}
-        />
-      }
-      key={formKey}
-      kind={kind}
-      onSaved={async (next, saved) => {
-        setSeed(saved);
-        setRevision(next);
-        await queryClient.invalidateQueries({
-          queryKey: adminLegalQueryRoot,
-        });
-      }}
-      onStale={reload}
-      revision={revision}
-      seed={seed}
-      stickyActions={preview}
-      title={t("editor.title", { document: tKind(kind) })}
-    />
+    <LegalLoadedVersionContext value={isLoadedVersion}>
+      <LegalDraftForm
+        actions={preview}
+        announce={
+          <LegalAnnounceButton
+            defaultLanguageCode={overview.defaultLanguageCode}
+            document={document}
+            draft={draft}
+            emailConfigured={overview.emailConfigured}
+            onAnnounced={onAnnounced}
+            savedRevisionRef={savedRevisionRef}
+          />
+        }
+        back={{ href: ADMIN_LEGAL_TAB_PATHS[kind], label: t("editor.back") }}
+        defaultLanguageCode={overview.defaultLanguageCode}
+        documentAction={
+          <LegalStartFromButton
+            currentVersion={seed.sourceVersion}
+            document={document}
+            isLoading={isLoadingSource}
+            onLoad={version => void loadVersion(version)}
+          />
+        }
+        key={formKey}
+        kind={kind}
+        onSaved={async (next, saved) => {
+          savedRevisionRef.current = next;
+          setIsLoadedVersion(false);
+          setSeed(saved);
+          setRevision(next);
+          await queryClient.invalidateQueries({
+            queryKey: adminLegalQueryRoot,
+          });
+        }}
+        onStale={reload}
+        revision={revision}
+        seed={seed}
+        stickyActions={preview}
+        title={t("editor.title", { document: tKind(kind) })}
+      />
+    </LegalLoadedVersionContext>
   );
 };

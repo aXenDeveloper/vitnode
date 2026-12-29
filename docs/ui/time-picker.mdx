@@ -1,0 +1,103 @@
+---
+title: Time Picker
+description: Let people type a local time or choose one from a list and save it as HH:mm.
+icon: Clock
+---
+
+Use `TimePicker` for a time of day, such as a daily digest delivery time. It displays the time in the active language and stores a 24-hour `HH:mm` string without a date or time zone.
+
+## Preview
+
+<Playground
+  name="time-picker"
+  type={{
+    value: {
+      description: 'Controlled time in `HH:mm`. Pass `undefined` to clear it.',
+      type: 'string',
+    },
+    defaultValue: {
+      description: 'Starting time for an uncontrolled field.',
+      type: 'string',
+    },
+    onChange: {
+      description: 'Receives the chosen time or `undefined` when cleared.',
+      type: '(time: string | undefined) => void',
+    },
+    hourCycle: {
+      description: 'Clock used for display. The locale sets the default.',
+      type: '12 | 24',
+    },
+    locale: {
+      description: 'Language and region used to display the time.',
+      type: 'string',
+      default: 'Active language',
+    },
+    min: {
+      description: 'Earliest time and first suggestion.',
+      type: 'string',
+      default: "'00:00'",
+    },
+    max: {
+      description: 'Latest time, inclusive. Ignored when earlier than `min`.',
+      type: 'string',
+      default: "'23:59'",
+    },
+    step: {
+      description: 'Minutes between suggestions. You can still type any minute in range.',
+      type: 'number',
+      default: '15',
+    },
+    disabled: {
+      description: 'Prevents typing and opening the list.',
+      type: 'boolean',
+      default: 'false',
+    },
+    name: {
+      description: 'Submits the 24-hour value with a native form.',
+      type: 'string',
+    },
+  }}
+/>
+
+Type `930`, `9:30 pm` or `21.30` and press **Enter** or **Tab**. If the time is outside the allowed range or incomplete, the field restores the previous value.
+
+Use **↑** and **↓** to open the list and move between suggestions. **Page Up** and **Page Down** move about an hour. **Enter** selects the highlighted time. **Escape** closes the list, then a second press discards your edit.
+
+## Use with AutoForm
+
+<Preview name="time-picker" />
+
+Set `precision: -1` on the Zod time schema to accept hours and minutes. Add `.optional()` to allow an empty field.
+
+```tsx title="digest-settings.tsx"
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormTimePicker } from '@vitnode/core/components/form/fields/time-picker'
+import { z } from 'zod'
+
+const formSchema = z.object({
+  sendAt: z.iso.time({ precision: -1 }),
+})
+
+export const DigestSettings = () => (
+  <AutoForm
+    formSchema={formSchema}
+    fields={[
+      {
+        id: 'sendAt',
+        component: (props) => (
+          <AutoFormTimePicker
+            {...props}
+            label="Send daily digest at"
+            min="08:00"
+            max="18:00"
+            step={30}
+          />
+        ),
+      },
+    ]}
+    onSubmit={({ sendAt }) => console.log(sendAt)}
+  />
+)
+```
+
+Type `945` in the preview and save. The confirmation shows `09:45`, even though the list offers times every 30 minutes.

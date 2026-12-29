@@ -19,6 +19,7 @@ import { AdminUpdateSecurityPill } from "@/views/admin/layouts/update-security-p
 
 import { RouteMessages } from "../i18n/route-messages";
 import { RouteGuardPending } from "../pending/guard-pending";
+import { PageRegion } from "../view-transitions/region";
 import { useAdminBreadcrumb } from "./breadcrumb";
 import { adminShellNamespaces } from "./intl";
 import { AdminNavProvider, useAdminNav } from "./nav";
@@ -38,9 +39,8 @@ export const AdminShellContent = ({
   onNavigate?: (href: string) => void;
   searchUsers?: AdminUserSearch;
 }) => {
-  // Memoised on the bundle rather than recomputed per render: this list is the
-  // `RouteMessages` query's input, and a host holds its bundle at module scope,
-  // so one array identity per bundle is one provider that never re-mounts.
+  // Memoised on the bundle: this list is the `RouteMessages` query's input, so
+  // a stable identity keeps the provider from re-mounting.
   const namespaces = React.useMemo(
     () => adminShellNamespaces(nav?.namespaces),
     [nav],
@@ -92,12 +92,15 @@ const AdminShellFrame = ({
         </AdminUpdateNavBadges>
       </SidebarAdminContent>
 
-      <SidebarInset className="min-w-0 transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none md:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
-        <header className="flex h-16 shrink-0 items-center border-b px-4">
+      <SidebarInset className="min-w-0 transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none lg:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
+        <header
+          className="bg-background flex h-16 shrink-0 items-center rounded-t-[inherit] border-b px-4 sm:px-6"
+          data-page-chrome="admin-header"
+        >
           <TopbarSidebarToggle withSeparator={breadcrumb != null} />
           <div className="min-w-0 flex-1">{breadcrumb}</div>
 
-          <div className="ml-auto flex shrink-0 items-center justify-center gap-2 px-2">
+          <div className="ml-auto flex shrink-0 items-center justify-center gap-2 ps-2">
             <AdminUpdateSecurityPill />
             <AdminSearch onNavigate={onNavigate} searchUsers={searchUsers} />
           </div>
@@ -105,7 +108,9 @@ const AdminShellFrame = ({
 
         {/* Past the sidebar and the top bar: where "Skip to content" lands. */}
         <span className="outline-none" id={MAIN_CONTENT_ID} tabIndex={-1} />
-        {children}
+        <PageRegion className="flex min-w-0 flex-1 flex-col">
+          {children}
+        </PageRegion>
       </SidebarInset>
     </SidebarProvider>
   );

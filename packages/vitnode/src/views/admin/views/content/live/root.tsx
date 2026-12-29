@@ -15,6 +15,7 @@ import type {
 import type { ContentLiveResetReason } from "./use-session";
 
 import { useContentFormNavigation } from "../form/navigation";
+import { ContentTranslationsError } from "../form/translations-error";
 import { useContentFormTransport } from "../form/transport";
 import { ContentLiveContext } from "./context";
 import { createContentRichTextRegistry } from "./rich-text";
@@ -46,6 +47,9 @@ interface PendingValue {
   locale: null | string;
   value: unknown;
 }
+
+const pendingKey = (field: string, locale: null | string): string =>
+  `${locale ?? ""}\u0000${field}`;
 
 const OWN_DISCARD_ECHO_MS = 5_000;
 
@@ -90,6 +94,11 @@ export const ContentLiveRoot = ({
   >(undefined);
   const [drafts, setDrafts] = React.useState<ContentDrafts | null>(null);
   const [reloaded, setReloaded] = React.useState<null | Reloaded>(null);
+  const [failedReset, setFailedReset] = React.useState<null | {
+    own: boolean;
+    reason: ContentLiveResetReason;
+    retrying: boolean;
+  }>(null);
   const [generation, setGeneration] = React.useState(0);
   const [status, setStatus] =
     React.useState<Omit<ContentLiveAutosaveStatus, "dirty">>(IDLE);
@@ -102,26 +111,33 @@ export const ContentLiveRoot = ({
     draftsRef.current = drafts;
   }, [drafts]);
 
-  const load = React.useEffectEvent(async (base?: ContentRow) => {
+  const load = async (base: ContentRow) => {
     const read = await readDrafts();
-    const moved = contentDraftMovedReferences(spec, base ?? row, read);
+    const moved = contentDraftMovedReferences(spec, base, read);
     const found = await Promise.all(
       moved.map(async ({ field, id }) => {
-        const [option] = await transport.loadOptions(contentTypeId, field, "", [
-          id,
-        ]);
+        const [option] = await transport
+          .loadOptions(contentTypeId, field, "", [id])
+          .catch((error: unknown) => {
+            // The field falls back to the id; the editor must still open.
+            // oxlint-disable-next-line no-console
+            console.error(error);
+
+            return [];
+          });
 
         return option ? ([[field, option.label]] as const) : [];
       }),
     );
 
     return { labels: Object.fromEntries(found.flat()), read };
-  });
+  };
+  const loadOpening = React.useEffectEvent(async () => await load(row));
 
   React.useEffect(() => {
     let active = true;
 
-    void load().then(result => {
+    void loadOpening().then(result => {
       if (!active) return;
       setOpening({ drafts: result.read, labels: result.labels });
       setDrafts(result.read);
@@ -155,6 +171,14 @@ export const ContentLiveRoot = ({
   const pendingRef = React.useRef(new Map<string, PendingValue>());
   const timerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const chainRef = React.useRef<Promise<void>>(Promise.resolve());
+  const savingRef = React.useRef(false);
+  const discardsRef = React.useRef(0);
+
+  const dropPending = () => {
+    pendingRef.current.clear();
+    clearTimeout(timerRef.current);
+    discardsRef.current += 1;
+  };
 
   const saveNow = React.useCallback(async () => {
     clearTimeout(timerRef.current);
@@ -170,6 +194,8 @@ export const ContentLiveRoot = ({
     }
 
     setStatus(current => ({ ...current, saving: true }));
+    savingRef.current = true;
+    const discards = discardsRef.current;
     let failed = false;
     let savedAt: null | string = null;
 
@@ -181,20 +207,34 @@ export const ContentLiveRoot = ({
 
       if (result.updatedAt === undefined) {
         failed = true;
+        // Goes out with the next save. A refused field would be refused again,
+        // and hold back the ones sent with it.
+        if (discards === discardsRef.current) {
+          for (const [field, value] of Object.entries(values)) {
+            const key = pendingKey(field, locale);
+            if (
+              pendingRef.current.has(key) ||
+              result.rejection?.fields.includes(field)
+            ) {
+              continue;
+            }
+            pendingRef.current.set(key, { field, locale, value });
+          }
+        }
         continue;
       }
 
-      const updatedAt = result.updatedAt;
-      savedAt = updatedAt;
-      setDrafts(current =>
-        mergeContentDraft(current, {
-          by: null,
-          locale,
-          updatedAt,
-          values,
-        }),
-      );
+      const event = {
+        by: null,
+        locale,
+        updatedAt: result.updatedAt,
+        values,
+      };
+      savedAt = result.updatedAt;
+      draftsRef.current = mergeContentDraft(draftsRef.current, event);
+      setDrafts(current => mergeContentDraft(current, event));
     }
+    savingRef.current = false;
 
     setStatus(current => ({
       failed,
@@ -210,11 +250,19 @@ export const ContentLiveRoot = ({
 
   const queue = React.useCallback(
     (field: string, locale: null | string, value: unknown) => {
-      const key = `${locale ?? ""}\u0000${field}`;
+      const key = pendingKey(field, locale);
       const stored = contentDraftValue(draftsRef.current, field, locale);
 
-      if (stored && JSON.stringify(stored.value) === JSON.stringify(value)) {
+      // While a save is on its way, `stored` is about to be replaced by it.
+      if (
+        !savingRef.current &&
+        stored &&
+        JSON.stringify(stored.value) === JSON.stringify(value)
+      ) {
         pendingRef.current.delete(key);
+        if (pendingRef.current.size === 0) {
+          setStatus(current => ({ ...current, failed: false }));
+        }
 
         return;
       }
@@ -237,50 +285,54 @@ export const ContentLiveRoot = ({
 
   const ownDiscardRef = React.useRef<"handled" | "idle" | "pending">("idle");
 
-  const reset = React.useEffectEvent(
-    async (reason: ContentLiveResetReason, own: boolean) => {
-      pendingRef.current.clear();
-      clearTimeout(timerRef.current);
+  const reset = async (reason: ContentLiveResetReason, own: boolean) => {
+    dropPending();
 
-      if (reason === "deleted") {
-        toast.warning(t("reset.deleted.title"), {
-          description: t("reset.deleted.desc"),
-        });
-        refresh();
-
-        return;
-      }
-
-      const [fresh, list] = await Promise.all([
-        transport.reloadRow(contentTypeId, itemId),
-        spec.defaultLocale === null
-          ? Promise.resolve({ edges: [...rows] })
-          : transport.listTranslations(contentTypeId, itemId),
-      ]);
-      const next = fresh.row ? { ...data, ...fresh.row } : row;
-      const { labels, read } = await load(next);
-
-      setReloaded({ for: data, row: next, translations: list.edges });
-      setOpening({ drafts: read, labels });
-      setDrafts(read);
-      setStatus(IDLE);
-      setGeneration(current => current + 1);
-      if (own) {
-        toast.success(t("reset.discarded_own.title"), {
-          description: t("reset.discarded_own.desc"),
-        });
-      } else {
-        toast.info(t(`reset.${reason}.title`), {
-          description: t(`reset.${reason}.desc`),
-        });
-      }
+    if (reason === "deleted") {
+      toast.warning(t("reset.deleted.title"), {
+        description: t("reset.deleted.desc"),
+      });
       refresh();
-    },
-  );
+
+      return;
+    }
+
+    const [fresh, list] = await Promise.all([
+      transport.reloadRow(contentTypeId, itemId),
+      spec.defaultLocale === null
+        ? Promise.resolve({ edges: [...rows], error: undefined })
+        : transport.listTranslations(contentTypeId, itemId),
+    ]);
+    if (!fresh.row || list.error !== undefined) {
+      setFailedReset({ own, reason, retrying: false });
+
+      return;
+    }
+
+    const next = { ...data, ...fresh.row };
+    const { labels, read } = await load(next);
+
+    setReloaded({ for: data, row: next, translations: list.edges });
+    setOpening({ drafts: read, labels });
+    setDrafts(read);
+    setStatus(IDLE);
+    setFailedReset(null);
+    setGeneration(current => current + 1);
+    if (own) {
+      toast.success(t("reset.discarded_own.title"), {
+        description: t("reset.discarded_own.desc"),
+      });
+    } else {
+      toast.info(t(`reset.${reason}.title`), {
+        description: t(`reset.${reason}.desc`),
+      });
+    }
+    refresh();
+  };
+  const onSessionReset = React.useEffectEvent(reset);
 
   const discard = async (): Promise<boolean> => {
-    pendingRef.current.clear();
-    clearTimeout(timerRef.current);
+    dropPending();
     ownDiscardRef.current = "pending";
 
     const result = await transport.discardDraft(contentTypeId, itemId);
@@ -305,10 +357,24 @@ export const ContentLiveRoot = ({
         const own = reason === "discarded" && ownDiscardRef.current !== "idle";
         if (own && ownDiscardRef.current === "handled") return;
         if (own) ownDiscardRef.current = "handled";
-        void reset(reason, own);
+        void onSessionReset(reason, own);
       }),
     [onReset],
   );
+
+  if (failedReset !== null) {
+    const { own, reason, retrying } = failedReset;
+
+    return (
+      <ContentTranslationsError
+        isRetrying={retrying}
+        onRetry={() => {
+          setFailedReset({ own, reason, retrying: true });
+          void reset(reason, own);
+        }}
+      />
+    );
+  }
 
   if (opening === undefined) return <>{fallback}</>;
 

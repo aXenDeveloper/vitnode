@@ -32,9 +32,8 @@ import {
   withContentPermissions,
 } from "./registry";
 
-// `widget()` below builds definitions through `Partial<Parameters<...>>`, which
-// erases the inferred field map down to the bare constraint. Real call sites
-// keep their concrete map, so this widening only exists for the test helper.
+// `Partial<Parameters<...>>` in `widget()` erases the inferred field map. Only
+// this helper widens it.
 const entry = (
   definition:
     | RegisteredContentType["definition"]
@@ -111,8 +110,7 @@ describe("validateContentTypes", () => {
     ).toThrow(/Table "test_widgets" is claimed by both/);
   });
 
-  // Two distinct ids can still land on one module: the entity key joins dotted
-  // segments with `_`, and a hyphen slugs to `_` as well.
+  // Dots and hyphens both become `_`, so distinct ids can share a module.
   const collidingIds = {
     dotted: { id: "test.kb.article", tableName: "test_kb_articles" },
     hyphenated: { id: "test.kb-article", tableName: "test_kb_article" },
@@ -136,8 +134,6 @@ describe("validateContentTypes", () => {
     ).not.toThrow();
   });
 
-  // `/admin/{path}` has no plugin id in it, so two plugins pointing at
-  // one path is the one AdminCP clash the id-derived default cannot rule out.
   it("rejects two plugins claiming the same admin path", () => {
     expect(() =>
       validateContentTypes([
@@ -181,9 +177,6 @@ describe("validateContentTypes", () => {
   );
 });
 
-// Postgres index names live in the schema, not in the table, so two content
-// types sharing one is a migration that fails halfway through - long after
-// `defineContentType` has had its say.
 describe("global index names", () => {
   const other = (
     overrides: Partial<Parameters<typeof defineContentType>[0]> = {},
@@ -268,8 +261,7 @@ describe("global index names", () => {
     ).toThrow(/Duplicate content type id/);
   });
 
-  // Two table names this long share every character a truncated index name can
-  // keep, so only the fingerprint of the full name tells them apart.
+  // Only the full name's fingerprint tells these two apart.
   it("keeps shortened generated names distinct when the long originals differ", () => {
     const base = `t_${"a".repeat(56)}`;
     const first = other({ id: "test.long1", tableName: `${base}_x` });
@@ -457,8 +449,6 @@ describe("orderableColumns", () => {
 
 describe("publicOrderableColumns", () => {
   it("is the public allowlist, not the admin one", () => {
-    // The admin list can order by `title` *and* the system columns; the public
-    // one must not, or an anonymous request could sort by a hidden column.
     expect(publicOrderableColumns(testPostContentType)).toEqual([
       "publishedAt",
       "title",
@@ -485,8 +475,7 @@ describe("public paths", () => {
       publication: true,
       publicApi: { path, fields: ["title", "slug"] },
       admin: {
-        // Distinct, so the permission-module check does not fire first and mask
-        // the one this block is about.
+        // Distinct, so the permission-module check does not fire first.
         permissionModule: tableName,
       },
     });
@@ -510,9 +499,6 @@ describe("public paths", () => {
   });
 
   it("allows two plugins to claim the same path", () => {
-    // The route is `/api/{pluginId}/content/{path}`, so these do not collide.
-    // Refusing them would fail an app's boot over a name neither author can
-    // see, and force one of them to rename a public URL.
     expect(() =>
       validateContentTypes([
         entry(publicWidget("first.one", "first_ones", "articles"), "@acme/one"),
@@ -584,9 +570,7 @@ describe("generated database identifiers", () => {
   });
 
   it("rejects a base table that collides with another type's junction table", () => {
-    // `test_ones` + `tags` generates `test_ones_tags`, which is exactly the base
-    // table the second content type declares. Silently sharing it would give one
-    // definition's rows two owners.
+    // `test_ones` + `tags` generates the table the second type declares.
     expect(() =>
       validateContentTypes([
         entry(withRelation("test.one", "test_ones", "tags"), "@vitnode/a"),
@@ -615,8 +599,6 @@ describe("generated database identifiers", () => {
   });
 
   it("names the field that generated the colliding table", () => {
-    // A boot error is only useful if it says which of the two to rename, and the
-    // generated side is the one that has no obvious name to look for.
     expect(() =>
       validateContentTypes([
         entry(withRelation("test.one", "test_ones", "tags"), "@vitnode/a"),
@@ -631,8 +613,7 @@ describe("generated database identifiers", () => {
   });
 
   it("rejects two content types generating the same junction table", () => {
-    // Different content types, different fields, one physical table: the
-    // second's junction is named after the first's.
+    // The second's junction is named after the first's table.
     expect(() =>
       validateContentTypes([
         entry(withRelation("test.one", "test_ones", "tags"), "@vitnode/a"),
@@ -645,9 +626,7 @@ describe("generated database identifiers", () => {
   });
 
   it("registers the generated position constraint in the index namespace", () => {
-    // `test_ones` + `faq` generates `test_ones_faq_position_key`. An explicit
-    // index of that name on another content type would be the same identifier
-    // in the same schema, and only one of the two would exist.
+    // `test_ones` + `faq` generates `test_ones_faq_position_key`.
     expect(() =>
       validateContentTypes([
         entry(withRepeatable("test.one", "test_ones", "faq"), "@vitnode/a"),
@@ -705,9 +684,7 @@ describe("generated database identifiers", () => {
   });
 
   it("keeps two long generated table names apart by their fingerprint", () => {
-    // The clamp is what makes a collision reachable at all; the fingerprint is
-    // what makes it vanishingly unlikely. Both names fill the limit exactly and
-    // still differ, so the pair boots.
+    // Both names fill the limit exactly and still differ by fingerprint.
     const base = `t_${"a".repeat(56)}`;
     const first = withRepeatable("test.long1", `${base}_x`, "faq");
     const second = withRepeatable("test.long2", `${base}_y`, "faq");
@@ -759,15 +736,12 @@ describe("delivery paths", () => {
       },
       ...(delivery ? { delivery: true } : {}),
       admin: {
-        // Distinct, so the permission-module check does not fire first and mask the
-        // one this block is about.
+        // Distinct, so the permission-module check does not fire first.
         permissionModule: tableName,
       },
     });
 
   it("still lets two plugins share a path when neither has delivery", () => {
-    // The Stage 1-7 promise, restated here so a future delivery change cannot
-    // quietly turn the API namespace into a global one.
     expect(() =>
       validateContentTypes([
         entry(
@@ -849,8 +823,7 @@ describe("delivery paths", () => {
   });
 
   it("rejects two content types in one plugin claiming one delivery path", () => {
-    // The per-plugin API check fires first here, which is correct - both rules are
-    // violated, and the one that names the narrower fix wins.
+    // Both rules are violated; the one naming the narrower fix wins.
     expect(() =>
       validateContentTypes([
         entry(
@@ -866,8 +839,6 @@ describe("delivery paths", () => {
   });
 
   it("does not let a non-delivery route reserve the site namespace", () => {
-    // A plugin whose `articles` route has no delivery claims nothing site-wide, so a
-    // delivery-enabled `articles` elsewhere is still free to take it.
     expect(() =>
       validateContentTypes([
         entry(

@@ -10,12 +10,12 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export type { SiteNavigationAdmin, SiteNavigationErrorBody };
 
@@ -31,11 +31,8 @@ export const adminSiteNavigationQueryOptions = () =>
         module: "admin/site",
         path: "/navigation",
       });
-      if (!response.ok) {
-        throw new AdminRequestError(response.status, "the navigation");
-      }
 
-      return await response.json();
+      return await readAdminJson(response, "the navigation");
     },
     queryKey: adminSiteNavigationQueryRoot,
     retry: false,
@@ -47,17 +44,32 @@ export const adminSiteNavigationQueryOptions = () =>
 export const saveAdminSiteNavigation = async (
   body: SiteNavigationUpdate,
 ): Promise<AdminMutationResult<{ changed: boolean; revision: number }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { changed: boolean; revision: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "put",
         module: "admin/site",
-        options: { credentials: "include" },
         path: "/navigation",
       }),
+  );
+
+/** Uploading changes the draft only. Publishing still requires the menu save. */
+export const uploadAdminNavigationImage = async (
+  file: File,
+  { signal }: { signal: AbortSignal },
+) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetcherClient({
+    plugin: manifest.id,
+    formData,
+    method: "post",
+    module: "admin/site",
+    path: "/navigation/images",
+    options: { signal },
   });
+
+  return await readAdminJson(response, "the uploaded navigation image");
+};

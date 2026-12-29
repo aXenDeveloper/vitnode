@@ -20,7 +20,6 @@ import {
   forgetContentAccessAllowed,
   forgetContentAccessFamilyStates,
 } from "./families";
-import { forgetContentAccessRules } from "./rules";
 import { contentAccessFamilyOf } from "./source";
 
 /** Content models whose records live in `family`, directly or through a parent. */
@@ -35,7 +34,6 @@ export const contentModelsInAccessFamily = (
 /** Drops this request's memoised access state after it changed some of it. */
 export const forgetContentAccessState = (c: Context): void => {
   forgetContentAccessActor(c);
-  forgetContentAccessRules(c);
   forgetContentAccessFamilyStates(c);
   forgetContentAccessAllowed(c);
 };
@@ -46,15 +44,26 @@ export const forgetContentAccessState = (c: Context): void => {
  * served again), the cached public reads of every content type filed in it,
  * its container tree, and its sitemaps. Search needs nothing: results are
  * checked against the current rules on every query.
+ *
+ * A cache that can't be written is skipped, because the change already stands.
+ * With `strict` it throws instead, for work that is repeated until it's done.
  */
 export const expireContentAccessFamily = async (
   c: Context,
   family: Pick<ContentAccessFamily, "id" | "kind">,
+  { strict = false }: { strict?: boolean } = {},
 ): Promise<void> => {
   forgetContentAccessState(c);
   const models = contentModelsInAccessFamily(c, family.id);
+  const settle = async (work: Promise<unknown>): Promise<void> => {
+    try {
+      await work;
+    } catch (error) {
+      if (strict) throw error;
+    }
+  };
 
-  await Promise.all([
+  const [pages] = await Promise.all([
     invalidatePageCacheTags(
       [
         contentAccessTag(family.id),
@@ -67,14 +76,18 @@ export const expireContentAccessFamily = async (
         ]),
       ],
       { mode: "hard" },
-    ).catch(() => undefined),
-    family.kind === "container"
-      ? bumpContentContainerGeneration(c, family.id)
-      : bumpContentPublicGeneration(c, family.id).catch(() => undefined),
+    ),
+    settle(
+      family.kind === "container"
+        ? bumpContentContainerGeneration(c, family.id, { strict })
+        : bumpContentPublicGeneration(c, family.id),
+    ),
     ...models.map(async model => {
-      await bumpContentPublicGeneration(c, contentDefinitionOf(model).id).catch(
-        () => undefined,
+      await settle(
+        bumpContentPublicGeneration(c, contentDefinitionOf(model).id),
       );
     }),
   ]);
+  // It never throws by itself.
+  if (strict && pages.status === "failed") throw pages.error;
 };

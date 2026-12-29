@@ -19,6 +19,7 @@ import {
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
 import {
+  core_moderation_role_sanctions,
   core_moderation_sanctions,
   core_moderation_warning_reasons,
   core_moderation_warning_thresholds,
@@ -30,7 +31,10 @@ import {
 } from "@/lib/moderation/warnings";
 import { findActiveSuspension } from "@/lib/moderation/warnings/suspension";
 import {
+  accountRestrictedNotification,
   accountSuspendedNotification,
+  restrictionLiftedNotification,
+  suspensionRevokedNotification,
   warningIssuedNotification,
 } from "@/lib/notifications/core-types";
 import { resolvePersonalInformationFields } from "@/lib/user-personal-information";
@@ -828,6 +832,7 @@ describe("revoking", () => {
 
     expect(await h.suspensionOf(MEMBER)).toEqual({
       endsAt: new Date(temporary.sanction?.endsAt ?? 0),
+      roleSanctionIds: [],
       sanctionIds: [temporary.sanction?.id],
     });
   });
@@ -1085,5 +1090,259 @@ describe("marking a spammer", () => {
     expect(h.emit.mock.calls.map(([event]) => event.name)).toContain(
       "moderation.spammer.marked",
     );
+  });
+});
+
+describe("sanctioning a member by hand", () => {
+  const REASON = "Known from another site";
+
+  const apply = async (
+    h: Awaited<ReturnType<typeof harness>>,
+    moderatorId: number,
+    userId: number = MEMBER,
+    body: Record<string, unknown> = {},
+  ) =>
+    await h.call(moderatorId, "POST", `/members/${userId}/sanctions`, {
+      endsAt: null,
+      idempotencyKey: nextKey(),
+      reason: REASON,
+      type: "posting_restriction",
+      ...body,
+    });
+
+  const applied = async (
+    h: Awaited<ReturnType<typeof harness>>,
+    body: Record<string, unknown> = {},
+  ) => {
+    const res = await apply(h, SENIOR, MEMBER, body);
+    expect(res.status).toBe(201);
+
+    return (await res.json()) as { duplicate: boolean; sanctionId: number };
+  };
+
+  it.each([
+    [
+      "suspension",
+      accountSuspendedNotification,
+      suspensionRevokedNotification,
+      [[MEMBER]],
+    ],
+    [
+      "posting_restriction",
+      accountRestrictedNotification,
+      restrictionLiftedNotification,
+      [],
+    ],
+    [
+      "content_approval",
+      accountRestrictedNotification,
+      restrictionLiftedNotification,
+      [],
+    ],
+  ])(
+    "applies and lifts a %s, telling the member which it is but not why",
+    async (type, appliedType, liftedType, closed) => {
+      const h = await harness();
+      const endsAt = inHours(24);
+
+      const { sanctionId } = await applied(h, { endsAt, type });
+
+      expect(h.sanctionRows()).toEqual([
+        expect.objectContaining({
+          createdById: SENIOR,
+          endsAt: new Date(endsAt),
+          id: sanctionId,
+          reason: REASON,
+          source: "manual",
+          type,
+          userId: MEMBER,
+        }),
+      ]);
+      expect(h.closeUserConnections.mock.calls).toEqual(closed);
+
+      expect((await h.revoke(SENIOR, "sanctions", sanctionId)).status).toBe(
+        200,
+      );
+
+      expect(h.publish.mock.calls.map(([args]) => args.type)).toEqual([
+        appliedType,
+        liftedType,
+      ]);
+      expect(h.emit.mock.calls).toEqual([
+        [
+          expect.objectContaining({ name: "moderation.sanction.applied" }),
+          expect.objectContaining({ endsAt, sanctionId, type, userId: MEMBER }),
+        ],
+        [
+          expect.objectContaining({ name: "moderation.sanction.revoked" }),
+          { revokedById: SENIOR, sanctionId, type, userId: MEMBER },
+        ],
+      ]);
+      expect(h.memory.rows(core_audit_logs).map(row => row.action)).toEqual([
+        "sanction.applied",
+        "sanction.revoked",
+      ]);
+      const told = JSON.stringify([
+        h.publish.mock.calls.map(([{ data }]) => data),
+        h.emit.mock.calls.map(([, payload]) => payload),
+        h.memory.rows(core_audit_logs),
+        await accountStatus(h),
+      ]);
+      expect(told).not.toContain(REASON);
+      expect(told).not.toContain("Issued by mistake");
+    },
+  );
+
+  it.each([
+    ["without can_manage_sanctions", VIEWER, MEMBER, 403, "forbidden"],
+    ["on themselves", SENIOR, SENIOR, 403, "self"],
+    ["on other staff", SENIOR, BASIC, 403, "protected"],
+    ["on a root member, as root", ROOT_MOD, ROOT_ROLE_MEMBER, 403, "protected"],
+    ["on nobody", SENIOR, 999, 404, "user_not_found"],
+  ])("is refused %s", async (_, moderatorId, userId, status, error) => {
+    const h = await harness();
+
+    const res = await apply(h, moderatorId, userId);
+
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error });
+    expect(h.sanctionRows()).toEqual([]);
+    expect(h.publish).not.toHaveBeenCalled();
+  });
+
+  it("lets root sanction other staff", async () => {
+    const h = await harness();
+
+    expect((await apply(h, ROOT_MOD, BASIC)).status).toBe(201);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["an end in the past", { endsAt: inHours(-1) }],
+    ["an end over 5 years away", { endsAt: inHours(24 * 365 * 5 + 1) }],
+    ["an unknown type", { type: "ban" }],
+    ["no reason", { reason: "  " }],
+    ["a reason that is too long", { reason: "x".repeat(1001) }],
+    ["an actor of its own choice", { actor: { type: "system" } }],
+  ])("refuses %s", async (_, body) => {
+    const h = await harness();
+
+    expect((await apply(h, SENIOR, MEMBER, body)).status).toBe(400);
+    expect(h.sanctionRows()).toEqual([]);
+  });
+
+  it("answers a retry with the first sanction, and refuses the key for anyone else", async () => {
+    const h = await harness();
+    const body = { idempotencyKey: nextKey() };
+
+    const first = await applied(h, body);
+    const retry = await applied(h, body);
+
+    expect(retry).toEqual({ ...first, duplicate: true });
+    expect(h.sanctionRows()).toHaveLength(1);
+    expect(h.publish).toHaveBeenCalledOnce();
+    expect(h.emit).toHaveBeenCalledOnce();
+
+    const other = await apply(h, SENIOR, OTHER_MEMBER, body);
+    expect(other.status).toBe(409);
+    expect(await other.json()).toEqual({ error: "idempotency_conflict" });
+  });
+
+  it("lifts only the sanction it was opened for, once", async () => {
+    const h = await harness();
+    const { sanctionId } = await applied(h);
+    const lift = async (moderatorId: number, body: object = {}) =>
+      await h.call(moderatorId, "POST", `/sanctions/${sanctionId}/revoke`, {
+        reason: "Talked it over",
+        ...body,
+      });
+
+    expect((await lift(SENIOR, { userId: OTHER_MEMBER })).status).toBe(404);
+    expect((await lift(VIEWER)).status).toBe(403);
+    expect((await lift(SENIOR, { userId: MEMBER })).status).toBe(200);
+    const again = await lift(SENIOR);
+
+    expect(again.status).toBe(409);
+    expect(await again.json()).toEqual({ error: "already_revoked" });
+    expect(h.publish).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a sanction on themselves or on other staff to root", async () => {
+    const h = await harness();
+    for (const [id, userId] of [SENIOR, BASIC].entries()) {
+      await h.memory.db.insert(core_moderation_sanctions).values({
+        endsAt: null,
+        id: id + 1,
+        source: "manual",
+        startsAt: new Date(0),
+        type: "posting_restriction",
+        userId,
+      });
+    }
+    const lift = async (moderatorId: number, id: number) => {
+      const res = await h.revoke(moderatorId, "sanctions", id);
+
+      return [res.status, ((await res.json()) as { error?: string }).error];
+    };
+
+    expect(await lift(SENIOR, 1)).toEqual([403, "self"]);
+    expect(await lift(SENIOR, 2)).toEqual([403, "protected"]);
+    expect(await lift(ROOT_MOD, 1)).toEqual([200, undefined]);
+  });
+
+  it("shows a role's sanction read-only and never lifts it", async () => {
+    const h = await harness();
+    await h.memory.db.insert(core_moderation_role_sanctions).values({
+      endsAt: null,
+      id: 41,
+      reason: REASON,
+      roleId: MEMBER_ROLE,
+      startsAt: new Date(0),
+      type: "content_approval",
+    });
+
+    const [standing, status] = await Promise.all([
+      h.standing(SENIOR),
+      accountStatus(h),
+    ]);
+    expect(standing).toMatchObject({
+      inherited: [
+        { id: 41, role: { id: MEMBER_ROLE }, type: "content_approval" },
+      ],
+      sanctions: [],
+    });
+    expect(status).toMatchObject({
+      restrictions: [
+        {
+          endsAt: null,
+          fromAccount: false,
+          fromRole: true,
+          type: "content_approval",
+        },
+      ],
+      sanctions: [],
+    });
+    expect(JSON.stringify(status)).not.toContain(REASON);
+
+    expect((await h.revoke(ROOT_MOD, "sanctions", 41)).status).toBe(404);
+    expect(
+      h.memory.rows(core_moderation_role_sanctions)[0]?.revokedAt,
+    ).toBeFalsy();
+  });
+
+  it("is independent of the suspensions of a threshold", async () => {
+    const h = await harness();
+    await h.seedPoints(MEMBER, 6);
+    const { sanction } = await h.issued(SENIOR);
+    const { sanctionId } = await applied(h, { type: "suspension" });
+
+    expect(await h.suspensionOf(MEMBER)).toMatchObject({
+      endsAt: null,
+      sanctionIds: [sanction?.id, sanctionId],
+    });
+    expect((await h.revoke(SENIOR, "sanctions", sanctionId)).status).toBe(200);
+    expect(await h.suspensionOf(MEMBER)).toMatchObject({
+      endsAt: new Date(sanction?.endsAt ?? 0),
+      sanctionIds: [sanction?.id],
+    });
   });
 });

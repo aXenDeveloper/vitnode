@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CaretRightIcon,
   ChatTeardropTextIcon,
@@ -14,20 +13,14 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { PersonName } from "@/views/moderation/modcp/report-tone";
 import {
@@ -43,13 +36,15 @@ import type {
 } from "./standing";
 
 import {
-  activeSuspensionOf,
+  activeSanctionOf,
   standingEntries,
   standingFromAccountStatus,
   standingFromModcp,
 } from "./standing";
 import {
+  LiftLabel,
   reasonTextOf,
+  RestrictionStatus,
   SuspensionLength,
   SuspensionNode,
   SuspensionTitle,
@@ -76,6 +71,7 @@ const RowAction = ({
   standing: ProfileStanding;
 }) => {
   const t = useTranslations("core.moderation.profile_card");
+  const tLift = useTranslations("core.moderation.warn.sanctions.lift_types");
   const tWarn = useTranslations("core.moderation.warn");
   const locale = useLocale();
 
@@ -99,7 +95,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
         </Button>
       </TooltipWithContent>
     );
@@ -113,9 +109,9 @@ const RowAction = ({
     const { suspension } = entry;
 
     return (
-      <TooltipWithContent text={t("lift")}>
+      <TooltipWithContent text={<LiftLabel type={suspension.type} />}>
         <Button
-          aria-label={t("lift")}
+          aria-label={tLift(`${suspension.type}.button`)}
           className="text-muted-foreground"
           onClick={() => {
             onConfirm({ kind: "lift", suspension });
@@ -239,11 +235,10 @@ const EntryRow = ({
 
 const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.profile_card");
-  const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
-  const suspension = activeSuspensionOf(standing);
+  const tTypes = useTranslations("core.moderation.warn.sanctions.types");
+  const restriction = standing.restrictions.at(0);
 
-  if (!suspension) {
+  if (!restriction) {
     return (
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t("no_restrictions")}
@@ -258,11 +253,12 @@ const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
         FEEDBACK_TONE_TEXT.destructive,
       )}
     >
-      {suspension.endsAt
-        ? t("suspended_until", {
-            relative: format.relativeTime(suspension.endsAt, now),
-          })
-        : t("suspended_indefinitely")}
+      <RestrictionStatus restriction={restriction} />
+      {restriction.fromRole ? (
+        <span className="text-muted-foreground block font-normal">
+          {t("from_role", { type: tTypes(restriction.type) })}
+        </span>
+      ) : null}
     </p>
   );
 };
@@ -277,14 +273,12 @@ const StandingCard = ({
   const t = useTranslations("core.moderation.profile_card");
   const titleId = React.useId();
   const [target, setTarget] = React.useState<StandingTarget>(null);
-  const [shownTarget, setShownTarget] = React.useState(target);
+  const shownTarget = useLastPresent(target);
   const [confirm, setConfirm] = React.useState<StandingConfirm>(null);
-  const [shownConfirm, setShownConfirm] = React.useState(confirm);
+  const shownConfirm = useLastPresent(confirm);
   const [warning, setWarning] = React.useState(false);
-  if (target && target !== shownTarget) setShownTarget(target);
-  if (confirm && confirm !== shownConfirm) setShownConfirm(confirm);
 
-  const suspension = activeSuspensionOf(standing);
+  const suspension = activeSanctionOf(standing);
   const entries = standingEntries(standing);
   const visible = entries.slice(0, VISIBLE_ENTRIES);
   const showLift = standing.can.lift && suspension;
@@ -293,12 +287,12 @@ const StandingCard = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="bg-muted/40 flex flex-col rounded-xl border"
+      className="bg-card text-card-foreground flex flex-col rounded-xl border"
     >
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-3 p-3.5">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3">
           <h2
-            className="text-foreground flex items-center gap-3 text-lg font-semibold text-balance tabular-nums"
+            className="text-foreground contents text-sm leading-5 font-semibold text-balance tabular-nums"
             id={titleId}
           >
             {t.rich("points_animated", {
@@ -306,8 +300,8 @@ const StandingCard = ({
               n: () => (
                 <span
                   className={cn(
-                    "flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2.5",
-                    suspension
+                    "row-span-2 flex h-10 min-w-10 items-center justify-center rounded-lg px-2 text-lg",
+                    standing.restrictions.length > 0
                       ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
                       : standing.activePoints > 0
                         ? ["bg-warn/15", FEEDBACK_TONE_TEXT.warning]
@@ -332,7 +326,7 @@ const StandingCard = ({
                 variant="outline"
               >
                 <ShieldSlashIcon aria-hidden="true" weight="duotone" />
-                {t("lift")}
+                <LiftLabel type={suspension.type} />
               </Button>
             ) : null}
             {standing.can.warn ? (
@@ -382,7 +376,7 @@ const StandingCard = ({
       {entries.length > 0 ? (
         <div className="flex justify-end border-t px-2 py-1.5">
           <Link
-            className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
+            className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11"
             to={standing.seeAllHref}
           >
             {t("see_all")}
@@ -393,7 +387,6 @@ const StandingCard = ({
             <CaretRightIcon
               aria-hidden="true"
               className="size-4 rtl:-scale-x-100"
-              weight="duotone"
             />
           </Link>
         </div>
@@ -405,7 +398,10 @@ const StandingCard = ({
         }}
         open={target !== null}
       >
-        <SheetContent className="gap-0 sm:max-w-md" side="left">
+        <SheetContent
+          className="gap-0 data-[side=left]:w-full data-[side=left]:sm:max-w-md"
+          side="left"
+        >
           {shownTarget ? (
             <React.Suspense
               fallback={
@@ -479,23 +475,22 @@ export const ProfileWarningsSkeleton = ({
   label?: string;
   withAction: boolean;
 }) => (
-  <div aria-busy="true" className="bg-muted/40 flex flex-col rounded-xl border">
+  <div
+    aria-busy="true"
+    className="bg-card text-card-foreground flex flex-col rounded-xl border"
+  >
     {label ? (
       <span className="sr-only" role="status">
         {label}
       </span>
     ) : null}
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 shrink-0 rounded-full" />
-          <Skeleton className="h-6 w-36" />
-        </div>
-        <div className="flex h-5.75 items-center">
-          <Skeleton className="h-4 w-48" />
-        </div>
+    <div className="flex flex-col gap-3 p-3.5">
+      <div className="grid h-10.75 grid-cols-[auto_1fr] items-center gap-x-3">
+        <Skeleton className="row-span-2 size-10 rounded-lg" />
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-4 w-32" />
       </div>
-      {withAction ? <Skeleton className="h-9 w-full" /> : null}
+      {withAction ? <Skeleton className="h-10 w-full" /> : null}
     </div>
   </div>
 );
@@ -529,25 +524,17 @@ export const ProfileWarnings = ({
     if (forbidden(query.error)) return null;
 
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("load_error.desc")}
+        icon={<ChatTeardropTextIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

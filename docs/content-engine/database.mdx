@@ -1,0 +1,179 @@
+---
+title: Migrations
+description: The Postgres tables, columns and indexes the Content Engine generates for a content type, and how to generate, apply and evolve their migrations.
+icon: Database
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+Every content type becomes ordinary Drizzle-managed Postgres tables, built by `createContentModel` from `@vitnode/api/content/server` and created by the usual migration workflow. Values live in typed columns; only `field.blocks()` and `field.richText()` store `jsonb`.
+
+## Generate and apply a migration
+
+After you add or change a content type, run this from the workspace root:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate the database">
+
+```bash tab="bun"
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run db:migrate
+```
+
+</Tabs>
+
+`db:migrate` does three things:
+
+1. Reads each plugin's built `dist/` folder. The dev server rebuilds plugins on save. Without it, such as in CI or after a checkout, run `build:plugins` first, or the migration sees the old schema.
+2. Compares the exported tables of every plugin in your API config with the last snapshot and writes a new folder to `apps/api/migrations/`.
+3. Applies pending migrations, then makes sure the initial data exists.
+
+Commit the migration with the content type. Production never migrates on startup, so run migrations as a deploy step. [Database CLI](/docs/dev/cli/database) covers `vitnode db generate --name <name>`, `vitnode db status` and the rest.
+
+## Export every table
+
+Drizzle Kit finds tables through the exports of each plugin's `node_modules/<pluginId>/dist/src/database/*.js`. An unexported table is left out of the migration without a warning. A content type with relations, translations and repeatable rows has several tables:
+
+```ts title="plugins/newsroom/src/database/explainers.ts"
+import { createContentModel } from "@vitnode/api/content/server";
+
+import { explainerContentType } from "@/content/explainer";
+
+import { newsroom_categories } from "./categories";
+import { newsroom_tags } from "./tags";
+
+export const explainerContent = createContentModel(explainerContentType, {
+  references: {
+    categories: () => newsroom_categories.id,
+    tags: () => newsroom_tags.id,
+  },
+});
+
+export const newsroom_explainers = explainerContent.table;
+export const newsroom_explainers_translations =
+  explainerContent.translationTable;
+export const newsroom_explainers_categories =
+  explainerContent.advancedTables.junctions.categories;
+export const newsroom_explainers_tags =
+  explainerContent.advancedTables.junctions.tags;
+export const newsroom_explainers_related_explainers =
+  explainerContent.advancedTables.junctions.relatedExplainers;
+export const newsroom_explainers_faq =
+  explainerContent.advancedTables.repeatables.faq;
+```
+
+| Model member                         | Exists when                                               |
+| ------------------------------------ | --------------------------------------------------------- |
+| `table`                              | Always                                                    |
+| `translationTable`                   | `localization` is enabled; otherwise `null`               |
+| `advancedTables.junctions.<field>`   | A `relation`, `user` or `file` field has `multiple: true` |
+| `advancedTables.repeatables.<field>` | The content type has a `field.repeatable()`               |
+| `provenanceTables.attributions`      | A user field has `historicalAttribution: true`; otherwise `null` |
+| `provenanceTables.fileBindings`      | A rich-text field has `attachmentBindings: true`; otherwise `null` |
+
+`references` maps each `relation` field to the column it points at. `user` and `file` fields need no entry: the engine knows `core_users` and `core_files`. See [Relations](/docs/content-engine/relations).
+
+## Generated columns
+
+You never declare these; a field with the same name throws.
+
+| Column        | Type                                                                      | Added when    |
+| ------------- | ------------------------------------------------------------------------- | ------------- |
+| `id`          | Primary key, typed by [`idStrategy`](#ids-and-shared-tables)              | Always        |
+| `createdAt`   | `timestamp`, defaults to `now()`                                          | Always        |
+| `updatedAt`   | `timestamp`, defaults to `now()`, refreshed by every update               | Always        |
+| `status`      | `varchar(32)`, `draft` or `published`, defaults to `draft`                | `publication` |
+| `publishedAt` | `timestamp`, nullable                                                     | `publication` |
+| `version`     | `integer`, defaults to `1`                                                | `editorial`   |
+| `hiddenAt`    | `timestamp`, nullable                                                     | `visibility`  |
+| `hiddenBy`    | `integer`, nullable, references `core_users.id` with `ON DELETE SET NULL` | `visibility`  |
+| `hiddenReason` | `varchar(500)`, nullable                                                 | `visibility`  |
+| `deletedAt`, `deletedBy` | `timestamp` and `integer` referencing `core_users.id`, nullable | [`thread`](/docs/content-engine/threads) |
+| `closedAt`, `closedBy` | `timestamp` and `integer` referencing `core_users.id`, nullable | [`close`](/docs/content-engine/close) |
+
+- Column names are camelCase in SQL, exactly as in TypeScript.
+- Every generated table has row-level security enabled.
+- A field group adds one column per leaf, so the `syndication` group's `indexable` becomes `syndicationIndexable`.
+- [Fields](/docs/content-engine/fields) lists the column type of each field.
+
+### Translations table
+
+With `localization`, `{tableName}_translations` holds the localized fields:
+
+| Column                   | Notes                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `itemId`                 | References the main table, with the same type as its `id`. Deleting the record deletes its translations |
+| `languageId`             | References `core_languages.id`. A language with content cannot be deleted                               |
+| `version`                | Per-language version, always present                                                                    |
+| `createdAt`, `updatedAt` | Same as the main table                                                                                  |
+| `status`, `publishedAt`  | With `publication`. Each language is published on its own                                               |
+
+The primary key is `(itemId, languageId)`, so a record has at most one translation per language.
+
+### Junction and child tables
+
+Field names become snake_case in table names, so `relatedExplainers` on `newsroom_explainers` becomes `newsroom_explainers_related_explainers`.
+
+| Field | Table `{tableName}_{field}` columns | Primary key |
+| --- | --- | --- |
+| To-many (`multiple: true`) | `itemId`, `relatedItemId`, `position`, `createdAt` | `(itemId, relatedItemId)`, so a record links to each target once |
+| Repeatable | `id`, `itemId`, `position`, `createdAt`, `updatedAt`, one column per subfield | `id`, always `serial` |
+
+- Deleting a record deletes its junction and repeatable rows.
+- `position` holds the order an editor picks in the AdminCP, unique per record.
+- `itemId` follows the owner's `idStrategy`; `relatedItemId` follows the target's. User and file references are always `integer`.
+
+## IDs and shared tables
+
+The [id strategy](/docs/content-engine/id-strategy) sets the key column:
+
+| `idStrategy`         | `id` column                                           |
+| -------------------- | ----------------------------------------------------- |
+| `"serial"` (default) | `serial PRIMARY KEY`                                  |
+| `"uuid"`             | `uuid PRIMARY KEY DEFAULT gen_random_uuid()`          |
+| `"bigint"`           | `bigint PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY` |
+
+Core tables that hold records of every content type store the id as text. Their `itemId` is a `varchar(64)` holding `contentIdKey(id)`: the digits of a serial or bigint id, or the UUID.
+
+| Area | Tables |
+| --- | --- |
+| Editorial and delivery | `core_content_revisions`, `core_content_schedules`, `core_content_slug_history` |
+| Search | `core_search_index` |
+| [Live editing](/docs/content-engine/live-editing-api#where-the-data-lives) | `core_content_drafts`, `core_content_field_locks`, `core_content_documents` |
+| AI translation | `core_ai_translation_sources` |
+
+Custom SQL that joins these tables to a content table needs a cast, such as `"core_content_revisions"."itemId" = "newsroom_stories"."id"::text`.
+
+## Generated indexes
+
+| Table | Indexes |
+| --- | --- |
+| Main | Unique on every slug and every `field.text({ unique: true })`. One on each single `relation`, `user` and `file` column, `createdAt`, `updatedAt`, and `hiddenBy` with `visibility`. `(status, publishedAt)` with `publication` |
+| Translations | `(languageId, status)` with `publication`, else `(languageId)`. Unique `(languageId, slug)` per localized slug |
+| Junction | `relatedItemId`, and unique `(itemId, position)` |
+| Repeatable | Unique `(itemId, position)` |
+
+Names follow `{table}_{columns}_idx`, or `_key` for unique ones, such as `newsroom_categories_created_at_idx`. Add your own with the [`indexes`](/docs/content-engine/reference) option. One on the same columns as a generated index replaces it:
+
+```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
+indexes: [{ on: ["status", "createdAt"] }],
+```
+
+## Change a content type later
+
+A definition change is a schema change. Build, migrate and read the generated SQL before you commit it. Never edit or regenerate a migration that has already been applied; write a new one.
+
+| Change | On a table with rows |
+| --- | --- |
+| Add a nullable field, or one with a `defaultValue` | Safe |
+| Add a required field without a default | Fails. Add it as nullable, fill it, then make it required in a second migration |
+| Rename a field | Renames the column. Check the SQL says `RENAME COLUMN`, not a drop and add, or the values are lost |
+| Turn on `localization` | Moves localized fields to a new translations table without copying values. Add the data move yourself |
+| Turn on `visibility` | Adds three nullable columns; existing records stay visible |
+| Change `idStrategy` | Needs a hand-written data migration for the key, every column referencing it and the shared tables. See [Change the strategy later](/docs/content-engine/id-strategy#change-the-strategy-later) |

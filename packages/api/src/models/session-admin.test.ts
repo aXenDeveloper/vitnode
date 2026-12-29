@@ -13,27 +13,13 @@ import { core_users, core_users_secondary_roles } from "@/database/users";
 import { hashSessionToken } from "@/lib/session-token";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb, type MemoryRow } from "@/tests/memory-db";
+import { SESSION_AUTHORIZATION as AUTHORIZATION } from "@/tests/sessions";
 
 import type { AdminSession } from "./session-cache";
 
 import { SessionAdminModel } from "./session-admin";
 
 const IDLE_TIMEOUT_MS = 1000 * 60 * 60;
-
-const AUTHORIZATION = {
-  adminCookieExpires: IDLE_TIMEOUT_MS,
-  adminCookieName: "vitnode_auth_admin",
-  cookieDomain: undefined,
-  cookie_expires: 1000 * 60 * 60 * 24 * 90,
-  cookieName: "vitnode_auth",
-  cookieSecure: true,
-  deviceCookieExpires: 1000 * 60 * 60 * 24 * 365,
-  deviceCookieName: "vitnode_device",
-  passkeys: { enabled: false, problems: [] },
-  password: { enabled: true },
-  ssoAdapters: [],
-  twoFactor: { passkeysCount: true, requireForAdmins: false },
-} satisfies EnvVariablesVitNode["core"]["authorization"];
 
 interface AdminSessionUpdate {
   expiresAt: Date;
@@ -62,7 +48,7 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
         ];
       if (op.table === core_admin_sessions) {
         return sessionExpiresAt
-          ? [{ expiresAt: sessionExpiresAt, userId: 7 }]
+          ? [{ expiresAt: sessionExpiresAt, revision: 0, userId: 7 }]
           : [];
       }
       if (op.table === core_users) {
@@ -87,6 +73,7 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
 
         return self;
       },
+      innerJoin: () => self,
       leftJoin: () => self,
       limit: () => self,
       set: (values: unknown) => {
@@ -188,21 +175,21 @@ describe("admin session idle timeout", () => {
     expect(adminSessionUpdates).toHaveLength(0);
   });
 
-  it("serves the extended expiry from the cache on the next request", async () => {
+  it("does not bring a revoked session back from the cache", async () => {
     const cache = fakeCache();
-    const first = await readSession({
+    const active = await readSession({
       cache,
       extend: true,
       sessionExpiresAt: fromNow(10 * 60_000),
     });
-    const second = await readSession({
+    const revoked = await readSession({
       cache,
       extend: false,
       sessionExpiresAt: null,
     });
 
-    expect(second.session?.expiresAt).toEqual(first.session?.expiresAt);
-    expect(second.session?.user.id).toBe(7);
+    expect(active.session?.user.id).toBe(7);
+    expect(revoked.session).toBeNull();
   });
 
   it("signs out an idle session and clears its cookie", async () => {

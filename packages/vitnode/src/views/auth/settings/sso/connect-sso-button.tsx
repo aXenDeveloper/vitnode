@@ -36,7 +36,7 @@ export const ConnectSsoButton = ({
       }}
       size="sm"
     >
-      <LinkIcon aria-hidden="true" weight="duotone" />
+      <LinkIcon aria-hidden="true" />
       {t("connect.action")}
     </Button>
   );

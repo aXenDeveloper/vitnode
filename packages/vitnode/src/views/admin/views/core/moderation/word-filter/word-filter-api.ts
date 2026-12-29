@@ -11,11 +11,11 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_WORD_FILTER_SCREEN,
   adminScopedQueryKey,
@@ -29,11 +29,8 @@ const fetchAdminWordFilters = async () => {
     module: "admin/word-filters",
     path: "/",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the word filters");
-  }
 
-  return (await response.json()).filters;
+  return (await readAdminJson(response, "the word filters")).filters;
 };
 
 export type AdminWordFilter = Awaited<
@@ -59,8 +56,6 @@ export interface AdminWordFilterInput {
   replacement: null | string;
 }
 
-const options = { credentials: "include" } as const;
-
 export const saveAdminWordFilter = async ({
   id,
   values,
@@ -69,32 +64,27 @@ export const saveAdminWordFilter = async ({
   values: AdminWordFilterInput;
 }): Promise<AdminMutationResult<{ id: number }>> =>
   id === undefined
-    ? await runAdminApiMutation({
-        expected: 201,
-        parse: async response => (await response.json()) as { id: number },
-        request: async () =>
+    ? await runAdminJsonAction(
+        async () =>
           await fetcherClient({
             plugin: manifest.id,
             args: { body: values },
             method: "post",
             module: "admin/word-filters",
-            options,
             path: "/create",
           }),
-      })
-    : await runAdminApiMutation({
-        expected: 200,
-        parse: async response => (await response.json()) as { id: number },
-        request: async () =>
+        201,
+      )
+    : await runAdminJsonAction(
+        async () =>
           await fetcherClient({
             plugin: manifest.id,
             args: { body: values, params: { id } },
             method: "patch",
             module: "admin/word-filters",
-            options,
             path: "/{id}",
           }),
-      });
+      );
 
 /** Turns filters on or off and/or sets their action. Resolves to the ids changed. */
 export const bulkUpdateAdminWordFilters = async (body: {
@@ -102,54 +92,44 @@ export const bulkUpdateAdminWordFilters = async (body: {
   enabled?: boolean;
   ids: number[];
 }): Promise<AdminMutationResult<{ ids: number[] }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as { ids: number[] },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "patch",
         module: "admin/word-filters",
-        options,
         path: "/bulk",
       }),
-  });
+  );
 
 /** Deletes filters. Resolves to the ids deleted. */
 export const bulkDeleteAdminWordFilters = async (
   ids: number[],
 ): Promise<AdminMutationResult<{ ids: number[] }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as { ids: number[] },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { ids } },
         method: "post",
         module: "admin/word-filters",
-        options,
         path: "/bulk-delete",
       }),
-  });
+  );
 
 /** Adds many filters; with `overwrite`, saved ones with the same pattern + match take the new settings. */
 export const importAdminWordFilters = async (body: {
   filters: AdminWordFilterInput[];
   overwrite: boolean;
 }): Promise<AdminMutationResult<{ created: number[]; updated: number[] }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { created: number[]; updated: number[] },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "post",
         module: "admin/word-filters",
-        options,
         path: "/import",
       }),
-  });
+  );

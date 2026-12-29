@@ -7,7 +7,9 @@ import {
 } from "@vitnode/api/content";
 import {
   canModerateContent,
+  createContentAccess,
   isContentBaseRowPublic,
+  recordContentActivity,
   resolveContentRowContainer,
 } from "@vitnode/api/content/server";
 import { invalidatePageCacheTags } from "@vitnode/api/lib/page-cache";
@@ -25,6 +27,7 @@ import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
 
 import { json } from "../lib/json-response";
+import { writeTopicPin } from "../lib/pins";
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
@@ -42,7 +45,8 @@ const zodPinState = z.object({
  * The topic, whether it is pinned, and whether the viewer may pin it: a
  * moderator holding the topic's `can_edit` for its forum (or above it), the
  * same grant that lets them edit any topic there. `null` when there is no
- * such topic, or the viewer could not see it anyway.
+ * such topic, or the viewer could not see it anyway: the forum's read rules
+ * come first, moderators included.
  */
 const loadPinAccess = async (c: Context, id: number) => {
   const db = c.get("db");
@@ -61,6 +65,9 @@ const loadPinAccess = async (c: Context, id: number) => {
     .where(eq(topics.id, id))
     .limit(1);
   if (!row) return null;
+  if (!(await createContentAccess(c).canRecord(topicContent, id, "read"))) {
+    return null;
+  }
 
   const container = await resolveContentRowContainer(
     c,
@@ -146,17 +153,26 @@ export const updateTopicPinRoute = buildRoute({
     if (!access.canPin) throw new HTTPException(403);
 
     if (access.pinned !== pinned) {
-      const db = c.get("db");
-      if (pinned) {
-        await db
-          .insert(forum_topic_pins)
-          .values({ pinnedById: user.id, topicId: id })
-          .onConflictDoNothing();
-      } else {
-        await db
+      await c.get("db").transaction(async tx => {
+        if (pinned) {
+          await writeTopicPin(c, tx, { actorId: user.id, topicId: id });
+
+          return;
+        }
+        await tx
           .delete(forum_topic_pins)
           .where(eq(forum_topic_pins.topicId, id));
-      }
+        // The timeline under the topic's replies; its cache goes with the
+        // topics' public list below.
+        await recordContentActivity(c, {
+          action: "unpinned",
+          actorId: user.id,
+          contentTypeId: topicContent.definition.id,
+          itemId: id,
+          pluginId: manifest.id,
+          tx,
+        });
+      });
 
       // Only feeds that include this forum rank its pins. Shared feed
       // pages are tagged with the topics' public list.

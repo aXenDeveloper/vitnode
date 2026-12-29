@@ -31,7 +31,12 @@ export const routes = definePluginRoutes([
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forums-page")),
     // The feed cards' points, reactions and view counts.
-    messages: ["@vitnode/forum.forums", "core.reactions", "core.views"],
+    messages: [
+      "@vitnode/forum.forums",
+      "core.reactions",
+      "core.tags",
+      "core.views",
+    ],
     pendingComponent: ForumsPendingSkeleton,
     search: forumSearch,
   }),
@@ -64,6 +69,7 @@ export const routes = definePluginRoutes([
       "@vitnode/forum.forums",
       "@vitnode/forum.topics",
       "core.reactions",
+      "core.tags",
       "core.views",
     ],
     pendingComponent: ForumPendingSkeleton,
@@ -72,7 +78,12 @@ export const routes = definePluginRoutes([
 
   page("/forum/create/topic", {
     component: lazy(() => import("./pages/topic-new-page")),
-    messages: ["@vitnode/forum.forums", "@vitnode/forum.topics"],
+    messages: [
+      "@vitnode/forum.forums",
+      "@vitnode/forum.topics",
+      "@vitnode/forum.polls",
+      "core.tags",
+    ],
     pendingComponent: FormPendingSkeleton,
     requires: "authenticated",
     search: topicNewSearch,
@@ -80,7 +91,12 @@ export const routes = definePluginRoutes([
 
   page("/forum/topics/:id/edit", {
     component: lazy(() => import("./pages/topic-edit-page")),
-    messages: ["@vitnode/forum.forums", "@vitnode/forum.topics"],
+    messages: [
+      "@vitnode/forum.forums",
+      "@vitnode/forum.topics",
+      "@vitnode/forum.polls",
+      "core.tags",
+    ],
     pendingComponent: FormPendingSkeleton,
   }),
 
@@ -91,9 +107,11 @@ export const routes = definePluginRoutes([
     messages: [
       "@vitnode/forum.forums",
       "@vitnode/forum.topics",
+      "@vitnode/forum.polls",
       "core.comments",
       "core.follow",
       "core.reactions",
+      "core.tags",
       "core.views",
     ],
     pendingComponent: RoutePendingSkeleton,

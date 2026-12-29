@@ -95,10 +95,10 @@ interface AdminNavItem extends Pick<
  * },
  * ```
  */
-export type AdminNavDeclaration = AdminNavItem & {
-  /** Nested links. Their icons show in search only, falling back to the parent's. */
+export type AdminNavDeclaration = {
+  /** Nested links inherit the parent’s icon in the sidebar and search unless they supply their own. */
   items?: AdminNavItem[];
-};
+} & AdminNavItem;
 
 /** A content type, as much of it as the sidebar reads: what it is, and its icon. */
 export type AdminNavContentType = Pick<
@@ -119,7 +119,7 @@ export interface ContentContainerFrontendRegistration {
  * links - plus the widgets it offers on the AdminCP dashboard. A plugin exports
  * it as `adminNav` from its `admin/nav` module; the VitNode Vite plugin
  * discovers that export and lists it in the app's generated
- * `src/admin-nav.gen.ts`, which the AdminCP shell loads. Browser-safe.
+ * `src/generated/admin-nav.gen.ts`, which the AdminCP shell loads. Browser-safe.
  *
  * @example
  * ```tsx
@@ -186,7 +186,7 @@ export interface AdminDashboardWidget {
   defaultEnabled?: boolean;
   /** Height when first placed. Defaults to `1`. */
   defaultRows?: AdminDashboardWidgetRows;
-  /** Width when first placed. Defaults to `minSpan`. */
+  /** Initial width in thirds. Medium widgets can share a fresh board equally. Defaults to `minSpan`. */
   defaultSpan?: AdminDashboardWidgetSpan;
   /**
    * Renders the body edge to edge inside the widget's panel, without its
@@ -196,7 +196,7 @@ export interface AdminDashboardWidget {
   icon?: React.ReactNode;
   /** Unique within the plugin; the board namespaces it as `{pluginId}:{id}`. */
   id: string;
-  /** The narrowest the admin can resize it to. Defaults to `1`. */
+  /** Minimum width. Values 1, 2 and 3 allow a quarter, two thirds and full width respectively. Defaults to `1`. */
   minSpan?: AdminDashboardWidgetSpan;
   /**
    * Hides the widget from admins without this admin permission - a reference
@@ -281,7 +281,7 @@ export interface ContentTypeFrontendRegistration {
  * A plugin's Content Engine AdminCP screens: custom cells, fields and form
  * layouts per content type. A plugin exports it as `adminContent` from its
  * `admin/content` module; the VitNode Vite plugin lists it in the app's
- * generated `src/content-registry.gen.ts`, which the app loads lazily before an
+ * generated `src/generated/content-registry.gen.ts`, which the app loads lazily before an
  * `/admin/content` route runs. Browser-safe, but heavy - it carries editor code.
  */
 export interface ContentFrontendPluginSource {
@@ -389,14 +389,9 @@ export interface BuildPluginReturn<P extends string = string> {
    * Every locale file this plugin ships, as literal `*.json` specifiers an
    * app's bundler can resolve - `{ en: "@acme/blog/locales/en.json" }`.
    *
-   * Declared rather than derived from `pluginId`, because where a package keeps
-   * its JSON is the package's own business and its `exports` map is what
-   * decides whether a path resolves at all.
-   *
-   * This is what an app's translations are actually loaded from. `messages`
-   * below is the plugin's own barrel, whose `import("./en.json")` is relative
-   * to the plugin's build output and so is a specifier no host bundler can
-   * follow.
+   * An app's translations are loaded from this. `messages` below is the
+   * plugin's own barrel, whose `import("./en.json")` is relative to the
+   * plugin's build output, which no host bundler can follow.
    */
   localeFiles?: LocaleFilesMap;
   /** The plugin's generated manifest (`src/manifest.gen.ts`). */

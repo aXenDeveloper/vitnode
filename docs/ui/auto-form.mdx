@@ -1,0 +1,694 @@
+---
+title: Auto Form
+description: AutoForm builds validated forms from a Zod schema on TanStack Form, with tabs, conditional fields, arrays and custom layouts.
+icon: ClipboardText
+---
+
+## Preview
+
+<Playground
+  name="auto-form"
+  type={{
+    formSchema: {
+      description:
+        'Zod object that drives validation, defaults and attributes.',
+      type: 'z.ZodObject',
+      required: true,
+    },
+    fields: {
+      description: 'Field definitions, rendered in order.',
+      type: '{ id, component, tab?, hidden?, children? }[]',
+      required: true,
+    },
+    onSubmit: {
+      description: 'Runs with valid values only.',
+      type: '(values, form, { captchaToken, intent }) => void | Promise<void>',
+    },
+    mode: {
+      description: 'When field messages appear.',
+      type: 'onTouched | onBlur | onChange | all | onSubmit',
+      default: 'onTouched',
+    },
+    fieldLayout: {
+      description:
+        'How each field is laid out. `split` puts label, tip and description on the left and the control on the right.',
+      type: 'stacked | split',
+      default: 'stacked',
+    },
+    tabs: {
+      description: 'Splits fields into tabs. Fields pick one with `tab`.',
+      type: '{ value: string; label: ReactNode }[]',
+    },
+    layout: {
+      description:
+        'Places rendered fields yourself. No submit button is added, use `AutoFormSubmitButton`.',
+      type: '(rendered: Record<string, ReactNode>) => ReactNode',
+    },
+    submitButtonProps: {
+      description: 'Props for the default submit button.',
+      type: 'ButtonProps',
+    },
+    stickyFooter: {
+      description:
+        'Replaces the submit button with a save bar fixed to the bottom of the screen. Ignored in a Dialog.',
+      type: 'boolean',
+      default: 'false',
+    },
+    stickyHeader: {
+      description:
+        "Adds a save bar that slides in at the top once the form's start scrolls away. Ignored in a Dialog.",
+      type: 'boolean',
+      default: 'false',
+    },
+    captcha: {
+      description: "The route's captcha config. Adds the widget and a token.",
+      type: 'RouteCaptcha',
+    },
+    canSubmitWhenInvalid: {
+      description: "Passed to TanStack Form's option of the same name.",
+      type: 'boolean',
+      default: 'true',
+    },
+    children: {
+      description: 'Rendered after the fields, before the submit button.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+Other `<form>` props (`className`, `id`, `onKeyDown`) go to the form element.
+
+## Usage
+
+```tsx
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
+import { z } from 'zod'
+
+const formSchema = z.object({
+  username: z.string().min(3, 'Use at least 3 characters.').default(''),
+  email: z.email().describe('Only used for notifications.').default(''),
+})
+```
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'username',
+      component: (props) => <AutoFormInput {...props} label="Username" />,
+    },
+    {
+      id: 'email',
+      component: (props) => (
+        <AutoFormInput {...props} label="Email" type="email" />
+      ),
+    },
+  ]}
+  onSubmit={(values) => {
+    toast.success('Account created', { description: values.username })
+  }}
+/>
+```
+
+The schema drives validation, defaults and HTML attributes. Each field's `id`
+points at a schema key, and `component` decides how it looks.
+
+## Field types
+
+Import each one from `@vitnode/core/components/form/fields/<file>`. Spread
+`props` first, then your own props: spread last, the schema's empty
+`description` overwrites yours.
+
+| Component                | File              | Docs                                              |
+| ------------------------ | ----------------- | ------------------------------------------------- |
+| `AutoFormInput`          | `input`           | [Input](/docs/ui/input)                           |
+| `AutoFormTextarea`       | `textarea`        | [Textarea](/docs/ui/textarea)                     |
+| `AutoFormCheckbox`       | `checkbox`        | [Checkbox](/docs/ui/checkbox)                     |
+| `AutoFormSwitch`         | `switch`          | [Switch](/docs/ui/switch)                         |
+| `AutoFormRadioGroup`     | `radio-group`     | [Radio Group](/docs/ui/radio-group)               |
+| `AutoFormSelect`         | `select`          | [Select](/docs/ui/select)                         |
+| `AutoFormCombobox`       | `combobox`        | [Combobox](/docs/ui/combobox)                     |
+| `AutoFormCascader`       | `cascader`        | [Cascader](/docs/ui/cascader)                     |
+| `AutoFormNumber`         | `number`          | [Number Field](/docs/ui/number-field)             |
+| `AutoFormNullableNumber` | `nullable-number` | [Nullable Number](/docs/ui/nullable-number)       |
+| `AutoFormSlider`         | `slider`          | [Slider](/docs/ui/slider)                         |
+| `AutoFormInputOTP`       | `input-otp`       | [Input OTP](/docs/ui/input-otp)                   |
+| `AutoFormColor`          | `color`           | [Color](/docs/ui/color)                           |
+| `AutoFormEmojiIcon`      | `emoji-icon`      | [Emoji & Icon Picker](/docs/ui/emoji-icon-picker) |
+| `AutoFormEditor`         | `editor`          | [Editor](/docs/ui/editor)                         |
+| `AutoFormFile`           | `file`            | [Attachment](/docs/ui/attachment)                 |
+| `AutoFormFiles`          | `files`           | [Attachment](/docs/ui/attachment)                 |
+| `AutoFormRoles`          | `input-roles`     | [Roles](/docs/ui/roles)                           |
+| `AutoFormUser`           | `input-users`     | [User](/docs/ui/user)                             |
+| `AutoFormDatePicker`     | `date-picker`     | [Date Picker](/docs/ui/date-picker)               |
+| `AutoFormDateRangePicker` | `date-range-picker` | [Date range picker](/docs/ui/date-range-picker) |
+| `AutoFormTimePicker` | `time-picker` | [Time picker](/docs/ui/time-picker) |
+| `AutoFormTagInput` | `tag-input` | [Tag input](/docs/ui/tag-input) |
+| `AutoFormDateTime`       | `date-time`       | -                                                 |
+| `AutoFormArray`          | `array`           | [Arrays](#arrays)                                 |
+
+Every field takes `label`, `labelRight` (content pinned to the label's right
+edge), `description` and [`tip`](#field-tips).
+
+## Field tips
+
+<Preview name="auto-form-tip" className="*:max-w-full" />
+
+`tip` adds a question-mark button after the label that opens a bubble with
+extra help. Every built-in field supports it, `AutoFormArray` included. A radio
+option can have its own `tip` too: see [Radio Group](/docs/ui/radio-group).
+
+```tsx
+{
+  id: "slug",
+  component: props => (
+    <AutoFormInput
+      {...props}
+      label={t("slug.label")}
+      description={t("slug.description")}
+      tip={t("slug.tip")}
+      labelRight={<Badge variant="secondary">{t("public")}</Badge>}
+    />
+  ),
+}
+```
+
+With [settings rows](#settings-rows), the label, tip and description move to
+the left of the control.
+
+| Prop          | Shows                                     | Use it for                               |
+| ------------- | ----------------------------------------- | ---------------------------------------- |
+| `label`       | Always, above the control                 | The field's name                         |
+| `description` | Always, below the control                 | What the field does, in one line         |
+| `tip`         | Only when asked, in a bubble by the label | Background, edge cases, "why would I..." |
+| `labelRight`  | Always, at the end of the label row       | Actions, badges, a language switcher     |
+
+| Input    | Open                                    | Close                       |
+| -------- | --------------------------------------- | --------------------------- |
+| Mouse    | Hover the icon, or click it to pin open | Click the icon or elsewhere |
+| Touch    | Tap the icon                            | Tap the icon or elsewhere   |
+| Keyboard | Tab to the icon, then Enter or Space    | Escape                      |
+
+Pressing the icon never focuses the control, toggles a checkbox or switch, or
+submits the form. A failed submit still focuses the invalid control, not the
+icon. Empty values (`undefined`, `""`, `false`) render no icon, so
+`tip={isAdmin && t("slug.tip")}` is fine.
+
+Translate the tip with `use-intl`, like the label. In a
+[multi-language field](#multi-language-fields) it stays in the UI language.
+
+## Schema
+
+```ts
+const formSchema = z.object({
+  username: z.string().min(3).max(20).default('captain'),
+  bio: z.string().describe('Shown on your profile card.').optional(),
+  role: z.enum(['member', 'admin']).default('member'),
+})
+```
+
+- Fields are required unless marked `.optional()`, which adds an "Optional"
+  hint next to the label.
+- `.default()` sets the starting value. Give required strings `.default('')`:
+  without it an untouched field says "expected string, received undefined"
+  instead of your `.min()` message.
+- `.describe()` becomes the description, unless you pass `description`.
+- String `.min()`, `.max()` and `.regex()` become `minLength`, `maxLength` and
+  `pattern` on the control. `z.enum()` values feed selects and radio groups.
+- Any Zod check works, `.refine()` included. Its `message` is what users see.
+
+## Validation
+
+`FormMessage` opens space for an error and closes it when the value is valid.
+Keep it mounted below the control so it can announce changes and finish closing.
+
+By default a message appears once you leave a field, then updates as you type.
+
+| `mode`                  | A field's message appears…     |
+| ----------------------- | ------------------------------ |
+| `"onTouched"` (default) | once the field has been left   |
+| `"onBlur"`              | once the field has been left   |
+| `"onChange"` / `"all"`  | as soon as the field is edited |
+| `"onSubmit"`            | after the first submit attempt |
+
+The submit button stays enabled while the form is invalid. Pressing it skips
+`onSubmit`: every message appears, invalid fields shake, and focus jumps to the
+first one.
+
+```tsx
+<AutoForm formSchema={formSchema} fields={fields} mode="onChange" />
+```
+
+## Submit
+
+`onSubmit` receives the parsed values, the TanStack Form instance, and
+`{ captchaToken, intent }`. While it runs, the button shows a spinner.
+
+```tsx
+import type { AutoFormOnSubmit } from '@vitnode/core/components/form/auto-form'
+
+const onSubmit: AutoFormOnSubmit<typeof formSchema> = async (values, form) => {
+  await saveProfile(values)
+  form.reset()
+  toast.success('Profile saved', { description: values.username })
+}
+```
+
+Restyle the button with `submitButtonProps`:
+
+```tsx
+<AutoForm
+  submitButtonProps={{ children: 'Save changes', variant: 'outline' }}
+/>
+```
+
+Pass a route's `captcha` config and the button waits for the captcha to load.
+Send `captchaToken` with your request.
+
+<Callout>
+  Inside a [Dialog](/docs/ui/dialog), AutoForm renders a footer with Cancel and
+  Save, and the dialog asks before closing with unsaved changes. Closing or
+  reloading the browser tab with unsaved changes asks too. In-app navigation is
+  not blocked.
+</Callout>
+
+### Sticky save bar
+
+<Preview name="auto-form-sticky-footer" className="*:max-w-full" />
+
+`stickyFooter` moves the submit button into a bar fixed to the bottom of the
+screen, for long settings pages. Once something changes, the bar says "Unsaved
+changes", shows Discard and enables Save. The note cross-fades and Discard
+fades in and out, except with reduced motion.
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={fields}
+  stickyFooter
+  onSubmit={async (values, form) => {
+    await saveSettings(values)
+    form.reset(values)
+  }}
+/>
+```
+
+Call `form.reset(values)` after a successful save: Discard returns to the
+default values, and the reset makes the saved values the new defaults.
+`submitButtonProps.children` replaces the save icon and label, and
+`submitButtonProps.disabled` still blocks saving. Inside a
+[Dialog](/docs/ui/dialog), `stickyFooter` is ignored.
+
+With a custom [`layout`](#layout), `stickyFooter` adds the bar after your
+layout. To place the bar yourself or show a note after a save, render
+`AutoFormStickyFooter` at the end of the layout:
+
+```tsx
+import { AutoFormStickyFooter } from '@vitnode/core/components/form/auto-form-sticky-footer'
+```
+
+```tsx
+<AutoForm
+  layout={(rendered) => (
+    <>
+      {rendered.name}
+      {rendered.rules}
+      <AutoFormStickyFooter
+        className="-mx-4 px-4 sm:-mx-6 sm:px-6"
+        status={savedAt ? 'All changes saved.' : null}
+      />
+    </>
+  )}
+/>
+```
+
+| Prop        | Type        | Default              | Description                                                                      |
+| ----------- | ----------- | -------------------- | -------------------------------------------------------------------------------- |
+| `children`  | `ReactNode` | Save icon and "Save" | The submit button's content.                                                     |
+| `status`    | `ReactNode` | -                    | Shown instead of "Unsaved changes" while nothing is unsaved.                     |
+| `disabled`  | `boolean`   | `false`              | Disables Save even with unsaved changes.                                         |
+| `canSubmitUnchanged` | `boolean` | `false` | Keeps Save enabled with nothing edited, for a form whose starting values are worth saving. |
+| `className` | `string`    | -                    | The bar spans its parent. Negative margins run it edge to edge in a padded page. |
+
+### Sticky bar at the top
+
+For long editors whose actions sit in the page heading, `stickyHeader` adds a
+bar that slides in at the top once the form's start scrolls out of view. It
+shows "Unsaved changes" and Save, and the form keeps its own submit button.
+The bar slides down 8px and fades in over 200ms, and leaves faster. With
+reduced motion it only fades.
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={fields}
+  stickyHeader
+  onSubmit={save}
+/>
+```
+
+To add tabs or actions to the bar, render `AutoFormStickyHeader` in a custom
+[`layout`](#layout), right after the page heading:
+
+```tsx
+import { AutoFormStickyHeader } from '@vitnode/core/components/form/auto-form-sticky-header'
+```
+
+```tsx
+<AutoForm
+  layout={(rendered) => (
+    <>
+      <PageTitle h1="Edit article">
+        <AutoFormSubmitButton>Save</AutoFormSubmitButton>
+      </PageTitle>
+      <AutoFormStickyHeader
+        actions={<PreviewButton />}
+        trailing={<PublishButton />}
+      >
+        <LanguageTabs />
+      </AutoFormStickyHeader>
+      {rendered.title}
+      {rendered.body}
+    </>
+  )}
+/>
+```
+
+| Prop                 | Type                     | Default              | Description                                                                                        |
+| -------------------- | ------------------------ | -------------------- | -------------------------------------------------------------------------------------------------- |
+| `children`           | `ReactNode`              | -                    | Content at the start of the bar, e.g. language tabs.                                               |
+| `actions`            | `ReactNode`              | -                    | Buttons before Save, e.g. a preview.                                                               |
+| `trailing`           | `ReactNode`              | -                    | After Save, e.g. a primary Publish.                                                                |
+| `submit`             | `ReactNode`              | Save icon and "Save" | The submit button's content.                                                                       |
+| `submitVariant`      | `ButtonProps['variant']` | `"outline"`          | Lets a `trailing` primary action stand out.                                                        |
+| `disabled`           | `boolean`                | `false`              | Disables Save.                                                                                     |
+| `containerClassName` | `string`                 | -                    | Classes of the zero-height sticky element, e.g. a negative margin that cancels the parent's `gap`. |
+
+### Errors from the server
+
+<Preview name="auto-form-server-error" className="*:max-w-full" />
+
+`setFormFieldError` puts an API error on a field. It focuses the field, blocks
+submit while the rejected value stays, and clears once the user edits it.
+
+```tsx
+import { setFormFieldError } from "@vitnode/core/components/form/auto-form";
+
+onSubmit={async (values, form) => {
+  const res = await updateUsername(values);
+  if (res.status === 409) {
+    setFormFieldError(form, "username", "That username is taken. Try another one.");
+  }
+}}
+```
+
+## Steps
+
+Use a [stepper form](/docs/ui/stepper-form) when a later choice depends on an
+earlier answer. Supply `steps` on `AutoForm` and set each field’s `step` to
+the matching step value. Continue checks the current fields. Going back
+preserves the answers. The last step validates the complete form before saving.
+
+## Tabs
+
+<Preview name="auto-form-tabs" className="*:max-w-full" />
+
+Pass `tabs` and tag fields with `tab`. Untagged fields go to the first tab. All
+panels stay mounted, so values survive tab switches. A failed submit switches
+to the tab with the first error, and tabs hiding an error get a red dot.
+
+```tsx
+<AutoForm
+  tabs={[
+    { value: 'general', label: 'General' },
+    { value: 'seo', label: 'SEO' },
+  ]}
+  fields={[
+    {
+      id: 'name',
+      component: (props) => <AutoFormInput {...props} label="Name" />,
+    },
+    {
+      id: 'metaTitle',
+      tab: 'seo',
+      component: (props) => <AutoFormInput {...props} label="Meta title" />,
+    },
+  ]}
+/>
+```
+
+## Conditional fields
+
+<Preview name="auto-form-conditional" className="*:max-w-full" />
+
+`hidden` gets the live values. Return `true` to hide the field.
+
+```tsx
+{
+  id: "password",
+  hidden: values => values.visibility !== "password",
+  component: props => <AutoFormInput {...props} label="Forum password" type="password" />,
+}
+```
+
+The field slides open and closed, and the fields below move with it. With
+reduced motion it swaps instantly. With a custom [`layout`](#layout) the field
+leaves `rendered`, so any animation there is yours to add.
+
+<Callout type="warn">
+  Hidden fields still submit. Make them `.optional()` or give them a
+  `.default()`, or an invisible error blocks the form.
+</Callout>
+
+<Callout>
+  The slide uses the form's default spacing between fields. Change it with
+  `className` (say `gap-4`) and conditional fields land a few pixels off, so
+  keep the default gap or use `layout`.
+</Callout>
+
+### Nested fields
+
+<Preview name="auto-form-nested-fields" />
+
+Pass fields as `children` of an `AutoFormSwitch` field to show them in the
+same card while the switch is on.
+
+```tsx
+{
+  id: "allow_uploads",
+  component: props => <AutoFormSwitch {...props} label="Allow uploads" />,
+  children: [
+    {
+      id: "max_storage",
+      component: props => <AutoFormNumber {...props} label="Maximum file size" />,
+    },
+  ],
+}
+```
+
+Children unmount while the switch is off, so give them a `.default()`. They can
+have their own `hidden`. Their `tab` is ignored: they live in the parent's tab.
+
+## Arrays
+
+<Preview name="auto-form-array" className="*:max-w-full" />
+
+`AutoFormArray` edits a `z.array(z.object(...))` as rows you can add and
+remove. Schema `.min()` and `.max()` limit the rows.
+
+```tsx
+{
+  id: "links",
+  component: props => (
+    <AutoFormArray
+      {...props}
+      label="Sidebar links"
+      addButtonLabel="Add link"
+      fields={[
+        { id: "title", component: p => <AutoFormInput {...p} label="Title" /> },
+        { id: "url", component: p => <AutoFormInput {...p} label="URL" /> },
+      ]}
+    />
+  ),
+}
+```
+
+| Prop               | Type                              | Default                  |
+| ------------------ | --------------------------------- | ------------------------ |
+| `fields`           | `{ id, component, className? }[]` | required                 |
+| `addButtonLabel`   | `string`                          | `"Add item"`, translated |
+| `minItems`         | `number`                          | schema `.min()` or `0`   |
+| `maxItems`         | `number`                          | schema `.max()`          |
+| `showRemoveButton` | `boolean`                         | `true`                   |
+| `className`        | `string`                          | -                        |
+
+## Settings rows
+
+<Preview name="auto-form-split" className="*:max-w-full" />
+
+`fieldLayout="split"` turns every field into a settings row: label, tip and
+description on the left, the control on the right, and a line between rows.
+Use it for long settings pages and wide dialogs.
+
+```tsx
+<AutoForm fieldLayout="split" formSchema={formSchema} fields={fields} />
+```
+
+- Below 42rem of form width (not screen width), rows stack like the default
+  layout, so a split form in a narrow dialog stacks too. Switches and
+  checkboxes stay at the end of their label row.
+- [Nested fields](#nested-fields) open under their switch, in the right
+  column, stacked.
+- [Arrays](#arrays) keep their label on the left and their rows on the right.
+- Tabs, conditional fields and a custom [`layout`](#layout) work as usual.
+
+A [custom field](#custom-fields) built from `AutoFormLabel` and `AutoFormDesc`
+lands in the right columns. To render different markup in a split row, read
+the layout:
+
+```tsx
+import { useAutoFormFieldLayout } from '@vitnode/core/components/form/common/field-layout'
+
+const isSplit = useAutoFormFieldLayout() === 'split'
+```
+
+## Layout
+
+For a simple grid, `className` is enough:
+
+```tsx
+<AutoForm className="grid grid-cols-1 gap-4 md:grid-cols-2" />
+```
+
+<Preview name="auto-form-layout" className="*:max-w-full" />
+
+For full control, `layout` receives every rendered field by `id`. Place the
+submit button with `AutoFormSubmitButton`, or end the layout with a
+[sticky save bar](#sticky-save-bar). Give each `AutoFormSubmitButton` an
+`intent` to tell them apart in `onSubmit`.
+
+```tsx
+import {
+  AutoForm,
+  AutoFormSubmitButton,
+} from '@vitnode/core/components/form/auto-form'
+```
+
+```tsx
+<AutoForm
+  layout={(rendered) => (
+    <>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {rendered.firstName}
+        {rendered.lastName}
+      </div>
+      <AutoFormSubmitButton intent="draft" variant="ghost">
+        Save draft
+      </AutoFormSubmitButton>
+      <AutoFormSubmitButton intent="publish">Publish</AutoFormSubmitButton>
+    </>
+  )}
+  onSubmit={(values, form, { intent }) => {}}
+/>
+```
+
+## Custom fields
+
+<Preview name="auto-form-custom-field" className="*:max-w-full" />
+
+A field is any component. Build it from these parts to get the same ids, ARIA
+and errors as the built-in fields:
+
+- `AutoFormLabel` and `AutoFormDesc` render the label and description. Pass
+  `tip` to `AutoFormLabel` for the [help icon](#field-tips).
+- `FormControl` passes `id`, `aria-invalid` and `aria-describedby` to its child.
+- `FormMessage` shows the field's errors.
+
+Type `field` with `FormFieldApi<TValue>` so a wrong value is a build error.
+`field.onChange` takes the value or a DOM change event.
+
+```tsx
+import type {
+  FormFieldApi,
+  ItemAutoFormComponentProps,
+} from '@vitnode/core/components/form/auto-form'
+import { AutoFormDesc } from '@vitnode/core/components/form/common/desc'
+import { AutoFormLabel } from '@vitnode/core/components/form/common/label'
+import { FormControl, FormMessage } from '@vitnode/core/components/ui/form'
+
+const SlowModeField = ({
+  label,
+  description,
+  tip,
+  field,
+}: Omit<ItemAutoFormComponentProps, 'field'> & {
+  field: FormFieldApi<number>
+}) => (
+  <>
+    <AutoFormLabel tip={tip}>{label}</AutoFormLabel>
+    <FormControl>
+      <input
+        type="range"
+        max={120}
+        name={field.name}
+        value={field.value}
+        onBlur={field.onBlur}
+        onChange={(e) => field.onChange(Number(e.target.value))}
+      />
+    </FormControl>
+    {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
+    <FormMessage />
+  </>
+)
+```
+
+For a two-column settings row, wrap the parts in [Field](/docs/ui/field#inside-a-custom-autoform-field).
+
+## Multi-language fields
+
+`AutoFormInput`, `AutoFormTextarea` and `AutoFormEditor` take `multiLang`. The
+value becomes `{ languageCode, value }[]`. With more than one enabled language,
+a language select switches the language you edit, not the app locale.
+
+```ts
+import { multiLangValueSchema } from '@vitnode/core/lib/helpers/multi-lang'
+
+const formSchema = z.object({
+  name: multiLangValueSchema({ minLength: 1, maxLength: 255 }).min(1),
+})
+```
+
+```tsx
+{ id: "name", component: props => <AutoFormInput {...props} label="Name" multiLang /> }
+```
+
+- `minLength` and `maxLength` apply to each language's value.
+- Languages come from [`i18n.locales`](/docs/dev/i18n), minus any with
+  [`enabled: false`](/docs/dev/i18n#disabling-one).
+- The select opens on the first language with text: yours, then the form's
+  default (a content type's `defaultLocale`), then any other. Empty editor
+  markup like `<p></p>` counts as empty.
+
+### Saving to the backend
+
+`saveLanguageWords` stores the array in `core_languages_words`, replacing old
+rows in one transaction.
+
+```ts title="plugins/{plugin_name}/src/api/routes/create-category.route.ts"
+import { saveLanguageWords } from '@vitnode/api/lib/save-language-words'
+
+await saveLanguageWords(c, {
+  pluginCode: 'blog',
+  tableName: 'blog_categories',
+  variable: 'name',
+  itemId: category.id,
+  values: name,
+})
+```
+
+To prefill an edit form, query `core_languages_words` by the same
+`(pluginCode, tableName, variable, itemId)` and return
+`{ languageCode, value }[]`, like
+[`resolveRoleNames`](/docs/dev/working-with-users/roles) does.

@@ -6,8 +6,6 @@ const Page = () => null;
 
 describe("readPluginRouteModule", () => {
   it("accepts the smallest module a plugin can ship", () => {
-    // The prototype's contract, unchanged: a default export and nothing else.
-    // Every plugin page that exists today still passes.
     const checked = readPluginRouteModule({ default: Page }, "p:page");
 
     expect(checked.component).toBe(Page);
@@ -53,8 +51,8 @@ describe("readPluginRouteModule", () => {
   );
 
   /**
-   * Without this the failure is React's "type is invalid" from inside a lazy
-   * component, three frames from the plugin that caused it and naming nothing.
+   * Without this the failure is React's "type is invalid", naming nothing about
+   * the plugin that caused it.
    */
   it("refuses a module with no default export, naming the route", () => {
     expect(() =>
@@ -82,10 +80,7 @@ describe("readPluginRouteModule", () => {
     },
   );
 
-  /**
-   * `false` is the one non-function a `breadcrumb` may be: it is how a page says
-   * "leave me out of the trail" on purpose, rather than by saying nothing.
-   */
+  /** How a page says "leave me out of the trail" on purpose. */
   it("keeps `breadcrumb: false`", () => {
     const checked = readPluginRouteModule(
       { default: Page, route: { breadcrumb: false } },
@@ -117,10 +112,7 @@ describe("readPluginRouteModule", () => {
     );
   });
 
-  /**
-   * A crumb whose answer is computed writes `null`, not `false`, and both mean
-   * the same thing to a trail.
-   */
+  /** What a crumb whose answer is computed writes. */
   it("keeps a `route.breadcrumb` of null", () => {
     const checked = readPluginRouteModule(
       { default: Page, route: { breadcrumb: null } },

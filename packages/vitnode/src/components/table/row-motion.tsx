@@ -59,23 +59,26 @@ export const AnimatedTableRow = ({
 }) => {
   const shouldReduceMotion = useReducedMotion();
 
-  if (!motion || shouldReduceMotion) {
-    return <TableRow className={className} {...props} />;
+  const rowClassName = cn(
+    "bg-card hover:bg-[color-mix(in_oklab,var(--muted)_60%,var(--card))] has-aria-expanded:bg-[color-mix(in_oklab,var(--muted)_60%,var(--card))]",
+    "data-[state=selected]:bg-[color-mix(in_oklab,var(--primary)_6%,var(--card))] data-[state=selected]:hover:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))]",
+    className,
+  );
+
+  if (!motion) {
+    return <TableRow className={rowClassName} {...props} />;
   }
 
   return (
     <MotionTableRow
       {...props}
       animate={{ opacity: 1 }}
-      className={cn(
-        "bg-card border-b-0 shadow-[inset_0_-1px_0_var(--color-border)] last:shadow-none",
-        className,
-      )}
+      className={rowClassName}
       initial={motion.entering ? { opacity: 0 } : false}
-      layout="position"
+      layout={shouldReduceMotion ? false : "position"}
       transition={{
-        layout: { type: "spring", duration: 0.35, bounce: 0 },
-        opacity: { duration: 0.25, ease: EASE_OUT },
+        layout: { duration: 0.24, ease: [0.4, 0, 0.2, 1] },
+        opacity: { duration: 0.15, ease: EASE_OUT },
       }}
     />
   );

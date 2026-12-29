@@ -5,24 +5,20 @@ import { buildRoute } from "@/builders";
 import { core_files_alt } from "@/database/files";
 import { filesAltUpdatedEvent } from "@/events/files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 export const deleteFileAltAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canEditAlt,
   route: {
     method: "delete",
-    description: "Remove an image's ALT text in one language.",
+    description: "Remove an image's alt text in one language.",
     path: "/{id}/alt",
     request: {
       params: z.object({ id: z.coerce.number().int() }),
       query: z.object({ languageCode: z.string().min(2).max(32) }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Removed",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Removed"),
     },
   },
   handler: async c => {

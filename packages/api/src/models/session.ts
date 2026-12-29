@@ -3,11 +3,18 @@ import type { Context } from "hono";
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 
+import { core_user_account_holds } from "@/database/account-holds";
 import { core_push_subscriptions } from "@/database/push-subscriptions";
 import { core_sessions } from "@/database/sessions";
+import { core_users } from "@/database/users";
+import {
+  bindAuthProof,
+  holdInForceSince,
+  lockAccountForSession,
+} from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
-import { hashSessionToken } from "@/lib/session-token";
+import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 import { realtime } from "@/ws/registry";
 
 import { DeviceModel } from "./device";
@@ -28,29 +35,75 @@ export class SessionModel {
   protected readonly c: Context;
 
   /**
+   * This request's session as the database has it now, or `null` once it
+   * expired, was revoked or its account is on hold. Read on every signed-in
+   * request, so a cached user can never outlive the session it came from.
+   */
+  private async findLiveSession() {
+    const token = getCookie(
+      this.c,
+      this.c.get("core").authorization.cookieName,
+    );
+    if (!token) return null;
+
+    const [device, hashedToken] = await Promise.all([
+      new DeviceModel(this.c).getExistingDeviceId(),
+      hashSessionToken(token),
+    ]);
+    if (!device) return null;
+
+    const now = new Date();
+    const [row] = await this.c
+      .get("db")
+      .select({
+        expiresAt: core_sessions.expiresAt,
+        holdId: core_user_account_holds.id,
+        revision: core_users.authRevision,
+        userId: core_sessions.userId,
+      })
+      .from(core_sessions)
+      .innerJoin(core_users, eq(core_users.id, core_sessions.userId))
+      .leftJoin(
+        core_user_account_holds,
+        and(
+          eq(core_user_account_holds.userId, core_sessions.userId),
+          holdInForceSince(now),
+        ),
+      )
+      .where(
+        and(
+          eq(core_sessions.token, hashedToken),
+          eq(core_sessions.deviceId, device.id),
+          gt(core_sessions.expiresAt, now),
+        ),
+      )
+      .limit(1);
+
+    return {
+      cacheKey: sessionCacheKey(hashedToken, device.id),
+      session: row && !row.holdId ? row : null,
+    };
+  }
+
+  /**
    * @param options.identityConfirmed The sign-in used a second factor, so
    * actions behind "confirm it's you" need no new code for a while.
+   *
+   * @throws {AccountHeldError} 403 while the account is on hold, or when the
+   * sign-in began before a hold; 403 while an imported authenticator still has
+   * to be replaced. No cookie is set.
    */
   async createSessionByUserId(
     userId: number,
     { identityConfirmed = false }: { identityConfirmed?: boolean } = {},
   ) {
-    // Generate secure random bytes using Web Crypto API
-    const randomBytes = new Uint8Array(64);
-    crypto.getRandomValues(randomBytes);
-
-    let token = "";
-    for (const byte of randomBytes) {
-      token += byte.toString(16).padStart(2, "0");
-    }
-
+    const token = createRandomToken(64);
     const device = await new DeviceModel(this.c).getOrCreateDeviceId();
     const hashedToken = await hashSessionToken(token);
 
-    await this.c
-      .get("db")
-      .insert(core_sessions)
-      .values({
+    await this.c.get("db").transaction(async tx => {
+      await lockAccountForSession(this.c, tx, userId);
+      await tx.insert(core_sessions).values({
         token: hashedToken,
         userId,
         expiresAt: new Date(
@@ -59,6 +112,7 @@ export class SessionModel {
         deviceId: device.id,
         identityConfirmedAt: identityConfirmed ? new Date() : null,
       });
+    });
 
     setAuthCookie(this.c, this.c.get("core").authorization.cookieName, token, {
       expires:
@@ -79,7 +133,6 @@ export class SessionModel {
     );
     const device = await new DeviceModel(this.c).getExistingDeviceId();
 
-    // Ensure both token and deviceId exist before proceeding
     if (!(token && device?.id)) {
       deleteAuthCookie(this.c, this.c.get("core").authorization.cookieName);
 
@@ -91,7 +144,6 @@ export class SessionModel {
     const deleted = await this.c
       .get("db")
       .delete(core_sessions)
-      // Harden the query to ensure a user can only delete their own device's session
       .where(
         and(
           eq(core_sessions.token, hashedToken),
@@ -173,47 +225,22 @@ export class SessionModel {
   }
 
   async getUser() {
-    const token = getCookie(
-      this.c,
-      this.c.get("core").authorization.cookieName,
-    );
-    if (!token) return null;
+    const live = await this.findLiveSession();
+    if (!live) return null;
 
-    const [device, hashedToken] = await Promise.all([
-      new DeviceModel(this.c).getExistingDeviceId(),
-      hashSessionToken(token),
-    ]);
-    if (!device) return null;
-
-    const cache = cacheStore(this.c);
-    const cacheKey = sessionCacheKey(hashedToken, device.id);
-
-    // Fast path: a still-valid session resolved on a recent request. Only
-    // positive hits are cached, so a miss always re-runs the full lookup below.
-    const cached = await cache.getSystem<SessionUser>(cacheKey);
-    if (cached) return reviveSessionUser(cached);
-
-    const [session] = await this.c
-      .get("db")
-      .select({
-        userId: core_sessions.userId,
-        expiresAt: core_sessions.expiresAt,
-      })
-      .from(core_sessions)
-      .where(
-        and(
-          eq(core_sessions.token, hashedToken),
-          eq(core_sessions.deviceId, device.id),
-          gt(core_sessions.expiresAt, new Date()),
-        ),
-      )
-      .limit(1);
-
+    const { cacheKey, session } = live;
     if (!session) {
       deleteAuthCookie(this.c, this.c.get("core").authorization.cookieName);
 
       return null;
     }
+    bindAuthProof(this.c, session.userId, { revision: session.revision });
+
+    // Only the user's own record comes from the cache; whether there is a
+    // session at all was just read from the database.
+    const cache = cacheStore(this.c);
+    const cached = await cache.getSystem<SessionUser>(cacheKey);
+    if (cached?.id === session.userId) return reviveSessionUser(cached);
 
     const user = await new UserModel().getUserById({
       id: session.userId,
@@ -228,5 +255,14 @@ export class SessionModel {
     if (ttl > 0) await cache.setSystem(cacheKey, user, ttl);
 
     return user;
+  }
+
+  /**
+   * Whether this request's cookie still opens a session of `userId`. For a
+   * connection that outlives its request, such as a WebSocket: touches neither
+   * cookies nor cache.
+   */
+  async isLiveFor(userId: number): Promise<boolean> {
+    return (await this.findLiveSession())?.session?.userId === userId;
   }
 }

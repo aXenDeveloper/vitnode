@@ -19,7 +19,7 @@ export const createPluginQuestionsCli = async (
 
   if (optionsFromProgram.skipInstall === undefined) {
     options.install = await askConfirm({
-      message: `Would you like to ${color.blue("Install dependencies")}?`,
+      message: `Would you like to ${color.blue("install the dependencies")}?`,
     });
   }
 

@@ -86,6 +86,19 @@ export const isEditorUploadKind = (value: unknown): value is EditorUploadKind =>
   typeof value === "string" &&
   (EDITOR_UPLOAD_KINDS as readonly string[]).includes(value);
 
+/**
+ * `code` of a refused upload that would take a member over the storage their
+ * roles allow (`totalMaxStorage`).
+ */
+export const EDITOR_UPLOAD_STORAGE_FULL = "storage_full";
+
+/**
+ * `code` of a refused upload that alone is larger than all the files a member's
+ * roles let them add to one post (`maxStorageForSubmit`). The answer carries
+ * that limit as `limit`, in bytes.
+ */
+export const EDITOR_UPLOAD_SUBMISSION_LIMIT = "submission_limit";
+
 /** Largest file of `kind` an editor accepts, in bytes. */
 export const editorUploadMaxBytes = (kind: EditorUploadKind): number =>
   kind === "image"

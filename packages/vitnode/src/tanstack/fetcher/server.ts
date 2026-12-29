@@ -247,7 +247,8 @@ export type FetcherServerOptions = FetcherRequestOptions & {
  * origin. Importing it into a browser bundle fails the build.
  *
  * Resolves with the `Response` for every status except `500` and rejects on a
- * `500` or a network failure, like the universal fetcher.
+ * `500`, a network failure or a path parameter that is not one URL segment,
+ * like the universal fetcher.
  *
  * @example
  * ```ts

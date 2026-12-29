@@ -3,9 +3,9 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { listAuthorContentSubmissions } from "@/content/approvals/server/queue";
+import { json } from "@/modules/openapi";
 
 import { pageQuery, pageSchema } from "../approvals.schema";
-import { json } from "../moderation.schema";
 
 export const myApprovalsRoute = buildRoute({
   route: {

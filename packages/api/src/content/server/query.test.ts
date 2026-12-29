@@ -156,9 +156,7 @@ describe("buildFilterCondition", () => {
     expect(() => filter({ "id; drop table": 1 })).toThrow(ContentEngineError);
   });
 
-  // The public filter type already excludes these kinds. A cast, a JavaScript
-  // caller or an object assembled at runtime does not, so the runtime guard is
-  // the one that actually holds the contract.
+  // The type excludes these kinds; a cast or a JavaScript caller does not.
   it("rejects a textarea field, which has no equality filter", () => {
     expect(() => filter({ excerpt: "text" })).toThrow(
       /Field "excerpt" of kind "textarea" cannot be used as a generated equality filter/,
@@ -279,8 +277,6 @@ describe("buildFilterCondition", () => {
       );
     });
 
-    // The guard is keyed on `publication`, not on the column name, so a Stage 1
-    // content type that declares its own `status` enum is untouched by it.
     it("leaves a declared status enum on its own values", () => {
       expect(compile(filter({ status: "archived" })).params).toEqual([
         "archived",

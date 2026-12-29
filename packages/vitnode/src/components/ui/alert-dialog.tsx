@@ -14,6 +14,7 @@ import {
   dialogScrimClassName,
   dialogStackClassName,
   framedPopupClassName,
+  modalActionsClassName,
 } from "@/components/ui/modal-scrim";
 
 const AlertDialogContext = React.createContext<{
@@ -178,7 +179,8 @@ function AlertDialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
+        modalActionsClassName,
+        "sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
         className,
       )}
       data-slot="alert-dialog-footer"
@@ -195,7 +197,7 @@ function AlertDialogMedia({
   return (
     <div
       className={cn(
-        "text-muted-foreground mb-2 inline-flex size-10 items-center justify-center *:[svg]:size-10",
+        "bg-muted text-foreground mb-2 inline-flex size-10 items-center justify-center rounded-lg *:[svg]:size-6",
         className,
       )}
       data-slot="alert-dialog-media"
@@ -212,7 +214,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       className={cn(
-        "font-heading text-2xl leading-tight font-semibold tracking-tight text-balance",
+        "font-heading text-lg leading-snug font-semibold text-balance wrap-anywhere",
         className,
       )}
       data-slot="alert-dialog-title"
@@ -229,7 +231,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-sm leading-relaxed text-pretty *:[a]:underline *:[a]:underline-offset-3",
+        "text-muted-foreground *:[a]:hover:text-foreground text-sm leading-relaxed text-pretty *:[a]:underline *:[a]:underline-offset-4",
         className,
       )}
       data-slot="alert-dialog-description"
@@ -237,8 +239,6 @@ function AlertDialogDescription({
     />
   );
 }
-
-type AlertDialogButtonSize = "default" | "lg" | "sm" | "xs";
 
 /**
  * A {@link Button} that closes the dialog. `variant` and `size` default to
@@ -252,7 +252,7 @@ function AlertDialogAction({
   ...props
 }: AlertDialogPrimitive.Close.Props &
   Pick<React.ComponentProps<typeof Button>, "variant"> & {
-    size?: AlertDialogButtonSize;
+    size?: "default" | "lg" | "sm" | "xs";
   }) {
   const t = useTranslations("core.global");
 
@@ -275,25 +275,19 @@ function AlertDialogAction({
  */
 function AlertDialogCancel({
   children,
-  className,
   variant = "outline",
-  size = "default",
   ...props
-}: AlertDialogPrimitive.Close.Props &
-  Pick<React.ComponentProps<typeof Button>, "variant"> & {
-    size?: AlertDialogButtonSize;
-  }) {
+}: React.ComponentProps<typeof AlertDialogAction>) {
   const t = useTranslations("core.global");
 
   return (
-    <AlertDialogPrimitive.Close
-      className={cn(className)}
+    <AlertDialogAction
       data-slot="alert-dialog-cancel"
-      render={<Button size={size} variant={variant} />}
+      variant={variant}
       {...props}
     >
       {children ?? t("cancel")}
-    </AlertDialogPrimitive.Close>
+    </AlertDialogAction>
   );
 }
 

@@ -9,7 +9,7 @@ import { defineStaffPermissions } from "./staff-permissions";
  */
 export const coreStaffPermissions = defineStaffPermissions(manifest, {
   moderator: {
-    users: ["can_edit", "can_view_hidden_presence"],
+    users: ["can_view_hidden_presence"],
     widgets: ["can_edit"],
     site_status: ["can_access_offline"],
     warnings: [
@@ -39,6 +39,17 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_view_hidden_presence", dependsOn: ["can_view"] },
       { permission: "can_delete", dependsOn: ["can_edit"] },
       { permission: "can_reset_mfa", dependsOn: ["can_view"] },
+      { permission: "can_manage_holds", dependsOn: ["can_view"] },
+      { permission: "can_view_profile_fields", dependsOn: ["can_view"] },
+      {
+        permission: "can_edit_profile_fields",
+        dependsOn: ["can_view_profile_fields"],
+      },
+    ],
+    profile_fields: [
+      "can_view",
+      { permission: "can_manage", dependsOn: ["can_view"] },
+      { permission: "can_delete", dependsOn: ["can_manage"] },
     ],
     roles: [
       "can_view",
@@ -49,6 +60,7 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_delete_admin", dependsOn: ["can_delete"] },
       { permission: "can_manage_temporary_roles", dependsOn: ["can_view"] },
       { permission: "can_manage_promotions", dependsOn: ["can_view"] },
+      { permission: "can_manage_sanctions", dependsOn: ["can_edit"] },
     ],
     debug: [
       "can_view",
@@ -101,6 +113,13 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       "can_view",
       { permission: "can_view_sensitive", dependsOn: ["can_view"] },
       { permission: "can_export", dependsOn: ["can_view"] },
+    ],
+    tags: [
+      "can_view",
+      { permission: "can_create", dependsOn: ["can_view"] },
+      { permission: "can_edit", dependsOn: ["can_view"] },
+      { permission: "can_merge", dependsOn: ["can_view"] },
+      { permission: "can_archive", dependsOn: ["can_view"] },
     ],
     report_reasons: [
       "can_view",

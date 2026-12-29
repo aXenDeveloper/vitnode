@@ -191,8 +191,8 @@ const ReactionStepsLayout = ({
   return (
     <MotionFeatures withLayoutAndDrag>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="bg-muted/40 flex shrink-0 flex-col gap-2 border-b p-2 md:w-64 md:border-e md:border-b-0 md:p-3">
-          <div className="hidden md:block">
+        <aside className="bg-muted/40 flex shrink-0 flex-col gap-2 border-b p-2 md:w-64 md:overflow-y-auto md:border-e md:border-b-0 md:p-3">
+          <div className="hidden md:[@media(min-height:32rem)]:block">
             <ReactionLivePreview title={title} values={values} />
           </div>
           <ReactionStepNav
@@ -237,7 +237,7 @@ export const ReactionForm = ({
   const locale = useLocale();
   const formSchema = reactionFormSchema(
     reaction,
-    t("code_desc"),
+    t("code_invalid"),
     tErrors("field_required"),
   );
 

@@ -14,9 +14,9 @@ import {
 } from "@/content/approvals/server/queue";
 import { core_content_submissions } from "@/database/content-submissions";
 import { core_users } from "@/database/users";
-import { core_moderation_sanctions } from "@/database/warnings";
 import { moderationSanctionAppliedEvent } from "@/events/moderation";
 import { spammerMarkedEvent } from "@/events/spam";
+import { insertAccountSanction } from "@/lib/moderation/sanctions/write";
 import { WARNING_PERMISSIONS } from "@/lib/moderation/warnings";
 import {
   hasWarningPermission,
@@ -131,17 +131,12 @@ export const markAsSpammer = async (
 
   const hiddenCount = hideContent ? await countSpammerContent(c, userId) : 0;
   const sanctionId = await db.transaction(async tx => {
-    const [row] = await tx
-      .insert(core_moderation_sanctions)
-      .values({
-        createdById: moderator.user.id,
-        endsAt: null,
-        source: "manual",
-        startsAt: new Date(),
-        type: "suspension",
-        userId,
-      })
-      .returning({ id: core_moderation_sanctions.id });
+    const row = await insertAccountSanction(tx, {
+      actor: { type: "staff", userId: moderator.user.id },
+      endsAt: null,
+      type: "suspension",
+      userId,
+    });
     await recordWarningAudit(c, tx, {
       action: "sanction.applied",
       metadata: {
@@ -174,7 +169,7 @@ export const markAsSpammer = async (
     return row.id;
   });
 
-  await forgetSuspension(c, userId, { disconnect: true });
+  forgetSuspension(c, userId, { disconnect: true });
   const rejectedCount = await rejectPendingSubmissions(c, moderator, userId);
 
   const events = c.get("events");

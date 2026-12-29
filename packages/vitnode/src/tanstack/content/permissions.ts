@@ -30,6 +30,12 @@ export interface ContentPermissions {
    * closed, unless the visitor is a moderator with `can_comment_closed`.
    */
   canComment: boolean;
+  /**
+   * The access rules let the visitor start another top-level record where this
+   * one is filed. It says nothing about this record - `canEdit` does - nor
+   * about signing in, publishing rules or approval.
+   */
+  canCreate: boolean;
   /** `POST /{id}/delete` will work: the author when a role allows it, or a moderator with `can_delete`. */
   canDelete: boolean;
   /** The edit page will open: the owner while allowed, or a moderator with `can_edit`. */
@@ -68,10 +74,11 @@ export interface ContentPermissions {
 export interface ContentPermissionsResponse<TId extends number | string> {
   items: (Omit<
     ContentPermissions,
-    "canClose" | "canComment" | "canMove" | "canReact" | "canWarn"
+    "canClose" | "canComment" | "canCreate" | "canMove" | "canReact" | "canWarn"
   > & {
     canClose?: boolean;
     canComment?: boolean;
+    canCreate?: boolean;
     canMove?: boolean;
     canReact?: boolean;
     canWarn?: boolean;
@@ -82,6 +89,7 @@ export interface ContentPermissionsResponse<TId extends number | string> {
 const NO_PERMISSIONS: ContentPermissions = {
   canClose: false,
   canComment: false,
+  canCreate: false,
   canDelete: false,
   canEdit: false,
   canHide: false,
@@ -285,6 +293,7 @@ export const useContentPermissions = <TId extends number | string>({
         ? {
             canClose: item.canClose ?? false,
             canComment: item.canComment ?? false,
+            canCreate: item.canCreate ?? false,
             canDelete: item.canDelete,
             canEdit: item.canEdit,
             canHide: item.canHide,

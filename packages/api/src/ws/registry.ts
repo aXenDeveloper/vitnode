@@ -83,7 +83,10 @@ const currentRegistry = (): WebSocketRegistry => {
  * {@link RealtimeConfigurationError} in an ordinary HTTP request, which owns
  * no sockets.
  */
-export const wsRegistry: Omit<WebSocketRegistry, "onConnectionClose"> & {
+export const wsRegistry: Omit<
+  WebSocketRegistry,
+  "activate" | "onConnectionClose"
+> & {
   /**
    * Runs `listener` when a socket that was in a room closes, with the rooms
    * and members it left - in every runtime, including Cloudflare hubs created
@@ -161,6 +164,11 @@ export const realtime: VitNodeRealtime = {
   closeUserConnections: (userId, deviceId = null) => {
     withRealtime(target => {
       target.closeUserConnections(userId, deviceId);
+    });
+  },
+  closeUsersConnections: userIds => {
+    withRealtime(target => {
+      target.closeUsersConnections(userIds);
     });
   },
   sendToUser: (userId, channel, data) => {

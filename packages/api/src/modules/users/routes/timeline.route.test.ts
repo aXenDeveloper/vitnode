@@ -101,7 +101,7 @@ it("loads previews only for displayed posts and drops extra reaction previews de
     c.set("core", core as unknown as Context["var"]["core"]);
     await next();
   });
-  app.openapi(userTimelineRoute.route, userTimelineRoute.handler);
+  app.openapi(userTimelineRoute.route, userTimelineRoute.handler as never);
   const response = await app.request("/1/timeline?first=2&lang=pl");
   expect(response.status).toBe(200);
   const result = (await response.json()) as {

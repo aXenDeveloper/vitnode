@@ -12,6 +12,7 @@ import type { AutoTranslateItemRequest } from "./query";
 import { useAutoTranslateContext } from "./scope";
 import { autoTranslateItemKey } from "./store";
 
+const NO_EXCERPTS: Record<string, number> = {};
 const subscribeToNothing = () => () => undefined;
 const zero = () => 0;
 
@@ -23,6 +24,8 @@ export interface AutoTranslation<TFields extends Record<string, unknown>> {
   canShowTranslation: boolean;
   /** A Translate action makes sense: the site allows it and the text qualifies. */
   canTranslate: boolean;
+  /** A lookup timed out or the model could not produce a usable answer. */
+  failed?: boolean;
   isPending: boolean;
   /** At least one field shows a translation. */
   isTranslated: boolean;
@@ -114,14 +117,27 @@ const isFingerprintCurrent = (
  */
 export const useAutoTranslation = <TFields extends Record<string, unknown>>({
   contentTypeId,
+  excerpts = NO_EXCERPTS,
   fields,
   id,
+  readOnly = false,
   recordLocale = null,
 }: {
   contentTypeId: string;
+  /**
+   * Rich-text fields shown as a plain-text excerpt, by name, with the length
+   * the excerpt was cut to. `fields` then holds the excerpt, and so does the
+   * translation. Declare the object outside the component.
+   */
+  excerpts?: Record<string, number>;
   /** Field name to the rich-text value the page renders, e.g. `{ body }`. */
   fields: TFields;
   id: number | string;
+  /**
+   * Only shows what the scope already knows, and never asks for it: for a
+   * second, smaller mention of a record another component translates.
+   */
+  readOnly?: boolean;
   /**
    * On a localized content type, the record's public `locale`: the language
    * it was served in. An editorial translation in the reader's language is
@@ -160,14 +176,17 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
           : signature.split("|").map(entry => {
               const at = entry.lastIndexOf(":");
 
+              const name = entry.slice(0, at);
+
               return {
+                ...(name in excerpts ? { excerpt: excerpts[name] } : {}),
                 fingerprint: entry.slice(at + 1),
-                name: entry.slice(0, at),
+                name,
               };
             }),
       id,
     }),
-    [contentTypeId, id, signature],
+    [contentTypeId, excerpts, id, signature],
   );
   const item = autoTranslateItemKey(contentTypeId, id);
 
@@ -178,17 +197,17 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
   );
 
   React.useEffect(
-    () => (enabled ? context?.register(target) : undefined),
-    [context, enabled, target],
+    () => (enabled && !readOnly ? context?.register(target) : undefined),
+    [context, enabled, readOnly, target],
   );
 
   const [element, setElement] = React.useState<Element | null>(null);
   React.useEffect(
     () =>
-      enabled && element && context
+      enabled && !readOnly && element && context
         ? context.observe(element, item)
         : undefined,
-    [context, element, enabled, item],
+    [context, element, enabled, item, readOnly],
   );
 
   const translatable = React.useMemo(
@@ -226,7 +245,25 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
     name: field.name,
     result: store.get(locale, item, field.name, field.fingerprint),
   }));
-  const active = (auto || manual) && !original;
+  const failed = results.some(({ result }) => result?.reason === "failed");
+  // A topic has one control. Keep the original together until every
+  // requested field has settled, even if its title finished immediately.
+  const softSkipped = results.some(
+    ({ result }) =>
+      result?.reason === "single_word" ||
+      result?.reason === "uncertain_language",
+  );
+
+  const unfinished =
+    softSkipped ||
+    results.some(
+      ({ result }) =>
+        !result ||
+        result.state === "pending" ||
+        result.state === "missing" ||
+        result.state === "unavailable",
+    );
+  const active = (auto || manual) && !original && !unfinished;
   const values: Record<string, unknown> = { ...fields };
   let sourceLocale: null | string = null;
   let isTranslated = false;
@@ -241,7 +278,8 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
       sourceLocale ??= result.sourceLocale ?? null;
     }
   }
-  const hasReady = results.some(({ result }) => result?.state === "ready");
+  const hasReady =
+    !unfinished && results.some(({ result }) => result?.state === "ready");
   const isPending =
     manual && results.some(({ result }) => result?.state === "pending");
   const blocked = results.every(
@@ -249,14 +287,9 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
       result?.state === "original" ||
       (result?.reason !== undefined && HARD_STOPS.has(result.reason)),
   );
-  const softSkipped = results.some(
-    ({ result }) =>
-      result?.reason === "single_word" ||
-      result?.reason === "uncertain_language",
-  );
-
   return {
     automatic: auto && !manual,
+    failed,
     canShowTranslation: hasReady && !isTranslated,
     canTranslate:
       translatable &&

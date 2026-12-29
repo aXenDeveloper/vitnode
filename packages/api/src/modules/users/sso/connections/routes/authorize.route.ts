@@ -7,6 +7,7 @@ import {
 } from "@/lib/shared/sso-profile";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
 import {
@@ -29,18 +30,13 @@ export const authorizeSsoConnectionRoute = buildRoute({
     path: "/{providerId}/authorize",
     request: {
       params: z.object({ providerId: zodSsoProviderIdParam }),
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSsoAuthorizeSchema } },
-      },
+      body: jsonBody(zodSsoAuthorizeSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ url: z.string() }) },
-        },
-        description: "The provider URL to send the browser to",
-      },
+      200: json(
+        z.object({ url: z.string() }),
+        "The provider URL to send the browser to",
+      ),
       ...SSO_CONNECTION_ERROR_RESPONSES,
     },
   },

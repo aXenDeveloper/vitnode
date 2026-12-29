@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { json } from "@/modules/openapi";
 
 import { zodSearchHitAuthor } from "../search.schema";
 
@@ -18,14 +19,7 @@ export const authorsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ authors: z.array(zodSearchHitAuthor) }),
-          },
-        },
-        description: "Authors",
-      },
+      200: json(z.object({ authors: z.array(zodSearchHitAuthor) }), "Authors"),
     },
   },
   handler: async c => {

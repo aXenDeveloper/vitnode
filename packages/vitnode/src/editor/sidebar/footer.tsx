@@ -2,32 +2,39 @@ import type { ReactElement } from "react";
 
 import {
   ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  ArrowCounterClockwiseIcon,
   EyeIcon,
   FloppyDiskIcon,
   SignOutIcon,
 } from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { EditorStatus } from "./status";
 
 import { useVisualEditor } from "../context";
+import { EditorIconButton } from "../icon-button";
 import { zoneDisplayName } from "../zones/zone-name";
 import { editorStatus } from "./status";
 
-const STATUS_DOT_CLASSES = {
-  failed: "bg-destructive",
-  saved: "bg-success",
-  saving: "bg-primary animate-pulse motion-reduce:animate-none",
-  unsaved: "bg-warn",
+const STATUS_VARIANTS = {
+  failed: "destructive",
+  saved: "success",
+  saving: "secondary",
+  unsaved: "warning",
 } as const satisfies Record<EditorStatus, string>;
 
 export const EditorSidebarFooter = (): ReactElement => {
   const {
+    canUndo,
+    canRedo,
+    undo,
+    redo,
     dirty,
     discard,
     dispatch,
@@ -52,10 +59,10 @@ export const EditorSidebarFooter = (): ReactElement => {
   const dropped = state.droppedZoneIds;
 
   return (
-    <footer className="border-border flex flex-col gap-3 border-t p-4">
+    <footer className="border-border bg-card text-card-foreground flex max-h-1/2 shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain border-t px-3 pt-2 pb-3">
       {dropped.length === 0 ? null : (
         <div
-          className="border-destructive/30 bg-destructive/10 text-destructive flex flex-col items-start gap-2 rounded-lg border p-3"
+          className="border-destructive/30 bg-destructive-soft text-destructive flex flex-col items-start gap-2 rounded-lg border p-3"
           role="alert"
         >
           <p className="text-sm leading-relaxed text-pretty">
@@ -86,46 +93,50 @@ export const EditorSidebarFooter = (): ReactElement => {
       ) : null}
 
       <div className="flex items-center justify-between gap-2">
-        <p
-          className={cn(
-            "flex min-w-0 items-center gap-2 text-sm leading-relaxed",
-            status === "failed" ? "text-destructive" : "text-muted-foreground",
-          )}
+        <Badge
+          className="min-w-0 shrink"
           role="status"
+          variant={STATUS_VARIANTS[status]}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-2 shrink-0 rounded-full transition-colors duration-150",
-              STATUS_DOT_CLASSES[status],
-            )}
-          />
           <span className="truncate">{statusLabels[status]}</span>
-        </p>
+        </Badge>
 
-        <ConfirmActionAlertDialog
-          description={t("discard_confirm")}
-          icon={<ArrowUUpLeftIcon aria-hidden weight="duotone" />}
-          onSubmit={({ onClose }) => {
-            discard();
-            onClose();
-          }}
-          submitVariant="destructive"
-          textSubmit={t("discard")}
-          title={t("discard")}
-        >
-          <Button
-            className="-me-2.5"
-            disabled={!dirty || saving}
-            size="sm"
-            variant="ghost"
+        <div className="flex items-center gap-0.5 pointer-coarse:gap-3">
+          <EditorIconButton
+            label={t("undo")}
+            disabled={!canUndo}
+            onClick={undo}
+            aria-keyshortcuts="Control+z Meta+z"
           >
-            {t("discard")}
-          </Button>
-        </ConfirmActionAlertDialog>
+            <ArrowUUpLeftIcon aria-hidden className="rtl:rotate-180" />
+          </EditorIconButton>
+          <EditorIconButton
+            label={t("redo")}
+            disabled={!canRedo}
+            onClick={redo}
+            aria-keyshortcuts="Control+Shift+z Meta+Shift+z Control+y"
+          >
+            <ArrowUUpRightIcon aria-hidden className="rtl:rotate-180" />
+          </EditorIconButton>
+          <ConfirmActionAlertDialog
+            description={t("discard_confirm")}
+            icon={<ArrowCounterClockwiseIcon aria-hidden />}
+            onSubmit={({ onClose }) => {
+              discard();
+              onClose();
+            }}
+            submitVariant="destructive"
+            textSubmit={t("discard")}
+            title={t("discard_title")}
+          >
+            <EditorIconButton label={t("discard")} disabled={!dirty || saving}>
+              <ArrowCounterClockwiseIcon aria-hidden />
+            </EditorIconButton>
+          </ConfirmActionAlertDialog>
+        </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <TooltipWithContent text={t("preview")}>
           <Button
             aria-label={t("preview")}
@@ -133,15 +144,15 @@ export const EditorSidebarFooter = (): ReactElement => {
             onClick={() => {
               setPreview(!preview);
             }}
-            size="icon"
+            size="icon-sm"
             variant="outline"
           >
             <EyeIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
 
-        <Button onClick={exit} variant="outline">
-          <SignOutIcon aria-hidden weight="duotone" />
+        <Button onClick={exit} size="sm" variant="outline">
+          <SignOutIcon aria-hidden />
           {t("finish")}
         </Button>
 
@@ -150,6 +161,7 @@ export const EditorSidebarFooter = (): ReactElement => {
           disabled={!dirty || saving || blocked}
           isLoading={saving}
           onClick={save}
+          size="sm"
         >
           <FloppyDiskIcon aria-hidden weight="duotone" />
           {t("save")}

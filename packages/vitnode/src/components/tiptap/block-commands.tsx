@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/react";
 import {
   CheckCircleIcon,
   CodeBlockIcon,
+  EyeSlashIcon,
   InfoIcon,
   ListChecksIcon,
   ListIcon,
@@ -20,6 +21,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import { togglePanel } from "./panel";
+import { toggleSpoiler } from "./spoiler/commands";
 
 export const BLOCK_COMMAND_GROUPS = ["text", "lists", "insert"] as const;
 
@@ -40,6 +42,7 @@ export type BlockCommandId =
   | "panel_warning"
   | "paragraph"
   | "quote"
+  | "spoiler"
   | "table"
   | "task_list";
 
@@ -62,21 +65,21 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "heading_1",
     group: "text",
-    icon: <TextHOneIcon aria-hidden weight="duotone" />,
+    icon: <TextHOneIcon aria-hidden />,
     keywords: ["h1", "heading", "title"],
     run: editor => editor.chain().focus().setHeading({ level: 1 }).run(),
   },
   {
     id: "heading_2",
     group: "text",
-    icon: <TextHTwoIcon aria-hidden weight="duotone" />,
+    icon: <TextHTwoIcon aria-hidden />,
     keywords: ["h2", "heading", "subtitle"],
     run: editor => editor.chain().focus().setHeading({ level: 2 }).run(),
   },
   {
     id: "heading_3",
     group: "text",
-    icon: <TextHThreeIcon aria-hidden weight="duotone" />,
+    icon: <TextHThreeIcon aria-hidden />,
     keywords: ["h3", "heading"],
     run: editor => editor.chain().focus().setHeading({ level: 3 }).run(),
   },
@@ -90,28 +93,28 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "bullet_list",
     group: "lists",
-    icon: <ListIcon aria-hidden weight="duotone" />,
+    icon: <ListIcon aria-hidden />,
     keywords: ["bullet", "list", "ul", "unordered"],
     run: editor => editor.chain().focus().toggleBulletList().run(),
   },
   {
     id: "ordered_list",
     group: "lists",
-    icon: <ListNumbersIcon aria-hidden weight="duotone" />,
+    icon: <ListNumbersIcon aria-hidden />,
     keywords: ["numbered", "list", "ol", "ordered"],
     run: editor => editor.chain().focus().toggleOrderedList().run(),
   },
   {
     id: "task_list",
     group: "lists",
-    icon: <ListChecksIcon aria-hidden weight="duotone" />,
+    icon: <ListChecksIcon aria-hidden />,
     keywords: ["task", "todo", "checkbox", "list"],
     run: editor => editor.chain().focus().toggleTaskList().run(),
   },
   {
     id: "code_block",
     group: "insert",
-    icon: <CodeBlockIcon aria-hidden weight="duotone" />,
+    icon: <CodeBlockIcon aria-hidden />,
     keywords: ["code", "snippet", "pre"],
     run: editor => editor.chain().focus().toggleCodeBlock().run(),
   },
@@ -130,7 +133,7 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "divider",
     group: "insert",
-    icon: <MinusIcon aria-hidden weight="duotone" />,
+    icon: <MinusIcon aria-hidden />,
     keywords: ["divider", "hr", "line", "separator"],
     run: editor => editor.chain().focus().setHorizontalRule().run(),
   },
@@ -140,6 +143,13 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
     icon: <SmileyIcon aria-hidden weight="duotone" />,
     keywords: ["emoji", "smile", "reaction"],
     run: editor => editor.chain().focus().insertContent(":").run(),
+  },
+  {
+    id: "spoiler",
+    group: "insert",
+    icon: <EyeSlashIcon aria-hidden weight="duotone" />,
+    keywords: ["spoiler", "hide", "hidden", "collapse"],
+    run: toggleSpoiler,
   },
   {
     id: "panel_info",

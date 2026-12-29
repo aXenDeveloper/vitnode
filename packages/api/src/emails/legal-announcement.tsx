@@ -1,5 +1,6 @@
-import { Hr, Link, Section, Text } from "react-email";
 import { createTranslator } from "use-intl";
+
+import { Hr, Link, Section, Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
@@ -13,6 +14,7 @@ import {
   EmailCardHeader,
   EmailCardTitle,
 } from "./ui/card";
+import { PREVIEW_USER } from "./ui/preview-user";
 
 export interface LegalAnnouncementEmailTemplateProps extends DefaultTemplateEmailProps {
   /** Absolute link to the comparison with the preceding version, if there is one. */
@@ -47,35 +49,29 @@ LegalAnnouncementEmailTemplate.PreviewProps = {
     "We clarified how account suspensions work and added a section on paid features.",
   title: "Terms of Service",
   version: 3,
-  user: {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    language: "en",
-    nameCode: "john-doe",
-  },
+  user: PREVIEW_USER,
   i18n: {
     ...DefaultTemplateEmail.PreviewProps.i18n,
     messages: {
       core: {
         legal: {
           email: {
-            subject_terms: "We're updating our Terms of Service",
-            subject_privacy: "We're updating our Privacy Policy",
+            subject_terms: "We’re updating our Terms of Service",
+            subject_privacy: "We’re updating our Privacy Policy",
             heading: "{title} - version {version}",
             effective_future: "These changes take effect on {date}.",
             effective_now: "These changes took effect on {date}.",
-            summary_heading: "What's changing",
+            summary_heading: "What’s changing",
             action_required:
-              "You'll be asked to accept this version the next time you use member features on or after that date.",
+              "You’ll be asked to accept this version the next time you use member features on or after that date.",
             action_none:
-              "There's nothing you need to do. Continuing to use the site after that date means these terms apply to you.",
+              "You don’t need to do anything. Continuing to use the site after that date means these terms apply to you.",
             action_privacy:
-              "There's nothing you need to do. Please read the updated policy to understand how we handle your data.",
+              "You don’t need to do anything. Read the updated policy to understand how we handle your data.",
             read_full: "Read the full text",
             see_changes: "See what changed",
             footer:
-              "You're receiving this email because you have an account. Notices about our legal documents are sent to every member and can't be turned off.",
+              "You’re receiving this email because you have an account. Notices about our legal documents are sent to every member and can’t be turned off.",
           },
         },
       },

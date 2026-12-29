@@ -54,6 +54,8 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { isSiteNavigationIconId } from "@vitnode/api/lib/site-navigation-display";
 
+import { lineIcon } from "@/lib/line-icon";
+
 import type { NavigationIcon } from "./navigation";
 
 /**
@@ -71,7 +73,7 @@ export const NAVIGATION_ICONS: Readonly<
   calendar: CalendarIcon,
   camera: CameraIcon,
   "circle-help": QuestionIcon,
-  code: CodeIcon,
+  code: lineIcon(CodeIcon),
   compass: CompassIcon,
   "credit-card": CreditCardIcon,
   "file-text": FileTextIcon,
@@ -88,8 +90,8 @@ export const NAVIGATION_ICONS: Readonly<
   "layout-grid": SquaresFourIcon,
   "life-buoy": LifebuoyIcon,
   lightbulb: LightbulbIcon,
-  link: LinkIcon,
-  list: ListIcon,
+  link: lineIcon(LinkIcon),
+  list: lineIcon(ListIcon),
   mail: EnvelopeIcon,
   "map-pin": MapPinIcon,
   megaphone: MegaphoneIcon,
@@ -100,7 +102,7 @@ export const NAVIGATION_ICONS: Readonly<
   palette: PaletteIcon,
   puzzle: PuzzlePieceIcon,
   rocket: RocketIcon,
-  rss: RssIcon,
+  rss: lineIcon(RssIcon),
   search: MagnifyingGlassIcon,
   settings: GearSixIcon,
   shield: ShieldIcon,

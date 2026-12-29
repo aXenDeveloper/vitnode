@@ -98,17 +98,13 @@ export const SnapshotPeek = ({
               rel="noopener"
               target="_blank"
             >
-              <ArrowSquareOutIcon
-                aria-hidden
-                className="size-3.5"
-                weight="duotone"
-              />
+              <ArrowSquareOutIcon aria-hidden className="size-3.5" />
               {t("current.open")}
             </a>
           ) : null}
         </div>
       </div>
-      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
+      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(42rem,calc(100%-1.5rem))]">
         <SheetHeader className="border-b">
           <SheetTitle>{t("snapshot_card.sheet_title")}</SheetTitle>
           <SheetDescription>

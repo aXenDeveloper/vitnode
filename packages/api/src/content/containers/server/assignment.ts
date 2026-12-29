@@ -21,6 +21,8 @@ export const resolveContentContainerAssignment = async (
   tx: ContentDatabase,
   definition: AnyContentTypeDefinition,
   values: Record<string, unknown>,
+  /** The stored record on an update: it may stay in a container that became a link. */
+  current?: Record<string, unknown>,
 ): Promise<null | ResolvedContentContainerContext | undefined> => {
   const container = contentContainerFieldOf(definition);
   if (!container) return undefined;
@@ -46,6 +48,7 @@ export const resolveContentContainerAssignment = async (
     .select({
       definitionId: core_content_containers.definitionId,
       id: core_content_containers.id,
+      metadata: core_content_containers.metadata,
       parentId: core_content_containers.parentId,
       pluginId: core_content_containers.pluginId,
       slug: core_content_containers.slug,
@@ -60,5 +63,15 @@ export const resolveContentContainerAssignment = async (
     throw refuse("CONTAINER_DEFINITION_MISMATCH");
   }
 
-  return row;
+  const { metadata, ...assigned } = row;
+  const { redirectField } = container.field.definition;
+  if (
+    redirectField &&
+    metadata[redirectField] &&
+    current?.[container.name] !== value
+  ) {
+    throw refuse("CONTAINER_NOT_FOUND");
+  }
+
+  return assigned;
 };

@@ -10,7 +10,12 @@ import {
   assertNoAccountDeletion,
   holdSignInForAccountDeletion,
 } from "@/lib/account-deletion/sign-in-hold";
+import {
+  assertCanAuthenticate,
+  readEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { isStaff } from "@/lib/check-staff-permission";
+import { assertCanRotateMfa } from "@/lib/mfa/rotation-eligibility";
 import { trackSignInDevice } from "@/lib/security-alerts";
 import { createMfaChallenge, hasTotp } from "@/models/mfa";
 
@@ -59,27 +64,17 @@ const asksForSecondFactor = (c: Context, method: SignInMethod): boolean =>
   method === "sso" ||
   (method === "passkey" && !isTwoFactorPasskey(c, method));
 
-/**
- * What runs once every factor is in: the account deletion hold, the alert for
- * a device the account never used, then the session.
- *
- * @throws {HTTPException} 403 for an AdminCP sign-in of an account without
- * admin access or scheduled for deletion.
- */
-export const finishSignIn = async (
+interface FinishSignInArgs {
+  admin: boolean;
+  method: SignInMethod;
+  /** The member used a second factor, so sensitive actions need no new code for a while. */
+  secondFactor: boolean;
+  userId: number;
+}
+
+const startSession = async (
   c: Context<EnvVitNode>,
-  {
-    admin,
-    method,
-    secondFactor,
-    userId,
-  }: {
-    admin: boolean;
-    method: SignInMethod;
-    /** The member used a second factor, so sensitive actions need no new code for a while. */
-    secondFactor: boolean;
-    userId: number;
-  },
+  { admin, method, secondFactor, userId }: FinishSignInArgs,
 ): Promise<CompleteSignInResult> => {
   if (method !== "deletion_cancel" && method !== "sign_up") {
     if (admin) {
@@ -101,24 +96,57 @@ export const finishSignIn = async (
 };
 
 /**
+ * What runs once every factor is in: the account hold check, the account
+ * deletion hold, the alert for a device the account never used, then the
+ * session - whose transaction checks for a hold once more.
+ *
+ * @throws {HTTPException} 403 for an account on hold, or a sign-in that began
+ * before a hold; for an AdminCP sign-in of an account without admin access or
+ * scheduled for deletion.
+ */
+export const finishSignIn = async (
+  c: Context<EnvVitNode>,
+  args: FinishSignInArgs,
+): Promise<CompleteSignInResult> => {
+  await assertCanAuthenticate(c, args.userId);
+
+  return await startSession(c, args);
+};
+
+/**
  * The one place a sign-in turns into a session. Every route that signs a
  * member in calls this instead of creating a session itself, so a check that
  * must hold for every sign-in cannot be bypassed through another route.
  *
- * Order: second factor for password and SSO sign-ins (and passkeys, when the
- * site does not count them as two factors) of an enrolled member
- * (answers `mfa_required`, no session), then the account deletion hold, then
- * the session. Route-specific answers that are not sign-in policy (an
- * unverified email) stay in the routes and run before this.
+ * Order: account holds, which refuse the sign-in like a wrong password would
+ * (see `bindAuthProof` for flows that began before a hold), then an imported
+ * authenticator that must be replaced, which every method has to go through
+ * (also a passkey that counts as two factors), then the second
+ * factor for password and SSO sign-ins (and passkeys, when the site does not
+ * count them as two factors) of an enrolled member (answers `mfa_required`, no
+ * session), then the account deletion hold, then the session. Route-specific
+ * answers that are not sign-in policy (an unverified email) stay in the routes
+ * and run before this.
  *
- * @throws {HTTPException} 403 for an AdminCP sign-in of an account without
- * admin access or scheduled for deletion.
+ * @throws {HTTPException} 403 for an account on hold; for an AdminCP sign-in of
+ * an account without admin access or scheduled for deletion; for an account
+ * whose imported authenticator is missing before it was replaced.
  */
 export const completeSignIn = async (
   c: Context<EnvVitNode>,
   args: { admin: boolean; method: SignInMethod; userId: number },
 ): Promise<CompleteSignInResult> => {
   const { admin, method, userId } = args;
+  const { mfaRotationState } = await readEligibleAccount(c, userId);
+
+  if (mfaRotationState === "required") {
+    await assertCanRotateMfa(c, args);
+
+    return {
+      kind: "mfa_required",
+      ...(await createMfaChallenge(c, { ...args, imported: true })),
+    };
+  }
 
   if (asksForSecondFactor(c, method) && (await hasTotp(c, userId))) {
     if (admin && !(await isStaff(c, { live: true, type: "admin", userId }))) {
@@ -131,7 +159,7 @@ export const completeSignIn = async (
     };
   }
 
-  return await finishSignIn(c, {
+  return await startSession(c, {
     ...args,
     secondFactor: isTwoFactorPasskey(c, method),
   });

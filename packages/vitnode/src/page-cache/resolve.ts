@@ -119,11 +119,8 @@ const hostCandidates = (routes: readonly PageCacheHostRoute[]): Candidate[] =>
   );
 
 /**
- * Every page route with the cache policy that applies to it.
- *
- * The one place a policy is decided. The generated runtime table and the
- * `vitnode build` report are both made from this result, so what the report
- * says is what the server does.
+ * Every page route with the cache policy that applies to it. The generated
+ * runtime table and the `vitnode build` report are both made from this result.
  *
  * Uncached is the default. A route opts in with `cache`, and the host may
  * replace or remove that through `pageCache.routes` - or opt one of its own

@@ -1,16 +1,13 @@
-import type { ContentfulStatusCode } from "hono/utils/http-status";
-
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import type { SSOApiPlugin } from "@/models/sso";
 
+import { googleIntegration } from "@/integrations/google";
+import { formPost, requestSsoProviderJson } from "@/lib/sso-protocol";
 import { getRedirectUri } from "@/models/sso";
 
 import { GOOGLE_ICON } from "./icons";
-
-// A provider that stops answering would otherwise hang the sign-in request.
-const PROVIDER_TIMEOUT_MS = 10_000;
 
 /**
  * Sign in with Google: an SSO adapter for the API config's
@@ -18,6 +15,8 @@ const PROVIDER_TIMEOUT_MS = 10_000;
  * redirects back to `login/sso/google` under `VITNODE_WEB_URL` - register that URL
  * as the OAuth redirect URI. Refuses (`400`) a Google account whose email is not verified. Supplies the avatar, first and last name for profile sync.
  *
+ * With both credentials, plugins can also read Google Calendar availability. Scopes they
+ * need are requested on every sign-in.
  * Server-only.
  *
  * @example
@@ -50,6 +49,9 @@ export const GoogleSSOApiPlugin = ({
   const redirectUri = getRedirectUri(id);
   const tokenSchema = z.object({
     access_token: z.string(),
+    expires_in: z.number().optional(),
+    refresh_token: z.string().optional(),
+    scope: z.string().optional(),
     token_type: z.string(),
   });
   const userSchema = z.object({
@@ -67,59 +69,35 @@ export const GoogleSSOApiPlugin = ({
     id,
     name: "Google",
     profileFields: ["avatar", "firstName", "lastName"],
+    integration:
+      clientId && clientSecret
+        ? googleIntegration(clientId, clientSecret)
+        : undefined,
     fetchToken: async code => {
       if (!(clientId && clientSecret)) {
         throw new Error("Missing Google client ID or secret");
       }
 
-      const res = await fetch("https://oauth2.googleapis.com/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: new URLSearchParams({
+      return await requestSsoProviderJson({
+        init: formPost({
           code,
           redirect_uri: redirectUri,
           grant_type: "authorization_code",
           client_id: clientId,
           client_secret: clientSecret,
         }),
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        schema: tokenSchema,
+        step: "token",
+        url: "https://oauth2.googleapis.com/token",
       });
-
-      if (!res.ok) {
-        throw new HTTPException(
-          +res.status.toString() as ContentfulStatusCode,
-          {
-            message: "Internal error requesting token",
-          },
-        );
-      }
-
-      const { data, error } = tokenSchema.safeParse(await res.json());
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid token response",
-        });
-      }
-
-      return data;
     },
     fetchUser: async ({ token_type, access_token }) => {
-      const res = await fetch("https://www.googleapis.com/oauth2/v1/userinfo", {
-        headers: {
-          Authorization: `${token_type} ${access_token}`,
-        },
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      const data = await requestSsoProviderJson({
+        init: { headers: { Authorization: `${token_type} ${access_token}` } },
+        schema: userSchema,
+        step: "profile",
+        url: "https://www.googleapis.com/oauth2/v1/userinfo",
       });
-      const dataFromRes = await res.json();
-      const { data, error } = userSchema.safeParse(dataFromRes);
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid user response",
-        });
-      }
 
       if (!data.verified_email) {
         throw new HTTPException(400, {
@@ -137,7 +115,7 @@ export const GoogleSSOApiPlugin = ({
         username: data.name,
       };
     },
-    getUrl: ({ state }) => {
+    getUrl: ({ scopes = [], state }) => {
       if (!clientId) {
         throw new Error("Missing Google client ID");
       }
@@ -146,7 +124,14 @@ export const GoogleSSOApiPlugin = ({
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("redirect_uri", redirectUri);
       url.searchParams.set("response_type", "code");
-      url.searchParams.set("scope", "openid profile email");
+      url.searchParams.set(
+        "scope",
+        ["openid", "profile", "email", ...scopes].join(" "),
+      );
+      if (scopes.length > 0) {
+        url.searchParams.set("access_type", "offline");
+        url.searchParams.set("include_granted_scopes", "true");
+      }
       url.searchParams.set("state", state);
 
       return url.toString();

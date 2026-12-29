@@ -29,24 +29,31 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import {
-  ArrowClockwiseIcon,
   ArrowsInLineVerticalIcon,
   ArrowSquareOutIcon,
   CaretUpDownIcon,
   PlusIcon,
   TreeStructureIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import { cn } from "cn";
-import { useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
+import { MotionFeatures } from "@/components/motion-features";
+import {
+  SettingsNoResults,
+  SettingsSearchContext,
+  SettingsSearchInput,
+} from "@/components/settings-panel/search";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardPanel, CardFooter } from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -57,6 +64,7 @@ import {
 } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
   DRAG_OVERLAY_LIFT_CLASS,
@@ -66,6 +74,7 @@ import { FinePointerSensor } from "@/lib/dnd/sensors";
 import { getIntlRuntime } from "@/tanstack/i18n/runtime";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 import { ContentAccessDialog } from "@/views/admin/views/access/access-dialog";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type {
   ContentContainerIconUpload,
@@ -78,6 +87,7 @@ import type {
 } from "./container-request";
 import type { ContainerDropProjection } from "./container-tree";
 
+import { contentNounArgs } from "../content/content-labels";
 import {
   ContentContainerDeleteDialog,
   ContentContainerPoliciesSheet,
@@ -109,6 +119,7 @@ import {
   containerTreeRules,
   projectContainerDrop,
   rootContainerMove,
+  searchContainers,
   shiftContainerMove,
   visibleContainers,
 } from "./container-tree";
@@ -161,18 +172,27 @@ const getAnnouncementContainer = () => document.body;
 const getNoAnnouncementContainer = () => null;
 
 const ContainerListSkeleton = () => (
-  <div
-    aria-hidden
-    className="bg-card flex flex-col gap-1.5 rounded-xl border p-1.5"
-  >
-    {["w-48", "w-40", "w-56", "w-36"].map((width, index) => (
-      <div className="flex h-11 items-center gap-3 px-2" key={width}>
-        {index % 2 === 1 ? <span className="w-6 shrink-0" /> : null}
-        <Skeleton className="size-4 rounded" />
-        <Skeleton className={cn("h-4", width)} />
-      </div>
-    ))}
-  </div>
+  <Card aria-hidden>
+    <div className="flex items-center gap-3 p-3">
+      <Skeleton className="h-9 flex-1" />
+      <Skeleton className="h-9 w-28" />
+    </div>
+    <CardPanel>
+      {["w-48", "w-40", "w-56", "w-36"].map((width, index) => (
+        <div className="flex h-17 items-center gap-3 px-4" key={width}>
+          {index % 2 === 1 ? <span className="w-6 shrink-0" /> : null}
+          <Skeleton className="size-9 shrink-0 rounded-md" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className={cn("h-4 max-w-full", width)} />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        </div>
+      ))}
+    </CardPanel>
+    <CardFooter>
+      <Skeleton className="h-4 w-44" />
+    </CardFooter>
+  </Card>
 );
 
 const ContainerListError = ({
@@ -188,25 +208,13 @@ const ContainerListError = ({
   const forbidden = isAdminRequestError(error) && error.status === 403;
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <TreeStructureIcon aria-hidden weight="duotone" />
-        </EmptyMedia>
-        <EmptyTitle>{t("title", { name: plural })}</EmptyTitle>
-        <EmptyDescription>
-          {t(forbidden ? "forbidden" : "desc")}
-        </EmptyDescription>
-      </EmptyHeader>
-      {forbidden ? null : (
-        <EmptyContent>
-          <Button onClick={onRetry} variant="outline">
-            <ArrowClockwiseIcon aria-hidden weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      )}
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t(forbidden ? "forbidden" : "desc")}
+      icon={<TreeStructureIcon aria-hidden weight="duotone" />}
+      retry={forbidden ? undefined : { label: t("retry"), onClick: onRetry }}
+      title={t("title", contentNounArgs(plural))}
+    />
   );
 };
 
@@ -269,7 +277,10 @@ export const ContentContainerManager = ({
   const canDelete = useAdminStaffPermission(
     permissionOf(CONTENT_PERMISSIONS.delete),
   );
-  const canMove = canEdit && canRearrangeContainers(rules);
+  const [search, setSearch] = React.useState("");
+  const query = search.trim();
+  // Moving relative to hidden siblings would give a misleading drop position.
+  const canMove = !query && canEdit && canRearrangeContainers(rules);
   const permissions = { canCreate, canDelete, canEdit, canMove };
   const deleteTargets = React.useMemo(
     () => containerSelectOptions(records ?? []),
@@ -307,8 +318,13 @@ export const ContentContainerManager = ({
     [ordered],
   );
   const shown = React.useMemo(
-    () => visibleContainers(ordered, collapsed),
-    [collapsed, ordered],
+    () =>
+      query
+        ? searchContainers(ordered, query, record =>
+            containerSlugIn(record, locale),
+          )
+        : visibleContainers(ordered, collapsed),
+    [collapsed, locale, ordered, query],
   );
   const activeDescendants = React.useMemo(
     () => (activeId === null ? [] : containerDescendants(ordered, activeId)),
@@ -324,12 +340,11 @@ export const ContentContainerManager = ({
     .filter(record => (childCounts.get(record.id) ?? 0) > 0)
     .map(record => record.id);
 
-  const activeRecord =
-    activeId === null
-      ? undefined
-      : ordered.find(record => record.id === activeId);
+  const recordOf = (id: null | number) =>
+    ordered.find(record => record.id === id);
+  const activeRecord = recordOf(activeId);
   const nameOf = (id: UniqueIdentifier) => {
-    const record = ordered.find(candidate => candidate.id === Number(id));
+    const record = recordOf(Number(id));
 
     return record ? containerLabel(record) : String(id);
   };
@@ -401,8 +416,8 @@ export const ContentContainerManager = ({
         return;
       }
 
-      toast.success(t("list.moveSuccess"), {
-        description: t("list.moveSuccessDesc", { name }),
+      toast.success(t("list.moveSuccess", { name }), {
+        description: t("list.moveSuccessDesc"),
       });
     });
   };
@@ -473,13 +488,6 @@ export const ContentContainerManager = ({
     reset();
 
     if (dragged === null || !drop) return;
-    if (drop.check.kind === "invalid") {
-      toast.error(t("list.moveFailed", { name: nameOf(dragged) }), {
-        description: t(`errors.${drop.check.code}`),
-      });
-
-      return;
-    }
 
     commitMove({
       id: dragged,
@@ -555,8 +563,8 @@ export const ContentContainerManager = ({
 
   const createButton = canCreate ? (
     <Button onClick={openCreate}>
-      <PlusIcon aria-hidden weight="duotone" />
-      {t("create.title", { name: labels.singular })}
+      <PlusIcon aria-hidden />
+      {t("create.title", contentNounArgs(labels.singular))}
     </Button>
   ) : null;
 
@@ -569,12 +577,20 @@ export const ContentContainerManager = ({
       rel="noopener noreferrer"
       target="_blank"
     >
-      <ArrowSquareOutIcon aria-hidden="true" weight="duotone" />
-      {t("list.viewIndex", { name: labels.plural })}
+      <ArrowSquareOutIcon aria-hidden="true" />
+      {t("list.viewIndex", contentNounArgs(labels.plural))}
       <span className="sr-only">{tGlobal("opens_in_new_tab")}</span>
     </a>
   ) : null;
 
+  const toggle = query ? "clear" : collapsed.size > 0 ? "expand" : "collapse";
+  const toggleLabel = t(
+    toggle === "clear"
+      ? "list.clearSearch"
+      : toggle === "expand"
+        ? "list.expandAll"
+        : "list.collapseAll",
+  );
   const renderBody = () => {
     if (records === undefined && isPending) return <ContainerListSkeleton />;
 
@@ -596,7 +612,7 @@ export const ContentContainerManager = ({
               <TreeStructureIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle className="text-balance">
-              {t("empty.title", { name: labels.plural })}
+              {t("empty.title", contentNounArgs(labels.plural))}
             </EmptyTitle>
             <EmptyDescription className="text-pretty">
               {t("empty.desc")}
@@ -608,156 +624,178 @@ export const ContentContainerManager = ({
     }
 
     return (
-      <section
+      <Card
+        render={<section />}
         aria-busy={isMoving}
         aria-label={t("list.label", { name: labels.plural })}
-        className="bg-card grid grid-cols-1 overflow-hidden rounded-xl border"
       >
-        <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b px-4 py-1.5">
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty tabular-nums">
-            {[
-              t("list.summary", { count: ordered.length }),
-              rules.hierarchy
-                ? t("list.depth", { max: rules.maxDepth })
-                : t("list.flat"),
-              ...(rules.mode === "alphabetical" ? [t("list.sorted")] : []),
-            ].join(" · ")}
-          </p>
-          {parentIds.length > 0 ? (
+        <header className="@container/tools flex items-center gap-2 p-2 sm:p-3">
+          <div className="min-w-0 flex-1">
+            <SettingsSearchInput
+              label={t("list.search", contentNounArgs(labels.plural))}
+              value={search}
+              onValueChange={setSearch}
+            />
+          </div>
+          {parentIds.length > 0 || query ? (
             <Button
+              aria-label={toggleLabel}
+              className="@max-xs/tools:size-8 @max-xs/tools:p-0"
               onClick={() => {
+                if (query) {
+                  setSearch("");
+                  return;
+                }
                 setCollapsed(
                   collapsed.size > 0 ? new Set() : new Set(parentIds),
                 );
               }}
               size="sm"
-              variant="ghost"
+              variant="outline"
             >
-              <ActionSwapIcon
-                value={collapsed.size > 0 ? "expand" : "collapse"}
-              >
-                {collapsed.size > 0 ? (
-                  <CaretUpDownIcon aria-hidden weight="duotone" />
+              <ActionSwapIcon value={toggle}>
+                {query ? (
+                  <XIcon aria-hidden />
+                ) : collapsed.size > 0 ? (
+                  <CaretUpDownIcon aria-hidden />
                 ) : (
-                  <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+                  <ArrowsInLineVerticalIcon aria-hidden />
                 )}
               </ActionSwapIcon>
-              <ActionSwapText
-                value={collapsed.size > 0 ? "expand" : "collapse"}
-              >
-                {collapsed.size > 0
-                  ? t("list.expandAll")
-                  : t("list.collapseAll")}
+              <ActionSwapText className="@max-xs/tools:hidden" value={toggle}>
+                {toggleLabel}
               </ActionSwapText>
             </Button>
           ) : null}
         </header>
 
-        <DndContext
-          accessibility={{
-            announcements,
-            container: announcementContainer ?? undefined,
-            screenReaderInstructions: { draggable: t("dnd.instructions") },
-          }}
-          collisionDetection={closestCenter}
-          id={`admin-containers-${definition.id}`}
-          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-          onDragCancel={reset}
-          onDragEnd={onDragEnd}
-          onDragMove={onDragMove}
-          onDragOver={onDragOver}
-          onDragStart={onDragStart}
-          sensors={sensors}
-        >
-          <SortableContext
-            items={visible.map(record => record.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <ul className="flex flex-col gap-0.5 p-1.5">
-              {visible.map(record => {
-                const isActive = record.id === activeId;
-
-                return (
-                  <SortableContainerRow
-                    actions={actions}
-                    canAddChild={
-                      canCreate &&
-                      rules.hierarchy &&
-                      record.depth < rules.maxDepth
-                    }
-                    childCount={childCounts.get(record.id) ?? 0}
-                    container={record}
-                    depth={
-                      isActive && projection ? projection.depth : record.depth
-                    }
-                    disabled={isMoving}
-                    hasExpanders={parentIds.length > 0}
-                    icon={icon}
-                    isCollapsed={collapsed.has(record.id)}
-                    isInvalidDrop={
-                      isActive && projection?.check.kind === "invalid"
-                    }
-                    key={record.id}
-                    movesOf={movesOf}
-                    permissions={permissions}
-                    publicHref={containerPublicHref({
-                      definition,
-                      locale,
-                      routing,
-                      slug: containerSlugIn(record, locale),
-                    })}
-                  />
-                );
-              })}
-            </ul>
-          </SortableContext>
-
-          <DragOverlay
-            dropAnimation={reduceMotion ? null : LIFTED_DROP_ANIMATION}
-          >
-            {activeRecord ? (
-              <DragLift>
-                <div className={cn("rounded-lg", DRAG_OVERLAY_LIFT_CLASS)}>
-                  <ContainerDragChip
-                    container={activeRecord}
-                    depth={projection?.depth ?? activeRecord.depth}
-                    descendants={activeDescendants.length}
-                    icon={icon}
-                    isInvalidDrop={projection?.check.kind === "invalid"}
-                  />
-                </div>
-              </DragLift>
+        <CardPanel>
+          <SettingsSearchContext value={query}>
+            {shown.length === 0 ? (
+              <div className="px-4 py-10">
+                <SettingsNoResults
+                  title={tGlobal("no_results.title")}
+                  description={tGlobal("no_results.desc")}
+                />
+              </div>
             ) : null}
-          </DragOverlay>
-        </DndContext>
-      </section>
+            <DndContext
+              accessibility={{
+                announcements,
+                container: announcementContainer ?? undefined,
+                screenReaderInstructions: { draggable: t("dnd.instructions") },
+              }}
+              collisionDetection={closestCenter}
+              id={`admin-containers-${definition.id}`}
+              measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+              onDragCancel={reset}
+              onDragEnd={onDragEnd}
+              onDragMove={onDragMove}
+              onDragOver={onDragOver}
+              onDragStart={onDragStart}
+              sensors={sensors}
+            >
+              <SortableContext
+                items={visible.map(record => record.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <MotionFeatures>
+                  <ul className="flex flex-col">
+                    <AnimatePresence initial={false}>
+                      {visible.map(record => {
+                        const isActive = record.id === activeId;
+                        const slug = containerSlugIn(record, locale);
+
+                        return (
+                          <SortableContainerRow
+                            actions={actions}
+                            canAddChild={
+                              canCreate &&
+                              rules.hierarchy &&
+                              record.depth < rules.maxDepth
+                            }
+                            childCount={childCounts.get(record.id) ?? 0}
+                            container={record}
+                            depth={
+                              isActive && projection
+                                ? projection.depth
+                                : record.depth
+                            }
+                            disabled={isMoving}
+                            hasExpanders={!query && parentIds.length > 0}
+                            icon={icon}
+                            isCollapsed={collapsed.has(record.id)}
+                            isInvalidDrop={
+                              isActive && projection?.check.kind === "invalid"
+                            }
+                            key={record.id}
+                            movesOf={movesOf}
+                            permissions={permissions}
+                            slug={slug}
+                            publicHref={containerPublicHref({
+                              definition,
+                              locale,
+                              routing,
+                              slug,
+                            })}
+                          />
+                        );
+                      })}
+                    </AnimatePresence>
+                  </ul>
+                </MotionFeatures>
+              </SortableContext>
+
+              <DragOverlay
+                dropAnimation={reduceMotion ? null : LIFTED_DROP_ANIMATION}
+              >
+                {activeRecord ? (
+                  <DragLift>
+                    <div className={cn("rounded-lg", DRAG_OVERLAY_LIFT_CLASS)}>
+                      <ContainerDragChip
+                        container={activeRecord}
+                        depth={projection?.depth ?? activeRecord.depth}
+                        descendants={activeDescendants.length}
+                        icon={icon}
+                        isInvalidDrop={projection?.check.kind === "invalid"}
+                      />
+                    </div>
+                  </DragLift>
+                ) : null}
+              </DragOverlay>
+            </DndContext>
+          </SettingsSearchContext>
+        </CardPanel>
+        <CardFooter>
+          <p className="text-muted-foreground text-sm leading-relaxed text-pretty tabular-nums">
+            {query
+              ? t.rich("list.showing", {
+                  shown: () => <SlidingNumber value={shown.length} />,
+                  total: () => <SlidingNumber value={ordered.length} />,
+                })
+              : [
+                  t("list.summary", { count: ordered.length }),
+                  rules.hierarchy
+                    ? t("list.depth", { max: rules.maxDepth })
+                    : t("list.flat"),
+                  ...(rules.mode === "alphabetical" ? [t("list.sorted")] : []),
+                ].join(" · ")}
+          </p>
+        </CardFooter>
+      </Card>
     );
   };
 
-  const sheetContainer =
-    sheet.id === null
-      ? undefined
-      : ordered.find(record => record.id === sheet.id);
-  const policiesContainer =
-    policies.id === null
-      ? undefined
-      : ordered.find(record => record.id === policies.id);
-  const accessContainer =
-    access.id === null
-      ? undefined
-      : ordered.find(record => record.id === access.id);
-  const deletingContainer =
-    deleting.id === null
-      ? undefined
-      : ordered.find(record => record.id === deleting.id);
+  const accessContainer = recordOf(access.id);
+  const deletingContainer = recordOf(deleting.id);
   const titleCreateButton =
     records === undefined || ordered.length === 0 ? null : createButton;
 
   return (
     <>
-      <PageTitle desc={labels.desc} h1={labels.title}>
+      <PageTitle className="mb-0" desc={labels.desc} h1={labels.title}>
         {viewSiteButton || titleCreateButton ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-sm:*:grow max-sm:*:px-2.5">
             {viewSiteButton}
             {titleCreateButton}
           </div>
@@ -767,7 +805,7 @@ export const ContentContainerManager = ({
       {renderBody()}
 
       <ContentContainerSheet
-        container={sheetContainer}
+        container={recordOf(sheet.id)}
         definition={definition}
         formKey={sheet.session}
         labels={labels}
@@ -784,7 +822,7 @@ export const ContentContainerManager = ({
 
       {definition.policies.enabled && onSavePolicies ? (
         <ContentContainerPoliciesSheet
-          container={policiesContainer}
+          container={recordOf(policies.id)}
           definition={definition}
           formKey={policies.session}
           onOpenChange={policies.setOpen}

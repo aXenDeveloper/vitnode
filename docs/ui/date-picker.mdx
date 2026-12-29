@@ -1,0 +1,151 @@
+---
+title: Date Picker
+description: Pick a local date in AutoForm or a filter. Set the available days and control how the field displays the date.
+icon: CalendarCheck
+---
+
+Use a date picker for one day. Choosing a day closes the [calendar](/docs/ui/calendar) and shows the date in the active language.
+
+## Preview
+
+<Playground
+  name="date-picker"
+  type={{
+    value: { description: 'The selected date.', type: 'Date' },
+    onChange: {
+      description: 'Called with the picked date, or `undefined` when cleared.',
+      type: '(date: Date | undefined) => void',
+    },
+    placeholder: {
+      description: 'Text shown before a date is picked.',
+      type: 'string',
+      default: "'Pick a date'",
+    },
+    allowClear: {
+      description: 'Show a Clear button in the popover.',
+      type: 'boolean',
+      default: 'false (AutoForm: true for optional fields)',
+    },
+    dateFormat: {
+      description: 'How the button formats the date.',
+      type: 'Intl.DateTimeFormatOptions',
+      default: "{ dateStyle: 'long' }",
+    },
+    calendarProps: {
+      description: 'Calendar options except mode, selected and onSelect.',
+      type: 'CalendarProps',
+    },
+    disabled: {
+      description:
+        'Disables the button. `DatePicker` also takes every other `<button>` prop.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+`AutoFormDatePicker` takes the same props, except the form owns the value. Its `onChange` receives a local `YYYY-MM-DD` string or `undefined` when cleared.
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['AutoForm', 'Manual']}>
+  <Tab value="AutoForm">
+
+<Preview name="date-picker-auto-form" />
+
+```ts
+import { z } from 'zod'
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormDatePicker } from '@vitnode/core/components/form/fields/date-picker'
+```
+
+```tsx
+const formSchema = z.object({
+  birthday: z.iso.date('Pick your birthday.'),
+  anniversary: z.iso.date().optional(),
+})
+
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'birthday',
+      component: props => (
+        <AutoFormDatePicker {...props} label="Birthday" />
+      ),
+    },
+    {
+      id: 'anniversary',
+      component: props => (
+        <AutoFormDatePicker {...props} label="Community anniversary" />
+      ),
+    },
+  ]}
+/>
+```
+
+Use `z.iso.date()` so the schema accepts a calendar day without converting it to UTC. Optional fields show **Clear** once a date is set.
+
+  </Tab>
+
+  <Tab value="Manual">
+
+```tsx
+import { DatePicker } from '@vitnode/core/components/ui/date-picker'
+import { Label } from '@vitnode/core/components/ui/label'
+import { useState } from 'react'
+
+export const EventDate = () => {
+  const [date, setDate] = useState<Date>()
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="event-date">Event date</Label>
+      <DatePicker allowClear id="event-date" onChange={setDate} value={date} />
+    </div>
+  )
+}
+```
+
+  </Tab>
+</Tabs>
+
+## Calendar options
+
+Use `startMonth` and `endMonth` to limit navigation. Set `disabled` separately to block individual days. This field lets members jump to their birth year and prevents future birthdays.
+
+```tsx
+<AutoFormDatePicker
+  {...props}
+  calendarProps={{
+    captionLayout: 'dropdown',
+    disabled: { after: new Date() },
+    endMonth: new Date(),
+    startMonth: new Date(new Date().getFullYear() - 100, 0),
+  }}
+  label="Birthday"
+/>
+```
+
+## Date format
+
+The button shows the date in the active VitNode language, `October 7, 2026` in English. Pass `Intl.DateTimeFormat` options as `dateFormat` to change it.
+
+```tsx
+<DatePicker
+  dateFormat={{ dateStyle: 'short' }}
+  onChange={setDate}
+  value={date}
+/>
+```
+
+## Accessibility
+
+- `AutoFormDatePicker` connects the label, description and validation error to the field.
+- Press Enter, Space or Down Arrow to open the calendar. Use the arrow keys to move between days and Page Up or Page Down to change months.
+- Press Enter to choose the focused day or Escape to close without changing it. Focus returns to the field.
+
+## Date range
+
+Use the [Date Range Picker](/docs/ui/date-range-picker) for a start and end date or presets such as "Last 7 days".

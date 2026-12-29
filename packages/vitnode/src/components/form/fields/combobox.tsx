@@ -3,6 +3,7 @@ import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
+import { OptionsError } from "@/components/options-error";
 import {
   Combobox,
   ComboboxChip,
@@ -21,15 +22,14 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
-import { FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useValueSwapEnter, valueSwapKey } from "@/components/ui/value-swap";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { ComboboxItemGroup, ComboboxOption } from "./combobox-groups";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { groupComboboxItems } from "./combobox-groups";
 
 /** One option of an async combobox; the field stores the whole object. */
@@ -51,7 +51,9 @@ type AutoFormComboboxProps = ItemAutoFormComponentProps &
     /** With `multiple`, how many selected chips show before the rest collapse. */
     maxVisibleChips?: number;
     placeholder?: string;
+    /** Custom chip content. The remove button retains the option label. */
     renderChip?: (item: ComboboxAsyncItem) => React.ReactNode;
+    /** Custom row content for enum values and async results. */
     renderItem?: (item: ComboboxAsyncItem) => React.ReactNode;
     showClear?: boolean;
   } & (
@@ -101,7 +103,7 @@ const useComboboxAsyncItems = ({
   queryKey?: readonly unknown[];
 }) => {
   const [search, setSearch] = React.useState("");
-  const { data, isLoading } = useQuery({
+  const { data, isError, isLoading, refetch } = useQuery({
     // `queryKey` is required wherever `fetchData` is - see the props type - so
     // the fallback below belongs to the synchronous case alone, whose query is
     // disabled and never holds an answer.
@@ -122,7 +124,12 @@ const useComboboxAsyncItems = ({
     setSearch(value);
   }, 500);
 
-  return { data, handleChangeSearch, isLoading };
+  return {
+    data,
+    handleChangeSearch,
+    isLoading,
+    onRetry: isError && !data ? () => void refetch() : undefined,
+  };
 };
 
 const useComboboxSource = ({
@@ -148,13 +155,14 @@ const useComboboxSource = ({
 }) => {
   const t = useTranslations("core.global");
   const isAsync = typeof fetchData === "function";
-  const { data, handleChangeSearch, isLoading } = useComboboxAsyncItems({
-    fetchData,
-    id,
-    queryKey,
-  });
-  const staticItemLabel = (item: string) =>
-    labels.find(l => l.value === item)?.label ?? item;
+  const { data, handleChangeSearch, isLoading, onRetry } =
+    useComboboxAsyncItems({
+      fetchData,
+      id,
+      queryKey,
+    });
+  const labelByValue = new Map(labels.map(item => [item.value, item.label]));
+  const staticItemLabel = (item: string) => labelByValue.get(item) ?? item;
   const fallbackPlaceholder = placeholder ?? t("select_option");
   const onComboboxInputValueChange: ComboboxOnInputValueChange = (
     value,
@@ -177,6 +185,7 @@ const useComboboxSource = ({
       items: data ?? [],
       itemToStringLabel: undefined,
       onInputValueChange: onComboboxInputValueChange,
+      onRetry,
       staticItemLabel,
     };
   }
@@ -191,6 +200,7 @@ const useComboboxSource = ({
     items: enumItems,
     itemToStringLabel: staticItemLabel,
     onInputValueChange: onComboboxInputValueChange,
+    onRetry: undefined,
     staticItemLabel,
   };
 };
@@ -220,7 +230,9 @@ const ComboboxItemsList = ({
 
   const renderStaticItem = (item: string) => (
     <ComboboxItem key={item} value={item}>
-      {staticItemLabel(item)}
+      {renderItem
+        ? renderItem({ label: staticItemLabel(item), value: item })
+        : staticItemLabel(item)}
     </ComboboxItem>
   );
 
@@ -242,20 +254,25 @@ const ComboboxItemsList = ({
 
 const ComboboxPopupContent = ({
   isLoading,
+  onRetry,
   ...listProps
 }: React.ComponentProps<typeof ComboboxItemsList> & {
   isLoading: boolean;
+  /** Set when the options could not be loaded. */
+  onRetry?: () => void;
 }) => {
   const t = useTranslations("core.global");
 
   if (listProps.isAsync && isLoading) {
     return (
-      <div className="space-y-2 p-2">
+      <div aria-busy="true" className="flex flex-col gap-2 p-2">
         <Skeleton className="h-6 rounded-sm" />
         <Skeleton className="h-6 rounded-sm" />
       </div>
     );
   }
+
+  if (onRetry) return <OptionsError onRetry={onRetry} />;
 
   return (
     <>
@@ -267,19 +284,19 @@ const ComboboxPopupContent = ({
 
 const ComboboxChipValues = ({
   disabled,
-  invalid,
-  labels,
+  onBlur,
+  staticItemLabel,
   maxVisibleChips,
   placeholder,
   renderChip,
   values,
 }: {
   disabled?: boolean;
-  invalid: boolean;
-  labels: ComboboxOption[];
   maxVisibleChips?: number;
+  onBlur: () => void;
   placeholder: string;
   renderChip?: (item: ComboboxAsyncItem) => React.ReactNode;
+  staticItemLabel: (value: string) => string;
   values: (ComboboxAsyncItem | string)[];
 }) => {
   const hiddenCount =
@@ -292,13 +309,13 @@ const ComboboxChipValues = ({
           const item =
             typeof value === "string"
               ? {
-                  label: labels.find(l => l.value === value)?.label ?? value,
+                  label: staticItemLabel(value),
                   value,
                 }
               : value;
 
           return (
-            <ComboboxChip key={item.value}>
+            <ComboboxChip key={item.value} label={item.label}>
               {renderChip ? renderChip(item) : item.label}
             </ComboboxChip>
           );
@@ -307,11 +324,13 @@ const ComboboxChipValues = ({
           <ComboboxChipOverflow count={hiddenCount} key="overflow" />
         )}
       </ComboboxChipList>
-      <ComboboxChipsInput
-        aria-invalid={invalid}
-        disabled={disabled}
-        placeholder={values.length === 0 ? placeholder : undefined}
-      />
+      <FormControl>
+        <ComboboxChipsInput
+          disabled={disabled}
+          onBlur={onBlur}
+          placeholder={values.length === 0 ? placeholder : undefined}
+        />
+      </FormControl>
     </>
   );
 };
@@ -342,12 +361,8 @@ const toComboboxValue = <Value,>(
 export const AutoFormCombobox = ({
   label,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   description,
   placeholder,
   otherProps,
@@ -385,35 +400,19 @@ export const AutoFormCombobox = ({
   const comboboxValue = toComboboxValue(field.value, multiple);
   const inputRef = React.useRef<HTMLInputElement>(null);
   useValueSwapEnter(inputRef, multiple ? "" : valueSwapKey(comboboxValue));
-  const invalid = otherProps?.["aria-invalid"] ?? false;
   const onComboboxValueChange: ComboboxOnValueChange = (value, event) => {
     field.onChange(value);
     onValueChange?.(value, event);
   };
-  const popupContent = (
-    <ComboboxContent anchor={anchor}>
-      <ComboboxPopupContent
-        groupedItems={source.groupedItems}
-        isAsync={source.isAsync}
-        isLoading={source.isLoading}
-        renderItem={renderItem}
-        staticItemLabel={source.staticItemLabel}
-      />
-    </ComboboxContent>
-  );
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={otherProps.isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={otherProps.isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <Combobox
         autoHighlight
         defaultValue={comboboxValue}
@@ -429,41 +428,44 @@ export const AutoFormCombobox = ({
         {...props}
       >
         {multiple ? (
-          <>
-            <ComboboxChips className={className} ref={anchor}>
-              <ComboboxValue>
-                {(values: (ComboboxAsyncItem | string)[]) => (
-                  <ComboboxChipValues
-                    disabled={disabled}
-                    invalid={invalid}
-                    labels={labels}
-                    maxVisibleChips={maxVisibleChips}
-                    placeholder={source.inputPlaceholder}
-                    renderChip={renderChip}
-                    values={values}
-                  />
-                )}
-              </ComboboxValue>
-            </ComboboxChips>
-            {popupContent}
-          </>
+          <ComboboxChips className={className} ref={anchor}>
+            <ComboboxValue>
+              {(values: (ComboboxAsyncItem | string)[]) => (
+                <ComboboxChipValues
+                  disabled={disabled}
+                  maxVisibleChips={maxVisibleChips}
+                  onBlur={field.onBlur}
+                  placeholder={source.inputPlaceholder}
+                  renderChip={renderChip}
+                  staticItemLabel={source.staticItemLabel}
+                  values={values}
+                />
+              )}
+            </ComboboxValue>
+          </ComboboxChips>
         ) : (
-          <>
+          <FormControl>
             <ComboboxInput
-              aria-invalid={invalid}
               className={className}
               disabled={disabled}
+              onBlur={field.onBlur}
               placeholder={source.inputPlaceholder}
               ref={inputRef}
               showClear={showClear}
             />
-            {popupContent}
-          </>
+          </FormControl>
         )}
+        <ComboboxContent anchor={multiple ? anchor : undefined}>
+          <ComboboxPopupContent
+            groupedItems={source.groupedItems}
+            isAsync={source.isAsync}
+            isLoading={source.isLoading}
+            onRetry={source.onRetry}
+            renderItem={renderItem}
+            staticItemLabel={source.staticItemLabel}
+          />
+        </ComboboxContent>
       </Combobox>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

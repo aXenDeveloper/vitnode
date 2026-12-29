@@ -125,7 +125,7 @@ describe("the Facebook adapter", () => {
     expect(await facebook.fetchUser(TOKEN, CONTEXT)).toEqual({
       avatarUrl: "https://platform-lookaside.fbsbx.com/photo.jpg",
       email: "alice@facebook.test",
-      emailVerified: true,
+      emailVerified: false,
       firstName: "Alice",
       id: "10",
       lastName: "Smith",

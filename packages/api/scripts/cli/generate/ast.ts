@@ -99,27 +99,30 @@ export const isValueProperty = (
 ): property is ObjectProperty =>
   property.type === "Property" && property.kind === "init" && !property.method;
 
+/** A key written as an identifier or a literal, or `null`. */
+export const plainKey = ({
+  key,
+}: Pick<ObjectProperty, "key">): null | string => {
+  if (key.type === "Identifier") return key.name;
+
+  return key.type === "Literal" ? String(key.value) : null;
+};
+
 export const getProperty = (
   object: ObjectExpression,
   key: string,
 ): null | ObjectProperty => {
   for (const property of object.properties) {
     if (!isValueProperty(property) || property.computed) continue;
-    const name =
-      property.key.type === "Identifier"
-        ? property.key.name
-        : property.key.type === "Literal"
-          ? String(property.key.value)
-          : null;
-    if (name === key) return property;
+    if (plainKey(property) === key) return property;
   }
 
   return null;
 };
 
-export const stringValue = (property: null | ObjectProperty): null | string => {
-  if (property === null) return null;
-  const value = unwrap(property.value);
+/** The text of a string or a template without expressions, or `null`. */
+export const stringLiteral = (expression: Expression): null | string => {
+  const value = unwrap(expression);
   if (value.type === "Literal" && typeof value.value === "string") {
     return value.value;
   }
@@ -133,6 +136,9 @@ export const stringValue = (property: null | ObjectProperty): null | string => {
 
   return null;
 };
+
+export const stringValue = (property: null | ObjectProperty): null | string =>
+  property === null ? null : stringLiteral(property.value);
 
 export const arrayValue = (
   property: null | ObjectProperty,

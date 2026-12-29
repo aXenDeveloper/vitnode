@@ -1,0 +1,131 @@
+---
+title: Dropdown Menu
+description: A menu of actions or options that opens from a button, with shortcuts, submenus, checkbox and radio items.
+icon: DotsThreeVertical
+---
+
+Use a dropdown for actions on one item or settings that take effect immediately.
+Open **Notifications** to choose which updates to receive, then toggle **Show online status**.
+
+## Preview
+
+<Playground
+  name="dropdown-menu"
+  type={{
+    side: {
+      description:
+        'Preferred side of the trigger. Flips when there is no room.',
+      type: 'top | right | bottom | left | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Alignment against the trigger.',
+      type: 'start | center | end',
+      default: 'start',
+    },
+    sideOffset: {
+      description: 'Gap from the trigger in pixels.',
+      type: 'number',
+      default: '4',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    variant: {
+      description: 'On `DropdownMenuItem`: the look of the item.',
+      type: 'default | destructive',
+      default: 'default',
+    },
+    inset: {
+      description:
+        'On `DropdownMenuItem`: start padding to line up with checkbox and radio items.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'On `DropdownMenuItem`: visible but not interactive.',
+      type: 'boolean',
+      default: 'false',
+    },
+    closeOnClick: {
+      description:
+        'On `DropdownMenuItem`: close the menu when the item is chosen.',
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
+
+## Usage
+
+```ts
+import { BellIcon, DotsThreeOutlineIcon, GearIcon, SignOutIcon, UserCircleIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@vitnode/core/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@vitnode/core/components/ui/dropdown-menu'
+```
+
+The menu matches the trigger's width (at least `min-w-44`). Set a width with
+`className` when the trigger is small. `DropdownMenuShortcut` displays a hint.
+Bind the keys yourself.
+
+Nest `DropdownMenuSub`, `DropdownMenuSubTrigger` and `DropdownMenuSubContent`
+for a submenu. Hover, select the row or press the right arrow in left-to-right
+layouts. The submenu opens on the `inline-end` side when space allows.
+Its default `alignOffset={-5}` lines up the first row with the trigger.
+
+## Icon trigger and destructive items
+
+<Preview name="dropdown-menu-actions" />
+
+Give an icon-only trigger an `aria-label` and a matching [tooltip](/docs/ui/tooltip).
+Use `align="end"` when the trigger sits at the end of a row. Put destructive
+actions last, after a separator, and [confirm deletion](/docs/ui/confirm-action-alert-dialog)
+before removing anything.
+
+## Checkbox and radio items
+
+<Preview name="dropdown-menu-checkboxes" />
+
+`DropdownMenuCheckboxItem` toggles on its own. Items in a
+`DropdownMenuRadioGroup` pick one. The check mark sits at the start of the row,
+so add `inset` to plain items, `DropdownMenuLabel` and `DropdownMenuSubTrigger`
+in the same menu to line up their text.
+
+```tsx
+<DropdownMenuCheckboxItem checked={showPinned} onCheckedChange={setShowPinned}>
+  Pinned threads
+</DropdownMenuCheckboxItem>
+<DropdownMenuRadioGroup onValueChange={setSort} value={sort}>
+  <DropdownMenuRadioItem value="latest">Latest activity</DropdownMenuRadioItem>
+</DropdownMenuRadioGroup>
+```
+
+## Accessibility
+
+- Arrow keys move between items, typing a letter jumps to a match and
+  <kbd>Escape</kbd> closes the menu and returns focus to the trigger.
+- Rows grow to a 44px tap target on touch screens. Long menus scroll without
+  dragging the page.
+- The menu scales from its trigger in 200ms and closes back toward it in 100ms. Submenus fade in.
+- The highlight glides between rows with the mouse. Keyboard focus moves
+  immediately. Reduced motion also turns off the glide and check mark animation.
+
+## API Reference
+
+[Base UI - Menu](https://base-ui.com/react/components/menu#api-reference)

@@ -1,19 +1,13 @@
-import { CronExpressionParser } from "cron-parser";
+import { nextCronRun } from "./next-cron-run";
 
 export const shouldCronJobRun = (
   schedule: string,
   lastRun: Date | null,
 ): boolean => {
   try {
-    const now = new Date();
-    const options = {
-      currentDate: lastRun ?? new Date(0),
-    };
+    const nextScheduledRun = nextCronRun(schedule, lastRun);
 
-    const interval = CronExpressionParser.parse(schedule, options);
-    const nextScheduledRun = interval.next().toDate();
-
-    return nextScheduledRun <= now;
+    return nextScheduledRun !== null && nextScheduledRun <= new Date();
   } catch (err) {
     // oxlint-disable-next-line no-console
     console.error(

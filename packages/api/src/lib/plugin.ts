@@ -4,13 +4,19 @@ import type { BlockPluginSource } from "@/blocks/types";
 import type { AnyContentContainerDefinition } from "@/content/containers/types";
 import type { AnyEditablePageDefinition } from "@/content/editor/types";
 import type { RegisteredContentType } from "@/content/registry";
+import type { ContentMaintenanceHandler } from "@/content/server/historical-maintenance";
 import type { AnyContentModel } from "@/content/server/model";
 import type { ContentNotificationsConfig } from "@/content/server/notifications/define";
 import type { AnyContentTypeDefinition } from "@/content/types";
+import type { IntegrationPermission } from "@/integrations/registry";
 import type { AuditActionDefinition } from "@/lib/audit/actions";
 import type { ApiPluginContract } from "@/lib/fetcher/contract";
 import type { LocaleMessagesMap } from "@/lib/i18n/types";
 import type { PluginManifest } from "@/lib/plugin-manifest";
+import type {
+  DefinedRoleSettings,
+  RoleSettingsConfig,
+} from "@/lib/role-settings";
 import type { DefinedStaffPermissions } from "@/lib/staff-permissions";
 
 import { BlockError } from "@/blocks/errors";
@@ -37,6 +43,10 @@ import {
 import { contentDefinitionOf } from "@/content/server/model";
 import { contentReactionTarget } from "@/content/server/reaction-target";
 import { contentReportTarget } from "@/content/server/report-target";
+import {
+  CONTENT_TAG_LIMITS,
+  isContentTagLimit,
+} from "@/content/tags/normalize";
 import { CONFIG } from "@/lib/config";
 import { assertPluginManifest } from "@/lib/plugin-manifest";
 
@@ -96,13 +106,18 @@ export interface BuildPluginApiReturn<
     readonly BaseBuildModuleReturn<P>[],
 > {
   aiActions?: AnyAiActionDefinition[];
+  /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
+  integrations?: readonly IntegrationPermission[];
   /** The audit actions the plugin records, for the Activity Logs filters. */
   auditActions?: readonly AuditActionDefinition[];
   blocks?: BlockPluginSource;
   contentContainers?: AnyContentContainerDefinition[];
+  contentMaintenance?: ContentMaintenanceHandler[];
   contentModels?: AnyContentModel[];
   /** Content notification rules; their types are already in `notificationTypes`. */
   contentNotifications?: ContentNotificationsConfig[];
+  /** Tag limits per content type id; see `buildApiPlugin`. */
+  contentTagLimits?: Readonly<Record<string, number>>;
   contentTypes?: AnyContentTypeDefinition[];
   cronJobs?: Omit<CronJobConfig, "pluginId">[];
   editablePages?: AnyEditablePageDefinition[];
@@ -138,6 +153,8 @@ export interface BuildPluginApiReturn<
   queueTasks?: QueueTaskConfig[];
   /** Declared reaction targets plus one per content model with reactions enabled. */
   reactions?: Required<ReactionsPluginConfig>;
+  /** The per-role settings the plugin adds to the role editor. */
+  roleSettings?: RoleSettingsConfig;
   searchIndexers?: SearchIndexer[];
   webSockets?: Omit<WebSocketConfig, "pluginId">[];
 }
@@ -164,7 +181,8 @@ export type AnyBuildPluginApiReturn = BuildPluginApiReturn<
  * own entries, unless `permissionStaff` already declares that module.
  *
  * @throws When `manifest` is malformed; when `blocks` or `permissionStaff`
- * belongs to another plugin; when content types, containers, editable pages,
+ * belongs to another plugin; when `contentTagLimits` names a type without
+ * `tags` or a number out of range; when content types, containers, editable pages,
  * AI actions, search indexers or notification types are invalid or collide.
  * In development, also
  * when no installed package's `package.json` has the plugin id as its name, and
@@ -193,9 +211,12 @@ export function buildApiPlugin<
   const Modules extends readonly BuildModuleReturn<P, string>[] = readonly [],
 >({
   aiActions,
+  integrations,
   auditActions,
   blocks,
+  contentMaintenance,
   contentNotifications,
+  contentTagLimits,
   editablePages,
   eventDefinitions,
   manifest,
@@ -208,6 +229,7 @@ export function buildApiPlugin<
   permissionStaff,
   personalData,
   reactions,
+  roleSettings,
   searchIndexers,
 }: {
   /**
@@ -215,6 +237,8 @@ export function buildApiPlugin<
    * `runAsSystem()`; admins configure them and grant their permission per role.
    */
   aiActions?: AnyAiActionDefinition[];
+  /** What the plugin needs from members' accounts. Installing it approves the request, and each member still consents. */
+  integrations?: readonly IntegrationPermission[];
   /**
    * The audit actions the plugin records with `c.get("audit").record()`, from
    * `defineAuditActions`. Optional: an undeclared action is still recorded and
@@ -228,11 +252,28 @@ export function buildApiPlugin<
    */
   blocks?: BlockPluginSource;
   /**
+   * How the plugin refreshes data it derives from content records, such as
+   * cached counts, after an import. Imported records emit no events, so a
+   * plugin that only listens to `created` or `published` misses them.
+   */
+  contentMaintenance?: ContentMaintenanceHandler[];
+  /**
    * Notifications for Content Engine operations, each built with
    * `buildContentNotifications()`. Their notification types are registered
    * with the plugin, so preferences and the AdminCP list them.
    */
   contentNotifications?: ContentNotificationsConfig[];
+  /**
+   * How many tags one record may carry, by the id of a content type of this
+   * plugin that has `tags`: a whole number from 1 to 20, instead of the
+   * definition's `tags.max`. For a plugin that lets the app choose, by an option
+   * of its factory. Every write checks it, and forms read it from
+   * `GET /tags/limit`.
+   *
+   * Lowering it removes nothing: a record over the limit keeps its tags and
+   * takes no new ones.
+   */
+  contentTagLimits?: Readonly<Record<string, number>>;
   /** Pages built from widgets that admins edit in place. Page ids must be unique within the plugin. */
   editablePages?: AnyEditablePageDefinition[];
   /**
@@ -281,17 +322,29 @@ export function buildApiPlugin<
   personalData?: PersonalDataHandlers;
   /** Reaction targets beyond those content models add (`reactions: true`). */
   reactions?: ReactionsPluginConfig;
+  /**
+   * The plugin's per-role settings, from `defineRoleSettings(manifest, ...)`.
+   * They appear in AdminCP → Users → Roles → edit role under the plugin's
+   * name, and `getRoleSetting` reads them. Must be declared for this
+   * plugin's manifest.
+   */
+  roleSettings?: Pick<DefinedRoleSettings<P>, "config" | "pluginId">;
   /** Search indexers in addition to those modules declare. */
   searchIndexers?: SearchIndexer[];
 }): BuildPluginApiReturn<P, Modules> {
   const pluginId = manifest.id;
-  // Run for checking if the plugin is valid
   checkPluginId(pluginId);
   assertPluginManifest(pluginId, manifest, "buildApiPlugin()");
 
   if (permissionStaff && permissionStaff.pluginId !== pluginId) {
     throw new Error(
       `Plugin "${pluginId}" registers the staff permissions of "${permissionStaff.pluginId}". Pass the object its own defineStaffPermissions(manifest, ...) returns.`,
+    );
+  }
+
+  if (roleSettings && roleSettings.pluginId !== pluginId) {
+    throw new Error(
+      `Plugin "${pluginId}" registers the role settings of "${roleSettings.pluginId}". Pass the object its own defineRoleSettings(manifest, ...) returns.`,
     );
   }
 
@@ -332,10 +385,12 @@ export function buildApiPlugin<
     contentContainers.push(
       ...collectModuleTree(handler, m => m.contentContainers),
     );
-    contentModels.push(...collectContentModels(handler));
-    contentTypes.push(...collectContentTypes(handler));
-    publicContentTypes.push(...collectPublicContentTypes(handler));
-    indexers.push(...collectSearchIndexers(handler));
+    contentModels.push(...collectModuleTree(handler, m => m.contentModels));
+    contentTypes.push(...collectModuleTree(handler, m => m.contentTypes));
+    publicContentTypes.push(
+      ...collectModuleTree(handler, m => m.publicContentTypes),
+    );
+    indexers.push(...collectModuleTree(handler, m => m.searchIndexers));
     pluginNotificationTypes.push(
       ...collectModuleTree(handler, m => m.notificationTypes),
     );
@@ -371,6 +426,12 @@ export function buildApiPlugin<
 
   const registered: RegisteredContentType[] = validateContentTypes(
     contentTypes.map(definition => ({ definition, pluginId })),
+  );
+
+  assertContentTagLimits(
+    pluginId,
+    contentTagLimits,
+    registered.map(entry => entry.definition),
   );
 
   for (const { definition } of registered) {
@@ -453,6 +514,7 @@ export function buildApiPlugin<
   return {
     pluginId,
     aiActions,
+    integrations,
     auditActions,
     blocks,
     editablePages: registeredPages.map(entry => entry.page),
@@ -463,8 +525,10 @@ export function buildApiPlugin<
     hono,
     openApiTags: [...new Set(openApiTags)],
     contentContainers: registeredContainers,
+    contentMaintenance,
     contentModels,
     contentNotifications,
+    contentTagLimits,
     contentTypes: registered.map(entry => entry.definition),
     publicContentTypes: [...publishing.values()],
     cronJobs,
@@ -472,6 +536,7 @@ export function buildApiPlugin<
     queueTasks: collectPluginQueueTasks(pluginId, queueTasks),
     notificationTypes: pluginNotificationTypes,
     personalData,
+    roleSettings: roleSettings?.config,
     ogImageTemplates,
     searchIndexers: indexers,
     webSockets,
@@ -505,6 +570,28 @@ export function buildApiPlugin<
   };
 }
 
+/** At startup, so a wrong number stops the app instead of every write. */
+function assertContentTagLimits(
+  pluginId: string,
+  limits: Readonly<Record<string, number>> | undefined,
+  contentTypes: readonly AnyContentTypeDefinition[],
+): void {
+  const byId = new Map(contentTypes.map(entry => [entry.id, entry]));
+  for (const [id, max] of Object.entries(limits ?? {})) {
+    const definition = byId.get(id);
+    if (!definition?.tags.enabled) {
+      throw new Error(
+        `Plugin "${pluginId}" sets a tag limit for "${id}", which is not one of its content types with \`tags\`.`,
+      );
+    }
+    if (!isContentTagLimit(max)) {
+      throw new Error(
+        `Plugin "${pluginId}" sets the tag limit of "${id}" to ${String(max)}. It is a whole number from 1 to ${CONTENT_TAG_LIMITS.maxPerItemCap}.`,
+      );
+    }
+  }
+}
+
 function withContainerPermissions(
   permissionStaff: PermissionStaffConfig | undefined,
   containers: readonly AnyContentContainerDefinition[],
@@ -521,46 +608,10 @@ function withContainerPermissions(
 }
 
 /**
- * Walks the whole module tree. Content types are collected recursively - unlike
- * `events`, `cronJobs` and friends, which only come from top-level modules - so
- * a generated content module can be nested inside the plugin's `admin` module
- * and still register its permissions.
+ * Walks the whole module tree - unlike `events`, `cronJobs` and friends, which
+ * only come from top-level modules - so a generated content module can be nested
+ * inside the plugin's `admin` module and still register its permissions.
  */
-function collectContentTypes(
-  module: BaseBuildModuleReturn,
-): AnyContentTypeDefinition[] {
-  return [
-    ...(module.contentTypes ?? []),
-    ...(module.modules ?? []).flatMap(collectContentTypes),
-  ];
-}
-
-function collectPublicContentTypes(
-  module: BaseBuildModuleReturn,
-): AnyContentTypeDefinition[] {
-  return [
-    ...(module.publicContentTypes ?? []),
-    ...(module.modules ?? []).flatMap(collectPublicContentTypes),
-  ];
-}
-
-/** Same walk as {@link collectContentTypes}, and for the same reason. */
-function collectContentModels(
-  module: BaseBuildModuleReturn,
-): AnyContentModel[] {
-  return [
-    ...(module.contentModels ?? []),
-    ...(module.modules ?? []).flatMap(collectContentModels),
-  ];
-}
-
-function collectSearchIndexers(module: BaseBuildModuleReturn): SearchIndexer[] {
-  return [
-    ...(module.searchIndexers ?? []),
-    ...(module.modules ?? []).flatMap(collectSearchIndexers),
-  ];
-}
-
 function collectModuleTree<T>(
   module: BaseBuildModuleReturn,
   pick: (module: BaseBuildModuleReturn) => T[] | undefined,

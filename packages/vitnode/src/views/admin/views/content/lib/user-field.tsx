@@ -7,7 +7,9 @@ import type { ContentFormFieldSpec } from "@/content/admin/spec";
 
 import { AutoFormUser } from "@/components/form/fields/input-users";
 
-import type { ContentOption, ContentOptionsLoader } from "./field-component";
+import type { ContentOptionsLoader } from "./field-component";
+
+import { contentOptionToUser } from "./user-option";
 
 /** What a reference field holds in the form: enough to show a name. */
 interface ReferenceValue {
@@ -43,16 +45,6 @@ export const ContentUserField = ({
   const currentId = Number.isInteger(parsedId) ? parsedId : null;
   const currentLabel = current?.label ?? "";
 
-  const toUser = React.useCallback(
-    (option: ContentOption): UserOption => ({
-      avatarColor: option.avatarColor ?? "",
-      id: Number(option.value),
-      name: option.label,
-      nameCode: option.nameCode ?? "",
-    }),
-    [],
-  );
-
   React.useEffect(() => {
     if (currentId === null || seenRef.current[currentId]) return;
 
@@ -61,7 +53,9 @@ export const ContentUserField = ({
       .then(options => {
         if (!active) return;
 
-        const match = options.map(toUser).find(user => user.id === currentId);
+        const match = options
+          .map(contentOptionToUser)
+          .find(user => user.id === currentId);
         if (!match) return;
 
         seenRef.current[match.id] = match;
@@ -77,7 +71,7 @@ export const ContentUserField = ({
     return () => {
       active = false;
     };
-  }, [currentId, currentLabel, loadOptions, spec.name, toUser]);
+  }, [currentId, currentLabel, loadOptions, spec.name]);
 
   return (
     <AutoFormUser
@@ -106,7 +100,7 @@ export const ContentUserField = ({
         const options = await loadOptions({ field: spec.name, search });
 
         return options.map(option => {
-          const user = toUser(option);
+          const user = contentOptionToUser(option);
           seenRef.current[user.id] = user;
 
           return user;

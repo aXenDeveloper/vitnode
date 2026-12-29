@@ -21,6 +21,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const nonEmptyString = (value: unknown): string | undefined =>
   typeof value === "string" && value.length > 0 ? value : undefined;
 
+const hasRequestIP = (
+  value: Record<string, unknown>,
+): value is Record<string, unknown> & {
+  requestIP: (request: Request) => unknown;
+} => typeof value.requestIP === "function";
+
 const nodeSocketAddress = (
   env: Record<string, unknown>,
 ): string | undefined => {
@@ -37,15 +43,19 @@ const bunSocketAddress = (
   env: Record<string, unknown>,
   request: Request,
 ): string | undefined => {
-  const server = env.server;
-  if (!isRecord(server)) return undefined;
+  // Bun hands `fetch` its `Server` itself, so that is what `c.env` is in an app
+  // served by `export default { fetch }`. Other hosts wrap it as `{ server }`.
+  const server = isRecord(env.server) ? env.server : env;
+  if (!hasRequestIP(server)) return undefined;
 
-  const requestIP = server.requestIP;
-  if (typeof requestIP !== "function") return undefined;
+  try {
+    // Called on the server: a detached `requestIP` throws `ERR_INVALID_THIS`.
+    const info = server.requestIP(request);
 
-  const info: unknown = (requestIP as (request: Request) => unknown)(request);
-
-  return isRecord(info) ? nonEmptyString(info.address) : undefined;
+    return isRecord(info) ? nonEmptyString(info.address) : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 const denoSocketAddress = (
@@ -86,18 +96,40 @@ const signedForwardedAddress = (c: Context): string | undefined => {
   const forwardedFor = c.req.header("x-forwarded-for");
   const signature = c.req.header(FORWARDED_SIGNATURE_HEADER);
   if (!secret || !forwardedFor || !signature) return undefined;
-  if (!verifyForwardedFor({ forwardedFor, secret, signature }))
-    return undefined;
 
-  const closestHop = forwardedFor.split(",").at(-1)?.trim();
+  // Each trusted proxy between the web server and this API appends one address
+  // to the chain the web server signed.
+  let signed = forwardedFor;
+  for (
+    let appended = 0;
+    !verifyForwardedFor({ forwardedFor: signed, secret, signature });
+    appended++
+  ) {
+    const lastComma = signed.lastIndexOf(",");
+    if (appended >= CONFIG.trustedProxyHops || lastComma === -1)
+      return undefined;
+    signed = signed.slice(0, lastComma).trimEnd();
+  }
+
+  const closestHop = signed.split(",").at(-1)?.trim();
 
   return closestHop && closestHop !== FORWARDED_IP_FALLBACK && isIP(closestHop)
     ? closestHop
     : undefined;
 };
 
-export const resolveClientIp = (c: Context): string =>
-  signedForwardedAddress(c) ?? proxiedAddress(c) ?? UNKNOWN_CLIENT_IP;
+export const resolveClientIp = (c: Context): string => {
+  // Reused once resolved: Bun knows the peer of the original request only, and
+  // the body limit may have replaced it since.
+  const resolved: unknown = c.get("ipAddress");
+
+  return (
+    nonEmptyString(resolved) ??
+    signedForwardedAddress(c) ??
+    proxiedAddress(c) ??
+    UNKNOWN_CLIENT_IP
+  );
+};
 
 export const clientIpMiddleware = async (
   c: Context,

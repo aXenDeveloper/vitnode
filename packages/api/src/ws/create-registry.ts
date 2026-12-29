@@ -18,10 +18,23 @@ export type ConnectionCloseListener = (
  */
 export interface WebSocketRegistry {
   /**
+   * Ends the `pending` state of a connection. `false` when it is no longer
+   * tracked - closed or signed out meanwhile - and must stay out.
+   */
+  activate: (ws: WSContext) => boolean;
+  /**
    * Tracks a new connection and the signed-in user who owns it (`null` for a
    * guest), with the device of the session that authenticated it.
+   *
+   * With `pending` it can only be closed until {@link activate}: no push
+   * reaches it and it joins no room.
    */
-  add: (ws: WSContext, userId: null | number, deviceId?: null | number) => void;
+  add: (
+    ws: WSContext,
+    userId: null | number,
+    deviceId?: null | number,
+    options?: { pending?: boolean },
+  ) => void;
   /** Send `{ id, data }` to every open connection. */
   broadcast: (id: string, data: unknown) => void;
   /**
@@ -40,7 +53,7 @@ export interface WebSocketRegistry {
     code: number,
     reason: string,
   ) => void;
-  /** How many connections are open. */
+  /** How many connections are open, pending ones included. */
   connectionCount: () => number;
   /**
    * Adds `memberId` on this socket to `room`; `true` if it was not there yet.
@@ -100,6 +113,7 @@ export const createWebSocketRegistry = ({
   // belongs to that user/socket instead of scanning every connection or room.
   const connectionsByUser = new Map<number, Set<WSContext>>();
   const deviceBySocket = new Map<WSContext, number>();
+  const pending = new Set<WSContext>();
   const roomsBySocket = new Map<WSContext, Set<string>>();
   const rooms = new Map<string, Map<WSContext, Set<string>>>();
   const closeListeners = new Set<ConnectionCloseListener>();
@@ -122,10 +136,15 @@ export const createWebSocketRegistry = ({
 
   // A failed send removes that socket mid-loop, which Map/Set iteration allows.
   const sendRawToAll = (sockets: Iterable<WSContext>, raw: string): void => {
-    for (const ws of sockets) sendRaw(ws, raw);
+    for (const ws of sockets) {
+      if (!pending.has(ws)) sendRaw(ws, raw);
+    }
   };
 
   const closeSocket = (ws: WSContext, code: number, reason: string): void => {
+    // Forgotten at once, so a session check that ends before the close event
+    // cannot let it in.
+    if (pending.has(ws)) registry.remove(ws);
     try {
       ws.close(code, reason);
     } catch {
@@ -134,9 +153,16 @@ export const createWebSocketRegistry = ({
   };
 
   const registry: WebSocketRegistry = {
-    add: (ws, userId, deviceId = null) => {
+    activate: ws => {
+      pending.delete(ws);
+
+      return connections.has(ws);
+    },
+    add: (ws, userId, deviceId = null, options) => {
       unindexUser(ws, connections.get(ws));
       connections.set(ws, userId);
+      if (options?.pending) pending.add(ws);
+      else pending.delete(ws);
       deviceBySocket.delete(ws);
       if (userId === null) return;
       if (deviceId !== null) deviceBySocket.set(ws, deviceId);
@@ -167,6 +193,7 @@ export const createWebSocketRegistry = ({
     },
     connectionCount: () => connections.size,
     join: (ws, room, memberId) => {
+      if (pending.has(ws)) return false;
       const sockets = rooms.get(room) ?? new Map<WSContext, Set<string>>();
       rooms.set(room, sockets);
       const members = sockets.get(ws) ?? new Set<string>();
@@ -210,6 +237,7 @@ export const createWebSocketRegistry = ({
       unindexUser(ws, connections.get(ws));
       connections.delete(ws);
       deviceBySocket.delete(ws);
+      pending.delete(ws);
 
       const joined = roomsBySocket.get(ws);
       roomsBySocket.delete(ws);

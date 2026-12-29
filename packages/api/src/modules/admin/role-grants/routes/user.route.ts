@@ -4,7 +4,7 @@ import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { buildRoute } from "@/builders";
 import { core_users_role_grants } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { selectGrantRows, toGrantResponses } from "../lib/grant-rows";
 import { zodRoleGrant } from "../role-grants.schema";

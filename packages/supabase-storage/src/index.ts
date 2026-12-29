@@ -93,6 +93,27 @@ export const SupabaseStorageAdapter = ({
                 .remove([key]);
               if (error) throw error;
             },
+            list: async ({ cursor, limit, prefix }) => {
+              const { data, error } = await getClient()
+                .from(privateBucket)
+                .listV2({ cursor, limit, prefix });
+              if (error) throw error;
+
+              return {
+                cursor: data.hasNext ? (data.nextCursor ?? null) : null,
+                objects: data.objects.map(object => {
+                  const path = object.key ?? object.name;
+                  const size: unknown = object.metadata?.size;
+
+                  return {
+                    // `name` is the whole path in a flat listing.
+                    key: path.startsWith(prefix) ? path : `${prefix}${path}`,
+                    modifiedAt: new Date(object.updated_at),
+                    ...(typeof size === "number" ? { size } : {}),
+                  };
+                }),
+              };
+            },
             read: async (key: string) => {
               const { data, error } = await getClient()
                 .from(privateBucket)

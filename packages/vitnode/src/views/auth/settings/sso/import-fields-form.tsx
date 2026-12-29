@@ -42,7 +42,9 @@ export const ImportFieldsForm = ({
     const selected = supported.filter(field => values[importFieldId(field)]);
 
     if (selected.length === 0) {
-      toast.error(t("import.pick_one"));
+      toast.error(t("import.pick_one"), {
+        description: t("import.pick_one_desc", { provider: providerName }),
+      });
 
       return;
     }
@@ -81,7 +83,7 @@ export const ImportFieldsForm = ({
             {t("import.redirect_note", { provider: providerName })}
           </p>
           <AutoFormSubmitButton className="h-auto min-h-9 w-full wrap-anywhere whitespace-normal">
-            <ArrowRightIcon aria-hidden weight="duotone" />
+            <ArrowRightIcon aria-hidden />
             {t("import.continue", { provider: providerName })}
           </AutoFormSubmitButton>
         </>

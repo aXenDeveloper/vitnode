@@ -345,5 +345,3 @@ export const createPolicyWorld = async ({
     submissions: () => memory.rows(core_content_submissions),
   };
 };
-
-export type PolicyWorld = Awaited<ReturnType<typeof createPolicyWorld>>;

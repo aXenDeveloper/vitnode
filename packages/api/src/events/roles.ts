@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SANCTION_TYPES } from "@/lib/moderation/warnings";
 import {
   PROMOTION_RULE_ACTIONS,
   ROLE_GRANT_END_REASONS,
@@ -9,6 +10,7 @@ import {
 import { manifest } from "@/manifest";
 
 import { defineEvent } from "../lib/event-definition";
+import { eventDate } from "./wire";
 
 const pluginId = manifest.id;
 
@@ -101,6 +103,34 @@ export const rolePromotionAppliedEvent = defineEvent({
   }),
 });
 
+/**
+ * Staff sanctioned a role. One event for the role, never one per member: it
+ * applies to whoever holds the role, now or later.
+ */
+export const roleSanctionAppliedEvent = defineEvent({
+  pluginId,
+  name: "role.sanction.applied",
+  payload: z.object({
+    /** ISO string on the wire, a `Date` for listeners; `null` for an indefinite sanction. */
+    endsAt: eventDate().nullable(),
+    roleId: z.number().int(),
+    sanctionId: z.number().int(),
+    type: z.enum(SANCTION_TYPES),
+  }),
+});
+
+/** Staff lifted one sanction of a role. Others may still apply to its members. */
+export const roleSanctionRevokedEvent = defineEvent({
+  pluginId,
+  name: "role.sanction.revoked",
+  payload: z.object({
+    revokedById: z.number().int(),
+    roleId: z.number().int(),
+    sanctionId: z.number().int(),
+    type: z.enum(SANCTION_TYPES),
+  }),
+});
+
 /** Every `role.*` event core defines. */
 export const roleEventDefinitions = [
   roleCreatedEvent,
@@ -113,4 +143,6 @@ export const roleEventDefinitions = [
   rolePromotionRuleUpdatedEvent,
   rolePromotionRuleDeletedEvent,
   rolePromotionAppliedEvent,
+  roleSanctionAppliedEvent,
+  roleSanctionRevokedEvent,
 ];

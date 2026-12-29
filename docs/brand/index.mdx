@@ -1,0 +1,63 @@
+---
+title: Brand assets
+description: Find the VitNode logo, profile pictures and graphics for social media.
+icon: Sparkle
+---
+
+import {
+  CatIcon,
+  HexagonIcon,
+  ImageIcon,
+  LinkIcon,
+  ShareNetworkIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react/ssr'
+
+<Cards className="*:scroll-mt-44 md:*:scroll-mt-32 [&_:target]:border-fd-primary/60">
+  <Card
+    id="logos"
+    icon={<HexagonIcon aria-hidden weight="duotone" />}
+    title="Logos"
+    href="/docs/brand/logos"
+    description="Transparent logos for light and dark backgrounds."
+  />
+  <Card
+    id="avatars"
+    icon={<UserCircleIcon aria-hidden weight="duotone" />}
+    title="Avatars"
+    href="/docs/brand/avatars"
+    description="Square profile pictures with a white, dark or transparent background."
+  />
+  <Card
+    id="social-media-cover"
+    icon={<ImageIcon aria-hidden weight="duotone" />}
+    title="Social media covers"
+    href="/docs/brand/social-media-covers"
+    description="Banners for profiles, company pages, channels and servers."
+  />
+  <Card
+    id="social-posts-and-link-previews"
+    icon={<ShareNetworkIcon aria-hidden weight="duotone" />}
+    title="Social posts"
+    href="/docs/brand/social-posts"
+    description="English and Polish images for landscape, square and portrait posts."
+  />
+  <Card
+    icon={<LinkIcon aria-hidden weight="duotone" />}
+    title="Link previews"
+    href="/docs/brand/link-previews"
+    description="Open Graph images for sharing the VitNode homepage."
+  />
+  <Card
+    icon={<CatIcon aria-hidden weight="duotone" />}
+    title="Pet"
+    href="/docs/brand/pet"
+    description="Meet Tabby and download any of the 14 poses as SVG or PNG."
+  />
+</Cards>
+
+## Pet and colors
+
+<Preview name="pet" />
+
+Tabby shares the logo’s blues. See the [color palette](/docs/ui/colors) for the values in light and dark mode.

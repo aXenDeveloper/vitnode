@@ -162,9 +162,8 @@ export const createContentLocalizedPublicService = <
       .map(leaf => [leaf.path, leaf.columnName]),
   );
 
-  // Two aliases of the same table, because one statement reads it twice: the
-  // language the reader asked for, and the one it may fall back to. Named rather
-  // than positional so the generated SQL stays legible in a slow-query log.
+  // One statement reads the table twice: the language the reader asked for and
+  // the one it may fall back to.
   const requestedTable = alias(translationTable, "vn_locale");
   const fallbackTable = alias(translationTable, "vn_fallback");
   const requestedRows = requestedTable as unknown as Record<string, PgColumn>;
@@ -258,10 +257,9 @@ export const createContentLocalizedPublicService = <
       project: createContentPublicProjector(definition, projection),
       selection: (withFallback: boolean): Record<string, PgColumn | SQL> => ({
         id: columns.id,
-        // Shared values off the base row - including `createdAt`, `updatedAt`
-        // and `publishedAt`, which on a public response mean "this published
-        // thing", not "this translation row". A reader has no notion of a
-        // translation to attribute a timestamp to.
+        // Off the base row, `createdAt`, `updatedAt` and `publishedAt`
+        // included: to a reader they describe the published thing, not a
+        // translation row.
         ...Object.fromEntries(exposedShared.map(name => [name, columns[name]])),
         ...Object.fromEntries(
           contentPublicPeopleColumnFields(definition, projection.people).map(
@@ -290,15 +288,10 @@ export const createContentLocalizedPublicService = <
   /**
    * Turns a locale into the one or two languages this read touches.
    *
-   * `null` - not a throw - for a locale that names no language or one the install
-   * has switched off. A public reader gets the same 404 as for a record that does
-   * not exist: which locales an install serves is not something an anonymous
-   * request needs to learn, and a `ContentLanguageError` escaping here would put a
-   * raw engine message on a public route.
-   *
-   * The fallback language is resolved from the database too, never assumed from
-   * `defaultLocale`: whether that string names a usable row is a fact about the
-   * installation, and the boot guard is what reports it properly.
+   * `null`, not a throw, for a locale that names no enabled language: the
+   * reader gets the 404 of a missing record, and a `ContentLanguageError` would
+   * put a raw engine message on a public route. The fallback language is
+   * resolved from the database too, never assumed from `defaultLocale`.
    */
   const resolveLocale = async (
     locale: string | undefined,
@@ -330,10 +323,8 @@ export const createContentLocalizedPublicService = <
     { fallbackTo, requested }: ResolvedLocale,
   ): ContentPublicSelect<TDefinition> => ({
     ...project(row),
-    // The language this row is actually in, which is not always the one that
-    // was asked for. Without it a reader cannot tell a Polish article from an
-    // English one served through the fallback - and `hreflang`, a language
-    // switcher and a "not translated yet" notice all need that distinction.
+    // The language this row is actually in. A reader, `hreflang` and a language
+    // switcher cannot otherwise tell an article from its fallback.
     locale:
       fallbackTo !== null && row[LANGUAGE_KEY] === fallbackTo.id
         ? fallbackTo.locale
@@ -341,14 +332,10 @@ export const createContentLocalizedPublicService = <
   });
 
   /**
-   * Runs one read with the translation join attached.
-   *
-   * The two branches are kept separate rather than folded into a conditional
-   * join, because the shapes are genuinely different: without a fallback the join
-   * is `INNER` and a row with no published translation in the requested language
-   * is not in the result at all, and with one it is two `LEFT` joins so the `CASE`
-   * has something to choose between. The `WHERE` has already excluded the rows
-   * where neither matched.
+   * Runs one read with the translation join attached. Without a fallback the
+   * join is `INNER`, so a row with no published translation is not in the
+   * result; with one it is two `LEFT` joins for the `CASE` to choose between,
+   * and the `WHERE` has already excluded the rows where neither matched.
    */
   const read = async (
     { selection }: Reader,
@@ -402,9 +389,8 @@ export const createContentLocalizedPublicService = <
       strict = false,
     }: { actor?: ContentAccessActor; hidden?: boolean; strict?: boolean } = {},
   ): Promise<ContentPublicSelect<TDefinition> | null> => {
-    // A strict read must not fall back - `findBySlug`. Dropping the fallback
-    // language makes the join inner and the visibility test single-armed, so
-    // there is no arm left that could resolve another language.
+    // A strict read must not fall back - `findBySlug`: without the fallback
+    // language the join is inner and no other language can resolve.
     const scope: ResolvedLocale = strict
       ? { fallbackTo: null, requested: resolved.requested }
       : resolved;
@@ -561,9 +547,8 @@ export const createContentLocalizedPublicService = <
       const where = conditions(
         await contentPublicAccessCondition(c, definition, { actor }),
         contentPublicListCondition({ advanced, columns, definition }, hidden),
-        // The localized filter goes through the same visibility test as the read
-        // itself, so a filter can only ever match the translation the reader
-        // would actually be shown.
+        // Through the read's own visibility test, so a filter only matches the
+        // translation the reader would be shown.
         visibleIn(
           resolved,
           buildFilterCondition({
@@ -597,17 +582,15 @@ export const createContentLocalizedPublicService = <
             ...query,
             first: clampContentPublicPageSize(query.first),
             last: clampContentPublicPageSize(query.last),
-            // Folded into `where` above so the term is escaped and so it can
-            // reach the translation table at all; handing it to `withPagination`
-            // would build an unescaped `ilike` over base columns only.
+            // Folded into `where` above: `withPagination` would build an
+            // unescaped `ilike` over base columns only.
             search: undefined,
           },
         },
         primaryCursor,
-        // Ordering is a base-table column by construction:
-        // `publicApi.orderableFields` refuses a localized field, because a page
-        // ordered by a localized title would reshuffle itself for every language
-        // and paginate inconsistently across a fallback set.
+        // Always a base-table column: `publicApi.orderableFields` refuses a
+        // localized field, whose order would differ per language and paginate
+        // inconsistently across a fallback set.
         orderBy: {
           column: buildOrderColumn({
             columns,

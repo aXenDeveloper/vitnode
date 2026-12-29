@@ -22,14 +22,21 @@ export function SearchDataTable({
   const searchValue = readTableSearch(searchParams);
   const [value, setValue] = React.useState(searchValue);
   const [prevSearchValue, setPrevSearchValue] = React.useState(searchValue);
+  // What the box itself last asked the URL for. The URL drops short terms, so
+  // syncing back from it would erase what is still being typed.
+  const [requested, setRequested] = React.useState<null | string>(null);
 
   if (searchValue !== prevSearchValue) {
     setPrevSearchValue(searchValue);
-    setValue(searchValue);
+    setRequested(null);
+    if (searchValue !== requested) setValue(searchValue);
   }
 
   const handleChangeSearch = useDebouncedCallback((value: string) => {
-    navigate(withTableSearch(searchParams, value));
+    const next = withTableSearch(searchParams, value);
+    const nextValue = readTableSearch(next);
+    if (nextValue !== searchValue) setRequested(nextValue);
+    navigate(next);
   }, 500);
 
   return (

@@ -3,6 +3,7 @@ import type { z } from "zod";
 
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 /** The danger-zone operations act on every member at once, so each is recorded. */
 export const auditDanger = async (
@@ -23,6 +24,6 @@ export const dangerResponses = <T extends z.ZodType>(
   description: string,
 ) =>
   ({
-    200: { content: { "application/json": { schema } }, description },
+    200: json(schema, description),
     403: { description: "Access Denied" },
   }) as const;

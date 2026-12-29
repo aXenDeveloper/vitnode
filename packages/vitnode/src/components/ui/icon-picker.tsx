@@ -1,4 +1,10 @@
-import { humanizeIconName } from "@vitnode/api/lib/emoji-icon";
+import type { PhosphorIconWeight } from "@vitnode/api/lib/emoji-icon";
+
+import { MagnifyingGlassIcon, ShapesIcon } from "@phosphor-icons/react/ssr";
+import {
+  humanizeIconName,
+  PHOSPHOR_ICON_WEIGHTS,
+} from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -6,6 +12,7 @@ import { useTranslations } from "use-intl";
 import { DynamicIcon } from "./dynamic-icon";
 import { loadPhosphorIconCatalog } from "./icon-catalog";
 import { Input } from "./input";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 
 const COLUMNS = 8;
 const ROW_HEIGHT = 36;
@@ -63,6 +70,7 @@ const IconGrid = ({
   onSelect,
   search,
   value,
+  weight,
 }: {
   height: number;
   icons?: readonly string[];
@@ -70,6 +78,7 @@ const IconGrid = ({
   onSelect: (name: string) => void;
   search: string;
   value?: string;
+  weight: PhosphorIconWeight;
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");
   const catalog = React.use(loadPhosphorIconCatalog());
@@ -151,7 +160,7 @@ const IconGrid = ({
 
   return (
     <div
-      className="overflow-y-auto overscroll-contain"
+      className="overflow-y-auto overscroll-contain px-2"
       key={search}
       onKeyDown={event => {
         const next = nextIconIndex({
@@ -195,9 +204,9 @@ const IconGrid = ({
                 aria-label={label}
                 aria-pressed={selected === name}
                 className={cn(
-                  "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:inset-ring-ring ease-fluid flex h-9 items-center justify-center rounded-md transition-colors duration-150 focus-visible:inset-ring-2 focus-visible:outline-none motion-reduce:transition-none",
+                  "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:inset-ring-ring ease-fluid flex h-9 cursor-pointer items-center justify-center rounded-sm transition-[color,background-color,scale] duration-150 focus-visible:inset-ring-2 focus-visible:outline-none motion-safe:active:scale-95 motion-reduce:transition-none",
                   selected === name &&
-                    "bg-accent text-accent-foreground inset-ring-primary inset-ring-2",
+                    "bg-primary/10 text-primary inset-ring-primary/30 inset-ring",
                 )}
                 data-icon-index={index}
                 key={name}
@@ -211,7 +220,7 @@ const IconGrid = ({
                 title={label}
                 type="button"
               >
-                <DynamicIcon className="size-4.5" name={name} />
+                <DynamicIcon className="size-4.5" name={name} weight={weight} />
               </button>
             );
           })}
@@ -223,8 +232,10 @@ const IconGrid = ({
 
 /**
  * A searchable, virtualized grid of Phosphor icons with arrow-key navigation.
- * Calls `onSelect` with the picked icon's name; `height` is the grid height in
- * pixels, default `288`.
+ * Calls `onSelect` with the picked icon's name and weight; `height` is the grid
+ * height in pixels, default `288`. With more than one of `weights`, a
+ * segmented control under the search switches the weight the grid shows and
+ * the pick uses.
  */
 export const IconPicker = ({
   autoFocus,
@@ -232,31 +243,72 @@ export const IconPicker = ({
   icons,
   onSelect,
   value,
+  weight: initialWeight = "duotone",
+  weights = PHOSPHOR_ICON_WEIGHTS,
 }: {
   autoFocus?: boolean;
   height?: number;
   /** Only offer these icons (kebab-case Phosphor names); every icon when omitted. */
   icons?: readonly string[];
-  onSelect: (name: string) => void;
+  onSelect: (name: string, weight: PhosphorIconWeight) => void;
+  /** The picked icon's name, highlighted while the grid shows its weight. */
   value?: string;
+  /** The weight the grid opens with, usually the picked icon's. */
+  weight?: PhosphorIconWeight;
+  /**
+   * The weights to choose from, default both. Pass one (e.g. `["duotone"]`)
+   * when the saved value cannot store a weight.
+   */
+  weights?: readonly PhosphorIconWeight[];
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");
   const [search, setSearch] = React.useState("");
   const [preview, setPreview] = React.useState<string>();
+  const [weight, setWeight] = React.useState<PhosphorIconWeight>(
+    weights.includes(initialWeight) ? initialWeight : (weights[0] ?? "duotone"),
+  );
 
   return (
     <div className="flex flex-col">
-      <div className="px-2 pt-2 pb-1">
+      <div className="relative p-2">
+        <MagnifyingGlassIcon
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2"
+          weight="duotone"
+        />
         <Input
           aria-label={t("search_icons")}
           autoFocus={autoFocus}
-          className="bg-muted h-8"
+          className="h-9 ps-8"
           onChange={event => setSearch(event.target.value)}
           placeholder={t("search_icons")}
           type="search"
           value={search}
         />
       </div>
+
+      {weights.length > 1 ? (
+        <div className="px-2 pb-2">
+          <ToggleGroup
+            aria-label={t("weight.label")}
+            className="w-full"
+            onValueChange={(next: string[]) => {
+              const picked = weights.find(option => option === next[0]);
+
+              if (picked) setWeight(picked);
+            }}
+            size="sm"
+            value={[weight]}
+          >
+            {weights.map(option => (
+              <ToggleGroupItem className="flex-1" key={option} value={option}>
+                <ShapesIcon aria-hidden weight={option} />
+                {t(`weight.${option}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      ) : null}
 
       <React.Suspense
         fallback={
@@ -272,13 +324,14 @@ export const IconPicker = ({
           height={height}
           icons={icons}
           onPreview={setPreview}
-          onSelect={onSelect}
+          onSelect={name => onSelect(name, weight)}
           search={search}
-          value={value}
+          value={weight === initialWeight ? value : undefined}
+          weight={weight}
         />
       </React.Suspense>
 
-      <div className="flex min-h-11 items-center border-t px-3 py-1">
+      <div className="bg-muted/50 text-foreground flex min-h-11 items-center border-t px-3 py-1">
         <span className="text-muted-foreground truncate text-xs">
           {preview ? humanizeIconName(preview) : t("hint_icon")}
         </span>

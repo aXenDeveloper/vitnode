@@ -34,10 +34,13 @@ const version = (
 
 const harness = ({
   accepted = [],
+  admin = null,
   user = { id: 7 },
   versions = [version(1, "require")],
 }: {
   accepted?: readonly number[];
+  /** What the AdminCP session check leaves behind. */
+  admin?: null | { user: { id: number } };
   user?: null | { id: number };
   versions?: readonly ReturnType<typeof version>[];
 } = {}) => {
@@ -59,6 +62,7 @@ const harness = ({
   app.use("*", async (c, next) => {
     c.set("db", memory.db as unknown as Context["var"]["db"]);
     c.set("user", user as Context["var"]["user"]);
+    c.set("admin", admin as Context["var"]["admin"]);
     await next();
   });
   app.post("/forum/topics", termsAcceptanceGuard, c => c.json({ ok: true }));
@@ -102,7 +106,7 @@ describe("termsAcceptanceGuard", () => {
       { versions: [version(1, "require", FUTURE)] },
       "/forum/topics",
     ],
-    ["an AdminCP path", {}, "/admin/users"],
+    ["an AdminCP request", { admin: { user: { id: 7 } } }, "/admin/users"],
   ] as const)("lets %s through", async (_label, options, path) => {
     const res = await harness(options).request(path, { method: "POST" });
 

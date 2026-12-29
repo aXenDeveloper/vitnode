@@ -3,7 +3,7 @@ import type { ContentPublicationAction } from "@vitnode/api/content/publication"
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
 import type { ContentMutationResult } from "../content-mutation";
-import type { ContentApiTarget } from "../content-request";
+import type { ContentApiRequest, ContentApiTarget } from "../content-request";
 
 import { contentApiFetch } from "../content-request";
 import { contentFailureResult } from "../lib/api-result";
@@ -18,26 +18,26 @@ const UNREACHABLE: ContentRowMutationResult = {
   status: 500,
 };
 
-const readResult = async (
-  send: () => Promise<Response>,
-): Promise<ContentRowMutationResult> => {
+const mutate = async (
+  request: ContentApiRequest,
+): Promise<{ response?: Response; result: ContentRowMutationResult }> => {
   let response: Response;
 
   try {
-    response = await send();
+    response = await contentApiFetch(request);
   } catch {
-    return UNREACHABLE;
+    return { result: UNREACHABLE };
   }
 
-  if (response.ok) return { status: response.status };
+  const { status } = response;
+  if (response.ok) return { response, result: { status } };
 
-  return {
-    ...contentFailureResult({
-      error: await response.text(),
-      status: response.status,
-    }),
-    status: response.status,
-  };
+  const failure = contentFailureResult({
+    error: await response.text(),
+    status,
+  });
+
+  return { result: { ...failure, status } };
 };
 
 export interface ContentRowMutationArgs {
@@ -53,14 +53,13 @@ export const setContentPublicationInBrowser = async ({
   /** The transition to perform, from `contentPublicationTransition`. */
   action: ContentPublicationAction;
 }): Promise<ContentRowMutationResult> =>
-  await readResult(
-    async () =>
-      await contentApiFetch({
-        method: "post",
-        path: `/${id}/${action}`,
-        target,
-      }),
-  );
+  (
+    await mutate({
+      method: "post",
+      path: `/${id}/${action}`,
+      target,
+    })
+  ).result;
 
 export interface ContentDuplicateInput {
   overrides?: Record<string, unknown>;
@@ -86,32 +85,17 @@ export const duplicateContentInBrowser = async ({
 }: ContentRowMutationArgs & {
   input?: ContentDuplicateInput;
 }): Promise<ContentDuplicateMutationResult> => {
-  let response: Response;
-
-  try {
-    response = await contentApiFetch({
-      body: input,
-      method: "post",
-      path: `/${id}/duplicate`,
-      target,
-    });
-  } catch {
-    return UNREACHABLE;
-  }
-
-  if (!response.ok) {
-    return {
-      ...contentFailureResult({
-        error: await response.text(),
-        status: response.status,
-      }),
-      status: response.status,
-    };
-  }
+  const { response, result } = await mutate({
+    body: input,
+    method: "post",
+    path: `/${id}/duplicate`,
+    target,
+  });
+  if (!response) return result;
 
   const duplicated = (await response.json()) as ContentDuplicatePayload;
 
-  return { duplicated, id: duplicated.id, status: response.status };
+  return { ...result, duplicated, id: duplicated.id };
 };
 
 export const setContentVisibilityInBrowser = async ({
@@ -123,25 +107,18 @@ export const setContentVisibilityInBrowser = async ({
   action: ContentVisibilityAction;
   expectedVersion?: number;
 }): Promise<ContentRowMutationResult> =>
-  await readResult(
-    async () =>
-      await contentApiFetch({
-        ...(expectedVersion === undefined ? {} : { body: { expectedVersion } }),
-        method: "post",
-        path: `/${id}/${action}`,
-        target,
-      }),
-  );
+  (
+    await mutate({
+      ...(expectedVersion === undefined ? {} : { body: { expectedVersion } }),
+      method: "post",
+      path: `/${id}/${action}`,
+      target,
+    })
+  ).result;
 
 /**
- * Deletes one record.
- *
- * `expectedVersion` travels in the body of the `DELETE`, matching the route: an
- * editorial content type requires it, and every other one ignores it - so the
- * table passes the version it rendered unconditionally and the API decides
- * whether it mattered. A mismatch is a `409` carrying
- * `CONTENT_VERSION_CONFLICT`, which the dialog turns into "this record changed"
- * rather than into a failed delete nobody can explain.
+ * Deletes one record. An editorial type's route requires `expectedVersion`; a
+ * mismatch is a `409` carrying `CONTENT_VERSION_CONFLICT`.
  */
 export const deleteContentInBrowser = async ({
   editorial,
@@ -153,15 +130,14 @@ export const deleteContentInBrowser = async ({
   editorial: boolean;
   version?: number;
 }): Promise<ContentRowMutationResult> =>
-  await readResult(
-    async () =>
-      await contentApiFetch({
-        ...(editorial ? { body: { expectedVersion: version } } : {}),
-        method: "delete",
-        path: `/${id}`,
-        target,
-      }),
-  );
+  (
+    await mutate({
+      ...(editorial ? { body: { expectedVersion: version } } : {}),
+      method: "delete",
+      path: `/${id}`,
+      target,
+    })
+  ).result;
 
 export type ContentMoveMutationResult = ContentRowMutationResult & {
   /** `false` when the record was already filed where it was moved to. */
@@ -181,33 +157,18 @@ export const moveContentInBrowser = async ({
   expectedVersion?: number;
   to: ContentId;
 }): Promise<ContentMoveMutationResult> => {
-  let response: Response;
-
-  try {
-    response = await contentApiFetch({
-      body: {
-        ...(expectedVersion === undefined ? {} : { expectedVersion }),
-        to,
-      },
-      method: "post",
-      path: `/${id}/move`,
-      target,
-    });
-  } catch {
-    return UNREACHABLE;
-  }
-
-  if (!response.ok) {
-    return {
-      ...contentFailureResult({
-        error: await response.text(),
-        status: response.status,
-      }),
-      status: response.status,
-    };
-  }
+  const { response, result } = await mutate({
+    body: {
+      ...(expectedVersion === undefined ? {} : { expectedVersion }),
+      to,
+    },
+    method: "post",
+    path: `/${id}/move`,
+    target,
+  });
+  if (!response) return result;
 
   const { changed } = (await response.json()) as { changed: boolean };
 
-  return { changed, status: response.status };
+  return { ...result, changed };
 };

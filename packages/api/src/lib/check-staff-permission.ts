@@ -69,11 +69,11 @@ const findStaffEntries = async (
     type,
     userIds,
   }: { roleIds: number[]; type: PermissionStaffType; userIds: number[] },
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ) => {
   const table = tableByType[type];
 
-  return await c
-    .get("db")
+  return await db
     .select({
       roleId: table.roleId,
       userId: table.userId,
@@ -188,15 +188,16 @@ export const isStaff = async (
  * exactly like {@link resolveStaffPermissions} - root roles, unrestricted
  * entries, merged role and user grants, scoped dependencies - but skips the
  * cache, so a grant revoked a moment ago no longer counts. For background work
- * that checks one permission for a list of recipients. Server-only.
+ * that checks one permission for a list of recipients, and inside a transaction
+ * with its `db`. Server-only.
  *
  * Users that do not exist are missing from the map.
  */
 export const loadStaffPermissionsOfUsers = async (
   c: Context,
   { type, userIds }: { type: PermissionStaffType; userIds: readonly number[] },
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ): Promise<Map<number, ResolvedStaffPermissionSet>> => {
-  const db = c.get("db");
   const result = new Map<number, ResolvedStaffPermissionSet>();
   const ids = [...new Set(userIds)];
 
@@ -244,11 +245,15 @@ export const loadStaffPermissionsOfUsers = async (
 
     // Distribute in query order. A grant matching both user and role counts once.
     if (roots.size < byUser.size) {
-      const entries = await findStaffEntries(c, {
-        type,
-        userIds: [...byUser.keys()],
-        roleIds: [...byRole.keys()],
-      });
+      const entries = await findStaffEntries(
+        c,
+        {
+          type,
+          userIds: [...byUser.keys()],
+          roleIds: [...byRole.keys()],
+        },
+        db,
+      );
       for (const entry of entries) {
         const members =
           entry.roleId === null ? undefined : byRole.get(entry.roleId);

@@ -3,6 +3,7 @@ import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 const REPORTED_FAILURES = [
   "already_claimed",
@@ -30,22 +31,10 @@ export type ModerationResult<T> =
   | { data: T; ok: true }
   | { failure: ModerationFailure; ok: false };
 
-const isReportedFailure = (
-  value: unknown,
-): value is (typeof REPORTED_FAILURES)[number] =>
-  REPORTED_FAILURES.some(failure => failure === value);
-
-const reportedFailureOf = async (response: Response) => {
-  const body = (await response.json().catch(() => null)) as null | {
-    error?: unknown;
-  };
-
-  return isReportedFailure(body?.error) ? body.error : null;
-};
-
 const failureOf = async (response: Response): Promise<ModerationFailure> => {
   if (response.status === 429) return "rate_limited";
-  const reported = await reportedFailureOf(response);
+  const code = await errorCodeOf(response);
+  const reported = REPORTED_FAILURES.find(failure => failure === code);
   if (reported) return reported;
   if (response.status === 400) return "validation";
   if (response.status === 401) return "unauthenticated";
@@ -141,6 +130,29 @@ export const assignReport = async ({
         module: "moderation",
         options,
         path: "/reports/{id}/assign",
+      }),
+    200,
+  );
+
+/** Puts a report directly above or below another one, for every moderator. */
+export const placeReport = async ({
+  anchorId,
+  id,
+  side,
+}: {
+  anchorId: number;
+  id: number;
+  side: "above" | "below";
+}) =>
+  await settle<{ id: number }>(
+    async () =>
+      await fetcherClient({
+        plugin: manifest.id,
+        args: { body: { anchorId, side }, params: { id } },
+        method: "post",
+        module: "moderation",
+        options,
+        path: "/reports/{id}/place",
       }),
     200,
   );

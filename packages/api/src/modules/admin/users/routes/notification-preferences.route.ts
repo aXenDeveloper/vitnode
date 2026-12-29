@@ -2,6 +2,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { getNotificationPreferences } from "@/models/notifications/preferences";
 import { zodNotificationPreferences } from "@/modules/notifications/notifications.schema";
+import { json } from "@/modules/openapi";
 
 import {
   findTargetUserId,
@@ -20,12 +21,7 @@ export const listUserNotificationPreferencesAdminRoute = buildRoute({
       params: zodTargetUserParams,
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodNotificationPreferences },
-        },
-        description: "Notification preferences",
-      },
+      200: json(zodNotificationPreferences, "Notification preferences"),
       403: {
         description: "Access Denied",
       },

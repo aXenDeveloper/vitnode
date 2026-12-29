@@ -156,6 +156,21 @@ export const coreSecurityUpdate = (updates: AdminPluginUpdates | undefined) => {
   };
 };
 
+/** The checks of one area whose debug tab has the same name. */
+const checksOf = (area: DebugAreaId) => {
+  const checks: DebugCheck[] = [];
+  const check = (
+    id: string,
+    tone: DebugTone,
+    message: DebugMessage,
+    more?: Pick<Partial<DebugCheck>, "detail" | "tab">,
+  ) => {
+    checks.push({ area, id, message, tab: area, tone, ...more });
+  };
+
+  return { check, checks };
+};
+
 const vitnodeChecks = (
   installed: AdminInstalledPlugins,
   updates: AdminPluginUpdates | undefined,
@@ -306,15 +321,7 @@ const cronChecks = (
   integrations: AdminIntegrations | undefined,
   queue: DebugQueueSnapshot | undefined,
 ): DebugCheck[] => {
-  const checks: DebugCheck[] = [];
-  const check = (
-    id: string,
-    tone: DebugTone,
-    message: DebugMessage,
-    tab: DebugTab = "cron",
-  ) => {
-    checks.push({ area: "cron", id, message, tab, tone });
-  };
+  const { check, checks } = checksOf("cron");
 
   if (cronHealth.secretRejected || integrations?.cron.secure === false) {
     check("cron-secret", "critical", { key: "cron.insecure_secret" });
@@ -333,7 +340,7 @@ const cronChecks = (
       "queue-failed",
       "warn",
       { key: "cron.failed_tasks", values: { count: queue.counts.failed } },
-      "queue",
+      { tab: "queue" },
     );
   }
   if (checks.length === 0) {
@@ -365,15 +372,7 @@ const cacheChecks = (integrations: AdminIntegrations): DebugCheck[] => {
 };
 
 const searchChecks = (search: SearchIndexStatus): DebugCheck[] => {
-  const checks: DebugCheck[] = [];
-  const check = (
-    id: string,
-    tone: DebugTone,
-    message: DebugMessage,
-    detail?: string,
-  ) => {
-    checks.push({ area: "search", detail, id, message, tab: "search", tone });
-  };
+  const { check, checks } = checksOf("search");
 
   if (!search.healthy) {
     check("search-down", "critical", {
@@ -390,12 +389,14 @@ const searchChecks = (search: SearchIndexStatus): DebugCheck[] => {
       "search-incomplete",
       "warn",
       { key: "search.incomplete", values: { count: incomplete.length } },
-      incomplete
-        .map(
-          collection =>
-            `${collection.itemType} ${String(collection.indexed)}/${String(collection.total)}`,
-        )
-        .join(" · "),
+      {
+        detail: incomplete
+          .map(
+            collection =>
+              `${collection.itemType} ${String(collection.indexed)}/${String(collection.total)}`,
+          )
+          .join(" · "),
+      },
     );
   }
   if (search.syncErrors.length > 0) {
@@ -437,34 +438,19 @@ const deletionChecks = (
   summary: AccountDeletionsSummary,
   now: number,
 ): DebugCheck[] => {
-  const checks: DebugCheck[] = [];
-  const check = (
-    id: string,
-    tone: DebugTone,
-    message: DebugMessage,
-    detail?: string,
-  ) => {
-    checks.push({
-      area: "deletions",
-      detail,
-      id: `deletions-${id}`,
-      message,
-      tab: "deletions",
-      tone,
-    });
-  };
+  const { check, checks } = checksOf("deletions");
 
   if (summary.failed > 0) {
     const first = summary.attention.find(item => item.status === "failed");
     check(
-      "failed",
+      "deletions-failed",
       "critical",
       { key: "deletions.failed", values: { count: summary.failed } },
-      first?.lastError ?? undefined,
+      { detail: first?.lastError ?? undefined },
     );
   }
   if (summary.overdue > 0) {
-    check("overdue", "warn", {
+    check("deletions-overdue", "warn", {
       key: "deletions.overdue",
       values: { count: summary.overdue },
     });
@@ -475,7 +461,7 @@ const deletionChecks = (
     );
     const late = days >= summary.deadlineDays;
     check(
-      "oldest",
+      "deletions-oldest",
       late
         ? "critical"
         : days >= summary.deadlineDays - DEADLINE_WARNING_DAYS
@@ -487,7 +473,7 @@ const deletionChecks = (
       },
     );
   } else {
-    check("none", "ok", { key: "deletions.none" });
+    check("deletions-none", "ok", { key: "deletions.none" });
   }
 
   return checks;

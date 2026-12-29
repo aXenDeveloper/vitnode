@@ -11,11 +11,8 @@ export const contentBreadcrumbListHref = (adminPath: string): string =>
   `/admin/${adminPath}`;
 
 /**
- * The trail, as data.
- *
- * `none` is a first-class answer rather than an empty segment list, because the
- * two mean different things to the shell: no trail at all, versus a trail whose
- * every crumb happened to resolve to nothing.
+ * The trail, as data. `none` means no trail at all, which the shell treats
+ * differently from a trail whose crumbs all resolved to nothing.
  */
 export type ContentBreadcrumbModel =
   | {
@@ -32,12 +29,6 @@ export type ContentBreadcrumbModel =
   | { kind: "list"; segments: string[]; title: string }
   | { kind: "none" };
 
-/**
- * The empty trail, as a value.
- *
- * A shared constant so a caller can compare against it and a test can name it,
- * rather than each spelling `{ kind: "none" }` and one of them drifting.
- */
 export const CONTENT_BREADCRUMB_NONE: ContentBreadcrumbModel = { kind: "none" };
 
 /** What the route's loader data offers a breadcrumb - all of it optional. */
@@ -48,24 +39,13 @@ export interface ContentBreadcrumbInput {
 }
 
 /**
- * The trail for one content URL, or {@link CONTENT_BREADCRUMB_NONE}.
+ * The trail for one content URL, or {@link CONTENT_BREADCRUMB_NONE} when the
+ * route did not resolve (an `action`, a list URL and a title are all required).
  *
- * Total by construction: every input is optional, because the caller's are. The
- * three that must be present are checked together and `action` is among them -
- * a resolved route always has one, and treating an absent one as "not resolved"
- * is what keeps the guard from having a hole. Before this was extracted the
- * component's ternary fell through to the *form* branch when `action` was
- * missing, which is the branch that reads a label.
- *
- * The **list** crumb needs no label map: the sidebar already has an entry at
- * `/admin/{admin.path}` carrying this content type's noun, and
- * `AdminBreadcrumb` resolves labels from the navigation this administrator can
- * see. `title` is carried anyway because the screen's heading may legitimately
- * differ from the sidebar's shorter name.
- *
- * The **form** crumbs need two: the parent, because the trail passes through the
- * list URL, and the last segment - `create` / `edit` - which is not a page the
- * navigation knows about at all.
+ * The list crumb is labelled by the sidebar entry at `/admin/{admin.path}`;
+ * `title` is carried because the screen's heading may differ from it. The form
+ * crumbs need labels: the navigation does not know the `create` and `edit`
+ * pages, and the parent links to the list URL.
  */
 export const contentBreadcrumbModel = ({
   action,

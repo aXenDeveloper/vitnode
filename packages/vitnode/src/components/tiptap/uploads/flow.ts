@@ -16,6 +16,8 @@ import {
 
 import type { EditorUploadRuntime } from "./runtime";
 
+import { EditorFileTooLargeError, EditorStorageFullError } from "./upload";
+
 export const EDITOR_IMAGE_NODE = "image";
 
 export const EDITOR_ATTACHMENT_NODE = "attachment";
@@ -39,6 +41,7 @@ export const EDITOR_UPLOAD_NODE_KINDS: Readonly<
 
 const previews = new Map<string, string>();
 const finished = new Map<string, EditorUploadResult>();
+const uploading = new Set<string>();
 
 export const editorUploadPreview = (uploadId: null | string): null | string =>
   uploadId === null ? null : (previews.get(uploadId) ?? null);
@@ -49,6 +52,20 @@ export const finishedEditorUpload = (
   uploadId === null ? null : (finished.get(uploadId) ?? null);
 
 export const hasFinishedEditorUploads = (): boolean => finished.size > 0;
+
+/** Whether `doc` still shows a file that is uploading, so it has no `src` to save. */
+export const hasPendingEditorUploads = (doc: ProseMirrorNode): boolean => {
+  if (uploading.size === 0) return false;
+
+  let pending = false;
+  doc.descendants(node => {
+    pending ||= uploading.has(String(node.attrs.uploadId));
+
+    return !pending;
+  });
+
+  return pending;
+};
 
 export const uploadedNodeAttrs = (
   result: EditorUploadResult,
@@ -246,14 +263,20 @@ const startUpload = (
   uploadWithSize(runtime, file)
     .then(result => {
       finished.set(uploadId, result);
+      uploading.delete(uploadId);
       settleUpload(editor, uploadId, uploadedNodeAttrs(result));
     })
     .catch((error: unknown) => {
-      runtime.onReject(
-        "upload",
-        file,
-        error instanceof Error ? error.message : undefined,
-      );
+      if (error instanceof EditorStorageFullError) {
+        runtime.onReject("storage_full", file);
+      } else if (error instanceof EditorFileTooLargeError) {
+        runtime.onReject("too_large", file, { maxBytes: error.limit });
+      } else {
+        runtime.onReject("upload", file, {
+          detail: error instanceof Error ? error.message : undefined,
+        });
+      }
+      uploading.delete(uploadId);
       settleUpload(editor, uploadId, onFailure);
     })
     .finally(() => {
@@ -319,6 +342,7 @@ export const insertEditorFiles = (
     if (!prepared) return [];
 
     const uploadId = crypto.randomUUID();
+    uploading.add(uploadId);
     if (prepared.kind !== "attachment") {
       previews.set(uploadId, URL.createObjectURL(prepared.file));
     }
@@ -362,6 +386,7 @@ export const replaceEditorImageFile = (
   }
 
   const uploadId = crypto.randomUUID();
+  uploading.add(uploadId);
   previews.set(uploadId, URL.createObjectURL(file));
   editor.view.dispatch(
     editor.state.tr.setNodeMarkup(pos, undefined, {

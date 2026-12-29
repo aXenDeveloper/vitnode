@@ -19,9 +19,8 @@ import { createContentModel } from "./model";
 import { buildContentPublicModule } from "./public-module";
 import { buildContentPublicRoutes } from "./public-routes";
 
-// Deliberately NOT mocked: `assertStaffPermission` is never reached, because a
-// public route installs no permission middleware. If one ever did, these tests
-// would fail on a missing admin session rather than quietly passing.
+// Not mocked: if a public route ever installed the permission middleware, these
+// tests would fail on a missing admin session.
 const categories = createContentModel(testCategoryContentType);
 const posts = createContentModel(testPostContentType, {
   references: { category: () => categories.table.id },
@@ -154,8 +153,6 @@ describe("public list route", () => {
 
     await app.request("/?views=10&author=1&status=draft");
 
-    // Not a 400 - the filter schema simply has no such key, so it cannot reach
-    // the query builder. Draft-hunting by query string does not work.
     expect(service.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ filters: {} }),
     );
@@ -324,8 +321,6 @@ describe("public detail route", () => {
   });
 
   it("documents the relation without a label", () => {
-    // The response schema is the contract a generated client is built from, so
-    // it has to say the same thing the handler does.
     const relation = (
       testPostContentType.schemas.publicSelectObject.shape
         .category as unknown as { shape: Record<string, unknown> }
@@ -336,8 +331,6 @@ describe("public detail route", () => {
 
   it("is a 404 for a draft, an unpublished row and a typo alike", async () => {
     const { app, service } = harness();
-    // The service returns `null` for all three, so the route cannot tell them
-    // apart - and neither can anyone probing for unpublished URLs.
     service.findBySlug.mockResolvedValue(null);
 
     const response = await app.request("/some-draft");
@@ -445,8 +438,7 @@ describe("generated surface", () => {
     const routes = buildContentPublicRoutes(posts, { pluginId: PLUGIN_ID });
 
     for (const { route } of routes) {
-      // `createRoute` types `middleware` per route config, so read it through
-      // the shape `buildRoute` actually assembles.
+      // `createRoute` types `middleware` per route config.
       const { middleware } = route as unknown as { middleware: unknown[] };
 
       expect(
@@ -477,9 +469,8 @@ describe("buildContentPublicModule", () => {
   });
 
   it("registers no content types", () => {
-    // `buildApiPlugin` collects `contentTypes` recursively, so registering them
-    // here as well would make `validateContentTypes` throw "Duplicate content
-    // type id". Only `buildContentAdminModule` registers.
+    // Registering them here too would make `validateContentTypes` throw
+    // "Duplicate content type id", as `buildApiPlugin` collects recursively.
     const module = buildContentPublicModule({
       contentTypes: [posts, categories],
       pluginId: PLUGIN_ID,
@@ -492,8 +483,6 @@ describe("buildContentPublicModule", () => {
   });
 
   it("has no `/admin/` anywhere in its paths", () => {
-    // The global admin gate is a `path.includes("/admin/")` substring test, so
-    // a public route that landed under one would demand a staff session.
     const routes = buildContentPublicRoutes(posts, { pluginId: PLUGIN_ID });
 
     for (const { route } of routes) {

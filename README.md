@@ -1,10 +1,10 @@
-[![VitNode. Plugin-First App Framework for AI Coding Agents. The Blog plugin running in AdminCP.](./apps/web/public/og-img.png)](https://vitnode.com/)
+[![Build the fun part. An open-source app framework for AI agents, with accounts, permissions and an admin panel built in. Kiti launches in a rocket surrounded by eight AI logos.](./apps/demo/public/og-img.png)](https://vitnode.com/)
 
 # VitNode
 
 **Your AI agent has written enough password reset forms.**
 
-VitNode is an open-source, **plugin-first app framework for AI coding agents**.
+VitNode is an open-source, **plugin-first app framework for AI agents**.
 Accounts, permissions, search, notifications and an admin panel come built in.
 Your first prompt can be “Let students book a guitar lesson.”
 
@@ -82,7 +82,7 @@ pnpm run dev
 
 Docker starts PostgreSQL and Redis. The dev server runs migrations automatically.
 
-1. [Register your first account](http://localhost:3000/register). **The first account becomes the administrator.**
+1. [Create your first account](http://localhost:3000/register). **The first account becomes the administrator.**
 2. [Sign in to AdminCP](http://localhost:3000/admin) with the same credentials. You should see the dashboard.
 
 Already running PostgreSQL? Follow the [manual setup guide](https://vitnode.com/docs/dev/setup).
@@ -107,8 +107,6 @@ If you’d rather write the code yourself, [build your first plugin](https://vit
 ## Steal our code
 
 - [Blog’s article definition](./plugins/blog/src/content/post.ts) shows how one file controls drafts, revisions, translations and search.
-- [Newsroom](./plugins/newsroom) is a working example of the Content Engine tutorials.
-- [Payments demo](./plugins/payments-demo) sells a $5 sticker pack. Somewhere, a laptop has room for one more.
 
 ## Minimum server sizing
 

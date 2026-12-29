@@ -8,8 +8,9 @@ import {
 } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Group just the Duotone paths for the picker and icons resolved by name.
-// Static UI icons come directly from @phosphor-icons/react/ssr.
+// Group the Duotone paths for the picker and icons resolved by name, plus the
+// Regular path where it differs from the Duotone foreground (about one icon in
+// five). Static UI icons come directly from @phosphor-icons/react/ssr.
 const root = new URL("../src/icon-data/", import.meta.url);
 mkdirSync(root, { recursive: true });
 const groupSize = 48;
@@ -46,9 +47,27 @@ for (const icon of icons) {
   )
     throw new Error("Unrecognized Duotone asset: " + name);
   const node = paths.map(p => p[1]);
+  const regularSvg = readFileSync(
+    fileURLToPath(
+      import.meta.resolve(`@phosphor-icons/core/regular/${name}.svg`),
+    ),
+    "utf8",
+  ).trim();
+  const regularPaths = [...regularSvg.matchAll(/<path d="([^"]+)"\/>/g)];
+  if (
+    regularPaths.length !== 1 ||
+    regularSvg !==
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">' +
+        regularPaths[0][0] +
+        "</svg>"
+  )
+    throw new Error("Unrecognized Regular asset: " + name);
+  const regular = regularPaths[0][1];
   const group = Math.floor(names.length / groupSize);
   (groups[group] ??= []).push(
-    `export const i${names.length} = ${JSON.stringify({ name, node })};`,
+    `export const i${names.length} = ${JSON.stringify(
+      regular === node.at(-1) ? { name, node } : { name, node, regular },
+    )};`,
   );
   names.push(name);
   terms[name] = [

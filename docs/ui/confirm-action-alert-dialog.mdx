@@ -1,0 +1,103 @@
+---
+title: Confirm Action Alert Dialog
+description: A ready-made Alert Dialog that confirms deletes and other irreversible actions, with a loading state and error handling built in.
+icon: ShieldWarning
+---
+
+An [Alert Dialog](/docs/ui/alert-dialog) with async submit, a spinner, a
+locked Cancel, and a dialog that stays open when the action fails.
+
+## Preview
+
+<Playground
+  name="confirm-action-alert-dialog"
+  type={{
+    onSubmit: {
+      description: 'Runs on confirm. Call `onClose` to close the dialog.',
+      type: '(params: { onClose: () => void }) => Promise<void> | void',
+      required: true,
+    },
+    children: {
+      description: 'The trigger. Leave it out when you control `open`.',
+      type: 'ReactElement',
+    },
+    title: {
+      description: 'The question. Name the action and the thing.',
+      type: 'ReactNode',
+      default: 'Continue with this action?',
+    },
+    description: {
+      description: 'What happens on confirm.',
+      type: 'ReactNode',
+      default: 'You can’t undo this.',
+    },
+    icon: {
+      description:
+        'Decorative icon above the title. Defaults to a warning symbol.',
+      type: 'ReactNode',
+    },
+    textSubmit: {
+      description:
+        'Confirm button label. Repeat the verb from the title. Plain text gets a check icon.',
+      type: 'ReactNode',
+      default: 'Continue',
+    },
+    submitVariant: {
+      description:
+        'Confirm button variant. `destructive` also tints the icon red.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'destructive',
+    },
+    finalFocus: {
+      description: 'Where focus goes after the dialog closes.',
+      type: 'AlertDialogContent["finalFocus"]',
+    },
+  }}
+/>
+
+## Usage
+
+```tsx
+import { ConfirmActionAlertDialog } from '@vitnode/core/components/confirm-action/confirm-action-alert-dialog'
+import { Button } from '@vitnode/core/components/ui/button'
+import { TrashIcon } from '@phosphor-icons/react/ssr'
+```
+
+The child opens the dialog. It also takes every `AlertDialog` prop, such as
+`open` and `onOpenChange`.
+
+Always pass `title`, `description` and `textSubmit`. The defaults are translated,
+but they can't say what is about to happen:
+
+```tsx
+<ConfirmActionAlertDialog
+  description="Its 12 comments go with it. You can’t undo this."
+  textSubmit="Delete post"
+  title={`Delete “${post.title}”?`}
+/>
+```
+
+## Async and errors
+
+<Preview name="confirm-action-alert-dialog-async" />
+
+While `onSubmit` runs, the confirm button shows a spinner and Cancel is locked.
+The dialog stays open until you call `onClose()`, so on an error show a toast
+and return.
+
+```tsx
+onSubmit={async ({ onClose }) => {
+  const result = await deleteCategoryApi(id)
+
+  if (result?.error) {
+    toast.error(tGlobal('errors.title'), {
+      description: tGlobal('errors.internal_server_error'),
+    })
+
+    return
+  }
+
+  toast.success(t('success'), { description: title })
+  onClose()
+}}
+```

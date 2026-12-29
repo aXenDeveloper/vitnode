@@ -1,13 +1,13 @@
 import { EnvelopeSimpleOpenIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
-import { useFormatter, useNow, useTranslations } from "use-intl";
+import { useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { staggeredEnter } from "@/lib/motion";
 
-import { DeletionCountdown } from "../../deletion-countdown";
+import { DeletionCountdown, DeletionDate } from "../../deletion-countdown";
 import { DeletionDialogContent } from "./deletion-dialog-content";
 
 const DAY_MS = 86_400_000;
@@ -20,7 +20,6 @@ export const DeletionScheduledDialog = ({
   scheduledAt: Date | null;
 }) => {
   const t = useTranslations("core.auth.settings.privacy.delete");
-  const format = useFormatter();
   const now = useNow();
   const [isLeaving, setIsLeaving] = React.useState(false);
   const daysLeft = scheduledAt
@@ -68,11 +67,7 @@ export const DeletionScheduledDialog = ({
           {scheduledAt && daysLeft > 0 ? (
             <DeletionCountdown
               caption={t.rich("deleted_on", {
-                date: () => (
-                  <time dateTime={scheduledAt.toISOString()}>
-                    {format.dateTime(scheduledAt, { dateStyle: "long" })}
-                  </time>
-                ),
+                date: () => <DeletionDate date={scheduledAt} />,
               })}
               days={daysLeft}
               enter={staggeredEnter(2)}

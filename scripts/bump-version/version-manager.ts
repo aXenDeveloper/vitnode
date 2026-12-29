@@ -2,6 +2,7 @@ import { execSync, spawn } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { EOL } from "node:os";
 import { join } from "node:path";
+
 import type { EnvironmentConfig } from "./environment.ts";
 
 interface Config {
@@ -43,9 +44,9 @@ export class VersionManager {
   /**
    * Commits and pushes the bump. Runs after the release builds: `vitnode
    * build` has rewritten every plugin's `src/manifest.gen.ts` from its bumped
-   * package.json, and resolving the web app's Vite config rewrites the app's
-   * `src/*.gen.ts` (the plugin inventory carries every plugin's version), so
-   * the commit carries generated files that match the new version.
+   * package.json, and resolving the demo app's Vite config rewrites the app's
+   * `src/generated/*.gen.ts` (the plugin inventory carries every plugin's
+   * version), so the commit carries generated files that match the new version.
    */
   async commit(): Promise<void> {
     if (this.env.GITHUB_OPTION_MODE === "publish") {
@@ -62,7 +63,7 @@ export class VersionManager {
   /**
    * The `vitnode:plugin-routes` Vite plugin writes the app's generated files
    * in its `config` hook, so resolving the config is enough - no build. Run
-   * from `apps/web`, where `vite` resolves.
+   * from `apps/demo`, where `vite` resolves.
    */
   async regenerateAppFiles(): Promise<void> {
     await this.runInWorkspace(
@@ -72,9 +73,9 @@ export class VersionManager {
         "-e",
         "const { resolveConfig } = await import('vite'); await resolveConfig({ root: process.cwd(), logLevel: 'warn' }, 'build', 'production');",
       ],
-      join(this.env.WORKSPACE, "apps", "web"),
+      join(this.env.WORKSPACE, "apps", "demo"),
     );
-    console.log("Regenerated apps/web generated files");
+    console.log("Regenerated apps/demo generated files");
   }
 
   getCurrentVersion(): string {
@@ -232,7 +233,6 @@ export class VersionManager {
   async pushChanges(branch: string): Promise<void> {
     const { GITHUB_ACTOR, GITHUB_TOKEN, GITHUB_REPOSITORY } = this.env;
     const remoteRepo = `https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git`;
-    // push the branch and set upstream so future pushes can be done with just `git push`
     await this.runInWorkspace("git", [
       "push",
       "--set-upstream",
@@ -241,9 +241,6 @@ export class VersionManager {
     ]);
   }
 
-  /**
-   * Runs a command in the workspace
-   */
   async runInWorkspace(
     command: string,
     args: string[],
@@ -257,7 +254,7 @@ export class VersionManager {
       child.stderr.on("data", (chunk: Buffer) => errorMessages.push(chunk));
       child.on("exit", code => {
         if (code === 0) {
-          resolve(undefined);
+          resolve();
         } else {
           reject(
             new Error(
@@ -270,7 +267,6 @@ export class VersionManager {
   }
 
   validateSetup() {
-    // Validate version type
     if (!CONFIG.ALLOWED_VERSION_TYPES.includes(this.env.VERSION_TYPE)) {
       throw new Error(
         `Invalid version type, expected one of: ${CONFIG.ALLOWED_VERSION_TYPES.join(", ")}, got: ${this.env.VERSION_TYPE}`,

@@ -22,18 +22,18 @@ SsoConfirmEmailTemplate.PreviewProps = {
           sso_confirm_email: {
             email: {
               subject: "Confirm your email to finish signing in",
-              greeting: "Hello {name}!",
+              greeting: "Hello, {name}",
+              greeting_no_name: "Hello there",
               intro:
-                "Someone signed in with an account that didn't share a verified email address, and asked to use this one. Confirm it's yours to finish signing in.",
+                "Someone signed in with an account that didn’t share a verified email address, and asked to use this one. Confirm it’s yours to finish signing in.",
               button: "Confirm email and sign in",
               instructions:
-                "Open the link in the same browser where you started signing in. It won't work anywhere else.",
+                "Open the link in the same browser where you started signing in. It won’t work anywhere else.",
               no_action:
-                "If this wasn't you, ignore this email. Nobody can use your address without this link.",
-              security_note:
-                "For your security, this request was made from IP address: {ip}",
-              help: "If you're having trouble with the button above, copy and paste the URL below into the same browser:",
-              expire_time: "This link will expire on {date}",
+                "If this wasn’t you, ignore this email. Nobody can use your address without this link.",
+              security_note: "This request came from IP address {ip}.",
+              help: "Button not working? Copy this link into the same browser:",
+              expire_time: "This link expires on {date}.",
             },
           },
         },

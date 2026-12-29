@@ -3,7 +3,7 @@ import type { FilterAction } from "@vitnode/api/lib/moderation/spam/const";
 import {
   ArrowsDownUpIcon,
   CaretDownIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   DownloadIcon,
   FileJsIcon,
   FileXlsIcon,
@@ -44,18 +44,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
+import { LimitedCreateButton } from "@/views/admin/views/core/shared/limited-create-button";
 
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
 import type { WordFilterFormProps } from "./word-filter-form";
@@ -108,34 +103,45 @@ export const CreateWordFilterButton = ({
   onCreate: () => void;
 }) => {
   const t = useTranslations("admin.moderation.word_filter");
-  const atLimit = count >= WORD_FILTER_LIMITS.maxFilters;
 
   return (
-    <Button
-      disabled={atLimit}
-      disabledTooltip={
-        atLimit ? t("limit", { max: WORD_FILTER_LIMITS.maxFilters }) : undefined
-      }
-      onClick={onCreate}
+    <LimitedCreateButton
+      count={count}
+      limitText={t("limit", { max: WORD_FILTER_LIMITS.maxFilters })}
+      max={WORD_FILTER_LIMITS.maxFilters}
+      onCreate={onCreate}
     >
-      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("create")}
-    </Button>
+    </LimitedCreateButton>
   );
 };
 
-const useExportFilters = () => {
+const EXPORT_FORMATS = [
+  { format: "csv", icon: FileXlsIcon },
+  { format: "json", icon: FileJsIcon },
+] as const;
+
+const ExportItems = ({ filters }: { filters: readonly AdminWordFilter[] }) => {
   const t = useTranslations("admin.moderation.word_filter.io");
 
-  return (filters: readonly AdminWordFilter[], format: "csv" | "json") => {
-    downloadWordFilters(filters, format);
-    toast.success(t("exported"), {
-      description: t("exported_desc", {
-        count: filters.length,
-        format: format.toUpperCase(),
-      }),
-    });
-  };
+  return EXPORT_FORMATS.map(({ format, icon: Icon }) => (
+    <DropdownMenuItem
+      disabled={filters.length === 0}
+      key={format}
+      onClick={() => {
+        downloadWordFilters(filters, format);
+        toast.success(t("exported"), {
+          description: t("exported_desc", {
+            count: filters.length,
+            format: format.toUpperCase(),
+          }),
+        });
+      }}
+    >
+      <Icon aria-hidden="true" weight="duotone" />
+      {format.toUpperCase()}
+    </DropdownMenuItem>
+  ));
 };
 
 /** "Import / export" in the page heading. Export takes the rows the table shows. */
@@ -151,24 +157,19 @@ export const WordFilterIoMenu = ({
   total: number;
 }) => {
   const t = useTranslations("admin.moderation.word_filter.io");
-  const exportFilters = useExportFilters();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" />}>
-        <ArrowsDownUpIcon aria-hidden="true" weight="duotone" />
+        <ArrowsDownUpIcon aria-hidden="true" />
         {t("menu")}
-        <CaretDownIcon
-          aria-hidden="true"
-          data-icon="inline-end"
-          weight="duotone"
-        />
+        <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {canManage ? (
           <>
             <DropdownMenuItem onClick={onImport}>
-              <UploadIcon aria-hidden="true" weight="duotone" />
+              <UploadIcon aria-hidden="true" />
               {t("import")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -180,24 +181,7 @@ export const WordFilterIoMenu = ({
               ? t("export_all", { count: total })
               : t("export_shown", { count: shown.length })}
           </DropdownMenuLabel>
-          <DropdownMenuItem
-            disabled={shown.length === 0}
-            onClick={() => {
-              exportFilters(shown, "csv");
-            }}
-          >
-            <FileXlsIcon aria-hidden="true" weight="duotone" />
-            CSV
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={shown.length === 0}
-            onClick={() => {
-              exportFilters(shown, "json");
-            }}
-          >
-            <FileJsIcon aria-hidden="true" weight="duotone" />
-            JSON
-          </DropdownMenuItem>
+          <ExportItems filters={shown} />
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -246,7 +230,6 @@ const BulkBar = ({
 }) => {
   const t = useTranslations("admin.moderation.word_filter");
   const { clear, selected } = useDataTableSelection();
-  const exportFilters = useExportFilters();
   const [busy, setBusy] = React.useState(false);
   const ids = selected.map(Number);
   const selectedIds = new Set(ids);
@@ -299,12 +282,9 @@ const BulkBar = ({
           disabled={busy}
           render={<Button size="sm" variant="ghost" />}
         >
+          <FunnelIcon aria-hidden="true" weight="duotone" />
           {t("columns.action")}
-          <CaretDownIcon
-            aria-hidden="true"
-            data-icon="inline-end"
-            weight="duotone"
-          />
+          <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="top">
           {FILTER_ACTIONS.map(action => {
@@ -326,31 +306,12 @@ const BulkBar = ({
       </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button size="sm" variant="ghost" />}>
-          <DownloadIcon aria-hidden="true" weight="duotone" />
+          <DownloadIcon aria-hidden="true" />
           {t("io.export")}
-          <CaretDownIcon
-            aria-hidden="true"
-            data-icon="inline-end"
-            weight="duotone"
-          />
+          <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="top">
-          <DropdownMenuItem
-            onClick={() => {
-              exportFilters(rows, "csv");
-            }}
-          >
-            <FileXlsIcon aria-hidden="true" weight="duotone" />
-            CSV
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              exportFilters(rows, "json");
-            }}
-          >
-            <FileJsIcon aria-hidden="true" weight="duotone" />
-            JSON
-          </DropdownMenuItem>
+          <ExportItems filters={rows} />
         </DropdownMenuContent>
       </DropdownMenu>
       <Button
@@ -362,7 +323,7 @@ const BulkBar = ({
         variant="destructive"
       >
         <TrashIcon aria-hidden="true" weight="duotone" />
-        {t("actions.delete")}
+        {t("bulk.delete")}
       </Button>
     </>
   );
@@ -502,6 +463,7 @@ export const WordFilterContent = ({
                   <UserIcon
                     aria-label={t("profiles")}
                     className="text-muted-foreground size-3.5 shrink-0"
+                    role="img"
                     weight="duotone"
                   />
                 </TooltipWithContent>
@@ -596,7 +558,7 @@ export const WordFilterContent = ({
                     />
                   }
                 >
-                  <DotsThreeIcon aria-hidden="true" weight="duotone" />
+                  <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
@@ -652,7 +614,7 @@ export const WordFilterContent = ({
                       }}
                       variant="outline"
                     >
-                      <UploadIcon aria-hidden="true" weight="duotone" />
+                      <UploadIcon aria-hidden="true" />
                       {t("io.import")}
                     </Button>
                     <Button
@@ -660,7 +622,7 @@ export const WordFilterContent = ({
                         onOpenSheet({ mode: "create" });
                       }}
                     >
-                      <PlusIcon aria-hidden="true" weight="duotone" />
+                      <PlusIcon aria-hidden="true" />
                       {t("create")}
                     </Button>
                   </div>
@@ -707,34 +669,25 @@ export const WordFilterContent = ({
       />
 
       <Sheet onOpenChange={onSheetOpenChange} open={sheetOpen}>
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">
-              {sheet.mode === "edit"
-                ? t("form.edit_title")
-                : t("form.create_title")}
-            </SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("form.sheet_desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense
-            fallback={
-              <div className="flex flex-1 items-center justify-center">
-                <Spinner size="xl" />
-              </div>
-            }
-          >
-            <WordFilterForm
-              filter={sheet.mode === "edit" ? sheet.filter : undefined}
-              key={sheet.mode === "edit" ? sheet.filter.id : "new"}
-              onSave={actions.save}
-              onSaved={() => {
-                onSheetOpenChange(false);
-              }}
-            />
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent
+          className="data-[side=right]:sm:max-w-md"
+          description={t("form.sheet_desc")}
+          rows={5}
+          title={
+            sheet.mode === "edit"
+              ? t("form.edit_title")
+              : t("form.create_title")
+          }
+        >
+          <WordFilterForm
+            filter={sheet.mode === "edit" ? sheet.filter : undefined}
+            key={sheet.mode === "edit" ? sheet.filter.id : "new"}
+            onSave={actions.save}
+            onSaved={() => {
+              onSheetOpenChange(false);
+            }}
+          />
+        </FormSheetContent>
       </Sheet>
 
       <Dialog onOpenChange={onImportOpenChange} open={importOpen}>

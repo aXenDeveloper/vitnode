@@ -5,8 +5,8 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export interface AdminNotificationSettings {
   paused: boolean;
@@ -74,14 +74,7 @@ export const fetchNotificationsOverview =
       path: "/overview",
     });
 
-    if (!response.ok) {
-      throw new AdminRequestError(
-        response.status,
-        "the notifications overview",
-      );
-    }
-
-    return await response.json();
+    return await readAdminJson(response, "the notifications overview");
   };
 
 export const notificationsAdminQueryRoot = adminQueryRoot("notifications");

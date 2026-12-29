@@ -88,10 +88,6 @@ describe("pluginRouteModuleRef", () => {
 
 describe("pluginRoutePageProps", () => {
   const params = { topic: "routing" };
-  /**
-   * The runtime's own, in the component. It is passed through untouched, so
-   * every assertion below names the identity rather than a shape.
-   */
   const navigate = async () => {
     await Promise.resolve();
   };

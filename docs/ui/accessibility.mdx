@@ -1,0 +1,94 @@
+---
+title: Accessibility
+description: 'How VitNode UI handles focus rings, touch targets, WCAG contrast, screen reader text, live announcements and reduced motion.'
+icon: PersonArmsSpread
+---
+
+Every interactive component sits on a [Base UI](https://base-ui.com) primitive,
+so keyboard support, focus management and ARIA are built in. Try the demos
+with a keyboard or a screen reader.
+
+## Keyboard focus
+
+<Preview name="accessibility-focus" className="*:max-w-full" />
+
+Press Tab to check each control. The theme gives native focusable elements
+a 2px solid `--ring` outline with a 2px gap on `:focus-visible`. Inside a
+clipped list, use `focus-visible:-outline-offset-2` to keep the outline visible.
+
+Buttons and selects use the offset outline. Text fields show a stronger edge
+without a gap while you type. In an `InputGroup`, the edge surrounds the
+whole group. Tab to a button inside it and the button gets its own outline.
+
+## Touch targets
+
+<Preview name="accessibility-touch-targets" className="*:max-w-full" />
+
+Small controls keep their compact look but get an invisible `::after` hit area
+of at least 44px. `Checkbox`, `RadioGroupItem` and `Switch` always have it. The
+smaller icon `Button` sizes and `NumberField` steppers add it on touch screens
+via `pointer-coarse:`.
+
+## Contrast
+
+<Preview name="accessibility-contrast" className="*:max-w-full" />
+
+The demo computes the ratio from the live theme tokens, so it changes with dark
+mode. `muted-foreground` passes AA on `background` and `card` in both themes.
+Check `primary-foreground` on `primary` for filled actions. Check body text
+against the surface it actually sits on. Aim for at least 4.5:1 for normal
+text and 3:1 for focus indicators.
+
+## Screen reader text
+
+<Preview name="accessibility-screen-reader" className="*:max-w-full" />
+
+Words carry the meaning, not icons. Icon-only `Button` sizes require an
+`aria-label` at the type level. `sr-only` adds context that sighted users get
+from the layout.
+
+```tsx
+<Badge>
+  {unread}
+  <span className="sr-only"> unread</span>
+</Badge>
+```
+
+## Announcements
+
+<Preview name="accessibility-announcements" className="*:max-w-full" />
+
+Changes that happen without a page load must be announced. `role="status"`
+waits for a pause; `role="alert"` interrupts.
+
+| Component        | Announced as                                                |
+| ---------------- | ----------------------------------------------------------- |
+| `Alert`          | `alert` for `warning` and `destructive`, otherwise `status` |
+| `FieldError`     | `alert`                                                     |
+| `Spinner`        | Labelled `status`                                           |
+| Loading `Button` | Its accessible name changes to "Loading"                    |
+
+## Motion and transparency
+
+<Preview name="accessibility-preferences" className="*:max-w-full" />
+
+The demo shows your device's current settings. Components respect them with
+`motion-reduce:`, `reduced-transparency:` and `pointer-coarse:`. See
+[Motion](/docs/ui/motion#reduced-motion).
+
+## Semantic HTML
+
+```tsx
+<header>…</header>
+<nav aria-label="Main">…</nav>
+<main>
+  <h1>Settings</h1>
+  <img alt="Your avatar" src={avatarUrl} />
+  <img alt="" src="/divider.svg" />
+</main>
+```
+
+- Use `header`, `nav`, `main` and real headings in order. Screen reader users
+  navigate by them.
+- Every image needs `alt`. Use `alt=""` only when it is purely decorative.
+- A `button` does things, a link goes places. Never put `onClick` on a `div`.

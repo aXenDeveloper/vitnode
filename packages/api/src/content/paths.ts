@@ -22,9 +22,8 @@ export const splitContentFieldPath = (
 
   const owner = path.slice(0, separator);
   const leaf = path.slice(separator + 1);
-  // Exactly one separator: `a.b.c` is not a path this engine can mean anything
-  // by, and silently reading it as `a` + `b.c` would generate a column nobody
-  // declared.
+  // Exactly one separator: reading `a.b.c` as `a` + `b.c` would generate a
+  // column nobody declared.
   if (leaf.includes(CONTENT_PATH_SEPARATOR)) return null;
 
   return [owner, leaf];
@@ -34,13 +33,9 @@ export const isContentFieldPath = (path: string): boolean =>
   splitContentFieldPath(path) !== null;
 
 /**
- * `("seo", "title")` -> `"seoTitle"`.
- *
- * camelCase, because that is what every VitNode column is called in SQL too:
- * Drizzle is configured with no `casing` transform, so a column key is the
- * column name verbatim - `createdAt`, not `created_at`. A leaf column joining
- * that convention rather than inventing a second one is what keeps a generated
- * migration readable next to a hand-written table.
+ * `("seo", "title")` -> `"seoTitle"`. camelCase like every VitNode column:
+ * Drizzle has no `casing` transform here, so a column key is the SQL name
+ * verbatim.
  */
 export const contentLeafColumnName = (owner: string, leaf: string): string =>
   `${owner}${leaf.charAt(0).toUpperCase()}${leaf.slice(1)}`;
@@ -59,22 +54,12 @@ export const isContentRepeatableField = (
 ): boolean => fieldValue.kind === "repeatable";
 
 /**
- * Whether a reference field holds many targets - a to-many `relation`, a
- * to-many `user`, or a to-many `file`.
+ * Whether a reference field (`relation`, `user` or `file`) holds many targets,
+ * and so is a junction table rather than a column.
  *
- * A function rather than `fieldValue.multiple === true` at each call site, for
- * the same reason `isLocalizedContentField` is one: it is the rule that decides
- * whether a field is a column or a junction table, and two copies of a rule like
- * that is the pair that drifts.
- *
- * All three reference kinds, deliberately. A gallery and a set of people are
- * stored exactly like a set of categories - a junction table with two foreign
- * keys and a `position` - and every caller of this predicate is asking "is this
- * a column?", which has the same answer for all three.
- *
- * Deliberately **not** a type guard. Narrowing the argument would also narrow
- * every `else` branch to "not a reference at all", and the to-one branch is
- * exactly what those branches are usually about.
+ * Deliberately not a type guard: narrowing would also narrow every `else`
+ * branch to "not a reference at all", when those branches are usually about the
+ * to-one case.
  */
 export const isContentReferenceCollection = (
   fieldValue: ContentFieldDescriptor,
@@ -85,12 +70,9 @@ export const isContentReferenceCollection = (
   fieldValue.multiple;
 
 /**
- * Whether a field is a to-many **file** field.
- *
- * Its own predicate rather than `isContentReferenceCollection` plus a kind
- * check, because the two questions have different answers in different places:
- * "is this a column?" covers all three collection kinds, while "does the far
- * side of this junction point at `core_files`?" covers exactly one.
+ * Whether a field is a to-many file field, whose junction points at
+ * `core_files`. {@link isContentReferenceCollection} covers all three
+ * collection kinds.
  */
 export const isContentFileCollection = (
   fieldValue: ContentFieldDescriptor,
@@ -115,11 +97,7 @@ export const asContentRepeatableField = (
 ): ContentRepeatableField | null =>
   fieldValue.kind === "repeatable" ? fieldValue : null;
 
-/**
- * Whether a field's value lives somewhere other than the row it belongs to.
- *
- * The subtraction behind every "columns only" view in the engine.
- */
+/** Whether a field's value lives somewhere other than its row. */
 export const isContentCollectionField = (
   fieldValue: ContentFieldDescriptor,
 ): boolean =>
@@ -138,11 +116,9 @@ export const contentInnerFields = (
 };
 
 /**
- * Every group leaf of a field map, in declaration order.
- *
- * Order matters and is load-bearing: it decides generated column order, schema
- * key order and therefore the bytes of a revision snapshot, so two equal states
- * serialise identically and a diff is a table rather than a set comparison.
+ * Every group leaf of a field map, in declaration order. The order decides
+ * generated column order, schema key order and the bytes of a revision
+ * snapshot, so two equal states serialise identically.
  */
 export const contentLeafColumns = (
   fields: ContentFieldMap,
@@ -167,14 +143,9 @@ export const contentLeafColumns = (
 };
 
 /**
- * A field map flattened into the columns it actually generates.
- *
- * A scalar keeps its own name; a group contributes one entry per leaf under the
- * generated column name. Groups themselves disappear, and so do the two
- * collection kinds - they are not columns on this table at all.
- *
- * This is what the table generator, the `SELECT` maps and the `toColumnValues`
- * coercion all read, which is why they need to know nothing about groups.
+ * A field map flattened into the columns it generates: a scalar keeps its name,
+ * a group contributes one entry per leaf under the generated column name, and
+ * the two collection kinds disappear, as they are not columns on this table.
  */
 export const contentStorageColumns = (
   fields: ContentFieldMap,
@@ -191,13 +162,9 @@ export const contentStorageColumns = (
 
     const inner = contentInnerFields(fieldValue);
     for (const [leaf, leafValue] of Object.entries(inner)) {
-      // The leaf's own nullability, unchanged. `resolveContentAdvanced` has
-      // already proven the two states a group can be in are both storable: a
-      // `nullable: true` group has all-nullable leaves, so `seo: null` can blank
-      // every column, and an optional group has leaves that are nullable or
-      // defaulted, so omitting it writes something valid. Nothing has to be
-      // relaxed here, which is why `syndicationIndexable` comes out
-      // `NOT NULL DEFAULT true` rather than merely defaulted.
+      // The leaf's own nullability, unchanged: `resolveContentAdvanced` has
+      // proven that a nullable group's leaves are all nullable and an optional
+      // group's are nullable or defaulted.
       columns[contentLeafColumnName(name, leaf)] = leafValue;
     }
   }
@@ -251,12 +218,9 @@ export const partitionContentStorage = (
  * Turns a logical (nested) value object into the flat column record Drizzle
  * writes.
  *
- * Only the keys the caller actually supplied are emitted, which is what makes a
- * partial group update partial: `{ seo: { description } }` produces exactly
- * `{ seoDescription }` and leaves `seo_title` untouched by the `UPDATE`.
- *
- * `seo: null` is the one expansion: it produces every leaf column set to `null`,
- * because "this group has no value" is stored as "none of its leaves do".
+ * Only the keys the caller supplied are emitted, so `{ seo: { description } }`
+ * produces `{ seoDescription }` and leaves the title untouched. `seo: null`
+ * sets every leaf column to `null`.
  */
 export const contentValuesToColumns = (
   fields: ContentFieldMap,
@@ -268,8 +232,7 @@ export const contentValuesToColumns = (
     const fieldValue = fields[name];
 
     if (fieldValue?.kind !== "group") {
-      // A collection is not a column, so it is dropped here and written by the
-      // store instead - which is what lets a create pass one payload to both.
+      // A collection is not a column; the store writes it.
       if (fieldValue && isContentCollectionField(fieldValue)) continue;
 
       columns[name] = value;
@@ -300,13 +263,9 @@ export const contentValuesToColumns = (
 };
 
 /**
- * Turns a flat database row back into the logical (nested) shape.
- *
- * A nullable group whose every leaf column is `NULL` reads back as `null` rather
- * than as an object of nulls - the round trip of the expansion above, and the
- * reason a nullable group requires every leaf to be nullable: without that rule
- * "the group is absent" and "one leaf happens to be empty" would be the same
- * row.
+ * Turns a flat database row back into the logical (nested) shape. A nullable
+ * group whose every leaf column is `NULL` reads back as `null`, which is why
+ * such a group requires every leaf to be nullable.
  */
 export const contentColumnsToValues = (
   fields: ContentFieldMap,
@@ -324,9 +283,8 @@ export const contentColumnsToValues = (
 
     const inner = contentInnerFields(fieldValue);
     const leaves = Object.keys(inner);
-    // A group whose columns were not selected is absent from the result, rather
-    // than present and empty - a projection that left `seo` out must not make it
-    // look as if the record has no SEO.
+    // A group whose columns were not selected is absent rather than empty, so a
+    // projection without `seo` does not look like a record without SEO.
     if (!leaves.some(leaf => contentLeafColumnName(name, leaf) in row)) {
       continue;
     }
@@ -348,17 +306,12 @@ export const contentColumnsToValues = (
 };
 
 /**
- * Reads one group leaf out of a row, whichever shape the row is in.
+ * Reads one group leaf out of a row, whether it carries the flattened column
+ * (`seoTitle`) or the nested object (`seo.title`), as a translation's `values`
+ * does.
  *
- * A database row carries the flattened column (`seoTitle`); a logical row - a
- * translation's `values`, a restore's patch - carries the nested object
- * (`seo.title`). Both reach the snapshotter and the differ, and both have to
- * produce the same answer, so the "which shape is this" question is asked in
- * exactly one place.
- *
- * `undefined` means the leaf is not represented at all, which a caller has to be
- * able to tell from a stored `null`: a projection that did not select `seo` must
- * not look like a record whose SEO is empty.
+ * `undefined` means the leaf is not represented at all: a projection without
+ * `seo` must not look like a record whose SEO is empty.
  */
 export const readContentLeaf = (
   values: Record<string, unknown>,
@@ -378,11 +331,8 @@ export const readContentLeaf = (
 };
 
 /**
- * Reads one canonical path out of a logical value object.
- *
- * `"title"` reads a top-level value; `"seo.title"` reads through the group and
- * answers `null` when the group itself is `null`. Used by the search mapper and
- * the public projector, both of which are handed paths from configuration.
+ * Reads one canonical path out of a logical value object: `"seo.title"` reads
+ * through the group and answers `null` when the group itself is `null`.
  */
 export const readContentPath = (
   values: Record<string, unknown>,

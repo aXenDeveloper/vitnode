@@ -66,7 +66,7 @@ function Progress({
     >
       {children}
       <ProgressPrimitive.Track
-        className="bg-muted relative flex h-1.5 w-full basis-full items-center overflow-hidden rounded-full"
+        className="bg-foreground/10 relative flex h-1.5 w-full basis-full items-center overflow-hidden rounded-full"
         data-slot="progress-track"
       >
         {isIndeterminate ? (
@@ -79,7 +79,7 @@ function Progress({
         ) : (
           <ProgressPrimitive.Indicator
             className={cn(
-              "bg-primary ease-fluid h-full origin-left transition-[transform,background-color] duration-300 motion-reduce:transition-none rtl:origin-right",
+              "bg-primary ease-fluid h-full origin-left rounded-full transition-[transform,background-color] duration-200 motion-reduce:transition-none rtl:origin-right",
               indicatorClassName,
             )}
             data-slot="progress-indicator"
@@ -116,7 +116,7 @@ function ProgressValue({
   return (
     <ProgressPrimitive.Value
       className={cn(
-        "text-muted-foreground ms-auto text-sm tabular-nums",
+        "text-muted-foreground ms-auto font-mono text-xs tabular-nums",
         className,
       )}
       data-slot="progress-value"

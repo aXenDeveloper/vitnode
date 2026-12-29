@@ -19,11 +19,7 @@ export const ErrorActions = () => {
         size="lg"
         variant="link"
       >
-        <ArrowLeftIcon
-          aria-hidden="true"
-          className="rtl:-scale-x-100"
-          weight="duotone"
-        />
+        <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
         {t("go_back")}
       </Button>
 

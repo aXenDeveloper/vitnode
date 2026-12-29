@@ -1,0 +1,378 @@
+---
+title: Containers
+description: Organize Content Engine records into a tree of containers, such as forum boards or blog sections, with defineContentContainer and field.container.
+icon: TreeStructure
+implementation:
+  objective: File the records of an existing content type into a tree of containers, such as forums or categories.
+  decisions:
+    - Which plugin owns the containers? Offer plugins in the project that define Content Engine content types.
+    - Which items are filed into them? Offer content types from the chosen plugin that have no container field yet; a type can have only one. If its table already has rows, say that a default container is needed.
+    - What are the containers called, and what extra details does each one carry? Settle it in user terms, such as "Boards" with a description. Extra details can be text, long text, numbers, yes/no switches or choices.
+    - How deep do they nest, and how are siblings sorted? A flat list or 2 to 10 levels (5 by default), sorted by hand or alphabetically.
+    - Do members pick the container when they post? Only for a content type that members can write to.
+  constraints:
+    - Use `defineContentContainer` and `field.container({ definition })`. Do not build a separate categories table.
+    - Register the definition with the admin and public content modules and in the plugin's `adminNav` and `adminContent` containers, as the guide shows.
+    - A required container on a table that already has rows needs the generated migration edited to create and assign a default before `SET NOT NULL`.
+  related:
+    - title: Container pages
+      href: /docs/content-engine/container-frontend
+    - title: Publishing rules
+      href: /docs/content-engine/container-policies
+    - title: Container tree
+      href: /docs/content-engine/container-hierarchy
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import createForum from '../guides/create-forum.webp'
+
+A container is a place a record lives in, such as a forum board or a blog section. You declare a collection of containers in code, admins build its tree in the AdminCP, and each record points at one container through `field.container()`.
+
+The examples use a `newsroom` plugin with a `newsroom.desks` collection, with letters to the editor (`newsroom.letter`) filed into it.
+
+## Containers or a content type?
+
+Pick a container when the thing organizes content rather than being content. Otherwise use a content type and a [relation](/docs/content-engine/relations):
+
+|                     | Container collection                                                                          | Content type                                    |
+| ------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Declared with       | `defineContentContainer`                                                                      | `defineContentType`                             |
+| Storage             | One shared core table, `core_content_containers`. No migration of its own                     | Its own table, with a migration                 |
+| Shape               | A tree with parents, sibling order and a depth limit                                          | Flat records                                    |
+| Fields              | A few scalars: `text`, `textarea`, `number`, `boolean`, `enum`, plus `icon` and `color`       | Every field kind                                |
+| Drafts, revisions   | No                                                                                            | Optional `publication`, `editorial` and others  |
+| Linked from records | `field.container()`, at most one per content type                                             | `field.relation()`, as many as you need         |
+| Public filter       | `?desk=4`, and `includeDescendants=true` for a whole subtree                                  | `?category=4`, exact match only                 |
+
+A record belongs to one container. For anything else it points at, such as tags, use relations.
+
+## Add a container collection
+
+You need a content type to file into containers, such as `newsroom.letter` from [Member writing](/docs/content-engine/public-write#add-an-owner-versions-and-the-write-options).
+
+<Steps>
+
+<Step>
+
+### Define the collection
+
+Create `src/content/desks.ts`. The definition describes the collection; each desk is a row an admin creates later:
+
+```ts title="plugins/newsroom/src/content/desks.ts"
+import { defineContentContainer, field } from '@vitnode/core/content'
+
+export const deskContainers = defineContentContainer({
+  id: 'newsroom.desks',
+
+  fields: {
+    description: field.textarea({ maxLength: 500, nullable: true }),
+    color: field.text({ maxLength: 7, nullable: true }),
+    icon: field.text({ maxLength: 64, nullable: true }),
+    locked: field.boolean({ defaultValue: false }),
+  },
+
+  hierarchy: { maxDepth: 3 },
+  ordering: { mode: 'manual' },
+
+  publicApi: {
+    path: 'desks',
+    fields: ['description', 'color', 'icon'],
+  },
+
+  admin: { path: 'newsroom/desks' },
+})
+```
+
+Every container already has `id`, `parentId`, `name`, `slug`, `position` and `depth`. `fields` adds your own values, stored in a `metadata` column and validated on every write. `locked` is not in `publicApi.fields`, so it never leaves the server.
+
+| Name           | Type                                              | Required | Default                          | Description                                                                                                                                                         |
+| -------------- | ------------------------------------------------- | -------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | `string`                                          | Yes      |                                  | `plugin.collection`, lowercase and dot separated. Every row stores it, so never rename it                                                                           |
+| `fields`       | `field.*()` map                                   | No       | `{}`                             | Extra values per container: `text`, `textarea`, `number`, `boolean`, `enum`, and the container-only [`icon`](/docs/content-engine/fields#icon) and [`color`](/docs/content-engine/fields#color) |
+| `hierarchy`    | `{ enabled?: boolean; maxDepth?: number }`        | No       | `{ enabled: true, maxDepth: 5 }` | `maxDepth` counts levels, roots included, from 2 to 10. `enabled: false` makes a flat list                                                                          |
+| `ordering`     | `{ mode?: "manual" \| "alphabetical" }`           | No       | `{ mode: "manual" }`             | How siblings are sorted. See [Container tree](/docs/content-engine/container-hierarchy)                                                                             |
+| `localization` | `{ defaultLocale: string }`                       | No       | off                              | Translates `name`, `slug` and every `localized: true` text or textarea field. Public reads take `?locale=`                                                          |
+| `publicApi`    | `{ path: string; fields?: string[] }`             | No       | off                              | Read-only public routes at `/api/{pluginId}/content/{path}`                                                                                                         |
+| `admin`        | `{ path?; permissionModule?; navigation? }`       | No       | see below                        | The AdminCP screen and its staff permissions                                                                                                                        |
+| `delivery`     | `{ path: string; indexPath?: string }` \| `false` | No       | off                              | `path` is a container's public page, with exactly one `:slug`, such as `"/forum/:slug"`. `indexPath` lists the collection. The AdminCP previews and links both     |
+| `policies`     | `{ defaults?; contentTypes? }` \| `false`         | No       | off                              | Per-container publishing rules. See [Publishing rules](/docs/content-engine/container-policies)                                                                     |
+| `access`       | `true` \| `{ defaults }`                          | No       | off                              | Per-container view, read, create, reply and download rules. See [Access rules](/docs/content-engine/access)                                                                 |
+| `follow`       | `boolean`                                         | No       | `false`                          | Members follow a container to hear about new records. Needs `publicApi`. See [Follow containers](/docs/content-engine/container-follows)                             |
+
+`admin` options:
+
+| Name               | Default                                         | Description                                                                                         |
+| ------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `path`             | The id with dots as slashes, `newsroom/desks`   | The screen opens at `/admin/newsroom/desks`. Cannot match a content type's `admin.path` or start with `core` |
+| `permissionModule` | The snake-cased id, `newsroom_desks`            | The staff permission module                                                                         |
+| `navigation`       | `true`                                          | `false` hides the sidebar entry                                                                     |
+
+</Step>
+
+<Step>
+
+### Point the content type at it
+
+Add one `field.container()` to the content type. List it in `publicApi.fields` to return it, `filterableFields` to filter by it, and `publicWrite.create.fields` to let members pick it:
+
+```ts title="plugins/newsroom/src/content/letter.ts (excerpt)"
+import { deskContainers } from '@/content/desks' // [!code ++]
+
+export const letterContentType = defineContentType({
+  id: 'newsroom.letter',
+  tableName: 'newsroom_letters',
+
+  fields: {
+    title: field.text({ required: true, minLength: 3, maxLength: 200 }),
+    slug: field.slug({ source: 'title' }),
+    body: field.richText({ required: true }),
+    author: field.user(),
+    desk: field.container({ definition: deskContainers, required: true }), // [!code ++]
+  },
+
+  publicApi: {
+    path: 'letters',
+    fields: ['id', 'title', 'slug', 'body', 'desk', 'publishedAt'], // [!code highlight]
+    filterableFields: ['desk'], // [!code ++]
+  },
+
+  publicWrite: {
+    ownership: { field: 'author' },
+    create: { fields: ['title', 'body', 'desk'], status: 'published' }, // [!code highlight]
+    update: { fields: ['title', 'body'] },
+  },
+})
+```
+
+The column is an `integer` foreign key to `core_content_containers.id` with `ON DELETE RESTRICT`, indexed on `(desk, publishedAt)`. Every write checks that the id belongs to `newsroom.desks`. All options are in [Fields](/docs/content-engine/fields#container).
+
+A content type can instead live in the container of a record it points at, such as a reply in its topic's forum. Use a required `field.relation({ target, container: true })`, see [Comments](/docs/content-engine/threads).
+
+</Step>
+
+<Step>
+
+### Register the collection on the API
+
+Pass the definition to both content modules. The admin module adds the staff routes and the `newsroom_desks` permissions; the public module adds the read routes:
+
+```ts title="plugins/newsroom/src/api/modules/admin/admin.module.ts (excerpt)"
+import { deskContainers } from "@/content/desks"; // [!code ++]
+
+buildContentAdminModule({
+  containers: [deskContainers], // [!code ++]
+  contentTypes: [storyContent, letterContent],
+}),
+```
+
+```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
+buildContentPublicModule({
+  containers: [deskContainers], // [!code ++]
+  contentTypes: [storyContent, letterContent],
+}),
+```
+
+If a `field.container()` names a collection no plugin registers, the API stops at startup.
+
+</Step>
+
+<Step>
+
+### Register the AdminCP screen
+
+Add the collection to `containers` in `admin/nav.tsx`. `icon` is optional and defaults to a folder icon:
+
+```tsx title="plugins/newsroom/src/admin/nav.tsx (excerpt)"
+import {
+  EnvelopeIcon,
+  NotePencilIcon,
+  TreeStructureIcon,
+} from '@phosphor-icons/react/ssr' // [!code highlight]
+
+import { deskContainers } from '@/content/desks' // [!code ++]
+
+export const adminNav = {
+  pluginId: manifest.id,
+  containers: [ // [!code ++:6]
+    {
+      definition: deskContainers,
+      icon: <TreeStructureIcon aria-hidden weight="duotone" />,
+    },
+  ],
+  contentTypes: [
+    {
+      definition: storyContentType,
+      icon: <NotePencilIcon aria-hidden weight="duotone" />,
+    },
+    {
+      definition: letterContentType,
+      icon: <EnvelopeIcon aria-hidden weight="duotone" />,
+    },
+  ],
+} satisfies AdminNavPluginSource
+```
+
+`admin/content.tsx` needs the same entry. The newsroom's sources hold nothing server-only, so it reuses the object:
+
+```tsx title="plugins/newsroom/src/admin/content.tsx"
+export { adminNav as adminContent } from './nav'
+```
+
+[Plugin files](/docs/content-engine/plugin-files) explains why there are two files.
+
+</Step>
+
+<Step>
+
+### Add the labels
+
+The AdminCP reads the names from `{pluginId}.containers.{entity}`, where the entity is the id without its plugin prefix. Permission labels follow the permission module:
+
+```json title="plugins/newsroom/src/locales/en.json (excerpt)"
+{
+  "newsroom": {
+    "containers": {
+      "desks": {
+        "label": "{count, plural, one {Desk} other {Desks}}",
+        "title": "Desks",
+        "desc": "The desks readers send their letters to. Drag to reorder or nest desks.",
+        "fields": {
+          "description": "Description",
+          "color": "Color",
+          "icon": "Icon",
+          "locked": "Locked"
+        }
+      }
+    },
+    "content": {
+      "letter": { "fields": { "desk": "Desk" } }
+    }
+  },
+  "newsroom:newsroom_desks": "Desks",
+  "newsroom:newsroom_desks:can_view": "View desks",
+  "newsroom:newsroom_desks:can_create": "Create desks",
+  "newsroom:newsroom_desks:can_edit": "Edit and move desks",
+  "newsroom:newsroom_desks:can_delete": "Delete desks"
+}
+```
+
+Without labels, the screen uses a name derived from the id, such as "Desks".
+
+</Step>
+
+<Step>
+
+### Migrate
+
+Run this from the workspace root while the dev server is running:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate the database">
+
+```bash tab="bun"
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run db:migrate
+```
+
+</Tabs>
+
+The collection needs no table of its own. The migration only adds the `desk` column to `newsroom_letters`.
+
+<Callout type="warn" title="Existing records need a container">
+  A required container field becomes a `NOT NULL` column. If the table already
+  has rows, edit the generated migration to create a container and assign it
+  before the `SET NOT NULL`. [Migrations](/docs/content-engine/database) covers
+  editing migrations.
+</Callout>
+
+</Step>
+
+</Steps>
+
+## Manage containers in the AdminCP
+
+Open **AdminCP → Newsroom → Desks** (`/admin/newsroom/desks`). Staff need the collection's `can_view` permission to see it, and `can_create`, `can_edit` or `can_delete` for each action.
+
+| Action         | What it does                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Drag in the tree | Reorders a desk among its siblings or drops it inside another desk                                                                 |
+| Create, edit   | Opens a sheet with the name, slug, parent and the collection's own fields. A missing slug is derived from the name                   |
+| Row move menu  | The keyboard version of dragging: **Move up**, **Move down**, **Move to top level** and **Move inside…**                             |
+| Delete         | Asks what happens to the desk's letters. A desk with child desks is refused. See [Safe deletion](/docs/content-engine/container-hierarchy#safe-deletion) |
+
+The Forum plugin's create sheet, for a collection with `localization`, `icon` and `color`:
+
+<ImgDocs
+  className="*:max-w-full sm:max-w-sm"
+  src={createForum}
+  alt="Create forum sheet with Name Announcements, the slug announcements previewed after localhost:3000/forum/, Place it in set to Top level, and optional Icon, Color and Description"
+/>
+
+A move that breaks a rule, such as nesting deeper than `maxDepth` or dropping a desk inside its own child, is refused and changes nothing. In a content type's form, a container field becomes a picker with the collection's tree.
+
+## Check the result
+
+Create a "Politics" desk with an "Elections" desk inside it, then read the public tree:
+
+```bash
+curl http://localhost:3000/api/newsroom/content/desks
+```
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "parentId": null,
+      "name": "Politics",
+      "slug": "politics",
+      "position": 0,
+      "depth": 1,
+      "metadata": {
+        "description": "Parliament, parties and policy",
+        "color": "#2563eb",
+        "icon": null
+      }
+    },
+    {
+      "id": 2,
+      "parentId": 1,
+      "name": "Elections",
+      "slug": "elections",
+      "position": 0,
+      "depth": 2,
+      "metadata": { "description": null, "color": null, "icon": null }
+    }
+  ]
+}
+```
+
+Items come in tree order: each parent, then its subtree. `metadata` holds only `publicApi.fields`; an unset value is `null`. [Container pages](/docs/content-engine/container-frontend) turns this into pages.
+
+## Definition errors
+
+`defineContentContainer` and the boot checks throw a `ContentEngineError` before the app serves a request:
+
+| Cause                                                                      | Message starts with                                                            |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| An id that is not `plugin.collection`                                      | `Container definition id "x" must look like "plugin.collection"`               |
+| A field named `id`, `name`, `slug`, `depth`, `metadata` or another column  | `Field "x" is reserved.`                                                       |
+| A field kind other than text, textarea, number, boolean, enum, icon or color | `Field "x" is a "relation" field.`                                           |
+| `localized` without `localization`, or on a kind other than text or textarea | ``Field "x" is `localized: true` `` / `Field "x" is a localized`             |
+| A field with `unique` or `ai`                                              | ``Field "x" is `unique: true` `` / ``Field "x" has `ai` ``                     |
+| `follow: true` without `publicApi`                                         | ``follow needs `publicApi` ``                                                  |
+| `maxDepth` below 2 or above 10                                             | `hierarchy.maxDepth must be a whole number from 2 to 10.`                      |
+| `publicApi.fields` naming an unknown or built-in field                     | `publicApi.fields references unknown field "x".`                               |
+| Two collections with one id or one `admin.path`                            | `Duplicate container definition id` / `AdminCP path "x" is claimed by both`    |
+| A collection and a content type sharing a public path or permission module | `Public path "x" is claimed by both` / `Permission module "x" is used by both` |
+| Two `field.container()` in one content type                                | `Content type declares 2 container fields`                                     |
+| `field.container()` pointing at an unregistered collection                 | `Field "x" uses the container collection "y", which no plugin registers.`      |
+| A container field in `publicWrite.update.fields`                           | `publicWrite.update.fields includes the container field "x".`                  |

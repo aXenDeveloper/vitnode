@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 
-const apps = ["web", "api"];
+const apps = ["demo", "api"];
 const profiles = {
   light: apps,
   core: [...apps, "@vitnode/core", "@vitnode/api"],

@@ -16,6 +16,7 @@ import {
   saveContentTranslationSettings,
 } from "@/lib/content-translation/settings";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { countWhere } from "../../status-counts";
 import { zodDecimalString } from "../ai.schema";
@@ -34,6 +35,8 @@ const zodContentTranslationAdminResponse = zodContentTranslationSettings.extend(
     languages: z.array(z.object({ code: z.string(), name: z.string() })),
     /** A priced model with the needed capabilities can translate now. */
     modelReady: z.boolean(),
+    /** Background AI runs the site may start in a minute, from the AI settings. */
+    requestsPerMinute: z.number().int(),
     stats: z.object({
       averageLatencyMs: z.number().nullable(),
       failed: z.number().int(),
@@ -55,24 +58,26 @@ export const getContentTranslationAdminRoute = buildRoute({
       "Automatic translation settings, and this month's translation usage.",
     path: "/content-translation",
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodContentTranslationAdminResponse },
-        },
-        description: "Automatic translation settings and usage",
-      },
+      200: json(
+        zodContentTranslationAdminResponse,
+        "Automatic translation settings and usage",
+      ),
     },
   },
   handler: async c => {
     const db = c.get("db");
     const aiSettings = c.get("ai").ledger().loadSettings();
-    const [settings, modelReady, { spentUsd, periodStart }] = await Promise.all(
-      [
-        readContentTranslationSettings(db),
-        contentTranslationModelReady(c, aiSettings),
-        contentTranslationSpendUsd(c, aiSettings),
-      ],
-    );
+    const [
+      settings,
+      modelReady,
+      { spentUsd, periodStart },
+      { systemRequestsPerMinute },
+    ] = await Promise.all([
+      readContentTranslationSettings(db),
+      contentTranslationModelReady(c, aiSettings),
+      contentTranslationSpendUsd(c, aiSettings),
+      aiSettings,
+    ]);
     const jobs = core_content_ai_translation_jobs;
 
     // Counts follow status updates. Latency follows completion time.
@@ -112,6 +117,7 @@ export const getContentTranslationAdminRoute = buildRoute({
         ...settings,
         languages,
         modelReady,
+        requestsPerMinute: systemRequestsPerMinute,
         stats: {
           ...states,
           spentUsd,
@@ -130,20 +136,10 @@ export const updateContentTranslationAdminRoute = buildRoute({
     description: "Update the automatic translation settings.",
     path: "/content-translation",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodContentTranslationSettings },
-        },
-      },
+      body: jsonBody(zodContentTranslationSettings),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {

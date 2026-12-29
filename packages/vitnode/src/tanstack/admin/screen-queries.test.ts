@@ -66,21 +66,12 @@ describe("every screen hangs off the panel's one prefix", () => {
 });
 
 /**
- * The dashboard is the one screen whose entry belongs to *a person* rather than
- * to the installation, so its key has to say which person.
+ * The dashboard entry belongs to a person rather than to the installation. With
+ * `refetchOnMount: false`, a shared entry would render one administrator's
+ * board to another, and a save would write the first one's widget ids into the
+ * second one's row.
  *
- * `core_admin_dashboard` stores one row per administrator under a `UNIQUE`
- * constraint on `userId`. A key that omitted the id would mean two
- * administrators sharing one entry - and because the AdminCP runs
- * `refetchOnMount: false`, the second one would be *rendered* the first one's
- * board rather than merely fetching it again, and a save from that board would
- * write the first one's widget ids into the second one's row.
- *
- * Removal covers the boundaries this application performs itself, which is why
- * this was never reachable through a sign-in. What partitioning adds is the case
- * removal cannot see: an identity that changes without this tab running a
- * sign-out - a second administrator signing in elsewhere in the same browser -
- * where the guard re-reads the session but nothing drops the screen entries.
+ * Removal on sign-out does not cover an identity that changes in another tab.
  */
 describe("the dashboard is partitioned by administrator", () => {
   it("gives two administrators two different entries", () => {
@@ -94,8 +85,7 @@ describe("the dashboard is partitioned by administrator", () => {
   });
 
   it("keeps a denied read out of every administrator's entry", () => {
-    // `null` is a real partition rather than a missing one: it is the key a read
-    // with no granted session uses, and it must collide with nobody.
+    // The key a read with no granted session uses must collide with nobody.
     expect(JSON.stringify(dashboardLayoutQueryKey(null))).not.toBe(
       JSON.stringify(dashboardLayoutQueryKey(ADMIN_ID)),
     );

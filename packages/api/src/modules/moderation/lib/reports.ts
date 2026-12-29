@@ -13,7 +13,12 @@ import {
   core_moderation_report_events,
   core_moderation_reports,
 } from "@/database/moderation";
-import { canOnReport, syncReportTargetScope } from "@/lib/moderation/access";
+import {
+  canOnReport,
+  isReportedAuthor,
+  notReportedAuthorCondition,
+  syncReportTargetScope,
+} from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
 import { findReportTarget } from "@/lib/moderation/registry";
 
@@ -118,6 +123,12 @@ export interface AuthorizedReport {
   target: RegisteredReportTarget | undefined;
 }
 
+/**
+ * Loads a report the moderator may see. Answers `404` outside their scope, and
+ * for a report about their own content, unless they filed it or hold a root
+ * role: the reporter's name is not theirs to know. `manage` also needs
+ * `can_manage_reports`, or `403`.
+ */
 export const authorizeReport = async (
   c: Context,
   moderator: ModeratorContext,
@@ -148,7 +159,10 @@ export const authorizeReport = async (
     scopeId: report.scopeId,
     targetType: report.targetType,
   };
-  if (!canOnReport(c, moderator.set, ref, MODERATION_PERMISSIONS.viewReports)) {
+  if (
+    !canOnReport(c, moderator.set, ref, MODERATION_PERMISSIONS.viewReports) ||
+    isReportedAuthor(moderator, report)
+  ) {
     throw reportNotFound();
   }
   if (
@@ -204,6 +218,7 @@ export const relatedReports = async (
         eq(core_moderation_reports.pluginId, report.pluginId),
         eq(core_moderation_reports.targetType, report.targetType),
         eq(core_moderation_reports.targetId, report.targetId),
+        notReportedAuthorCondition(moderator),
       ),
     )
     .orderBy(desc(core_moderation_reports.createdAt))

@@ -111,8 +111,7 @@ describe("the public projection is an allowlist, not a filter", () => {
   const projected = project(rawRow) as Record<string, unknown>;
 
   it("carries exactly the allowlisted keys", () => {
-    // `id` is absent because the allowlist does not name it: the cursor needs
-    // it from the database, and the projector drops it again.
+    // The cursor needs `id` from the database; the projector drops it again.
     expect(Object.keys(projected).sort()).toEqual([
       "faq",
       "featured",
@@ -129,8 +128,6 @@ describe("the public projection is an allowlist, not a filter", () => {
   });
 
   it("keeps a repeatable child to its public leaves plus its identity", () => {
-    // The identifier stays: it is what an editor's `set` matches on, and a
-    // public consumer needs a stable key per row. The moderator note does not.
     expect(projected.faq).toEqual([
       { answer: "Because.", id: 11, question: "Why?" },
     ]);
@@ -166,8 +163,6 @@ describe("the public read never fetches a private column", () => {
   });
 
   it("loads only the collections the allowlist exposes", () => {
-    // A public list must not join a junction table it will then discard, and
-    // `hiddenLinks` is private - so it is not even a candidate.
     expect(contentPublicCollectionFields(contentType).sort()).toEqual([
       "faq",
       "tags",
@@ -177,10 +172,7 @@ describe("the public read never fetches a private column", () => {
 
 describe("the generated public schema agrees with the projection", () => {
   it("describes the projected keys plus the one piece of generated metadata", () => {
-    // The OpenAPI contract and the runtime projection are built from the same
-    // allowlist, so the only difference between them is `locale` - which the
-    // route adds because a localized response has to say which language it is,
-    // and which `publicApi.fields` therefore reserves rather than accepts.
+    // The route adds `locale`, a name `publicApi.fields` reserves.
     const shape = model.schemas.publicSelectObject.shape;
     const projected = Object.keys(project(rawRow));
 

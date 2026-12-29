@@ -7,6 +7,7 @@ import type { AnyContentTypeDefinition } from "@/content/types";
 
 import { contentIdFromKey } from "@/content/ids";
 import { CONTENT_SYSTEM_ACTOR } from "@/content/server/actor";
+import { isForcedScheduledPublication } from "@/content/server/author-standing";
 import {
   checkContentMemberSchedulePublish,
   type ContentMemberScheduleHeld,
@@ -20,6 +21,7 @@ import {
 } from "@/content/server/schedules-model";
 import { isContentBaseRowPublic } from "@/content/server/visibility";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
+import { describeError } from "@/lib/error-details";
 import { contentScheduleEffectsQueueTask } from "@/modules/content/tasks/content-schedule-effects.task";
 
 /** What the run decided, so the task logs something worth reading. */
@@ -62,9 +64,8 @@ const slugOf = (
  * `wasPublic` is derived rather than read back: the transition guards on the
  * state it is leaving (`status <> 'published'` to publish, `= 'published'` to
  * unpublish), so a *changed* publish came from a draft and a changed unpublish
- * from a published row. That removes the extra `SELECT` the old code did
- * outside the lock, and removes with it the window where the answer could have
- * been someone else's write.
+ * from a published row. A `SELECT` outside the lock could read someone else's
+ * write instead.
  */
 const effectsPayload = ({
   claimed,
@@ -112,14 +113,12 @@ const effectsPayload = ({
 /**
  * Runs one scheduled transition, or decides not to.
  *
- * **One transaction, from the claim to the commit.** The old shape claimed in a
- * short transaction of its own and released the row lock before publishing,
- * which left a real window: an administrator could cancel, be told it worked,
- * and watch the article go live anyway. Now the `FOR UPDATE` taken by
+ * **One transaction, from the claim to the commit.** The `FOR UPDATE` taken by
  * `claimContentSchedule` is held until the transition, its revision, the
  * settlement *and* the effects task have all committed - so a concurrent cancel
  * either wins outright (before the claim) or waits and then finds the schedule
- * already `completed`, which is a truthful 404 rather than a lie.
+ * already `completed`. An administrator is never told a cancel worked for an
+ * article that then goes live.
  *
  * What is deliberately **not** in the transaction: the event, the search write
  * and the cache bridge. They talk to systems a rollback cannot reach, so they
@@ -184,6 +183,27 @@ export const executeContentSchedule = async (
         });
 
         return { kind: "skipped", reason: "not an identifier of this type" };
+      }
+
+      // The system carries out what staff booked, so a sanction the booker got
+      // since does not stop it: cancel the schedule for that. But a record that a
+      // sanction sent to review needs another person, whoever presses the button.
+      if (
+        claimed.action === "publish" &&
+        claimed.createdBy !== null &&
+        (await isForcedScheduledPublication(tx, model, {
+          id: itemId,
+          userId: claimed.createdBy,
+        }))
+      ) {
+        await settleContentSchedule(tx, claimed.id, {
+          expectedStatus: "pending",
+          lastError:
+            "The record waits for another person's approval, so its author's schedule cannot publish it.",
+          status: "cancelled",
+        });
+
+        return { kind: "skipped", reason: "waits for approval" };
       }
 
       // A member's own request runs only if its author could still publish
@@ -285,7 +305,7 @@ export const executeContentSchedule = async (
     // lock is gone, so a cancel may legitimately have won the row.
     await settleContentSchedule(db, scheduleId, {
       expectedStatus: "pending",
-      lastError: error instanceof Error ? error.message : "Unknown error",
+      lastError: describeError(error),
     });
 
     // Rethrown on purpose: this one *is* worth retrying, and the queue's

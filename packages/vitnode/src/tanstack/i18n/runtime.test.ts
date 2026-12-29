@@ -147,10 +147,6 @@ describe("a new registration after a hot reload", () => {
     expect(readNow()).toBe(getIntlRuntime());
   });
 
-  /**
-   * One store, not several. Every read goes through the same slot, so there is
-   * no arrangement in which two consumers see two different registrations.
-   */
   it("keeps exactly one current registration", () => {
     configureIntl({
       fetchMessages: fetcherNamed("a"),

@@ -97,11 +97,7 @@ const TreeItem = ({
 /** The grip of the floating row: the same look, nothing to press. */
 const OverlayHandle = () => (
   <span className="text-foreground flex size-8 shrink-0 cursor-grabbing items-center justify-center">
-    <DotsSixVerticalIcon
-      aria-hidden="true"
-      className="size-4"
-      weight="duotone"
-    />
+    <DotsSixVerticalIcon aria-hidden="true" className="size-4" />
   </span>
 );
 

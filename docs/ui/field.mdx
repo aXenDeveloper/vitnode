@@ -1,0 +1,265 @@
+---
+title: Field
+description: Connect a control to its label, help text and validation errors.
+icon: ListChecks
+---
+
+[AutoForm](/docs/ui/auto-form) connects labels, controls and errors for you.
+Use `Field` directly for a [custom field](#inside-a-custom-autoform-field) or a setting that saves immediately.
+
+## Preview
+
+<Playground
+  name="field"
+  type={{
+    orientation: {
+      description: "`responsive` follows the parent `FieldGroup`'s width.",
+      type: 'vertical | horizontal | responsive',
+      default: 'vertical',
+    },
+    'data-invalid': {
+      description: 'Marks the group as invalid. Set `aria-invalid` on the control too.',
+      type: 'boolean',
+    },
+    'data-disabled': {
+      description: 'Dims the label and description. Set `disabled` on the control too.',
+      type: 'boolean',
+    },
+    children: {
+      description:
+        'The control with its `FieldLabel`, `FieldDescription` and `FieldError`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+## Usage
+
+```tsx
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from '@vitnode/core/components/ui/field'
+import { Input } from '@vitnode/core/components/ui/input'
+
+export const BackupEmail = () => (
+  <Field>
+    <FieldLabel htmlFor="backup-email" required>Backup email</FieldLabel>
+    <Input aria-describedby="email-help" id="backup-email" required type="email" />
+    <FieldDescription id="email-help">
+      Use an address you can access if you’re locked out.
+    </FieldDescription>
+  </Field>
+)
+```
+
+`required` on the label adds a muted asterisk. Set `required` on the control
+to enable native validation. For an optional field, pass a translated string
+such as `optional="Optional"` to `FieldLabel`.
+
+## Anatomy
+
+| Component          | Renders                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `FieldSet`         | A `<fieldset>` grouping related fields.                            |
+| `FieldLegend`      | The fieldset's `<legend>`. `variant="label"` makes it label-sized. |
+| `FieldGroup`       | A stack of fields with even spacing. Enables `responsive`.         |
+| `Field`            | One control with its label, description and error.                 |
+| `FieldContent`     | Keeps a label and description together beside a control.           |
+| `FieldLabel`       | The control's `<label>`. Wrap a `Field` in it for a choice card.   |
+| `FieldTitle`       | A label-styled title for content already inside a `FieldLabel`.    |
+| `FieldDescription` | Muted helper text.                                                 |
+| `FieldError`       | An error message with `role="alert"`.                              |
+| `FieldSeparator`   | A divider, optionally with text in the middle.                     |
+
+## Orientation
+
+`Field` is vertical by default. Use `horizontal` for checkboxes and switches.
+Put the control first to show it on the left.
+
+```tsx
+<Field orientation="horizontal">
+  <FieldContent>
+    <FieldLabel htmlFor="digest">Weekly digest</FieldLabel>
+    <FieldDescription id="digest-help">Get a summary every Monday.</FieldDescription>
+  </FieldContent>
+  <Switch aria-describedby="digest-help" id="digest" />
+</Field>
+```
+
+### Responsive
+
+`responsive` stacks when narrow and goes side by side once its `FieldGroup` is
+at least 28rem wide.
+
+```tsx
+<FieldGroup>
+  <Field orientation="responsive">
+    <FieldContent>
+      <FieldLabel htmlFor="name">Display name</FieldLabel>
+      <FieldDescription id="name-help">Shown next to your posts.</FieldDescription>
+    </FieldContent>
+    <Input aria-describedby="name-help" id="name" />
+  </Field>
+</FieldGroup>
+```
+
+## Fieldset and legend
+
+Group related controls in a `FieldSet`. Its `FieldLegend` gives the group an accessible name.
+
+<Preview name="field" />
+
+Edit the subject or introduction to see the [character counter](/docs/ui/input-group#character-counter).
+Change **Topics per email** to **5** to clear the error.
+
+## Choice cards
+
+<Preview name="field-choice-card" />
+
+Wrap a `Field` in a `FieldLabel` to make the whole card clickable. It
+highlights when checked and shows a focus ring. Use `FieldTitle` inside, since
+the card is already a label.
+
+```tsx
+<RadioGroup defaultValue="team">
+  <FieldLabel htmlFor="plan-team">
+    <Field orientation="horizontal">
+      <FieldContent>
+        <FieldTitle>Team</FieldTitle>
+        <FieldDescription>
+          Shared workspaces for up to 20 people.
+        </FieldDescription>
+      </FieldContent>
+      <RadioGroupItem id="plan-team" value="team" />
+    </Field>
+  </FieldLabel>
+</RadioGroup>
+```
+
+To disable a card, put `data-disabled` on the `Field` and `disabled` on the
+control. AutoForm's [Radio Group](/docs/ui/radio-group#blocks) uses this for
+`variant="blocks"`.
+
+## Errors
+
+Set `data-invalid` on the field and `aria-invalid` on the control, and point
+`aria-describedby` at the `FieldError`.
+
+```tsx
+<Field data-invalid={isInvalid}>
+  <FieldLabel htmlFor="email">Email</FieldLabel>
+  <Input
+    aria-describedby={isInvalid ? 'email-error' : undefined}
+    aria-invalid={isInvalid}
+    id="email"
+    type="email"
+  />
+  <FieldError id="email-error">
+    {isInvalid ? 'Enter an email like name@example.com.' : null}
+  </FieldError>
+</Field>
+```
+
+Keep `FieldError` mounted so it can animate closed when the error clears.
+
+`FieldError` also takes `errors`. It drops duplicates, shows one message as
+text and several as a list, and renders nothing when empty.
+
+```tsx
+<FieldError errors={[{ message: 'Use at least 3 characters.' }, { message: 'Use at least 3 characters.' }]} />
+```
+
+## Inside a custom AutoForm field
+
+These parts connect a custom control to AutoForm.
+
+- `AutoFormLabel` is a `FieldLabel` pointed at the control, with the "Optional" hint.
+- `AutoFormDesc` renders the description.
+- `FormControl` passes `id`, `aria-invalid` and `aria-describedby` to its child.
+- `FormMessage` is a `FieldError` with the field's validation errors.
+
+```tsx
+import type { ItemAutoFormComponentProps } from '@vitnode/core/components/form/auto-form'
+import { AutoFormDesc } from '@vitnode/core/components/form/common/desc'
+import { AutoFormLabel } from '@vitnode/core/components/form/common/label'
+import { Field, FieldContent } from '@vitnode/core/components/ui/field'
+import { FormControl, FormMessage } from '@vitnode/core/components/ui/form'
+import { Switch } from '@vitnode/core/components/ui/switch'
+
+export const AutoFormSettingSwitch = ({
+  label,
+  description,
+  field,
+  otherProps: { isOptional },
+}: ItemAutoFormComponentProps) => (
+  <>
+    <Field orientation="horizontal">
+      <FieldContent>
+        {label && (
+          <AutoFormLabel isOptional={isOptional}>{label}</AutoFormLabel>
+        )}
+        {description && <AutoFormDesc>{description}</AutoFormDesc>}
+      </FieldContent>
+      <FormControl>
+        <Switch
+          checked={field.value ?? false}
+          onCheckedChange={field.onChange}
+        />
+      </FormControl>
+    </Field>
+    <FormMessage />
+  </>
+)
+```
+
+Pass `props => <AutoFormSettingSwitch {...props} label="Weekly digest" />` as the field’s `component`.
+
+## Accessibility
+
+- Give every control an `id` and its `FieldLabel` a matching `htmlFor`. Clicking
+  the label then focuses or toggles the control.
+- Give the description an `id` and reference it with `aria-describedby` on the control.
+  If both help and an error are visible, list both IDs separated by a space.
+- `FieldError` has `role="alert"`, so new messages are read out as they appear.
+- Choice cards keep the real radio or checkbox inside. Tab, arrow keys and
+  Space work as usual.
+
+## Props
+
+Each part accepts native element props and the options below.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    'FieldLabel.required': {
+      description: 'Shows an asterisk beside the label.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'FieldLabel.optional': {
+      description: 'Localized text beside the label. Hidden when required.',
+      type: 'string',
+    },
+    'FieldLegend.variant': {
+      description: 'Section-sized or label-sized legend.',
+      type: 'legend | label',
+      default: 'legend',
+    },
+    'FieldError.errors': {
+      description:
+        'Errors to show, deduplicated. Ignored when `children` is set.',
+      type: '({ message?: string } | undefined)[]',
+    },
+    'FieldSeparator.children': {
+      description: 'Text in the middle of the divider.',
+      type: 'React.ReactNode',
+    },
+  }}
+/>
+
+## Related
+
+[AutoForm](/docs/ui/auto-form) and [Input group](/docs/ui/input-group)

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import type { RemoteImage } from "./remote-image";
+import type { UserImageWriteGuard } from "./user-images";
 
 import { downloadRemoteImage, IMAGE_EXTENSIONS } from "./remote-image";
 import { setUserImage } from "./user-images";
@@ -17,6 +18,8 @@ export interface ImportedAvatarRecord {
 
 export interface AvatarImportRequest {
   currentAvatarId: null | number;
+  /** Runs first in the transaction that sets the avatar; a throw keeps the old one. */
+  guard?: UserImageWriteGuard;
   maxBytes: number;
   previous: ImportedAvatarRecord;
   url: string;
@@ -63,6 +66,7 @@ export const importProviderAvatar = async (
       `avatar.${IMAGE_EXTENSIONS[image.mimeType]}`,
       { type: image.mimeType },
     ),
+    guard: request.guard,
     kind: "avatar",
     maxBytes: request.maxBytes,
     userId: request.userId,

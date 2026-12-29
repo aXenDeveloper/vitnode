@@ -1,5 +1,3 @@
-import { relative } from "node:path";
-
 import type { CommandContext, OutputOptions } from "../context";
 import type {
   InspectedPermissionRef,
@@ -14,7 +12,8 @@ import type { Ui } from "../ui/ui";
 import { describeNestedRegistration } from "../../../src/lib/nested-registrations";
 import { EXIT_CODE, UserError } from "../errors";
 import { diagnosticTargets, loadPluginApi } from "../inspect/api-metadata";
-import { plural, toDisplayPath } from "../ui/format";
+import { plural } from "../ui/format";
+import { renderTarget } from "./plugin-validate";
 
 export interface InspectOptions extends OutputOptions {
   name?: string;
@@ -201,15 +200,7 @@ const run = async (
       target.root,
       deps.importModule,
     );
-    const where =
-      target.root === null
-        ? ""
-        : toDisplayPath(relative(cwd, target.root)) || ".";
-    ui.line(
-      ui.mode === "plain"
-        ? `${target.id}${where ? ` (${where})` : ""}`
-        : `  ${ui.colors.bold(target.id)}  ${ui.colors.muted(where)}`,
-    );
+    renderTarget(ui, cwd, target);
 
     if (load.status !== "loaded") {
       if (load.status === "error") {

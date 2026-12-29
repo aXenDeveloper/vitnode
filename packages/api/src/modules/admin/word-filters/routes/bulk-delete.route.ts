@@ -6,7 +6,7 @@ import { wordFilterDeletedEvent } from "@/events/spam";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetWordFilters } from "@/lib/moderation/spam/settings";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   wordFilterBulkDeleteBody,
@@ -21,10 +21,7 @@ export const bulkDeleteWordFiltersAdminRoute = buildRoute({
     description:
       "Delete many word filters (Admin only). Text saved earlier stays as it is. Unknown ids are skipped; the response lists the ids deleted",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: wordFilterBulkDeleteBody } },
-      },
+      body: jsonBody(wordFilterBulkDeleteBody),
     },
     responses: {
       200: json(wordFilterIdsResponse, "Word filters deleted"),

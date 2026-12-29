@@ -1,5 +1,6 @@
 import type { Plugin } from "vite";
 
+import type { DocumentSecurity } from "../../tanstack/start/document-headers";
 import type { VitNodeEnvOptions } from "./env";
 import type { VitNodePluginRoutesOptions } from "./plugin-routes";
 
@@ -17,6 +18,8 @@ import { vitNodeWebSocket } from "./websocket";
 /** Options of the {@link vitnode} Vite plugin. */
 export interface VitNodeViteOptions
   extends VitNodeEnvOptions, VitNodePluginRoutesOptions {
+  /** Use vitNodeConfig.documentSecurity for prerendered HTML and Cloudflare assets. */
+  documentSecurity?: DocumentSecurity;
   /**
    * Exact public paths to serve directly as static assets after prerendering.
    * Include each locale. Changes to AdminCP menus or general settings require
@@ -87,6 +90,6 @@ export const vitnode = (options: VitNodeViteOptions): Plugin[] => {
     vitNodeDevError(),
     vitNodeStaticManifestGuard({ appRoot }),
     vitNodeWebSocket({ webSocket }),
-    vitNodeNitro(options.staticPrerenderPaths),
+    vitNodeNitro(options.staticPrerenderPaths, options.documentSecurity),
   ];
 };

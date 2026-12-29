@@ -20,11 +20,10 @@ export interface ModeratorPermissions {
 }
 
 /**
- * The envelope alone, because every node inside it is checked again where it is
- * rendered: the public renderer skips a block whose data does not match its
- * fields, and the API validated all of them against the zone's own allowlist
- * before storing anything. Re-parsing the whole document here would buy nothing
- * and put a schema library in the chunk of a page that only reads it.
+ * Checks the envelope alone: the public renderer skips a block whose data does
+ * not match its fields, and the API validated them all before storing. Parsing
+ * the whole document would put a schema library in the chunk of a page that
+ * only reads it.
  */
 const isLayoutPayload = (value: unknown): value is EditablePageLayoutPayload =>
   typeof value === "object" &&
@@ -43,12 +42,9 @@ export const pageLayoutQueryKey = (pageId: string) =>
 
 /**
  * One registered page's effective layout, or `null` when it could not be read.
- *
- * `null` rather than a rejection, and rather than an empty layout: "nothing is
- * stored" and "I could not read what is stored" must never look alike, because
- * the second one renders no zones *and* withholds the editor. A page that put
- * plausible blocks in place of a failed read would offer to save them over
- * whatever is really there.
+ * `null` must never look like an empty layout: it renders no zones and
+ * withholds the editor, which would otherwise offer to save an empty page over
+ * whatever is really stored.
  */
 export const pageLayoutQueryOptions = (pageId: string, read = fetcher) =>
   queryOptions({
@@ -157,11 +153,9 @@ export const savePageLayout = async (
 };
 
 /**
- * Folds a save's answer into the cached layout.
- *
- * The route answers with the submitted zones alone, so the zones nobody touched
- * have to be carried over - and `updatedAt` has to move, because that is what
- * tells the page the layout it is rendering is a new one.
+ * Folds a save's answer into the cached layout. The route answers with the
+ * submitted zones alone, so the untouched ones are carried over. `updatedAt`
+ * tells the page the layout is a new one.
  */
 export const mergePageLayout = (
   cached: EditablePageLayoutPayload | null | undefined,

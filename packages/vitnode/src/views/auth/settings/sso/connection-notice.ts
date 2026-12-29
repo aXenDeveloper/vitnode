@@ -4,9 +4,11 @@ import { useTranslations } from "use-intl";
 
 import type { SsoConnectionCallbackTarget } from "./connection-callback";
 
+import { useSsoFailureToast } from "./sso-start-feedback";
+
 export const useSsoConnectionNotice = (providerName: string) => {
   const t = useTranslations("core.auth.settings.sso");
-  const tErrors = useTranslations("core.global.errors");
+  const showFailure = useSsoFailureToast(providerName);
 
   return (target: SsoConnectionCallbackTarget): void => {
     if (target.connected) {
@@ -35,27 +37,18 @@ export const useSsoConnectionNotice = (providerName: string) => {
           ].join(" "),
         });
       } else if (avatarFailed) {
-        toast.error(t("preview.avatar_failed"));
+        toast.error(t("preview.avatar_failed_title"), {
+          description: t("preview.avatar_failed"),
+        });
       } else {
-        toast.info(t("sync.up_to_date", { provider: providerName }));
+        toast.info(t("preview.unchanged"), {
+          description: t("sync.up_to_date", { provider: providerName }),
+        });
       }
 
       return;
     }
 
-    const { error } = target;
-    if (!error) return;
-
-    if (error === "server_error") {
-      toast.error(tErrors("title"), {
-        description: tErrors("internal_server_error"),
-      });
-
-      return;
-    }
-
-    toast.error(t(`errors.${error}.title`, { provider: providerName }), {
-      description: t(`errors.${error}.desc`, { provider: providerName }),
-    });
+    if (target.error) showFailure(target.error);
   };
 };

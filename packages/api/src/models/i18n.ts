@@ -7,6 +7,7 @@ import type { LocaleConfig, Messages } from "@/lib/i18n/types";
 
 import { loadMessages } from "@/lib/i18n/load-messages";
 import { negotiateLocale } from "@/lib/i18n/negotiate-locale";
+import { requestOf } from "@/lib/request-scope";
 
 export type Translator = ReturnType<typeof createTranslator>;
 
@@ -65,8 +66,10 @@ export class I18nModel {
     if (userLanguage && supported.includes(userLanguage)) return userLanguage;
 
     return (
-      negotiateLocale(this.c.req.header("accept-language"), supported) ??
-      this.defaultLocale
+      negotiateLocale(
+        requestOf(this.c)?.header("accept-language"),
+        supported,
+      ) ?? this.defaultLocale
     );
   }
 

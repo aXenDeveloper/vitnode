@@ -67,7 +67,7 @@ export const AddPasskeyButton = ({
       type="button"
       variant="outline"
     >
-      <PlusIcon aria-hidden="true" weight="duotone" />
+      <PlusIcon aria-hidden="true" />
       {t("add")}
     </Button>
   );

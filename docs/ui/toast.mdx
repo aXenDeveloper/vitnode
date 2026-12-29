@@ -1,0 +1,204 @@
+---
+title: Toast
+description: Short notifications in the top-right corner, with five variants, actions, avatars, message toasts and promise states.
+icon: BellRinging
+---
+
+## Preview
+
+<Playground
+  name="toast"
+  type={{
+    variant: {
+      description:
+        'Which function fires it: `toast()`, or `toast.info()`, `toast.success()`, `toast.warning()` and `toast.error()`.',
+      type: 'default | info | success | warning | error',
+      default: 'default',
+    },
+    title: {
+      description: 'The first argument: one short line on what happened.',
+      type: 'ReactNode',
+      required: true,
+    },
+    description: {
+      description: 'A second line with the details, like what changed.',
+      type: 'ReactNode',
+    },
+    action: {
+      description: "A button in the variant's colour.",
+      type: '{ label: ReactNode; onClick: (event) => void }',
+    },
+    cancel: {
+      description: 'A quieter second button.',
+      type: '{ label: ReactNode; onClick: (event) => void }',
+    },
+    duration: {
+      description: 'Milliseconds before the toast closes. Hovering pauses it.',
+      type: 'number',
+      default: '4000',
+    },
+    icon: {
+      description: 'Replaces the variant icon, for example with `ToastAvatar`.',
+      type: 'ReactNode',
+    },
+    classNames: {
+      description: 'Classes per part, merged with the defaults.',
+      type: '{ toast?, title?, description?, icon?, actionButton?, cancelButton? }',
+    },
+  }}
+/>
+
+## Usage
+
+VitNode mounts the toaster for you. Call `toast` from
+[Sonner](https://sonner.emilkowal.ski/):
+
+```ts
+import { toast } from 'sonner'
+
+toast.success('Post published', {
+  description: 'Your reply is live in “Sign-in fails after reset”.',
+})
+```
+
+The thin line along the bottom shows the time left before dismissal. Hover
+over the stack to pause it. Change `duration` in the preview to try a longer
+countdown. The default is 4 seconds.
+
+Loading toasts and toasts with `duration: Infinity` have no countdown. When
+a promise settles, the countdown starts on its result. The line stays hidden
+when the device requests reduced motion.
+
+## Variants
+
+A variant tints the icon and action button. The card stays neutral.
+
+```ts
+toast('Thread moved')
+toast.info('Maintenance tonight')
+toast.success('Post published')
+toast.warning('Running low on storage')
+toast.error('Couldn’t save the post')
+```
+
+| Variant   | Use for                                             |
+| --------- | --------------------------------------------------- |
+| `success` | It worked the way the user hoped                    |
+| `info`    | Good to know, nothing to worry about                |
+| `warning` | Nothing broke yet, but take a look                  |
+| `error`   | It failed. Say what to do next in the `description` |
+
+After a create, edit or delete, always add a `description` saying what changed.
+
+## Actions
+
+```ts
+toast('Thread archived', {
+  action: { label: 'Undo', onClick: () => restoreThread(id) },
+})
+```
+
+## Avatars and messages
+
+<Preview name="toast-avatar" />
+
+`ToastAvatar` replaces the icon with a picture, for things a person did.
+Without a `src`, or while loading, it shows the first letter of `alt`. Any
+element works as `icon`.
+
+```tsx
+import { ToastAvatar, ToastMessage } from '@vitnode/core/components/ui/sonner'
+
+toast('Ada Lovelace invited you', {
+  icon: <ToastAvatar alt="Ada Lovelace" src={user.avatarUrl} />,
+})
+```
+
+For replies, mentions and DMs, render `ToastMessage` with `toast.custom`. It
+lays out avatar, sender, time, text and buttons. Give it a longer `duration`,
+so people have time to read and decide.
+
+```tsx
+toast.custom(
+  (id) => (
+    <ToastMessage
+      actions={[
+        {
+          label: 'Dismiss',
+          onClick: () => toast.dismiss(id),
+          variant: 'outline',
+        },
+        { label: 'Reply', onClick: () => openReply(message) },
+      ]}
+      avatar={{ alt: 'Alex Johnson', src: user.avatarUrl }}
+      description="Hey! I've finished the design review."
+      time="2m ago"
+      title="Alex Johnson"
+    />
+  ),
+  { duration: 10000 },
+)
+```
+
+Every toast gets a close button, except `toast.custom` ones: Sonner leaves
+those to their content. Render `ToastCloseButton` beside yours (not inside a
+button) to get the same one:
+
+```tsx
+import { ToastCloseButton } from '@vitnode/core/components/ui/sonner'
+
+toast.custom((id) => (
+  <>
+    <MyToastContent />
+    <ToastCloseButton
+      aria-label={t('close')}
+      onClick={() => toast.dismiss(id)}
+    />
+  </>
+))
+```
+
+## Promises
+
+<Preview name="toast-promise" />
+
+`toast.promise` spins while the promise runs, then switches to success or error.
+
+```ts
+toast.promise(publishArticle(), {
+  loading: 'Publishing your article…',
+  success: 'Article published',
+  error: 'Couldn’t publish the article. Try again.',
+})
+```
+
+## Placement and styles
+
+Toasts live in the **top-right** corner and stretch full width on phones.
+`VitNodeRootProviders` in `src/routes/__root.tsx` takes a `toaster` prop to
+move them (`top-left`, `top-center`, `bottom-left`, `bottom-center`,
+`bottom-right`):
+
+```tsx
+<VitNodeRootProviders config={config} toaster={{ position: 'bottom-center' }}>
+  {children}
+</VitNodeRootProviders>
+```
+
+`classNames` restyles one toast:
+
+```ts
+toast('Saved', { classNames: { title: 'font-semibold' } })
+```
+
+## Accessibility
+
+- Toasts are announced through a polite live region.
+- Hovering pauses the timer. <kbd>Alt</kbd> + <kbd>T</kbd> jumps to the toasts.
+- The close button shows on hover and focus, always on touch, with a hit area
+  up to 44px.
+- Every variant has its own icon, so colour is never the only signal.
+
+## API Reference
+
+[Sonner Documentation](https://sonner.emilkowal.ski/)

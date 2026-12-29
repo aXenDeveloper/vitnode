@@ -52,7 +52,7 @@ export const DeleteAllDialog = ({
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
             <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
-          <AlertDialogTitle>{`${t("title")}?`}</AlertDialogTitle>
+          <AlertDialogTitle>{t("confirm_title")}</AlertDialogTitle>
           <AlertDialogDescription className="leading-relaxed text-pretty">
             {t("confirm_desc", { count })}
           </AlertDialogDescription>
@@ -68,13 +68,17 @@ export const DeleteAllDialog = ({
                   autoComplete="off"
                   autoCorrect="off"
                   className="text-base sm:text-sm"
-                  label={t.rich("phrase_label", {
-                    phrase: () => (
-                      <strong className="font-mono font-medium select-all">
-                        {phrase}
-                      </strong>
-                    ),
-                  })}
+                  label={
+                    <span className="min-w-0">
+                      {t.rich("phrase_label", {
+                        phrase: () => (
+                          <strong className="font-mono font-medium select-all">
+                            {phrase}
+                          </strong>
+                        ),
+                      })}
+                    </span>
+                  }
                   spellCheck={false}
                 />
               ),
@@ -86,6 +90,7 @@ export const DeleteAllDialog = ({
               {rendered.confirmation}
               <AlertDialogFooter>
                 <Button
+                  disabled={isDeleting}
                   onClick={() => {
                     setOpen(false);
                   }}
@@ -99,6 +104,7 @@ export const DeleteAllDialog = ({
                   type="submit"
                   variant="destructive"
                 >
+                  <TrashIcon aria-hidden="true" weight="duotone" />
                   {t("submit")}
                 </Button>
               </AlertDialogFooter>

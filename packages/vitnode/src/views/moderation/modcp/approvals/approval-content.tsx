@@ -25,6 +25,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
+import { sharedPagePart } from "@/tanstack/view-transitions/shared";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -43,8 +45,11 @@ import {
   ApprovalFilterReasonChips,
   ApprovalKindChip,
   ApprovalRequestedChip,
+  ApprovalRequirementChip,
   ApprovalStatusChip,
 } from "./approval-tone";
+
+const XLineIcon = lineIcon(XIcon);
 
 const ApprovalRejectForm = React.lazy(
   async () => await import("./approval-reject-form"),
@@ -290,7 +295,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
     result: ApprovalResult,
     decision: "approve" | "approve_publish_now" | "approve_schedule" | "reject",
   ) => {
-    if (fail(result)) {
+    if (fail(result, data.kind)) {
       if (
         !result.ok &&
         (result.failure === "forbidden" || result.failure === "notFound")
@@ -314,15 +319,23 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
 
   return (
     <div className="flex flex-col gap-2">
+      {data.canApprove ? null : (
+        <Alert role="status" variant="warning">
+          <AlertDescription>{t("detail.own")}</AlertDescription>
+        </Alert>
+      )}
       <Button
         className="w-full"
-        disabled={!data.record.exists}
+        disabled={!data.record.exists || !data.canApprove}
         isLoading={approving}
         onClick={async () => {
           setApproving(true);
           try {
             await settle(
-              await approveSubmission({ id: data.id }),
+              await approveSubmission({
+                id: data.id,
+                revision: data.revision,
+              }),
               requested ? "approve_schedule" : "approve",
             );
           } finally {
@@ -351,6 +364,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
             const result = await approveSubmission({
               id: data.id,
               publishNow: true,
+              revision: data.revision,
             });
             onClose();
             await settle(result, "approve_publish_now");
@@ -377,7 +391,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         }}
         variant="destructive"
       >
-        <XIcon aria-hidden weight="duotone" />
+        <XIcon aria-hidden />
         {t("reject.button")}
       </Button>
 
@@ -385,7 +399,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         <DialogContent framed>
           <ModerationDialogCard
             description={t("reject.desc")}
-            icon={XIcon}
+            icon={XLineIcon}
             title={t("reject.title")}
           >
             <React.Suspense
@@ -449,7 +463,7 @@ const Sidebar = ({
   const containerPath = containerPathOf(data.container);
 
   return (
-    <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+    <div className="flex flex-col gap-4 @3xl/modcp-detail:sticky @3xl/modcp-detail:top-24">
       {data.status === "pending" ? <Decision data={data} /> : null}
 
       <section
@@ -529,7 +543,7 @@ const Sidebar = ({
           rel="noopener"
           target="_blank"
         >
-          <ArrowSquareOutIcon aria-hidden weight="duotone" />
+          <ArrowSquareOutIcon aria-hidden />
           {t(data.record.public ? "view_live" : "view_draft")}
           <span className="sr-only">{t("new_tab")}</span>
         </a>
@@ -548,12 +562,13 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
   const containerPath = containerPathOf(data.container);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/modcp-detail flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <ApprovalKindChip kind={data.kind} />
           <ApprovalStatusChip status={data.status} />
           <ApprovalRequestedChip item={data} />
+          <ApprovalRequirementChip requirement={data.requirement} />
           <ApprovalFilterReasonChips reasons={data.filterReasons} />
         </div>
         <h1
@@ -562,7 +577,9 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
             data.title ? "text-foreground" : "text-muted-foreground italic",
           )}
         >
-          {data.title ?? t("untitled")}
+          <span {...sharedPagePart("title")}>
+            {data.title ?? t("untitled")}
+          </span>
         </h1>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {containerPath
@@ -574,7 +591,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
         </p>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 @3xl/modcp-detail:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="bg-card ring-foreground/5 flex min-w-0 flex-col gap-8 rounded-xl p-4 shadow-xs ring-1 md:p-6 dark:shadow-none">
           <DecisionNotice data={data} />
           <RequestedPublication data={data} />

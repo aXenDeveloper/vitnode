@@ -4,10 +4,15 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SanctionType } from "@/lib/moderation/warnings";
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { core_users } from "@/database/users";
+import { core_moderation_sanctions } from "@/database/warnings";
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import {
+  testCategoryContentType,
   testForumContentType,
   testTopicContentType,
 } from "@/tests/content-fixtures";
@@ -38,6 +43,8 @@ const kitchenSink = defineContentType({
   localization: { defaultLocale: "en", fallback: "default" },
   publication: true,
   visibility: true,
+  duplication: true,
+  move: { field: "category" },
   editorial: {
     revisions: { retention: 10 },
     preview: { expiresInMinutes: 30 },
@@ -52,8 +59,13 @@ const kitchenSink = defineContentType({
     featured: field.boolean({ defaultValue: false }),
     // A reference field, so the picker route exists to be audited.
     author: field.user(),
-    // A collection, so the advanced write path is exercised through the same
-    // `PUT` an ordinary field edit goes through.
+    // What `move` files a record under.
+    category: field.relation({
+      nullable: true,
+      onDelete: "set null",
+      target: () => testCategoryContentType,
+    }),
+    // A collection, so the advanced write path is exercised too.
     faq: field.repeatable({
       fields: {
         question: field.text({ required: true, maxLength: 200 }),
@@ -63,15 +75,12 @@ const kitchenSink = defineContentType({
   },
   publicApi: {
     path: "everything",
-    // `id` is exposed because delivery resolves alternates by identifier off the
-    // public projection, and a localized delivery content type is refused without
-    // it.
+    // A localized delivery content type has to expose `id`.
     fields: ["id", "title", "slug", "featured", "publishedAt"],
     orderableFields: ["publishedAt"],
   },
-  // Stage 8, so the delivery route is audited like every other one. `redirects`
-  // needs `editorial` and a localized slug, and this fixture has both - which is
-  // the whole reason it is the maximal one rather than a second fixture.
+  // `redirects` needs `editorial` and a localized slug; this fixture has both,
+  // so the delivery route is audited too.
   delivery: {
     redirects: true,
     seo: { titleField: "title" },
@@ -83,34 +92,14 @@ const kitchenSink = defineContentType({
   },
 });
 
-const model = createContentModel(kitchenSink);
+const categories = createContentModel(testCategoryContentType);
+const model = createContentModel(kitchenSink, {
+  references: { category: () => categories.table.id },
+});
 const MODULE = kitchenSink.permissionModule;
 const PLUGIN_ID = "@vitnode/example";
 const OTHER_PLUGIN_ID = "@vitnode/other";
 const ALL_PERMISSIONS = Object.values(CONTENT_PERMISSIONS);
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 /** Concrete values for the path parameters the generated routes declare. */
 const PARAMS: Record<string, string> = {
@@ -228,9 +217,6 @@ describe("the generated permission matrix", () => {
     "GET /live-preview/people": "can_view",
     "GET /options/{field}": "can_view",
     "GET /{id}": "can_view",
-    // Read-only: it reports what the slug mutations already did, so the
-    // permission that allowed the mutation is the only one it needs. There is
-    // no manual redirect manager to gate separately.
     "GET /{id}/delivery": "can_view",
     "GET /{id}/public-locales": "can_view",
     "GET /{id}/revisions": "can_view",
@@ -241,18 +227,16 @@ describe("the generated permission matrix", () => {
     "GET /{id}/translations/{locale}/revisions": "can_view",
     "GET /{id}/translations/{locale}/revisions/{revisionId}": "can_view",
     "POST /": "can_create",
-    // The composite create the AdminCP form posts to. `can_create`, exactly
-    // like the plain one - it writes the same base row, plus the default
-    // translation the engine has always required alongside it.
     "POST /localized": "can_create",
+    // A copy is a new record.
+    "POST /{id}/duplicate": "can_create",
     "POST /{id}/hide": "can_hide",
+    "POST /{id}/move": "can_move",
     "POST /{id}/preview": "can_view",
     "POST /{id}/publish": "can_publish",
     "POST /{id}/revisions/{revisionId}/restore": "can_restore",
     "POST /{id}/schedule": "can_publish",
     "POST /{id}/schedule/{scheduleId}/cancel": "can_publish",
-    // Writing a language is editing the record, so it is the same permission
-    // the shared `PUT` asks for. There is no translation permission.
     "POST /{id}/translations/{locale}": "can_edit",
     "POST /{id}/translations/{locale}/preview": "can_view",
     "POST /{id}/translations/{locale}/publish": "can_publish",
@@ -262,8 +246,6 @@ describe("the generated permission matrix", () => {
     "POST /{id}/unhide": "can_hide",
     "POST /{id}/unpublish": "can_publish",
     "PUT /{id}": "can_edit",
-    // The composite save. One check for the shared half and every language,
-    // because one Save button writes one record.
     "PUT /{id}/localized": "can_edit",
     "PUT /{id}/translations/{locale}": "can_edit",
     "GET /{id}/draft": "can_edit",
@@ -281,9 +263,7 @@ describe("the generated permission matrix", () => {
   };
 
   it("gates every route on a staff permission", async () => {
-    // Nothing granted, so a route with a permission answers 403 and a route
-    // without one answers whatever its handler does. The assertion is over the
-    // whole array rather than a list somebody has to remember to extend.
+    // Over the whole array, so a new route cannot be forgotten.
     for (const { route } of routes) {
       const res = await request(
         route.method.toUpperCase(),
@@ -304,8 +284,6 @@ describe("the generated permission matrix", () => {
     for (const { route } of routes) {
       await grant(grantOf([DOCUMENTED_MATRIX[label(route)]]));
 
-      // One check per route, not two: a second would mean a route gated twice,
-      // where only one of the two is visible in the AdminCP permission editor.
       expect([label(route), await statusOf(route)]).not.toEqual([
         label(route),
         403,
@@ -352,8 +330,6 @@ describe("the generated permission matrix", () => {
       ["POST", "/7/publish"],
       ["POST", "/7/unpublish"],
       ["POST", "/7/revisions/3/restore"],
-      // A shared revision *and* a locale's own: `can_restore` depends on
-      // `can_edit` and is still its own grant on top of it.
       ["POST", "/7/translations/pl/revisions/3/restore"],
       ["POST", "/7/schedule"],
       ["POST", "/7/schedule/5/cancel"],
@@ -370,8 +346,7 @@ describe("the generated permission matrix", () => {
       ["POST", "/7/translations/pl"],
       ["PUT", "/7/translations/pl"],
     ])("reaches %s %s", async (method, path) => {
-      // Past the guard is all this asserts. What the handler then does with a
-      // record that is not there belongs to the translation suites.
+      // Only the guard is asserted here.
       await expect(statusFor(method, path)).resolves.not.toBe(403);
     });
 
@@ -463,10 +438,9 @@ describe("the generated permission matrix", () => {
     });
 
     it("does not follow the plugin the request is being served by", async () => {
-      // The same model, mounted by a second plugin. Its routes ask under
-      // `@vitnode/other`, so granting `@vitnode/example`'s module grants
-      // nothing here - which is what stops one plugin's roles reaching another
-      // plugin's content through a module name they happen to share.
+      // The same model, mounted by a second plugin, asks under
+      // `@vitnode/other`: a grant for `@vitnode/example`'s module must not
+      // reach it.
       const other = new OpenAPIHono();
       other.use("*", async (c, next) => {
         c.set("admin", { user: adminUser });
@@ -496,6 +470,125 @@ describe("the generated permission matrix", () => {
   });
 });
 
+/**
+ * What a sanction on the admin adds to the permissions above. Enumerated like
+ * them, so a new route that writes a record cannot be left out unnoticed. That
+ * the write decides again in its transaction is in `author-standing.test.ts`.
+ */
+describe("the generated routes for an admin with a sanction", () => {
+  /** On a published record of their own. Every other route goes on as usual. */
+  const REFUSED: Record<string, SanctionType[]> = {
+    "POST /": ["posting_restriction"],
+    "POST /localized": ["posting_restriction"],
+    "POST /{id}/duplicate": ["posting_restriction"],
+    "POST /{id}/move": ["posting_restriction", "content_approval"],
+    "POST /{id}/publish": ["posting_restriction", "content_approval"],
+    "POST /{id}/revisions/{revisionId}/restore": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/schedule": ["posting_restriction", "content_approval"],
+    "POST /{id}/translations/{locale}": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/translations/{locale}/publish": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/translations/{locale}/revisions/{revisionId}/restore": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/unhide": ["posting_restriction", "content_approval"],
+    "PUT /{id}": ["posting_restriction", "content_approval"],
+    "PUT /{id}/localized": ["posting_restriction", "content_approval"],
+    "PUT /{id}/translations/{locale}": [
+      "posting_restriction",
+      "content_approval",
+    ],
+  };
+
+  const refusedBy = async (type: SanctionType, permissions: string[]) => {
+    await grant(grantOf(permissions));
+    // A world for each route: some of those let through change the record.
+    const world = () =>
+      createMemoryDb([
+        [core_users, [{ id: adminUser.id, roleId: adminUser.roleId }]],
+        [
+          core_moderation_sanctions,
+          [
+            {
+              endsAt: null,
+              id: 1,
+              revokedAt: null,
+              startsAt: new Date(0),
+              type,
+              userId: adminUser.id,
+            },
+          ],
+        ],
+        // Without a field that names its author it counts as everybody's own.
+        [model.table, [{ hiddenAt: null, id: 7, status: "published" }]],
+      ]);
+    const sanctioned = new OpenAPIHono();
+    sanctioned.use("*", async (c, next) => {
+      c.set("db", world().db as unknown as Context["var"]["db"]);
+      await next();
+    });
+    sanctioned.route("/", app);
+
+    const answers = new Map<string, string>();
+    for (const { route } of routes) {
+      const method = route.method.toUpperCase();
+      const response = await sanctioned.request(concretePath(route.path), {
+        method,
+        ...(method === "GET"
+          ? {}
+          : {
+              body: JSON.stringify(BODY),
+              headers: { "Content-Type": "application/json" },
+            }),
+      });
+      if (response.status === 403) {
+        const text = await response.text();
+        answers.set(
+          label(route),
+          /posting_restricted|approval_required/.exec(text)?.[0] ??
+            "no permission",
+        );
+      }
+    }
+
+    return answers;
+  };
+
+  it.each([
+    ["posting_restriction", "posting_restricted"],
+    ["content_approval", "approval_required"],
+  ] as const)(
+    "a %s refuses exactly the documented ones",
+    async (type, code) => {
+      const refused = await refusedBy(type, ALL_PERMISSIONS);
+
+      expect(Object.fromEntries(refused)).toEqual(
+        Object.fromEntries(
+          Object.entries(REFUSED)
+            .filter(([, types]) => types.includes(type))
+            .map(([route]) => [route, code]),
+        ),
+      );
+    },
+  );
+
+  it("answers about the permission first", async () => {
+    const refused = await refusedBy("posting_restriction", []);
+
+    expect(refused.size).toBe(routes.length);
+    expect([...new Set(refused.values())]).toEqual(["no permission"]);
+  });
+});
+
 describe("the public write permission matrix", () => {
   const forums = createContentModel(testForumContentType);
   const topics = createContentModel(testTopicContentType, {
@@ -518,6 +611,24 @@ describe("the public write permission matrix", () => {
     },
   });
   const notOwnable = createContentModel(lockedTopicContentType);
+  const archivedTopicContentType = defineContentType({
+    id: "test.archived-topic",
+    tableName: "test_archived_topics",
+    publication: true,
+    visibility: true,
+    fields: {
+      title: field.text({ required: true, maxLength: 200 }),
+      slug: field.slug({ source: "title" }),
+      author: field.user({ historicalAttribution: true }),
+    },
+    publicApi: { path: "archived-topics", fields: ["title", "slug"] },
+    publicWrite: {
+      ownership: { field: "author" },
+      update: { fields: ["title"] },
+    },
+  });
+  const archived = createContentModel(archivedTopicContentType);
+  type Target = typeof archived | typeof notOwnable | typeof topics;
 
   const OWNER = 1;
   const STRANGER = 2;
@@ -541,9 +652,33 @@ describe("the public write permission matrix", () => {
     title: `Topic ${id}`,
   });
 
-  const appFor = async (target: typeof notOwnable | typeof topics) => {
+  /** The stranger's own nickname, signed under the archived record. */
+  const GUEST_NAME = "Stranger";
+
+  const appFor = async (target: Target) => {
+    const { attributions } = target.provenanceTables;
+    const rows = [row(LIVE, null), row(HIDDEN, new Date())];
     const memory = createMemoryDb([
-      [target.table, [row(LIVE, null), row(HIDDEN, new Date())]],
+      [
+        target.table,
+        attributions ? rows.map(item => ({ ...item, author: null })) : rows,
+      ],
+      [core_users, [{ id: STRANGER, name: GUEST_NAME }]],
+      ...(attributions
+        ? [
+            [
+              attributions,
+              [
+                {
+                  field: "author",
+                  itemId: LIVE,
+                  name: GUEST_NAME,
+                  state: "guest",
+                },
+              ],
+            ] as [typeof attributions, object[]],
+          ]
+        : []),
     ]);
     const store = createTestCache();
     const permission = (plugin: string) => [
@@ -587,7 +722,7 @@ describe("the public write permission matrix", () => {
       await next();
     });
     for (const { handler, route } of buildContentPublicRoutes(
-      target as typeof topics,
+      target as unknown as typeof topics,
       { pluginId: PLUGIN_ID },
     )) {
       instance.openapi(route, handler);
@@ -601,11 +736,7 @@ describe("the public write permission matrix", () => {
     return instance;
   };
 
-  const statuses = async (
-    target: typeof notOwnable | typeof topics,
-    user: null | number,
-    id: number,
-  ) => {
+  const statuses = async (target: Target, user: null | number, id: number) => {
     const instance = await appFor(target);
     const headers = {
       "Content-Type": "application/json",
@@ -642,6 +773,16 @@ describe("the public write permission matrix", () => {
   );
 
   it.each([
+    ["the member who has that name", STRANGER, [403, 403]],
+    ["a moderator with can_edit", MODERATOR, [200, 200]],
+  ])(
+    "a guest's name makes nobody the owner: %s",
+    async (_label, user, expected) => {
+      await expect(statuses(archived, user, LIVE)).resolves.toEqual(expected);
+    },
+  );
+
+  it.each([
     ["the owner", OWNER, [403, 403]],
     ["a moderator with can_edit", MODERATOR, [200, 200]],
   ])(
@@ -673,8 +814,6 @@ describe("the follow permission matrix", () => {
     return instance;
   })();
 
-  // Reading or changing a follow is the signed-in member's own business: a
-  // guest is turned away before the record is even looked up.
   it.each(["GET", "PUT", "DELETE"])(
     "%s /{id}/follow answers 401 to a guest",
     async method => {

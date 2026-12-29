@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 
 import type { ContentId } from "../ids";
 import type {
@@ -147,6 +147,8 @@ export interface ContentSchedulesModel {
   ) => Promise<null | { action: ContentScheduleAction }>;
   /** Pending and recent schedules for one record, newest first. */
   listForItem: (itemId: ContentId) => Promise<ContentSchedule[]>;
+  /** Locks the record's pending rows, before a transaction locks the record. */
+  lockPending: (itemId: ContentId, tx: ContentDatabase) => Promise<void>;
   /** Pending rows only, for the ordering rule. */
   pendingForItem: (
     itemId: ContentId,
@@ -155,7 +157,7 @@ export interface ContentSchedulesModel {
   recordError: (scheduleId: number, message: string) => Promise<void>;
   /**
    * Cancels any pending schedule for this `(item, action)` and inserts a new
-   * one, in one transaction with its queue row.
+   * one, in one transaction with its queue row - `tx` when given.
    */
   schedule: (input: {
     action: ContentScheduleAction;
@@ -163,6 +165,7 @@ export interface ContentSchedulesModel {
     itemId: ContentId;
     now?: Date;
     scheduledFor: Date;
+    tx?: ContentDatabase;
   }) => Promise<{ generation: number; id: number; scheduledFor: Date }>;
 }
 
@@ -256,8 +259,7 @@ export const createContentSchedulesModel = ({
           eq(core_users.id, core_content_schedules.createdBy),
         )
         .where(scope(itemId))
-        // Pending first whatever their date, then the rest newest-first: the
-        // panel is answering "what is going to happen" before "what happened".
+        // Pending first whatever their date, then the rest newest first.
         .orderBy(
           sql`case when ${core_content_schedules.status} = 'pending' then 0 else 1 end`,
           desc(core_content_schedules.scheduledFor),
@@ -265,6 +267,15 @@ export const createContentSchedulesModel = ({
         .limit(HISTORY_LIMIT);
 
       return rows;
+    },
+
+    lockPending: async (itemId, tx) => {
+      await tx
+        .select({ id: core_content_schedules.id })
+        .from(core_content_schedules)
+        .where(and(scope(itemId), eq(core_content_schedules.status, "pending")))
+        .orderBy(asc(core_content_schedules.id))
+        .for("update");
     },
 
     pendingForItem,
@@ -275,10 +286,10 @@ export const createContentSchedulesModel = ({
       itemId,
       now = new Date(),
       scheduledFor,
+      tx: outer,
     }) => {
-      // Belt and braces: the route only exists for a schedulable content type,
-      // so this can only fire on a direct call - which is exactly when a clear
-      // error beats a confusing one.
+      // The route only exists for a schedulable content type, so this can only
+      // fire on a direct call.
       if (!definition.editorial.scheduling.enabled) {
         throw new ContentScheduleError(
           `This content type has no scheduling, so there is no "${action}" to schedule.`,
@@ -286,7 +297,7 @@ export const createContentSchedulesModel = ({
         );
       }
 
-      return await c.get("db").transaction(async tx => {
+      const write = async (tx: ContentDatabase) => {
         const pending = await pendingForItem(itemId, tx);
 
         const timing = contentScheduleTimingError({
@@ -305,8 +316,7 @@ export const createContentSchedulesModel = ({
           );
         }
 
-        // Cancel-then-insert rather than update: the old row stays in the
-        // history as a cancelled plan, so "we moved it twice" is recoverable.
+        // Cancel-then-insert: the old row stays in the history.
         // A member's held request for the same action is replaced too: staff
         // deciding when the record goes live is the newer plan.
         const [previous] = await tx
@@ -362,7 +372,11 @@ export const createContentSchedulesModel = ({
         });
 
         return { generation, id: row.id, scheduledFor };
-      });
+      };
+
+      return outer
+        ? await write(outer)
+        : await c.get("db").transaction(async tx => await write(tx));
     },
 
     recordError: async (scheduleId, message) => {
@@ -376,12 +390,9 @@ export const createContentSchedulesModel = ({
 };
 
 /**
- * Removes schedules that no longer describe anything.
- *
- * Two sweeps, both keyed by data rather than by a registry lookup at write
- * time: settled rows past the retention window, and rows for a content type
- * that is no longer registered at all - a plugin removed, or `scheduling`
- * turned off.
+ * Removes schedules that no longer describe anything: settled rows past the
+ * retention window, and rows for a content type that is no longer registered or
+ * has `scheduling` turned off.
  */
 export const pruneContentSchedules = async ({
   db,
@@ -402,9 +413,8 @@ export const pruneContentSchedules = async ({
     )
     .returning({ id: core_content_schedules.id });
 
-  // An empty list genuinely means "no content type schedules any more", so
-  // every remaining row is an orphan. `notInArray` with an empty array is not
-  // valid SQL, hence the branch rather than a clever one-liner.
+  // Empty means no content type schedules any more, so every remaining row is
+  // an orphan, and `notInArray` with an empty array is not valid SQL.
   const orphaned = await db
     .delete(core_content_schedules)
     .where(

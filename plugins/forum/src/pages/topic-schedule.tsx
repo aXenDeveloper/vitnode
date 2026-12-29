@@ -191,7 +191,7 @@ const ScheduleSummary = ({
 
   // The hour clocks repeat: which of the two is the author's to say.
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
+    <fieldset className="bg-muted ring-border flex min-w-0 flex-col gap-3 rounded-xl p-3 ring-1">
       <legend className="text-foreground px-1 text-sm font-medium">
         {t("ambiguous.title", { time: value.time })}
       </legend>

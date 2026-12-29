@@ -1,0 +1,96 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a4e84586-4930-40e1-86de-5fe431fcbd06",
+  "prevIds": [
+    "da874b68-fd7d-4bf2-b880-3b9f4973d3c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_search_index",
+        "stemmingLocale"
+      ],
+      "writes": [
+        "s|col|public.core_search_index.stemmingLocale",
+        "n|col|public.core_search_index.stemmingLocale",
+        "e|col|public.core_search_index.stemmingLocale"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_search_index",
+        "search_vector"
+      ],
+      "writes": [
+        "s|col|public.core_search_index.search_vector",
+        "n|col|public.core_search_index.search_vector",
+        "e|col|public.core_search_index.search_vector"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public"
+      ],
+      "sqlHash": "3cf6b7752a46f054"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_search_index",
+        "core_search_index_search_vector_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_search_index_search_vector_idx",
+        "n|idx|public.core_search_index_search_vector_idx",
+        "e|idx|public.core_search_index_search_vector_idx",
+        "n|rel|public.core_search_index_search_vector_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_search_index",
+        "n|sch|public",
+        "n|col|public.core_search_index.search_vector"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_search_index",
+        "name": "stemmingLocale",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'en'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"core_search_index\",\"search_vector\"]",
+      "set": {
+        "generated": {
+          "as": "setweight(to_tsvector(CASE lower(split_part(coalesce(nullif(\"core_search_index\".\"languageCode\", ''), \"core_search_index\".\"stemmingLocale\"), '-', 1)) WHEN 'da' THEN 'danish'::regconfig WHEN 'de' THEN 'german'::regconfig WHEN 'en' THEN 'english'::regconfig WHEN 'es' THEN 'spanish'::regconfig WHEN 'fi' THEN 'finnish'::regconfig WHEN 'fr' THEN 'french'::regconfig WHEN 'hu' THEN 'hungarian'::regconfig WHEN 'it' THEN 'italian'::regconfig WHEN 'nl' THEN 'dutch'::regconfig WHEN 'no' THEN 'norwegian'::regconfig WHEN 'pl' THEN 'polish'::regconfig WHEN 'pt' THEN 'portuguese'::regconfig WHEN 'ro' THEN 'romanian'::regconfig WHEN 'ru' THEN 'russian'::regconfig WHEN 'sv' THEN 'swedish'::regconfig WHEN 'tr' THEN 'turkish'::regconfig ELSE 'simple'::regconfig END, coalesce(\"core_search_index\".\"title\", '')), 'A') || setweight(to_tsvector(CASE lower(split_part(coalesce(nullif(\"core_search_index\".\"languageCode\", ''), \"core_search_index\".\"stemmingLocale\"), '-', 1)) WHEN 'da' THEN 'danish'::regconfig WHEN 'de' THEN 'german'::regconfig WHEN 'en' THEN 'english'::regconfig WHEN 'es' THEN 'spanish'::regconfig WHEN 'fi' THEN 'finnish'::regconfig WHEN 'fr' THEN 'french'::regconfig WHEN 'hu' THEN 'hungarian'::regconfig WHEN 'it' THEN 'italian'::regconfig WHEN 'nl' THEN 'dutch'::regconfig WHEN 'no' THEN 'norwegian'::regconfig WHEN 'pl' THEN 'polish'::regconfig WHEN 'pt' THEN 'portuguese'::regconfig WHEN 'ro' THEN 'romanian'::regconfig WHEN 'ru' THEN 'russian'::regconfig WHEN 'sv' THEN 'swedish'::regconfig WHEN 'tr' THEN 'turkish'::regconfig ELSE 'simple'::regconfig END, coalesce(\"core_search_index\".\"tagLabels\", '')), 'B') || setweight(to_tsvector(CASE lower(split_part(coalesce(nullif(\"core_search_index\".\"languageCode\", ''), \"core_search_index\".\"stemmingLocale\"), '-', 1)) WHEN 'da' THEN 'danish'::regconfig WHEN 'de' THEN 'german'::regconfig WHEN 'en' THEN 'english'::regconfig WHEN 'es' THEN 'spanish'::regconfig WHEN 'fi' THEN 'finnish'::regconfig WHEN 'fr' THEN 'french'::regconfig WHEN 'hu' THEN 'hungarian'::regconfig WHEN 'it' THEN 'italian'::regconfig WHEN 'nl' THEN 'dutch'::regconfig WHEN 'no' THEN 'norwegian'::regconfig WHEN 'pl' THEN 'polish'::regconfig WHEN 'pt' THEN 'portuguese'::regconfig WHEN 'ro' THEN 'romanian'::regconfig WHEN 'ru' THEN 'russian'::regconfig WHEN 'sv' THEN 'swedish'::regconfig WHEN 'tr' THEN 'turkish'::regconfig ELSE 'simple'::regconfig END, coalesce(\"core_search_index\".\"content\", '')), 'B')",
+          "type": "stored"
+        }
+      }
+    }
+  ]
+}

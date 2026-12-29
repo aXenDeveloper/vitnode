@@ -2,10 +2,8 @@ import type { ResolvedAdminNavModule } from "./types.js";
 
 import { toSingleQuotedLiteral } from "../plugin-routes/resolve.js";
 
-/** Where the generated file imports its type from. */
 const TYPES_SPECIFIER = "@vitnode/core/lib/plugin";
 
-/** Where the generated file imports the projection's one consumer from. */
 const RUNTIME_SPECIFIER = "@vitnode/core/tanstack/admin";
 
 const HEADER = `/* oxlint-disable */
@@ -29,17 +27,13 @@ import { adminNavBundle } from '${RUNTIME_SPECIFIER}'
 `;
 
 /**
- * The doc comment on the export, written into the generated file.
- *
- * Long, and on purpose: this is the module somebody opens when the AdminCP
- * sidebar is missing a plugin, and the answer - "that plugin does not export
- * `admin/nav`" - is not guessable from an array of two entries.
+ * Written into the generated file, which is what somebody opens when the
+ * AdminCP sidebar is missing a plugin.
  */
 const BODY_DOC = `
 
 export const pluginAdminNav`;
 
-/** The derived export, identical in every generated file. */
 const BUNDLE = `
 export const adminNav = adminNavBundle({ plugins: pluginAdminNav })
 `;
@@ -53,18 +47,9 @@ const importLines = (modules: ResolvedAdminNavModule[]): string =>
     .join("\n");
 
 /**
- * The source of an app's AdminCP navigation projection.
- *
- * A string rather than a file, so the one part of this that has to be exactly
- * reproducible is a pure function of its input and can be asserted byte for
- * byte. Writing it - and deciding whether it changed - belongs to the build tool
- * that has a filesystem.
- *
- * Sorted by plugin id here rather than trusted to arrive that way, so "same
- * configuration, same bytes" is a property of this function rather than a
- * promise about how it is called. The aliases are positional for the same
- * reason: a plugin id is not an identifier, and deriving one would mean two
- * plugins whose ids differ only in punctuation colliding silently.
+ * The source of an app's AdminCP navigation projection, sorted by plugin id so
+ * the same configuration gives the same bytes. The import aliases are
+ * positional because a plugin id is not an identifier.
  */
 export const generateAdminNavSource = (
   modules: readonly ResolvedAdminNavModule[],

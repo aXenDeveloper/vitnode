@@ -21,7 +21,7 @@ export const BadgeTypeLog = ({
   if (type === "error") {
     return (
       <Badge className="border-destructive/50" variant="destructive">
-        <XIcon aria-hidden weight="duotone" /> {t(type)}
+        <XIcon aria-hidden /> {t(type)}
       </Badge>
     );
   }

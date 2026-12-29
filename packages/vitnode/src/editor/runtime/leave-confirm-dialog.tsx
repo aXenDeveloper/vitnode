@@ -52,7 +52,7 @@ export const LeaveConfirmDialog = ({
               onClick={onConfirm}
               variant="destructive"
             >
-              <SignOutIcon aria-hidden weight="duotone" />
+              <SignOutIcon aria-hidden />
               {t("leave.confirm")}
             </AlertDialogAction>
 

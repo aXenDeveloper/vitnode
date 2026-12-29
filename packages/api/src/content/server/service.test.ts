@@ -87,8 +87,7 @@ const createDbMock = (
     return chain(queue.shift() ?? []);
   };
 
-  // Audit entries are kept apart from the scripted statements: they are
-  // written inside every audited write, and asserted on their own.
+  // Kept apart from the scripted statements and asserted on their own.
   const audit = createAuditRecorder();
 
   const db = {
@@ -122,8 +121,6 @@ describe("content service", () => {
       });
 
       expect(row).toEqual({ id: 1, title: "Hello" });
-      // The declared defaults come from `schemas.create`, and match the column
-      // defaults exactly - both are generated from the same descriptor.
       expect(opsOf(calls, "values")[0]).toEqual({
         category: 2,
         featured: false,
@@ -148,14 +145,11 @@ describe("content service", () => {
     });
   });
 
-  // The generated routes validate too, but the service is a public API: a
-  // plugin can call it straight from its own route, and the Content Engine's
-  // invariants have to survive that.
+  // A plugin can call the service straight from its own route.
   describe("create validation", () => {
     const create = (values: Record<string, unknown>) => {
       const { c, calls } = createDbMock([[{ id: 1 }]]);
-      // Deliberately ill-typed input: these tests exist to prove the *runtime*
-      // guard holds for callers that reached the service some other way.
+      // Deliberately ill-typed, to prove the runtime guard.
       const run = articles
         .service(c)
         .create(values as unknown as ContentCreateInput<ArticleType>);
@@ -379,10 +373,8 @@ describe("content service", () => {
 
       // `author` and `category` - one join each, and no per-row lookup.
       expect(opsOf(calls, "leftJoin")).toHaveLength(2);
-      // Two, and both constant: the count and the page. There is no third
-      // read to mint the cursors, because the page query already selected the
-      // value they are made of - which is also what makes a cursor describe
-      // where the row was rather than where it has since moved.
+      // The count and the page: the page query already selected the cursor
+      // value, so there is no third read.
       expect(opsOf(calls, "select")).toHaveLength(2);
     });
 
@@ -400,8 +392,6 @@ describe("content service", () => {
 
       const { edges } = await articles.service(c).findMany();
 
-      // No `__cursorValue`: pagination takes its own column back before the
-      // row reaches anybody.
       expect(edges[0]).toEqual({
         id: 1,
         labels: { author: "Ada", category: "News" },
@@ -526,8 +516,6 @@ describe("content service", () => {
     });
 
     it("returns a face and a handle for a user field", async () => {
-      // What lets the author picker show people rather than a list of names. A
-      // `relation` gets neither, because its target has neither.
       const { c } = createDbMock([
         [{ avatarColor: "3b82f6", label: "Ada", nameCode: "ada", value: 4 }],
       ]);
@@ -573,8 +561,6 @@ describe("content service", () => {
         "label__category__locale",
         "label__category__default",
       ]);
-      // Read off the same `label__` key the shared path uses, so nothing
-      // downstream of the service has to know where the value came from.
       expect(row?.labels).toEqual({ category: "Aktualności" });
     });
 
@@ -610,8 +596,7 @@ describe("content service", () => {
     it("falls back to the target's own language for a locale that has none", async () => {
       const { c, calls } = createDbMock(
         [LANGUAGES, [{ id: 1, label__category: "News" }]],
-        // Not a row in `core_languages`: the reader gets the default language's
-        // name rather than the numeric id.
+        // Not a row in `core_languages`.
         readingIn("de"),
       );
 
@@ -651,8 +636,7 @@ describe("content service", () => {
         "Aktualności",
         null,
       ]);
-      // The registry, the count and the page. No fourth read, and nothing per
-      // row.
+      // The registry, the count and the page.
       expect(opsOf(calls, "select")).toHaveLength(3);
       expect(joinedAliases(calls)).toEqual([
         "label__category",
@@ -671,9 +655,6 @@ describe("content service", () => {
         localizedRelationArticles.service(c).options("category", "aktual"),
       ).resolves.toEqual([{ label: "Aktualności", value: 3 }]);
 
-      // The picker reads *from* the category table and hangs both translation
-      // joins off it, so the option it offers is the one the reader will see in
-      // the table afterwards.
       expect(joinedAliases(calls)).toEqual([
         "label__category__locale",
         "label__category__default",
@@ -699,8 +680,6 @@ describe("content service", () => {
 
       await articles.service(c).findRowById(1);
 
-      // One query, and two joins - exactly what a Stage 1 content type has
-      // always produced.
       expect(opsOf(calls, "select")).toHaveLength(1);
       expect(joinedAliases(calls)).toEqual([
         "label__author",
@@ -748,8 +727,6 @@ describe("content service", () => {
           publishedAt: published.publishedAt,
           row: published,
         });
-        // COALESCE, so a republish keeps the original date - it is passed as
-        // SQL rather than a JS value on purpose.
         expect(opsOf(calls, "set")).toHaveLength(1);
         expect(opsOf(calls, "set")[0]).toMatchObject({ status: "published" });
         // One statement in the happy path: no read-then-write race.
@@ -757,8 +734,7 @@ describe("content service", () => {
       });
 
       it("is a no-op when the row is already published", async () => {
-        // The conditional UPDATE matches nothing, so the follow-up read is what
-        // tells "already published" apart from "no such row".
+        // The UPDATE matches nothing, so a follow-up read tells them apart.
         const { c, calls } = createDbMock([[], [published]]);
 
         const result = await posts.service(c).publish?.(1);
@@ -798,8 +774,6 @@ describe("content service", () => {
           publishedAt: draft.publishedAt,
           row: draft,
         });
-        // `publishedAt` means "first published at", so unpublishing must not
-        // clear it - a republish would otherwise reorder the public feed.
         expect(opsOf(calls, "set")).toEqual([{ status: "draft" }]);
       });
 
@@ -865,14 +839,10 @@ describe("content service", () => {
           title: "Something else",
         });
 
-        // Supplied, so the source is ignored - but it is still normalised,
-        // because the same rules have to hold whoever wrote the value.
         expect(values.slug).toBe("hello-world");
       });
 
       it("rejects a source that folds to nothing", async () => {
-        // No random suffix and no numeric fallback: an unaddressable row is
-        // refused, and the message says how to fix it.
         await expect(
           createPost({ category: 2, title: "日本語のタイトル" }),
         ).rejects.toThrow(/Could not derive "slug" from "title"/);
@@ -885,8 +855,6 @@ describe("content service", () => {
       });
 
       it("reports the failure as a client error", async () => {
-        // `ContentInputError` is what the generated routes turn into a 400;
-        // every other engine error is a configuration bug and a 500.
         await expect(
           createPost({ category: 2, title: "🎉🎉🎉" }),
         ).rejects.toBeInstanceOf(ContentInputError);
@@ -917,8 +885,6 @@ describe("content service", () => {
       const stored = { id: 1, slug: "hello-world", title: "Hello World" };
 
       it("leaves the slug alone when the source field changes", async () => {
-        // The whole point of a slug: a published URL does not move because
-        // somebody fixed a typo in the title.
         const set = await updatePost(stored, { title: "Goodbye World" });
 
         expect(set).toEqual({ title: "Goodbye World" });
@@ -932,8 +898,6 @@ describe("content service", () => {
       });
 
       it("treats a re-sent slug as no change", async () => {
-        // Normalised before the diff, so "Hello World" and "hello-world" are
-        // the same stored value and the write is skipped.
         const set = await updatePost(stored, { slug: "Hello World" });
 
         expect(set).toBeUndefined();

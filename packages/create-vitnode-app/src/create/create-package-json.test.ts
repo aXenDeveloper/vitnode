@@ -61,6 +61,19 @@ describe("generated scripts", () => {
     expect(webScripts(true)).not.toHaveProperty("format");
   });
 
+  it.each([
+    ["my-app_2", "my-app_2-vitnode-dev"],
+    ["example.com", "example-com-vitnode-dev"],
+    ["-app", "app-vitnode-dev"],
+  ])(
+    "give Docker Compose a project name it accepts for %s",
+    (name, project) => {
+      expect(singleAppScripts(false, true, name)["docker:dev"]).toBe(
+        `docker compose -f ./docker-compose.yml -p ${project} up -d`,
+      );
+    },
+  );
+
   it("skip lint and format scripts without Oxlint", () => {
     const scripts = singleAppScripts(false, false, "app");
 

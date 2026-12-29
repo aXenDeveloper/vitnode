@@ -220,9 +220,8 @@ export const createContentAdvancedStore = <
     const resolved = junction
       ? (getTableConfig(junction as unknown as PgTable)
           .foreignKeys.map(foreignKey => foreignKey.reference())
-          // Drizzle is configured with no `casing` transform, so a column is
-          // named by its object key on both sides - `relatedItemId` here and
-          // `relatedItemId` in SQL.
+          // No `casing` transform: the object key is the column name in SQL
+          // too.
           .find(reference =>
             reference.columns.some(column => column.name === "relatedItemId"),
           )?.foreignColumns[0] ?? null)
@@ -254,11 +253,8 @@ export const createContentAdvancedStore = <
     const missing = ids.filter(id => !found.has(contentIdKey(id)));
     if (missing.length === 0) return;
 
-    // The noun follows the kind, because the two mean different things to
-    // whoever reads the message: a missing relation target is another record
-    // somebody deleted, and a missing gallery entry is a stored file that is
-    // gone. `assertContentFileReferences` normally answers first for a file
-    // field - this is the net under it, and under a direct service call.
+    // Usually `assertContentFileReferences` answers first for a file field;
+    // this is the net under it and under a direct service call.
     const isFile = fields[field].kind === "file";
     const noun = isFile
       ? missing.length === 1
@@ -344,14 +340,10 @@ export const createContentAdvancedStore = <
   };
 
   /**
-   * Rewrites one collection's rows to exactly `desired`, in two passes.
-   *
-   * The passes exist because of `UNIQUE (itemId, position)`: moving row A from
-   * slot 0 to slot 1 while row B still sits in slot 1 violates it *during* the
-   * statement even though the final state is fine. So every surviving row is
-   * first parked at a negative slot - a space no settled row ever occupies - and
-   * a single final `UPDATE` maps the whole set back to `0..n-1` at once. No
-   * deferrable constraint, no delete-and-recreate, and identity survives.
+   * Rewrites one collection's rows to exactly `desired`, in two passes, because
+   * `UNIQUE (itemId, position)` would be violated during a swap. Every
+   * surviving row is first parked at a negative slot, which no settled row
+   * occupies, and a final `UPDATE` maps the whole set back to `0..n-1` at once.
    */
   const settlePositions = async (
     tx: ContentDatabase,
@@ -459,10 +451,9 @@ export const createContentAdvancedStore = <
     const inner = contentInnerFields(fields[field]);
     const byId = new Map(current.map(row => [Number(row.id), row] as const));
 
-    // A child id the caller sent that does not belong to this record is a
-    // mistake worth naming: silently creating a new row instead would look like
-    // it worked and quietly duplicate the entry the caller meant to edit.
-    // A repeated ID keeps its last position and values, as in sequential writes.
+    // A child id that is not this record's is an error: creating a row instead
+    // would quietly duplicate the entry. A repeated ID keeps its last position
+    // and values, as in sequential writes.
     const positions = new Map<number, number>();
     for (const [index, row] of desired.entries()) {
       if (typeof row.id === "number") positions.set(row.id, parked(index));
@@ -568,9 +559,8 @@ export const createContentAdvancedStore = <
         current.length === desired.length &&
         current.every((row, index) => {
           const next = desired[index];
-          // Identity first: two entries that swapped places have moved even if
-          // every value is identical, and an entry with no `id` is new whatever
-          // it holds.
+          // Identity first: swapped entries have moved even if every value is
+          // identical.
           if (next.id !== row.id) return false;
 
           return sameChildValues(leaves, row, next);
@@ -589,8 +579,7 @@ export const createContentAdvancedStore = <
       ? collectionNames
       : collectionNames.filter(field => only.includes(field));
 
-  // Every method a no-op, so a content type with no advanced collection can be
-  // handed the same object every other one gets and pay for nothing.
+  // No-ops, so a content type with no collection gets the same object for free.
   if (!collectionNames.length)
     return {
       diff: async () => Promise.resolve([]),
@@ -707,9 +696,8 @@ export const createContentAdvancedStore = <
           continue;
         }
 
-        // A child whose identifier is gone is recreated rather than matched:
-        // dropping `id` is exactly the "create a new one" branch of the write
-        // protocol, so the entry comes back with its values and a fresh id.
+        // A child whose id is gone is recreated: without `id` it comes back
+        // with its values and a fresh one.
         const current =
           (await readChildren(field, [itemId], tx)).get(contentIdKey(itemId)) ??
           [];
@@ -718,8 +706,7 @@ export const createContentAdvancedStore = <
         prepared[field] = (value as ChildValues[]).map(row => {
           if (typeof row.id === "number" && known.has(row.id)) return row;
 
-          // Dropping `id` is the "create a new one" branch of the write
-          // protocol, so the entry comes back with its values and a fresh id.
+          // Without `id` the entry is recreated with a fresh one.
           return Object.fromEntries(
             Object.entries(row).filter(([key]) => key !== "id"),
           );
@@ -741,9 +728,8 @@ export const createContentAdvancedStore = <
       const contains = parseContentId(targetStrategy(field), filter.contains);
       if (contains === null) return sql`false`;
 
-      // Correlated, so the planner uses the junction's primary key and stops at
-      // the first matching row - and the outer query needs no `DISTINCT` to keep
-      // one record from appearing once per matching target.
+      // Correlated, so the primary key serves it and the outer query needs no
+      // `DISTINCT` to keep a record from appearing once per matching target.
       return sql`exists (select 1 from ${junction.table} where ${junction.columns.itemId} = ${baseColumns.id} and ${junction.columns.relatedItemId} = ${contains})`;
     },
 

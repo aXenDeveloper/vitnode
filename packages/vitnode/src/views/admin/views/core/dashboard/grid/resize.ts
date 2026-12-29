@@ -2,18 +2,17 @@ import type {
   AdminDashboardWidgetRows,
   AdminDashboardWidgetSpan,
 } from "../widgets/types";
+import type { Columns } from "./geometry";
 
-export const WIDGET_SPANS = [
-  1, 2, 3,
-] as const satisfies readonly AdminDashboardWidgetSpan[];
+import { minimum, widths } from "./geometry";
 
 export const WIDGET_ROWS = [
   1, 2, 3,
 ] as const satisfies readonly AdminDashboardWidgetRows[];
 
 export interface WidgetSize {
+  columns: Columns;
   rows: AdminDashboardWidgetRows;
-  span: AdminDashboardWidgetSpan;
 }
 
 export interface GridMetrics {
@@ -23,8 +22,8 @@ export interface GridMetrics {
   track: number;
 }
 
-const spanWidth = (span: number, { gap, track }: GridMetrics): number =>
-  span * track + (span - 1) * gap;
+const columnsWidth = (columns: number, { gap, track }: GridMetrics): number =>
+  columns * track + (columns - 1) * gap;
 
 const closest = <T extends number>(
   options: readonly T[],
@@ -37,42 +36,36 @@ const closest = <T extends number>(
 export const resizeTarget = ({
   dx,
   dy,
+  maxColumns = 12,
   metrics,
   minSpan,
   start,
 }: {
   dx: number;
   dy: number;
+  maxColumns?: number;
   metrics: GridMetrics;
   minSpan: AdminDashboardWidgetSpan;
   start: WidgetSize;
 }): WidgetSize => {
-  const widest = Math.min(WIDGET_SPANS.length, metrics.columns);
-  const spans = WIDGET_SPANS.filter(span => span >= minSpan && span <= widest);
-  const shown = Math.min(start.span, widest) as AdminDashboardWidgetSpan;
-  const width = spanWidth(shown, metrics) + dx;
-  const picked =
-    spans.length === 0
-      ? shown
-      : closest(spans, span => Math.abs(spanWidth(span, metrics) - width));
+  const options = widths.filter(
+    columns => columns >= minimum(minSpan) && columns <= maxColumns,
+  );
+  const width = columnsWidth(start.columns, metrics) + dx;
   const height = metrics.rowHeights[start.rows] + dy;
 
   return {
+    columns:
+      metrics.columns === 1 || dx === 0 || options.length === 0
+        ? start.columns
+        : closest(options, columns =>
+            Math.abs(columnsWidth(columns, metrics) - width),
+          ),
     rows: closest(WIDGET_ROWS, rows =>
       Math.abs(metrics.rowHeights[rows] - height),
     ),
-    span: picked === shown ? start.span : picked,
   };
 };
-
-const clampSpan = (
-  span: number,
-  minSpan: AdminDashboardWidgetSpan,
-): AdminDashboardWidgetSpan =>
-  Math.min(
-    WIDGET_SPANS.length,
-    Math.max(minSpan, span),
-  ) as AdminDashboardWidgetSpan;
 
 const clampRows = (rows: number): AdminDashboardWidgetRows =>
   Math.min(WIDGET_ROWS.length, Math.max(1, rows)) as AdminDashboardWidgetRows;
@@ -97,9 +90,12 @@ export const stepSize = ({
     case "ArrowUp":
       return { ...size, rows: clampRows(size.rows - 1) };
     case narrower:
-      return { ...size, span: clampSpan(size.span - 1, minSpan) };
-    case wider:
-      return { ...size, span: clampSpan(size.span + 1, minSpan) };
+    case wider: {
+      const options = widths.filter(columns => columns >= minimum(minSpan));
+      const next = options.indexOf(size.columns) + (key === wider ? 1 : -1);
+
+      return { ...size, columns: options[next] ?? size.columns };
+    }
     default:
       return null;
   }

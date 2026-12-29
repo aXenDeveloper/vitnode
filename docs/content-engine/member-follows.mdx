@@ -1,0 +1,134 @@
+---
+title: Follow members
+description: Let members follow other members and hear when they publish a topic or article, with the authorPublication notification preset.
+icon: UserPlus
+implementation:
+  objective: Notify the followers of a record's author when a record of a plugin content type is first published.
+  decisions:
+    - Which content type counts as "published something"? Offer top-level records such as topics or articles, not comments or replies.
+  constraints:
+    - 'Add an `authorPublication` rule to `buildContentNotifications` for the content type, with `recipients.authorField` (a shared `field.user()`, to-one or to-many), `messages.label`, `messages.published` and `target`.'
+    - Member follows are core. The plugin needs no table, route or Follow control of its own; members follow from profiles and preview cards.
+    - 'The rule category defaults to `follows`, next to the core "New followers" notification.'
+  related:
+    - title: Notifications API
+      href: /docs/content-engine/notifications-api#authorpublication-preset
+    - title: Follow containers
+      href: /docs/content-engine/container-follows
+---
+
+A member follow tells someone when a member they follow publishes something new, such as "Maya started "Light roasts"". Core owns the follows; your plugin picks which content types count with one `authorPublication` rule. Forum opts in topics and Blog opts in articles, never comments.
+
+## What members get
+
+| Where | What |
+| --- | --- |
+| Profile header, user preview card | **Follow** control. Its chevron picks in-app, an email mode (immediately, daily or weekly digest) and **Follow anonymously**, as for [record follows](/docs/content-engine/follows) |
+| Profile counts | Followers and members followed, each opening its list. Anonymous follows are counted but listed only to their maker |
+| **New followers** notification | Grouped per day ("Anna and 4 others followed you"). Following the same member again on the same UTC day doesn't notify twice. Anonymous follows never notify |
+| **Settings → Privacy & data → Followers** | **Let members follow me** (off keeps existing followers) and **Show who follows me and who I follow** (off hides both lists from all but the member and staff) |
+| **Settings → Notifications → Members you follow** | Each follow's delivery, and **Unfollow** |
+| **Edit role → Profile → Members they can follow** | Cap per role, 5000 by default, empty for unlimited. With several roles the highest counts |
+
+## Before you begin
+
+- A forum from [Run a Community Forum](/docs/guides/forum). The repository's Forum plugin already contains the edit below.
+- Two member accounts, such as Alex and Sam.
+
+<Steps>
+
+<Step>
+
+### Notify followers about new topics
+
+Add an [`authorPublication`](/docs/content-engine/notifications-api#authorpublication-preset) rule to the topic notifications:
+
+```ts title="plugins/forum/src/api/lib/notifications.ts"
+export const topicNotifications = buildContentNotifications({
+  content: topicContentType,
+  rules: {
+    // ...
+    memberTopics: {
+      // [!code ++:12]
+      id: 'forum.member_topic',
+      preset: 'authorPublication',
+      recipients: { authorField: 'author' },
+      messages: {
+        label: '@vitnode/forum.notifications.member_topic.label',
+        description: '@vitnode/forum.notifications.member_topic.description',
+        published: '@vitnode/forum.notifications.member_topic.published',
+      },
+      target: ({ content }) => topicHref(content.slug),
+      email: true,
+    },
+  },
+})
+```
+
+The rule runs once, when a topic first becomes public: on publish, when a scheduled publish fires, or when a new topic is approved. Republishing never notifies again. `authorField` may be a to-many `field.user()`, like Blog's `authorId`; each follower hears once.
+
+</Step>
+
+<Step>
+
+### Add the texts
+
+Add the texts to the plugin's API messages:
+
+```json title="plugins/forum/src/locales/api/en.json"
+"member_topic": {
+  "label": "New topics by members you follow",
+  "description": "A member you follow starts a topic.",
+  "published": "{actor} started \"{title}\""
+}
+```
+
+`{actor}` is the followed author and `{title}` the topic title.
+
+</Step>
+
+<Step>
+
+### Rebuild the plugin
+
+Run `bun run dev` from the repository root, or `bun run build:plugins` when the dev server is already running.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign in as Alex, open Sam's profile and click **Follow**. The button turns into **Following** and Sam's follower count reads 1. Sam gets "Alex followed you".
+2. Sign in as Sam and start a topic.
+3. Back as Alex, open the notifications bell. It shows "Sam started "…"", and the item opens the topic.
+
+If Alex also follows the topic's forum with a notifying follow, Alex gets only the [forum's notification](/docs/content-engine/container-follows). Alex never hears about a topic Alex can't read.
+
+## Follow routes
+
+The routes are in core's `users` module, called with `plugin: "@vitnode/core"`:
+
+| Method   | Path                              | Notes                                                                                        |
+| -------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET`    | `/users/{userId}/follow`          | The viewer's follow, its delivery and the member's follower count                            |
+| `PUT`    | `/users/{userId}/follow`          | Body `{ delivery?, anonymous? }`; `403` with `follow_unavailable` or `follow_limit`          |
+| `DELETE` | `/users/{userId}/follow`          | Stops the follow; the row stays, so a refollow keeps its delivery                            |
+| `GET`    | `/users/{userId}/followers`       | A page of followers; `403` with `follows_hidden` when the member hides their lists           |
+| `GET`    | `/users/{userId}/following`       | The same for the members they follow                                                         |
+| `GET`    | `/users/me/follows`               | A page of the viewer's own follows with delivery; takes `first` with `page` or `cursor`        |
+| `GET`    | `/users/me/follow-settings`       | `{ allowFollowers, showFollows }`; `PUT` saves them                                          |
+
+```ts
+await fetcher({
+  plugin: '@vitnode/core',
+  method: 'put',
+  module: 'users',
+  path: '/{userId}/follow',
+  args: { params: { userId: 87 }, body: { delivery: { inApp: true, email: 'daily' } } },
+})
+```
+
+To bring follows from another system, see [Import follows](/docs/content-engine/historical-follows).
+
+To show the control elsewhere, render `MemberFollowButton` from `@vitnode/core/tanstack/follow` with the member's `userId`. Following emits [`user.followed`, unfollowing `user.unfollowed`](/docs/dev/events/built-in-events/users-and-roles#userfollowed-and-userunfollowed).

@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 
 import { withPagination } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import type { tableByType } from "./staff-entry";
 
@@ -11,10 +12,7 @@ import { resolveStaffEdges } from "./resolve-staff-edges";
 
 export const staffListRequest = { query: staffListAdminQuery };
 export const staffListResponses = (description: string) => ({
-  200: {
-    content: { "application/json": { schema: staffListAdminSchema } },
-    description,
-  },
+  200: json(staffListAdminSchema, description),
   403: { description: "Access Denied" },
 });
 

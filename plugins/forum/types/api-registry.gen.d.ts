@@ -7,7 +7,7 @@
 //
 // It is what lets the plugin's own pages call `fetcher({ plugin: <this id> })`
 // before any application has installed it. An application registers the plugins
-// it configured from its generated `src/api-registry.gen.ts`, and this file is
+// it configured from its generated `src/generated/api-registry.gen.ts`, and this file is
 // kept out of the published package so that a plugin a project merely installed
 // cannot put its routes into that project's registry.
 

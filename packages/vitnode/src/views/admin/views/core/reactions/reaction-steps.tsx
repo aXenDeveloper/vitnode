@@ -203,7 +203,7 @@ const StepBadge = ({
             ...BADGE_GLYPH_HIDDEN,
             transition: reduceMotion
               ? NO_MOTION
-              : { duration: 0.12, ease: "easeIn" },
+              : { duration: 0.12, ease: EASE_OUT },
           }}
           initial={BADGE_GLYPH_HIDDEN}
           key={showCheck ? "done" : "number"}
@@ -212,7 +212,7 @@ const StepBadge = ({
           }
         >
           {showCheck ? (
-            <CheckIcon aria-hidden="true" className="size-3" weight="duotone" />
+            <CheckIcon aria-hidden="true" className="size-3" />
           ) : (
             <span aria-hidden="true">{index + 1}</span>
           )}
@@ -265,7 +265,7 @@ export const ReactionStepNav = ({
             <button
               aria-current={isActive ? "step" : undefined}
               className={cn(
-                "relative isolate flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-lg px-3 py-2 text-start transition-[background-color,scale] duration-150 ease-out select-none active:scale-[0.96] md:items-start",
+                "relative isolate flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-lg px-3 py-2 text-start transition-[background-color,scale] duration-150 ease-out select-none motion-safe:active:scale-[0.96] md:items-start",
                 "focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
                 !isActive && "hover:bg-background/60",
               )}
@@ -366,7 +366,7 @@ const FooterAction = ({ children }: { children: React.ReactNode }) => {
         scale: 0.96,
         transition: reduceMotion
           ? { duration: 0 }
-          : { duration: 0.12, ease: "easeIn" },
+          : { duration: 0.12, ease: EASE_OUT },
       }}
       initial={{ opacity: 0, scale: 0.96 }}
       layout="position"
@@ -392,7 +392,7 @@ export const ReactionStepFooter = ({
 }) => {
   const t = useTranslations("admin.reactions.form");
   const tGlobal = useTranslations("core.global");
-  const { form } = useFormApi();
+  const { canSubmit, form } = useFormApi();
   const isDirty = useSelector(form.store, state => !state.isDefaultValue);
   const isSubmitting = useSelector(form.store, state => state.isSubmitting);
   const reduceMotion = useReducedMotion();
@@ -402,6 +402,7 @@ export const ReactionStepFooter = ({
 
   const submit = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
+    if (!canSubmit()) return;
     await form.handleSubmit({});
     const [firstInvalid] = invalidStepsOf(form.state);
     if (!firstInvalid) return;
@@ -416,7 +417,7 @@ export const ReactionStepFooter = ({
   };
 
   return (
-    <div className="bg-popover flex items-center justify-between gap-3 border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
+    <div className="bg-popover flex flex-wrap items-center justify-between gap-3 border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] [@media(max-height:32rem)]:py-2">
       <p
         aria-live="polite"
         className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm tabular-nums"
@@ -442,7 +443,7 @@ export const ReactionStepFooter = ({
           ) : null}
         </AnimatePresence>
       </p>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ms-auto flex shrink-0 items-center gap-2">
         <DialogClose
           render={
             <Button className="hidden sm:inline-flex" variant="ghost">
@@ -460,7 +461,7 @@ export const ReactionStepFooter = ({
                 type="button"
                 variant="outline"
               >
-                <ArrowLeftIcon aria-hidden="true" weight="duotone" />
+                <ArrowLeftIcon aria-hidden="true" />
                 {t("steps.back")}
               </Button>
             </FooterAction>
@@ -473,7 +474,7 @@ export const ReactionStepFooter = ({
                 }}
                 type="button"
               >
-                <ArrowRightIcon aria-hidden="true" weight="duotone" />
+                <ArrowRightIcon aria-hidden="true" />
                 {tGlobal("next")}
               </Button>
             </FooterAction>
@@ -488,7 +489,7 @@ export const ReactionStepFooter = ({
                 {isEdit ? (
                   <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                 ) : (
-                  <PlusIcon aria-hidden="true" weight="duotone" />
+                  <PlusIcon aria-hidden="true" />
                 )}
                 {isEdit ? t("submit_edit") : t("submit_create")}
               </Button>

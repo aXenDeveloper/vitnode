@@ -1,47 +1,24 @@
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
-
-import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-} from "@/components/ui/item";
-
+/** A read-only profile or account detail. */
 export const OverviewFact = ({
   badge,
-  icon: Icon,
   label,
   value,
 }: {
   badge?: React.ReactNode;
-  icon: PhosphorIcon;
   label: string;
-  value: null | React.ReactNode;
+  value: React.ReactNode;
 }) => {
   const t = useTranslations("core.auth.settings.overview");
 
   return (
-    <Item className="gap-3 py-3" render={<li />}>
-      <ItemMedia aria-hidden variant="tile">
-        <Icon aria-hidden weight="duotone" />
-      </ItemMedia>
-      <ItemContent className="min-w-0 gap-0">
-        <span className="text-muted-foreground text-sm">{label}</span>
-        <span
-          className={cn(
-            "text-sm wrap-anywhere",
-            value === null
-              ? "text-muted-foreground"
-              : "text-foreground font-medium",
-          )}
-        >
-          {value ?? t("notSet")}
-        </span>
-      </ItemContent>
-      {badge ? <ItemActions>{badge}</ItemActions> : null}
-    </Item>
+    <li className="flex min-h-14 min-w-0 flex-col justify-center gap-1.5 py-3 text-sm @sm:flex-row @sm:items-center @sm:justify-between @sm:gap-4">
+      <span className="font-medium wrap-anywhere">{label}</span>
+      <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-2 @sm:max-w-3/5 @sm:justify-end @sm:text-end">
+        <span className="min-w-0 wrap-anywhere">{value ?? t("notSet")}</span>
+        {badge}
+      </span>
+    </li>
   );
 };

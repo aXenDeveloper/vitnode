@@ -27,6 +27,10 @@ import { updateTimeZoneInBrowser } from "@/views/auth/settings/overview/time-zon
 import { TranslationSettings } from "@/views/auth/settings/overview/translation-settings";
 import { SettingsGroup } from "@/views/auth/settings/settings-group";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
+import {
+  myProfileFieldsQueryKey,
+  PROFILE_FIELDS_QUERY_ROOT,
+} from "@/views/profile-fields/profile-fields-query";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 
 import { useMiddlewareConfigQuery } from "../auth/middleware-config";
@@ -60,11 +64,7 @@ const OverviewAiPoints = ({ userId }: { userId: number }) => {
           variant="outline"
         >
           {t("details")}
-          <ArrowUpRightIcon
-            aria-hidden
-            className="rtl:-scale-x-100"
-            weight="duotone"
-          />
+          <ArrowUpRightIcon aria-hidden className="rtl:-scale-x-100" />
         </Button>
       }
       title={t("title")}
@@ -138,6 +138,16 @@ export const OverviewSettings = ({ nameCode }: { nameCode: string }) => {
           queryClient.invalidateQueries({
             queryKey: SSO_CONNECTIONS_IDENTITY_ROOT,
           }),
+          ...(input.profileFields
+            ? [
+                queryClient.invalidateQueries({
+                  queryKey: myProfileFieldsQueryKey(),
+                }),
+                queryClient.invalidateQueries({
+                  queryKey: PROFILE_FIELDS_QUERY_ROOT,
+                }),
+              ]
+            : []),
           refresh(),
         ]);
       }
@@ -170,6 +180,7 @@ export const OverviewSettings = ({ nameCode }: { nameCode: string }) => {
       preferences={<OverviewTranslation userId={session.user.id} />}
       user={{
         ...profile,
+        id: session.user.id,
         headline: session.user.headline,
         email: session.user.email,
         emailVerified: session.user.emailVerified,

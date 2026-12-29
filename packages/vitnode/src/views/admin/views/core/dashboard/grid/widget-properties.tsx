@@ -7,20 +7,19 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { FormFieldsPendingSkeleton } from "@/tanstack/pending";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
-import type {
-  AdminDashboardWidgetSpan,
-  DashboardWidgetView,
-} from "../widgets/types";
+import type { DashboardWidgetView } from "../widgets/types";
 
 import { useDashboardBoard } from "./board-context";
-import { WIDGET_SPANS } from "./resize";
-import { SPAN_LABELS } from "./resize-handle";
+import { widths, widthOf, fractions, minimum } from "./geometry";
+import { WIDGET_ROWS } from "./resize";
+import { SPAN_LABELS, useResize } from "./resize-handle";
+import { WidgetTools } from "./widget-card";
 import { WidgetSettingsDialogContext } from "./widget-settings-context";
 
 const SEGMENT_CLASS =
@@ -39,13 +38,12 @@ const PanelSection = ({
   children: React.ReactNode;
   title: string;
 }) => (
-  <section className="flex flex-col gap-4">
-    <h3 className="text-muted-foreground text-xs leading-relaxed font-medium tracking-wider uppercase">
-      {title}
-    </h3>
-
-    {children}
-  </section>
+  <Card render={<section />} size="sm">
+    <CardHeader>
+      <CardTitle render={<h3 />}>{title}</CardTitle>
+    </CardHeader>
+    <CardContent>{children}</CardContent>
+  </Card>
 );
 
 const SizeSwitch = <T extends number>({
@@ -82,7 +80,7 @@ const SizeSwitch = <T extends number>({
       >
         {options.map(option => (
           <ToggleGroupItem
-            className={SEGMENT_CLASS}
+            className={SEGMENT_CLASS + " min-w-0 px-1"}
             disabled={option.disabled}
             key={option.value}
             size="sm"
@@ -101,11 +99,11 @@ const WidgetSettingsSection = ({ widget }: { widget: DashboardWidgetView }) => {
   const { actions, refreshWidget, select } = useDashboardBoard();
   const [isPending, startTransition] = React.useTransition();
   const [form] = React.useState(async () =>
-    actions
-      .loadWidgetSettings(widget.instanceId)
-      .catch(() => (
-        <p className="text-destructive text-sm">{t("settings.load_error")}</p>
-      )),
+    actions.loadWidgetSettings(widget.instanceId).catch(() => (
+      <p className="text-destructive text-sm" role="alert">
+        {t("settings.load_error")}
+      </p>
+    )),
   );
 
   const save = React.useCallback(
@@ -152,13 +150,7 @@ const WidgetSettingsSection = ({ widget }: { widget: DashboardWidgetView }) => {
 
   return (
     <WidgetSettingsDialogContext value={value}>
-      <React.Suspense
-        fallback={
-          <div className="flex items-center justify-center">
-            <Spinner size="xl" />
-          </div>
-        }
-      >
+      <React.Suspense fallback={<FormFieldsPendingSkeleton />}>
         <SettingsForm form={form} />
       </React.Suspense>
     </WidgetSettingsDialogContext>
@@ -173,9 +165,7 @@ export const WidgetPropertiesPanel = ({
   const t = useTranslations("admin.dashboard.widgets");
   const { dispatch, select } = useDashboardBoard();
 
-  const resize = (span: AdminDashboardWidgetSpan) => {
-    dispatch({ id: widget.instanceId, span, type: "resize" });
-  };
+  const { resize } = useResize(widget);
 
   return (
     <section
@@ -183,28 +173,21 @@ export const WidgetPropertiesPanel = ({
       className="flex flex-col"
       data-dashboard-properties=""
     >
-      <header className="border-sidebar-border bg-sidebar sticky top-0 z-10 flex items-center gap-2 border-b p-4">
-        <TooltipWithContent text={t("panel.back")}>
-          <Button
-            aria-label={t("panel.back")}
-            className="-ms-2"
-            onClick={() => {
-              select(null);
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretLeftIcon
-              aria-hidden
-              className="rtl:rotate-180"
-              weight="duotone"
-            />
-          </Button>
-        </TooltipWithContent>
+      <header className="bg-background text-foreground sticky top-0 z-10 flex items-center gap-2 px-4 py-3">
+        <IconAction
+          className="-ms-2"
+          onClick={() => {
+            select(null);
+          }}
+          size="icon-sm"
+          tooltip={t("panel.back")}
+        >
+          <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
+        </IconAction>
 
         <span
           aria-hidden="true"
-          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
+          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md [&_svg]:size-5"
         >
           {widget.icon ?? <SquaresFourIcon aria-hidden weight="duotone" />}
         </span>
@@ -218,33 +201,44 @@ export const WidgetPropertiesPanel = ({
           </p>
         </div>
 
-        <TooltipWithContent text={t("remove", { title: widget.title })}>
-          <Button
-            aria-label={t("remove", { title: widget.title })}
-            className="hover:bg-destructive/10 hover:text-destructive -me-2"
-            onClick={() => {
-              dispatch({ id: widget.instanceId, type: "remove" });
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <TrashIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          className="hover:bg-destructive/10 hover:text-destructive -me-2"
+          onClick={() => {
+            dispatch({ id: widget.instanceId, type: "remove" });
+          }}
+          size="icon-sm"
+          disabled={widget.locked}
+          tooltip={t("remove", { title: widget.title })}
+        >
+          <TrashIcon aria-hidden weight="duotone" />
+        </IconAction>
       </header>
 
-      <div className="flex flex-col gap-8 p-4">
+      <div className="flex flex-col gap-3 px-3 pb-4">
         <PanelSection title={t("size.section")}>
-          <SizeSwitch
-            label={t("size.width")}
-            labelOf={span => t(SPAN_LABELS[span])}
-            onChange={resize}
-            options={WIDGET_SPANS.map(span => ({
-              disabled: span < widget.minSpan,
-              value: span,
-            }))}
-            value={widget.span}
-          />
+          <div className="flex flex-col gap-4">
+            <SizeSwitch
+              label={t("layout.width", { count: widthOf(widget) })}
+              labelOf={w => fractions[w]}
+              onChange={columns => resize({ columns })}
+              options={widths.map(value => ({
+                value,
+                disabled: !!widget.locked || value < minimum(widget.minSpan),
+              }))}
+              value={widthOf(widget)}
+            />
+            <SizeSwitch
+              label={t("layout.height")}
+              labelOf={r => t(SPAN_LABELS[r])}
+              onChange={rows => resize({ rows })}
+              options={WIDGET_ROWS.map(value => ({
+                value,
+                disabled: !!widget.locked,
+              }))}
+              value={widget.rows}
+            />
+            <WidgetTools widget={widget} />
+          </div>
         </PanelSection>
 
         <PanelSection title={t("settings.section")}>

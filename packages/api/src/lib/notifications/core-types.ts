@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { tagSuggestedNotification } from "@/content/tags/server/notification";
 import { CONTENT_MEMBER_SCHEDULE_HOLD_REASONS } from "@/content/member-schedules";
 import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
@@ -134,6 +135,65 @@ export const accountSuspendedNotification = buildNotificationType({
       : t("core.notifications.types.account_suspended.body_indefinite"),
     target: ACCOUNT_STATUS_PATH,
     title: t("core.notifications.types.account_suspended.title"),
+  }),
+});
+
+const zodRestrictionType = z.enum(["content_approval", "posting_restriction"]);
+
+/**
+ * Sent to a member whose account staff restricted without suspending it. Not
+ * sent for a sanction on a role, which may cover any number of members.
+ */
+export const accountRestrictedNotification = buildNotificationType({
+  id: "core.account_restricted",
+  icon: "prohibit",
+  version: 1,
+  schema: z.object({
+    endsAt: z.string().nullable(),
+    sanctionId: z.number().int(),
+    type: zodRestrictionType,
+  }),
+  category: "account",
+  label: "core.notifications.types.account_restricted.label",
+  description: "core.notifications.types.account_restricted.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, locale, t }) => ({
+    body: data.endsAt
+      ? t(
+          `core.notifications.types.account_restricted.${data.type}.body_until`,
+          {
+            endsAt: utcDateTimeFormat(locale).format(new Date(data.endsAt)),
+          },
+        )
+      : t(
+          `core.notifications.types.account_restricted.${data.type}.body_indefinite`,
+        ),
+    target: ACCOUNT_STATUS_PATH,
+    title: t(`core.notifications.types.account_restricted.${data.type}.title`),
+  }),
+});
+
+/** Sent to a member when staff lift one of the restrictions of their account. */
+export const restrictionLiftedNotification = buildNotificationType({
+  id: "core.restriction_lifted",
+  icon: "user-check",
+  version: 1,
+  schema: z.object({
+    sanctionId: z.number().int(),
+    type: zodRestrictionType,
+  }),
+  category: "account",
+  label: "core.notifications.types.restriction_lifted.label",
+  description: "core.notifications.types.restriction_lifted.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.restriction_lifted.body"),
+    target: ACCOUNT_STATUS_PATH,
+    title: t(`core.notifications.types.restriction_lifted.title_${data.type}`),
   }),
 });
 
@@ -567,6 +627,8 @@ export const coreNotificationTypes = [
   warningRevokedNotification,
   accountSuspendedNotification,
   suspensionRevokedNotification,
+  accountRestrictedNotification,
+  restrictionLiftedNotification,
   reactionReceivedNotification,
   mentionNotification,
   newFollowerNotification,
@@ -586,4 +648,5 @@ export const coreNotificationTypes = [
   roleExpiredNotification,
   privacyPolicyUpdatedNotification,
   contentScheduleHeldNotification,
+  tagSuggestedNotification,
 ];

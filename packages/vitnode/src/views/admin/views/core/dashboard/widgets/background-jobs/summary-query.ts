@@ -8,7 +8,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_DASHBOARD_SCREEN,
   adminScopedQueryKey,
@@ -26,11 +26,7 @@ export const fetchCronSummary = async (): Promise<AdminCronSummary> => {
     path: "/summary",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the background jobs summary");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the background jobs summary");
 };
 
 export const cronSummaryQueryOptions = ({

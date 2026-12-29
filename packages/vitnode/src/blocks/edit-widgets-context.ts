@@ -3,11 +3,9 @@ import { createContext, use } from "react";
 import type { ContentEditorShellMode } from "./editor-shell";
 
 /**
- * What an editable page currently on screen says about itself.
- *
- * Plain data rather than a callback, so the value an `<EditablePage>` publishes
- * is stable across its renders and republishing it cannot feed back into the
- * render that produced it.
+ * What an editable page currently on screen says about itself. Plain data rather
+ * than a callback, so republishing it cannot feed back into the render that
+ * produced it.
  */
 export interface EditWidgetsOffer {
   canEdit: boolean;

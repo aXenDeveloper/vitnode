@@ -7,7 +7,8 @@ type SsoFormPostContext = Pick<
   "handlerType" | "next" | "request"
 >;
 
-const SSO_CALLBACK_PATH = /\/login\/sso\/[\w-]{1,255}\/?$/;
+/** The callback page, below any locale prefix. */
+export const SSO_CALLBACK_PATH = /\/login\/sso\/[\w-]{1,255}\/?$/;
 
 const FORWARDED_FIELDS = ["code", "state", "error"] as const;
 

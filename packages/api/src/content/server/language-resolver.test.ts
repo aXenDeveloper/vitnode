@@ -47,9 +47,8 @@ const createRequestContext = ({
 
   const db = {
     select: () => ({
-      // A plain array, not a promise: `await` resolves it just the same, and it
-      // keeps the mock out of the require-await / promise-function-async
-      // crossfire.
+      // A plain array, not a promise: it keeps the mock clear of the
+      // require-await / promise-function-async rules.
       from: () => {
         queries += 1;
 
@@ -94,8 +93,6 @@ describe("listContentLanguages", () => {
     await findContentLanguage(c, "pl");
     await resolveContentLanguage(c, { locale: "en" });
 
-    // The alternative - `WHERE code = $1` per lookup - is one query per locale,
-    // which is exactly the N+1 a list of translations would turn into.
     expect(queries()).toBe(1);
   });
 
@@ -135,9 +132,6 @@ describe("listContentLanguages", () => {
     expect(languages.map(language => language.isEnabled)).toEqual([
       true,
       false,
-      // Not mentioned by the config at all, which is not the same as switched
-      // off: dropping a locale from `i18n.locales` must not make existing
-      // content unwritable.
       true,
     ]);
   });
@@ -147,8 +141,6 @@ describe("findContentLanguage", () => {
   it("matches case-insensitively and returns the canonical locale", async () => {
     const { c } = createRequestContext();
 
-    // A locale travels in a URL, and `/PL/` naming the same language as `/pl/`
-    // is what people expect - but what gets stored is the row's own code.
     expect((await findContentLanguage(c, "PL"))?.locale).toBe("pl");
     expect((await findContentLanguage(c, "pt-br"))?.locale).toBe("pt-BR");
     expect((await findContentLanguage(c, "  en  "))?.locale).toBe("en");
@@ -188,8 +180,6 @@ describe("resolveContentLanguage", () => {
       locales: [{ code: "pl", enabled: false, name: "Polski" }],
     });
 
-    // Reading is fine: the content is already there, and hiding it would make it
-    // unrecoverable.
     expect((await resolveContentLanguage(c, { locale: "pl" })).id).toBe(2);
 
     await expect(
@@ -337,8 +327,6 @@ describe("the boot guard", () => {
     await ensureContentLocalizationLanguages(c, entries);
     await ensureContentLocalizationLanguages(c, entries);
 
-    // The definitions cannot change while the process runs, so re-checking every
-    // request would be pure cost. One query, for the one check.
     expect(queries()).toBe(1);
   });
 
@@ -352,8 +340,6 @@ describe("the boot guard", () => {
     ).rejects.toThrow();
 
     const healthy = createRequestContext();
-    // A database that was not up yet gets checked again rather than poisoning
-    // the process.
     await expect(
       ensureContentLocalizationLanguages(healthy.c, entries),
     ).resolves.toBeUndefined();

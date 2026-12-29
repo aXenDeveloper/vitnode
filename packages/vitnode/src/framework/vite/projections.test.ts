@@ -7,8 +7,8 @@ import type { PluginRouteCompilerSource } from "../plugin-routes";
 
 import { definePluginRoutes, lazy, page } from "../../routing/tree";
 import { generateAdminNavSource } from "../admin-nav";
+import { generateApiConfigSource } from "../api-config";
 import { generateApiRegistrySource } from "../api-registry";
-import { generateContentModulesSource } from "../content-modules";
 import { generateContentRegistrySource } from "../content-registry";
 import {
   generatePackageMessagesSource,
@@ -92,9 +92,10 @@ const projectionsFor = (pluginIds: readonly string[]) => {
         WORKSPACE,
       ).modules,
     ),
-    contentModules: generateContentModulesSource(
-      resolvePluginContentModules(pluginIds, WORKSPACE),
-    ),
+    apiConfig: generateApiConfigSource({
+      contentModules: resolvePluginContentModules(pluginIds, WORKSPACE),
+      frontendPlugins: [],
+    }),
     contentRegistry: generateContentRegistrySource(
       readOptionalPluginModules<ResolvedContentRegistryModule>(
         pluginIds,
@@ -117,8 +118,8 @@ const projectionsFor = (pluginIds: readonly string[]) => {
 
 const FILES = [
   "adminNav",
+  "apiConfig",
   "apiRegistry",
-  "contentModules",
   "contentRegistry",
   "packageMessages",
   "registry",

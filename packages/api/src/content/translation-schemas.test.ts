@@ -30,8 +30,6 @@ describe("shared schemas of a localized content type", () => {
   });
 
   it("reject a localized field as a base value", () => {
-    // Strict, so a localized value cannot be smuggled into the base insert -
-    // there is no column for it, and quietly stripping it would lose the text.
     expect(() => schemas.create.parse({ title: "Hello" })).toThrow();
     expect(() => schemas.update.parse({ title: "Hello" })).toThrow();
   });
@@ -89,8 +87,7 @@ describe("translation create", () => {
   it.each(["itemId", "languageId", "version", "locale", "expectedVersion"])(
     "refuses %s as a content value",
     key => {
-      // Identity and transport are not content. Accepting any of these inside
-      // `values` would make them mass-assignable.
+      // Accepting any of these would make them mass-assignable.
       expect(() =>
         translation.create.parse({ [key]: 1, title: "Hello" }),
       ).toThrow();
@@ -115,8 +112,6 @@ describe("translation update", () => {
   });
 
   it("refuses an empty patch", () => {
-    // A `PUT` that names no field is a request that means nothing, and it would
-    // otherwise burn a version check for no reason.
     expect(() => translation.update.parse({})).toThrow();
   });
 
@@ -136,8 +131,6 @@ describe("translation update", () => {
   });
 
   it.each([0, -1, 1.5])("refuses expectedVersion %s", expectedVersion => {
-    // Positive integers only, so a client that forgot to send one cannot coerce
-    // `0` past the guard and race the very check it is meant to lose.
     expect(() =>
       translation.updateEnvelope.parse({
         expectedVersion,
@@ -167,8 +160,6 @@ describe("translation select", () => {
   });
 
   it("has a metadata-only shape for the list route", () => {
-    // A locale strip needs to know which languages exist, not to drag every
-    // article body in every language across the wire to find out.
     expect(Object.keys(translation.selectMeta.shape).sort()).toEqual([
       "createdAt",
       "itemId",

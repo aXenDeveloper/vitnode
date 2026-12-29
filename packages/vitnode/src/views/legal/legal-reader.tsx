@@ -34,6 +34,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { LegalOutline } from "./legal-outline";
 
@@ -43,10 +44,21 @@ import { legalOutline } from "./legal-outline";
 import { LegalStatusBadge } from "./legal-status-badge";
 import { LegalPrintButton } from "./print-button";
 
+const ClockCounterClockwiseLineIcon = lineIcon(ClockCounterClockwiseIcon);
+const TextAlignLeftLineIcon = lineIcon(TextAlignLeftIcon);
+
 const KINDS: LegalDocumentKind[] = ["terms", "privacy"];
 
 const NAV_ITEM =
-  "flex min-h-9 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  "flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+const navItemClassName = (current: boolean) =>
+  cn(
+    NAV_ITEM,
+    current
+      ? "bg-foreground/5 text-foreground"
+      : "text-muted-foreground hover:text-foreground",
+  );
 
 const NavLabel = ({
   children,
@@ -99,10 +111,10 @@ const LegalVersionsNav = ({
 
   return (
     <nav aria-label={t("versions")} className="flex flex-col gap-3">
-      <NavLabel icon={ClockCounterClockwiseIcon}>{t("versions")}</NavLabel>
+      <NavLabel icon={ClockCounterClockwiseLineIcon}>{t("versions")}</NavLabel>
       {/* One shared tooltip glides between the rows instead of reopening. */}
       <TooltipGroup side="right">
-        <ul className="-mx-2 flex flex-col">
+        <ul className="-mx-2 flex flex-col" data-page-transition="fade">
           {versions.map(item => (
             <li key={item.id}>
               <TooltipWithContent
@@ -115,12 +127,7 @@ const LegalVersionsNav = ({
               >
                 <Link
                   aria-current={item.version === current ? "page" : undefined}
-                  className={cn(
-                    NAV_ITEM,
-                    item.version === current
-                      ? "bg-foreground/5 text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
+                  className={navItemClassName(item.version === current)}
                   to={legalVersionPath(kind, item.version)}
                 >
                   <span className="tabular-nums">
@@ -157,16 +164,11 @@ const LegalDocumentsNav = ({ kind }: { kind: LegalDocumentKind }) => {
   return (
     <nav aria-label={t("documents")} className="flex flex-col gap-3">
       <NavLabel icon={FileTextIcon}>{t("documents")}</NavLabel>
-      <div className="-mx-2 flex flex-col">
+      <div className="-mx-2 flex flex-col" data-page-transition="fade">
         {KINDS.map(item => (
           <Link
             aria-current={item === kind ? "page" : undefined}
-            className={cn(
-              NAV_ITEM,
-              item === kind
-                ? "bg-foreground/5 text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            className={navItemClassName(item === kind)}
             key={item}
             to={legalDocumentPath(item)}
           >
@@ -187,7 +189,7 @@ const OnThisPage = ({
 
   return (
     <nav aria-label={t("on_this_page")} className="flex flex-col gap-4">
-      <NavLabel icon={TextAlignLeftIcon}>{t("on_this_page")}</NavLabel>
+      <NavLabel icon={TextAlignLeftLineIcon}>{t("on_this_page")}</NavLabel>
       <TableOfContents headings={headings} />
     </nav>
   );
@@ -207,14 +209,12 @@ const OnThisPageCollapsible = ({
           <TextAlignLeftIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
-            weight="duotone"
           />
           {t("on_this_page")}
         </span>
         <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
-          weight="duotone"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">

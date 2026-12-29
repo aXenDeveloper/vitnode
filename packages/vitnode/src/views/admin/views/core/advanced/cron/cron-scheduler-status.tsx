@@ -120,7 +120,7 @@ export const CronSchedulerStatus = ({ health }: { health: CronHealth }) => {
   return (
     <section
       aria-labelledby="cron-scheduler-status"
-      className="bg-card text-card-foreground ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1 md:flex-row md:items-center md:justify-between"
+      className="bg-card text-card-foreground ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1 @3xl/debug-panel:flex-row @3xl/debug-panel:items-center @3xl/debug-panel:justify-between"
       data-state={state}
     >
       <div className="flex items-start gap-4">
@@ -151,7 +151,7 @@ export const CronSchedulerStatus = ({ health }: { health: CronHealth }) => {
         </div>
       </div>
 
-      <dl className="grid shrink-0 grid-cols-3 gap-4 text-sm md:gap-6">
+      <dl className="grid shrink-0 grid-cols-3 gap-4 text-sm @3xl/debug-panel:gap-6">
         <Fact label={t("facts.last_run")}>
           {lastRun ? <DateFormat date={lastRun} /> : t("facts.never")}
         </Fact>

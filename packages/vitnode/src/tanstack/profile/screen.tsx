@@ -52,10 +52,13 @@ import {
 import { useUserBlockActions } from "@/views/blocks/user-block-menu";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
+import {
+  ProfileFieldsList,
+  useProfileFieldAnswers,
+} from "@/views/profile-fields/profile-fields-about";
 import { ProfileBrowse } from "@/views/profile/profile-browse";
 import { ProfileBadge, ProfileContent } from "@/views/profile/profile-content";
-import { ProfileContentStat } from "@/views/profile/profile-content-stat";
-import { ProfileFollowStats } from "@/views/profile/profile-follows";
+import { ProfileActivityStats } from "@/views/profile/profile-content-stat";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-query";
 import {
@@ -104,6 +107,7 @@ const EditProfileAction = ({
   return (
     <Link
       className={cn(buttonVariants({ size, variant: "outline" }))}
+      data-page-transition="fade"
       to={USER_HEADER_HREF.settings}
     >
       <UserGearIcon aria-hidden="true" weight="duotone" />
@@ -179,7 +183,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ClockCounterClockwiseIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -192,7 +196,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
           }}
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {tErrors("try_again")}
         </Button>
       </EmptyContent>
@@ -305,7 +309,7 @@ const ProfileTabs = ({
       <div className="-m-1 min-w-0 overflow-x-auto p-1">
         <TabsList aria-label={t("tabs")} className="shrink-0">
           <TabsTrigger value={PROFILE_TIMELINE_TAB}>
-            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
             {t("timeline")}
           </TabsTrigger>
           {tabs.map(({ definition }) => {
@@ -476,6 +480,11 @@ const ProfileScreen = ({
     ...userPresenceQueryOptions({ userId: user.id, viewerId }),
     enabled: !isSessionPending,
   });
+  const profileFields = useProfileFieldAnswers({
+    sessionPending: isSessionPending,
+    userId: user.id,
+    viewerId,
+  });
   const menuUser = { id: user.id, name: user.name, nameCode: user.nameCode };
   const extension: ProfileExtensionProps = {
     isOwner,
@@ -532,6 +541,11 @@ const ProfileScreen = ({
 
   return (
     <ProfileContent
+      about={
+        profileFields.length > 0 ? (
+          <ProfileFieldsList fields={profileFields} />
+        ) : null
+      }
       action={action}
       aside={
         (isOwner || isModerator) && !restricted ? (
@@ -555,28 +569,19 @@ const ProfileScreen = ({
       restricted={restricted}
       sidebar={<ProfileSlots pick="sidebar" props={extension} />}
       stats={
-        <>
-          <ProfileContentStat
-            onOpen={() => {
-              setView("all");
-            }}
-            userId={user.id}
-          />
-          {typeof user.followersCount === "number" ? (
-            <ProfileFollowStats
-              canOpen={
-                user.showFollows !== false ||
-                isOwner ||
-                isModerator ||
-                !!session?.user?.isAdmin
-              }
-              followersCount={user.followersCount}
-              followingCount={user.followingCount ?? 0}
-              userId={user.id}
-              viewerId={viewerId}
-            />
-          ) : null}
-        </>
+        <ProfileActivityStats
+          canOpenFollows={
+            user.showFollows !== false ||
+            isOwner ||
+            isModerator ||
+            !!session?.user?.isAdmin
+          }
+          onOpen={() => {
+            setView("all");
+          }}
+          user={user}
+          viewerId={viewerId}
+        />
       }
       stickyAction={stickyLead}
       titleAside={<ProfileSlots pick="title" props={extension} />}

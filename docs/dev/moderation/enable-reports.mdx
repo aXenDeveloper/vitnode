@@ -1,0 +1,18 @@
+---
+title: Enable reports
+description: Register a report target and check that moderators can see the report.
+icon: Flag
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import queue from './moderation-modcp-queue.webp'
+
+For a [Content Engine record](/docs/content-engine/reports), set `reports: true` in the content type definition and render `ReportButton`. For records in your own table, register a [custom target](/docs/dev/moderation/reference#custom-report-targets) with `defineReportTarget`.
+
+## Check access
+
+[Grant a moderator](/docs/dev/moderation/configure-moderators) `can_view_reports` for the target. Add `can_manage_reports` to let them claim and resolve reports.
+
+On a test site, report a published record using a [report reason](/docs/dev/moderation/manage-report-reasons). Sign in as the moderator and check **ModCP → Reports → New** for a card with the record title.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={queue} alt="Reported comments and topics in the New column of the moderation queue" />

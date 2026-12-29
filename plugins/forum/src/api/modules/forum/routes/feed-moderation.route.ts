@@ -33,6 +33,7 @@ export const feedModerationRoute = buildRoute({
               forumId: z.number(),
               canPin: z.boolean(),
               canClose: z.boolean(),
+              canDelete: z.boolean(),
               canMove: z.boolean(),
             }),
           ),
@@ -69,12 +70,13 @@ export const feedModerationRoute = buildRoute({
             permission,
             pluginId: manifest.id,
           });
-        const [canPin, canClose, canMove] = await Promise.all([
+        const [canPin, canClose, canMove, canDelete] = await Promise.all([
           may(CONTENT_PERMISSIONS.edit),
           may(CONTENT_PERMISSIONS.close),
           may(CONTENT_PERMISSIONS.move),
+          may(CONTENT_PERMISSIONS.delete),
         ]);
-        return { forumId: id, canPin, canClose, canMove };
+        return { forumId: id, canPin, canClose, canMove, canDelete };
       }),
     );
     return c.json({ items: grants.filter(item => item !== null) }, 200, {

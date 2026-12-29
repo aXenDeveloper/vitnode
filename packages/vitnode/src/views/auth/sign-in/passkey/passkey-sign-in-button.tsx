@@ -1,4 +1,5 @@
 import { KeyIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -72,23 +73,25 @@ export const PasskeySignInButton = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <Button
-        aria-describedby={
-          [!isSupported && hintId, isLastUsed && lastUsedBadgeId]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
-        className="w-full"
-        disabled={!isSupported || isPending}
-        isLoading={isPending}
-        onClick={onClick}
-        type="button"
-        variant="outline"
-      >
-        <KeyIcon aria-hidden="true" weight="duotone" />
-        {t("action")}
+      <div className={cn("relative", isLastUsed && "mt-1")}>
+        <Button
+          aria-describedby={
+            [!isSupported && hintId, isLastUsed && lastUsedBadgeId]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          className="h-auto min-h-9 w-full py-1.5 whitespace-normal"
+          disabled={!isSupported || isPending}
+          isLoading={isPending}
+          onClick={onClick}
+          type="button"
+          variant="outline"
+        >
+          <KeyIcon aria-hidden="true" weight="duotone" />
+          {t("action")}
+        </Button>
         {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
-      </Button>
+      </div>
 
       {isSupported ? null : (
         <p

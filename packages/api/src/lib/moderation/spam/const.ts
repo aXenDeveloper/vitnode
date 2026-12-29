@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Word filter and anti-spam contracts shared by the API, the AdminCP and the
- * Moderator CP. Browser-safe: constants, Zod schemas and types only.
+ * ModCP. Browser-safe: constants, Zod schemas and types only.
  */
 
 /** `word` matches whole words only; `contains` matches anywhere in the text. */
@@ -32,7 +32,7 @@ export const WORD_FILTER_LIMITS = {
   maxFilters: 500,
   patternMaxLength: 200,
   replacementMaxLength: 200,
-  /** `*` per pattern. Each one is a backtracking point, so it stays small. */
+  /** `*` per pattern. The matcher reads the text once more for each. */
   maxWildcards: 2,
 } as const;
 

@@ -8,6 +8,7 @@ import { core_users } from "@/database/users";
 import { isStaff } from "@/lib/check-staff-permission";
 import { isMfaRequired } from "@/lib/mfa/policy.server";
 import { countRecoveryCodesLeft, findMfa } from "@/models/mfa";
+import { json } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../passkeys/lib/failure";
 
@@ -57,10 +58,7 @@ export const mfaStatusRoute = buildRoute({
       "The signed-in member's two-factor sign-in: whether an authenticator app is on, and how many recovery codes are left. Never returns the secret.",
     path: "/",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodMfaStatus } },
-        description: "Two-factor status",
-      },
+      200: json(zodMfaStatus, "Two-factor status"),
       401: { description: "Not signed in" },
     },
   },

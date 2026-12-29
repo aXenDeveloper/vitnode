@@ -13,7 +13,7 @@ export type LocaleMessagesMap = Record<string, MessagesLoader>;
  * Declarative on purpose: this is the half of a package's translations that
  * travels through the browser-safe plugin factory, so it holds no loader and
  * no code. VitNode's Vite plugin writes the loaders from it, into the app's
- * own `src/package-messages.gen.ts`, where the specifiers are literals the
+ * own `src/generated/package-messages.gen.ts`, where the specifiers are literals the
  * bundler resolves at build time.
  */
 export type LocaleFilesMap = Record<string, string>;

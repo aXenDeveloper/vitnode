@@ -27,15 +27,17 @@ import type {
 const importSearchAdminDialog = async () =>
   await import("./search-dialog-content");
 
+const subscribeToNothing = () => () => undefined;
+
 const SearchAdminDialogSkeleton = () => {
   const t = useTranslations("admin.global");
 
   return (
     <div
       aria-busy
-      className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
+      className="bg-muted ring-border rounded-xl p-1 shadow-xl ring-1"
     >
-      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
+      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 shadow-xs ring-1 sm:h-16 sm:px-5">
         <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
@@ -76,12 +78,11 @@ export const SearchAdminContent = ({
     null | typeof SearchAdminDialogContent
   >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
-  const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect, react-you-might-not-need-an-effect/no-initialize-state
-    setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
-  }, []);
+  const isApple = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => undefined,
+  );
 
   const prepare = async () => {
     prepareRef.current ??= Promise.all([

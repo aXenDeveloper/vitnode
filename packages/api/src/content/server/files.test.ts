@@ -126,8 +126,6 @@ describe("resolveContentFileDescriptors", () => {
       url: "https://cdn.test/2026/08/content/1.webp",
       width: 1600,
     });
-    // The key was read to build the URL and then dropped; the metadata bag never
-    // travels.
     expect(Object.keys(descriptor ?? {})).not.toContain("key");
     expect(Object.keys(descriptor ?? {})).not.toContain("metadata");
   });
@@ -465,8 +463,6 @@ describe("assertContentFileReferences", () => {
   it("answers with a 400-shaped error the routes already map", async () => {
     const error = await rejection({ cover: 99 }, []);
 
-    // `ContentInputError` is what `rethrowAsHttpError` turns into a 400 with the
-    // message intact, so this needs no new error channel.
     expect(error).toBeInstanceOf(ContentInputError);
     expect(error?.message).not.toContain("core_files");
   });

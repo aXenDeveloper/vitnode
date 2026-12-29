@@ -1,12 +1,15 @@
+import type React from "react";
+
 import {
   IdentificationCardIcon,
   ImageIcon,
   PencilLineIcon,
+  ShieldSlashIcon,
   ShieldStarIcon,
   SparkleIcon,
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
 import { EMOJI_ICON_MAX_LENGTH } from "@vitnode/api/lib/emoji-icon";
@@ -23,6 +26,7 @@ import {
   NEW_MEMBER_LINK_POLICIES,
   type NewMemberLinkPolicy,
 } from "@vitnode/api/lib/moderation/spam/const";
+import { SANCTION_TYPES } from "@vitnode/api/lib/moderation/warnings";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@vitnode/api/lib/own-content";
 import {
   EDITOR_DEFAULT_UPLOAD_KINDS,
@@ -51,24 +55,37 @@ import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
+import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { useDialog } from "@/components/ui/dialog";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,
 } from "@/lib/ai/action-text";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
+import { RouteMessages } from "@/tanstack/i18n/route-messages";
 import {
   fromAiDecimal,
   toAiDecimal,
 } from "@/views/admin/views/core/ai/ai-decimal";
 import { adminRoleReactionsQueryOptions } from "@/views/admin/views/core/reactions/reactions-query";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
+import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
+import {
+  rolePluginSettingsForm,
+  rolePluginSettingsNamespaces,
+} from "./role-plugin-settings-fields";
+import {
+  type AdminRolePluginSettingInput,
+  type AdminRolePluginSettings,
+  adminRolePluginSettingsQueryOptions,
+} from "./role-plugin-settings-query";
 import {
   roleReactionsFields,
   roleReactionsShape,
   roleReactionsValuesOf,
 } from "./role-reactions-fields";
+import { RoleSanctions, RoleSanctionsDescription } from "./role-sanctions";
 import {
   type RoleSettingsCategory,
   RoleSettingsLayout,
@@ -88,8 +105,14 @@ export const ROLE_DEFAULT_COVER_SIZE_KB = 5120;
 const AI_GRANTS = ["default", "allow", "deny"] as const;
 type AiGrantChoice = (typeof AI_GRANTS)[number];
 
+/** The restrictions row, which is no field of the form. */
+const SANCTIONS_ROW = "sanctions";
+
 const aiGrantId = (index: number) => `aiGrant_${index}`;
 const aiLimitId = (index: number) => `aiLimit_${index}`;
+
+const nullableInt = (min: number, max: number) =>
+  z.number().int().min(min).max(max).nullable();
 
 const aiGrantChoiceOf = (granted: boolean | undefined): AiGrantChoice =>
   granted === undefined ? "default" : granted ? "allow" : "deny";
@@ -110,8 +133,9 @@ export interface AdminRoleFormValues {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
-  /** Members may schedule their own new records where a content type allows it. */
   allowScheduleOwnContent?: boolean;
+  /** Members may suggest tags; staff approve them. */
+  allowSuggestTags: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
@@ -131,6 +155,8 @@ export interface AdminRoleFormValues {
   name: { languageCode: string; value: string }[];
   /** Links from members below the trust threshold: allow, moderate or reject. */
   newMemberLinks: NewMemberLinkPolicy;
+  /** The settings plugins add, saved with `PUT /admin/roles/{id}/settings`. */
+  pluginSettings?: AdminRolePluginSettingInput[];
   prefix: string;
   /** The Reactions tab, saved with `PUT /admin/reactions/roles/{roleId}`. */
   reactions?: AdminRoleReactionsInput;
@@ -149,8 +175,8 @@ export interface AdminRoleFormData {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
-  /** Members may schedule their own new records where a content type allows it. */
   allowScheduleOwnContent?: boolean;
+  allowSuggestTags?: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
@@ -183,6 +209,8 @@ export interface AdminRoleFormProps {
   }) => Promise<AdminMutationResult<unknown>>;
   /** Called once, after a save the API accepted. */
   onSaved?: () => void;
+  /** The settings plugins add, one sidebar category per plugin. */
+  pluginSettings?: AdminRolePluginSettings;
   /** The role's reaction settings; adds the Reactions tab. */
   reactions?: AdminRoleReactions;
 }
@@ -211,13 +239,10 @@ const aiShape = (
         ],
         [
           aiLimitId(index),
-          z
-            .number()
-            .int()
-            .min(AI_ACTION_LIMITS.dailyLimit.min)
-            .max(AI_ACTION_LIMITS.dailyLimit.max)
-            .nullable()
-            .default(grantOf(permission.key)?.dailyLimit ?? null),
+          nullableInt(
+            AI_ACTION_LIMITS.dailyLimit.min,
+            AI_ACTION_LIMITS.dailyLimit.max,
+          ).default(grantOf(permission.key)?.dailyLimit ?? null),
         ],
       ]),
     ),
@@ -358,14 +383,22 @@ export const AdminRoleFormContent = ({
   data,
   onSave,
   onSaved,
+  pluginSettings,
   reactions,
 }: AdminRoleFormProps) => {
   const t = useTranslations("admin.role");
   const tAll = useTranslations() as unknown as AiActionTranslate;
+  const plugins = rolePluginSettingsForm({
+    plugins: pluginSettings ?? [],
+    t: tAll,
+    unlimitedLabel: t("form.plugin_settings.unlimited"),
+  });
   const tCore = useTranslations("core.global.errors");
   const { setIsDirty, setOpen } = useDialog();
   // Guests never sign in.
   const hasAccounts = !data?.guest;
+  const canSanction = useAdminStaffPermission(ADMIN_ROLE_PERMISSIONS.sanctions);
+  const sanctionedRoleId = data && hasAccounts && canSanction ? data.id : null;
 
   const imageSizeSchema = (fallback: number) =>
     z
@@ -396,37 +429,23 @@ export const AdminRoleFormContent = ({
     allowScheduleOwnContent: z
       .boolean()
       .default(data?.allowScheduleOwnContent ?? false),
-    editOwnContentMinutes: z
-      .number()
-      .int()
-      .min(1)
-      .max(ROLE_EDIT_OWN_CONTENT_MAX_MINUTES)
-      .nullable()
+    editOwnContentMinutes: nullableInt(1, ROLE_EDIT_OWN_CONTENT_MAX_MINUTES)
       .default(data?.editOwnContentMinutes ?? null)
       .describe(t("form.edit_own_content.minutes_desc")),
     allowMentions: z.boolean().default(data?.allowMentions ?? true),
-    maxMentionsPerItem: z
-      .number()
-      .int()
-      .min(1)
-      .max(ROLE_MAX_MENTIONS_PER_ITEM)
-      .nullable()
+    maxMentionsPerItem: nullableInt(1, ROLE_MAX_MENTIONS_PER_ITEM)
       .default(
         data ? data.maxMentionsPerItem : ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
       )
       .describe(t("form.mentions.max_per_item_desc")),
-    maxFollowing: z
-      .number()
-      .int()
-      .min(1)
-      .max(ROLE_MAX_FOLLOWING)
-      .nullable()
+    maxFollowing: nullableInt(1, ROLE_MAX_FOLLOWING)
       .default(data ? data.maxFollowing : ROLE_DEFAULT_MAX_FOLLOWING)
       .describe(t("form.member_follows.max_following_desc")),
     newMemberLinks: z
       .enum(NEW_MEMBER_LINK_POLICIES)
       .default(data?.newMemberLinks ?? "moderate"),
     bypassWordFilter: z.boolean().default(data?.bypassWordFilter ?? false),
+    allowSuggestTags: z.boolean().default(data?.allowSuggestTags ?? false),
     allowEditPersonalInfo: z
       .boolean()
       .default(data?.allowEditPersonalInfo ?? true),
@@ -440,7 +459,7 @@ export const AdminRoleFormContent = ({
       .default(data?.forceBrowseAnonymously ?? false),
     allowUploadAvatar: z.boolean().default(data?.allowUploadAvatar ?? true),
     allowUploadCover: z.boolean().default(data?.allowUploadCover ?? true),
-    allowUploadFiles: z.boolean().default(data?.allowUploadFiles ?? false),
+    allowUploadFiles: z.boolean().default(data?.allowUploadFiles ?? true),
     [EDITOR_UPLOAD_FIELD_IDS.image]: editorUploadSchema("image"),
     [EDITOR_UPLOAD_FIELD_IDS.video]: editorUploadSchema("video"),
     [EDITOR_UPLOAD_FIELD_IDS.attachment]: editorUploadSchema("attachment"),
@@ -479,9 +498,11 @@ export const AdminRoleFormContent = ({
       .int()
       .min(0)
       .nullable()
-      .default(data?.totalMaxStorage ?? null),
+      .default(data?.totalMaxStorage ?? null)
+      .describe(t("form.upload.total_max_storage_desc")),
     ...aiShape(ai),
     ...roleReactionsShape(reactions),
+    ...plugins.shape,
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
@@ -497,6 +518,7 @@ export const AdminRoleFormContent = ({
         ...rest,
         editorUploadKinds: editorUploadKindsOf(values),
         ai: ai ? aiValuesOf(ai, values) : undefined,
+        pluginSettings: pluginSettings ? plugins.valuesOf(values) : undefined,
         reactions: reactions ? roleReactionsValuesOf(values) : undefined,
       },
     });
@@ -510,7 +532,9 @@ export const AdminRoleFormContent = ({
       return;
     }
 
-    toast.success(t(data ? "edit.success" : "create.success"));
+    toast.success(t(data ? "edit.success" : "create.success"), {
+      description: t(data ? "edit.success_desc" : "create.success_desc"),
+    });
     setIsDirty?.(false);
     setOpen?.(false);
     onSaved?.();
@@ -542,18 +566,15 @@ export const AdminRoleFormContent = ({
       t("form.word_filter.bypass"),
       t("form.word_filter.bypass_desc"),
     ],
-    ...Object.fromEntries(
-      EDITOR_UPLOAD_KINDS.map(kind => [
-        EDITOR_UPLOAD_FIELD_IDS[kind],
-        [
-          t(`form.editor_uploads.${kind}`),
-          t(`form.editor_uploads.${kind}_desc`),
-        ],
-      ]),
-    ),
     allowUploadFiles: [
       t("form.upload.allow"),
+      t("form.upload.allow_desc"),
+      ...EDITOR_UPLOAD_KINDS.flatMap(kind => [
+        t(`form.editor_uploads.${kind}`),
+        t(`form.editor_uploads.${kind}_desc`),
+      ]),
       t("form.upload.total_max_storage"),
+      t("form.upload.total_max_storage_desc"),
       t("form.upload.max_storage_for_submit"),
       t("form.upload.max_storage_for_submit_desc"),
     ],
@@ -597,6 +618,7 @@ export const AdminRoleFormContent = ({
       t("form.member_follows.max_following"),
       t("form.member_follows.max_following_desc"),
     ],
+    allowSuggestTags: [t("form.tags.suggest"), t("form.tags.suggest_desc")],
     reactAllow: [
       t("form.reactions.allow"),
       t("form.reactions.allow_own"),
@@ -623,6 +645,11 @@ export const AdminRoleFormContent = ({
         ],
       ]),
     ),
+    ...plugins.searchText,
+    [SANCTIONS_ROW]: SANCTION_TYPES.flatMap(type => [
+      t(`sanctions.types.${type}`),
+      t(`sanctions.effects.${type}`),
+    ]),
   };
 
   const categories: RoleSettingsCategory[] = [
@@ -659,6 +686,10 @@ export const AdminRoleFormContent = ({
           title: t("settings.sections.links"),
         },
         {
+          fields: ["allowSuggestTags"],
+          title: t("settings.sections.tags"),
+        },
+        {
           fields: ["bypassWordFilter"],
           title: t("settings.sections.word_filter"),
         },
@@ -671,15 +702,13 @@ export const AdminRoleFormContent = ({
       sections: [
         {
           description: t("settings.sections.in_editors_desc"),
-          fields: EDITOR_UPLOAD_KINDS.map(
-            kind => EDITOR_UPLOAD_FIELD_IDS[kind],
-          ),
-          title: t("settings.sections.in_editors"),
-        },
-        {
           fields: ["allowUploadFiles"],
-          nested: ["totalMaxStorage", "maxStorageForSubmit"],
-          title: t("settings.sections.file_storage"),
+          nested: [
+            ...EDITOR_UPLOAD_KINDS.map(kind => EDITOR_UPLOAD_FIELD_IDS[kind]),
+            "maxStorageForSubmit",
+            "totalMaxStorage",
+          ],
+          title: t("settings.sections.in_editors"),
         },
       ],
     },
@@ -771,6 +800,25 @@ export const AdminRoleFormContent = ({
           },
         ]
       : []),
+    ...plugins.categories,
+    ...(sanctionedRoleId === null
+      ? []
+      : [
+          {
+            icon: ShieldSlashIcon,
+            id: "sanctions",
+            label: t("sanctions.category"),
+            sections: [
+              {
+                description: (
+                  <RoleSanctionsDescription roleId={sanctionedRoleId} />
+                ),
+                fields: [SANCTIONS_ROW],
+                title: t("sanctions.section"),
+              },
+            ],
+          },
+        ]),
   ];
 
   return (
@@ -809,27 +857,15 @@ export const AdminRoleFormContent = ({
           ),
           id: "prefix",
         },
-        ...EDITOR_UPLOAD_KINDS.map(kind => ({
-          component: switchField(
-            t(`form.editor_uploads.${kind}`),
-            t(`form.editor_uploads.${kind}_desc`),
-          ),
-          id: EDITOR_UPLOAD_FIELD_IDS[kind],
-        })),
         {
           children: [
-            {
-              component: props => (
-                <RoleNumberField
-                  {...props}
-                  label={t("form.upload.total_max_storage")}
-                  min={0}
-                  unitLabel={t("form.upload.in_unit")}
-                  unlimitedLabel={t("form.upload.unlimited")}
-                />
+            ...EDITOR_UPLOAD_KINDS.map(kind => ({
+              component: switchField(
+                t(`form.editor_uploads.${kind}`),
+                t(`form.editor_uploads.${kind}_desc`),
               ),
-              id: "totalMaxStorage",
-            },
+              id: EDITOR_UPLOAD_FIELD_IDS[kind],
+            })),
             {
               component: props => (
                 <RoleNumberField
@@ -842,8 +878,23 @@ export const AdminRoleFormContent = ({
               ),
               id: "maxStorageForSubmit",
             },
+            {
+              component: props => (
+                <RoleNumberField
+                  {...props}
+                  label={t("form.upload.total_max_storage")}
+                  min={0}
+                  unitLabel={t("form.upload.in_unit")}
+                  unlimitedLabel={t("form.upload.unlimited")}
+                />
+              ),
+              id: "totalMaxStorage",
+            },
           ],
-          component: switchField(t("form.upload.allow")),
+          component: switchField(
+            t("form.upload.allow"),
+            t("form.upload.allow_desc"),
+          ),
           id: "allowUploadFiles",
         },
         {
@@ -921,6 +972,13 @@ export const AdminRoleFormContent = ({
             />
           ),
           id: "newMemberLinks",
+        },
+        {
+          component: switchField(
+            t("form.tags.suggest"),
+            t("form.tags.suggest_desc"),
+          ),
+          id: "allowSuggestTags",
         },
         {
           component: switchField(
@@ -1020,12 +1078,21 @@ export const AdminRoleFormContent = ({
         },
         ...(ai ? aiFields(ai, t, tAll) : []),
         ...(reactions ? roleReactionsFields(t) : []),
+        ...plugins.fields,
       ]}
       formSchema={formSchema}
       layout={rendered => (
         <RoleSettingsLayout
           categories={categories}
-          rendered={rendered}
+          // Beside the form, not in it: a restriction is sent on its own.
+          rendered={
+            sanctionedRoleId === null
+              ? rendered
+              : {
+                  ...rendered,
+                  [SANCTIONS_ROW]: <RoleSanctions roleId={sanctionedRoleId} />,
+                }
+          }
           searchText={searchText}
           submitLabel={t(`${data ? "edit" : "create"}.submit`)}
         />
@@ -1039,21 +1106,59 @@ export type AdminRoleAiAccessQuery = (
   roleId: null | number,
 ) => ReturnType<typeof adminAiRoleAccessQueryOptions>;
 
+/** Loads at most `MAX` namespaces per request; more plugins nest another batch. */
+const PluginMessages = ({
+  children,
+  namespaces,
+}: {
+  children: React.ReactNode;
+  namespaces: readonly string[];
+}) => {
+  const MAX = 16;
+  if (namespaces.length <= MAX) {
+    return (
+      <RouteMessages inherit namespaces={namespaces}>
+        {children}
+      </RouteMessages>
+    );
+  }
+
+  return (
+    <RouteMessages inherit namespaces={namespaces.slice(0, MAX)}>
+      <PluginMessages namespaces={namespaces.slice(MAX)}>
+        {children}
+      </PluginMessages>
+    </RouteMessages>
+  );
+};
+
 const AdminRoleFormWithReactions = (
-  props: Omit<AdminRoleFormProps, "reactions">,
+  props: Omit<AdminRoleFormProps, "pluginSettings" | "reactions">,
 ) => {
   const adminUserId = useAdminIdentity();
-  const { data } = useSuspenseQuery(
-    adminRoleReactionsQueryOptions(adminUserId, props.data?.id ?? null),
-  );
+  const roleId = props.data?.id ?? null;
+  const [{ data: reactions }, { data: pluginSettings }] = useSuspenseQueries({
+    queries: [
+      adminRoleReactionsQueryOptions(adminUserId, roleId),
+      adminRolePluginSettingsQueryOptions(adminUserId, roleId),
+    ],
+  });
 
-  return <AdminRoleFormContent reactions={data} {...props} />;
+  return (
+    <PluginMessages namespaces={rolePluginSettingsNamespaces(pluginSettings)}>
+      <AdminRoleFormContent
+        pluginSettings={pluginSettings}
+        reactions={reactions}
+        {...props}
+      />
+    </PluginMessages>
+  );
 };
 
 const AdminRoleFormWithAi = ({
   aiAccessQuery,
   ...props
-}: Omit<AdminRoleFormProps, "ai" | "reactions"> & {
+}: Omit<AdminRoleFormProps, "ai" | "pluginSettings" | "reactions"> & {
   aiAccessQuery: AdminRoleAiAccessQuery;
 }) => {
   const { data } = useSuspenseQuery(aiAccessQuery(props.data?.id ?? null));
@@ -1064,7 +1169,7 @@ const AdminRoleFormWithAi = ({
 export const AdminRoleFormDialogContent = ({
   aiAccessQuery,
   ...props
-}: Omit<AdminRoleFormProps, "ai" | "reactions"> & {
+}: Omit<AdminRoleFormProps, "ai" | "pluginSettings" | "reactions"> & {
   aiAccessQuery?: AdminRoleAiAccessQuery;
 }) =>
   aiAccessQuery ? (

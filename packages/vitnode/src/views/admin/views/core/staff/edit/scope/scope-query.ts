@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export interface StaffScopeResource {
   context: string[];
@@ -41,11 +41,8 @@ const fetchScopeResources = async ({
     module: "admin/staff",
     path: "/scope-resources/{family}",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "moderation scope resources");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "moderation scope resources");
 };
 
 export const staffScopeResourcesQueryOptions = ({
