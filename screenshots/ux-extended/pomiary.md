@@ -109,3 +109,64 @@ Poniżej podano kod HTTP i ewentualny adres docelowy, a potem liczbę wystąpie�
 | <code>/terms</code> | 404  | – → – | – → – | 0 / 0 / 0 |
 | <code>/users/DemoAdmin</code> | 200  | 18 → 0 | 18 → 0 | 0 / 0 / 0 |
 | <code>/users/Jonas-Berg</code> | 200  | 22 → 0 | 21 → 0 | 0 / 0 / 0 |
+
+## Dodatkowy przebieg panelu administratora
+
+Logowanie przez formularz otworzyło listę użytkowników. Do kontroli HTML z serwera skopiowano stan sesji w obrębie testowej przeglądarki. Zablokowano zewnętrzne skrypty strony, pozostawiając załadowane style. Narzędzie axe uruchamiano oddzielnie. Taki pomiar pokazuje stan przed pełnym uruchomieniem JavaScriptu. Nie sprawdza działania przycisków po hydratacji.
+
+Wszystkie 38 wybranych tras administratora zwróciło 200 pod oczekiwanym adresem. Sprawdzono szerokość dokumentu dla 320, 390 i 1366 px, a reguły dostępności dla 320 i 1366 px. Dla każdej szerokości nadmiarowa szerokość dokumentu wyniosła 0 px. Sprawdzony osobno układ wiersza tabeli ujawnił jednak problem z łamaniem adresów e-mail.
+
+| Trasa | HTTP | 1366 px przed ostatnią korektą | 320 px przed ostatnią korektą |
+| --- | ---: | --- | --- |
+| /admin/core | 200 | 0 | 0 |
+| /admin/core/ai | 200 | link-in-text-block × 1 | link-in-text-block × 1 |
+| /admin/core/ai/actions | 200 | 0 | 0 |
+| /admin/core/content/tags | 200 | 0 | 0 |
+| /admin/core/debug | 200 | 0 | 0 |
+| /admin/core/debug/ai | 200 | 0 | 0 |
+| /admin/core/debug/cache | 200 | 0 | 0 |
+| /admin/core/debug/cron | 200 | 0 | 0 |
+| /admin/core/debug/deletions | 200 | 0 | 0 |
+| /admin/core/debug/logs | 200 | 0 | 0 |
+| /admin/core/debug/plugins | 200 | 0 | 0 |
+| /admin/core/debug/queue | 200 | 0 | 0 |
+| /admin/core/debug/search | 200 | 0 | 0 |
+| /admin/core/debug/services | 200 | 0 | 0 |
+| /admin/core/debug/vitnode | 200 | 0 | 0 |
+| /admin/core/moderation/report-reasons | 200 | 0 | 0 |
+| /admin/core/moderation/warnings | 200 | 0 | 0 |
+| /admin/core/moderation/warnings/actions | 200 | 0 | scrollable-region-focusable × 1 |
+| /admin/core/moderation/word-filter | 200 | 0 | 0 |
+| /admin/core/staff/admins | 200 | 0 | 0 |
+| /admin/core/staff/admins/create | 200 | 0 | scrollable-region-focusable × 1 |
+| /admin/core/staff/admins/logs | 200 | 0 | 0 |
+| /admin/core/staff/moderators | 200 | 0 | 0 |
+| /admin/core/staff/moderators/create | 200 | 0 | scrollable-region-focusable × 1 |
+| /admin/core/staff/moderators/logs | 200 | 0 | 0 |
+| /admin/core/system/files | 200 | 0 | 0 |
+| /admin/core/system/general | 200 | aria-toggle-field-name × 4 | aria-toggle-field-name × 4 |
+| /admin/core/system/legal | 200 | 0 | 0 |
+| /admin/core/system/legal/privacy | 200 | 0 | 0 |
+| /admin/core/system/navigation | 200 | aria-toggle-field-name × 1, color-contrast × 4 | aria-toggle-field-name × 1, color-contrast × 3 |
+| /admin/core/system/plugins | 200 | 0 | 0 |
+| /admin/core/users | 200 | 0 | 0 |
+| /admin/core/users/notifications | 200 | 0 | 0 |
+| /admin/core/users/profile-fields | 200 | 0 | 0 |
+| /admin/core/users/reactions | 200 | 0 | 0 |
+| /admin/core/users/roles | 200 | 0 | 0 |
+| /admin/core/users/roles/promotions | 200 | 0 | 0 |
+| /admin/core/users/roles/temporary | 200 | 0 | 0 |
+
+## Weryfikacja ostatnich korekt
+
+[Pełne CI](https://github.com/aXenDeveloper/vitnode/actions/runs/52508487303) · [React Doctor](https://github.com/aXenDeveloper/vitnode/actions/runs/52508487184) · [Kontrola kontrastu po korekcie](https://github.com/aXenDeveloper/vitnode/actions/runs/52508311010) · [Ponowna kontrola siedmiu tras AdminCP](https://github.com/aXenDeveloper/vitnode/actions/runs/52509013371)
+
+Wersja `e962b76` przeszła build, lint i kontrolę typów. Testy zakończyły się wynikiem 14 053 zaliczonych, 4 pominięte. React Doctor nie zgłosił nowych błędów ani ostrzeżeń względem `canary`. Skan kodu po zmianach obejmuje ten sam zakres plików. Ogólna ocena repozytorium i liczba nowych uwag w tej zmianie są odrębnymi miarami.
+
+W całym rozszerzonym przeglądzie zbadano 74 adresy demo. Dla 69 udało się zebrać pomiary na docelowej stronie, w tym 38 w panelu administratora. Adresy `/`, `/modcp` i `/login/reset-password` prowadziły na inne ekrany, a `/terms` i `/privacy` zwróciły 404 na tej instalacji. Te pięć adresów nie wchodzi do liczby docelowych stron. Pomiar szerokości dokumentu nie wykazał poziomego przepełnienia w uwzględnionych próbach. Szersze tabele nadal przewija się wewnątrz strony.
+
+W ostatniej serii poprawiono etykiety czterech opcji obrazu do udostępniania i przełącznika otwierania łącza w nowej karcie. W podglądzie nawigacji usunięto przygaszanie pozostałych pozycji. Łącze w opisie kosztu AI jest stale podkreślone, a kolumna e-mail ma minimalną szerokość. Kolor nazw ról uwzględnia teraz także półprzezroczyste wartości źródłowe. Ponowne badanie wątku forum przy 320 i 1366 px nie wykryło wcześniejszego problemu z kontrastem. Nie udało się ponownie zmierzyć każdej strony po tej ostatniej zmianie.
+
+W dodatkowym przebiegu na świeżej instalacji zbadano HTML siedmiu stron AdminCP przed uruchomieniem interakcji. Dla ustawień ogólnych, nawigacji, AI oraz listy użytkowników axe nie zgłosił naruszeń badanych reguł. Przy 320 px pozostały trzy wskazania `scrollable-region-focusable` na ekranach dodawania administratora, dodawania moderatora i akcji progów ostrzeżeń. Przy 1366 px nie było tych wskazań. W próbie po uruchomieniu skryptów sesja wracała do logowania lub ekran był w trakcie ładowania. Dostęp klawiaturą w tych trzech miejscach wymaga potwierdzenia na stabilnej sesji.
+
+W przebiegach deweloperskich Chrome zgłaszał też niezgodność HTML serwera z pierwszym renderem klienta m.in. dla profilu, ustawień, moderacji i wątku. Występowały przeładowania modułów oraz przekierowania sesji. Ich przyczyny nie zostały potwierdzone. Powyższe liczby nie są wynikiem pełnego audytu WCAG ani testu wszystkich możliwych stanów po zalogowaniu.

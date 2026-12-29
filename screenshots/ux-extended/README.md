@@ -12,11 +12,41 @@
 
 Wszystkie obrazy pochodzą z Chrome na odizolowanej instalacji z danymi demonstracyjnymi. Ten sam rozmiar okna nie emuluje fizycznego telefonu. Czasy, awatary i dane sesji mogą się różnić między uruchomieniami. Każdy obraz można otworzyć w pełnym rozmiarze.
 
+## Jak czytać wersje
+
+Kolumna „Przed” pochodzi z wersji PR po pierwszym przeglądzie siedmiu ekranów publicznych, przed rozszerzeniem zakresu. Kolumna „Po” pokazuje kolejne etapy pracy na tej samej gałęzi. Widoki plików, wyników wyszukiwania i moderacji zarejestrowano po korekcie tabel. Pozostałe pary pokazują pierwszą serię zmian. Niektóre różnice w zachowaniu mają postać zmian w drzewie dostępności i nie będą widoczne na obrazie. Wersje i wyłączenia znajdują się w [pomiarach](./pomiary.md).
+
+## Podczas przeglądu
+
+![Paleta wyszukiwania na wąskim ekranie](after-palette-320.jpg)
+
+Paleta na szerokości 320 px w preferowanym ciemnym motywie. Automatyczna próba potwierdziła powrót fokusu po wyczyszczeniu frazy i zamknięcie palety klawiszem Escape. Po tym zrzucie dodatkowo zwiększono kontrast ostatniej akcji.
+
+## Porównania
+
+### Pliki na telefonie
+
+| Przed | Po |
+| --- | --- |
+| ![Przed](before-files-390.jpg) | ![Po](after-files-390.jpg) |
+
+### Pliki na komputerze
+
+| Przed | Po |
+| --- | --- |
+| ![Przed](before-files-1366.jpg) | ![Po](after-files-1366.jpg) |
+
 ### Lista tematów i reakcje
 
 | Przed | Po |
 | --- | --- |
 | ![Przed](before-forum-390.jpg) | ![Po](after-forum-390.jpg) |
+
+### Profil i kolor roli
+
+| Przed | Po |
+| --- | --- |
+| ![Przed](before-settings-390.jpg) | ![Po](after-settings-390.jpg) |
 
 ### Urządzenia
 
@@ -36,8 +66,28 @@ Wszystkie obrazy pochodzą z Chrome na odizolowanej instalacji z danymi demonstr
 | --- | --- |
 | ![Przed](before-settings-notifications-390.jpg) | ![Po](after-settings-notifications-390.jpg) |
 
+### Kolejka moderacji
+
+| Przed | Po |
+| --- | --- |
+| ![Przed](before-modcp-reports-390.jpg) | ![Po](after-modcp-reports-390.jpg) |
+
+### Wyniki wyszukiwania
+
+| Przed | Po |
+| --- | --- |
+| ![Przed](before-search-390.jpg) | ![Po](after-search-390.jpg) |
+
 ### Link do rejestracji
 
 | Przed | Po |
 | --- | --- |
 | ![Przed](before-login-390.jpg) | ![Po](after-login-390.jpg) |
+
+### Podgląd nawigacji w AdminCP
+
+Dodatkowa para pokazuje ostatnią poprawkę. Po zaznaczeniu Forum pozostałe linki zachowują czytelność. Zaznaczony element nadal ma obrys. Obie wersje pokazują HTML panelu z serwera przed uruchomieniem interakcji.
+
+| Przed ostatnią korektą | Po ostatniej korekcie |
+| --- | --- |
+| ![Podgląd z przygaszonymi opcjami](before-admin-core-system-navigation-390.jpg) | ![Podgląd z obrysem aktywnej opcji](after-admin-core-system-navigation-390.jpg) |
