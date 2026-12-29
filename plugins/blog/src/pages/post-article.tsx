@@ -136,7 +136,7 @@ const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
 
   return (
     <div
-      className="flex min-w-0 max-w-full items-center gap-2.5"
+      className="flex max-w-full min-w-0 items-center gap-2.5"
       data-page-transition="forward"
     >
       <span className="isolate flex shrink-0" {...sharedPagePart("avatar")}>

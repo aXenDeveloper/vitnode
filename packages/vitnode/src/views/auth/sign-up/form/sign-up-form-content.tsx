@@ -24,7 +24,10 @@ import { type SignUpSubmit, useSignUpForm } from "./use-sign-up-form";
 export type { SignUpSubmit };
 
 const linkTo = (to: string) => (text: React.ReactNode) => (
-  <Link className="text-primary underline underline-offset-4 hover:decoration-2" to={to}>
+  <Link
+    className="text-primary underline underline-offset-4 hover:decoration-2"
+    to={to}
+  >
     {text}
   </Link>
 );

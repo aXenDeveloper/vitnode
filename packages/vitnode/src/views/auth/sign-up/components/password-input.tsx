@@ -82,10 +82,7 @@ export const PasswordInput = ({
         {requirements.map(({ met, id }) => (
           <li className="flex items-start gap-2" key={id}>
             {met ? (
-              <CheckIcon
-                aria-hidden
-                className="text-success size-4 shrink-0"
-              />
+              <CheckIcon aria-hidden className="text-success size-4 shrink-0" />
             ) : (
               <CircleIcon
                 aria-hidden

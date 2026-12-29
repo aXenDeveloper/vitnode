@@ -8,7 +8,7 @@ function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "[&:is(.border,.border-2)]:bg-background [&:is(.border,.border-2)]:text-foreground dark:[&:is(.border,.border-2)]:bg-foreground/2 flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-5 rounded-xl border-dashed px-4 py-8 sm:px-6 sm:py-12 text-center text-sm",
+        "[&:is(.border,.border-2)]:bg-background [&:is(.border,.border-2)]:text-foreground dark:[&:is(.border,.border-2)]:bg-foreground/2 flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-5 rounded-xl border-dashed px-4 py-8 text-center text-sm sm:px-6 sm:py-12",
         className,
       )}
       data-slot="empty"

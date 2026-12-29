@@ -276,7 +276,15 @@ it("clears empty list filters without losing unrelated URL state", () => {
       <ContentDataTable<TestItem>
         columns={[{ accessorKey: "name", header: "Name" }]}
         edges={[]}
-        filters={[{ id: "role", label: "Role", options: [] }]}
+        filters={[
+          { id: "role", label: "Role", options: [] },
+          {
+            defaultValues: ["open"],
+            id: "status",
+            label: "Status",
+            single: { allLabel: "All" },
+          },
+        ]}
         id="empty"
         order={mockOrder}
         search
@@ -285,7 +293,7 @@ it("clears empty list filters without losing unrelated URL state", () => {
   );
 
   fireEvent.click(screen.getByRole("button", { name: /clear_filters/ }));
-  expect(navigate).toHaveBeenCalledWith("tab=team&order=asc");
+  expect(navigate).toHaveBeenCalledWith("tab=team&order=asc&status=all");
 });
 
 describe("ContentDataTable page links", () => {

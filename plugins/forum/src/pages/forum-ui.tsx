@@ -68,7 +68,7 @@ export const BackLink = ({
   href: string;
 }) => (
   <HrefLink
-    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 w-fit min-w-0 max-w-full items-center gap-2 rounded-md text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:outline-none"
+    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 w-fit max-w-full min-w-0 items-center gap-2 rounded-md text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:outline-none"
     data-page-transition="back"
     href={href}
   >

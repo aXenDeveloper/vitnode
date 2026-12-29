@@ -31,8 +31,8 @@ export const AuthFrame = ({
 }) => (
   <div
     className={cn(
-      "mx-auto flex w-full min-w-0 max-w-120 flex-col justify-center px-3 py-5 wrap-anywhere sm:px-4 md:py-12",
-      "pointer-coarse:[&_[data-slot=input-group]]:min-h-11 pointer-coarse:[&_[data-slot=input-group-control]]:min-h-11",
+      "mx-auto flex w-full max-w-120 min-w-0 flex-col justify-center px-3 py-5 wrap-anywhere sm:px-4 md:py-12",
+      "pointer-coarse:[&_[data-slot=input-group-control]]:min-h-11 pointer-coarse:[&_[data-slot=input-group]]:min-h-11",
       standalone
         ? "min-h-svh gap-7"
         : "min-h-[calc(100svh-8rem)] md:min-h-[calc(100svh-4rem)]",

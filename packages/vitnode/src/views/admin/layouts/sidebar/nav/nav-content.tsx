@@ -48,7 +48,7 @@ const NavGroup = ({
       render={<SidebarGroup className="py-1" />}
     >
       <SidebarGroupLabel
-        className="group/section peer/nav hover:text-sidebar-foreground h-auto min-h-8 gap-1.5 py-1 text-start font-normal transition-[color,margin,opacity] duration-200 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-8 motion-reduce:transition-none pointer-coarse:min-h-11 group-data-[collapsible=icon]:min-h-0 [&>svg]:size-3"
+        className="group/section peer/nav hover:text-sidebar-foreground h-auto min-h-8 gap-1.5 py-1 text-start font-normal transition-[color,margin,opacity] duration-200 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:min-h-0 motion-reduce:transition-none pointer-coarse:min-h-11 [&>svg]:size-3"
         render={<CollapsibleTrigger disabled={iconOnly} />}
       >
         <span className="min-w-0 wrap-anywhere whitespace-normal">

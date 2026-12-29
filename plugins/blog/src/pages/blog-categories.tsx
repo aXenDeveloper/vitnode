@@ -125,7 +125,7 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
                   <HrefLink
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "group/item focus-visible:ring-ring/50 relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-snug transition-[background-color,color,scale] motion-safe:active:scale-98 focus-visible:ring-3 focus-visible:outline-none pointer-coarse:min-h-11",
+                      "group/item focus-visible:ring-ring/50 relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-snug transition-[background-color,color,scale] focus-visible:ring-3 focus-visible:outline-none motion-safe:active:scale-98 pointer-coarse:min-h-11",
                       isActive
                         ? "text-foreground bg-(--blog-active)"
                         : "text-muted-foreground hover:bg-accent hover:text-foreground",

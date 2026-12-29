@@ -15,7 +15,7 @@ concurrency:
 jobs:
   capture:
     if: github.head_ref == 'feat/platform-ux-20261229' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
       fail-fast: false
@@ -40,7 +40,7 @@ jobs:
           echo "$!" > "$RUNNER_TEMP/demo.pid"
           cd "$RUNNER_TEMP"
           npm install --no-audit --no-fund --ignore-scripts playwright@1.56.1
-          ./node_modules/.bin/playwright install --with-deps chromium
+          google-chrome --version
           for i in {1..120}; do
             if curl -sf --max-time 60 http://localhost:3000/login -o /dev/null; then exit 0; fi
             kill -0 "$(cat demo.pid)" || break
@@ -58,7 +58,7 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium } from "playwright";
           import { writeFile } from "node:fs/promises";
-          const browser = await chromium.launch();
+          const browser = await chromium.launch({channel: "chrome"});
           const reports = [];
           const prefix = "screens/" + process.env.VERSION;
           try {

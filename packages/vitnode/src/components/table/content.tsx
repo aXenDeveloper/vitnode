@@ -28,7 +28,11 @@ import {
   ExpandToggleDataTable,
   useRowExpansionDataTable,
 } from "./expansion";
-import { FiltersDataTable } from "./filters";
+import {
+  filterSelectionOf,
+  FiltersDataTable,
+  withFilterSelection,
+} from "./filters";
 import { FiltersPanelDataTable, FiltersPanelToggle } from "./filters-panel";
 import { GroupHeadingRowDataTable, groupRowsDataTable } from "./group";
 import { useDataTableUrl } from "./navigation";
@@ -119,18 +123,27 @@ const withControlColumns = <T extends DataTableTMin>({
 
 const ClearTableFilters = ({
   filters,
+  onReset,
   search,
-}: Pick<DataTableProps<DataTableTMin>, "filters" | "search">) => {
+}: Pick<DataTableProps<DataTableTMin>, "filters" | "search"> & {
+  onReset: () => void;
+}) => {
   const t = useTranslations("core.global");
   const { isPending, navigate, searchParams } = useDataTableUrl();
   const next = new URLSearchParams(searchParams);
   if (search) next.delete("search");
-  for (const filter of filters ?? []) next.delete(filter.id);
+  const cleared = (filters ?? []).reduce<string>(
+    (query, filter) => withFilterSelection(filter, query, []),
+    next.toString(),
+  );
 
   return (
     <Button
       isLoading={isPending}
-      onClick={() => navigate(withTablePageNumber(next, 1))}
+      onClick={() => {
+        onReset();
+        navigate(withTablePageNumber(cleared, 1));
+      }}
       type="button"
       variant="outline"
     >
@@ -236,6 +249,8 @@ export function ContentDataTable<T extends DataTableTMin>({
   ...props
 }: DataTableProps<T>) {
   const { searchParams } = useDataTableUrl();
+  // Remount the toolbar on an explicit reset to discard any debounced search.
+  const [resetKey, setResetKey] = React.useState(0);
   const expandedBaseId = React.useId();
   const { reorder, rows } = useRowOrderDataTable({
     edges,
@@ -296,8 +311,16 @@ export function ContentDataTable<T extends DataTableTMin>({
             footer:
               customNoResults?.footer ??
               ((search && searchParams.has("search")) ||
-              filters?.some(filter => searchParams.has(filter.id)) ? (
-                <ClearTableFilters filters={filters} search={search} />
+              filters?.some(filter =>
+                filter.single
+                  ? filterSelectionOf(filter, searchParams).length > 0
+                  : searchParams.has(filter.id),
+              ) ? (
+                <ClearTableFilters
+                  filters={filters}
+                  onReset={() => setResetKey(value => value + 1)}
+                  search={search}
+                />
               ) : null),
           }}
         />
@@ -389,6 +412,7 @@ export function ContentDataTable<T extends DataTableTMin>({
       <ToolbarDataTable
         filters={filters}
         filtersLayout={filtersLayout}
+        key={resetKey}
         search={search}
         searchPlaceholder={searchPlaceholder}
       />

@@ -149,7 +149,7 @@ export const ItemNavAdminContent = ({
             </DropdownMenuLabel>
             {items.map(item => (
               <DropdownMenuItem
-                className="wrap-anywhere whitespace-normal data-current:bg-accent data-current:font-medium pointer-coarse:min-h-11"
+                className="data-current:bg-accent wrap-anywhere whitespace-normal data-current:font-medium pointer-coarse:min-h-11"
                 data-current={item.href === activeChild || undefined}
                 key={item.href}
                 render={
