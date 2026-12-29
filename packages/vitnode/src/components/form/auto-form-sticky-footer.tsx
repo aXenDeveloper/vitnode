@@ -51,12 +51,18 @@ const EASE_OUT = [0.32, 0.72, 0, 1] as const;
  * ```
  */
 export const AutoFormStickyFooter = ({
+  canSubmitUnchanged = false,
   children,
   className,
   disabled = false,
   status,
   trailing,
 }: {
+  /**
+   * Keeps Submit enabled with nothing edited, for a form whose starting values
+   * are worth saving as they are. Defaults to `false`.
+   */
+  canSubmitUnchanged?: boolean;
   /** The submit button's content. Defaults to a save icon and "Save". */
   children?: React.ReactNode;
   className?: string;
@@ -138,7 +144,7 @@ export const AutoFormStickyFooter = ({
           </AnimatePresence>
         </MotionFeatures>
         <Button
-          disabled={disabled || !isDirty}
+          disabled={disabled || !(isDirty || canSubmitUnchanged)}
           isLoading={isSubmitting}
           type="submit"
         >

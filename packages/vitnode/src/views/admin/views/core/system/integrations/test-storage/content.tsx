@@ -25,7 +25,6 @@ import { fetcherClient } from "@/lib/fetcher-client";
 
 export const ContentTestStorage = () => {
   const t = useTranslations("admin.system.integrations.storage.test");
-  const tError = useTranslations("core.global.errors");
   const tGlobal = useTranslations("core.global");
   const [fileName, setFileName] = React.useState<string>();
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -41,17 +40,19 @@ export const ContentTestStorage = () => {
         path: "/test-storage-upload",
         method: "post",
         formData,
-        options: { credentials: "include" },
       });
       if (!res.ok) throw new Error(await res.text());
 
       return await res.json();
     },
     onError: () =>
-      toast.error(tError("title"), {
-        description: tError("internal_server_error"),
+      toast.error(t("upload.error_title"), {
+        description: t("upload.error_desc"),
       }),
-    onSuccess: () => toast.success(t("upload.success")),
+    onSuccess: () =>
+      toast.success(t("upload.success"), {
+        description: t("upload.success_desc"),
+      }),
   });
 
   const state = upload.isError
@@ -116,9 +117,8 @@ export const ContentTestStorage = () => {
           ) : upload.isPending ? (
             <SpinnerGapIcon
               aria-hidden
-              className="animate-spin"
+              className="motion-safe:animate-spin"
               data-slot="spinner"
-              weight="duotone"
             />
           ) : (
             <ImageIcon aria-hidden weight="duotone" />
@@ -139,7 +139,7 @@ export const ContentTestStorage = () => {
               onClick={reset}
               type="button"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </AttachmentAction>
           </AttachmentActions>
         ) : (

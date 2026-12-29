@@ -38,6 +38,46 @@ const keepInView = (element: HTMLElement): (() => void) => {
   return stop;
 };
 
+/** When the browser never reports `scrollend`, settle after this long. */
+const GLIDE_SETTLE_MS = 800;
+
+/**
+ * Glides `element` to the middle of the screen, then keeps it there like
+ * {@link keepInView} once the scroll ends. The reader's own scroll, tap or key
+ * cancels both. Returns a stop function.
+ */
+const glideIntoView = (element: HTMLElement): (() => void) => {
+  let settled = false;
+  let stopAligning: (() => void) | null = null;
+  const cleanup = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("scrollend", settle);
+    for (const event of STOP_EVENTS) window.removeEventListener(event, cancel);
+  };
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    stopAligning = keepInView(element);
+  };
+  const cancel = () => {
+    settled = true;
+    cleanup();
+  };
+
+  element.scrollIntoView({ behavior: "smooth", block: "center" });
+  window.addEventListener("scrollend", settle);
+  const timer = window.setTimeout(settle, GLIDE_SETTLE_MS);
+  for (const event of STOP_EVENTS) {
+    window.addEventListener(event, cancel, { passive: true });
+  }
+
+  return () => {
+    cancel();
+    stopAligning?.();
+  };
+};
+
 const readHash = () => {
   const hash = window.location.hash.slice(1);
   try {
@@ -51,7 +91,8 @@ const readHash = () => {
  * Brings the element named by the URL hash into view in a paginated list - a
  * notification linking to `#comment-42` on page three of a thread. Until the
  * element is rendered it loads the next page, up to `maxLoads` pages, then
- * scrolls the element to the middle of the screen, keeps it there while late
+ * scrolls the element to the middle of the screen - at once for the hash the
+ * page opened with, smoothly for a link followed on the page - keeps it there while late
  * content settles, and focuses it (give it `tabIndex={-1}`). When it never
  * appears the status says `missing`, so the page can tell the reader instead
  * of silently ignoring the link. Browser-only effects; safe to render on the
@@ -112,11 +153,20 @@ export function useRevealHashTarget({
 
   const [revealedId, setRevealedId] = React.useState<null | string>(null);
   const [missingId, setMissingId] = React.useState<null | string>(null);
+  // A hash that went away and comes back is revealed again.
+  if (targetId === null && revealedId !== null) setRevealedId(null);
   const loadsRef = React.useRef<{ count: number; targetId: null | string }>({
     count: 0,
     targetId: null,
   });
   const stopAligningRef = React.useRef<(() => void) | null>(null);
+  // The hash the page opened with jumps straight to its target; a link
+  // followed on the page afterwards glides there.
+  const openingHashRef = React.useRef<null | string>(null);
+
+  React.useEffect(() => {
+    openingHashRef.current = readHash();
+  }, []);
   const loadMoreRef = React.useRef(loadMore);
 
   React.useEffect(() => {
@@ -143,7 +193,13 @@ export function useRevealHashTarget({
       const element = document.getElementById(targetId);
       if (element) {
         element.focus({ preventScroll: true });
-        stopAligningRef.current = keepInView(element);
+        const opening = openingHashRef.current === targetId;
+        openingHashRef.current = null;
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        stopAligningRef.current =
+          opening || reduce ? keepInView(element) : glideIntoView(element);
         setRevealedId(targetId);
 
         return;

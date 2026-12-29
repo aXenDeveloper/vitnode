@@ -24,6 +24,16 @@ const modulePreloadHref = (tag: RouterManagedTag) =>
     : undefined;
 
 const loadAfterFirstPaint = (entries: string[], preloads: string[]) => {
+  // Runs before the first client import. Zod 4 reads this shared config
+  // when schemas initialize, before the app can call z.config(). Skip its
+  // caught Function() probe under CSP so it doesn't create violation reports.
+  if (document.currentScript?.nonce) {
+    const scope = globalThis as typeof globalThis & {
+      __zod_globalConfig?: { jitless?: boolean };
+    };
+    (scope.__zod_globalConfig ??= {}).jitless = true;
+  }
+
   let isLoaded = false;
   const load = () => {
     if (isLoaded) return;

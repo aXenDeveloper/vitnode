@@ -11,13 +11,14 @@ import type { AdminPluginUpdates } from "@/views/admin/views/core/system/plugins
 
 import { DateFormat } from "@/components/date-format";
 import { buttonVariants } from "@/components/ui/button";
-import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import {
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 
 import { safeHttpsHref } from "../../system/plugins/plugin-update-status";
@@ -68,7 +69,7 @@ export const SecurityUpdateAlert = ({
         to={debugTabPath("vitnode")}
       >
         {t("alert.review")}
-        <ArrowRightIcon aria-hidden weight="duotone" />
+        <ArrowRightIcon aria-hidden />
       </Link>
     </div>
   );
@@ -102,12 +103,14 @@ export const SecurityUpdatePanel = ({
   const fixed = security.fixedVersion;
 
   return (
-    <section
+    <Card
       aria-labelledby="debug-security-update"
-      className={cn("flex flex-col rounded-lg p-1", SECURITY_SURFACE)}
+      className={cn("rounded-lg", SECURITY_SURFACE)}
+      render={<section />}
+      variant="secondary"
     >
-      <FrameHeader>
-        <FrameTitle
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id="debug-security-update"
         >
@@ -117,27 +120,23 @@ export const SecurityUpdatePanel = ({
             weight="duotone"
           />
           {t("panel.title")}
-        </FrameTitle>
-        <FrameDescription>
+        </CardTitle>
+        <CardDescription>
           {fixed
             ? t("panel.desc", { fixed, version })
             : t("panel.desc_no_fix", { version })}
-        </FrameDescription>
-      </FrameHeader>
-      <FramePanel>
+        </CardDescription>
+      </CardHeader>
+      <CardPanel>
         <Row label={t("panel.details")}>
           <a
-            className="text-primary inline-flex items-center gap-1 hover:underline"
+            className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
             href={safeHttpsHref(securityUpdate.url) ?? undefined}
             rel="noreferrer"
             target="_blank"
           >
             {securityUpdate.id}
-            <ArrowSquareOutIcon
-              aria-hidden
-              className="size-3.5"
-              weight="duotone"
-            />
+            <ArrowSquareOutIcon aria-hidden className="size-3.5" />
           </a>
         </Row>
         <Row label={t("panel.version")}>
@@ -155,7 +154,6 @@ export const SecurityUpdatePanel = ({
                 <ArrowRightIcon
                   aria-hidden
                   className="text-muted-foreground size-4"
-                  weight="duotone"
                 />
                 <span className="font-medium">{fixed}</span>
               </>
@@ -178,11 +176,11 @@ export const SecurityUpdatePanel = ({
               target="_blank"
             >
               {t("panel.release_notes")}
-              <ArrowSquareOutIcon aria-hidden weight="duotone" />
+              <ArrowSquareOutIcon aria-hidden />
             </a>
           </div>
         ) : null}
-      </FramePanel>
-    </section>
+      </CardPanel>
+    </Card>
   );
 };

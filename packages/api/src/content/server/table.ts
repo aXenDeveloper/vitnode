@@ -148,9 +148,8 @@ const resolveReference = (
       () => core_users.id,
     );
   }
-  // Resolved by the engine, exactly like a `user` field: there is one files
-  // table in an installation, so asking a plugin to name it in `references`
-  // would be a line of boilerplate with one correct value.
+  // Resolved by the engine, like a `user` field: an installation has one files
+  // table.
   if (fieldValue.kind === "file") {
     return checkedReference(
       contentTypeId,
@@ -236,11 +235,9 @@ export const createContentTable = <
     references?: ContentReferences<TDefinition["fields"]>;
   } = {},
 ): ContentTableFor<TDefinition> => {
-  // Almost always a half-written `dist`: the plugin's watcher emitted
-  // `src/database/*.js` before the `src/content/*.js` it imports, so the
-  // definition binding is still empty. A circular import between the two would
-  // look the same. Either way, the raw `TypeError` from destructuring is not a
-  // useful thing to read at four in the afternoon.
+  // Usually a half-written `dist`: the plugin's watcher emitted
+  // `src/database/*.js` before the `src/content/*.js` it imports. A circular
+  // import looks the same. Better than the raw destructuring `TypeError`.
   if ((definition as unknown) === undefined) {
     throw new ContentEngineError(
       "createContentModel was called with no definition. Rebuild the plugin (`build:plugins`); if that does not help, check for a circular import between `src/database` and `src/content`.",
@@ -248,17 +245,14 @@ export const createContentTable = <
   }
 
   const { id: contentTypeId, indexes, tableName } = definition;
-  // Shared only: a localized field's column lives on the generated translation
-  // table, and `createContentTranslationTable` puts it there. Then flattened, so
-  // a group contributes its leaf columns and the two collection kinds - which
-  // have tables of their own - contribute nothing.
+  // Shared only: a localized field's column is on the translation table.
+  // Flattened, so a group contributes its leaf columns and collections nothing.
   const fields = contentStorageColumns(
     partitionContentFields(definition.fields).sharedFields,
   );
   const referenceThunks = references as Record<string, ColumnReferenceThunk>;
-  // A to-one self-relation's foreign key points at this very table, which does
-  // not exist until `pgTable` returns. Drizzle reads the thunk lazily, so it
-  // resolves against the finished table.
+  // A self-relation's foreign key points at this very table; Drizzle reads the
+  // thunk lazily, once `pgTable` has returned.
   const built: { columns?: Record<string, PgColumn> } = {};
   const selfReference = {
     tableName,
@@ -300,9 +294,8 @@ export const createContentTable = <
     });
   }
 
-  // Checked against the *declared* fields rather than the flattened columns: a
-  // to-many relation needs a reference thunk for its junction table's foreign
-  // key, and it has no column here to be found by.
+  // The declared fields, not the flattened columns: a to-many relation needs a
+  // reference thunk for its junction table.
   const declaredFields = definition.fields;
   const unknownReference = Object.keys(referenceThunks).find(
     name => declaredFields[name]?.kind !== "relation",
@@ -314,9 +307,8 @@ export const createContentTable = <
     );
   }
 
-  // `definition.indexes` is already the complete, deduplicated, named set -
-  // declared indexes, field-level uniques, foreign keys and the timestamps that
-  // back the default ordering. Nothing is invented here.
+  // Already complete, deduplicated and named: declared indexes, uniques,
+  // foreign keys and the default ordering's timestamps.
   const buildIndexes = (columnMap: Record<string, PgColumn>) =>
     indexes.map((config: ResolvedContentIndex) => {
       const [first, ...rest] = config.on.map(name => columnMap[name]);

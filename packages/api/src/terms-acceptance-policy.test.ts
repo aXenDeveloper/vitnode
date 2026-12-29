@@ -18,6 +18,7 @@ const EXEMPT = [
   "POST /users/sign_in",
   "POST /users/sign_in/cancel-deletion",
   "POST /users/sign_in/mfa",
+  "POST /users/sign_in/mfa/rotation",
   "POST /users/mfa/confirm",
   "POST /users/mfa/confirm/passkey",
   "POST /users/mfa/confirm/passkey/options",

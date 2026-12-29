@@ -3,8 +3,12 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
+import { core_users } from "@/database/users";
+import { createMemoryDb } from "@/tests/memory-db";
+
 import {
   emailAliases,
+  findAccountOfMailbox,
   matchesEmail,
   pickAccountForEmail,
 } from "./user-email-lookup";
@@ -67,5 +71,28 @@ describe("pickAccountForEmail", () => {
     expect(
       pickAccountForEmail(rows, "jan.kowalski+ref@googlemail.com")?.id,
     ).toBe(1);
+  });
+});
+
+describe("findAccountOfMailbox", () => {
+  it.each([
+    ["the address as typed", "jan.kowalski@gmail.com", 2],
+    ["then its canonical form", "j.an.kowalski@googlemail.com", 1],
+    ["not a mailbox that only looks alike", "jan.kowalski@example.com", null],
+  ])("prefers %s", async (_, email, id) => {
+    const { db } = createMemoryDb([
+      [
+        core_users,
+        [
+          { email: "jankowalski@gmail.com", id: 1 },
+          { email: "jan.kowalski@gmail.com", id: 2 },
+          { email: "jankowalski@example.com", id: 3 },
+        ],
+      ],
+    ]);
+
+    const account = await findAccountOfMailbox(db as never, email);
+
+    expect(account?.id ?? null).toBe(id);
   });
 });

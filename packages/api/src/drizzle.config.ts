@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 import type { VitNodeApiConfig } from "./vitnode.config";
 
+import { findMonorepoRoot } from "./lib/find-monorepo-root";
+
 /**
  * A Drizzle Kit config for a VitNode API: the app's own `schema` plus the
  * built-in tables from `@vitnode/api` and every configured plugin's compiled
@@ -18,22 +20,6 @@ export const defineVitNodeDrizzleConfig = ({
 }: Config & {
   vitNodeApiConfig: VitNodeApiConfig;
 }) => {
-  const pluginId = vitNodeApiConfig.plugins.map(plugin => plugin.pluginId);
-
-  const findMonorepoRoot = (startPath: string): null | string => {
-    let currentPath = startPath;
-    while (currentPath !== resolve(currentPath, "..")) {
-      const turboConfigPath = join(currentPath, "turbo.json");
-
-      if (existsSync(turboConfigPath)) {
-        return currentPath;
-      }
-      currentPath = resolve(currentPath, "..");
-    }
-
-    return null;
-  };
-
   const checkPluginPath = (basePath: string, itemId: string): null | string => {
     const pluginPath = resolve(
       basePath,
@@ -44,16 +30,12 @@ export const defineVitNodeDrizzleConfig = ({
       "database",
     );
 
-    // Check if the plugin path exists
-    if (!existsSync(pluginPath)) {
-      return null;
-    }
+    if (!existsSync(pluginPath)) return null;
 
-    // Check if there are any .js files in the directory
     try {
-      const files = readdirSync(pluginPath);
-      const hasSchemaFiles = files.some(file => file.endsWith(".js"));
-      if (!hasSchemaFiles) return null;
+      if (!readdirSync(pluginPath).some(file => file.endsWith(".js"))) {
+        return null;
+      }
 
       // Resolve symlinks before returning: in a workspace the app's own
       // `node_modules/<plugin>` and the root's are two links onto one
@@ -84,15 +66,10 @@ export const defineVitNodeDrizzleConfig = ({
     pluginDirs.add(realpathSync(ownDatabase));
   }
 
-  for (const itemId of pluginId) {
-    // Check in current working directory
-    const cwdPath = checkPluginPath(cwd, itemId);
-    if (cwdPath) pluginDirs.add(cwdPath);
-
-    // Check in monorepo root if it exists and is different from cwd
-    if (monorepoRoot && monorepoRoot !== cwd) {
-      const rootPath = checkPluginPath(monorepoRoot, itemId);
-      if (rootPath) pluginDirs.add(rootPath);
+  for (const { pluginId } of vitNodeApiConfig.plugins) {
+    for (const root of monorepoRoot ? [cwd, monorepoRoot] : [cwd]) {
+      const path = checkPluginPath(root, pluginId);
+      if (path) pluginDirs.add(path);
     }
   }
 
@@ -100,13 +77,7 @@ export const defineVitNodeDrizzleConfig = ({
     join(dir, "*.js").replace(/\\/g, "/"),
   );
 
-  // Normalize args.schema into an array without nested ternary expressions
-  let baseSchemas: string[] = [];
-  if (Array.isArray(args.schema)) {
-    baseSchemas = args.schema;
-  } else if (args.schema) {
-    baseSchemas = [args.schema];
-  }
+  const baseSchemas = args.schema ? [args.schema].flat() : [];
 
   return defineConfig({
     ...args,

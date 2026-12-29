@@ -1,21 +1,12 @@
 import type { Announcements } from "@dnd-kit/core";
 
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext } from "@dnd-kit/core";
 import {
   restrictToParentElement,
   restrictToVerticalAxis,
 } from "@dnd-kit/modifiers";
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -26,9 +17,11 @@ import { useReducedMotion } from "motion/react";
 import { useTranslations } from "use-intl";
 
 import { AttachmentAction } from "@/components/ui/attachment";
+import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { AutoFormFileValue } from "./file-shared";
 
+import { useSortableSensors } from "../../../lib/dnd/sensors";
 import { fileGalleryDrop } from "./file-order";
 import { FileCard, FileCardFailed, FileCardSkeleton } from "./file-shared";
 
@@ -44,12 +37,14 @@ export type FileGalleryRow =
       message: string;
       name: string;
       order: number;
+      progress?: null | number;
     }
   | {
       kind: "pending";
       name: string;
       order: number;
       progress: null | number;
+      secondsLeft?: number;
       size: number;
     };
 
@@ -97,7 +92,7 @@ const RemoveAction = ({
       onClick={onClick}
       type="button"
     >
-      <XIcon aria-hidden weight="duotone" />
+      <XIcon aria-hidden />
     </AttachmentAction>
   );
 };
@@ -139,27 +134,26 @@ const SortableFileRow = ({
       <div
         className={cn(
           "ease-fluid rounded-xl transition-[scale,box-shadow] duration-150 motion-reduce:transition-none",
-          isDragging && "scale-102 shadow-lg",
+          isDragging &&
+            "bg-card text-card-foreground shadow-lg motion-safe:scale-101",
         )}
       >
         <FileCard
           file={file ?? { id, name, size: 0, url: "" }}
           leading={
-            <button
-              aria-label={t("reorder", { name })}
-              className={dragHandleClassName}
-              data-slot="file-drag-handle"
-              ref={setActivatorNodeRef}
-              type="button"
-              {...attributes}
-              {...listeners}
-            >
-              <DotsSixVerticalIcon
-                aria-hidden
-                className="size-4"
-                weight="duotone"
-              />
-            </button>
+            <TooltipWithContent text={t("reorder", { name })}>
+              <button
+                aria-label={t("reorder", { name })}
+                className={dragHandleClassName}
+                data-slot="file-drag-handle"
+                ref={setActivatorNodeRef}
+                type="button"
+                {...attributes}
+                {...listeners}
+              >
+                <DotsSixVerticalIcon aria-hidden className="size-4" />
+              </button>
+            </TooltipWithContent>
           }
         >
           <RemoveAction disabled={!removable} name={name} onClick={onRemove} />
@@ -181,15 +175,7 @@ export const FileGallery = ({
 }: FileGalleryProps) => {
   const t = useTranslations("core.global.file");
   const rowName = useRowName();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sensors = useSortableSensors();
 
   const ids = rows.flatMap(row => (row.kind === "file" ? [row.id] : []));
   const isSortable = ordered && ids.length > 1;
@@ -220,12 +206,17 @@ export const FileGallery = ({
       t("reorder_started", spoken(Number(active.id), Number(active.id))),
   };
 
-  const pendingOrders = rows.flatMap(row =>
-    row.kind === "pending" ? [row.order] : [],
+  const pendingIndices = new Map(
+    rows
+      .filter(row => row.kind === "pending")
+      .map((row, index) => [row.order, index]),
   );
 
   const list = (
-    <ul className="not-prose flex flex-col gap-2" data-slot="file-list">
+    <ul
+      className="not-prose flex min-w-0 flex-col divide-y"
+      data-slot="file-list"
+    >
       {rows.map(row => {
         const name = rowName(row);
 
@@ -235,17 +226,18 @@ export const FileGallery = ({
 
         if (row.kind === "pending") {
           const delay =
-            Math.min(pendingOrders.indexOf(row.order), ENTER_STAGGER_MAX) *
+            Math.min(pendingIndices.get(row.order) ?? 0, ENTER_STAGGER_MAX) *
             ENTER_STAGGER_MS;
 
           return (
             <li key={`pending-${row.order}`}>
               <FileCardSkeleton
-                className="animate-in fade-in-0 slide-in-from-top-2 fill-mode-backwards duration-200 ease-out motion-reduce:animate-none"
+                className="animate-in fade-in-0 fill-mode-backwards ease-fluid motion-safe:slide-in-from-top-1 duration-200"
                 leading={leadingSpacer}
                 name={row.name}
                 onCancel={onCancel ? () => onCancel(row.order) : undefined}
                 progress={row.progress}
+                secondsLeft={row.secondsLeft}
                 size={row.size}
                 style={{ animationDelay: `${delay}ms` }}
               />
@@ -257,11 +249,11 @@ export const FileGallery = ({
           return (
             <li key={`failed-${row.order}`}>
               <FileCardFailed
-                leading={leadingSpacer}
                 message={row.message}
                 name={row.name}
                 onDismiss={() => onDismiss?.(row.order)}
-                onRetry={() => onRetry?.(row.order)}
+                onRetry={onRetry ? () => onRetry(row.order) : undefined}
+                progress={row.progress}
               />
             </li>
           );

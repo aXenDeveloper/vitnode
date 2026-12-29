@@ -1,6 +1,7 @@
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadUpdatesOverview, summarizeUpdates } from "@/lib/updates/status";
+import { json } from "@/modules/openapi";
 
 import { iso } from "../lib/serialize-update";
 import { updatesSummarySchema } from "../updates.schema";
@@ -13,10 +14,7 @@ export const pluginUpdatesSummaryAdminRoute = buildRoute({
       "Counts behind the AdminCP update badge, security pill and dashboard widget, from stored results only. Never contacts a publisher or starts a check.",
     path: "/updates/summary",
     responses: {
-      200: {
-        content: { "application/json": { schema: updatesSummarySchema } },
-        description: "Update summary",
-      },
+      200: json(updatesSummarySchema, "Update summary"),
       403: { description: "Access Denied" },
     },
   },

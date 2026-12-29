@@ -261,7 +261,6 @@ export const useContentLiveSession = ({
   }, [live]);
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- `joined` arrives over the socket; this resyncs once per seat
     if (!live) return;
 
     void loadLocks().then(next => {

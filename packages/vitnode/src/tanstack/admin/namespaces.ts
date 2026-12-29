@@ -63,6 +63,12 @@ export const ADMIN_REACTIONS_NAMESPACES = [
   "core.reactions",
 ] as const;
 
+export const ADMIN_PROFILE_FIELDS_NAMESPACES = [
+  "admin.profile_fields",
+  "core.global",
+  "core.profile_fields",
+] as const;
+
 export const ADMIN_REPORT_REASONS_NAMESPACES = [
   "admin.moderation.report_reasons",
   "core.global",
@@ -92,7 +98,9 @@ export const ADMIN_USER_NAMESPACES = [
   "core.auth.settings.notifications",
   "core.auth.settings.sso",
   "core.global",
+  "core.profile_fields",
   "core.search",
+  "core.tags",
 ] as const;
 
 export const ADMIN_USERS_NAMESPACES = [
@@ -107,6 +115,11 @@ export const ADMIN_WARNINGS_NAMESPACES = [
   "admin.moderation.warning_thresholds",
   "core.global",
   "core.moderation",
+] as const;
+
+export const ADMIN_TAGS_NAMESPACES = [
+  "admin.content.tags",
+  "core.global",
 ] as const;
 
 export const ADMIN_WORD_FILTER_NAMESPACES = [

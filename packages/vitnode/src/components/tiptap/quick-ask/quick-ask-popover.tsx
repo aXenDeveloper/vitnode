@@ -191,11 +191,11 @@ const QuickAskMorph = ({
 
   return (
     <div
-      className="ease-fluid overflow-hidden data-morphing:transition-[width,height] data-morphing:duration-300 motion-reduce:transition-none"
+      className="overflow-hidden ease-in-out data-morphing:transition-[width,height] data-morphing:duration-200 motion-reduce:transition-none"
       data-morphing={morphing ? "" : undefined}
       style={size ?? undefined}
     >
-      <div className="w-max" ref={innerRef}>
+      <div className="w-max max-w-(--available-width)" ref={innerRef}>
         <div
           className={cn(
             morphing &&
@@ -210,7 +210,7 @@ const QuickAskMorph = ({
   );
 };
 
-const MORPH_MS = 300;
+const MORPH_MS = 200;
 
 const QuickAskPanel = ({
   anchor,
@@ -458,13 +458,13 @@ const QuickAskPanel = ({
       <PopoverContent
         align="start"
         anchor={anchor}
-        className="w-auto gap-0 overflow-hidden p-0 transition-[opacity,scale,translate] duration-200 data-ending-style:scale-96 data-ending-style:duration-150 data-starting-style:scale-96 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=top]:data-starting-style:translate-y-1 motion-reduce:transition-[opacity]"
+        className="w-auto gap-0 overflow-x-hidden p-0"
         finalFocus={false}
         initialFocus={false}
         sideOffset={6}
       >
         <QuickAskMorph stage={stage}>
-          {stage === "streaming" && runner.phase.kind === "streaming" ? (
+          {stage === "streaming" ? (
             <div className="p-2">
               <QuickAskStreamingRow
                 label={streamingLabel}
@@ -543,7 +543,7 @@ const QuickAskPanel = ({
                       <div
                         {...optionProps(item, index)}
                         className={cn(
-                          "flex h-18 cursor-default flex-col items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-[background-color,scale] duration-150 ease-out select-none active:scale-[0.97] motion-reduce:transition-none [&_svg]:size-5",
+                          "flex h-18 cursor-default flex-col items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-[background-color,scale] duration-150 ease-out select-none motion-safe:not-focus-visible:active:scale-97 motion-reduce:transition-none [&_svg]:size-5",
                           index === activeIndex
                             ? "bg-accent text-accent-foreground"
                             : "bg-muted/60",
@@ -624,7 +624,6 @@ const QuickAskPanel = ({
                             <ArrowBendDownLeftIcon
                               aria-hidden="true"
                               className="text-muted-foreground size-3.5"
-                              weight="duotone"
                             />
                           ) : null}
                         </div>

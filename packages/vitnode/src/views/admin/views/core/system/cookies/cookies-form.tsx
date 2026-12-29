@@ -35,6 +35,7 @@ import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { SlidingNumber } from "@/components/ui/sliding-number";
@@ -106,12 +107,14 @@ const StatusBadge = ({ integration }: { integration: Integration }) => {
 };
 
 const Tile = ({ label, value }: { label: string; value: number }) => (
-  <div className="bg-card flex flex-col gap-1 rounded-lg border p-4">
-    <span className="text-muted-foreground text-xs">{label}</span>
-    <span className="text-2xl font-semibold tracking-tight tabular-nums">
-      <SlidingNumber value={value} />
-    </span>
-  </div>
+  <Card size="sm">
+    <CardContent className="flex flex-col gap-1">
+      <span className="text-muted-foreground text-xs">{label}</span>
+      <span className="text-2xl font-semibold tracking-tight tabular-nums">
+        <SlidingNumber value={value} />
+      </span>
+    </CardContent>
+  </Card>
 );
 
 const Section = ({

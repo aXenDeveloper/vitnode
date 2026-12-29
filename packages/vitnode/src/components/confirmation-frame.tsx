@@ -1,4 +1,4 @@
-import { Frame, FrameFooter, FramePanel } from "./ui/frame";
+import { Card, CardFooter, CardPanel } from "./ui/card";
 
 /** Single-task layout shared by auth screens, confirmation alerts and stepped dialogs. */
 export const ConfirmationFrame = ({
@@ -11,12 +11,14 @@ export const ConfirmationFrame = ({
   /** Measures a stepped dialog as its content changes. */
   ref?: React.Ref<HTMLDivElement>;
 }) => (
-  <Frame render={<div ref={ref} />}>
-    <FramePanel>
+  <Card render={<div ref={ref} />} variant="secondary">
+    <CardPanel>
       <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-7">{children}</div>
-    </FramePanel>
+    </CardPanel>
     {footer ? (
-      <FrameFooter className="py-3 text-center">{footer}</FrameFooter>
+      <CardFooter className="block py-3 text-center text-sm">
+        {footer}
+      </CardFooter>
     ) : null}
-  </Frame>
+  </Card>
 );

@@ -1,10 +1,8 @@
-import { UsersIcon } from "@phosphor-icons/react/ssr";
+import { UserCheckIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { formatShortNumber } from "@/components/ui/short-number";
-import { SlidingNumber } from "@/components/ui/sliding-number";
-import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { CONTENT_FOLLOW_NAMESPACES } from "@/tanstack/follow/follow-button";
 import {
@@ -14,7 +12,7 @@ import {
 } from "@/tanstack/follow/member";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 
-import { ProfileStat } from "./profile-content";
+import { ProfileStat } from "./profile-stats";
 
 const FollowersDialog = React.lazy(
   async () => await import("@/tanstack/follow/followers-dialog"),
@@ -52,38 +50,39 @@ export const ProfileFollowStats = ({
   // Mounted on first open and kept, so the dialog still animates out.
   const [mounted, setMounted] = React.useState<FollowList | null>(null);
 
-  const stat = (list: FollowList, count: number) => {
-    const label = tStats(list, { count });
-    const value = (
-      <SlidingNumber formatter={countFormatter(locale, false)} value={count} />
-    );
-    if (!canOpen) return <ProfileStat label={label}>{value}</ProfileStat>;
-
-    return (
-      <ProfileStat
-        label={
-          <button
-            aria-label={
-              list === "followers"
-                ? t("followers_label", { count })
-                : t("following_label", { count })
-            }
-            className="hover:text-foreground focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-3"
-            onClick={() => {
-              setMounted(list);
-              setOpen(list);
-            }}
-            type="button"
-          >
-            {label}
-          </button>
-        }
-      >
-        {value}
-      </ProfileStat>
-    );
+  const openList = (list: FollowList) => {
+    setMounted(list);
+    setOpen(list);
   };
+  const openLabel = (list: FollowList, count: number) =>
+    list === "followers"
+      ? t("followers_label", { count })
+      : t("following_label", { count });
 
+  const stat = (list: FollowList, count: number) => (
+    <ProfileStat
+      actionLabel={canOpen ? openLabel(list, count) : undefined}
+      icon={list === "followers" ? UsersIcon : UserCheckIcon}
+      label={tStats(list, { count })}
+      onClick={
+        canOpen
+          ? () => {
+              openList(list);
+            }
+          : undefined
+      }
+    >
+      {count}
+    </ProfileStat>
+  );
+
+  const icon = (
+    <UsersIcon
+      aria-hidden="true"
+      className="size-4 shrink-0"
+      weight="duotone"
+    />
+  );
   const item = (list: FollowList, count: number) => {
     const text =
       list === "followers"
@@ -92,19 +91,12 @@ export const ProfileFollowStats = ({
     if (!canOpen) {
       return (
         <li className="flex min-w-0 items-center gap-2 tabular-nums">
-          <UsersIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
+          {icon}
           {text}
         </li>
       );
     }
-    const label =
-      list === "followers"
-        ? t("followers_label", { count })
-        : t("following_label", { count });
+    const label = openLabel(list, count);
 
     return (
       <li className="flex min-w-0 items-center">
@@ -113,16 +105,11 @@ export const ProfileFollowStats = ({
             aria-label={label}
             className="hover:text-foreground flex items-center gap-2 tabular-nums underline-offset-4 hover:underline"
             onClick={() => {
-              setMounted(list);
-              setOpen(list);
+              openList(list);
             }}
             type="button"
           >
-            <UsersIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
+            {icon}
             {text}
           </button>
         </TooltipWithContent>

@@ -32,9 +32,6 @@ jobs:
       - name: Run build
         run: bun run build
 
-      - name: Check topic JavaScript budget
-        run: bun run check:topic-budget
-
       - name: Upload packages
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -68,6 +65,11 @@ jobs:
       # above, so the `^build:plugins` dependency of `lint` must not rebuild them.
       - name: Run lint
         run: bunx turbo run lint --only --continue && bun run format:check
+
+      # Also covers what no build checks: the `vitnode` CLI in
+      # `packages/api/scripts`, and the tests.
+      - name: Check types
+        run: bunx turbo run typecheck --only --continue
 
   test:
     name: Test

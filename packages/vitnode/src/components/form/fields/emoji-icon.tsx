@@ -6,12 +6,11 @@ import {
 } from "@vitnode/api/lib/emoji-icon";
 
 import { EmojiIconPicker } from "@/components/ui/emoji-icon-picker";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 /**
  * An emoji or Phosphor icon picker for an `AutoForm` string field. Stores
@@ -25,25 +24,19 @@ export const AutoFormEmojiIcon = ({
   tip,
   otherProps: { isOptional },
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   ...props
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof EmojiIconPicker>, "onChange" | "value">) => {
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <EmojiIconPicker
           onBlur={field.onBlur}
@@ -54,9 +47,6 @@ export const AutoFormEmojiIcon = ({
           {...props}
         />
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

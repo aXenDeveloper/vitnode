@@ -1,4 +1,8 @@
-import { SpinnerGapIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowCounterClockwiseIcon,
+  PaperPlaneTiltIcon,
+  SpinnerGapIcon,
+} from "@phosphor-icons/react/ssr";
 import { manifest } from "@vitnode/api/manifest";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -22,7 +26,6 @@ type Status = "done" | "error" | "form" | "streaming";
 
 export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
   const t = useTranslations("admin.system.integrations.ai.test");
-  const tError = useTranslations("core.global.errors");
   const [model, setModel] = React.useState(models[0]?.id ?? "");
   const [prompt, setPrompt] = React.useState("");
   const [status, setStatus] = React.useState<Status>("form");
@@ -59,11 +62,11 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
         path: "/test-ai",
         method: "post",
         args: { body: { model, prompt } },
-        options: { credentials: "include", signal: controller.signal },
+        options: { signal: controller.signal },
       });
 
       if (!res.ok || !res.body) {
-        setError((await res.text()) || tError("internal_server_error"));
+        setError((await res.text()) || null);
         setStatus("error");
 
         return;
@@ -108,7 +111,6 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
       }
 
       if (!received.trim()) {
-        setError(tError("internal_server_error"));
         setStatus("error");
 
         return;
@@ -132,10 +134,18 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
     return (
       <div className="flex flex-col gap-4">
         <Alert variant="destructive">
-          <AlertTitle>{tError("title")}</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertTitle>{t("error.title")}</AlertTitle>
+          <AlertDescription>
+            <p>{t("error.desc")}</p>
+            {error ? (
+              <p className="text-muted-foreground text-xs break-words">
+                {error}
+              </p>
+            ) : null}
+          </AlertDescription>
         </Alert>
         <Button onClick={reset} variant="outline">
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
           {t("try_again")}
         </Button>
       </div>
@@ -145,13 +155,16 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
   if (status === "streaming" || status === "done") {
     return (
       <div className="flex flex-col gap-4">
-        <div className="bg-muted max-h-80 min-h-24 overflow-y-auto rounded-md p-4 text-sm whitespace-pre-wrap">
+        <div
+          aria-busy={status === "streaming"}
+          aria-live="polite"
+          className="bg-muted max-h-80 min-h-24 overflow-y-auto rounded-md p-4 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap"
+        >
           {text}
           {status === "streaming" ? (
             <SpinnerGapIcon
               aria-hidden
-              className="ms-1 inline size-4 animate-spin align-text-bottom"
-              weight="duotone"
+              className="ms-1 inline size-4 align-text-bottom motion-safe:animate-spin"
             />
           ) : null}
         </div>
@@ -161,6 +174,7 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
           </Button>
         ) : (
           <Button onClick={reset} variant="outline">
+            <ArrowCounterClockwiseIcon aria-hidden="true" />
             {t("ask_again")}
           </Button>
         )}
@@ -211,6 +225,7 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
       </div>
 
       <Button disabled={!prompt.trim()} type="submit">
+        <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
         {t("submit")}
       </Button>
     </form>

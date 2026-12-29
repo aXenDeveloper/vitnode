@@ -7,16 +7,16 @@
       },
       "title": "Your VitNode app is running",
       "desc": {
-        "signed_in": "You are signed in as {name}. Open the AdminCP to configure the site.",
-        "guest": "Create an account or sign in, then open the AdminCP to configure the site. On a fresh install the first registered member becomes the administrator."
+        "signed_in": "You’re signed in as {name}. Open the AdminCP to configure the site.",
+        "guest": "Create an account or sign in, then open the AdminCP to configure the site. On a fresh install, the first member to register becomes the administrator."
       },
       "create_account": "Create an account",
       "open_admin": "Open AdminCP",
       "next_steps": "Next steps",
       "steps": {
         "register": {
-          "title": "Register",
-          "desc": "Create a member account. On a fresh install the first one becomes the administrator."
+          "title": "Create an account",
+          "desc": "On a fresh install, the first account becomes the administrator."
         },
         "admin": {
           "title": "AdminCP",
@@ -31,7 +31,7 @@
           "desc": "Project website, release notes and community links."
         }
       },
-      "replace_hint": "This page lives in <code>src/routes/_main/index.tsx</code>. Replace it whenever you are ready."
+      "replace_hint": "This page lives in <code>src/routes/_main/index.tsx</code>. Replace it whenever you’re ready."
     },
     "footer": {
       "powered_by": "Powered by <link>VitNode</link>",

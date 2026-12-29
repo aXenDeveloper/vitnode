@@ -67,8 +67,7 @@ const readHarness = () => {
   vi.spyOn(posts, "editorialService", "get").mockReturnValue(
     () => ({ revisions: { findById } }) as never,
   );
-  // The token freezes both halves, so the reader asks for the translation
-  // revision too - `tr` is what the mint route just put in it.
+  // `tr` is the translation revision the mint route just froze.
   vi.spyOn(posts, "translationEditorialService", "get").mockReturnValue(
     () => ({ findRevision }) as never,
   );
@@ -132,9 +131,6 @@ describe("the base preview mint on a localized content type", () => {
   });
 
   it("binds the token to the default locale", async () => {
-    // Without this the link 404s wherever it points: the public preview route
-    // resolves a locale for every localized read and refuses a token that names
-    // a different one - and a locale-less token names none.
     const { app, findByLocale, service } = await mintHarness();
     service.findById.mockResolvedValue(article);
     findByLocale.mockResolvedValue({

@@ -1,5 +1,9 @@
+import type { PermissionsStaffArgs } from "@vitnode/api/lib/permission-staff";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { defineContentType } from "@vitnode/api/content/define";
+import { field } from "@vitnode/api/content/fields";
 import { toast } from "sonner";
 import { IntlProvider } from "use-intl";
 import {
@@ -12,13 +16,10 @@ import {
   vi,
 } from "vitest";
 
-import type { PermissionsStaffArgs } from "@vitnode/api/lib/permission-staff";
 import type { RegisteredFrontendContentType } from "@/content/index";
 import type { ContentRowData } from "@/views/admin/views/content/table/cells";
 
 import { AdminStaffPermissionProvider } from "@/components/staff-permission/provider";
-import { defineContentType } from "@vitnode/api/content/define";
-import { field } from "@vitnode/api/content/fields";
 import { runInStartRequest } from "@/tests/start-request";
 
 import type { ContentDuplicatedRecord } from "./row-actions";

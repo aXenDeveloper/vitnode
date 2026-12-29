@@ -4,15 +4,15 @@ import { cn } from "cn";
 import React from "react";
 
 import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import { ItemMedia } from "@/components/ui/item";
-
-import { InlineSettingsPage } from "./settings-page-heading";
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 
 /** A row of a settings card; the card brings the horizontal padding. */
 export const SETTINGS_ROW = "flex w-full items-center gap-3 py-3 text-start";
@@ -26,12 +26,13 @@ export const SETTINGS_ROW_BLEED = "-mx-4 px-4 sm:-mx-5 sm:px-5";
 /** The DOM id of a section, which the settings search links to. */
 export const settingsSectionId = (section: string) => `settings-${section}`;
 
-/** A searchable group of settings in a titled frame. */
+/** A searchable group of settings in a titled card. */
 export const SettingsGroup = ({
   action,
   children,
   description,
   footer,
+  icon: Icon,
   list = true,
   section,
   title,
@@ -44,6 +45,8 @@ export const SettingsGroup = ({
   description?: React.ReactNode;
   /** A note or a button under the card. */
   footer?: React.ReactNode;
+  /** The section icon beside the title. */
+  icon?: PhosphorIcon;
   /** Renders the card as a `ul` of `li` rows. Turn off for other content. */
   list?: boolean;
   /** Makes the section a target of the settings search. */
@@ -52,51 +55,54 @@ export const SettingsGroup = ({
   tone?: "danger" | "default";
 }) => {
   const titleId = React.useId();
-  const inline = React.use(InlineSettingsPage);
 
   return (
-    <section
+    <Card
+      render={<section {...props} />}
       aria-labelledby={title ? titleId : undefined}
-      className="min-w-0 scroll-mt-36 outline-none md:scroll-mt-24"
+      className="scroll-mt-36 outline-none md:scroll-mt-24"
       id={section ? settingsSectionId(section) : undefined}
       tabIndex={section ? -1 : undefined}
-      {...props}
     >
-      <Frame
-        className={tone === "danger" ? "ring-destructive/30" : undefined}
+      {title ? (
+        <CardHeader>
+          {Icon && (
+            <CardIcon>
+              <Icon aria-hidden weight="duotone" />
+            </CardIcon>
+          )}
+          <CardTitle
+            className={cn(
+              "flex items-center gap-2",
+              tone === "danger" && "text-destructive",
+            )}
+            id={titleId}
+            // `render` puts the text inside the heading.
+            // react-doctor-disable-next-line react-doctor/heading-has-content
+            render={<h2 />}
+          >
+            {title}
+          </CardTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+          {action && <CardAction>{action}</CardAction>}
+        </CardHeader>
+      ) : null}
+      <CardPanel
+        className={cn(
+          "@container px-4 shadow-none sm:px-5",
+          tone === "danger" && "ring-destructive/30",
+        )}
         data-slot="settings-card"
+        render={list ? <ul /> : <div />}
       >
-        {title ? (
-          <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2">
-            <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
-              <FrameTitle
-                className={cn(
-                  "flex items-center gap-2",
-                  tone === "danger" && "text-destructive",
-                )}
-                id={titleId}
-                // `render` puts the text inside the heading.
-                // react-doctor-disable-next-line react-doctor/heading-has-content
-                render={inline ? <h3 /> : <h2 />}
-              >
-                {title}
-              </FrameTitle>
-              {description && (
-                <FrameDescription>{description}</FrameDescription>
-              )}
-            </div>
-            {action}
-          </div>
-        ) : null}
-        <FramePanel
-          className="@container px-4 sm:px-5"
-          render={list ? <ul /> : <div />}
-        >
-          {children}
-        </FramePanel>
-        {footer ? <FrameFooter>{footer}</FrameFooter> : null}
-      </Frame>
-    </section>
+        {children}
+      </CardPanel>
+      {footer ? (
+        <CardFooter className="text-sm leading-relaxed text-pretty">
+          {footer}
+        </CardFooter>
+      ) : null}
+    </Card>
   );
 };
 
@@ -148,9 +154,11 @@ export const SettingsRow = ({
     >
       <div className="flex min-w-0 flex-1 items-center gap-3 @max-sm:contents">
         {Icon ? (
-          <ItemMedia aria-hidden className="@max-sm:size-8" variant="tile">
-            <Icon aria-hidden weight="duotone" />
-          </ItemMedia>
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
         ) : (
           media
         )}

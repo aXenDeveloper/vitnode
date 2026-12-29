@@ -95,8 +95,6 @@ describe("audiences", () => {
 });
 
 describe("prerequisites", () => {
-  // Every action open except the one named: the action and everything that
-  // needs it are closed to a guest, the rest stay open.
   it.each([
     [
       "view",
@@ -185,12 +183,14 @@ describe("resolveContentAccessRules", () => {
 
     expect(policy).toEqual({
       comment: MEMBERS,
+      create: { mode: "everyone" },
       downloadAttachments: { mode: "everyone" },
       read: MEMBERS,
       view: ROLES_4_5,
     });
     expect(sources).toEqual({
       comment: { kind: "default" },
+      create: { kind: "fallback" },
       downloadAttachments: { kind: "fallback" },
       read: { kind: "scope", scopeId: "parent" },
       view: { kind: "scope", scopeId: "child" },

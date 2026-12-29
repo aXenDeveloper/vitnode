@@ -71,7 +71,7 @@ const FullTextSheet = ({
         {t("full_text")}
       </DialogTrigger>
       <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(42rem,calc(100%-1.5rem))]"
         side="right"
       >
         <SheetHeader className="border-b px-6 pe-12 pt-5 pb-4">
@@ -123,7 +123,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
     try {
       const result = await signOut();
       if (!result.ok) {
-        toast.error(t("error_title"), { description: t("error_desc") });
+        toast.error(t("sign_out_error"), { description: t("error_desc") });
       }
     } finally {
       setPending(null);
@@ -138,7 +138,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       size="sm"
       variant="link"
     >
-      <SignOutIcon aria-hidden="true" weight="duotone" />
+      <SignOutIcon aria-hidden="true" />
       {t("sign_out")}
     </Button>
   );
@@ -257,7 +257,6 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
                       <CaretDownIcon
                         aria-hidden="true"
                         className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
-                        weight="duotone"
                       />
                     </CollapsibleTrigger>
                     <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
@@ -295,7 +294,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
             onClick={() => void onAccept()}
             size="lg"
           >
-            <CheckIcon aria-hidden="true" weight="duotone" />
+            <CheckIcon aria-hidden="true" />
             {t("accept")}
           </Button>
         </div>

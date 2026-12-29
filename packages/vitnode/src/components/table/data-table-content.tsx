@@ -18,6 +18,22 @@ import {
   TableRow,
 } from "../ui/table";
 
+/** Shared surface for the loaded table and its skeleton. */
+export const tableSurfaceClassName =
+  "bg-muted text-foreground min-w-0 rounded-xl p-1.5";
+
+/** Keep the scrollport and its pinned cells on an opaque inner panel. */
+export const tablePanelClassName =
+  "bg-card text-card-foreground ring-border grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg shadow-xs ring-1";
+
+/** Align outer columns with the toolbar and footer in both states. */
+export const tableColumnsClassName = cn(
+  "border-separate border-spacing-0",
+  "[&>*>tr>:is(td,th):first-child]:ps-4 [&>*>tr>:is(td,th):last-child]:pe-4",
+  "[&>*>tr>:is(td,th)]:border-b [&>*>tr>:is(td,th):not(:first-child)]:border-s [&>tbody:last-child>tr:last-child>td]:border-b-0",
+  "[&>tbody>tr>td:not([colspan])]:h-11 [&>thead>tr>th]:h-11",
+);
+
 export type DataTableRowId = number | string;
 
 export interface DataTableTMin {
@@ -71,6 +87,8 @@ export type DataTableProps<T extends DataTableTMin> = Omit<
   React.ComponentProps<typeof SearchDataTable> & {
     /** Adds a checkbox per row and shows these actions while rows are selected. */
     bulkActions?: React.ReactNode;
+    /** Show selection actions in place of pagination on short tables. Defaults to a floating bar. */
+    bulkActionsPlacement?: "floating" | "footer";
     columns?: ColumnDef<T>[];
     /** Replaces the default empty state. */
     customNoResults?: {
@@ -136,30 +154,24 @@ export const DataTableSkeleton = ({
 
   return (
     // The surface the table settles into, band for band — see `ContentDataTable`.
-    <div className="bg-card ring-foreground/10 overflow-hidden rounded-xl shadow-xs ring-1">
+    <div className={tableSurfaceClassName}>
       {header && (
-        <div className="border-foreground/10 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-8 w-40" />
         </div>
       )}
 
       {toolbar && (
-        <div className="border-foreground/10 flex flex-wrap items-center gap-2 border-b px-4 py-3">
-          <Skeleton className="h-9 min-w-0 flex-1" />
-          <Skeleton className="h-9 w-24" />
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-3">
+          <Skeleton className="h-10 min-w-0 flex-1" />
+          <Skeleton className="h-10 w-24" />
         </div>
       )}
 
-      <div>
-        <Table
-          className={cn(
-            "min-w-full [&_td]:px-3 [&_td]:py-3 [&_th]:px-3",
-            "[&_td:first-child]:pl-4 sm:[&_td:first-child]:pl-6 [&_th:first-child]:pl-4 sm:[&_th:first-child]:pl-6",
-            "[&_td:last-child]:pr-4 sm:[&_td:last-child]:pr-6 [&_th:last-child]:pr-4 sm:[&_th:last-child]:pr-6",
-          )}
-        >
-          <TableHeader className="bg-muted/60">
+      <div className={tablePanelClassName}>
+        <Table className={tableColumnsClassName}>
+          <TableHeader>
             <TableRow className="hover:bg-transparent">
               {headerIds.map((hid, i) => (
                 <TableHead key={hid}>
@@ -175,12 +187,12 @@ export const DataTableSkeleton = ({
           </TableHeader>
           <TableBody>
             {rowIds.map((rid, i) => (
-              <TableRow className="h-9" key={rid}>
+              <TableRow key={rid}>
                 {headerIds.map((hid, j) => (
                   <TableCell key={`${rid}-${hid}`}>
                     <Skeleton
                       className={cn(
-                        "h-4",
+                        "h-5",
                         SKELETON_CELL_WIDTHS[
                           (i + j) % SKELETON_CELL_WIDTHS.length
                         ],
@@ -194,17 +206,19 @@ export const DataTableSkeleton = ({
         </Table>
       </div>
 
-      <div className="border-foreground/10 flex w-full flex-col gap-4 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex h-5 items-center">
-          <Skeleton className="h-4 w-40" />
-        </div>
+      <div className="@container">
+        <div className="flex w-full flex-col gap-4 px-4 pt-3 pb-1.5 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+          <div className="flex h-5 items-center">
+            <Skeleton className="h-4 w-40" />
+          </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end sm:gap-6">
-          <Skeleton className="h-8 w-18" />
+          <div className="flex flex-wrap items-center justify-between gap-4 @2xl:justify-end @2xl:gap-6">
+            <Skeleton className="h-8 w-18" />
 
-          <div className="flex items-center gap-1">
-            <Skeleton className="size-9 sm:w-24" />
-            <Skeleton className="size-9 sm:w-20" />
+            <div className="flex items-center gap-1">
+              <Skeleton className="size-8 sm:w-24" />
+              <Skeleton className="size-8 sm:w-20" />
+            </div>
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
+import { providerParam } from "@/views/auth/sso/provider-param";
 
 export interface SsoConnection {
   accountLabel: null | string;
@@ -93,7 +94,7 @@ export const fetchSsoImportPreview: SsoImportPreviewFetcher = async ({
 }) => {
   const response = await fetcher({
     plugin: manifest.id,
-    args: { params: { providerId: encodeURIComponent(providerId) } },
+    args: { params: providerParam(providerId) },
     method: "get",
     module: "users/sso/connections",
     path: "/{providerId}/import",

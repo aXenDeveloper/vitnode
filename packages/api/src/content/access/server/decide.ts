@@ -91,7 +91,7 @@ export const decideContentAccessForScopes = async (
     await contentAccessRequirementsForScopes(c, scopes, action),
   );
 
-/** The four flags for one set of scopes. */
+/** Every flag for one set of scopes. */
 export const contentAccessFlagsForScopes = async (
   c: Context,
   {

@@ -160,10 +160,17 @@ describe("SSO callback results", () => {
     [404, "unknown_provider"],
     [409, "email_exists"],
     [422, "email_unavailable"],
+    [502, "provider_error"],
     [429, "server_error"],
     [500, "server_error"],
   ] as const)("reads %i as %s", (status, reason) => {
     expect(completeSsoResultFromStatus(status)).toEqual({ ok: false, reason });
+  });
+
+  it("tells a visitor who cancelled at the provider from a spent request", () => {
+    expect(
+      completeSsoResultFromStatus(400, { error: "access_denied" }),
+    ).toEqual({ ok: false, reason: "access_denied" });
   });
 
   it("reads 202 as an email to confirm, keeping only a well-formed suggestion", () => {
@@ -412,6 +419,27 @@ describe("SSO callback input normalisation", () => {
       });
     },
   );
+
+  it("reads a signed answer, but never beside a code or with a repeated field", () => {
+    const { state } = params;
+    const openid = "openid.mode=id_res";
+
+    expect(parseSsoCallback({ providerId, query: { openid, state } })).toEqual({
+      ok: true,
+      params: { assertion: { "openid.mode": "id_res" }, providerId, state },
+    });
+    for (const query of [
+      { code: params.code, openid, state },
+      { openid: "openid.mode=a&openid.mode=b", state },
+      { openid: "nothing", state },
+      { openid },
+    ]) {
+      expect(parseSsoCallback({ providerId, query })).toEqual({
+        ok: false,
+        reason: "invalid_callback",
+      });
+    }
+  });
 
   it("feeds its params straight to the callback validator", () => {
     // The one contract between the normaliser and the server function: whatever

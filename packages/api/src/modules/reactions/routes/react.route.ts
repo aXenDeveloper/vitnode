@@ -2,10 +2,10 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { addReaction, ReactionWriteError } from "@/lib/reactions/service";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { reactionTargetOf } from "../lib/target";
 import {
-  json,
   reactionErrorSchema,
   reactionSummarySchema,
   targetFields,
@@ -18,18 +18,13 @@ export const reactRoute = buildRoute({
     description:
       "Add the signed-in member's reaction to one target. When their roles allow one reaction per item, it replaces the previous one. Idempotent",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              ...targetFields,
-              id: z.string().min(1).max(64),
-              reaction: z.string().min(1).max(32),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          ...targetFields,
+          id: z.string().min(1).max(64),
+          reaction: z.string().min(1).max(32),
+        }),
+      ),
     },
     responses: {
       200: json(
@@ -76,18 +71,8 @@ export const reactRoute = buildRoute({
         error: error.code,
         resetsAt: error.resetsAt?.toISOString() ?? null,
       };
-      switch (error.status) {
-        case 401:
-          return c.json(payload, 401);
-        case 403:
-          return c.json(payload, 403);
-        case 409:
-          return c.json(payload, 409);
-        case 429:
-          return c.json(payload, 429);
-        default:
-          return c.json(payload, 404);
-      }
+
+      return c.json(payload, error.status);
     }
   },
 });

@@ -1,6 +1,8 @@
+import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { ZodError } from "zod";
 
 import type { StorageFileUploadResult } from "../../models/storage";
 import type {
@@ -9,20 +11,26 @@ import type {
   ContentFileFieldValue,
   ContentFileRejection,
 } from "../files";
+import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition, ContentFileField } from "../types";
 import type { ContentDatabase } from "./service";
 
 import { core_files, core_files_alt } from "../../database/files";
 import { parseImageDimensions } from "../../lib/api/upload";
+import { checkStaffPermission } from "../../lib/check-staff-permission";
+import { coreStaffPermissions } from "../../lib/core-staff-permissions";
 import {
   contentPrivateAdminFileUrl,
   protectContentPublicRowFiles,
+  richTextFileIdsOf,
 } from "../access/server/files";
 import { CONTENT_FILE_CODES } from "../const";
 import { ContentInputError } from "../errors";
 import { contentFileConstraints, validateContentFile } from "../files";
 import { partitionContentFields } from "../localization";
 import { resolveContentActor } from "./actor";
+import { fileSources, jsonbColumnsOf, referencesFile } from "./file-documents";
+import { findContentModel } from "./model";
 
 export const contentFileFields = (
   definition: AnyContentTypeDefinition,
@@ -123,9 +131,8 @@ const descriptorsByIdOf = (
 ): Map<number, ContentFileDescriptor> => {
   const hasAdapter = !!c.get("core").storage?.adapter;
   const storage = c.get("storage");
-  // A private file has no public URL. Here it is the AdminCP's own download
-  // route (staff only); public reads swap it for the content type's
-  // authorized route.
+  // A private file has only the AdminCP's own staff download route here; public
+  // reads swap it for the content type's authorized route.
   const url = (row: ContentFileRow): string => {
     if (!hasAdapter) return "";
     if (row.visibility === "private") return contentPrivateAdminFileUrl(row.id);
@@ -264,12 +271,32 @@ const describeContentPublicRowFiles = async (
   }));
 };
 
+type ContentValues = Record<string, unknown>;
+
 export interface ContentFileReferenceOptions {
-  existing?: () => Promise<Record<string, unknown>>;
+  /**
+   * Values whose files the write may keep: the record as it is now, or the
+   * revision or the record it copies.
+   */
+  existing?: () => Promise<ContentValues | readonly ContentValues[]>;
+  /**
+   * The record being written. A document may keep a file that any language or
+   * repeatable row of that record already names.
+   */
+  itemId?: ContentId;
+}
+
+export const CONTENT_HELD_FILES: unique symbol = Symbol(
+  "vitnode.content.heldFiles",
+);
+
+export interface ContentHeldFilesOptions {
+  /** @internal Set only by a restore and a duplicate: the values they copy. */
+  [CONTENT_HELD_FILES]?: ContentFileReferenceOptions["existing"];
 }
 
 const isContentFileOriginAllowed = (
-  row: ContentFileOriginRow,
+  row: Pick<ContentFileOriginRow, "metadata" | "userId">,
   {
     callerId,
     contentTypeId,
@@ -280,17 +307,164 @@ const isContentFileOriginAllowed = (
   row.userId === callerId ||
   (staff && row.metadata?.contentTypeId === contentTypeId);
 
+/** Which of `ids` the stored record names: any language, field or row. */
+const recordFileIds = async (
+  c: Context,
+  definition: AnyContentTypeDefinition,
+  itemId: ContentId,
+  ids: readonly number[],
+  tx?: ContentDatabase,
+): Promise<number[]> => {
+  const model = findContentModel(
+    c.get("core")?.contentModels ?? [],
+    definition.id,
+  )?.model;
+  if (!model) return [];
+
+  const held: number[] = [];
+  for (const { files = [], itemId: owner, table } of fileSources(model, true)) {
+    const documents = jsonbColumnsOf(table);
+    const matches = or(
+      ...files.map(column => inArray(column, [...ids])),
+      ...documents.map(column => referencesFile(column, ids)),
+    );
+    if (!owner || !matches) continue;
+
+    const selection: Record<string, PgColumn> = Object.fromEntries(
+      [...files, ...documents].map((column, index) => [String(index), column]),
+    );
+    // One transaction, one connection: its statements run in turn anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    const rows = await (tx ?? c.get("db"))
+      .select(selection)
+      .from(table)
+      .where(and(eq(owner, itemId), matches));
+    for (const value of rows.flatMap(row => Object.values(row))) {
+      held.push(...fileIdsOfValue(value), ...richTextFileIdsOf(value));
+    }
+  }
+
+  return held;
+};
+
+const DOCUMENT_FILES_BATCH = 1000;
+
+/**
+ * Stops staff from naming someone else's private file in a document: a
+ * published document lets its readers download the files it names.
+ *
+ * Only private files are refused - a public one is open to anyone by its URL -
+ * and never one the record already holds, nor any for an admin with "Download
+ * files", who can read every stored file anyway. An id without a file is refused
+ * the same way: ids are handed out in order, so a document could otherwise name
+ * the next private upload before it exists. Member writes have their own, stricter check in the
+ * public write service, so a moderator can approve a member's document.
+ *
+ * @throws {ZodError} Naming the field, so routes answer the same
+ * `CONTENT_INVALID_INPUT` as for any other value a field refuses.
+ */
+const assertContentDocumentFiles = async (
+  c: Context,
+  definition: AnyContentTypeDefinition,
+  values: ContentValues,
+  tx: ContentDatabase | undefined,
+  { existing, itemId }: ContentFileReferenceOptions,
+): Promise<void> => {
+  const actor = resolveContentActor(c);
+  if (actor.type !== "staff") return;
+
+  const named = new Map<number, string>();
+  for (const [field, value] of Object.entries(values)) {
+    for (const id of richTextFileIdsOf(value)) {
+      if (!named.has(id)) named.set(id, field);
+    }
+  }
+  const ids = [...named.keys()];
+  const foreign = new Set<number>();
+  for (let start = 0; start < ids.length; start += DOCUMENT_FILES_BATCH) {
+    const batch = ids.slice(start, start + DOCUMENT_FILES_BATCH);
+    // One transaction, one connection: its statements run in turn anyway.
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop
+    const rows = await (tx ?? c.get("db"))
+      .select({
+        id: core_files.id,
+        metadata: core_files.metadata,
+        userId: core_files.userId,
+        visibility: core_files.visibility,
+      })
+      .from(core_files)
+      .where(inArray(core_files.id, batch));
+    const byId = new Map(rows.map(row => [row.id, row]));
+    for (const id of batch) {
+      const row = byId.get(id);
+      const allowed =
+        row !== undefined &&
+        (row.visibility !== "private" ||
+          isContentFileOriginAllowed(row, {
+            callerId: actor.userId,
+            contentTypeId: definition.id,
+            staff: true,
+          }));
+      if (!allowed) foreign.add(id);
+    }
+  }
+  if (foreign.size === 0) return;
+
+  for (const id of richTextFileIdsOf(await existing?.())) foreign.delete(id);
+  if (foreign.size > 0 && itemId !== undefined) {
+    for (const id of await recordFileIds(
+      c,
+      definition,
+      itemId,
+      [...foreign],
+      tx,
+    )) {
+      foreign.delete(id);
+    }
+  }
+  if (foreign.size === 0) return;
+  if (
+    await checkStaffPermission(c, {
+      ...coreStaffPermissions.admin.files.canDownload,
+      type: "admin",
+    })
+  ) {
+    return;
+  }
+
+  const fields = new Set([...foreign].map(id => named.get(id) ?? ""));
+  throw new ZodError(
+    [...fields].map(field => ({
+      code: "custom" as const,
+      input: undefined,
+      message:
+        "The document uses a file that doesn't exist or that you can't add to it.",
+      path: [field],
+    })),
+  );
+};
+
+/**
+ * Refuses files the write may not store: a file field needs an existing file
+ * of an allowed origin that fits the field, and a rich-text document written in
+ * the AdminCP can't add another person's private file.
+ *
+ * @throws {ContentFileReferenceError} For a file field.
+ * @throws {ZodError} For a file inside a document.
+ */
 export const assertContentFileReferences = async (
   c: Context,
   definition: AnyContentTypeDefinition,
   values: Record<string, unknown>,
   tx?: ContentDatabase,
-  { existing }: ContentFileReferenceOptions = {},
+  options: ContentFileReferenceOptions = {},
 ): Promise<void> => {
+  await assertContentDocumentFiles(c, definition, values, tx, options);
+
+  const { existing } = options;
   const files = contentFileFields(definition);
-  // One entry per (field, id) pair, in payload order, so a gallery contributes
-  // as many checks as it has entries and a field the payload says nothing about
-  // contributes none.
+  // One entry per (field, id) pair, in payload order: as many as a gallery has
+  // entries, none for an absent field.
   const named = Object.keys(files).flatMap(name =>
     (files[name].multiple
       ? Array.isArray(values[name])
@@ -318,8 +492,10 @@ export const assertContentFileReferences = async (
       .map(row => row.id),
   );
   if (foreign.size > 0 && existing) {
-    const held = fileIdsOf(Object.keys(files), await existing());
-    for (const id of held) foreign.delete(id);
+    const names = Object.keys(files);
+    for (const held of [await existing()].flat()) {
+      for (const id of fileIdsOf(names, held)) foreign.delete(id);
+    }
   }
 
   const byId = descriptorsByIdOf(
@@ -355,12 +531,9 @@ export const assertContentFileReferences = async (
 };
 
 /**
- * A file identifier a content write may not store.
- *
- * A `ContentInputError`, so a route that knows nothing about files still answers
- * 400. `code` and `field` are carried so one that does can say which rule refused
- * which input, exactly as `ContentAdvancedInputError` does for a missing relation
- * target - and `rethrowAsHttpError` answers with all three.
+ * A file identifier a content write may not store. A `ContentInputError`, so a
+ * route that knows nothing about files still answers 400; `code` and `field`
+ * say which rule refused which input.
  */
 export class ContentFileReferenceError extends ContentInputError {
   constructor({
@@ -384,31 +557,22 @@ export class ContentFileReferenceError extends ContentInputError {
 
   readonly code: ContentFileRejection["code"];
   /**
-   * The sentence as it was written, for the response body.
-   *
-   * `Error.message` is not it: `ContentEngineError` prefixes every message with
-   * `[Content Engine] <contentTypeId>: ` so a misconfigured plugin is obvious in
-   * a log, and that prefix is exactly the internal detail a form must not show
-   * an editor. Kept beside it rather than by stripping it back off, which would
-   * be string surgery on a format that exists for the log's benefit.
+   * The sentence as it was written, for the response body. `Error.message`
+   * carries the `[Content Engine] <contentTypeId>: ` prefix, which is for logs
+   * and not for an editor.
    */
   readonly detail: string;
   readonly field: string;
 }
 
 /**
- * The `core_files` ids a revision snapshot names.
+ * The `core_files` ids a revision snapshot names, for the revision pin table: a
+ * named file has to refuse deletion while the snapshot is retained, although
+ * the content row's own foreign key stops protecting it once the field moves
+ * on.
  *
- * What the revision pin table is built from: a snapshot records
- * `{ coverImage: 42 }`, and 42 has to stay deletable-refusing for as long as that
- * snapshot is retained - the content row's own foreign key stops protecting it the
- * moment the field is pointed somewhere else.
- *
- * A gallery is recorded as `{ gallery: [7, 3, 9] }`, so every entry is pinned
- * individually. That matters more here than for a single field: removing one
- * image from a gallery drops exactly one junction row, and without a pin that
- * one file becomes deletable while every retained revision still shows it.
- * Deduplicated, so a file used by two fields of the same record is one pin.
+ * Every gallery entry is pinned individually, and a file used by two fields of
+ * the record is one pin.
  */
 export const contentSnapshotFileIds = (
   definition: AnyContentTypeDefinition,
@@ -421,12 +585,9 @@ export const contentSnapshotFileIds = (
 };
 
 /**
- * The descriptor for a file that was just uploaded.
- *
- * Built from what `StorageModel.upload` returns rather than by reading the row
- * back: the insert already returned the id, and the upload already knows the
- * stored name, media type, size and pixel dimensions. One fewer round trip, and
- * the same allowlisted shape a later read produces.
+ * The descriptor for a file that was just uploaded, built from what
+ * `StorageModel.upload` returns instead of reading the row back. The same
+ * allowlisted shape a later read produces.
  */
 export const contentFileDescriptorFromUpload = (
   result: StorageFileUploadResult,
@@ -435,8 +596,7 @@ export const contentFileDescriptorFromUpload = (
   mimeType: result.mimeType,
   name: result.name,
   size: result.size,
-  // A private upload has no public URL; the AdminCP shows it through its own
-  // staff-only route.
+  // A private upload has no public URL, only the AdminCP's staff-only route.
   url: result.url === "" ? contentPrivateAdminFileUrl(result.id) : result.url,
   ...(result.dimensions
     ? { height: result.dimensions.height, width: result.dimensions.width }

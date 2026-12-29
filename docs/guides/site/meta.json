@@ -1,0 +1,19 @@
+{
+  "title": "Site settings",
+  "icon": "SlidersHorizontal",
+  "pages": [
+    "identity",
+    "tags",
+    "../../dev/navigation-admincp",
+    "../../dev/widgets/visual-editor",
+    "../../dev/reactions/manage-reactions",
+    "../../dev/notifications/admincp",
+    "../../dev/ai/admin",
+    "../legal-documents",
+    "cookies",
+    "../site-offline-mode",
+    "---Updates---",
+    "../../dev/updates/admin",
+    "../../dev/updates/alerts"
+  ]
+}

@@ -1,8 +1,4 @@
 import { defineConfig } from "oxlint";
-import { fileURLToPath } from "node:url";
-
-const resolvePlugin = specifier =>
-  fileURLToPath(import.meta.resolve(specifier));
 
 export default defineConfig({
   plugins: ["react"],
@@ -45,24 +41,6 @@ export default defineConfig({
   overrides: [
     {
       files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
-      rules: {
-        "react-you-might-not-need-an-effect/no-derived-state": "warn",
-        "react-you-might-not-need-an-effect/no-chain-state-updates": "warn",
-        "react-you-might-not-need-an-effect/no-event-handler": "warn",
-        "react-you-might-not-need-an-effect/no-adjust-state-on-prop-change":
-          "warn",
-        "react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change":
-          "warn",
-        "react-you-might-not-need-an-effect/no-pass-live-state-to-parent":
-          "warn",
-        "react-you-might-not-need-an-effect/no-pass-data-to-parent": "warn",
-        "react-you-might-not-need-an-effect/no-external-store-subscription":
-          "warn",
-        "react-you-might-not-need-an-effect/no-initialize-state": "warn",
-      },
-      jsPlugins: [
-        resolvePlugin("eslint-plugin-react-you-might-not-need-an-effect"),
-      ],
       globals: {
         AbortController: "readonly",
         AbortSignal: "readonly",

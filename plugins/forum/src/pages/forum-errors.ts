@@ -1,18 +1,25 @@
 import type { ContentPublicWriteRejection } from "@vitnode/core/content";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { setFormFieldError } from "@vitnode/core/components/form/auto-form";
 import { parseContentPublicWriteRejection } from "@vitnode/core/content";
+import { invalidateSession } from "@vitnode/core/tanstack/auth";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 type FormApi = Parameters<typeof setFormFieldError>[0];
 
 const ISSUE_MESSAGE_KEYS = {
+  access_denied: "issues.access_denied",
+  approval_required: "issues.approval_required",
   edit_window_closed: "issues.edit_window_closed",
+  files_too_large: "issues.files_too_large",
   filtered_word: "issues.filtered_word",
   moderators_only: "issues.moderators_only",
   new_member_link: "issues.new_member_link",
   not_writable: "issues.not_writable",
+  posting_restricted: "issues.posting_restricted",
+  too_many_tags: "issues.too_many_tags",
   unavailable: "issues.unavailable",
 } as const;
 
@@ -40,16 +47,43 @@ const isPlacementField = (
   field !== null && field in FIELD_ISSUE_MESSAGE_KEYS;
 
 /**
+ * Whether a refused create means the forum no longer takes topics from this
+ * member: its access rules changed, or it is hidden from them now.
+ */
+export const isForumAccessLost = async (
+  response: Response,
+): Promise<boolean> => {
+  if (response.status === 404) return true;
+  if (response.status !== 403) return false;
+  const rejection = parseContentPublicWriteRejection(
+    await response
+      .clone()
+      .json()
+      .catch(() => null),
+  );
+
+  return (
+    rejection?.issues.some(
+      issue => issue.code === "access_denied" && issue.field === null,
+    ) ?? false
+  );
+};
+
+/**
  * Turns a refused public write into field errors where the form has the field,
  * and one toast for everything else - a closed edit window, a moderators-only
  * forum, a comment that can no longer be answered.
  */
 export const useForumRejection = (formFields: readonly string[]) => {
   const t = useTranslations("@vitnode/forum.forums.errors");
+  const queryClient = useQueryClient();
 
   const messageOf = (code: string, field: null | string, message = "") => {
+    // On a field it is about that value - a tag kept for other roles - and
+    // not about the forum.
+    if (code === "access_denied" && field !== null) return t("invalid");
     if (isKnownIssueCode(code) && code !== "unavailable") {
-      // A filtered word's `message` is the words to remove.
+      // `message` is what the text names: the words to remove, or the limit.
       return t(ISSUE_MESSAGE_KEYS[code], { words: message });
     }
     if (isPlacementField(field)) return t(FIELD_ISSUE_MESSAGE_KEYS[field]);
@@ -61,6 +95,11 @@ export const useForumRejection = (formFields: readonly string[]) => {
     const rejection = parseContentPublicWriteRejection(
       await response.json().catch(() => null),
     );
+
+    // Restricted while the form was open: the page shows it from now on.
+    if (rejection?.issues.some(issue => issue.code === "posting_restricted")) {
+      void invalidateSession(queryClient);
+    }
 
     const unmatched = (rejection?.issues ?? []).filter(issue => {
       if (!form || issue.field === null || !formFields.includes(issue.field)) {

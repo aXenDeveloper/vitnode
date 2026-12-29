@@ -30,12 +30,8 @@ export const AutoFormRadioGroup = ({
   label,
   labelRight,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   description,
   otherProps: { enum: enumValues = [], isOptional },
   labels = [],
@@ -77,9 +73,12 @@ export const AutoFormRadioGroup = ({
       <FormControl>
         <RadioGroup
           disabled={props.disabled}
-          onValueChange={field.onChange}
           value={field.value ?? null}
           {...props}
+          onValueChange={(value, eventDetails) => {
+            field.onChange(value);
+            props.onValueChange?.(value, eventDetails);
+          }}
         >
           {values.map(({ value, label, description, disabled, tip }) =>
             variant === "default" ? (

@@ -1,18 +1,18 @@
 import type { Context } from "hono";
 
-import { ensureServerSecret } from "@/lib/server-secret";
+import { ensureServerSecret, readServerSecret } from "@/lib/server-secret";
 
 const KEY_NAME = "secret_box_v1";
 const VERSION = "v1";
 const IV_BYTES = 12;
+const KEY_BYTES = 32;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const keys = new Map<string, Promise<CryptoKey>>();
 
-const loadKey = async (c: Context): Promise<CryptoKey> => {
-  const secret = await ensureServerSecret(c.get("db"), KEY_NAME);
+const importKey = async (secret: string): Promise<CryptoKey> => {
   let key = keys.get(secret);
   if (!key) {
     key = crypto.subtle.importKey(
@@ -26,6 +26,30 @@ const loadKey = async (c: Context): Promise<CryptoKey> => {
   }
 
   return await key;
+};
+
+/**
+ * The key behind {@link sealSecret} and {@link openSecret}, for
+ * {@link openWithKey} inside a transaction: the first use reads the database
+ * on a connection of its own, so load it before the transaction starts.
+ */
+export const loadSecretBoxKey = async (c: Context): Promise<CryptoKey> =>
+  await importKey(await ensureServerSecret(c.get("db"), KEY_NAME));
+
+/**
+ * The same key as the database has it right now, or `null` when it is missing
+ * or unusable. Unlike {@link loadSecretBoxKey} it never creates one and trusts
+ * no cached value, and `db` may be an open transaction.
+ */
+export const readSecretBoxKey = async (
+  db: Parameters<typeof readServerSecret>[0],
+): Promise<CryptoKey | null> => {
+  const secret = await readServerSecret(db, KEY_NAME);
+  if (!secret || Buffer.from(secret, "base64").length !== KEY_BYTES) {
+    return null;
+  }
+
+  return await importKey(secret);
 };
 
 /**
@@ -54,11 +78,18 @@ export const sealSecret = async (
   c: Context,
   purpose: string,
   plain: string,
+): Promise<string> =>
+  await sealWithKey(await loadSecretBoxKey(c), purpose, plain);
+
+export const sealWithKey = async (
+  key: CryptoKey,
+  purpose: string,
+  plain: string,
 ): Promise<string> => {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const data = await crypto.subtle.encrypt(
     { additionalData: encoder.encode(purpose), iv, name: "AES-GCM" },
-    await loadKey(c),
+    key,
     encoder.encode(plain),
   );
 
@@ -79,13 +110,19 @@ export const openSecret = async (
   c: Context,
   purpose: string,
   sealed: string,
+): Promise<string> =>
+  await openWithKey(await loadSecretBoxKey(c), purpose, sealed);
+
+export const openWithKey = async (
+  key: CryptoKey,
+  purpose: string,
+  sealed: string,
 ): Promise<string> => {
   const [version, iv, data, extra] = sealed.split(".");
   if (version !== VERSION || !iv || !data || extra !== undefined) {
     throw new SecretBoxError();
   }
 
-  const key = await loadKey(c);
   try {
     const plain = await crypto.subtle.decrypt(
       {

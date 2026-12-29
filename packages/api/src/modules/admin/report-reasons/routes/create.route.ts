@@ -10,7 +10,8 @@ import { multiLangAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { MODERATION_LIMITS } from "@/lib/moderation/const";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { LOCK_REASONS } from "../lib/reason-rows";
 import { saveReasonWords } from "../lib/reason-words";
@@ -24,10 +25,7 @@ export const createReportReasonAdminRoute = buildRoute({
     description:
       "Add a report reason at the end of the list (Admin only). Members see it in the report dialog right away. There can be at most 10 reasons",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: reasonBody } },
-      },
+      body: jsonBody(reasonBody),
     },
     responses: {
       201: json(z.object({ id: z.number() }), "Report reason created"),

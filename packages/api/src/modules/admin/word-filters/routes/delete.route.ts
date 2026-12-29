@@ -7,7 +7,8 @@ import { wordFilterDeletedEvent } from "@/events/spam";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetWordFilters } from "@/lib/moderation/spam/settings";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { idParams } from "../word-filters.schema";
 

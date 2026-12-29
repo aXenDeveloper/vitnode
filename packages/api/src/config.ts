@@ -9,10 +9,9 @@ import { secureHeaders } from "hono/secure-headers";
 
 import type { VitNodeApiConfig } from "@/vitnode.config";
 
-import {
-  createBlockRegistry,
-  setDefaultBlockRegistry,
-} from "@/blocks/registry";
+import { setDefaultBlockRegistry } from "@/blocks/registry";
+import { CONTENT_HIDDEN_HEADER } from "@/content/const";
+import { prepareApiPlugins } from "@/lib/api-plugins";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { createCacheClient } from "@/lib/cache-client";
 import { clientIpMiddleware } from "@/lib/client-ip";
@@ -29,15 +28,9 @@ import {
   pageCacheRuntime,
   pageCacheStoreFor,
 } from "@/page-cache/store.server";
-import { newBuildPluginApiCore } from "@/plugin";
 import { initRealtimePubSub } from "@/ws/registry";
 import { isWorkerdRuntime, realtimeScopeRequirement } from "@/ws/runtime";
 
-import {
-  assertPluginContentModules,
-  generatedContentModules,
-  packageContentModules,
-} from "./lib/content-modules";
 import { bodyLimitMiddleware } from "./middlewares/body-limit.middleware";
 import {
   globalAdminMiddleware,
@@ -147,18 +140,8 @@ export function VitNodeAPI({
     }
   }
 
-  const plugins = [newBuildPluginApiCore, ...vitNodeApiConfig.plugins];
-
-  assertPluginContentModules({
-    loader: vitNodeApiConfig.contentModules
-      ? generatedContentModules(vitNodeApiConfig.contentModules)
-      : packageContentModules(),
-    plugins,
-  });
-
-  setDefaultBlockRegistry(
-    createBlockRegistry(plugins.flatMap(plugin => plugin.blocks ?? [])),
-  );
+  const { blockRegistry, plugins } = prepareApiPlugins(vitNodeApiConfig);
+  setDefaultBlockRegistry(blockRegistry);
 
   // The generated document names every route, parameter and response shape in
   // the install, including the admin tree - a map of the attack surface, handed
@@ -226,7 +209,12 @@ export function VitNodeAPI({
   app.use(
     cors({
       ...corsConfig,
-      exposeHeaders: exposeRateLimitHeaders(corsConfig.exposeHeaders),
+      // A page reads these from a response, and its API may be on another
+      // origin.
+      exposeHeaders: exposeRateLimitHeaders([
+        ...(corsConfig.exposeHeaders ?? []),
+        CONTENT_HIDDEN_HEADER,
+      ]),
     }),
   );
   app.use(
@@ -237,12 +225,10 @@ export function VitNodeAPI({
       },
     ),
   );
-  // Nothing bounded a request body before this. `POST /sign_in` reads its JSON
-  // and then runs scrypt unconditionally, so a body the server is willing to
-  // buffer is memory *and* CPU an unauthenticated caller gets to choose the size
-  // of. Uploads are the one thing that legitimately needs room, and they are
-  // bounded per field by the Content Engine's own `maxBytes`; this is the outer
-  // wall, and `maxBodySize` moves it for an install that stores large media.
+  // `POST /sign_in` reads its JSON and then runs scrypt unconditionally, so
+  // without a limit an unauthenticated caller chooses how much memory and CPU it
+  // costs. Uploads are bounded per field by the Content Engine's own `maxBytes`;
+  // this is the outer wall, and `maxBodySize` moves it.
   app.use(
     "*",
     bodyLimitMiddleware({

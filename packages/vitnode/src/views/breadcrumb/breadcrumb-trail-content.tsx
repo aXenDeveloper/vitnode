@@ -37,7 +37,9 @@ export const BreadcrumbTrailContent = ({
       )}
     >
       <BreadcrumbList
-        className={cn(scrollable && "flex-nowrap whitespace-nowrap")}
+        className={cn(
+          scrollable && "flex-nowrap whitespace-nowrap [&>li]:shrink-0",
+        )}
       >
         {entries.map((entry, index) => (
           <Fragment key={entry.key}>

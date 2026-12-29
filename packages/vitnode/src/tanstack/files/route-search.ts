@@ -54,9 +54,8 @@ export const normalizeMyFilesRouteSearch = (
     ...(first === undefined || first === DEFAULT_PAGE_SIZE
       ? {}
       : { first: Number(first) }),
-    // `last` is never dropped: paging *backwards* at the default size is a
-    // different request from not paging at all, and the parameter is what says
-    // so.
+    // `last` is never dropped: paging backwards at the default size is a
+    // different request from not paging at all.
     ...(last === undefined ? {} : { last: Number(last) }),
     ...(order === undefined ? {} : { order }),
     ...(orderBy === undefined ? {} : { orderBy }),

@@ -1,0 +1,127 @@
+---
+title: Custom editor host
+description: Open the visual editor on widgets in your own storage, such as a record's blocks() field, with ContentEditorRuntime and a save adapter.
+icon: Plug
+---
+
+Host the visual editor yourself when widgets live outside core's [editable pages](/docs/dev/widgets/editable-pages), such as in a record's [`blocks()` field](/docs/dev/widgets/blocks-field). You open the editor, and your adapter and route save the widgets.
+
+| Core provides | You provide |
+| --- | --- |
+| The editor, loaded on first use | When editing is allowed, and the button that opens it |
+| The sidebar, drag and drop and properties panel | Loading the widgets in your route |
+| The save payload, with each zone's baseline | A save route that checks permissions and conflicts |
+| Error, conflict and unsaved-changes handling | Updating your page with what was stored |
+
+## Before you begin
+
+- A page that renders its widgets in [content zones](/docs/dev/widgets/content-zones).
+- A route that stores those widgets and checks the permission. The adapter only calls it; the route refuses a save.
+
+## Wrap the zones in ContentEditorRuntime
+
+```tsx
+import { ContentEditorRuntime } from "@vitnode/core/widgets/edit";
+import { ContentZone } from "@vitnode/core/widgets/zone";
+import { useState } from "react";
+
+const [editing, setEditing] = useState(false);
+
+<>
+  {canEdit ? <button onClick={() => setEditing(true)}>Edit widgets</button> : null}
+
+  <ContentEditorRuntime adapter={adapter} enabled={editing} onExit={() => setEditing(false)}>
+    <ContentZone id="content" blocks={zones.content} registry={blocksRegistry} />
+  </ContentEditorRuntime>
+</>;
+```
+
+| Prop | Required | Description |
+| --- | --- | --- |
+| `enabled` | yes | `false` renders the children only. `true` loads and opens the editor. |
+| `children` | yes | The page. Every `ContentZone` inside becomes editable. |
+| `adapter` | no | Where **Save** sends its payload. Without one, **Save** says there is nowhere to save. |
+| `onExit` | no | Called by **Finish editing**, after the unsaved-changes prompt. |
+
+The user menu's **Edit widgets** entry exists only for editable pages, so draw your own button. Hiding it is only a courtesy: the save route must check the permission again.
+
+## Write the adapter
+
+The editor never makes a request. **Save** calls your adapter's `save` with a `VisualEditorSaveInput`:
+
+```ts
+import type {
+  VisualEditorAdapter,
+  VisualEditorSaveInput,
+  VisualEditorSaveResult,
+} from "@vitnode/core/editor/adapter";
+```
+
+| Field | Description |
+| --- | --- |
+| `zones` | Every zone on the page, keyed by id, emptied ones included |
+| `changedZoneIds` | The zones that differ from what loaded. Write only these |
+| `expectedZones` | For each changed zone, the widgets it started from. Compare with what is stored to refuse a save that would overwrite somebody else's |
+
+| `save` does | The editor |
+| --- | --- |
+| Resolves | Marks itself saved |
+| Throws anything | Keeps every change and shows an error |
+| Throws `{ refusal: "message" }` | Shows your message and keeps every change |
+| Throws `{ refusal, conflict: true }` | Shows **Someone else saved this page first** and keeps every change |
+
+This adapter saves a page record's `content` zone through a route of your own:
+
+```tsx
+import type { VisualEditorAdapter } from "@vitnode/core/editor/adapter";
+
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+import { manifest } from "@/manifest.gen";
+
+const adapter: VisualEditorAdapter = {
+  save: async ({ changedZoneIds, expectedZones, zones }) => {
+    if (!changedZoneIds.includes("content")) return;
+
+    // Your route: checks the permission, compares `expected` with what is
+    // stored (409 when it differs) and stores `content`.
+    const response = await fetcher({
+      plugin: manifest.id,
+      method: "put",
+      module: "admin/pages",
+      path: "/{id}/content",
+      args: {
+        params: { id: page.id },
+        body: { content: zones.content, expected: expectedZones.content },
+      },
+    });
+
+    if (!response.ok) {
+      throw {
+        conflict: response.status === 409,
+        refusal: `Saving answered ${response.status}. Nothing was stored.`,
+      };
+    }
+
+    const stored = await response.json();
+    setZones(current => ({ ...current, content: stored.content }));
+
+    return { zones: { content: stored.content } };
+  },
+};
+```
+
+- **Return what you stored.** The API may normalise what it was sent. The editor rebases onto the returned zones, so the next save is not stale.
+- **Update your page's state** with it, so **Finish editing** shows the saved page without a reload.
+- **Write only `changedZoneIds`.** Never fill missing zones with defaults; a zone not in the payload stays as stored.
+
+## Rules for the host
+
+- **Load before you edit.** If reading the widgets fails, show an error and keep the editor closed. Otherwise the next **Save** writes the empty zone over the real content.
+- **Changes from outside.** When your page re-renders with new widgets, a zone without unsaved changes adopts them. A zone with unsaved changes keeps them until **Save** or **Discard**.
+- **Context.** In edit mode, widgets render inside the editor's React tree. Context from your app root reaches them; a provider between your page and a `ContentZone` does not.
+- **Widget state restarts.** Entering edit mode re-creates each widget's component, so a playing video inside a widget resets. The rest of the page keeps its state.
+
+## Bundle cost
+
+`@vitnode/core/widgets/edit` imports React and a few small modules, not the editor. The editor loads with a dynamic `import()` the first time `enabled` turns `true`, and a test in `@vitnode/core` fails if the editor reaches the public bundle. The editor mounts beside your page, so opening it never remounts the page.

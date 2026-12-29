@@ -24,6 +24,10 @@ const hubCommandSchema = z.discriminatedUnion("type", [
     userId,
   }),
   z.strictObject({
+    type: z.literal("closeUsers"),
+    userIds: z.array(userId).max(VITNODE_HUB_MAX_BATCH),
+  }),
+  z.strictObject({
     data: json,
     id,
     type: z.literal("sendToUser"),

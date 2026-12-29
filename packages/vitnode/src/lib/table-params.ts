@@ -1,11 +1,6 @@
 /**
- * The primitives every table's URL parameters are read through.
- *
- * Only the parts that are genuinely the same everywhere: which of a repeated
- * parameter counts, how a value that is not a string becomes one, and what a
- * usable page size is. Which columns may be sorted by, whether there is a
- * search box, what the default page size is and which statuses a filter
- * accepts are each table's own policy and stay with that table.
+ * The primitives every table's URL parameters are read through. Sortable
+ * columns, search, default page size and filters stay each table's own policy.
  */
 
 /** The first value for a key, since only one can reach the API. */

@@ -27,7 +27,7 @@ const scopeOf = (report: AuditedReport) =>
 /**
  * Runs one moderator operation on a report: every audit entry written inside -
  * the report's own and any its action causes, such as hiding the reported
- * post - is attributed to the ModeratorCP and to the report's moderation
+ * post - is attributed to the ModCP and to the report's moderation
  * scope, so a moderator of that scope (and only of that scope) sees it.
  */
 export const withReportAudit = async <TResult>(

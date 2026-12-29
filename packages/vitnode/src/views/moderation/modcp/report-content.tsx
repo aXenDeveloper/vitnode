@@ -199,29 +199,35 @@ const ModcpReportDetailView = ({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/modcp-detail flex flex-col gap-6">
       <header>
         <h1 className="text-foreground flex flex-wrap items-center gap-x-3 gap-y-2 text-2xl font-semibold tracking-tight text-balance">
           <span
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tracking-normal",
+              "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold tracking-normal",
               TONE_SURFACE[REASON_TONE],
             )}
           >
-            <FlagIcon aria-hidden className="size-4" weight="duotone" />
+            <FlagIcon
+              aria-hidden
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             <ReportReasonLabel code={report.reason} />
             <span className="sr-only">:</span>
           </span>
-          {author
-            ? t.rich("heading", {
-                author: () => <PersonName link person={author} />,
-                type: typeLabel,
-              })
-            : (snapshot?.title ?? t("title", { id: report.id }))}
+          <span className="min-w-0 wrap-anywhere">
+            {author
+              ? t.rich("heading", {
+                  author: () => <PersonName link person={author} />,
+                  type: typeLabel,
+                })
+              : (snapshot?.title ?? t("title", { id: report.id }))}
+          </span>
         </h1>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 @3xl/modcp-detail:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="bg-card ring-foreground/5 flex min-w-0 flex-col gap-8 rounded-xl p-4 shadow-xs ring-1 md:p-6 dark:shadow-none">
           <Section title={t("sections.description")}>
             <div className="flex flex-col gap-3">

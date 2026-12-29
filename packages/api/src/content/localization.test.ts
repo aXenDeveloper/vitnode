@@ -45,8 +45,7 @@ describe("partitionContentFields", () => {
       testLocalizedArticleContentType.fields,
     );
 
-    // The generated column order, the schema key order and the migration all
-    // come off this, so it has to be stable rather than merely correct.
+    // The column order, the schema key order and the migration follow this.
     expect(Object.keys(localizedFields)).toEqual(["title", "slug", "body"]);
   });
 
@@ -77,8 +76,6 @@ describe("contentTranslationTableName", () => {
   });
 
   it("stays inside the Postgres identifier limit", () => {
-    // 63 characters is where Postgres truncates silently, and two long names
-    // that differ only past that point would collapse into one index.
     const long = `a_${"very_long_table_name".repeat(4)}`;
     const name = contentTranslationTableName(long);
 
@@ -103,8 +100,6 @@ describe("resolved localization defaults", () => {
   });
 
   it("keeps the configured default locale verbatim, casing included", () => {
-    // `core_languages.code` is the canonical form and the resolver matches
-    // case-insensitively, so the definition is not the place to normalise.
     expect(testLocalizedNoteContentType.localization.defaultLocale).toBe("EN");
   });
 
@@ -139,26 +134,18 @@ describe("resolved localization defaults", () => {
   it("puts every field on one form, localized or not", () => {
     const { admin } = testLocalizedNoteContentType;
 
-    // One form, in declaration order. A localized input renders its own language
-    // switcher, so there is nothing for a second surface to hold.
     expect(admin.form.fields).toEqual(["heading", "slug", "pinned"]);
   });
 
   it("defaults the list and the query surfaces to shared columns only", () => {
     const { admin } = testLocalizedNoteContentType;
 
-    // A localized field is one column on the *translation* table. Showing it is
-    // a display decision the author opts into; ordering, filtering and searching
-    // are SQL on the base table and stay shared-only.
     expect(admin.list.columns).toEqual(["pinned", "updatedAt"]);
     expect(admin.list.searchableFields).toEqual([]);
     expect(admin.list.orderableFields).toEqual([]);
   });
 
   it("falls back to a localized title rather than to none at all", () => {
-    // Every text field here is localized, so there is no shared title. The
-    // AdminCP resolves this one in whichever language the reader is using, which
-    // is a name where the alternative was `#123`.
     expect(testLocalizedNoteContentType.admin.titleField).toBe("heading");
   });
 });
@@ -229,8 +216,7 @@ describe("localization validation", () => {
     ["enum", field.enum({ values: ["a", "b"], defaultValue: "a" })],
     ["user", field.user()],
   ])("rejects a localized %s field at runtime", (_kind, fieldValue) => {
-    // The builders do not accept `localized`, so this is only reachable from
-    // JavaScript or through a cast - which is exactly why the check exists.
+    // Only reachable from JavaScript or through a cast.
     expect(() =>
       defineContentType({
         id: "test.badkind",
@@ -304,9 +290,6 @@ describe("localization validation", () => {
   });
 
   it("shows a localized field in the admin list", () => {
-    // A cell renders a value; it does not order or filter by one. The list
-    // resolves the reader's own language for the whole page in one query, so a
-    // localized column costs nothing per row.
     expect(
       localized({
         admin: {
@@ -317,8 +300,6 @@ describe("localization validation", () => {
   });
 
   it("still refuses to order by a localized field", () => {
-    // The line that has not moved: `orderBy` is SQL on the base table, and a
-    // list ordered per language would make one cursor mean two positions.
     expect(() =>
       localized({
         admin: {
@@ -362,8 +343,6 @@ describe("capability combinations", () => {
     const definition = withCapability({ publication: true });
 
     expect(definition.publication.enabled).toBe(true);
-    // The translation table gains the pair the base table has, so a translation
-    // has a status of its own to be subordinate with.
     expect(
       definition.localization.translationIndexes.map(index => index.on),
     ).toContainEqual(["languageId", "status"]);
@@ -407,9 +386,6 @@ describe("capability combinations", () => {
 
 describe("backward compatibility", () => {
   it("keeps every declared field in `definition.fields`", () => {
-    // The partition is derived, never destructive: the definition still
-    // describes the whole content type, which is what the AdminCP, the docs and
-    // a future migration generator all read.
     expect(Object.keys(testLocalizedArticleContentType.fields)).toEqual([
       "title",
       "slug",

@@ -3,6 +3,8 @@
 import type { NitroPluginConfig } from "nitro/vite";
 import type { Plugin } from "vite";
 
+import type { DocumentSecurity } from "../../tanstack/start/document-headers";
+
 import { vitNodePrerenderGuard } from "./prerender-guard";
 import { vitNodePrerenderedPagesNitroModule } from "./prerendered-pages";
 import { vitNodeStaticManifestNitroGuard } from "./static-manifest-guard";
@@ -29,7 +31,10 @@ const NITRO_BEFORE_VITNODE = `[VitNode] Put vitnode() before nitro() in vite.con
  * @throws When the config has no `nitro()` plugin, or lists it before
  * `vitnode()`.
  */
-export const vitNodeNitro = (staticPaths?: readonly string[]): Plugin => ({
+export const vitNodeNitro = (
+  staticPaths?: readonly string[],
+  security?: DocumentSecurity,
+): Plugin => ({
   apply: (_config, { isPreview }) => !isPreview,
   config: () => {
     const nitro: NitroPluginConfig = {
@@ -42,7 +47,7 @@ export const vitNodeNitro = (staticPaths?: readonly string[]): Plugin => ({
         vitNodePrerenderGuard,
         vitNodeStaticManifestNitroGuard,
         // After the guard, so pages it fails are left where they are.
-        vitNodePrerenderedPagesNitroModule(staticPaths),
+        vitNodePrerenderedPagesNitroModule(staticPaths, security),
       ],
     };
 

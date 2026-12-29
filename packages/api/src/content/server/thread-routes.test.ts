@@ -5,6 +5,7 @@ import {
   BOARD,
   createPolicyWorld,
   POLICY_LIVE,
+  policyReplies,
   policyReplyRow,
   policyTopicRow,
   USER,
@@ -114,6 +115,64 @@ describe("GET /replies/thread", () => {
     expect(shape(second)).toEqual([
       { depth: 1, id: 106, parentId: null, removed: false },
     ]);
+  });
+});
+
+it("goes on after a long run of skipped replies instead of ending the thread", async () => {
+  const world = await createPolicyWorld({
+    replies: [
+      ...Array.from({ length: 12 }, (_, index) =>
+        policyReplyRow(300 + index, TOPIC.LIVE, { hiddenAt: POLICY_LIVE }),
+      ),
+      policyReplyRow(400, TOPIC.LIVE),
+    ],
+    topics: [policyTopicRow(TOPIC.LIVE, BOARD.OPEN)],
+  });
+  const page = async (after: string) =>
+    (await (
+      await world.send(
+        "GET",
+        `/replies/thread?root=${TOPIC.LIVE}&first=1${after}`,
+      )
+    ).json()) as Page;
+
+  const first = await page("");
+  expect(first.items).toEqual([]);
+  expect(first.pageInfo.hasNextPage).toBe(true);
+
+  const second = await page(`&after=${first.pageInfo.endCursor}`);
+  expect(shape(second).map(item => item.id)).toEqual([400]);
+  expect(second.pageInfo.hasNextPage).toBe(false);
+});
+
+describe("POST /replies/{id}/delete with answers", () => {
+  it("keeps the row as a placeholder and withdraws what waited on it", async () => {
+    const world = await createPolicyWorld({
+      replies: [
+        policyReplyRow(100, TOPIC.LIVE),
+        policyReplyRow(101, TOPIC.LIVE, { parent: 100 }),
+      ],
+      submissions: [
+        {
+          contentTypeId: policyReplies.definition.id,
+          id: 1,
+          itemId: "100",
+          status: "pending",
+        },
+      ],
+      topics: [policyTopicRow(TOPIC.LIVE, BOARD.OPEN)],
+    });
+
+    const response = await world.send("POST", "/replies/100/delete", {
+      user: USER.ROOT,
+    });
+
+    expect(response.status).toBe(200);
+    expect(
+      world.rows(policyReplies.table).map(row => row.deletedAt != null),
+    ).toEqual([true, false]);
+    expect(world.submissions()[0]?.status).toBe("cancelled");
+    expect(world.events()).toEqual(["content.test.policy-reply.deleted"]);
   });
 });
 

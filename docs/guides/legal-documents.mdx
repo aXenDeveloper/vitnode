@@ -1,0 +1,92 @@
+---
+title: Legal documents
+description: Publish new Terms of Service or a Privacy Policy and check what members see.
+icon: Scales
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import overview from './legal-documents-overview.webp'
+import announceDialog from './legal-documents-announce-dialog.webp'
+import termsAccept from './legal-documents-terms-accept.webp'
+
+**Announcing a version emails members.** Use the preview to review your draft without sending anything.
+
+## Before you begin
+
+You need permission to view, edit and announce legal documents. Ask your developer to confirm that [email delivery and scheduled jobs](/docs/dev/legal/production) are working.
+
+<Steps>
+<Step>
+
+### Open Legal documents
+
+Go to **AdminCP → Core → System → Legal documents**. Choose **Terms of Service** or **Privacy Policy**. Check the current version and any scheduled update. Only one version can be scheduled at a time.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={overview} alt="Legal documents with the current version, upcoming changes and draft" />
+
+</Step>
+<Step>
+
+### Write the draft
+
+Choose **Start a draft** or **Edit draft**. To reuse an earlier version, choose **Start from…** before you type. Loading a version replaces unsaved text.
+
+Fill in **Title**, **Summary of changes** and **Text** in the default language and every translation you start. For Terms, add the **Acceptance checkbox label**.
+
+In **Publishing**, choose an **Effective date** in your browser's time zone. Leave it empty to apply the change immediately on announcement.
+
+For Terms, select **Members must accept it** or **Members are only informed**. The first version always requires acceptance. Select **Save draft**.
+
+</Step>
+<Step>
+
+### Review the saved revision
+
+Open **Preview**. Compare the draft with the current version under **Changes** and read the **Email preview**. Resolve any issues under **Fix these before announcing**.
+
+</Step>
+<Step>
+
+### Announce the version
+
+Select **Announce version N**. Confirm the effective date, languages and acceptance requirement before selecting **Announce version N** again.
+
+<ImgDocs src={announceDialog} alt="Confirmation to replace the scheduled Terms of Service version 4, with the effective date, acceptance requirement and languages" />
+
+You can still correct a scheduled version with **Replace version N**. Select **Email members again** only if you want another announcement. Once a version takes effect, you can't edit it.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open `/terms` or `/privacy` and check the version and effective date. New Terms that require acceptance ask members to accept before they can post again. Privacy updates send a notification and require no acceptance.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={termsAccept} alt="The changes members review before accepting updated Terms" />
+
+### Follow the announcement emails
+
+In **Versions**, choose **View** and check **Emails**. You need access to delivery records. Newsletter preferences don't affect these announcements.
+
+| Status        | Meaning                                                                          |
+| :------------ | :------------------------------------------------------------------------------- |
+| **Delivered** | The email provider accepted the message. It does not prove it reached the inbox. |
+| **Skipped**   | Account deleted, deletion pending, no email address, or email not verified       |
+| **Failed**    | Five attempts failed                                                             |
+| **Pending**   | Not finished yet                                                                 |
+
+When some emails failed, for example during a provider outage, press
+**Retry N failed emails** in the sheet's **Emails** section.
+
+## If announcing fails
+
+| Message                                 | What to do                                                                         |
+| :-------------------------------------- | :--------------------------------------------------------------------------------- |
+| The draft changed after you reviewed it | Another admin saved a new revision. Review the latest revision and announce again. |
+| The effective date has passed           | Choose a new date in the future, or clear it, and save the draft.                  |
+| Some translations are incomplete        | Fill in the fields listed under **Fix these before announcing**.                   |
+| No email adapter is set up              | Ask your developer to [set up email](/docs/dev/email).                   |
+
+## Related
+
+- [Set up cookie preferences](/docs/guides/site/cookies)

@@ -19,7 +19,7 @@ export const isDeletedUploadNode = ({
 
 /**
  * The placeholder shown instead of an image, video or attachment whose file was
- * deleted from `core_files`: the name or ALT text it had, and a note that it
+ * deleted from `core_files`: the name or alt text it had, and a note that it
  * is gone. Nothing in it links to the removed file.
  */
 export const DeletedUpload = ({

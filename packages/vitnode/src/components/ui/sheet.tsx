@@ -5,7 +5,11 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { modalScrimClassName } from "@/components/ui/modal-scrim";
+import { popupSurfaceClassName } from "@/components/ui/menu-styles";
+import {
+  modalActionsClassName,
+  modalScrimClassName,
+} from "@/components/ui/modal-scrim";
 
 /**
  * A panel that slides in from a screen edge (Base UI `Dialog`). Use it for
@@ -34,7 +38,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       className={cn(
         modalScrimClassName,
-        "duration-300 data-ending-style:duration-200",
+        "duration-(--motion-sheet-enter) data-ending-style:duration-(--motion-sheet-exit)",
         className,
       )}
       data-slot="sheet-overlay"
@@ -68,7 +72,8 @@ function SheetContent({
       <SheetOverlay />
       <SheetPrimitive.Popup
         className={cn(
-          "bg-popover text-popover-foreground ease-fluid fixed z-50 flex flex-col gap-4 overflow-hidden rounded-xl border bg-clip-padding text-sm shadow-xl transition-[translate] duration-300 data-ending-style:duration-200 motion-reduce:transition-none",
+          popupSurfaceClassName,
+          "ease-fluid fixed z-50 flex flex-col gap-4 overflow-hidden rounded-xl text-sm transition-[translate] duration-(--motion-sheet-enter) outline-none data-ending-style:duration-(--motion-sheet-exit) motion-reduce:transition-none",
           "data-[side=bottom]:inset-x-3 data-[side=bottom]:bottom-3 data-[side=bottom]:max-h-[calc(100dvh-(--spacing(6)))] data-[side=bottom]:data-ending-style:translate-y-[calc(100%+--spacing(3))] data-[side=bottom]:data-starting-style:translate-y-[calc(100%+--spacing(3))] data-[side=bottom]:starting:translate-y-[calc(100%+--spacing(3))]",
           "data-[side=top]:inset-x-3 data-[side=top]:top-3 data-[side=top]:max-h-[calc(100dvh-(--spacing(6)))] data-[side=top]:data-ending-style:-translate-y-[calc(100%+--spacing(3))] data-[side=top]:data-starting-style:-translate-y-[calc(100%+--spacing(3))] data-[side=top]:starting:-translate-y-[calc(100%+--spacing(3))]",
           "data-[side=left]:inset-y-3 data-[side=left]:left-3 data-[side=left]:w-3/4 data-[side=left]:max-w-[calc(100%-(--spacing(6)))] data-[side=left]:data-ending-style:-translate-x-[calc(100%+--spacing(3))] data-[side=left]:data-starting-style:-translate-x-[calc(100%+--spacing(3))] data-[side=left]:sm:max-w-sm data-[side=left]:starting:-translate-x-[calc(100%+--spacing(3))]",
@@ -82,7 +87,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close
-            className="absolute end-4 top-4"
+            className="absolute end-2 top-2"
             data-slot="sheet-close"
             render={
               <Button
@@ -93,7 +98,7 @@ function SheetContent({
               />
             }
           >
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>
@@ -105,7 +110,7 @@ function SheetContent({
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex flex-col gap-1.5 border-b p-4 pe-14", className)}
+      className={cn("flex flex-col gap-1 border-b p-4 pe-14", className)}
       data-slot="sheet-header"
       {...props}
     />
@@ -114,13 +119,14 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The bottom area for actions, pinned to the end of the sheet and divided from
- * the body. Buttons stack on phones and sit in a row, right-aligned, from `sm`.
+ * the body. Buttons share one line when they fit, right-aligned from `sm`.
  */
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "mt-auto flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end",
+        modalActionsClassName,
+        "bg-muted text-foreground mt-auto border-t px-4 py-3",
         className,
       )}
       data-slot="sheet-footer"
@@ -133,7 +139,10 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
 function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
-      className={cn("text-foreground font-medium", className)}
+      className={cn(
+        "text-popover-foreground text-base font-semibold text-balance wrap-anywhere",
+        className,
+      )}
       data-slot="sheet-title"
       {...props}
     />
@@ -147,7 +156,10 @@ function SheetDescription({
 }: SheetPrimitive.Description.Props) {
   return (
     <SheetPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn(
+        "text-muted-foreground text-sm leading-relaxed text-pretty wrap-anywhere",
+        className,
+      )}
       data-slot="sheet-description"
       {...props}
     />

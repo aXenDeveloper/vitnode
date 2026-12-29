@@ -48,14 +48,16 @@ const UserPreviewHoverCard = ({
 }: UserPreviewProps) => {
   const handle = React.use(UserPreviewHandleContext);
   const warmPreview = useWarmPreview(nameCode);
+  // The shared card reads a new payload as a move to another trigger.
+  const payload = React.useMemo(() => ({ nameCode }), [nameCode]);
 
   const trigger = (
     <HoverCardTrigger
-      closeDelay={150}
+      closeDelay={100}
       delay={400}
       handle={handle ?? undefined}
       onFocus={warmPreview}
-      payload={{ nameCode }}
+      payload={payload}
       render={
         <Link
           aria-hidden={decorative ? true : undefined}
@@ -80,7 +82,7 @@ const UserPreviewHoverCard = ({
   return (
     <HoverCard>
       {trigger}
-      <UserPreviewPopup nameCode={nameCode} />
+      <UserPreviewPopup payload={payload} />
     </HoverCard>
   );
 };
@@ -155,11 +157,11 @@ const UserPreviewSheet = ({
 
 /**
  * A link to a member's profile that previews it: cover, avatar with online
- * status, name, primary role, reputation, join date and last visit - plus the
- * member's warning summary for moderators. With a mouse it opens as a hover
- * card after the pointer rests on it or it gets keyboard focus; on touch
- * screens a tap opens it as a swipeable bottom sheet with a "View profile"
- * button. The preview fetches the public profile itself (shared with the
+ * status, name, role, headline and the same activity counts and signed
+ * reputation as the profile. Moderators also see the warning summary.
+ * Hover or keyboard focus opens the card. On touch screens a tap opens
+ * a swipeable bottom sheet with a "View profile" button.
+ * The preview fetches the public profile itself (shared with the
  * profile page's cache), so pass only the `nameCode`. Universal; renders the
  * link on the server and switches to the sheet trigger after hydration on
  * touch devices.

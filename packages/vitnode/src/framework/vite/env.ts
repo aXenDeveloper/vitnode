@@ -36,15 +36,13 @@ export const vitNodeEnv = ({
   clientEnv = [],
   webSocket = false,
 }: VitNodeEnvOptions = {}): Plugin => {
-  // De-duplicated, so an app that names one of the package's own keys gets one
-  // `define` entry rather than a silently repeated one.
+  // De-duplicated, so an app may also name one of the package's own keys.
   const keys = [...new Set([...CLIENT_ENV_KEYS, ...clientEnv])];
 
   return {
     config: (userConfig, { mode }) => {
-      // Empty prefix: the whole `.env`, not just the public keys. This is the
-      // server's copy, and a mounted VitNode API needs the database and Redis
-      // URLs from it.
+      // Empty prefix: the server's copy needs the whole `.env`, database and
+      // Redis URLs included, not just the public keys.
       const env = loadEnv(mode, userConfig.root ?? process.cwd(), "");
 
       // `??=`, so a real environment variable - Docker, Vercel, CI - always wins
@@ -61,10 +59,9 @@ export const vitNodeEnv = ({
             define: Object.fromEntries(
               [...keys, "VITNODE_EMBEDDED_WEBSOCKET"].map(key => [
                 `process.env.${key}`,
-                // `undefined` when unset rather than nothing at all: the read
-                // has to be replaced either way, or it throws in the browser
-                // instead of falling through to the default `CONFIG` already has
-                // for it.
+                // Defined even when unset: the read has to be replaced, or it
+                // throws in the browser instead of falling through to the
+                // default in `CONFIG`.
                 process.env[key] === undefined
                   ? "undefined"
                   : JSON.stringify(process.env[key]),

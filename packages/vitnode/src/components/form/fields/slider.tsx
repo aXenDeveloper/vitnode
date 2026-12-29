@@ -1,12 +1,11 @@
 import type React from "react";
 
-import { FormMessage, useFormField } from "@/components/ui/form";
+import { useFormField } from "@/components/ui/form";
 import { Slider } from "@/components/ui/slider";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 type AutoFormSliderProps = ItemAutoFormComponentProps &
   Omit<
@@ -26,14 +25,10 @@ type AutoFormSliderProps = ItemAutoFormComponentProps &
 export const AutoFormSlider = ({
   description,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
+  itemParams: _itemParams,
   label,
   labelRight,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  multiLang: _multiLang,
   otherProps: { isOptional },
   tip,
   min = 0,
@@ -49,17 +44,13 @@ export const AutoFormSlider = ({
       : min;
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <Slider
         // Base UI generates the range inputs' ids, so the label names them
         // through `aria-labelledby` instead of `htmlFor`.
@@ -84,9 +75,6 @@ export const AutoFormSlider = ({
         value={value}
         {...props}
       />
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

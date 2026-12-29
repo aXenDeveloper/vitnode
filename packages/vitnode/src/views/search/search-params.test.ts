@@ -170,8 +170,7 @@ describe("a search request, as the shared feed's parameters", () => {
   });
 
   it("is exactly the browse feed with an empty box", () => {
-    // `/search` with nothing typed and `/discover` are the same request over the
-    // same documents, so they must be the same cache entry rather than two.
+    // An empty `/search` and `/discover` are one request, so one cache entry.
     expect(searchFeedParamsFor({ search: "" })).toEqual({ sort: "newest" });
   });
 
@@ -197,8 +196,7 @@ describe("a search request, as the shared feed's parameters", () => {
   });
 
   it("omits what it has no value for, rather than setting it undefined", () => {
-    // The object is part of the query key. A key holding an explicit
-    // `undefined` and one holding nothing must not be able to differ.
+    // Part of the query key: an explicit `undefined` must not differ from none.
     expect(Object.keys(searchFeedParamsFor({ types: [] }))).toEqual(["sort"]);
   });
 
@@ -220,10 +218,8 @@ describe("the cache entry a search lands in", () => {
     );
 
   it("is one entry however the caller spelled the request", () => {
-    // A route loader calls this with `{ search }`; the mounted controls call it
-    // with `{ search, sort, types }` off their own state. Two entries here is
-    // the bug the whole module exists to prevent: the loader fills one, the
-    // component reads the other, and an SSR page refetches on hydration.
+    // The loader passes `{ search }`, the controls `{ search, sort, types }`.
+    // Two cache entries would make an SSR page refetch on hydration.
     expect(hashOf({ search: "hono" })).toBe(
       hashOf({ search: "hono", sort: "relevance", types: [] }),
     );
@@ -270,8 +266,7 @@ describe("what a keystroke does to the feed", () => {
   });
 
   it("leaves the feed alone on the way there", () => {
-    // `null` is "not yet", and it is the case that matters: backspacing through
-    // a word must not flash a page of unrelated results.
+    // `null` is "not yet": backspacing must not flash unrelated results.
     for (let length = 1; length < MIN_SEARCH_TERM_LENGTH; length += 1) {
       expect(appliedSearchTerm("x".repeat(length)), `${length}`).toBeNull();
     }

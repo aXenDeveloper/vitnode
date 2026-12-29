@@ -21,11 +21,13 @@ export interface SortableNode {
 export const useSortableNode = ({
   childTypes,
   index,
+  locked = false,
   nodeRef,
   type,
 }: {
   childTypes?: readonly string[];
   index: number;
+  locked?: boolean | undefined;
   nodeRef: EditorNodeRef;
   type: string | undefined;
 }): SortableNode => {
@@ -50,7 +52,7 @@ export const useSortableNode = ({
       type,
       zoneId: nodeRef.zoneId,
     },
-    disabled: preview,
+    disabled: preview || locked,
     id: nodeDraggableId(nodeRef),
     transition: reduceMotion ? null : DRAG_SHIFT_TRANSITION,
   });

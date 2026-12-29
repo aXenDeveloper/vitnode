@@ -18,6 +18,7 @@ import { checkStaffPermission } from "../../../lib/check-staff-permission";
 import { buildRoute } from "../../../lib/route";
 import { storageUrlOf } from "../../../lib/storage-url";
 import { StorageImageUnprocessableError } from "../../../models/storage";
+import { json, jsonBody } from "../../../modules/openapi";
 import { buildContentAccessAdminRoutes } from "../../access/server/admin-routes";
 import { CONTENT_PERMISSIONS } from "../../const";
 import { contentDefinitionOf } from "../../server/model";
@@ -112,10 +113,8 @@ const idParams = z.object({
   id: z.coerce.number().int().positive(),
 });
 
-const errorResponse = (description: string) => ({
-  content: { "application/json": { schema: zodContentContainerError } },
-  description,
-});
+const errorResponse = (description: string) =>
+  json(zodContentContainerError, description);
 
 /**
  * The AdminCP routes of one content container type, mounted by
@@ -147,14 +146,10 @@ export const buildContentContainerAdminRoutes = <
       path: "/",
       description: `List every container of ${definition.id}, in tree order (Admin only)`,
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({ items: z.array(schemas.record) }),
-            },
-          },
-          description: "Every container, each parent followed by its subtree",
-        },
+        200: json(
+          z.object({ items: z.array(schemas.record) }),
+          "Every container, each parent followed by its subtree",
+        ),
         403: { description: "Access Denied" },
       },
     },
@@ -170,27 +165,21 @@ export const buildContentContainerAdminRoutes = <
       path: "/",
       description: `Create a container in ${definition.id} (Admin only)`,
       request: {
-        body: {
-          required: true,
-          content: { "application/json": { schema: schemas.create } },
-        },
+        body: jsonBody(schemas.create),
       },
       responses: {
-        201: {
-          content: { "application/json": { schema: schemas.record } },
-          description: "Container created",
-        },
+        201: json(schemas.record, "Container created"),
         400: errorResponse("The tree rules or the definition refuse it"),
         403: { description: "Access Denied" },
         409: errorResponse("The slug is taken, or the collection is full"),
       },
     },
     handler: async c => {
-      try {
-        return c.json(await service(c).create(c.req.valid("json")), 201);
-      } catch (error) {
-        return containerError(error);
-      }
+      const record = await service(c)
+        .create(c.req.valid("json"))
+        .catch(containerError);
+
+      return c.json(record, 201);
     },
   });
 
@@ -204,16 +193,10 @@ export const buildContentContainerAdminRoutes = <
       description: `Update a container's name, slug or values in ${definition.id} (Admin only)`,
       request: {
         params: idParams,
-        body: {
-          required: true,
-          content: { "application/json": { schema: schemas.update } },
-        },
+        body: jsonBody(schemas.update),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: schemas.record } },
-          description: "Container updated",
-        },
+        200: json(schemas.record, "Container updated"),
         400: errorResponse("The values do not match the definition"),
         403: { description: "Access Denied" },
         404: errorResponse("No such container in this collection"),
@@ -221,13 +204,12 @@ export const buildContentContainerAdminRoutes = <
       },
     },
     handler: async c => {
-      try {
-        const { id } = c.req.valid("param");
+      const { id } = c.req.valid("param");
+      const record = await service(c)
+        .update(id, c.req.valid("json"))
+        .catch(containerError);
 
-        return c.json(await service(c).update(id, c.req.valid("json")), 200);
-      } catch (error) {
-        return containerError(error);
-      }
+      return c.json(record, 200);
     },
   });
 
@@ -241,16 +223,10 @@ export const buildContentContainerAdminRoutes = <
       description: `Move a container to another parent, another position among its siblings, or both, in ${definition.id} (Admin only)`,
       request: {
         params: idParams,
-        body: {
-          required: true,
-          content: { "application/json": { schema: schemas.move } },
-        },
+        body: jsonBody(schemas.move),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: schemas.record } },
-          description: "Container moved",
-        },
+        200: json(schemas.record, "Container moved"),
         400: errorResponse(
           "A cycle, a missing parent, a position out of range or too deep",
         ),
@@ -259,13 +235,12 @@ export const buildContentContainerAdminRoutes = <
       },
     },
     handler: async c => {
-      try {
-        const { id } = c.req.valid("param");
+      const { id } = c.req.valid("param");
+      const record = await service(c)
+        .move(id, c.req.valid("json"))
+        .catch(containerError);
 
-        return c.json(await service(c).move(id, c.req.valid("json")), 200);
-      } catch (error) {
-        return containerError(error);
-      }
+      return c.json(record, 200);
     },
   });
 
@@ -279,26 +254,19 @@ export const buildContentContainerAdminRoutes = <
       description: `Count the records filed directly in a container of ${definition.id}, per content type (Admin only)`,
       request: { params: idParams },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({ items: z.array(zodContentContainerUsage) }),
-            },
-          },
-          description: "Only content types with at least one record",
-        },
+        200: json(
+          z.object({ items: z.array(zodContentContainerUsage) }),
+          "Only content types with at least one record",
+        ),
         403: { description: "Access Denied" },
         404: errorResponse("No such container in this collection"),
       },
     },
     handler: async c => {
-      try {
-        const { id } = c.req.valid("param");
+      const { id } = c.req.valid("param");
+      const items = await service(c).usage(id).catch(containerError);
 
-        return c.json({ items: await service(c).usage(id) }, 200);
-      } catch (error) {
-        return containerError(error);
-      }
+      return c.json({ items }, 200);
     },
   });
 
@@ -358,13 +326,9 @@ export const buildContentContainerAdminRoutes = <
         }
       }
 
-      try {
-        await service(c).delete(id, { content });
+      await service(c).delete(id, { content }).catch(containerError);
 
-        return c.body(null, 204);
-      } catch (error) {
-        return containerError(error);
-      }
+      return c.body(null, 204);
     },
   });
 
@@ -396,22 +360,16 @@ export const buildContentContainerAdminRoutes = <
         },
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodIconUpload } },
-          description: "Image stored; `value` is what the icon field saves",
-        },
-        400: {
-          content: { "application/json": { schema: zodUploadRefusal } },
-          description: "Not an icon field, or the image breaks its rules",
-        },
-        403: {
-          content: { "application/json": { schema: zodUploadRefusal } },
-          description: "Not allowed to create or edit containers",
-        },
-        500: {
-          content: { "application/json": { schema: zodUploadRefusal } },
-          description: "The install cannot store files",
-        },
+        200: json(
+          zodIconUpload,
+          "Image stored; `value` is what the icon field saves",
+        ),
+        400: json(
+          zodUploadRefusal,
+          "Not an icon field, or the image breaks its rules",
+        ),
+        403: json(zodUploadRefusal, "Not allowed to create or edit containers"),
+        500: json(zodUploadRefusal, "The install cannot store files"),
       },
     },
     handler: async c => {
@@ -547,24 +505,19 @@ export const buildContentContainerAdminRoutes = <
       description: `Read a container's publishing policies in ${definition.id}: its own overrides and what applies to each content type (Admin only)`,
       request: { params: idParams },
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: zodContentContainerPolicyReport },
-          },
-          description: "Overrides and effective policies",
-        },
+        200: json(
+          zodContentContainerPolicyReport,
+          "Overrides and effective policies",
+        ),
         403: { description: "Access Denied" },
         404: errorResponse("No such container in this collection"),
       },
     },
     handler: async c => {
-      try {
-        const { id } = c.req.valid("param");
+      const { id } = c.req.valid("param");
+      const report = await service(c).policies(id).catch(containerError);
 
-        return c.json(await service(c).policies(id), 200);
-      } catch (error) {
-        return containerError(error);
-      }
+      return c.json(report, 200);
     },
   });
 
@@ -578,38 +531,27 @@ export const buildContentContainerAdminRoutes = <
       description: `Replace a container's publishing policy overrides in ${definition.id}. A key left out inherits from the parent container and the definition (Admin only)`,
       request: {
         params: idParams,
-        body: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: z.object({
-                overrides: zodContentContainerPolicyOverrides,
-              }),
-            },
-          },
-        },
+        body: jsonBody(
+          z.object({
+            overrides: zodContentContainerPolicyOverrides,
+          }),
+        ),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: zodContentContainerPolicyReport },
-          },
-          description: "Overrides saved",
-        },
+        200: json(zodContentContainerPolicyReport, "Overrides saved"),
         400: errorResponse("An unknown content type or an invalid value"),
         403: { description: "Access Denied" },
         404: errorResponse("No such container in this collection"),
       },
     },
     handler: async c => {
-      try {
-        const { id } = c.req.valid("param");
-        const { overrides } = c.req.valid("json");
+      const { id } = c.req.valid("param");
+      const { overrides } = c.req.valid("json");
+      const report = await service(c)
+        .updatePolicies(id, overrides)
+        .catch(containerError);
 
-        return c.json(await service(c).updatePolicies(id, overrides), 200);
-      } catch (error) {
-        return containerError(error);
-      }
+      return c.json(report, 200);
     },
   });
 

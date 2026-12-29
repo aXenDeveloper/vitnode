@@ -4,6 +4,16 @@ import { useFormatter } from "use-intl";
 
 import { COUNT_ENTER, type MotionEnter } from "@/lib/motion";
 
+export const DeletionDate = ({ date }: { date: Date }) => {
+  const format = useFormatter();
+
+  return (
+    <time dateTime={date.toISOString()}>
+      {format.dateTime(date, { dateStyle: "long" })}
+    </time>
+  );
+};
+
 export const DeletionCountdown = ({
   caption,
   days,

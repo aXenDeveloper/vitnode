@@ -143,6 +143,16 @@ export interface StoragePrivateObject {
   size?: number;
 }
 
+/** One object, as {@link StoragePrivateStore.list} describes it. */
+export interface StorageListedObject {
+  /** The full key, as `upload` got it. */
+  key: string;
+  /** When it was stored, when the store knows. */
+  modifiedAt?: Date;
+  /** Bytes, when the store knows them. */
+  size?: number;
+}
+
 /**
  * A place for objects no public URL reaches: a separate private bucket, or a
  * folder outside every static mount. VitNode serves them only through routes
@@ -155,6 +165,20 @@ export interface StoragePrivateObject {
  */
 export interface StoragePrivateStore {
   delete: (key: string) => Promise<void>;
+  /**
+   * One page of the objects under `prefix`, which always ends with `/`. Those
+   * in folders below it may be left out. `cursor` is the one of the page
+   * before, and `null` in the answer means that this was the last. Throw when
+   * the store can't be read: an empty page says that nothing is there.
+   *
+   * Optional: without it, `listUnclaimedPrivateObjects` says that it can't look
+   * for objects an interrupted upload left behind.
+   */
+  list?: (args: {
+    cursor?: string;
+    limit: number;
+    prefix: string;
+  }) => Promise<{ cursor: null | string; objects: StorageListedObject[] }>;
   /** Streams one object, or `null` when it is missing. */
   read: (key: string) => Promise<null | StoragePrivateObject>;
   /** Writes one object under `args.key`. It has no URL. */
@@ -206,7 +230,6 @@ export interface StorageUploadOptions {
   maxBytes?: number;
   /** Extra data stored in the `core_files.metadata` JSON column. */
   metadata?: Record<string, unknown>;
-
   /** The owner recorded on the file. Defaults to the signed-in admin or user; `null` for none. */
   userId?: null | number;
   /**
@@ -224,10 +247,19 @@ interface ProcessedImage {
   extension: null | string;
   mimeType: string;
   placeholder: null | string;
-
   skippedConversion: null | string;
   variants: RenderedImageVariant[];
 }
+
+const unprocessedImage = (body: Buffer, mimeType: string): ProcessedImage => ({
+  body,
+  dimensions: null,
+  extension: null,
+  mimeType,
+  placeholder: null,
+  skippedConversion: null,
+  variants: [],
+});
 
 export class StorageImageUnprocessableError extends HTTPException {
   constructor(message: string) {
@@ -265,7 +297,7 @@ const tooManyPixels = ({
     : "larger than allowed";
 
   return new StorageImageUnprocessableError(
-    `This image is ${size}. The maximum is ${maxPixels.toLocaleString("en-US")} pixels in total - resize it and upload it again.`,
+    `This image is ${size}. The maximum is ${maxPixels.toLocaleString("en-US")} pixels in total. Resize it and upload it again.`,
   );
 };
 
@@ -275,7 +307,7 @@ const assertDeclaredImageType = (body: Buffer, mimeType: string): void => {
   const declared = imageFormatName(mimeType);
   if (body.length === 0) {
     throw new HTTPException(400, {
-      message: `This ${declared} file is empty.`,
+      message: `This ${declared} file is empty. Choose another file.`,
     });
   }
 
@@ -284,8 +316,8 @@ const assertDeclaredImageType = (body: Buffer, mimeType: string): void => {
 
   throw new HTTPException(400, {
     message: detected
-      ? `This file was sent as ${declared}, but its contents are ${imageFormatName(detected)}. Save it as ${declared} or give it the right extension, then upload it again.`
-      : `This file was sent as ${declared}, but its contents are not a ${declared} image. It may be truncated, or another format saved under the wrong extension.`,
+      ? `This file was sent as ${declared}, but it’s ${imageFormatName(detected)}. Save it as ${declared} or give it the right extension, then upload it again.`
+      : `This file was sent as ${declared}, but it’s not a ${declared} image. It may be truncated or saved with the wrong extension.`,
   });
 };
 
@@ -302,9 +334,7 @@ const reasonSuffix = (error: unknown): string => {
 };
 
 /**
- * Turns a failed re-encode into the most specific thing that can be said.
- *
- * Two outcomes, and both were previously "Invalid or corrupt image file":
+ * Turns a failed re-encode into the most specific thing that can be said:
  *
  * - **over the format's pixel limit** - sharp says "too large for the WebP
  *   format" and the file itself is fine. `exceedsWebpLimit` heads this off for
@@ -345,7 +375,7 @@ const imageEncodeFailure = ({
   }
 
   return new HTTPException(400, {
-    message: `This ${imageFormatName(mimeType)} file is damaged${reasonSuffix(error)}. Its header reads as ${size}, but the image data could not be decoded - the file is most likely truncated or was cut short in transfer.`,
+    message: `This ${imageFormatName(mimeType)} file is damaged${reasonSuffix(error)}. It should be ${size}, but part of the image is missing or unreadable. Save it again, then upload the new copy.`,
   });
 };
 
@@ -466,15 +496,7 @@ export class StorageModel {
   ): Promise<ProcessedImage> {
     const image = this.c.get("core")?.storage?.image;
     if (!image || !PROCESSABLE_IMAGE_MIME_TYPES.has(mimeType)) {
-      return {
-        body,
-        mimeType,
-        extension: null,
-        dimensions: null,
-        placeholder: null,
-        skippedConversion: null,
-        variants: [],
-      };
+      return unprocessedImage(body, mimeType);
     }
 
     const quality = image.quality ?? DEFAULT_IMAGE_QUALITY;
@@ -484,10 +506,8 @@ export class StorageModel {
 
     let sharp;
     try {
-      const { default: s } = await import("sharp");
-      sharp = s;
-      // oxlint-disable-next-line no-unused-vars
-    } catch (err) {
+      ({ default: sharp } = await import("sharp"));
+    } catch {
       throw new HTTPException(500, {
         message:
           "The image optimization library (sharp) failed to load, so images cannot be processed. Install `sharp` on the API server, or remove `storage.image` from the API config to store images as they are uploaded.",
@@ -498,8 +518,7 @@ export class StorageModel {
     // different reasons and only one of them means "bad file". A PNG that will
     // not decode at all is broken; a PNG that decodes and then will not
     // re-encode is usually too big for the target format, which is a limit
-    // rather than a fault. Collapsing both into "Invalid or corrupt image file"
-    // sent people off to re-export an image that was never corrupt.
+    // rather than a fault.
     let metadata;
     try {
       metadata = await sharp(body, sharpOptions).metadata();
@@ -512,20 +531,12 @@ export class StorageModel {
       }
 
       throw new HTTPException(400, {
-        message: `Could not read this ${imageFormatName(mimeType)} file${reasonSuffix(error)}. It may be truncated, or another format saved under the wrong extension.`,
+        message: `Couldn’t read this ${imageFormatName(mimeType)} file${reasonSuffix(error)}. It may be truncated or saved with the wrong extension.`,
       });
     }
 
     if (!metadata.format) {
-      return {
-        body,
-        mimeType,
-        extension: null,
-        dimensions: null,
-        placeholder: null,
-        skippedConversion: null,
-        variants: [],
-      };
+      return unprocessedImage(body, mimeType);
     }
 
     const dimensions =
@@ -665,9 +676,8 @@ export class StorageModel {
    * Engine file column references this table with `ON DELETE RESTRICT`, and so
    * does every retained revision's file pin - so the `DELETE` is what asks
    * Postgres "is anything still using this?", and it is the only thing that can
-   * answer correctly under concurrency. Deleting the object first, as this used
-   * to, meant a referenced file lost its bytes and *then* had its removal
-   * refused: the article survived, pointing at a 404.
+   * answer correctly under concurrency. Deleting the object first would lose
+   * the bytes of a referenced file whose removal is then refused.
    *
    * The two things that can hold a file are **not** the same thing, and this
    * says which one did:
@@ -851,7 +861,7 @@ export class StorageModel {
     }
     if (allowedMimeTypes && !allowedMimeTypes.includes(file.type)) {
       throw new HTTPException(400, {
-        message: `"${file.type || "unknown"}" is not an accepted file type here. Accepted: ${allowedMimeTypes.join(", ")}.`,
+        message: `“${file.type || "unknown"}” isn’t an accepted file type here. Accepted: ${allowedMimeTypes.join(", ")}.`,
       });
     }
 
@@ -859,15 +869,7 @@ export class StorageModel {
     assertDeclaredImageType(body, file.type);
 
     const processed: ProcessedImage = keepFormat
-      ? {
-          body,
-          dimensions: null,
-          extension: null,
-          mimeType: file.type,
-          placeholder: null,
-          skippedConversion: null,
-          variants: [],
-        }
+      ? unprocessedImage(body, file.type)
       : await this.processImage(body, file.type, {
           withVariants: !privateStore,
         });
@@ -985,7 +987,7 @@ export class StorageModel {
       await removeStored();
       throw new HTTPException(500, {
         message:
-          "The file was stored but could not be recorded in the database, so it cannot be referenced. Nothing was kept - try again.",
+          "The file couldn’t be recorded in the database, so nothing was kept. Try again in a moment.",
       });
     }
 

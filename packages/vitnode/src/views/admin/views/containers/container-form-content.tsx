@@ -66,6 +66,7 @@ import type {
   ContentContainerWriteBody,
 } from "./container-request";
 
+import { contentNounArgs } from "../content/content-labels";
 import { AutoFormContainerIcon } from "./container-icon-field";
 import { contentContainerErrorKey } from "./container-query";
 import {
@@ -579,11 +580,14 @@ export const ContentContainerFormContent = ({
       return;
     }
 
-    toast.success(t(isEdit ? "edit.success" : "create.success"), {
-      description: t(isEdit ? "edit.successDesc" : "create.successDesc", {
-        name: body.name ?? "",
-      }),
-    });
+    toast.success(
+      t(isEdit ? "edit.success" : "create.success", { name: labels.singular }),
+      {
+        description: t(isEdit ? "edit.successDesc" : "create.successDesc", {
+          name: body.name ?? "",
+        }),
+      },
+    );
     setIsDirty?.(false);
     setOpen?.(false);
     onSaved?.();
@@ -712,7 +716,10 @@ export const ContentContainerFormContent = ({
             </div>
             <AutoFormSheetFooter
               disabled={isUploading}
-              submitLabel={t(isEdit ? "edit.submit" : "create.submit")}
+              submitLabel={t(
+                isEdit ? "edit.submit" : "create.submit",
+                contentNounArgs(labels.singular),
+              )}
             />
           </>
         )}

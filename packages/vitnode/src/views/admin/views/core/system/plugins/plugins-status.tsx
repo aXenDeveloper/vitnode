@@ -68,7 +68,7 @@ const StatusBody = ({
             {row.version === null ? null : (
               <span className="font-mono text-xs">{row.version}</span>
             )}{" "}
-            —{" "}
+            -{" "}
             {entry.fixed === null
               ? t("security_no_fix")
               : t("security_fixed", { version: entry.fixed })}{" "}

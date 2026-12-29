@@ -7,7 +7,7 @@ import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetWordFilters } from "@/lib/moderation/spam/settings";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   wordFilterBulkUpdateBody,
@@ -22,10 +22,7 @@ export const bulkUpdateWordFiltersAdminRoute = buildRoute({
     description:
       "Turn many word filters on or off and/or set their action (Admin only). Moving a filter off `replace` clears its replacement. Unknown ids are skipped; the response lists the ids changed",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: wordFilterBulkUpdateBody } },
-      },
+      body: jsonBody(wordFilterBulkUpdateBody),
     },
     responses: {
       200: json(wordFilterIdsResponse, "Word filters updated"),

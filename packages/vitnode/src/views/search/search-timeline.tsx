@@ -23,7 +23,11 @@ import type {
 } from "./types";
 
 import { getSearchTypeRenderer } from "./registry";
-import { ActivityLink, ResultLink } from "./search-feed-primitives";
+import {
+  ActivityLink,
+  ResultLink,
+  resultTitlePart,
+} from "./search-feed-primitives";
 import { TimelineCard } from "./timeline-card";
 import { TimelineHeading, useTimelineNavigation } from "./timeline-dates";
 import {
@@ -98,6 +102,10 @@ const ReactionOwner = ({ owner }: { owner?: SearchTimelineOwner }) =>
     <UserFormat className="relative z-10" format link user={owner} />
   ) : null;
 
+/** A comment's link has a hash: its title isn't the heading of that page. */
+const reactionTitlePart = (url: null | string) =>
+  url && !url.includes("#") ? resultTitlePart(url) : undefined;
+
 const REACTION_TARGET_LINK =
   "text-foreground font-medium underline-offset-4 hover:underline";
 
@@ -140,7 +148,7 @@ const ReactionRow = ({
       {t.rich("reacted", {
         target: chunks => (
           <ResultLink className={REACTION_TARGET_LINK} href={entry.target.url}>
-            {chunks}
+            <span {...reactionTitlePart(entry.target.url)}>{chunks}</span>
           </ResultLink>
         ),
         title: entry.target.title,
@@ -169,7 +177,9 @@ const ReactionGroup = ({
           count: group.entries.length,
           kind: group.targetKind,
           target: chunks => (
-            <ActivityLink href={group.context.url}>{chunks}</ActivityLink>
+            <ActivityLink href={group.context.url}>
+              <span {...reactionTitlePart(group.context.url)}>{chunks}</span>
+            </ActivityLink>
           ),
           title: group.context.title,
           user: () => <ReactionOwner owner={owner} />,
@@ -185,7 +195,12 @@ const ReactionGroup = ({
               className={cn(REACTION_TARGET_LINK, "min-w-0 truncate")}
               href={entry.target.url}
             >
-              {entry.target.title}
+              <span
+                className="block truncate"
+                {...reactionTitlePart(entry.target.url)}
+              >
+                {entry.target.title}
+              </span>
             </ResultLink>
             <span aria-hidden="true">·</span>
             <span className="shrink-0">
@@ -210,7 +225,7 @@ const RailNode = ({ item }: { item: SearchResultItem }) => {
 
   return (
     <TooltipWithContent text={t(renderer.labelKey)}>
-      <span className="bg-card text-muted-foreground ring-foreground/8 flex size-8 shrink-0 items-center justify-center rounded-full shadow-xs ring-1 @2xl:size-9">
+      <span className="bg-card text-muted-foreground ring-border flex size-8 shrink-0 items-center justify-center rounded-full shadow-xs ring-1 @2xl:size-9">
         <Icon aria-hidden className="size-4" weight="duotone" />
       </span>
     </TooltipWithContent>
@@ -288,13 +303,13 @@ const DayRows = React.memo(
               ) : (
                 <div
                   className={cn(
-                    "bg-card text-card-foreground border-foreground/10 relative min-w-0 flex-1 border-x border-t px-1 @2xl:px-1.5",
-                    first ? "rounded-t-3xl pt-1" : "border-t-border/60",
-                    end && "rounded-b-3xl border-b pb-1",
+                    "bg-card text-card-foreground border-border relative min-w-0 flex-1 border-x border-t",
+                    first ? "rounded-t-xl pt-1" : "border-t-border/60",
+                    end && "rounded-b-xl border-b pb-1",
                     "has-[a.timeline-link:focus-visible]:ring-ring hover:has-[a.timeline-link:hover]:bg-muted/65 hover:has-[a.timeline-link:hover]:text-foreground has-[a.timeline-link:focus-visible]:ring-2 has-[a.timeline-link:focus-visible]:ring-inset motion-safe:transition-colors motion-safe:duration-150",
                   )}
                 >
-                  <TimelineCard item={row} ownerId={owner?.id} />
+                  <TimelineCard item={row} owner={owner} />
                 </div>
               )}
             </li>

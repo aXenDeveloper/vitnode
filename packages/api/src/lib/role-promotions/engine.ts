@@ -24,6 +24,7 @@ import {
   core_users_secondary_roles,
 } from "@/database/users";
 import { rolePromotionAppliedEvent } from "@/events/roles";
+import { describeError } from "@/lib/error-details";
 import { roleGrantedNotification } from "@/lib/notifications/core-types";
 import {
   flattenConditions,
@@ -200,9 +201,15 @@ export const conditionsSql = (
     conditions.match,
   );
 
-/** Staff: a staff role (primary or secondary) or a personal staff entry. */
+const runningPrimaryGrant = sql`(select ${core_users_role_grants.previousRoleId} from ${core_users_role_grants} where ${core_users_role_grants.userId} = ${core_users.id} and ${core_users_role_grants.slot} = 'primary' and ${core_users_role_grants.endedAt} is null limit 1)`;
+
+/** The role a member returns to: the base of a running temporary primary role, else the primary role. */
+const baseRoleSql = sql`coalesce(${runningPrimaryGrant}, ${core_users.roleId})`;
+
+/** Staff: a staff role (primary, secondary or waiting under a temporary one) or a personal staff entry. */
 const isStaffUser = sql`(
   ${isStaffRoleCondition(core_users.roleId)}
+  or ${isStaffRoleCondition(baseRoleSql)}
   or exists (select 1 from ${core_users_secondary_roles} where ${core_users_secondary_roles.userId} = ${core_users.id} and ${isStaffRoleCondition(core_users_secondary_roles.roleId)})
   or exists (select 1 from ${core_admin_permissions} where ${core_admin_permissions.userId} = ${core_users.id})
   or exists (select 1 from ${core_moderators_permissions} where ${core_moderators_permissions.userId} = ${core_users.id})
@@ -219,12 +226,7 @@ const scopeSql = (ctx: CriterionContext, rule: PromotionRuleDraft): SQL =>
       : undefined,
   ) ?? sql`true`;
 
-const runningPrimaryGrant = sql`(select ${core_users_role_grants.previousRoleId} from ${core_users_role_grants} where ${core_users_role_grants.userId} = ${core_users.id} and ${core_users_role_grants.slot} = 'primary' and ${core_users_role_grants.endedAt} is null limit 1)`;
-
 const hasRunningPrimaryGrant = sql`exists (select 1 from ${core_users_role_grants} where ${core_users_role_grants.userId} = ${core_users.id} and ${core_users_role_grants.slot} = 'primary' and ${core_users_role_grants.endedAt} is null)`;
-
-/** The role a member returns to: the base of a running temporary primary role, else the primary role. */
-const baseRoleSql = sql`coalesce(${runningPrimaryGrant}, ${core_users.roleId})`;
 
 const holdsSecondary = (roleId: number, permanentOnly = false): SQL =>
   sql`exists (select 1 from ${core_users_secondary_roles} where ${core_users_secondary_roles.userId} = ${core_users.id} and ${core_users_secondary_roles.roleId} = ${roleId}${
@@ -256,12 +258,35 @@ const stillApplied = (rule: PromotionRule): SQL =>
     ? applied(rule.id)
     : sql`exists (select 1 from ${core_role_promotion_applications} join ${core_users_role_grants} on ${core_users_role_grants.id} = ${core_role_promotion_applications.grantId} where ${core_role_promotion_applications.ruleId} = ${rule.id} and ${core_role_promotion_applications.userId} = ${core_users.id} and ${core_users_role_grants.endedAt} is null)`;
 
+/**
+ * Undoing the rule would hand the member a role that carries staff powers by
+ * now: the role a permanent promotion replaced, or the one that waits under a
+ * temporary promotion that still runs.
+ */
+const returnsToStaffRole = (rule: PromotionRule): SQL =>
+  rule.action === "set_primary"
+    ? sql`exists (select 1 from ${core_role_promotion_applications} left join ${core_users_role_grants} on ${core_users_role_grants.id} = ${core_role_promotion_applications.grantId} and ${core_users_role_grants.endedAt} is null where ${core_role_promotion_applications.ruleId} = ${rule.id} and ${core_role_promotion_applications.userId} = ${core_users.id} and ((${core_role_promotion_applications.grantId} is null and ${isStaffRoleCondition(core_role_promotion_applications.previousRoleId)}) or ${isStaffRoleCondition(core_users_role_grants.previousRoleId)}))`
+    : sql`false`;
+
 const matchSql = (ctx: CriterionContext, rule: PromotionRuleDraft): SQL =>
   sql`${eligibleSql} and ${scopeSql(ctx, rule)} and ${conditionsSql(ctx, rule.conditions)}`;
 
 const criterionContext = (c: Context): CriterionContext => ({
   contentTypes: promotionContentTypes(c),
 });
+
+const applicationOf = (rule: PromotionRule, userId: number) =>
+  and(
+    eq(core_role_promotion_applications.ruleId, rule.id),
+    eq(core_role_promotion_applications.userId, userId),
+  );
+
+const permanentSecondaryOf = (rule: PromotionRule, userId: number) =>
+  and(
+    eq(core_users_secondary_roles.userId, userId),
+    eq(core_users_secondary_roles.roleId, rule.roleId),
+    isNull(core_users_secondary_roles.grantId),
+  );
 
 /** Applies a rule's action to one member and records it. `false` when nothing changed. */
 const applyToUser = async (
@@ -326,13 +351,7 @@ const applyToUser = async (
     } else {
       const removed = await tx
         .delete(core_users_secondary_roles)
-        .where(
-          and(
-            eq(core_users_secondary_roles.userId, userId),
-            eq(core_users_secondary_roles.roleId, rule.roleId),
-            isNull(core_users_secondary_roles.grantId),
-          ),
-        )
+        .where(permanentSecondaryOf(rule, userId))
         .returning({ roleId: core_users_secondary_roles.roleId });
       if (removed.length === 0) return false;
     }
@@ -383,12 +402,7 @@ const revertForUser = async (
       previousRoleId: core_role_promotion_applications.previousRoleId,
     })
     .from(core_role_promotion_applications)
-    .where(
-      and(
-        eq(core_role_promotion_applications.ruleId, rule.id),
-        eq(core_role_promotion_applications.userId, userId),
-      ),
-    )
+    .where(applicationOf(rule, userId))
     .limit(1);
   if (!application) return;
 
@@ -417,13 +431,7 @@ const revertForUser = async (
       } else if (rule.action === "add_secondary") {
         await tx
           .delete(core_users_secondary_roles)
-          .where(
-            and(
-              eq(core_users_secondary_roles.userId, userId),
-              eq(core_users_secondary_roles.roleId, rule.roleId),
-              isNull(core_users_secondary_roles.grantId),
-            ),
-          );
+          .where(permanentSecondaryOf(rule, userId));
       } else {
         await tx
           .insert(core_users_secondary_roles)
@@ -436,12 +444,7 @@ const revertForUser = async (
 
   await db
     .delete(core_role_promotion_applications)
-    .where(
-      and(
-        eq(core_role_promotion_applications.ruleId, rule.id),
-        eq(core_role_promotion_applications.userId, userId),
-      ),
-    );
+    .where(applicationOf(rule, userId));
   await c.get("events").emit(rolePromotionAppliedEvent, {
     action: rule.action,
     reverted: true,
@@ -462,12 +465,19 @@ export interface PromotionRunResult {
  * Runs one rule for up to {@link PROMOTION_BATCH_SIZE} members: applies it to
  * those who match and lack its result, and - for `sync` rules - undoes it for
  * those who stopped matching. Members in `skipUserIds` are left alone.
+ *
+ * Never hands out staff powers: the rule does nothing while its role carries
+ * them, and a member whose previous role does by now keeps the rule's role.
  */
 export const runPromotionRule = async (
   c: Context,
   rule: PromotionRule,
   { skipUserIds = [] }: { skipUserIds?: number[] } = {},
 ): Promise<PromotionRunResult> => {
+  if (await isStaffRole(c, rule.roleId)) {
+    return { applied: 0, appliedUserIds: [], reverted: 0 };
+  }
+
   const ctx = c as Context<EnvVitNode>;
   const db = ctx.get("db");
   const criteria = criterionContext(c);
@@ -512,6 +522,7 @@ export const runPromotionRule = async (
         and(
           applied(rule.id),
           sql`not (${matchSql({ ...criteria, appliedRule: rule }, rule)})`,
+          sql`not ${returnsToStaffRole(rule)}`,
           skip,
         ),
       )
@@ -555,7 +566,7 @@ export const runPromotionRules = async (c: Context): Promise<void> => {
       await ctx
         .get("log")
         .error(
-          `[role-promotions] Rule ${row.id} failed: ${error instanceof Error ? error.message : String(error)}`,
+          `[role-promotions] Rule ${row.id} failed: ${describeError(error)}`,
         );
     }
   }

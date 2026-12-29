@@ -24,6 +24,7 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { UserFormat } from "@/components/user-format";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import { useContentContainerOptions } from "../lib/container-field";
 import { ContentHiddenIcon } from "../lib/hidden-badge";
@@ -48,13 +49,15 @@ const Empty = ({ label }: { label: string }) => (
 
 /** Only the shapes a column can actually hold - never "[object Object]". */
 const asText = (value: unknown): string => {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "bigint") {
-    return value.toString();
+  switch (typeof value) {
+    case "bigint":
+    case "boolean":
+    case "number":
+    case "string":
+      return String(value);
+    default:
+      return "";
   }
-  if (typeof value === "boolean") return String(value);
-
-  return "";
 };
 
 const singleFileOf = (
@@ -180,6 +183,8 @@ export interface ContentStatusLabels {
 interface ContentCellProps {
   emptyLabel: string;
   hiddenLabel?: string;
+  /** The record's own page, when the list opens one. */
+  href?: string;
   row: ContentRowData;
   spec: ContentColumnSpec;
   statusLabels: ContentStatusLabels;
@@ -187,6 +192,7 @@ interface ContentCellProps {
 
 const ContentCellValue = ({
   emptyLabel,
+  href,
   row,
   spec,
   statusLabels,
@@ -235,13 +241,9 @@ const ContentCellValue = ({
   switch (spec.kind) {
     case "boolean":
       return value === true ? (
-        <CheckIcon aria-hidden className="size-4" weight="duotone" />
+        <CheckIcon aria-hidden className="size-4" />
       ) : (
-        <MinusIcon
-          aria-hidden
-          className="text-muted-foreground size-4"
-          weight="duotone"
-        />
+        <MinusIcon aria-hidden className="text-muted-foreground size-4" />
       );
 
     case "container":
@@ -312,7 +314,10 @@ const ContentCellValue = ({
 
     default:
       return (
-        <span className="line-clamp-2 max-w-sm whitespace-normal">
+        <span
+          className="line-clamp-2 w-fit max-w-sm whitespace-normal"
+          {...(href && spec.title ? sharedItemPart(href, "title") : {})}
+        >
           {asText(value)}
         </span>
       );

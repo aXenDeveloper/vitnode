@@ -12,8 +12,8 @@ export interface TwoFactorConfig {
   passkeysCount?: boolean;
   /**
    * Everyone must use two-factor sign-in to open the AdminCP. An admin without
-   * it gets a setup screen first, so nobody is locked out. Defaults to
-   * `false`, which AdminCP -> Debug reports as a warning.
+   * it gets a setup screen first, so nobody is locked out. Defaults to `false`;
+   * the AdminCP Debug panel warns while it is off.
    */
   requireForAdmins?: boolean;
 }

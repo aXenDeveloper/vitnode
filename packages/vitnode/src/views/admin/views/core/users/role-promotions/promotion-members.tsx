@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, UsersIcon } from "@phosphor-icons/react/ssr";
+import { UsersIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
@@ -7,14 +7,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type {
   AdminPromotionHistoryItem,
@@ -59,26 +52,16 @@ const PromotionMembers = ({
   }
   if (!query.data) {
     return (
-      <Empty role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UsersIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("error")}</EmptyTitle>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => {
-              void query.refetch();
-            }}
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        description={t("error_desc")}
+        icon={<UsersIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+        }}
+        title={t("error")}
+      />
     );
   }
 

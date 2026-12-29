@@ -89,6 +89,8 @@ const payloadSchemaOf = (
 ): ErasedContentEventSchema => {
   const id = definition.idStrategy === "serial" ? z.number().int() : z.string();
   const fieldNames = new Set(Object.keys(definition.fields));
+  // A record's tags are not a declared field, but a change to them is one.
+  if (definition.tags?.enabled) fieldNames.add("tags");
   const changedFields = z.array(
     z.string().refine(path => fieldNames.has(path.split(".")[0] ?? "")),
   );
@@ -105,6 +107,11 @@ const payloadSchemaOf = (
   };
 
   switch (action) {
+    case "attribution_changed":
+      return z.looseObject({
+        contentId: id,
+        field: z.enum(definition.provenance.attributions?.fields ?? []),
+      });
     case "closed":
       return z.looseObject({
         actorUserId: int.nullable(),
@@ -283,6 +290,9 @@ export const contentEventActionsOf = (
     ...(definition.duplication.enabled ? (["duplicated"] as const) : []),
     ...(definition.visibility.enabled ? (["hidden", "unhidden"] as const) : []),
     ...(definition.close.enabled ? (["closed", "reopened"] as const) : []),
+    ...(definition.provenance.attributions
+      ? (["attribution_changed"] as const)
+      : []),
     ...(definition.move.enabled ? (["moved"] as const) : []),
   ];
 };

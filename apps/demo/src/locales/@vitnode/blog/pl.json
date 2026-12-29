@@ -1,0 +1,319 @@
+{
+  "@vitnode/blog": {
+    "admin": {
+      "article": {
+        "content": {
+          "label": "Treść"
+        },
+        "editor": {
+          "heading": "Edytor artykułu",
+          "title": {
+            "placeholder": "Tytuł artykułu"
+          },
+          "alt": {
+            "placeholder": "Co przedstawia obraz"
+          },
+          "counter": {
+            "title": "Wyniki wyszukiwania pokazują około {max} znaków.",
+            "coverImageAlt": "Czytniki ekranu czytają około {max} znaków przed pauzą."
+          },
+          "translate": {
+            "complete": "Gotowe",
+            "missing": "{count, plural, one {brakuje # pola} few {brakuje # pól} many {brakuje # pól} other {brakuje # pola}}",
+            "outdated": "Nieaktualne",
+            "active": "Tłumaczenie na {language}",
+            "field_into": "Przetłumacz na {language}",
+            "slug": "Utwórz z tytułu",
+            "missing_fields": "Przetłumacz brakujące pola",
+            "status": {
+              "done": "Przetłumaczone",
+              "missing": "Brak"
+            },
+            "update_changed": "Zaktualizuj zmienione pola z AI",
+            "mark_reviewed": "Oznacz jako aktualne",
+            "languages": "Języki",
+            "tab_source": "źródło",
+            "source_label": "{language}:",
+            "from": "Przetłumacz z języka {language}",
+            "checklist_title": "Tłumaczenie: {language}",
+            "progress": "Przetłumaczono {done}/{total}",
+            "show_source": "Pokaż pełną wersję {language}",
+            "hide_source": "Pokaż mniej"
+          },
+          "ai": {
+            "translating": "Tłumaczenie…",
+            "done": "Gotowe. Przeczytaj przed zapisaniem.",
+            "error": "Zapytanie do AI nie zostało ukończone. Spróbuj ponownie za chwilę.",
+            "not_configured": "Ta strona nie ma jeszcze modelu AI. Poproś administratora o jego skonfigurowanie."
+          },
+          "publish": {
+            "title": "Gotowe do publikacji",
+            "checks": {
+              "title": "Tytuł mieści się w wynikach wyszukiwania",
+              "title_detail": "{languages}: dłuższy niż {max} znaków.",
+              "cover": "Obraz wyróżniający",
+              "cover_detail": "Widoczny na liście artykułów i przy udostępnianiu artykułu.",
+              "alt": "Tekst alternatywny w każdym języku",
+              "alt_detail": "Brakuje w: {languages}.",
+              "translations": "Tłumaczenia kompletne",
+              "translations_detail": "{language}: {count, plural, one {brakuje # pola} few {brakuje # pól} many {brakuje # pól} other {brakuje # pola}}",
+              "outdated": "Tłumaczenia aktualne",
+              "outdated_detail": "{languages} zmieniano dawniej niż wersję {source}.",
+              "open": "Otwórz: {language}"
+            }
+          },
+          "review": {
+            "title": "Recenzja AI",
+            "run": "Sprawdź z AI",
+            "again": "Sprawdź ponownie",
+            "nothing": "Brak sugestii. Dobra robota.",
+            "high": "Warto poprawić",
+            "areas": {
+              "clarity": "Przejrzystość",
+              "completeness": "Kompletność",
+              "structure": "Struktura",
+              "tone": "Ton"
+            },
+            "open": "Recenzja AI",
+            "intro": "AI czyta artykuł, wskazuje, co zmienić, i przygotowuje poprawki sformułowań. Nie sprawdza faktów. Nic się nie zmieni, dopóki nie wybierzesz „Zastosuj poprawkę”.",
+            "verdict": "Warto poprawić: {high}, opcjonalnie: {low}",
+            "fix": {
+              "show": "Pokaż poprawkę",
+              "apply": "Zastosuj poprawkę",
+              "dismiss": "Odrzuć",
+              "undo": "Cofnij",
+              "applied": "Zastosowano",
+              "dismissed": "Odrzucono",
+              "before": "Obecny tekst",
+              "after": "Proponowany tekst",
+              "removes": "Poprawka usuwa ten fragment.",
+              "stale": "Ten fragment zmienił się po recenzji, więc poprawki nie da się zastosować. Uruchom recenzję ponownie."
+            }
+          },
+          "seo": {
+            "open": "SEO",
+            "open_issues": "SEO: {count, plural, one {# rzecz do poprawy} few {# rzeczy do poprawy} many {# rzeczy do poprawy} other {# rzeczy do poprawy}}",
+            "title": "SEO",
+            "desc": "Jak ten artykuł wygląda w wynikach wyszukiwania i po udostępnieniu.",
+            "left": "Zostało: {items}",
+            "done": "Gotowe",
+            "needs_work": "Do poprawy",
+            "rows": {
+              "title": "Tytuł",
+              "url": "URL",
+              "cover": "Obraz do udostępniania",
+              "alt": "Tekst alternatywny obrazu"
+            },
+            "url_missing": "Brak adresu URL w tym języku.",
+            "cover_cropped": "Obraz wyróżniający przycięty do kart społecznościowych.",
+            "alt_edit": "Edytuj pod obrazem"
+          },
+          "article": {
+            "title": "Artykuł",
+            "desc": "Napisany w języku {language}.",
+            "translating": "Edytujesz wersję {language}. Postęp jest w panelu bocznym."
+          },
+          "cover": "Obraz wyróżniający",
+          "organisation": {
+            "title": "Organizacja"
+          },
+          "preview": {
+            "open": "Podgląd",
+            "tooltip": "Zobacz artykuł tak, jak zobaczą go czytelnicy",
+            "title": "Podgląd",
+            "unsaved": "{language} · jeszcze nie zapisano",
+            "untitled": "Artykuł bez tytułu",
+            "frame": "Podgląd artykułu",
+            "close": "Zamknij podgląd",
+            "device": {
+              "label": "Urządzenie podglądu",
+              "desktop": "Komputer",
+              "tablet": "Tablet",
+              "mobile": "Telefon"
+            },
+            "orientation": {
+              "label": "Orientacja",
+              "portrait": "Pionowo",
+              "landscape": "Poziomo"
+            },
+            "resize": {
+              "width": "Zmień szerokość podglądu",
+              "height": "Zmień wysokość podglądu",
+              "both": "Zmień rozmiar podglądu"
+            },
+            "size": "{width} × {height}",
+            "zoom": "{percent}%"
+          }
+        }
+      },
+      "category": {
+        "color": {
+          "desc": "Wyświetlany obok kategorii na listach.",
+          "label": "Kolor",
+          "none": "Brak koloru"
+        }
+      }
+    },
+    "content": {
+      "category": {
+        "desc": "Grupuj artykuły według tematu.",
+        "fields": {
+          "color": "Kolor",
+          "name": "Nazwa",
+          "friendlyUrl": "Przyjazny adres URL",
+          "updatedAt": "Zaktualizowano"
+        },
+        "label": "{count, plural, one {Kategoria} few {Kategorie} many {Kategorii} other {Kategorii}}",
+        "title": "Kategorie"
+      },
+      "post": {
+        "desc": "Pisz artykuły na blogu i zarządzaj nimi.",
+        "fields": {
+          "authorId": "Autorzy",
+          "categoryId": "Kategorie",
+          "content": "Treść",
+          "coverImage": "Obraz wyróżniający",
+          "coverImageAlt": "Tekst alternatywny obrazu",
+          "friendlyUrl": "Przyjazny adres URL",
+          "publishedAt": "Opublikowano",
+          "status": "Status",
+          "title": "Tytuł",
+          "updatedAt": "Zaktualizowano"
+        },
+        "label": "{count, plural, one {Artykuł} few {Artykuły} many {Artykułów} other {Artykułu}}",
+        "title": "Artykuły"
+      },
+      "comment": {
+        "label": "{count, plural, one {Komentarz} few {Komentarze} many {Komentarzy} other {Komentarza}}",
+        "title": "Komentarze",
+        "desc": "Komentarze czytelników pod artykułami i odpowiedzi na nie.",
+        "fields": {
+          "slug": "Link bezpośredni",
+          "body": "Treść",
+          "author": "Autor",
+          "article": "Artykuł",
+          "parent": "W odpowiedzi na",
+          "publishedAt": "Opublikowano",
+          "updatedAt": "Zaktualizowano",
+          "createdAt": "Utworzono"
+        }
+      }
+    },
+    "title": "Blog",
+    "post": {
+      "published": "Opublikowano",
+      "hidden": {
+        "label": "Artykuł ukryty",
+        "title": "Ten artykuł jest ukryty",
+        "desc": "Widzą go tylko jego autorzy, redaktorzy i moderatorzy. Pozostali zobaczą stronę „nie znaleziono”, a artykuł nie pojawia się w wyszukiwarce ani w mapie strony."
+      },
+      "back": "Wróć do artykułów",
+      "categories": "Kategorie",
+      "by": "Autorzy:",
+      "edited": "Edytowano",
+      "reading_time": "{minutes} min czytania",
+      "on_this_page": "Na tej stronie",
+      "preview": {
+        "title": "Podgląd: {title}"
+      },
+      "report_type": "artykuł",
+      "access_required": "Tylko dla użytkowników"
+    },
+    "list": {
+      "title": "Blog",
+      "title_page": "Blog - strona {page}",
+      "desc": "Artykuły, poradniki i nowości od zespołu, od najnowszych.",
+      "category_title": "{name} - Blog",
+      "category_title_page": "{name} - Blog - strona {page}",
+      "category_desc": "Wszystkie artykuły w kategorii {name}, od najnowszych.",
+      "top_stories": "Najważniejsze",
+      "more_articles": "Więcej artykułów",
+      "all_articles": "Wszystkie artykuły",
+      "hidden": "Artykuł ukryty",
+      "articles": "Artykuły",
+      "categories": "Kategorie",
+      "article_count": "{count, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}}",
+      "more_categories": "{count, plural, one {# kategoria więcej} few {# kategorie więcej} many {# kategorii więcej} other {# kategorii więcej}}",
+      "by": "Autor",
+      "authors_two": "<first></first> i <second></second>",
+      "authors_many": "<first></first> +{count}",
+      "published": "Opublikowano",
+      "pagination": "Strony bloga",
+      "empty": {
+        "title": "Brak artykułów",
+        "desc": "Artykuły pojawią się tutaj po opublikowaniu."
+      },
+      "no_results": {
+        "title": "Brak artykułów w tej kategorii",
+        "desc": "Wybierz inną kategorię albo zobacz wszystkie artykuły.",
+        "action": "Zobacz wszystkie artykuły"
+      },
+      "error": {
+        "title": "Nie udało się wczytać artykułów",
+        "desc": "Spróbuj ponownie za chwilę.",
+        "retry": "Spróbuj ponownie"
+      }
+    },
+    "comments": {
+      "article_author": "Autor",
+      "share": {
+        "label": "Udostępnij",
+        "description": "Komentarz od {name}"
+      },
+      "replying_to": "W odpowiedzi: {name}",
+      "removed_comment": "usunięty komentarz"
+    },
+    "notifications": {
+      "comment_reply": {
+        "label": "Komentarze i odpowiedzi",
+        "description": "Ktoś odpowiada na Twój komentarz albo komentuje artykuł, który obserwujesz.",
+        "comment": "{actor} komentuje artykuł",
+        "reply": "{actor} odpowiada na Twój komentarz"
+      }
+    },
+    "nav": {
+      "articles": "Blog",
+      "articles_desc": "Artykuły i aktualności od zespołu."
+    }
+  },
+  "@vitnode/blog:categories": "Kategorie",
+  "@vitnode/blog:categories:can_create": "Tworzenie kategorii",
+  "@vitnode/blog:categories:can_delete": "Usuwanie kategorii",
+  "@vitnode/blog:categories:can_edit": "Edytowanie kategorii",
+  "@vitnode/blog:categories:can_view": "Wyświetlanie listy kategorii",
+  "@vitnode/blog:posts": "Artykuły",
+  "@vitnode/blog:posts:can_create": "Tworzenie artykułów",
+  "@vitnode/blog:posts:can_delete": "Usuwanie artykułów",
+  "@vitnode/blog:posts:can_edit": "Edytowanie artykułów",
+  "@vitnode/blog:posts:can_publish": "Publikowanie i cofanie publikacji artykułów",
+  "@vitnode/blog:posts:can_restore": "Przywracanie wcześniejszej wersji artykułu",
+  "@vitnode/blog:posts:can_view": "Wyświetlanie listy artykułów",
+  "ai_actions": {
+    "@vitnode/blog": {
+      "article_review": {
+        "title": "Sprawdź artykuł przed publikacją",
+        "description": "Podpowiada, jak poprawić przejrzystość i kompletność przed publikacją."
+      },
+      "field_translate": {
+        "title": "Przetłumacz pole artykułu",
+        "description": "Tłumaczy jedno pole artykułu na inny język."
+      }
+    }
+  },
+  "@vitnode/blog:comment": "Komentarze",
+  "@vitnode/blog:comment:can_view": "Przeglądanie komentarzy",
+  "@vitnode/blog:comment:can_create": "Tworzenie komentarzy",
+  "@vitnode/blog:comment:can_edit": "Edycja dowolnego komentarza",
+  "@vitnode/blog:comment:can_delete": "Usuwanie dowolnego komentarza",
+  "@vitnode/blog:comment:can_publish": "Publikowanie i wycofywanie komentarzy",
+  "@vitnode/blog:comment:can_hide": "Ukrywanie i pokazywanie komentarzy",
+  "@vitnode/blog:comment:can_restore": "Przywracanie wcześniejszej wersji komentarza",
+  "@vitnode/blog:comment:can_view_reports": "Przeglądanie zgłoszeń komentarzy",
+  "@vitnode/blog:comment:can_manage_reports": "Przejmowanie, przydzielanie i zamykanie zgłoszeń komentarzy",
+  "@vitnode/blog:comment:can_view_hidden": "Otwieranie ukrytych komentarzy",
+  "@vitnode/blog:posts:can_hide": "Ukrywanie i pokazywanie artykułów",
+  "@vitnode/blog:posts:can_move": "Przenoszenie artykułów między kategoriami",
+  "@vitnode/blog:posts:can_view_reports": "Przeglądanie zgłoszeń artykułów",
+  "@vitnode/blog:posts:can_manage_reports": "Przejmowanie, przydzielanie i zamykanie zgłoszeń artykułów",
+  "@vitnode/blog:posts:can_view_hidden": "Otwieranie ukrytych artykułów"
+}

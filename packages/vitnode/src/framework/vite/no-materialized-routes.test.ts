@@ -92,13 +92,8 @@ describe("what a compilation produces", () => {
   });
 
   /**
-   * And every *page* is reached through the plugin's own literal `import()`,
-   * which the app never names.
-   *
-   * That is the whole shape of the design: the app holds one import per plugin,
-   * the plugin holds one import per page, and Rollup follows the second into a
-   * chunk of its own. A specifier the build could not read would be a page it
-   * could not check exists - see `lazyImportSpecifier`.
+   * The app never names a page. A specifier the build could not read would be a
+   * page it could not check exists: see `lazyImportSpecifier`.
    */
   it("leaves every page behind the plugin's own lazy import", () => {
     const specifiers = compiled.manifest.map(route =>
@@ -114,12 +109,8 @@ describe("what a compilation produces", () => {
   });
 
   /**
-   * A dynamic segment stays VitNode's own spelling in the data, and is never
-   * turned into a filename.
-   *
    * `$topic.tsx` is what a materialising generator would have had to invent, so
-   * its absence beside `:topic`'s presence is the sharpest single statement of
-   * the difference between the two architectures.
+   * its absence beside `:topic` tells the two architectures apart.
    */
   it("keeps a dynamic segment as data rather than as a filename", () => {
     expect(compiled.manifest.flatMap(route => route.segments)).toContainEqual({

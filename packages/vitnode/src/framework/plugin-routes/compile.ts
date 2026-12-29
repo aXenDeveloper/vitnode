@@ -30,7 +30,7 @@ export interface CompiledPluginRoutes {
   manifest: PluginRouteManifest;
   /** The plugins whose route modules the generated file imports. */
   modules: ResolvedPluginRoutesModule[];
-  /** The source of `src/plugin-routes.gen.ts`. */
+  /** The source of `src/generated/plugin-routes.gen.ts`. */
   source: string;
 }
 
@@ -46,7 +46,7 @@ export interface CompilePluginRoutesOptions {
 
 /**
  * Compiles every configured plugin's routes into one manifest and the source
- * of the app's `src/plugin-routes.gen.ts`. Build tooling: the VitNode Vite
+ * of the app's `src/generated/plugin-routes.gen.ts`. Build tooling: the VitNode Vite
  * plugin and CLI call it; apps and plugins do not.
  *
  * @throws When a plugin's routes are invalid or collide with each other or the

@@ -33,14 +33,12 @@ export const useFormSendTestEmail = (onSend: SendTestEmail) => {
     if (mutation.data) {
       setIsDirty?.(false);
       setOpen?.(false);
-      toast.success(t("success"));
+      toast.success(t("success"), { description: t("success_desc") });
 
       return;
     }
 
-    toast.error(tError("title"), {
-      description: tError("internal_server_error"),
-    });
+    toast.error(t("error.title"), { description: t("error.desc") });
   };
 
   return { onSubmit, formSchema };

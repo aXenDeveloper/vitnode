@@ -1,3 +1,8 @@
+import {
+  CONTENT_TAG_LIMITS,
+  parseContentTagSlugs,
+} from "@vitnode/api/content/tags/normalize";
+
 import type { SearchFeedParams } from "./search-feed-query";
 
 export const MIN_SEARCH_TERM_LENGTH = 3;
@@ -115,11 +120,25 @@ export const serializeSearchAuthorIds = (
   return unique.length > 0 ? unique.join(",") : undefined;
 };
 
+/**
+ * The tag slugs of a `?tags=` value, as the URL keeps them: lowercase,
+ * distinct, in the order given, at most five. A malformed entry is kept so the
+ * API can report it rather than the search quietly growing broader.
+ */
+export const normalizeSearchTags = (value: unknown): string[] => {
+  if (typeof value !== "string" && !Array.isArray(value)) return [];
+  const raw = Array.isArray(value) ? value.join(",") : value;
+  const { invalid, slugs } = parseContentTagSlugs(raw);
+
+  return [...slugs, ...invalid].slice(0, CONTENT_TAG_LIMITS.maxSearchTags);
+};
+
 export const searchFeedParamsFor = ({
   authorIds,
   from,
   search,
   sort,
+  tags,
   to,
   types,
 }: {
@@ -127,6 +146,7 @@ export const searchFeedParamsFor = ({
   from?: string;
   search?: unknown;
   sort?: unknown;
+  tags?: readonly string[];
   to?: string;
   types?: unknown;
 } = {}): SearchFeedParams => {
@@ -144,6 +164,7 @@ export const searchFeedParamsFor = ({
   if (authors !== undefined) params.authorIds = authors;
   if (from) params.from = from;
   if (to) params.to = to;
+  if (tags && tags.length > 0) params.tags = tags.join(",");
 
   return params;
 };

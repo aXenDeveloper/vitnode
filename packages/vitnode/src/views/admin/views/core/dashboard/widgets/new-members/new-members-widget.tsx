@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   MinusIcon,
   TrendDownIcon,
   TrendUpIcon,
@@ -11,10 +10,8 @@ import { cn } from "cn";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -24,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import { SignUpsChart } from "./sign-ups-chart";
 import {
@@ -93,26 +91,18 @@ export const NewMembersWidget = () => {
 
   if (query.isError) {
     return (
-      <Empty className="flex-1 p-0" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UserMinusIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="flex-1 p-0"
+        description={t("load_error.desc")}
+        icon={<UserMinusIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+          size: "sm",
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 
@@ -172,17 +162,13 @@ export const NewMembersWidget = () => {
       {/* Always one line, so switching ranges never moves the chart. */}
       {change === null ? (
         <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <MinusIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
+          <MinusIcon aria-hidden="true" className="size-4 shrink-0" />
           {t("no_previous", { days: range })}
         </p>
       ) : (
         <p
           className={cn(
-            "flex items-center gap-1.5 text-sm font-medium",
+            "flex flex-wrap items-center gap-1.5 text-sm font-medium",
             change > 0
               ? "text-success"
               : change < 0
@@ -190,20 +176,14 @@ export const NewMembersWidget = () => {
                 : "text-muted-foreground",
           )}
         >
-          {change >= 0 ? (
-            <TrendUpIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
-          ) : (
-            <TrendDownIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
-          )}
-          <SlidingNumber formatter={percent} value={change} />
+          <span className="inline-flex items-center gap-1 rounded-md bg-current/10 px-1.5 py-0.5 text-xs">
+            {change >= 0 ? (
+              <TrendUpIcon aria-hidden="true" className="size-4 shrink-0" />
+            ) : (
+              <TrendDownIcon aria-hidden="true" className="size-4 shrink-0" />
+            )}
+            <SlidingNumber formatter={percent} value={change} />
+          </span>
           <span className="text-muted-foreground font-normal">
             {t("change", {
               count: format.number(previousTotal),

@@ -34,11 +34,8 @@ export const passwordResetMode = (
 };
 
 /**
- * What both recovery screens render, and what the route declares.
- *
- * `head` translates its title out of `core.auth.reset_password`, which is in
- * here - so the title is available before the loader has decided which mode the
- * URL is asking for.
+ * What both recovery screens render and the route declares, including the title
+ * `head` translates from `core.auth.reset_password`.
  */
 export const PASSWORD_RESET_BASE_NAMESPACES = [
   "core.global",

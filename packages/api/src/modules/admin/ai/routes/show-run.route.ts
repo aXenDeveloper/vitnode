@@ -10,6 +10,7 @@ import {
 } from "@/database/ai";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodAiRunRow } from "../ai.schema";
 import { runColumns, toRow } from "../lib/run-row";
@@ -23,57 +24,53 @@ export const showAiRunAdminRoute = buildRoute({
     path: "/history/{id}",
     request: { params: z.object({ id: z.coerce.number().int() }) },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              adjustments: z.array(
-                z.object({
-                  createdAt: z.date(),
-                  deltaUsd: z.string(),
-                  id: z.number(),
-                  newCostUsd: z.string(),
-                  newSource: z.string(),
-                  previousCostUsd: z.string().nullable(),
-                  previousSource: z.string(),
-                  reason: z.string(),
-                }),
-              ),
-              calls: z.array(
-                z.object({
-                  attempt: z.number(),
-                  cacheReadTokens: z.number().nullable(),
-                  cacheWriteTokens: z.number().nullable(),
-                  costReason: z.string().nullable(),
-                  costSource: z.string(),
-                  costUsd: z.string().nullable(),
-                  errorCode: z.string().nullable(),
-                  finishedAt: z.date().nullable(),
-                  id: z.number(),
-                  images: z.number(),
-                  inputTokens: z.number().nullable(),
-                  modelId: z.string(),
-                  outputTokens: z.number().nullable(),
-                  pricingVersion: z.string().nullable(),
-                  provider: z.string(),
-                  providerModelId: z.string().nullable(),
-                  providerRequestId: z.string().nullable(),
-                  reasoningTokens: z.number().nullable(),
-                  startedAt: z.date(),
-                  status: z.string(),
-                }),
-              ),
-              run: zodAiRunRow.extend({
-                promptVersion: z.number(),
-                reservedPoints: z.string(),
-                reservedUsd: z.string(),
-                settlement: z.string(),
-              }),
+      200: json(
+        z.object({
+          adjustments: z.array(
+            z.object({
+              createdAt: z.date(),
+              deltaUsd: z.string(),
+              id: z.number(),
+              newCostUsd: z.string(),
+              newSource: z.string(),
+              previousCostUsd: z.string().nullable(),
+              previousSource: z.string(),
+              reason: z.string(),
             }),
-          },
-        },
-        description: "AI run details",
-      },
+          ),
+          calls: z.array(
+            z.object({
+              attempt: z.number(),
+              cacheReadTokens: z.number().nullable(),
+              cacheWriteTokens: z.number().nullable(),
+              costReason: z.string().nullable(),
+              costSource: z.string(),
+              costUsd: z.string().nullable(),
+              errorCode: z.string().nullable(),
+              finishedAt: z.date().nullable(),
+              id: z.number(),
+              images: z.number(),
+              inputTokens: z.number().nullable(),
+              modelId: z.string(),
+              outputTokens: z.number().nullable(),
+              pricingVersion: z.string().nullable(),
+              provider: z.string(),
+              providerModelId: z.string().nullable(),
+              providerRequestId: z.string().nullable(),
+              reasoningTokens: z.number().nullable(),
+              startedAt: z.date(),
+              status: z.string(),
+            }),
+          ),
+          run: zodAiRunRow.extend({
+            promptVersion: z.number(),
+            reservedPoints: z.string(),
+            reservedUsd: z.string(),
+            settlement: z.string(),
+          }),
+        }),
+        "AI run details",
+      ),
       404: { description: "No such run" },
     },
   },

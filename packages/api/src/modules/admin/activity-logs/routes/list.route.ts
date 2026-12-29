@@ -5,6 +5,7 @@ import {
   zodAuditPage,
 } from "@/lib/audit/query";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 export const listActivityLogsAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.activity_logs.canView,
@@ -15,10 +16,7 @@ export const listActivityLogsAdminRoute = buildRoute({
       "Activity Logs: who did what to which resource, newest first, paginated by page number and filtered",
     request: { query: zodAuditListQuery },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAuditPage } },
-        description: "One page of audit entries",
-      },
+      200: json(zodAuditPage, "One page of audit entries"),
       400: { description: "Invalid filter or cursor" },
     },
   },

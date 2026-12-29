@@ -1,10 +1,11 @@
 import { z } from "@hono/zod-openapi";
 import { getCookie } from "hono/cookie";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { revokeSessions } from "@/models/session-revoke";
 import { findUserDeviceId } from "@/models/user-devices";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const revokeDeviceRoute = buildRoute({
   termsAcceptance: "exempt",
@@ -21,32 +22,21 @@ export const revokeDeviceRoute = buildRoute({
       200: {
         description: "Device signed out",
       },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Cannot revoke the current device",
-      },
+      400: json(
+        z.object({ error: z.string() }),
+        "Cannot revoke the current device",
+      ),
       401: {
         description: "Not signed in",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "No session of the current user is on that device",
-      },
+      404: json(
+        z.object({ error: z.string() }),
+        "No session of the current user is on that device",
+      ),
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const { publicId } = c.req.valid("param");
     const currentPublicId = getCookie(

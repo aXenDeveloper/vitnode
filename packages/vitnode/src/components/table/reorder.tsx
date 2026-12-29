@@ -1,22 +1,12 @@
-import type { Announcements } from "@dnd-kit/core";
+import type { Announcements, CollisionDetection } from "@dnd-kit/core";
 
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useDndMonitor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext, useDndMonitor } from "@dnd-kit/core";
 import {
   restrictToParentElement,
   restrictToVerticalAxis,
 } from "@dnd-kit/modifiers";
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -29,8 +19,10 @@ import { useTranslations } from "use-intl";
 
 import type { DataTableRowId } from "./data-table-content";
 
+import { useSortableSensors } from "../../lib/dnd/sensors";
 import { Button } from "../ui/button";
 import { ROW_GROUP_CLASS, SortableRowHandleContext } from "./reorder-handle";
+import { useDocumentBody } from "./use-document-body";
 
 // Everything that needs dnd-kit lives in this module, which the table loads
 // lazily and only when `reorderable` is set.
@@ -38,38 +30,25 @@ import { ROW_GROUP_CLASS, SortableRowHandleContext } from "./reorder-handle";
 const SETTLE_DURATION = 200;
 const SETTLE_EASING = "cubic-bezier(0.25, 1, 0.5, 1)";
 
-const subscribeToNothing = () => () => undefined;
-const getAnnouncementContainer = () => document.body;
-const getNoAnnouncementContainer = () => null;
-
 /** The drag-and-drop context for one page of sortable rows. */
 export function ReorderProviderDataTable({
   children,
+  collisionDetection = closestCenter,
   ids,
   labelOf,
   onMove,
 }: {
   children: React.ReactNode;
+  /** Override for lists whose items have substantially different heights. */
+  collisionDetection?: CollisionDetection;
   ids: DataTableRowId[];
   labelOf: (id: DataTableRowId) => string | undefined;
   onMove: (activeId: DataTableRowId, overId: DataTableRowId) => void;
 }) {
   const t = useTranslations("core.global.data_table");
   const contextId = React.useId();
-  const announcementContainer = React.useSyncExternalStore(
-    subscribeToNothing,
-    getAnnouncementContainer,
-    getNoAnnouncementContainer,
-  );
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const announcementContainer = useDocumentBody();
+  const sensors = useSortableSensors();
 
   const spoken = (activeId: DataTableRowId, overId: DataTableRowId) => ({
     name:
@@ -97,7 +76,7 @@ export function ReorderProviderDataTable({
         container: announcementContainer ?? undefined,
         screenReaderInstructions: { draggable: t("reorder_instructions") },
       }}
-      collisionDetection={closestCenter}
+      collisionDetection={collisionDetection}
       id={contextId}
       modifiers={[restrictToVerticalAxis, restrictToParentElement]}
       onDragEnd={({ active, over }) => {
@@ -185,7 +164,7 @@ export function SortableRowGroupDataTable({
       size="icon-sm"
       variant="ghost"
     >
-      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   ) : (
     <Button
@@ -198,7 +177,7 @@ export function SortableRowGroupDataTable({
       {...attributes}
       {...listeners}
     >
-      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   );
 

@@ -26,7 +26,10 @@ import type { AdminMutationResult } from "../../shared/admin-mutation";
 import type { DeleteAdminUserResult } from "../deletions/deletions-mutations";
 import type { AdminUserDetail } from "./user-query";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
 
 const UserDeleteForm = React.lazy(async () =>
   import("./user-delete-form").then(module => ({
@@ -116,12 +119,13 @@ export const UserDeletionNotice = ({
       <div className="flex flex-wrap gap-2 pt-2">
         {failed ? (
           <ConfirmActionAlertDialog
-            description={t("retry.desc", { name: user.name })}
-            icon={<ArrowClockwiseIcon aria-hidden weight="duotone" />}
+            description={t("retry.desc")}
+            icon={<ArrowClockwiseIcon aria-hidden />}
             onSubmit={async ({ onClose }) => {
               const result = await onRetry(pending.id);
               onClose();
               if (isAdminMutationError(result)) {
+                if (isAdminConfirmationCancelled(result.error)) return;
                 showError(result.error.status);
 
                 return;
@@ -138,20 +142,20 @@ export const UserDeletionNotice = ({
             }}
             textSubmit={
               <>
-                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {t("retry.confirm")}
               </>
             }
-            title={t("retry.title")}
+            title={t("retry.title", { name: user.name })}
           >
             <Button size="sm" variant="destructive">
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("retry.action")}
             </Button>
           </ConfirmActionAlertDialog>
         ) : null}
         <ConfirmActionAlertDialog
-          description={t("cancel.desc", { name: user.name })}
+          description={t("cancel.desc")}
           icon={<ProhibitIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onCancel(pending.id);
@@ -172,7 +176,7 @@ export const UserDeletionNotice = ({
               {t("cancel.confirm")}
             </>
           }
-          title={t("cancel.title")}
+          title={t("cancel.title", { name: user.name })}
         >
           <Button size="sm" variant="outline">
             <ProhibitIcon aria-hidden="true" weight="duotone" />

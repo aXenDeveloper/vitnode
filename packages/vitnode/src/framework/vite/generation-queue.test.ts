@@ -38,11 +38,8 @@ const controllablePass = () => {
 };
 
 /**
- * Let the microtask queue drain, without waiting for any pass to finish.
- *
- * `settled()` is the wrong tool for an assertion taken *mid-flight*: it waits
- * for everything outstanding, including the pass this test is deliberately
- * leaving unfinished. Several turns, because a chained pass is entered a couple
+ * Let the microtask queue drain without waiting for any pass to finish, as
+ * `settled()` would. Several turns, because a chained pass is entered a couple
  * of microtasks after the one before it resolves.
  */
 const tick = async (turns = 6): Promise<void> => {
@@ -70,7 +67,6 @@ describe("serialization", () => {
     queue.request();
     await tick();
 
-    // Still one. The queued pass has not been entered.
     expect(pass.started).toEqual(["pass-0"]);
     expect(pass.pending).toHaveLength(1);
 
@@ -81,15 +77,9 @@ describe("serialization", () => {
   });
 
   /**
-   * The whole reason this module exists: watch event A, watch event B, and the
-   * older generation finishing *after* the newer one.
-   *
-   * Unserialized, A's write lands last and the generated files describe the
-   * state B already replaced. Serialized, B cannot start until A has finished,
-   * so "older finishes last" is not an order the queue can produce - which is
-   * what this asserts by settling the passes in the opposite order to the one
-   * they were requested in and finding that there was never a second pass to
-   * settle.
+   * Unserialized, the older pass would write last and the files would describe
+   * a state already replaced. The passes are settled in the opposite order to
+   * show there was never a second one to settle.
    */
   it("cannot let an older pass finish after a newer one", async () => {
     const pass = controllablePass();
@@ -102,13 +92,11 @@ describe("serialization", () => {
 
     await tick();
 
-    // B has not started, so there is nothing that could finish before A.
     expect(pass.pending).toHaveLength(1);
 
     pass.pending[0].finish(); // A completes
     await tick();
 
-    // Only now did B run, and it can only complete after A.
     pass.pending[1].finish();
     await queue.settled();
     expect(pass.finished).toEqual(["pass-0", "pass-1"]);
@@ -135,9 +123,7 @@ describe("serialization", () => {
 
 describe("coalescing", () => {
   /**
-   * Rebuilding a plugin rewrites every file in its `dist`, which is dozens of
-   * watcher events for one logical change. Each pass re-reads everything from
-   * disk when it starts, so one queued pass answers all of them.
+   * Rebuilding a plugin causes dozens of watcher events for one logical change.
    */
   it("collapses a burst of requests into a single queued pass", async () => {
     const pass = controllablePass();
@@ -161,12 +147,7 @@ describe("coalescing", () => {
     expect(pass.started).toEqual(["pass-0", "pass-1"]);
   });
 
-  /**
-   * The queued flag is cleared before the work rather than after it, and this is
-   * the difference: a change that arrives while a pass is *reading* has to queue
-   * another pass, because the pass that is running has already read the old
-   * bytes.
-   */
+  /** The running pass has already read the old bytes. */
   it("still queues a change that arrives after a pass started reading", async () => {
     const pass = controllablePass();
     const { onError } = errorsOf();
@@ -225,11 +206,7 @@ describe("coalescing", () => {
 });
 
 describe("a pass that throws", () => {
-  /**
-   * A dev server that stopped regenerating after one bad manifest would need a
-   * restart to recover from a typo - which is exactly the moment an author is
-   * about to fix it and expects the next save to work.
-   */
+  /** Otherwise a typo in a manifest would need a dev server restart. */
   it("reports the failure and keeps the queue running", async () => {
     const pass = controllablePass();
     const { errors, onError } = errorsOf();
@@ -243,7 +220,6 @@ describe("a pass that throws", () => {
     expect(errors).toHaveLength(1);
     expect(String(errors[0])).toContain("bad manifest");
 
-    // The next save still regenerates.
     queue.request();
     await tick();
     expect(pass.started).toEqual(["pass-0", "pass-1"]);
@@ -270,12 +246,6 @@ describe("a pass that throws", () => {
 });
 
 describe("no unrestricted async", () => {
-  /**
-   * The queue is a chain and a boolean. It spawns nothing, holds no timer and
-   * subscribes to nothing, so there is no rebuild to leak and no listener to
-   * accumulate across a dev session - which is why the dev server can call
-   * `request()` from three watcher events and forget about it.
-   */
   it("holds at most one running pass and one queued one, ever", async () => {
     const pass = controllablePass();
     const { onError } = errorsOf();
@@ -295,7 +265,6 @@ describe("no unrestricted async", () => {
       await queue.settled();
     }
 
-    // A hundred and twenty-five events, five passes.
     expect(pass.started).toHaveLength(5);
     expect(pass.finished).toEqual(pass.started);
   });

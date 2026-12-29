@@ -1,0 +1,11 @@
+{
+  "title": "Activity logs",
+  "description": "Who changed what and when: one audit trail for admins, moderators, plugins and content",
+  "icon": "ClockCounterClockwise",
+  "pages": [
+    "index",
+    "record-plugin-events",
+    "access-and-retention",
+    "reference"
+  ]
+}

@@ -4,6 +4,8 @@ import {
 } from "@phosphor-icons/react/ssr";
 import React from "react";
 
+import { fieldGroupClassName } from "@/components/ui/field-styles";
+
 /** The live search text, so rows can mark what matched. */
 export const SettingsSearchContext = React.createContext("");
 
@@ -47,7 +49,7 @@ export const SettingsSearchInput = ({
   onValueChange: (value: string) => void;
   value: string;
 }) => (
-  <label className="bg-background ring-foreground/10 focus-within:ring-ring/50 flex items-center gap-2 rounded-md px-3 ring-1 focus-within:ring-3">
+  <label className={`${fieldGroupClassName} flex items-center gap-2 px-2.5`}>
     <MagnifyingGlassIcon
       aria-hidden
       className="text-muted-foreground size-4 shrink-0"
@@ -56,7 +58,7 @@ export const SettingsSearchInput = ({
     <input
       aria-label={label}
       autoComplete="off"
-      className="placeholder:text-muted-foreground h-9 w-full bg-transparent text-base outline-none pointer-fine:text-sm"
+      className="placeholder:text-muted-foreground h-8 w-full min-w-0 bg-transparent text-base outline-none pointer-fine:text-sm"
       onChange={event => {
         onValueChange(event.target.value);
       }}

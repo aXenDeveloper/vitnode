@@ -145,7 +145,7 @@ const createProgressController = (
     const fade = bar.animate([{ opacity }, { opacity: 0 }], {
       delay: reduced ? 0 : FADE_DELAY_MS,
       duration: FADE_MS,
-      easing: "ease-in",
+      easing: "ease-out",
       fill: "both",
     });
 
@@ -209,7 +209,7 @@ export const NavigationProgress = ({
         data-slot="navigation-progress"
       >
         <div
-          className="bg-primary shadow-primary/60 h-full w-full origin-left opacity-0 shadow-sm will-change-transform rtl:origin-right"
+          className="bg-primary shadow-primary/60 h-full w-full origin-left opacity-0 shadow-sm rtl:origin-right"
           ref={barRef}
           style={{ transform: "scaleX(0)" }}
         />

@@ -139,9 +139,7 @@ function Carousel({
   };
 
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!api || !setApi) return;
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent
     setApi(api);
   }, [api, setApi]);
 
@@ -239,19 +237,16 @@ function CarouselPrevious({
       )}
       data-slot="carousel-previous"
       disabled={!canScrollPrev}
+      focusableWhenDisabled
       onClick={scrollPrev}
       size={size}
       variant={variant}
       {...props}
     >
       {orientation === "horizontal" ? (
-        <CaretLeftIcon
-          aria-hidden
-          className="rtl:rotate-180"
-          weight="duotone"
-        />
+        <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
       ) : (
-        <CaretUpIcon aria-hidden weight="duotone" />
+        <CaretUpIcon aria-hidden />
       )}
     </Button>
   );
@@ -282,19 +277,16 @@ function CarouselNext({
       )}
       data-slot="carousel-next"
       disabled={!canScrollNext}
+      focusableWhenDisabled
       onClick={scrollNext}
       size={size}
       variant={variant}
       {...props}
     >
       {orientation === "horizontal" ? (
-        <CaretRightIcon
-          aria-hidden
-          className="rtl:rotate-180"
-          weight="duotone"
-        />
+        <CaretRightIcon aria-hidden className="rtl:rotate-180" />
       ) : (
-        <CaretDownIcon aria-hidden weight="duotone" />
+        <CaretDownIcon aria-hidden />
       )}
     </Button>
   );

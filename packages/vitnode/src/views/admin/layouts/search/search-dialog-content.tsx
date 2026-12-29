@@ -12,6 +12,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
+import { OptionsError } from "@/components/options-error";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Kbd } from "@/components/ui/kbd";
@@ -130,12 +131,12 @@ const PageRow = ({
     <div
       className={cn(
         "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2",
-        active && "bg-muted",
+        active && "bg-accent text-accent-foreground",
       )}
       {...optionProps}
     >
       <IconTile active={active}>
-        {item.icon ?? <ListIcon aria-hidden weight="duotone" />}
+        {item.icon ?? <ListIcon aria-hidden />}
       </IconTile>
       <span className="flex min-h-9 min-w-0 flex-1 flex-col justify-center">
         <span className="flex min-w-0 items-baseline gap-2 text-sm">
@@ -158,11 +159,7 @@ const PageRow = ({
           <span className="text-muted-foreground ms-auto flex max-w-2/5 shrink-0 items-center gap-1 text-xs">
             <span className="truncate">{context}</span>
             {external && (
-              <ArrowUpRightIcon
-                aria-hidden
-                className="size-3.5 shrink-0"
-                weight="duotone"
-              />
+              <ArrowUpRightIcon aria-hidden className="size-3.5 shrink-0" />
             )}
           </span>
         </span>
@@ -202,7 +199,7 @@ const UserRow = ({
   <div
     className={cn(
       "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
-      active && "bg-muted",
+      active && "bg-accent text-accent-foreground",
     )}
     {...optionProps}
   >
@@ -292,7 +289,12 @@ export const SearchAdminDialogContent = ({
     trimmedQuery.length >= MIN_USERS_QUERY_LENGTH &&
     trimmedUsersQuery.length >= MIN_USERS_QUERY_LENGTH;
 
-  const { data: users, isFetching: isFetchingUsers } = useQuery({
+  const {
+    data: users,
+    isError: isUsersError,
+    isFetching: isFetchingUsers,
+    refetch: refetchUsers,
+  } = useQuery({
     queryKey: adminSearchUsersQueryKey(trimmedUsersQuery),
     queryFn: async () => (await searchUsers?.(trimmedUsersQuery)) ?? [],
     enabled: canSearchUsers,
@@ -373,7 +375,9 @@ export const SearchAdminDialogContent = ({
     trimmedQuery.length >= MIN_USERS_QUERY_LENGTH &&
     !userEntries.length &&
     (isFetchingUsers || trimmedUsersQuery !== trimmedQuery);
-  const isEmpty = !entries.length && !isLoadingUsers;
+  const hasUsersFailed =
+    canSearchUsers && isUsersError && !users && !isLoadingUsers;
+  const isEmpty = !entries.length && !isLoadingUsers && !hasUsersFailed;
 
   const changeQuery = (value: string) => {
     setQuery(value);
@@ -466,8 +470,11 @@ export const SearchAdminDialogContent = ({
     );
 
   return (
-    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1">
-      <div className="bg-popover ring-border overflow-hidden rounded-lg ring-1">
+    <div
+      className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-xl ring-1"
+      data-page-transition="fade"
+    >
+      <div className="bg-popover ring-border overflow-hidden rounded-lg shadow-xs ring-1">
         <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
           <MagnifyingGlassIcon
             aria-hidden
@@ -518,7 +525,7 @@ export const SearchAdminDialogContent = ({
         </div>
 
         <AutoHeight>
-          <div className="max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain border-t p-2">
+          <div className="max-h-[min(28rem,60dvh,calc(88dvh-8rem))] overflow-y-auto overscroll-contain border-t p-2">
             {isEmpty && (
               <p className="text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed text-pretty">
                 {t("search.no_results", { term: trimmedQuery })}
@@ -574,6 +581,10 @@ export const SearchAdminDialogContent = ({
                   </div>
                 ))}
               </div>
+            )}
+
+            {hasUsersFailed && (
+              <OptionsError onRetry={() => void refetchUsers()} />
             )}
 
             {showUsersHint && (

@@ -22,6 +22,8 @@ export const decorateContainers = (
 ): AdminContentContainer[] => {
   const [iconField] = contentContainerIconFields(definition)[0] ?? [];
   const [colorField] = contentContainerColorFields(definition)[0] ?? [];
+  const field = definition.fields.description;
+  const hasDescription = field?.kind === "text" || field?.kind === "textarea";
   const { defaultLocale, enabled } = definition.localization;
   const translated = enabled && !contentLocalesMatch(locale, defaultLocale);
 
@@ -33,9 +35,15 @@ export const decorateContainers = (
       : undefined;
     const glyph = iconField === undefined ? null : record.metadata[iconField];
     const color = colorField === undefined ? null : record.metadata[colorField];
+    const description =
+      translation?.metadata?.description ?? record.metadata.description;
 
     return {
       ...record,
+      ...(hasDescription && {
+        description:
+          typeof description === "string" ? description.trim() || null : null,
+      }),
       glyph: typeof glyph === "string" && glyph !== "" ? glyph : null,
       label: translation?.name ?? record.name,
       tint:

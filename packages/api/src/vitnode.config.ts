@@ -21,7 +21,7 @@ import type { AIConfig } from "./models/ai";
 import type { EmailApiPlugin } from "./models/email";
 import type { EventsApiPlugin } from "./models/events";
 import type { SearchProviderApiPlugin } from "./models/search";
-import type { SSOApiPlugin } from "./models/sso";
+import type { SSOAdapter } from "./models/sso";
 import type { StorageApiPlugin } from "./models/storage";
 
 export type { LocaleConfig, VitNodeApiI18nConfig } from "./lib/i18n/types";
@@ -77,7 +77,9 @@ export interface VitNodeApiConfig {
     /** Email and password sign-in. Defaults to `true`. */
     password?: boolean;
     /** Single sign-on providers. Defaults to none. */
-    ssoAdapters?: SSOApiPlugin[];
+    ssoAdapters?: SSOAdapter[];
+    /** OAuth providers for delegated access only. These do not add a sign-in method. */
+    integrationAdapters?: SSOAdapter[];
     /** Who must use two-factor sign-in, and what counts as it. */
     twoFactor?: TwoFactorConfig;
   };
@@ -104,11 +106,12 @@ export interface VitNodeApiConfig {
     revalidateOrigins?: string[];
   };
   /**
-   * The web build's generated `src/content-modules.gen.ts`. At startup the API
-   * checks that every plugin publishing content URLs also exports those
-   * content types from its `./content` module, which is how the web build
-   * checks a page serves each URL. Without it, each plugin's `./content` is
-   * resolved from the working directory instead.
+   * `contentModules` from the web build's generated
+   * `src/generated/api-config.gen.ts`. At startup the API checks that every
+   * plugin publishing content URLs also exports those content types from its
+   * `./content` module, which is how the web build checks a page serves each
+   * URL. Without it, each plugin's `./content` is resolved from the working
+   * directory instead.
    */
   contentModules?: Readonly<Record<string, unknown>>;
   /**
@@ -153,8 +156,9 @@ export interface VitNodeApiConfig {
   };
 
   /**
-   * The web build's generated `src/plugin-inventory.gen.ts`, so the AdminCP
-   * can list plugins installed only on the frontend and check them for updates.
+   * `frontendPlugins` from the web build's generated
+   * `src/generated/api-config.gen.ts`, so the AdminCP can list plugins
+   * installed only on the frontend and check them for updates.
    */
   frontendPlugins?: FrontendPluginInventory;
 
@@ -164,10 +168,8 @@ export interface VitNodeApiConfig {
    * Largest request body the API will read, in bytes. Defaults to 25 MB.
    *
    * The outer wall, not the upload rule: a Content Engine file field has its own
-   * `maxBytes` and is checked before a byte reaches storage. This exists because
-   * without it nothing bounded a body at all, and `POST /sign_in` buffers its
-   * JSON and then runs scrypt on it - memory and CPU whose size an
-   * unauthenticated caller was choosing.
+   * `maxBytes` and is checked before a byte reaches storage. Without a limit an
+   * unauthenticated caller chooses how much memory and CPU `POST /sign_in` spends.
    */
   maxBodySize?: number;
   /** The site title, used in emails and as the passkey RP name. */

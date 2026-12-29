@@ -32,6 +32,12 @@ export const core_content_follows = camelCase.table.withRLS(
     anonymous: t.boolean().notNull().default(false),
     /** Start of the current follow period: a delivery-only change keeps it. */
     followedAt: t.timestamp().notNull().defaultNow(),
+    /**
+     * Only activity from here on is delivered, when that is later than
+     * `followedAt`: a follow imported with its original date must not announce
+     * what happened before the import. `NULL` for every other follow.
+     */
+    deliverFrom: t.timestamp(),
     /** Set while the member has opted out. */
     unfollowedAt: t.timestamp(),
     updatedAt: t.timestamp().notNull().defaultNow(),

@@ -34,13 +34,8 @@ export const configuredPluginsFrom = (
 };
 
 /**
- * Every plugin an app configured, as much of each one as a build tool reads:
- * its id, and the locale files it declares.
- *
- * Nothing here is evaluated beyond the config module itself - a route tree, an
- * AdminCP navigation declaration and a content registration are all reached
- * through their own package subpaths instead, and a locale file through the
- * literal specifier this returns.
+ * The id and locale files of every plugin an app configured. Only the config
+ * module itself is evaluated.
  */
 export const pluginsFromLoadedConfig = (
   loaded: unknown,

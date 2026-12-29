@@ -69,8 +69,6 @@ describe("shortenIdentifier", () => {
   });
 
   it("does not collide when only the tail differs", () => {
-    // Plain truncation would map both of these onto the same identifier, which
-    // is exactly the failure mode the fingerprint exists to prevent.
     const first = `${long(70)}_alpha_idx`;
     const second = `${long(70)}_beta_idx`;
 

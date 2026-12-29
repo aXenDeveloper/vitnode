@@ -54,9 +54,7 @@ const harness = ({
   };
   const store: Record<string, unknown> = {
     events: { emit },
-    // The effects layer writes post-commit failures here. Present on the
-    // harness because a missing logger is itself a tested fallback, not the
-    // shape a real request has.
+    // Present because a missing logger is itself a tested fallback.
     log: { error: log },
     plugin: { id: contextPlugin },
     search,
@@ -88,8 +86,6 @@ const withFailure = () =>
 
 describe("contentEditorialEffects", () => {
   it("returns what the event transport and the index both reported", async () => {
-    // Both, because `EventsModel.emit` does not throw: discarding its result
-    // makes a dead listener look exactly like a delivered one.
     const { c, search } = harness();
 
     const result = await contentEditorialEffects(c, definition, outcome(), {
@@ -136,8 +132,6 @@ describe("contentEditorialEffects", () => {
   });
 
   it("still writes the search document when the event failed", async () => {
-    // Two independent systems, and an interactive mutation has already
-    // committed by the time either runs.
     const { c, search } = harness({
       emit: vi.fn().mockResolvedValue({
         delivered: 0,
@@ -172,8 +166,6 @@ describe("contentEditorialEffects", () => {
   });
 
   it("does no work at all for a no-op outcome", async () => {
-    // A double-clicked publish button transitions nothing, so there is nothing
-    // to announce and nothing to index.
     const { c, emit, search } = harness();
 
     const result = await contentEditorialEffects(
@@ -253,8 +245,6 @@ describe("contentEditorialEffects", () => {
     });
 
     it("logs nothing when every listener received it", async () => {
-      // An expected success is not an error, and a log full of them is a log
-      // nobody reads.
       const { c, log } = harness();
 
       await contentEditorialEffects(c, definition, outcome(), {
@@ -265,8 +255,6 @@ describe("contentEditorialEffects", () => {
     });
 
     it("does not fail the mutation when the logger itself is down", async () => {
-      // The logger writes to the database, so it can fail for the same reason
-      // the transport did - and the write has already committed either way.
       const { c } = harness({
         emit: withFailure(),
         log: vi.fn().mockRejectedValue(new Error("core_logs unreachable")),

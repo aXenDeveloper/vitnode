@@ -1,3 +1,4 @@
+import { closeDatabase } from "@/lib/close-database";
 import { processSingleton } from "@/lib/process-singleton";
 import {
   currentRealtimeScope,
@@ -9,20 +10,17 @@ import {
 /**
  * Closes a Drizzle client's driver at once: `end({ timeout: 0 })` drops
  * postgres.js connections without waiting, which also ends their pending
- * socket reads. A client without `$client.end` is left alone.
+ * socket reads.
  */
 const closeDriverClient = async (instance: object): Promise<void> => {
-  const client: unknown = Reflect.get(instance, "$client");
-  if (typeof client !== "object" && typeof client !== "function") return;
-  if (client === null) return;
-  const end: unknown = Reflect.get(client, "end");
-  if (typeof end === "function") {
-    await (end as (options: { timeout: number }) => Promise<void>).call(
-      client,
-      { timeout: 0 },
-    );
-  }
+  await closeDatabase(instance, { timeout: 0 });
 };
+
+const scopedDatabases = new WeakSet<object>();
+
+/** Whether `database` came from {@link scopedDatabase}: its scope closes it. */
+export const isScopedDatabase = (database: object): boolean =>
+  scopedDatabases.has(database);
 
 /** What `scopedDatabase` passes to `create`. */
 export interface ScopedDatabaseContext {
@@ -63,6 +61,7 @@ export const hyperdriveConnectionString = (
  * - in the realtime hub, once per busy period: the hub keeps its client
  *   across socket events and closes it (`dispose`) when it goes idle, so an
  *   open connection never keeps it from hibernating;
+ * - in a script (`withServerContext`), once per call, closed when it ends;
  * - on Node/Bun, outside any scope, once per process and `key`, with `env`
  *   undefined. A dev server that evaluates the config again on a hot update
  *   gets the same client back instead of opening another pool; restart it
@@ -153,7 +152,7 @@ export const scopedDatabase = <T extends object>(
     ));
   };
 
-  return new Proxy({} as T, {
+  const database = new Proxy({} as T, {
     get: (_target, property) => {
       const instance = resolve();
       const value: unknown = Reflect.get(instance, property, instance);
@@ -171,4 +170,7 @@ export const scopedDatabase = <T extends object>(
       return descriptor ? { ...descriptor, configurable: true } : undefined;
     },
   });
+  scopedDatabases.add(database);
+
+  return database;
 };

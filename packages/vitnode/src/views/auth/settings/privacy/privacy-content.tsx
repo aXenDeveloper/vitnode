@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { staggeredEnter } from "@/lib/motion";
 
 import type {
@@ -26,12 +27,14 @@ import type {
 } from "./privacy-query";
 
 import { AuthFieldSkeleton } from "../../auth-card";
-import { DeletionCountdown } from "../../deletion-countdown";
+import { DeletionCountdown, DeletionDate } from "../../deletion-countdown";
 import { SettingsGroup, SettingsRow } from "../settings-group";
 import { SettingsPageHeading } from "../settings-page-heading";
 import { CookiesGroup } from "./cookies-group";
 import { DeletionDialogContent } from "./deletion-dialog-content";
 import { DeletionScheduledDialog } from "./deletion-scheduled-dialog";
+
+const DownloadLineIcon = lineIcon(DownloadIcon);
 
 const DeleteAccountForm = React.lazy(async () =>
   import("./delete-account-form").then(module => ({
@@ -64,14 +67,13 @@ const DownloadDataGroup = ({
   onDownload,
 }: Pick<PrivacySettingsContentProps, "onDownload">) => {
   const t = useTranslations("core.auth.settings.privacy.export");
-  const tErrors = useTranslations("core.global.errors");
   const [isPending, setIsPending] = React.useState(false);
 
   return (
     <SettingsGroup section="export" title={t("title")}>
       <SettingsRow
         description={t("desc")}
-        icon={DownloadIcon}
+        icon={DownloadLineIcon}
         label={t("file")}
         stacked
       >
@@ -86,7 +88,7 @@ const DownloadDataGroup = ({
                   description: t("success_desc"),
                 });
               } else if (result === "failed") {
-                toast.error(tErrors("title"), {
+                toast.error(t("error_title"), {
                   description: t("error_desc"),
                 });
               }
@@ -96,7 +98,7 @@ const DownloadDataGroup = ({
           }}
           variant="outline"
         >
-          <DownloadIcon aria-hidden="true" weight="duotone" />
+          <DownloadIcon aria-hidden="true" />
           {t("action")}
         </Button>
       </SettingsRow>
@@ -160,23 +162,41 @@ const DAY_MS = 86_400_000;
 
 const GraceCountdown = ({ graceDays }: { graceDays: number }) => {
   const t = useTranslations("core.auth.settings.privacy.delete");
-  const format = useFormatter();
   const now = useNow();
   const scheduledAt = new Date(now.getTime() + graceDays * DAY_MS);
 
   return (
     <DeletionCountdown
       caption={t.rich("deleted_on", {
-        date: () => (
-          <time dateTime={scheduledAt.toISOString()}>
-            {format.dateTime(scheduledAt, { dateStyle: "long" })}
-          </time>
-        ),
+        date: () => <DeletionDate date={scheduledAt} />,
       })}
       days={graceDays}
       enter={staggeredEnter(2)}
       label={t("grace_days", { count: graceDays })}
     />
+  );
+};
+
+const DangerGroup = ({ children }: { children: React.ReactNode }) => {
+  const t = useTranslations("core.auth.settings.privacy.delete");
+
+  return (
+    <SettingsGroup
+      section="delete"
+      title={
+        <>
+          <WarningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
+          {t("danger_zone")}
+        </>
+      }
+      tone="danger"
+    >
+      {children}
+    </SettingsGroup>
   );
 };
 
@@ -195,68 +215,29 @@ const DeleteAccountGroup = ({
 
   if (status.pending) {
     return (
-      <SettingsGroup
-        section="delete"
-        title={
-          <>
-            <WarningIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
-            {t("danger_zone")}
-          </>
-        }
-        tone="danger"
-      >
+      <DangerGroup>
         <PendingDeletion
           onCancelDeletion={onCancelDeletion}
           pending={status.pending}
         />
-      </SettingsGroup>
+      </DangerGroup>
     );
   }
 
   if (status.staff || !status.allowed) {
     return (
-      <SettingsGroup
-        section="delete"
-        title={
-          <>
-            <WarningIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
-            {t("danger_zone")}
-          </>
-        }
-        tone="danger"
-      >
+      <DangerGroup>
         <SettingsRow
           description={t(status.staff ? "staff_desc" : "not_allowed_desc")}
           icon={ShieldCheckIcon}
           label={t(status.staff ? "staff_title" : "not_allowed_title")}
         />
-      </SettingsGroup>
+      </DangerGroup>
     );
   }
 
   return (
-    <SettingsGroup
-      section="delete"
-      title={
-        <>
-          <WarningIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
-          {t("danger_zone")}
-        </>
-      }
-      tone="danger"
-    >
+    <DangerGroup>
       <SettingsRow
         description={
           <div className="flex flex-col gap-2">
@@ -346,7 +327,8 @@ const DeleteAccountGroup = ({
                       });
                     } else if (
                       result.error !== "cancelled" &&
-                      result.error !== "invalid_password"
+                      result.error !== "invalid_password" &&
+                      result.error !== "too_many_attempts"
                     ) {
                       toast.error(tErrors("title"), {
                         description: tErrors("internal_server_error"),
@@ -366,7 +348,7 @@ const DeleteAccountGroup = ({
           scheduledAt={scheduledAt}
         />
       </SettingsRow>
-    </SettingsGroup>
+    </DangerGroup>
   );
 };
 

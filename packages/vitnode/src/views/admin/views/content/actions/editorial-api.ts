@@ -1,6 +1,7 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentPublicPerson } from "@vitnode/api/content/public-person";
 import type {
+  ContentAnyRevisionSnapshot,
   ContentRevisionDetail,
   ContentRevisionMeta,
 } from "@vitnode/api/content/revisions";
@@ -33,7 +34,15 @@ const zodRevisionList = z.object({
 
 const zodRevision = z.object({ id: z.number() }).loose();
 
-const zodRow = z.object({ id: contentAnyIdSchema }).loose();
+const zodRow = z.union([
+  z.object({ id: contentAnyIdSchema }).loose(),
+  z.object({ itemId: contentAnyIdSchema, locale: z.string() }).loose(),
+]);
+
+const historyPath = (id: ContentId, locale?: string) =>
+  locale
+    ? `/${id}/translations/${encodeURIComponent(locale)}/revisions`
+    : `/${id}/revisions`;
 
 const zodRestoreResult = z.object({ changed: z.boolean(), row: zodRow });
 
@@ -107,11 +116,12 @@ export const listContentRevisionsInBrowser = async (
   target: ContentApiTarget,
   id: ContentId,
   cursor?: number,
+  locale?: string,
 ): Promise<ContentRevisionPageResult> => {
   const result = await sendContentApiRequest(
     {
       method: "get",
-      path: `/${id}/revisions`,
+      path: historyPath(id, locale),
       ...(cursor === undefined ? {} : { query: { cursor: String(cursor) } }),
       target,
     },
@@ -132,9 +142,13 @@ export const getContentRevisionInBrowser = async (
   target: ContentApiTarget,
   id: ContentId,
   revisionId: number,
-): Promise<{ error?: string; revision?: ContentRevisionDetail }> => {
+  locale?: string,
+): Promise<{
+  error?: string;
+  revision?: ContentRevisionDetail<ContentAnyRevisionSnapshot>;
+}> => {
   const result = await sendContentApiRequest(
-    { method: "get", path: `/${id}/revisions/${revisionId}`, target },
+    { method: "get", path: `${historyPath(id, locale)}/${revisionId}`, target },
     zodRevision,
   );
 
@@ -142,27 +156,28 @@ export const getContentRevisionInBrowser = async (
     return { error: result.error ?? "" };
   }
 
-  return { revision: result.data as unknown as ContentRevisionDetail };
+  return {
+    revision:
+      result.data as unknown as ContentRevisionDetail<ContentAnyRevisionSnapshot>,
+  };
 };
 
 /**
- * Restores one revision, and reports the version the record now holds.
- *
- * The version comes back because the history dialog stays open afterwards: its
- * next restore needs the *new* precondition, and reusing the one it opened with
- * would fail with a conflict against the restore it just performed.
+ * Restores one revision, and reports the version the record now holds: the
+ * history dialog stays open, and its next restore needs the new precondition.
  */
 export const restoreContentRevisionInBrowser = async (
   target: ContentApiTarget,
   id: ContentId,
   revisionId: number,
   expectedVersion: number,
+  locale?: string,
 ): Promise<ContentMutationResult> => {
   const result = await sendContentApiRequest(
     {
       body: { expectedVersion },
       method: "post",
-      path: `/${id}/revisions/${revisionId}/restore`,
+      path: `${historyPath(id, locale)}/${revisionId}/restore`,
       target,
     },
     zodRestoreResult,
@@ -170,21 +185,16 @@ export const restoreContentRevisionInBrowser = async (
 
   if (!contentWriteSucceeded(result, 200)) return contentFailureResult(result);
 
-  return { version: contentVersionOf(result.data?.row) };
+  return {
+    unchanged: result.data?.changed === false,
+    version: contentVersionOf(result.data?.row),
+  };
 };
 
 /**
- * Mints a preview link, on the click and not before.
- *
- * Nothing here is cached: no row changed, and a token is a short-lived bearer
- * credential for an unpublished record. Handing one to every row of the table
- * "just in case" would mean a page of live credentials sitting in a browser,
- * most of them never used.
- *
- * The `url` comes back from the server rather than being assembled here, because
- * only the server knows which of the three it should be: a dedicated preview
- * page, the record's own canonical page carrying `?preview=`, or the JSON
- * endpoint when there is no page at all.
+ * Mints a preview link, on the click and never cached: its token is a
+ * short-lived bearer credential for an unpublished record. The server builds the
+ * `url`, since only it knows which page can show the preview.
  */
 export const createContentPreviewInBrowser = async (
   target: ContentApiTarget,
@@ -247,10 +257,8 @@ export const listContentSchedulesInBrowser = async (
   );
 
   if (!contentWriteSucceeded(result, 200) || !result.data) {
-    // `hasCronAdapter: true` when the read failed, on purpose: the warning it
-    // drives says "nothing will run these", and showing that because a request
-    // fell over would be telling the administrator something untrue about their
-    // installation.
+    // `true` on purpose: `false` warns that nothing will run the schedules, which
+    // a failed read does not show.
     return { edges: [], error: result.error ?? "", hasCronAdapter: true };
   }
 
@@ -261,11 +269,8 @@ export const listContentSchedulesInBrowser = async (
 };
 
 /**
- * Books a publication or an unpublication for later.
- *
- * Nothing public changes yet - the transition itself expires the public cache
- * when it fires, over the revalidation bridge. What changes now is the admin
- * table, which grows a pending badge.
+ * Books a publication or an unpublication for later. The public cache expires
+ * when the transition fires, over the revalidation bridge.
  */
 export const scheduleContentInBrowser = async (
   target: ContentApiTarget,
@@ -308,15 +313,9 @@ export const cancelContentScheduleInBrowser = async (
 };
 
 /**
- * Reads one record's delivery state.
- *
- * `locale` is the **content translation's** locale and not the administrator's
- * interface language - it selects which language's canonical path is being asked
- * about, and is sent only for a content type that has translations. The caller
- * decides that; see `contentDeliveryRequestLocale` in `./delivery-model.ts`.
- *
- * `can_view` is enforced by the route this calls. There is deliberately no
- * `can_manage_redirects`: this screen manages nothing.
+ * Reads one record's delivery state. `locale` is the content translation's, not
+ * the interface language - see `contentDeliveryRequestLocale` in
+ * `./delivery-model.ts`.
  */
 export const readContentDeliveryInBrowser = async (
   target: ContentApiTarget,

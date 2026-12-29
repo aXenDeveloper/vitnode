@@ -16,7 +16,7 @@ import {
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
-import { useFormatter, useNow, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import type { RoleSearch } from "@/components/form/fields/input-roles";
 import type { UserOption } from "@/components/form/fields/input-users";
@@ -25,20 +25,18 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { RoleFormat } from "@/components/role-format";
+import { resolveRoleName } from "@/components/role-name";
 import { ContentDataTable } from "@/components/table/content";
+import { useDataTableUrl } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { Sheet } from "@/components/ui/sheet";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { lineIcon } from "@/lib/line-icon";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
+import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { RoleGrantFormProps } from "./role-grant-forms";
@@ -58,12 +56,6 @@ const RoleGrantExtendForm = React.lazy(async () => ({
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const SheetFallback = () => (
-  <div className="flex flex-1 items-center justify-center">
-    <Spinner size="xl" />
-  </div>
-);
 
 /** "12 Jan 2027 · in 32 days", in the warning color inside the expiring window. */
 export const RoleGrantExpiry = ({
@@ -90,7 +82,9 @@ export const RoleGrantExpiry = ({
       {endedAt ? null : (
         <span
           className={
-            soon ? "text-warn text-sm" : "text-muted-foreground text-sm"
+            soon
+              ? cn("text-sm", FEEDBACK_TONE_TEXT.warning)
+              : "text-muted-foreground text-sm"
           }
         >
           {format.relativeTime(date, now)}
@@ -113,7 +107,7 @@ const SOURCE_BADGE: Record<
     icon: ShieldIcon,
     variant: "secondary",
   },
-  promotion: { icon: TrendUpIcon, variant: "warning" },
+  promotion: { icon: lineIcon(TrendUpIcon), variant: "warning" },
 };
 
 /** Where a temporary role came from: staff or a promotion rule. */
@@ -161,6 +155,11 @@ export const useRoleGrantActions = ({
     keep: boolean;
   }>(null);
   const shownEnding = useLastPresent(ending);
+  const locale = useLocale();
+  const endingNames = {
+    name: shownEnding?.grant.user.name ?? "",
+    role: shownEnding ? resolveRoleName(shownEnding.grant.role, locale) : "",
+  };
 
   const dialogs = (
     <>
@@ -170,42 +169,40 @@ export const useRoleGrantActions = ({
         }}
         open={extending !== null}
       >
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">
-              {t("extend.title")}
-            </SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("extend.desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense fallback={<SheetFallback />}>
-            {shownExtending ? (
-              <RoleGrantExtendForm
-                key={shownExtending.id}
-                onSave={async days => await onExtend(shownExtending.id, days)}
-                onSaved={() => {
-                  setExtending(null);
-                }}
-              />
-            ) : null}
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent
+          description={t("extend.desc")}
+          title={t("extend.title")}
+        >
+          {shownExtending ? (
+            <RoleGrantExtendForm
+              key={shownExtending.id}
+              onSave={async days => await onExtend(shownExtending.id, days)}
+              onSaved={() => {
+                setExtending(null);
+              }}
+            />
+          ) : null}
+        </FormSheetContent>
       </Sheet>
 
       <ConfirmActionAlertDialog
         description={
-          shownEnding?.keep
-            ? t("keep.desc")
-            : shownEnding?.grant.slot === "primary"
-              ? t("end.desc_primary")
-              : t("end.desc_secondary")
+          shownEnding?.grant.slot === "primary"
+            ? t(shownEnding.keep ? "keep.desc_primary" : "end.desc_primary", {
+                name: endingNames.name,
+              })
+            : t(
+                shownEnding?.keep
+                  ? "keep.desc_secondary"
+                  : "end.desc_secondary",
+                { name: endingNames.name },
+              )
         }
         icon={
           shownEnding?.keep ? (
             <SealCheckIcon aria-hidden weight="duotone" />
           ) : (
-            <ArrowUUpLeftIcon aria-hidden weight="duotone" />
+            <ArrowUUpLeftIcon aria-hidden />
           )
         }
         onOpenChange={open => {
@@ -215,7 +212,11 @@ export const useRoleGrantActions = ({
           if (!ending) return;
           const result = await onEnd(ending.grant.id, ending.keep);
           if ("error" in result) {
-            toast.error(t("end.error"), { description: t("end.error_desc") });
+            if (isAdminConfirmationCancelled(result.error)) return;
+
+            toast.error(ending.keep ? t("keep.error") : t("end.error"), {
+              description: t("end.error_desc"),
+            });
 
             return;
           }
@@ -236,12 +237,12 @@ export const useRoleGrantActions = ({
             </>
           ) : (
             <>
-              <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+              <ArrowUUpLeftIcon aria-hidden="true" />
               {t("end.button")}
             </>
           )
         }
-        title={shownEnding?.keep ? t("keep.title") : t("end.title")}
+        title={t(shownEnding?.keep ? "keep.title" : "end.title", endingNames)}
       />
     </>
   );
@@ -253,42 +254,31 @@ export const useRoleGrantActions = ({
         className="flex justify-end gap-1"
         role="group"
       >
-        <TooltipWithContent text={t("extend.button")}>
-          <Button
-            aria-label={t("extend.button")}
-            onClick={() => {
-              setExtending(grant);
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            <CalendarPlusIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
-        <TooltipWithContent text={t("keep.button")}>
-          <Button
-            aria-label={t("keep.button")}
-            onClick={() => {
-              setEnding({ grant, keep: true });
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            <SealCheckIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
-        <TooltipWithContent text={t("end.button")}>
-          <Button
-            aria-label={t("end.button")}
-            onClick={() => {
-              setEnding({ grant, keep: false });
-            }}
-            size="icon"
-            variant="destructive"
-          >
-            <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          onClick={() => {
+            setExtending(grant);
+          }}
+          tooltip={t("extend.button")}
+        >
+          <CalendarPlusIcon aria-hidden="true" weight="duotone" />
+        </IconAction>
+        <IconAction
+          onClick={() => {
+            setEnding({ grant, keep: true });
+          }}
+          tooltip={t("keep.button")}
+        >
+          <SealCheckIcon aria-hidden="true" weight="duotone" />
+        </IconAction>
+        <IconAction
+          onClick={() => {
+            setEnding({ grant, keep: false });
+          }}
+          tooltip={t("end.button")}
+          variant="destructive"
+        >
+          <ArrowUUpLeftIcon aria-hidden="true" />
+        </IconAction>
       </div>
     );
 
@@ -312,50 +302,39 @@ export const GrantRoleAction = ({
   return (
     <>
       {compact ? (
-        <TooltipWithContent text={t("create")}>
-          <Button
-            aria-label={t("create")}
-            onClick={() => {
-              setOpen(true);
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <PlusIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          onClick={() => {
+            setOpen(true);
+          }}
+          size="icon-sm"
+          tooltip={t("create")}
+        >
+          <PlusIcon aria-hidden="true" />
+        </IconAction>
       ) : (
         <Button
           onClick={() => {
             setOpen(true);
           }}
         >
-          <PlusIcon aria-hidden="true" weight="duotone" />
+          <PlusIcon aria-hidden="true" />
           {t("create")}
         </Button>
       )}
       <Sheet onOpenChange={setOpen} open={open}>
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">{t("form.title")}</SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("form.desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense fallback={<SheetFallback />}>
-            {open ? (
-              <RoleGrantForm
-                defaultUser={defaultUser}
-                onSave={onSave}
-                onSaved={() => {
-                  setOpen(false);
-                }}
-                searchRoles={searchRoles}
-                searchUsers={searchUsers}
-              />
-            ) : null}
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent description={t("form.desc")} title={t("form.title")}>
+          {open ? (
+            <RoleGrantForm
+              defaultUser={defaultUser}
+              onSave={onSave}
+              onSaved={() => {
+                setOpen(false);
+              }}
+              searchRoles={searchRoles}
+              searchUsers={searchUsers}
+            />
+          ) : null}
+        </FormSheetContent>
       </Sheet>
     </>
   );
@@ -383,6 +362,9 @@ export const RoleGrantsContent = ({
 }: RoleGrantsContentProps) => {
   const t = useTranslations("admin.role_automation.grants");
   const { dialogs, rowActions } = useRoleGrantActions({ onEnd, onExtend });
+  const { searchParams } = useDataTableUrl();
+  const isFiltered =
+    Boolean(searchParams.get("search")) || searchParams.has("status");
 
   const filters: FilterDataTable[] = [
     {
@@ -464,11 +446,15 @@ export const RoleGrantsContent = ({
             id: "actions",
           },
         ]}
-        customNoResults={{
-          description: t("empty_desc"),
-          icon: <HourglassIcon aria-hidden weight="duotone" />,
-          title: t("empty_title"),
-        }}
+        customNoResults={
+          isFiltered
+            ? undefined
+            : {
+                description: t("empty_desc"),
+                icon: <HourglassIcon aria-hidden weight="duotone" />,
+                title: t("empty_title"),
+              }
+        }
         edges={data.edges}
         filters={filters}
         id="role-grants-table"

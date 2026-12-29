@@ -1,0 +1,63 @@
+---
+title: Typography
+description: Use VitNode’s sans and mono fonts, built-in tracking, balanced headings and tabular numbers.
+icon: TextT
+---
+
+Use the host’s sans face for labels, headings and reading. Switch to
+`font-mono` for code, keys and identifiers.
+
+## Font
+
+<Preview name="typography-specimen" className="min-h-0 *:max-w-full" />
+
+The starter loads Geist and Geist Mono. The VitNode website also uses Inter in
+AdminCP. Inherit the font in plugin components so they follow the host.
+
+Use `font-normal` for body copy, `font-medium` for labels and `font-semibold`
+for headings. [Page Title](/docs/ui/page-title) handles page headings.
+
+## Type scale
+
+<Preview name="typography-scale" className="*:max-w-full" />
+
+Every `text-*` size carries its own tracking: tighter as it grows, slightly
+looser at `text-xs`. Don't add `tracking-tight` on top. Sizes are `rem`, so the
+UI scales with the reader's browser font size.
+
+## Hierarchy
+
+<Preview name="typography-hierarchy" className="*:max-w-full" />
+
+Use a few clear steps, not many similar ones. Weight and color set hierarchy as
+much as size does.
+
+```tsx
+<h2 className="text-base font-semibold text-balance">Notifications</h2>
+<p className="text-muted-foreground text-sm leading-relaxed">
+  Choose what lands in your inbox.
+</p>
+```
+
+## Balanced headings
+
+<Preview name="typography-balance" className="*:max-w-full" />
+
+`text-balance` evens out heading lines, so no word is left alone. Use
+`text-pretty` on paragraphs.
+
+## Numbers that change
+
+<Preview name="typography-numbers" className="*:max-w-full" />
+
+`tabular-nums` gives every digit the same width, so counters, prices and table
+columns don't shift when values change.
+
+Use [Sliding Number](/docs/ui/counter#sliding-number) for a live count. Pass an
+`Intl.NumberFormat` as `formatter` for grouping, currency or units.
+
+## Body text rules
+
+- `leading-relaxed` on paragraphs, never below `text-sm` (14px) for reading.
+- `max-w-prose` for long text.
+- `text-xs` only for keys, badges and short metadata.

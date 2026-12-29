@@ -1,4 +1,4 @@
-import { LockIcon, TrashIcon, UserIcon } from "@phosphor-icons/react/ssr";
+import { TrashIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -9,6 +9,7 @@ import {
 } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { CurrentPasswordInput } from "@/views/auth/auth-inputs";
 
 import type { RequestAccountDeletionResult } from "./privacy-query";
 
@@ -42,16 +43,7 @@ export const DeleteAccountForm = ({
               {
                 id: "password",
                 component: props => (
-                  <AutoFormInput
-                    {...props}
-                    autoComplete="current-password"
-                    label={t("password")}
-                    type="password"
-                  >
-                    <InputGroupAddon>
-                      <LockIcon aria-hidden weight="duotone" />
-                    </InputGroupAddon>
-                  </AutoFormInput>
+                  <CurrentPasswordInput {...props} label={t("password")} />
                 ),
               },
             ]
@@ -106,6 +98,9 @@ export const DeleteAccountForm = ({
         const result = await onSubmit({ password });
         if (!result.ok && result.error === "invalid_password") {
           setFormFieldError(form, "password", t("password_invalid"));
+        }
+        if (!result.ok && result.error === "too_many_attempts") {
+          setFormFieldError(form, "password", t("password_locked"));
         }
       }}
     />

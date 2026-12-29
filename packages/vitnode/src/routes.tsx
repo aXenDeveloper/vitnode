@@ -35,6 +35,7 @@ import {
   ADMIN_NAVIGATION_NAMESPACES,
   ADMIN_NOTIFICATIONS_NAMESPACES,
   ADMIN_PLUGINS_NAMESPACES,
+  ADMIN_PROFILE_FIELDS_NAMESPACES,
   ADMIN_REACTIONS_NAMESPACES,
   ADMIN_REPORT_REASONS_NAMESPACES,
   ADMIN_ROLES_NAMESPACES,
@@ -42,6 +43,7 @@ import {
   ADMIN_STAFF_EDIT_NAMESPACES,
   ADMIN_STAFF_LOGS_NAMESPACES,
   ADMIN_STAFF_NAMESPACES,
+  ADMIN_TAGS_NAMESPACES,
   ADMIN_USER_NAMESPACES,
   ADMIN_USERS_NAMESPACES,
   ADMIN_WARNINGS_NAMESPACES,
@@ -54,6 +56,7 @@ import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/r
 import { ADMIN_SIGN_IN_NAMESPACES } from "./tanstack/admin/sign-in-route";
 import { normalizeAdminSignInSearch } from "./tanstack/admin/sign-in-search";
 import { normalizeStaffRouteSearch } from "./tanstack/admin/staff/route-search";
+import { normalizeTagsRouteSearch } from "./tanstack/admin/tags/route-search";
 import { ADMIN_TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/admin/two-factor/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
 import { normalizeWordFilterRouteSearch } from "./tanstack/admin/word-filter/route-search";
@@ -534,6 +537,14 @@ export const routes = defineRoutes([
     pendingComponent: TablePendingSkeleton,
   }),
 
+  page("/admin/core/content/tags", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/content/tags")),
+    messages: ADMIN_TAGS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+    search: normalizeTagsRouteSearch,
+  }),
+
   page("/admin/core/moderation/word-filter", {
     area: "admin",
     component: lazy(() => import("./pages/admin/moderation/word-filter")),
@@ -568,6 +579,13 @@ export const routes = defineRoutes([
     messages: ADMIN_USERS_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
     search: normalizeUsersRouteSearch,
+  }),
+
+  page("/admin/core/users/profile-fields", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/profile-fields")),
+    messages: ADMIN_PROFILE_FIELDS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
   }),
 
   page("/admin/core/users/reactions", {

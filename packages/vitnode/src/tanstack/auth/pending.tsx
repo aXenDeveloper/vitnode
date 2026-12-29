@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 
-import { Frame, FramePanel } from "@/components/ui/frame";
+import { Card, CardPanel } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AuthCardSkeleton,
@@ -72,15 +72,15 @@ export const LoginPendingSkeleton = () => {
 
 export const SsoPendingSkeleton = () => (
   <AuthFrame>
-    <Frame aria-busy="true" data-slot="route-pending">
-      <FramePanel>
+    <Card aria-busy="true" data-slot="route-pending" variant="secondary">
+      <CardPanel>
         <div className="flex flex-col items-center gap-3 p-4 sm:p-7">
           <Skeleton className="size-10" />
           <Skeleton className="h-7 w-48 max-w-full" />
           <Skeleton className="h-1 w-32" />
         </div>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   </AuthFrame>
 );
 

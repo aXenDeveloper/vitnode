@@ -10,6 +10,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import { zodAiRunRow, zodAiRunStatus } from "../ai.schema";
 import { runColumns, toRow } from "../lib/run-row";
@@ -34,17 +35,13 @@ export const listAiHistoryAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(zodAiRunRow),
-              pageInfo: zodPaginationPageInfo,
-            }),
-          },
-        },
-        description: "AI runs",
-      },
+      200: json(
+        z.object({
+          edges: z.array(zodAiRunRow),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "AI runs",
+      ),
     },
   },
   handler: async c => {

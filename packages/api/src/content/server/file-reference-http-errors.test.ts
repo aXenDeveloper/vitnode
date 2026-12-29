@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestCache } from "@/tests/cache";
 import { testFilePostContentType } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
   ROOT_STAFF_PERMISSIONS,
@@ -88,6 +89,7 @@ const harness = async () => {
     advanced: vi.fn().mockResolvedValue({}),
     advancedFields: vi.fn().mockResolvedValue({}),
     create: vi.fn(),
+    createHistorical: vi.fn(),
     delete: vi.fn(),
     findById: vi.fn(),
     findDetail: vi.fn(),
@@ -116,6 +118,7 @@ const harness = async () => {
       emit: async () => await Promise.resolve({ failures: [], listeners: 0 }),
     } as unknown as Context["var"]["events"]);
     c.set("db", {
+      ...createMemoryDb([]).db,
       select: () => ({
         from: () => ({ where: async () => await Promise.resolve([]) }),
       }),
@@ -172,10 +175,7 @@ const localizedHarness = async () => {
     c.set("events", {
       emit: async () => await Promise.resolve({ failures: [], listeners: 0 }),
     } as unknown as Context["var"]["events"]);
-    c.set("db", {
-      transaction: async (run: (handle: unknown) => Promise<unknown>) =>
-        await run({}),
-    } as unknown as Context["var"]["db"]);
+    c.set("db", createMemoryDb([]).db as unknown as Context["var"]["db"]);
     await next();
   };
   app.use("*", context);

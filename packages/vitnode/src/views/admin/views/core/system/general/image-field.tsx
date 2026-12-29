@@ -1,6 +1,7 @@
 import type { SiteSettingsImageKind } from "@vitnode/api/lib/site-settings";
 
 import {
+  ArrowCounterClockwiseIcon,
   ArrowsClockwiseIcon,
   ImageBrokenIcon,
   ImageIcon,
@@ -108,7 +109,11 @@ export const useImageUpload = (kind: SiteSettingsImageKind) => {
         toast.error(t("upload_error.title"), {
           description:
             adminErrorBodyOf<SiteSettingsErrorBody>(result.error.message)
-              ?.message ?? t("upload_error.desc"),
+              ?.code === "INVALID_UPLOAD"
+              ? t("upload_error.rejected", {
+                  max: formatBytes(SITE_SETTINGS_UPLOAD_LIMITS.imageMaxBytes),
+                })
+              : t("upload_error.desc"),
         });
 
         return null;
@@ -159,7 +164,7 @@ const UploadButton = ({
         type="button"
         variant="outline"
       >
-        <UploadIcon aria-hidden="true" weight="duotone" />
+        <UploadIcon aria-hidden="true" />
         {t("upload")}
       </Button>
     </>
@@ -209,7 +214,7 @@ const LibraryGrid = ({
             type="button"
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowsClockwiseIcon aria-hidden="true" />
             {tError("retry")}
           </Button>
         </EmptyContent>
@@ -449,6 +454,7 @@ export const InheritableImageField = ({
                 type="button"
                 variant="ghost"
               >
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
                 {tInherit("use_default")}
               </Button>
             )}

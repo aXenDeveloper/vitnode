@@ -22,6 +22,7 @@ import {
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useFormApi } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import {
   NativeSelect,
@@ -39,6 +40,8 @@ export interface FileAltEditorProps {
   data: FileAlt;
   fileName: string;
   onPolicyChange: (policy: FileAltPolicy) => Write;
+  /** Reads `data` again after a write. */
+  onRefresh: () => Promise<void>;
   onRemove: (languageCode: string) => Write;
   onSave: (body: { languageCode: string; text: string }) => Write;
   onSaved: () => void;
@@ -117,15 +120,60 @@ const PolicySelect = ({
   );
 };
 
+const storedText = (data: FileAlt, code: string) =>
+  data.languages.find(language => language.code === code)?.text ?? "";
+
+type AltText = { languageCode: string; value: string }[];
+
+const UPDATE_QUIETLY = { dontUpdateMeta: true };
+
+/**
+ * Moves the form along when `data` is read again: what was not edited takes
+ * the new stored text, so saving never writes the old one back.
+ */
+const FileAltSync = ({ data }: { data: FileAlt }) => {
+  const { form } = useFormApi();
+  const previousRef = React.useRef(data);
+
+  React.useEffect(() => {
+    const previous = previousRef.current;
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- `data` also changes by a background refetch, which no handler sees
+    if (previous === data) return;
+
+    previousRef.current = data;
+    form.setFieldValue(
+      "altText",
+      (entries: AltText) =>
+        entries.map(entry =>
+          entry.value === storedText(previous, entry.languageCode)
+            ? { ...entry, value: storedText(data, entry.languageCode) }
+            : entry,
+        ),
+      UPDATE_QUIETLY,
+    );
+    form.setFieldValue(
+      "altPolicy",
+      (policy: FileAltPolicy) =>
+        policy === previous.altPolicy ? data.altPolicy : policy,
+      UPDATE_QUIETLY,
+    );
+  }, [data, form]);
+
+  return null;
+};
+
 const RewriteAction = ({
   language,
+  onRefresh,
   onRemove,
 }: {
   language: FileAltLanguage;
+  onRefresh: FileAltEditorProps["onRefresh"];
   onRemove: FileAltEditorProps["onRemove"];
 }) => {
   const t = useTranslations("admin.system.files.alt.remove");
   const tError = useTranslations("core.global.errors");
+  const { form } = useFormApi();
   const [isPending, startTransition] = React.useTransition();
 
   return (
@@ -146,6 +194,18 @@ const RewriteAction = ({
               return;
             }
 
+            // Drops an unsaved edit of this language, and of no other.
+            form.setFieldValue(
+              "altText",
+              (entries: AltText) =>
+                entries.map(entry =>
+                  entry.languageCode === language.code
+                    ? { ...entry, value: language.text ?? "" }
+                    : entry,
+                ),
+              UPDATE_QUIETLY,
+            );
+            await onRefresh();
             toast.success(t("success"), {
               description: t("success_desc", { language: language.name }),
             });
@@ -174,6 +234,7 @@ export const FileAltEditor = ({
   data,
   fileName,
   onPolicyChange,
+  onRefresh,
   onRemove,
   onSave,
   onSaved,
@@ -201,9 +262,6 @@ export const FileAltEditor = ({
     [data.languages, tOrigin],
   );
 
-  const storedText = (code: string) =>
-    data.languages.find(language => language.code === code)?.text ?? "";
-
   const formSchema = z.object({
     altText: multiLangValueSchema({ maxLength: 1_000 }).default(
       data.languages.map(language => ({
@@ -216,7 +274,7 @@ export const FileAltEditor = ({
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const writes: Write[] = values.altText
-      .filter(entry => entry.value !== storedText(entry.languageCode))
+      .filter(entry => entry.value !== storedText(data, entry.languageCode))
       .map(
         async entry =>
           await onSave({ languageCode: entry.languageCode, text: entry.value }),
@@ -226,6 +284,7 @@ export const FileAltEditor = ({
     }
 
     const results = await Promise.all(writes);
+    if (results.some(result => "data" in result)) await onRefresh();
     if (results.some(result => "error" in result)) {
       toast.error(tError("title"), {
         description: tError("internal_server_error"),
@@ -271,6 +330,7 @@ export const FileAltEditor = ({
           formSchema={formSchema}
           layout={rendered => (
             <>
+              <FileAltSync data={data} />
               <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
                 <div className="flex flex-col gap-2">{rendered.altText}</div>
                 <div className="flex flex-col gap-2">
@@ -281,6 +341,7 @@ export const FileAltEditor = ({
                     <RewriteAction
                       key={shownLanguage.code}
                       language={shownLanguage}
+                      onRefresh={onRefresh}
                       onRemove={onRemove}
                     />
                   ) : null}

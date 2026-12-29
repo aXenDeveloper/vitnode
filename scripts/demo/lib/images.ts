@@ -1,9 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { Client } from "./client";
 
-import { api, CORE_PLUGIN } from "./client";
+import { answerOf, api, CORE_PLUGIN } from "./client";
 
 /** Where a member uploads into an editor, like a photo picked on the site. */
 export const MEMBER_EDITOR_UPLOAD = api(CORE_PLUGIN, "/users/files/editor");
@@ -76,6 +76,26 @@ export interface DemoImageAttrs {
   src: string;
 }
 
+/** The bytes at `url`, read from `file` when an earlier run saved them there. */
+export const downloadOnce = async (
+  file: string,
+  url: string,
+  init: RequestInit,
+): Promise<Uint8Array> => {
+  try {
+    return new Uint8Array(await readFile(file));
+  } catch {
+    // not cached yet
+  }
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+  const data = new Uint8Array(await response.arrayBuffer());
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, data);
+
+  return data;
+};
+
 const sourceUrl = (key: DemoImageKey) =>
   `https://images.unsplash.com/photo-${DEMO_IMAGES[key]}?w=1600&q=80&fm=jpg&fit=max`;
 
@@ -138,22 +158,12 @@ export class DemoImageStore {
     if (cached) return await cached;
 
     const load = async () => {
-      const file = join(this.cacheDir, `${DEMO_IMAGES[key]}.jpg`);
       try {
-        return new Uint8Array(await readFile(file));
-      } catch {
-        // not cached yet
-      }
-      try {
-        const response = await fetch(sourceUrl(key), {
-          signal: AbortSignal.timeout(30_000),
-        });
-        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-        const data = new Uint8Array(await response.arrayBuffer());
-        await mkdir(this.cacheDir, { recursive: true });
-        await writeFile(file, data);
-
-        return data;
+        return await downloadOnce(
+          join(this.cacheDir, `${DEMO_IMAGES[key]}.jpg`),
+          sourceUrl(key),
+          { signal: AbortSignal.timeout(30_000) },
+        );
       } catch (error) {
         this.log(
           `image "${key}" could not be downloaded (${error instanceof Error ? error.message : String(error)}): posting without it`,
@@ -214,7 +224,7 @@ export class DemoImageStore {
             : natural),
         };
       }
-      this.storageError = `${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}`;
+      this.storageError = answerOf(result);
       this.log(
         `image upload failed (${this.storageError}). Check the storage adapter; linking the photos by URL instead.`,
       );

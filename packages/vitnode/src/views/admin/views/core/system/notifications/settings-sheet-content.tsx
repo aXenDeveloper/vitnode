@@ -15,11 +15,14 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
 
 import { DeleteAllDialog } from "./delete-all-dialog";
+
+const ChecksLineIcon = lineIcon(ChecksIcon);
 
 export interface NotificationsSettingsSheetBodyProps {
   actions: NotificationsAdminActions;
@@ -128,7 +131,6 @@ const DangerRow = ({
         <CaretRightIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
-          weight="duotone"
         />
       </button>,
     )}
@@ -179,7 +181,7 @@ export const NotificationsSettingsSheetBody = ({
                 }}
                 submitVariant="default"
                 textSubmit={tDanger("resume.submit")}
-                title={`${tDanger("resume.title")}?`}
+                title={tDanger("resume.confirm_title")}
               >
                 {trigger}
               </ConfirmActionAlertDialog>
@@ -211,7 +213,7 @@ export const NotificationsSettingsSheetBody = ({
                   });
                 }}
                 textSubmit={tDanger("pause.submit")}
-                title={`${tDanger("pause.title")}?`}
+                title={tDanger("pause.confirm_title")}
               >
                 {trigger}
               </ConfirmActionAlertDialog>
@@ -243,7 +245,7 @@ export const NotificationsSettingsSheetBody = ({
                 });
               }}
               textSubmit={tDanger("cancel_emails.submit")}
-              title={`${tDanger("cancel_emails.title")}?`}
+              title={tDanger("cancel_emails.confirm_title")}
             >
               {trigger}
             </ConfirmActionAlertDialog>
@@ -258,7 +260,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("read_all.confirm_desc", {
                 count: counts.unreadItems,
               })}
-              icon={<ChecksIcon aria-hidden weight="duotone" />}
+              icon={<ChecksIcon aria-hidden />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.markEverythingRead();
                 if (mutation.error !== undefined) {
@@ -274,13 +276,13 @@ export const NotificationsSettingsSheetBody = ({
                 });
               }}
               textSubmit={tDanger("read_all.submit")}
-              title={`${tDanger("read_all.title")}?`}
+              title={tDanger("read_all.confirm_title")}
             >
               {trigger}
             </ConfirmActionAlertDialog>
           )}
           description={tDanger("read_all.desc")}
-          Icon={ChecksIcon}
+          Icon={ChecksLineIcon}
           title={tDanger("read_all.title")}
         />
         <DangerRow

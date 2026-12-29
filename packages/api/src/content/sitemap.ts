@@ -132,13 +132,9 @@ export interface ContentSitemapIndexEntry {
 }
 
 /**
- * A `<sitemapindex>` document.
- *
- * What a site serves at `/sitemap.xml` once one file is not enough. It is a
- * separate function from {@link contentSitemapXml} because it is a separate
- * document type with a separate root element - and because an index whose entries
- * were `<url>` elements is the single most common way to publish a sitemap no
- * crawler reads.
+ * A `<sitemapindex>` document: what a site serves at `/sitemap.xml` once one
+ * file is not enough. A separate document type from {@link contentSitemapXml},
+ * with its own root element and `<sitemap>` entries.
  */
 export const contentSitemapIndexXml = ({
   entries,
@@ -174,14 +170,9 @@ export const contentSitemapIndexXml = ({
 /**
  * How many files a given number of URLs needs, and how big each one is.
  *
- * One `1` for an empty content type rather than `0`: a site that serves
- * `/sitemaps/blog.article-1.xml` should get an empty but valid document there
- * rather than a 404, because an index that lists a file which does not exist is a
- * broken index and a content type with nothing published today will have
- * something tomorrow.
- *
- * `size` is clamped to the protocol's 50,000-URL ceiling, so a caller cannot ask
- * for one enormous invalid file by passing a bigger page size.
+ * At least `1`, so a content type with nothing published serves an empty but
+ * valid file rather than a 404. `size` is clamped to the protocol's 50,000-URL
+ * ceiling.
  */
 export const contentSitemapChunks = ({
   size = CONTENT_SITEMAP_DEFAULT_PAGE_SIZE,

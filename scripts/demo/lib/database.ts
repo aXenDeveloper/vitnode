@@ -19,12 +19,12 @@ const KEYS = [
 ] as const;
 export type DemoEnv = Partial<Record<(typeof KEYS)[number], string>>;
 
-/** The connection settings and API origin: the environment first, then `apps/web/.env`. */
+/** The connection settings and API origin: the environment first, then `apps/api/.env`. */
 export const loadDemoEnv = async (repoRoot: string): Promise<DemoEnv> => {
   const env: DemoEnv = {};
   let file = "";
   try {
-    file = await readFile(join(repoRoot, "apps/web/.env"), "utf8");
+    file = await readFile(join(repoRoot, "apps/api/.env"), "utf8");
   } catch {
     // no .env: the environment only
   }

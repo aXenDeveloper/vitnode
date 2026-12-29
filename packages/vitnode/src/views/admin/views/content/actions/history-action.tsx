@@ -19,6 +19,7 @@ const RevisionHistory = React.lazy(
 export const HistoryContentPanel = ({
   contentTypeId,
   currentVersion,
+  locales,
   id,
   permissionModule,
   pluginId,
@@ -29,6 +30,7 @@ export const HistoryContentPanel = ({
 }: ContentPanelProps & {
   contentTypeId: string;
   currentVersion: number;
+  locales?: string[];
   id: ContentId;
   permissionModule: string;
   pluginId: string;
@@ -48,6 +50,7 @@ export const HistoryContentPanel = ({
       <RevisionHistory
         contentTypeId={contentTypeId}
         currentVersion={currentVersion}
+        locales={locales}
         id={id}
         permissionModule={permissionModule}
         pluginId={pluginId}

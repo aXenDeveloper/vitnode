@@ -1,3 +1,5 @@
+import type { PhosphorIconWeight } from "@vitnode/api/lib/emoji-icon";
+
 import { cn } from "cn";
 import React from "react";
 
@@ -15,6 +17,8 @@ export interface DynamicIconProps {
   /** The Phosphor icon name in kebab case, e.g. `"newspaper"`. */
   name: string;
   size?: number | string;
+  /** `duotone` (default) or `regular`, the outline without the fill. */
+  weight?: PhosphorIconWeight;
 }
 
 /**
@@ -27,6 +31,7 @@ export const DynamicIcon = ({
   fallback,
   missing = null,
   name,
+  weight,
   ...props
 }: DynamicIconProps & {
   fallback?: React.ReactNode;
@@ -57,5 +62,5 @@ export const DynamicIcon = ({
 
   if (icon === null) return <>{missing}</>;
 
-  return renderIcon(icon, { className, ...props });
+  return renderIcon(icon, { className, ...props }, weight);
 };

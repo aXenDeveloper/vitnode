@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { json } from "@/modules/openapi";
 
 import { zodPaginationQuery } from "../../../lib/with-pagination";
 import { withSearchPreviews } from "../lib/previews";
@@ -10,12 +11,14 @@ import {
   positiveIntListOrUndefined,
   positiveIntOrUndefined,
 } from "../lib/query-params";
-import { zodSearchResultSchema } from "../search.schema";
+import { emptySearchResult, resolveSearchTagFilter } from "../lib/tag-filter";
+import { zodSearchResultSchema, zodSearchTagsQuery } from "../search.schema";
 
 export const searchRoute = buildRoute({
   route: {
     method: "get",
-    description: "Search and browse indexed community content.",
+    description:
+      "Search and browse indexed community content. `tags` takes tag slugs (current, old or merged) and requires every one of them.",
     path: "/",
     request: {
       query: zodPaginationQuery.extend({
@@ -29,21 +32,25 @@ export const searchRoute = buildRoute({
         from: z.string().optional(),
         to: z.string().optional(),
         lang: z.string().max(32).optional(),
+        tags: zodSearchTagsQuery,
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodSearchResultSchema,
-          },
-        },
-        description: "Search results",
-      },
+      200: json(zodSearchResultSchema, "Search results"),
     },
   },
   handler: async c => {
     const query = c.req.valid("query");
+    const filter = await resolveSearchTagFilter(c, query.tags);
+    const echo =
+      filter.tagIds === undefined
+        ? {}
+        : { missingTags: filter.missingTags, tags: filter.tags };
+    // A tag nobody may filter by narrows the search to nothing; dropping it
+    // would answer a broader question than the one asked.
+    if (filter.missingTags.length > 0) {
+      return c.json({ ...emptySearchResult(), ...echo });
+    }
 
     const result = await c.get("search").search({
       term: query.search,
@@ -61,10 +68,11 @@ export const searchRoute = buildRoute({
       languageCode: query.lang,
       hiddenAccess: await contentSearchHiddenAccess(c),
       includePrivate: false,
+      tagIds: filter.tagIds,
     });
 
-    if (!query.previews) return c.json(result);
+    if (!query.previews) return c.json({ ...result, ...echo });
     const edges = await withSearchPreviews(c, result.edges, query.lang);
-    return c.json({ ...result, edges });
+    return c.json({ ...result, ...echo, edges });
   },
 });

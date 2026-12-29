@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { lineIcon } from "@/lib/line-icon";
 
 import type {
   SaveSsoPreferences,
@@ -18,6 +19,8 @@ import type {
 import { SettingsGroup, SettingsRow } from "../settings-group";
 import { sourcedFieldsOf } from "./profile-field-state";
 import { useStartFailureToast } from "./sso-start-feedback";
+
+const ArrowsClockwiseLineIcon = lineIcon(ArrowsClockwiseIcon);
 
 const SyncNowButton = ({
   onStart,
@@ -49,7 +52,7 @@ const SyncNowButton = ({
       size="sm"
       variant="outline"
     >
-      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowsClockwiseIcon aria-hidden="true" />
       {t("sync.sync_now")}
     </Button>
   );
@@ -64,21 +67,21 @@ const SignInSwitch = ({
 }) => {
   const t = useTranslations("core.auth.settings.sso");
   const tErrors = useTranslations("core.global.errors");
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [saving, setSaving] = React.useState<boolean | null>(null);
 
   return (
     <label className="text-foreground flex cursor-pointer items-center gap-2 text-sm">
       <Switch
         aria-label={t("sync.on_sign_in", { provider: provider.name })}
-        checked={provider.connection?.syncOnSignIn ?? false}
-        disabled={isSaving}
+        checked={saving ?? provider.connection?.syncOnSignIn ?? false}
+        disabled={saving !== null}
         onCheckedChange={async checked => {
-          setIsSaving(true);
+          setSaving(checked);
           const result = await onSavePreferences({
             sources: {},
             sync: { [provider.id]: checked },
           });
-          setIsSaving(false);
+          setSaving(null);
 
           if (!result.ok) {
             toast.error(tErrors("title"), {
@@ -117,7 +120,7 @@ export const SsoSyncGroup = ({
       {rows.map(({ fields, provider }) => (
         <SettingsRow
           description={fields.map(field => t(`fields.${field}`)).join(", ")}
-          icon={ArrowsClockwiseIcon}
+          icon={ArrowsClockwiseLineIcon}
           key={provider.id}
           label={provider.name}
           stacked

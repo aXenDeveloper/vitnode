@@ -6,8 +6,10 @@ import { type PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { ContentFieldMap } from "../types";
 import type { AnyContentModel } from "./model";
 
+/** The rich-text nodes that hold a stored file. */
 export const UPLOAD_NODE_TYPES: ReadonlySet<string> = new Set([
   "attachment",
+  "audio",
   "image",
   "video",
 ]);

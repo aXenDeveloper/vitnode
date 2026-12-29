@@ -103,9 +103,8 @@ describe("the public preview route", () => {
   });
 
   it("never returns a private field", async () => {
-    // The fixture's `views` is deliberately absent from `publicApi.fields`. If
-    // the preview projected the snapshot itself instead of going through
-    // `createContentPublicProjector`, this is the test that would catch it.
+    // `views` is not in `publicApi.fields`, so this catches a preview that
+    // skips `createContentPublicProjector`.
     const { app, findById } = harness();
     findById.mockResolvedValue({ snapshot: snapshot() });
 
@@ -131,8 +130,6 @@ describe("the public preview route", () => {
 
     await app.request(`/preview/${mint({ itemId: 7, revisionId: 42 })}`);
 
-    // Both arguments, always: the revisions table is shared, so a revision id
-    // on its own proves nothing about which record it belongs to.
     expect(findById).toHaveBeenCalledWith(7, 42);
   });
 
@@ -150,8 +147,6 @@ describe("the public preview route", () => {
 
     expect(res.status).toBe(200);
     expect(findById).not.toHaveBeenCalled();
-    // Even on the live path the SELECT is the public allowlist plus the cursor,
-    // so a private column is never fetched in the first place.
     expect(Object.keys(selections[0]).sort()).toEqual([
       "excerpt",
       "id",
@@ -172,8 +167,6 @@ describe("the public preview route", () => {
   });
 
   it("answers 404 when the revision is gone", async () => {
-    // Pruned by retention, or the record was deleted. Same 404 as a forged
-    // token, deliberately - the reviewer learns nothing either way.
     const { app, findById } = harness();
     findById.mockResolvedValue(null);
 
@@ -203,11 +196,7 @@ describe("the public preview route", () => {
   });
 
   it("refuses a token forged with a guessable secret", async () => {
-    // The attack that used to need a fail-closed rule: while the fallback key
-    // shipped in the published source, an attacker could sign `{ i: 7, r: 0 }`
-    // themselves and walk the ids. There is no published key to guess any more -
-    // every install signs with 32 bytes it generated - so the forgery is just a
-    // wrong signature.
+    // An attacker signing `{ i: 7, r: 0 }` themselves to walk the ids.
     const { app, findById, liveRows } = harness();
     findById.mockResolvedValue({ snapshot: snapshot() });
     liveRows.push({ id: 7, title: "Hello world" });
@@ -236,17 +225,14 @@ describe("the public preview route", () => {
       ),
     );
 
-    // A distinguishable message is a record-existence oracle, which is the one
-    // thing a draft URL must not be.
+    // A distinguishable message would be a record-existence oracle.
     expect(new Set(bodies).size).toBe(1);
   });
 });
 
 describe("route registration", () => {
   it("declares no staff permission, deliberately", () => {
-    // The signed, expiring token *is* the authorization. Asserted rather than
-    // assumed, because adding one would silently break every preview link and
-    // removing one elsewhere must never look like this.
+    // The signed, expiring token is the authorization.
     const routes = buildContentPublicRoutes(posts, { pluginId: PLUGIN_ID });
     const preview = routes.find(
       entry => entry.route.path === "/preview/{token}",

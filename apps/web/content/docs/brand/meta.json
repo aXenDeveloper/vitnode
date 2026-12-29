@@ -1,7 +1,0 @@
-{
-  "title": "Brand",
-  "description": "VitNode's look and personality, starting with Tabby the pet",
-  "icon": "Sparkle",
-  "root": true,
-  "pages": ["index", "pet"]
-}

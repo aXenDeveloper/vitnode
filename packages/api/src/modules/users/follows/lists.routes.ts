@@ -18,11 +18,11 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import {
   canSeeMemberFollows,
   findFollowTarget,
-  json,
   requireFollowViewer,
   zodFollowError,
   zodFollowUserParams,

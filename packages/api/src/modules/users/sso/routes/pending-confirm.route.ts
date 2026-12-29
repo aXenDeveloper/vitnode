@@ -3,9 +3,10 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
 import { SsoEmailCompletionModel } from "@/models/sso-email-completion";
-import { completeSignIn } from "@/models/user/complete-sign-in";
+import { json, jsonBody } from "@/modules/openapi";
 
-import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
+import { MFA_REQUIRED_RESPONSE } from "../../mfa/mfa.schema";
+import { answerSignIn } from "../lib/answer-sign-in";
 import { pendingFailure } from "../lib/pending-failure";
 import { providerParams, zodPendingError } from "../pending.schema";
 
@@ -26,46 +27,27 @@ export const ssoPendingConfirmRoute = buildRoute({
     path: "/pending/{providerId}/confirm",
     request: {
       params: providerParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodSsoPendingConfirmSchema },
-        },
-      },
+      body: jsonBody(zodSsoPendingConfirmSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ id: z.number() }) },
-        },
-        description: "Signed in",
-      },
-      400: {
-        content: { "application/json": { schema: zodPendingError } },
-        description:
-          "`invalid_pending`: no pending sign-in in this browser (another browser, or expired). `invalid_link`: the link expired, was replaced or was already used",
-      },
-      403: {
-        content: {
-          "application/json": { schema: zodAccountDeletionHold },
-        },
-        description:
-          "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`",
-      },
+      200: json(z.object({ id: z.number() }), "Signed in"),
+      400: json(
+        zodPendingError,
+        "`invalid_pending`: no pending sign-in in this browser (another browser, or expired). `invalid_link`: the link expired, was replaced or was already used",
+      ),
+      403: json(
+        zodAccountDeletionHold,
+        "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`",
+      ),
       ...MFA_REQUIRED_RESPONSE,
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              email: z.string(),
-              hasPassword: z.boolean(),
-              linkToken: z.string(),
-            }),
-          },
-        },
-        description:
-          "The confirmed address belongs to an account; the body carries what the link step needs",
-      },
+      409: json(
+        z.object({
+          email: z.string(),
+          hasPassword: z.boolean(),
+          linkToken: z.string(),
+        }),
+        "The confirmed address belongs to an account; the body carries what the link step needs",
+      ),
     },
   },
   handler: async c => {
@@ -82,27 +64,6 @@ export const ssoPendingConfirmRoute = buildRoute({
       return c.json({ error: pendingFailure(error).error }, 400);
     }
 
-    if (outcome.kind === "link_required") {
-      return c.json(
-        {
-          email: outcome.email,
-          hasPassword: outcome.hasPassword,
-          linkToken: outcome.linkToken,
-        },
-        409,
-      );
-    }
-
-    const result = await completeSignIn(c, {
-      admin: false,
-      method: "sso",
-      userId: outcome.userId,
-    });
-    if (result.kind === "mfa_required") {
-      return c.json(mfaRequiredBody(result), 401);
-    }
-    if (result.kind === "deletion_hold") return c.json(result.hold, 403);
-
-    return c.json({ id: outcome.userId }, 200);
+    return await answerSignIn(c, outcome);
   },
 });

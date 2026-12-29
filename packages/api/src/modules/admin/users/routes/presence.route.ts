@@ -3,11 +3,14 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { UserPresenceModel } from "@/models/user-presence";
+import { json } from "@/modules/openapi";
 import {
   presenceResponseHeaders,
   zodPresenceUserId,
   zodUserPresence,
 } from "@/modules/users/presence.schema";
+
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const presenceUserAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canView,
@@ -20,17 +23,9 @@ export const presenceUserAdminRoute = buildRoute({
       params: z.object({ id: zodPresenceUserId }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodUserPresence } },
-        description: "Presence",
-      },
+      200: json(zodUserPresence, "Presence"),
       403: { description: "Access Denied" },
-      404: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {

@@ -32,11 +32,7 @@ export const SignInAdminContent = ({
                 className="text-primary inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline focus-visible:underline pointer-coarse:min-h-11"
                 to="/"
               >
-                <ArrowLeftIcon
-                  aria-hidden
-                  className="size-4 rtl:rotate-180"
-                  weight="duotone"
-                />
+                <ArrowLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
                 {tGlobal("back_home")}
               </Link>
             }

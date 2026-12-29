@@ -39,6 +39,8 @@ export type NewPasskey = Omit<
 export interface PasskeyChallengeRecord {
   ceremony: PasskeyCeremony;
   challenge: string;
+  /** When the ceremony began. */
+  createdAt: Date;
   expiresAt: Date;
   tokenHash: string;
   userId: null | number;
@@ -53,6 +55,14 @@ export interface PasskeyRecoveryFacts {
 
 export type DeletePasskeyOutcome = "blocked" | "deleted" | "not_found";
 
+/**
+ * Runs first in the transaction of a write that adds or removes a passkey, and
+ * throws to stop it - for an account put on hold since the request began.
+ */
+export type PasskeyWriteGuard = (
+  tx: Omit<Context["var"]["db"], "$client">,
+) => Promise<unknown>;
+
 export interface PasskeyStore {
   consumeChallenge: (args: {
     ceremony: PasskeyCeremony;
@@ -60,15 +70,21 @@ export interface PasskeyStore {
     tokenHash: string;
     userId: null | number;
   }) => Promise<null | PasskeyChallengeRecord>;
-  createPasskey: (values: NewPasskey) => Promise<null | PasskeyRecord>;
+  createPasskey: (
+    values: NewPasskey,
+    guard?: PasskeyWriteGuard,
+  ) => Promise<null | PasskeyRecord>;
   deleteChallenge: (tokenHash: string) => Promise<void>;
   deleteExpiredChallenges: (now: Date) => Promise<void>;
-  deletePasskey: (args: {
-    canDelete: (facts: PasskeyRecoveryFacts) => boolean;
-    id: number;
-    ssoProviderIds: string[];
-    userId: number;
-  }) => Promise<DeletePasskeyOutcome>;
+  deletePasskey: (
+    args: {
+      canDelete: (facts: PasskeyRecoveryFacts) => boolean;
+      id: number;
+      ssoProviderIds: string[];
+      userId: number;
+    },
+    guard?: PasskeyWriteGuard,
+  ) => Promise<DeletePasskeyOutcome>;
   findPasskeyByCredentialId: (
     credentialId: string,
   ) => Promise<null | PasskeyRecord>;
@@ -97,6 +113,7 @@ const asChallenge = (
 ): PasskeyChallengeRecord => ({
   ceremony,
   challenge: row.challenge,
+  createdAt: row.createdAt,
   expiresAt: row.expiresAt,
   tokenHash: row.tokenHash,
   userId: row.userId,
@@ -122,15 +139,17 @@ export const drizzlePasskeyStore = (db: Db): PasskeyStore => ({
     return row ? asChallenge(row, ceremony) : null;
   },
 
-  createPasskey: async values => {
-    const [row] = await db
-      .insert(core_users_passkeys)
-      .values(values)
-      .onConflictDoNothing({ target: core_users_passkeys.credentialId })
-      .returning();
+  createPasskey: async (values, guard) =>
+    await db.transaction(async tx => {
+      await guard?.(tx);
+      const [row] = await tx
+        .insert(core_users_passkeys)
+        .values(values)
+        .onConflictDoNothing({ target: core_users_passkeys.credentialId })
+        .returning();
 
-    return row ?? null;
-  },
+      return row ?? null;
+    }),
 
   deleteChallenge: async tokenHash => {
     await db
@@ -144,8 +163,9 @@ export const drizzlePasskeyStore = (db: Db): PasskeyStore => ({
       .where(lte(core_users_passkey_challenges.expiresAt, now));
   },
 
-  deletePasskey: async ({ canDelete, id, ssoProviderIds, userId }) =>
+  deletePasskey: async ({ canDelete, id, ssoProviderIds, userId }, guard) =>
     await db.transaction(async tx => {
+      await guard?.(tx);
       const [user] = await tx
         .select({ password: core_users.password })
         .from(core_users)

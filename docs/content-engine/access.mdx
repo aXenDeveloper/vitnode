@@ -1,0 +1,194 @@
+---
+title: Access rules
+description: Restrict who can see a VitNode forum, read its topics, start new ones, reply and download attachments, with access rules set per forum in the AdminCP.
+icon: Lock
+implementation:
+  objective: Let administrators restrict who can view, read, create in, comment in and download attachments from the containers of a collection.
+  decisions:
+    - Which container collection gets access rules? Offer the collections defined with `defineContentContainer` in the project.
+    - Should any action start restricted for every container, for example comments for signed-in members only?
+  constraints:
+    - 'Add `access: true` or `access: { defaults }` to `defineContentContainer`. Code defaults are `{ mode: "everyone" }` or `{ mode: "members" }`; roles are chosen in the AdminCP.'
+    - Before turning access on, make every custom route of the plugin that reads content filed in the collection go through the Content Engine public services or `createContentAccess(c)`.
+    - Run `vitnode db migrate` once after upgrading so `core_content_access_rules` exists.
+  related:
+    - title: Access rules API
+      href: /docs/content-engine/access-api
+    - title: How access is enforced
+      href: /docs/content-engine/access-behavior
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import forumRestricted from "./access-forum-restricted.webp";
+import accessDialog from "./access-dialog.webp";
+import accessDialogVip from "./access-dialog-vip.webp";
+import signIn from "./access-sign-in.webp";
+
+Access rules decide who may see a container, read what is filed in it, start something new there, reply and download its attachments. Use them for a staff-only forum, a members-only board, an announcements forum only your team posts in or a VIP section only some roles can open.
+
+## Actions and audiences
+
+Each container has one rule per action. An action works only with the one it needs, so a role allowed to comment but not to read still cannot comment. **Create** and **Comment** do not depend on each other: a forum can take replies from everyone and new topics only from staff.
+
+| Action                   | What it allows                                                                                                      | Needs  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------ |
+| **View**                 | See that the forum exists: its name and description in lists and breadcrumbs                                       | -      |
+| **Read**                 | Open its topics, find them in search, Discover and profiles                                                         | View   |
+| **Create**               | Start a topic in it, with or without a poll                                                                         | Read   |
+| **Comment**              | Reply to its topics                                                                                                 | Read   |
+| **Download attachments** | Download protected files attached to what the reader can read. See [Protected attachments](/docs/content-engine/access-attachments) | Read   |
+
+Each rule lets in one audience:
+
+| Audience              | Who gets in                                                               |
+| --------------------- | ------------------------------------------------------------------------- |
+| Everyone              | **Guests** and every member                                               |
+| **Signed-in members** | Every signed-in member                                                    |
+| **Roles**             | Members holding at least one ticked role, as a primary or secondary role |
+| **Guests** and roles  | Guests, and members holding at least one ticked role. Other members stay out |
+| **Guests only**       | Guests, and no signed-in member                                           |
+| **Nobody**            | Nobody, root roles included: untick every group                           |
+
+- **Nobody** is a rule of its own, for any action. It is not the same as **Inherit**, which follows the parent.
+- A guest grant is public. A member you left out can sign out and get in as a guest, so use it for content anyone may see, not to hide something from a role.
+- Root roles such as Administrator get no special pass. They are rows like any other, so untick them to keep them out.
+- Access rules only add restrictions. Posting and replying still need a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Create** and **Comment** say. Ticking **Guests** there never lets anybody post without an account. If those rules let only moderators start topics, a moderator also has to pass **Create**.
+- To restrict blog posts by category instead of a container tree, see [Category access](/docs/content-engine/access-categories).
+
+## Before you begin
+
+You need a [container collection](/docs/content-engine/containers) with content filed into it. This guide uses the Forum plugin's `forum.forums`. After upgrading VitNode, apply the migration that adds the access tables:
+
+<Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Apply migrations'>
+
+```bash tab="bun"
+bun vitnode db migrate
+```
+
+```bash tab="pnpm"
+pnpm vitnode db migrate
+```
+
+```bash tab="npm"
+npx vitnode db migrate
+```
+
+</Tabs>
+
+<Steps>
+
+<Step>
+
+### Turn on access for the collection
+
+Add `access` to the collection's definition:
+
+```ts title="plugins/forum/src/content/forums.ts"
+import { defineContentContainer, field } from "@vitnode/core/content";
+
+export const forumContainers = defineContentContainer({
+  id: "forum.forums",
+  fields: {
+    description: field.textarea({ maxLength: 500, nullable: true }),
+  },
+  hierarchy: { maxDepth: 4 },
+  access: true, // [!code ++]
+  publicApi: { path: "forums", fields: ["description"] },
+  admin: { path: "forum/forums" },
+});
+```
+
+`access: true` starts every action open to everyone, so nothing changes until an administrator restricts a forum. To start stricter, pass defaults, such as `access: { defaults: { comment: { mode: "members" } } }`.
+
+<Callout type="warn">
+Turn access on only when every custom route of the plugin that reads topics or comments goes through the Content Engine's public services or `createContentAccess(c)`. A route that queries the table directly ignores the rules. The Forum plugin's stats and topic routes already do this.
+</Callout>
+
+</Step>
+
+<Step>
+
+### Restrict a forum in the AdminCP
+
+Open **AdminCP → Forum → Forums** (`/admin/forum/forums`). In a forum's row menu, choose **Edit access**.
+
+The **Edit access** dialog is a grid: groups down the side (**Guests**, **Signed-in members** and **Roles**, which opens into every role), the actions across the top. For a forum called "Members", turn off **Inherit** under **View**, untick **Guests** and choose **Save access**.
+
+- An action left on **Inherit** follows the nearest parent forum that sets it, then the collection's defaults. The caption under its switch shows the inherited audience and its source, such as **Everyone** and **no rule above**.
+- An orange lock beside a ticked box means another rule still keeps that group out. Hover or focus the lock to see which. In the screenshot, guests are ticked for **Read** but locked, because they cannot view the forum.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={accessDialog}
+  alt="The Edit access dialog of the Announcements forum in the AdminCP: Inherit is off for View with Guests unticked and Signed-in members ticked, Read, Create, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
+/>
+
+Saving needs the collection's `can_edit` admin permission. The rules apply from the next request, including to members signed in right now.
+
+</Step>
+
+<Step>
+
+### Restrict a child forum to a role
+
+Under "Members", create a forum called "VIP". Open its **Edit access** dialog and turn off **Inherit** under **View**. Untick **Guests** and **Signed-in members**, which leaves every role ticked. Open **Roles**, untick the **Roles** row to clear them, tick **VIP** and save.
+
+A child can be stricter than its parent, never more open: to reach "VIP", a member has to pass the rules of "Members" too. The locks show this:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={accessDialogVip}
+  alt="The Edit access dialog of the Announcements forum with Roles open and filtered to Moderator: under View only Moderator is ticked (1 of 3), and a tooltip on a Guests lock reads Needs View first: Without View here, Guests can't use this either"
+/>
+
+With "General" left on **Inherit** beside it:
+
+| Visitor                       | Members | General | VIP |
+| ----------------------------- | ------- | ------- | --- |
+| Guest                         | No      | No      | No  |
+| Member without the VIP role   | Yes     | Yes     | No  |
+| Member with the VIP role      | Yes     | Yes     | Yes |
+
+</Step>
+
+<Step>
+
+### Let only your team start topics
+
+For an "Announcements" forum that members read and reply in, open its **Edit access** dialog and turn off **Inherit** under **Create**. Untick **Guests** and **Signed-in members**, open **Roles**, untick the **Roles** row to clear them and tick your team's role. Leave the other actions as they are.
+
+Members still read and reply, but **New topic** is gone from the forum and it is not offered in the composer. Topics that are already there stay, and their authors can still edit them.
+
+- To stop new topics from everyone, leave every group unticked. The dialog says that **Create** is open to nobody and which rule does it.
+- A child forum inherits **Create** too. Give it a rule of its own to open it again: with **Create** set to **Signed-in members** on "Announcements / Ideas", members can start topics there but not in "Announcements". Only **View** and **Read** of a parent always apply to its children.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign out and open `/forum`. "Members" and its children are gone from the forum list, and `/forum/members` answers **Forum not found**.
+2. Sign in as a member without the VIP role. "Members" and "General" appear, "VIP" does not.
+3. Search for a topic title from "VIP" as both visitors. Only a member with the role finds it.
+4. As a member outside your team, open "Announcements". You can reply to a topic, and there is no **New topic** button.
+
+To try a forum readers may see but not read, set **View** to **Everyone** and **Read** to **Signed-in members**. Guests then see the forum with a lock icon and no topic count:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={forumRestricted}
+  alt="The Forums sidebar as a guest: a forum with its topic count, Members' lounge with a lock icon and no count, then Community and its subforum Introductions"
+/>
+
+Its page and topics ask guests to sign in. A signed-in member without access sees **You don't have access here** instead. When the result is not what you expected, see [How access is enforced](/docs/content-engine/access-behavior#troubleshooting).
+
+<ImgDocs
+  src={signIn}
+  alt="A topic page for a guest: a lock icon, Sign in to read this, a Sign in button and a link back to all forums"
+/>

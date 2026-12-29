@@ -1,8 +1,4 @@
 import { defineConfig } from "oxlint";
-import { fileURLToPath } from "node:url";
-
-const resolvePlugin = specifier =>
-  fileURLToPath(import.meta.resolve(specifier));
 
 export const ignorePatterns = [
   "dist",
@@ -23,7 +19,6 @@ export const ignorePatterns = [
 
 export default defineConfig({
   plugins: ["typescript", "unicorn"],
-  jsPlugins: [resolvePlugin("eslint-plugin-perfectionist")],
   categories: {
     correctness: "off",
   },
@@ -100,152 +95,6 @@ export default defineConfig({
     "valid-typeof": "error",
     "no-array-constructor": "error",
     "no-unused-expressions": "error",
-    "perfectionist/sort-variable-declarations": [
-      "error",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-intersection-types": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-import-attributes": [
-      "error",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-export-attributes": [
-      "error",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-heritage-clauses": [
-      "error",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-array-includes": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-named-imports": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-named-exports": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-object-types": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-union-types": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-switch-case": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-decorators": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-interfaces": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-jsx-props": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-classes": [
-      "warn",
-      {
-        groups: [
-          "constructor",
-          "static-block",
-          "index-signature",
-          "static-property",
-          ["protected-property", "protected-accessor-property"],
-          ["private-property", "private-accessor-property"],
-          ["property", "accessor-property"],
-          "static-method",
-          "protected-method",
-          "private-method",
-          "method",
-          ["get-method", "set-method"],
-          "unknown",
-        ],
-      },
-    ],
-    "perfectionist/sort-exports": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-enums": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-sets": [
-      "error",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
-    "perfectionist/sort-maps": [
-      "error",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
     "no-console": "error",
     "no-restricted-imports": [
       "error",
@@ -346,13 +195,6 @@ export default defineConfig({
     "typescript/no-unnecessary-qualifier": "error",
     "typescript/no-useless-empty-export": "error",
     "typescript/method-signature-style": "warn",
-    "perfectionist/sort-imports": [
-      "warn",
-      {
-        type: "natural",
-        order: "asc",
-      },
-    ],
   },
   overrides: [
     {

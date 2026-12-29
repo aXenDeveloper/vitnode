@@ -1,0 +1,230 @@
+---
+title: Custom adapter
+description: Write your own VitNode storage adapter by implementing StorageApiPlugin's upload, delete and getUrl to store files anywhere.
+icon: PuzzlePiece
+---
+
+A storage adapter is a factory that returns an object implementing `StorageApiPlugin`. VitNode validates the file, processes the image and builds a unique key before calling it, so the adapter only stores bytes and names their URL.
+
+## Quick start
+
+The contract is one interface from `@vitnode/api/models/storage`:
+
+```ts title="packages/api/src/models/storage.ts"
+export interface StorageApiPlugin {
+  delete: (key: string) => Promise<void>
+  getUrl: (key: string) => string
+  private?: StoragePrivateStore
+  read?: (
+    key: string,
+    options: { maxBytes: number },
+  ) => Promise<null | Uint8Array>
+  static?: StorageStaticConfig
+  upload: (args: StorageUploadArgs) => Promise<StorageUploadResult>
+}
+```
+
+Return that shape from a factory and set it as `storage.adapter` in your API config. See the [working example](#write-one).
+
+## Methods
+
+| Method                               | Gets                                                | Must return                 | Rules                                                                                                                   |
+| :----------------------------------- | :-------------------------------------------------- | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `upload({ key, body, contentType })` | A Node `Buffer`, the media type and a pre-built key | `{ key, url }`              | Store `body` at that exact key. The returned key is saved on the `core_files` row as-is                                 |
+| `delete(key)`                        | The key from the `core_files` row                   | `Promise<void>`             | An object that is already gone is a success                                                                             |
+| `getUrl(key)`                        | The same key                                        | A public URL, synchronously | Build a string, no network call. It runs once per row in a listing                                                      |
+| `read(key, { maxBytes })`            | A key and a size cap                                | The bytes, or `null`        | Optional. Return `null` when the object is missing or larger than `maxBytes`. Without it, VitNode fetches `getUrl(key)` |
+| `private`                            |                                                     | A private store             | Optional. See [Private store](#private-store)                                                                           |
+| `static`                             |                                                     | A static descriptor         | Optional, for disk-backed adapters only. See [Static descriptor](#static-descriptor)                                    |
+
+`StorageUploadArgs` and `StorageUploadResult` come from the same module:
+
+```ts title="packages/api/src/models/storage.ts"
+export interface StorageUploadArgs {
+  body: Buffer
+  contentType?: string
+  key: string
+}
+
+export interface StorageUploadResult {
+  key: string
+  url: string
+}
+```
+
+The key looks like `{year}/{month}/{folder}/<uuid>.<ext>`, already checked against path traversal. Never invent path logic. See [storage keys](/docs/dev/storage#storage-keys).
+
+## Write one
+
+<Steps>
+<Step>
+
+### Write the adapter
+
+This adapter targets an object store that answers `PUT` and `DELETE` and serves objects from a public base URL:
+
+```ts title="src/utils/storage/http-storage.ts"
+import type {
+  StorageApiPlugin,
+  StorageUploadArgs,
+  StorageUploadResult,
+} from '@vitnode/api/models/storage'
+
+export const HttpStorageAdapter = ({
+  apiKey = '',
+  endpoint = '',
+  publicUrl = '',
+}: {
+  apiKey: string | undefined
+  endpoint: string | undefined
+  publicUrl: string | undefined
+}): StorageApiPlugin => {
+  const requireConfig = () => {
+    if (!(apiKey && endpoint && publicUrl)) {
+      throw new Error('Missing HTTP storage configuration')
+    }
+
+    return { apiKey, endpoint: endpoint.replace(/\/$/, '') }
+  }
+
+  const getUrl = (key: string): string =>
+    `${publicUrl.replace(/\/$/, '')}/${key}`
+
+  return {
+    getUrl,
+    delete: async (key: string): Promise<void> => {
+      const { apiKey, endpoint } = requireConfig()
+
+      const res = await fetch(`${endpoint}/${key}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${apiKey}` },
+      })
+      if (!res.ok && res.status !== 404) {
+        throw new Error(`Storage delete failed with ${res.status}`)
+      }
+    },
+    upload: async ({
+      body,
+      contentType,
+      key,
+    }: StorageUploadArgs): Promise<StorageUploadResult> => {
+      const { apiKey, endpoint } = requireConfig()
+
+      const res = await fetch(`${endpoint}/${key}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': contentType ?? 'application/octet-stream',
+        },
+        body: new Uint8Array(body),
+      })
+      if (!res.ok) {
+        throw new Error(`Storage upload failed with ${res.status}`)
+      }
+
+      return { key, url: getUrl(key) }
+    },
+  }
+}
+```
+
+- Options default to `''` and `requireConfig()` checks them on first use, so a missing variable fails the first upload with a clear message instead of failing at import. The official adapters do the same.
+- `delete` treats `404` as done. `deleteFile()` has already removed the row, so throwing would fail a finished delete.
+- `upload` returns the key it was given, unchanged.
+
+</Step>
+<Step>
+
+### Register it
+
+An adapter needs no registry or manifest. It is a value on the API config:
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+import { HttpStorageAdapter } from './utils/storage/http-storage' // [!code ++]
+
+export const vitNodeApiConfig = buildApiConfig({
+  storage: {
+    // [!code ++:5]
+    adapter: HttpStorageAdapter({
+      apiKey: process.env.STORAGE_API_KEY,
+      endpoint: process.env.STORAGE_ENDPOINT,
+      publicUrl: process.env.STORAGE_PUBLIC_URL,
+    }),
+  },
+})
+```
+
+</Step>
+<Step>
+
+### Check the result
+
+Open **Debug Panel → Services** (`/admin/core/debug/services`) and click **Test storage** on the File storage row. The image then appears in **AdminCP → Core → System → Files** with a working thumbnail, which proves `getUrl`.
+
+- Broken thumbnail after a successful upload: `upload` and `getUrl` disagree about the URL.
+- Failed upload: the API log has your error message.
+
+</Step>
+</Steps>
+
+## Private store
+
+An adapter that can keep objects out of public reach adds `private`. VitNode stores [protected attachments](/docs/content-engine/access-attachments) there and streams them through routes that check the reader:
+
+```ts
+export interface StoragePrivateStore {
+  upload: (args: StorageUploadArgs) => Promise<{ key: string }>
+  read: (
+    key: string,
+  ) => Promise<null | { body: ReadableStream<Uint8Array>; size?: number }>
+  delete: (key: string) => Promise<void>
+  list?: (args: {
+    prefix: string
+    limit: number
+    cursor?: string
+  }) => Promise<{
+    objects: { key: string; modifiedAt?: Date; size?: number }[]
+    cursor: null | string
+  }>
+}
+```
+
+`read` returns `null` for a missing object. `list` is optional and lets scripts [find objects of interrupted uploads](/docs/dev/storage/recover-uploads#find-objects-without-a-record). It returns one page of the keys under `prefix`, which ends with `/`, and a `cursor` of `null` on the last page. Throw when the store can't be read, because an empty page means that nothing is there. Leave `private` out when the adapter can't guarantee privacy, such as a bucket whose policy makes every object public. The AdminCP then refuses to restrict attachment downloads.
+
+## Static descriptor
+
+Only disk-backed adapters set `static`. The storage layer ignores it; the app that boots the API reads it to mount `serveStatic`, as the [Local adapter](/docs/dev/storage/local#serve-the-stored-files) does. Without it, no mount happens.
+
+```ts
+export interface StorageStaticConfig {
+  mountPath: string
+  root: string
+  stripPrefix: string
+}
+```
+
+| Field         | The Local adapter's value                              |
+| :------------ | :----------------------------------------------------- |
+| `mountPath`   | `publicPath` with a leading `/api` stripped, plus `/*` |
+| `root`        | `./public/uploads`                                     |
+| `stripPrefix` | `publicPath`, such as `/api/uploads`                   |
+
+## Gotchas
+
+| Rule                           | Why                                                                                                                                                                                                    |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A thrown `Error` becomes `500` | The body has your message in development and a bare "Internal Server Error" in production. Throw an `HTTPException` from `hono/http-exception` when the uploader can act on the cause, such as a quota |
+| `getUrl` can't sign URLs       | It is synchronous and runs for every file on a page. Put a CDN or public base URL in front of the store                                                                                                |
+| Never rewrite the key          | The returned key is stored and used for every later read and delete. If the provider changes the path, return the key as the provider accepts it back                                                  |
+| Leave the bytes alone          | `body.length` is stored as `core_files.size` and the image is already processed. Compressing further makes the row disagree with the object                                                            |
+
+## Publish it
+
+Publish an adapter that other installations can use as a package. Start from an official one:
+
+- [`@vitnode/s3`](https://github.com/aXenDeveloper/vitnode/tree/canary/packages/s3): a lazily created SDK client and a URL built from three rules.
+- [`@vitnode/supabase-storage`](https://github.com/aXenDeveloper/vitnode/tree/canary/packages/supabase-storage): the shortest real adapter.
+
+Keep `@vitnode/api` a dev dependency, since you import only types from it, and ship your provider's SDK as a dependency.

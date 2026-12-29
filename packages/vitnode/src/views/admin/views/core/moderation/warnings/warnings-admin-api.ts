@@ -9,11 +9,12 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminAction,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_WARNING_REASONS_SCREEN,
   ADMIN_WARNING_THRESHOLDS_SCREEN,
@@ -28,11 +29,8 @@ const fetchWarningReasons = async () => {
     module: "admin/warnings",
     path: "/reasons",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the warning reasons");
-  }
 
-  return (await response.json()).reasons;
+  return (await readAdminJson(response, "the warning reasons")).reasons;
 };
 
 export type AdminWarningReason = Awaited<
@@ -56,11 +54,8 @@ const fetchWarningThresholds = async () => {
     module: "admin/warnings",
     path: "/thresholds",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the warning thresholds");
-  }
 
-  return (await response.json()).thresholds;
+  return (await readAdminJson(response, "the warning thresholds")).thresholds;
 };
 
 export type AdminWarningThreshold = Awaited<
@@ -88,8 +83,6 @@ export interface AdminWarningReasonInput {
   title: MultiLangValue;
 }
 
-const options = { credentials: "include" } as const;
-
 export const saveAdminWarningReason = async ({
   id,
   values,
@@ -97,17 +90,14 @@ export const saveAdminWarningReason = async ({
   id?: number;
   values: AdminWarningReasonInput;
 }): Promise<AdminMutationResult<{ id: number }>> =>
-  await runAdminApiMutation({
-    expected: id === undefined ? 201 : 200,
-    parse: async response => (await response.json()) as { id: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       id === undefined
         ? await fetcherClient({
             plugin: manifest.id,
             args: { body: values },
             method: "post",
             module: "admin/warnings",
-            options,
             path: "/reasons",
           })
         : await fetcherClient({
@@ -115,27 +105,22 @@ export const saveAdminWarningReason = async ({
             args: { body: values, params: { id } },
             method: "patch",
             module: "admin/warnings",
-            options,
             path: "/reasons/{id}",
           }),
-  });
+    id === undefined ? 201 : 200,
+  );
 
-export const reorderAdminWarningReasons = async (
-  ids: number[],
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const reorderAdminWarningReasons = async (ids: number[]) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { ids } },
         method: "put",
         module: "admin/warnings",
-        options,
         path: "/reasons/reorder",
       }),
-  });
+  );
 
 export interface AdminWarningThresholdInput {
   action: WarningThresholdAction;
@@ -151,17 +136,14 @@ export const saveAdminWarningThreshold = async ({
   id?: number;
   values: AdminWarningThresholdInput;
 }): Promise<AdminMutationResult<{ id: number }>> =>
-  await runAdminApiMutation({
-    expected: id === undefined ? 201 : 200,
-    parse: async response => (await response.json()) as { id: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       id === undefined
         ? await fetcherClient({
             plugin: manifest.id,
             args: { body: values },
             method: "post",
             module: "admin/warnings",
-            options,
             path: "/thresholds",
           })
         : await fetcherClient({
@@ -169,24 +151,19 @@ export const saveAdminWarningThreshold = async ({
             args: { body: values, params: { id } },
             method: "put",
             module: "admin/warnings",
-            options,
             path: "/thresholds/{id}",
           }),
-  });
+    id === undefined ? 201 : 200,
+  );
 
-export const deleteAdminWarningThreshold = async (
-  id: number,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const deleteAdminWarningThreshold = async (id: number) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id } },
         method: "delete",
         module: "admin/warnings",
-        options,
         path: "/thresholds/{id}",
       }),
-  });
+  );

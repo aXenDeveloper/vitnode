@@ -5,7 +5,6 @@ import {
   EyeIcon,
   MegaphoneIcon,
 } from "@phosphor-icons/react/ssr";
-import { useSelector } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   diffLegalDocuments,
@@ -51,6 +50,8 @@ import {
   previewAdminLegalEmail,
 } from "./legal-admin-query";
 import { LegalAnnounceDialog } from "./legal-announce-dialog";
+import { LegalLoadError } from "./legal-load-error";
+import { useHasUnsavedLegalDraft } from "./legal-unsaved";
 
 /** The saved draft's languages, issues and what announcing it would create. */
 const useSavedDraft = ({
@@ -134,7 +135,7 @@ const EmailPreview = ({
           size="sm"
           variant="outline"
         >
-          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("email_retry")}
         </Button>
       </div>
@@ -238,7 +239,7 @@ export const LegalPreviewButton = ({
           ) : null}
           <Tabs className="min-h-0 gap-4" defaultValue="preview">
             <div className="flex flex-wrap items-center gap-3">
-              <TabsList>
+              <TabsList className="max-w-full overflow-x-auto">
                 <TabsTrigger value="preview">{t("review.preview")}</TabsTrigger>
                 <TabsTrigger value="compare">{t("review.changes")}</TabsTrigger>
                 <TabsTrigger value="email">{t("review.email")}</TabsTrigger>
@@ -246,7 +247,7 @@ export const LegalPreviewButton = ({
               {languages.length > 1 ? (
                 <ToggleGroup
                   aria-label={t("language")}
-                  className="ms-auto"
+                  className="ms-auto max-w-full flex-wrap"
                   onValueChange={next => {
                     const code = next[0];
                     if (code) setLanguage(code);
@@ -263,7 +264,7 @@ export const LegalPreviewButton = ({
                 </ToggleGroup>
               ) : null}
             </div>
-            <div className="min-h-0 overflow-y-auto">
+            <div className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain">
               <TabsPanels>
                 <TabsContent value="preview">
                   {translation ? (
@@ -297,6 +298,11 @@ export const LegalPreviewButton = ({
                       <Skeleton className="h-6 w-full" />
                       <Skeleton className="h-6 w-2/3" />
                     </div>
+                  ) : effective.isError ? (
+                    <LegalLoadError
+                      isLoading={effective.isFetching}
+                      onRetry={() => void effective.refetch()}
+                    />
                   ) : (
                     <LegalDiff
                       blocks={diffLegalDocuments(
@@ -338,12 +344,15 @@ export const LegalAnnounceButton = ({
   draft,
   emailConfigured,
   onAnnounced,
+  savedRevisionRef,
 }: {
   defaultLanguageCode: string;
   document: AdminLegalDocument;
   draft: AdminLegalDraft;
   emailConfigured: boolean;
   onAnnounced: () => Promise<void> | void;
+  /** The revision the form's last save made; a save that fails leaves it. */
+  savedRevisionRef: React.RefObject<number>;
 }) => {
   const t = useTranslations("admin.system.legal");
   const tKind = useTranslations("core.legal.kind");
@@ -354,7 +363,7 @@ export const LegalAnnounceButton = ({
     plugin: "@vitnode/core",
   });
   const { form } = useFormApi();
-  const isDirty = useSelector(form.store, state => !state.isDefaultValue);
+  const isDirty = useHasUnsavedLegalDraft();
   const { hasDraft, issues, nextVersion } = useSavedDraft({
     defaultLanguageCode,
     document,
@@ -392,9 +401,10 @@ export const LegalAnnounceButton = ({
     }
     setIsSaving(true);
     try {
+      const before = savedRevisionRef.current;
       await form.handleSubmit();
-      // A refused or invalid save keeps the form dirty; its own toast explains.
-      if (!form.state.isDefaultValue) return;
+      // A refused or invalid save; its own toast explains.
+      if (savedRevisionRef.current === before) return;
       const saved = await queryClient.query(
         adminLegalDraftQueryOptions(document.kind),
       );
@@ -435,7 +445,10 @@ export const LegalAnnounceButton = ({
       ) : (
         <TooltipWithContent className="max-w-64 text-pretty" text={reason}>
           {/* A disabled button gets no pointer events; the wrapper keeps the tooltip reachable. */}
-          <span className="inline-flex" tabIndex={0}>
+          <span
+            className="inline-flex max-sm:w-full max-sm:*:w-full"
+            tabIndex={0}
+          >
             {button}
           </span>
         </TooltipWithContent>

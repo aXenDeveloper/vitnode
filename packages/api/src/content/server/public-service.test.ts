@@ -110,8 +110,6 @@ describe("model.publicService", () => {
   it("has no write methods at all", () => {
     const { service } = publicService([]);
 
-    // Not "omitted from a filtered view" - there is nothing to omit, because
-    // this is a different object from `model.service`.
     for (const method of [
       "create",
       "update",
@@ -233,8 +231,6 @@ describe("the published invariant", () => {
   it("cannot be turned off by a caller", async () => {
     const { calls, service } = publicService([[{ count: 0 }], []]);
 
-    // There is no `where` argument and no `includeDrafts` flag on
-    // `ContentPublicFindManyArgs` - the predicate is not a parameter.
     await service.findMany({ filters: { category: 3 } });
 
     const combined = opsOf(calls, "where")
@@ -265,8 +261,6 @@ describe("projection", () => {
 
     await service.findBySlug("hello-world");
 
-    // `views`, `author` and `status` are not in `publicApi.fields`, so they do
-    // not leave Postgres in the first place.
     const selected = Object.keys(opsOf(calls, "select")[0] as object);
     expect(selected).not.toContain("views");
     expect(selected).not.toContain("author");
@@ -288,9 +282,7 @@ describe("projection", () => {
   });
 
   it("drops the cursor id, which the allowlist does not name", async () => {
-    // The one column fetched beyond the allowlist: `withPagination` reads the
-    // cursor off the row. It is removed again here, and that is the whole
-    // projection boundary.
+    // The one column fetched beyond the allowlist, for the cursor.
     const { service } = publicService([[storedRow]]);
 
     expect(await service.findBySlug("hello-world")).not.toHaveProperty("id");
@@ -305,9 +297,8 @@ describe("projection", () => {
   });
 
   it("puts no label on a relation", async () => {
-    // The only label available is the target's `admin.titleField` - admin
-    // metadata, from a row that may itself be a draft and may never have opted
-    // into a public API at all.
+    // The target's `admin.titleField` is admin metadata, from a row that may be
+    // a draft.
     const row = await publicService([[storedRow]]).service.findBySlug("x");
 
     expect(row?.category).toEqual({ id: 3 });
@@ -328,8 +319,6 @@ describe("projection", () => {
 
     await service.findBySlug("hello-world");
 
-    // `test.category`'s `admin.titleField` is `title`, reached through the
-    // `label__category` alias in the admin service. It is absent here.
     const selected = Object.keys(opsOf(calls, "select")[0] as object);
     expect(selected.some(name => name.startsWith("label__"))).toBe(false);
   });
@@ -362,8 +351,7 @@ describe("filters", () => {
   it("rejects a field that is exposed but not filterable", async () => {
     const { service } = publicService([[{ count: 0 }], []]);
 
-    // `title` is public, but `filterableFields` is `["category"]`. Being
-    // readable does not make a column a query parameter.
+    // `title` is public, but not in `filterableFields`.
     await expect(
       service.findMany({ filters: { title: "Hello" } }),
     ).rejects.toThrow(/Filter "title" is not in the allowlist/);

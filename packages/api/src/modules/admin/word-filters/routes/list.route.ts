@@ -3,7 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { readWordFilters } from "@/lib/moderation/spam/settings";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { wordFilterSchema } from "../word-filters.schema";
 

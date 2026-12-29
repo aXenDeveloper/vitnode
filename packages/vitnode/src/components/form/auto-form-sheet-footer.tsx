@@ -46,11 +46,11 @@ export const AutoFormSheetFooter = ({
   const isSubmitting = useSelector(form.store, state => state.isSubmitting);
 
   return (
-    <div className="bg-popover flex items-center justify-between gap-3 border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
+    <div className="bg-popover flex flex-wrap items-center justify-between gap-3 border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
       <p aria-live="polite" className="text-muted-foreground text-sm">
         {isDirty ? t("unsaved_changes") : null}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         <SheetClose render={<Button variant="ghost">{t("cancel")}</Button>} />
         <Button
           disabled={disabled || !isDirty}

@@ -20,18 +20,22 @@ export const SearchHeaderActions = ({
       const result = await onRebuild();
 
       if (result.error) {
-        toast.error(t("admin.rebuildError"));
+        toast.error(t("admin.rebuildError"), {
+          description: t("admin.rebuildErrorDesc"),
+        });
 
         return;
       }
 
-      toast.success(t("admin.rebuildQueued"));
+      toast.success(t("admin.rebuildQueued"), {
+        description: t("admin.rebuildQueuedDesc"),
+      });
     });
   };
 
   return (
     <Button isLoading={isPending} onClick={rebuild}>
-      <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+      <ArrowsClockwiseIcon aria-hidden />
       {t("admin.rebuild")}
     </Button>
   );

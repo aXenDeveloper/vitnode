@@ -141,7 +141,6 @@ export const EditablePage = ({
 
   useEffect(() => {
     if (openedRef.current) return;
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (!start || !offer.canEdit || openEditing !== true) return;
 
     openedRef.current = true;

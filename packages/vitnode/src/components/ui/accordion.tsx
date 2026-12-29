@@ -48,7 +48,7 @@ function AccordionTrigger({
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          "group/accordion-trigger focus-visible:border-ring focus-visible:ring-ring/50 **:data-[slot=accordion-trigger-icon]:text-muted-foreground hover:text-foreground ease-fluid relative flex flex-1 items-start justify-between rounded-md border border-transparent py-4 text-start text-sm font-medium transition-[color,opacity] duration-150 outline-none focus-visible:ring-3 active:opacity-70 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4",
+          "group/accordion-trigger **:data-[slot=accordion-trigger-icon]:text-muted-foreground hover:bg-foreground/5 ease-fluid focus-visible:outline-ring relative flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-2 py-3 text-start text-sm font-medium transition-[color,background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:opacity-70 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4",
           className,
         )}
         data-slot="accordion-trigger"
@@ -57,9 +57,8 @@ function AccordionTrigger({
         {children}
         <CaretDownIcon
           aria-hidden
-          className="ease-fluid pointer-events-none shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
+          className="ease-fluid pointer-events-none shrink-0 transition-transform duration-(--motion-collapse) group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
           data-slot="accordion-trigger-icon"
-          weight="duotone"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
@@ -77,13 +76,13 @@ function AccordionContent({
 }: React.ComponentProps<typeof AccordionPrimitive.Panel>) {
   return (
     <AccordionPrimitive.Panel
-      className="ease-fluid h-(--accordion-panel-height) overflow-hidden text-sm transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
+      className="ease-fluid h-(--accordion-panel-height) overflow-hidden text-sm transition-[height,opacity] duration-(--motion-collapse) data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
       data-slot="accordion-content"
       {...props}
     >
       <div
         className={cn(
-          "[&_a]:hover:text-foreground pt-0 pb-4 [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+          "text-muted-foreground [&_a]:hover:text-foreground px-2 pt-1 pb-3 leading-relaxed [&_a]:underline [&_a]:underline-offset-4 [&_p:not(:last-child)]:mb-4",
           className,
         )}
       >

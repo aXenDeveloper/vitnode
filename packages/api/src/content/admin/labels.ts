@@ -27,13 +27,9 @@ export const contentEntityKey = (contentTypeId: string): string =>
 
 /**
  * A readable name for the record, derived from its id: `blog.post` -> "Post".
- *
- * For the places a translation cannot reach - an OpenAPI description, an API
- * error message, and the AdminCP before anything is translated. Derived rather
- * than declared, because a name written in the definition is one language's
- * answer to a question every install answers in its own: the noun a person
- * reads comes from `{pluginId}.content.{entity}.label`, and this is what stands
- * in until it does.
+ * For the places a translation cannot reach: an OpenAPI description, an API
+ * error message, and the AdminCP before anything is translated. The noun a
+ * person reads comes from `{pluginId}.content.{entity}.label`.
  */
 export const contentTypeName = (contentTypeId: string): string =>
   humanizeFieldName(contentEntityKey(contentTypeId));
@@ -55,14 +51,9 @@ export const contentI18nKeys = (
       `${base}.enums.${field}.${value}`,
     field: (field: string) => `${base}.fields.${field}`,
     /**
-     * The record's own noun, as a **cardinal plural** message:
-     * `"{count, plural, one {Article} other {Articles}}"`.
-     *
-     * One key rather than a `singular`/`plural` pair, because a pair is only
-     * enough for languages that have exactly two forms. Polish needs `one`,
-     * `few` and `many` for the same noun, and ICU is what knows which one a
-     * count selects in the reader's locale - a decision that cannot be made
-     * where the content type is defined, in English, once.
+     * The record's own noun, as a cardinal plural message: `"{count, plural,
+     * one {Article} other {Articles}}"`. One key rather than a
+     * `singular`/`plural` pair, because Polish needs `one`, `few` and `many`.
      */
     label: `${base}.label`,
     /** One generated form section's heading and its optional lead-in. */
@@ -75,13 +66,9 @@ export const contentI18nKeys = (
 };
 
 /**
- * The translator shape these lookups need.
- *
- * `getTranslations` and `useTranslations` type their keys as a union of every
- * message in the catalogue, which a key assembled at runtime cannot satisfy. One
- * structural type, cast once where a translator enters, beats the same cast
- * repeated at every key. `has` is what keeps it honest - nothing below reads a
- * message without asking whether it exists.
+ * The translator shape these lookups need. `getTranslations` and
+ * `useTranslations` type their keys as a union of every message, which a key
+ * assembled at runtime cannot satisfy. Check `has` before reading a message.
  */
 export interface ContentLabelTranslator {
   (key: string, values?: Record<string, number | string>): string;
@@ -89,17 +76,10 @@ export interface ContentLabelTranslator {
 }
 
 /**
- * A content type's noun, and the heading of its screen, in the reader's language.
- *
- * The **one** place this fallback chain lives, because it is read from three
- * screens that have to agree: the sidebar item, the list heading and every dialog
- * that says "Create {name}".
- *
- * Where it stops is the name derived from the id, identical in every number and
- * every language - which is the honest shape of an untranslated content type. A
- * definition holds no display name to fall back to on purpose: two of them, one
- * in code and one in messages, is one too many, and the one in code is the one
- * that cannot be translated.
+ * A content type's noun, and the heading of its screen, in the reader's
+ * language. The one place this fallback chain lives, so the sidebar item, the
+ * list heading and every "Create {name}" dialog agree. It ends at the name
+ * derived from the id, identical in every number and language.
  */
 export const contentNouns = (
   definition: ContentLabelSubject,
@@ -109,12 +89,9 @@ export const contentNouns = (
   const keys = contentI18nKeys(definition, pluginId);
   const fallback = contentTypeName(definition.id);
   /**
-   * `count` selects the form through ICU rather than picking a field, so a locale
-   * with three plural forms answers correctly where a `singular`/`plural` pair
-   * could only ever hold two. `2` is what asks for the bare plural: `other` in
-   * English and `few` in Polish, the forms those languages name a list of things
-   * with ("Articles", "Artykuły") - where `5` would select Polish's genitive
-   * `many` and read as a quantity nobody asked about.
+   * `count` selects the form through ICU. `2` asks for the bare plural: `other`
+   * in English and `few` in Polish ("Articles", "Artykuły"), where `5` would
+   * select Polish's genitive `many`.
    */
   const noun = (count: number): string =>
     t.has(keys.label) ? t(keys.label, { count }) : fallback;
@@ -123,9 +100,7 @@ export const contentNouns = (
   return {
     plural,
     singular: noun(1),
-    // A screen's heading may legitimately differ from the noun ("Blog articles"
-    // over a list of "Articles"), so an explicit `title` wins - and without one
-    // the heading is the plural noun rather than a second thing to translate.
+    // An explicit `title` may differ from the noun ("Blog articles").
     title: t.has(keys.title) ? t(keys.title) : plural,
   };
 };

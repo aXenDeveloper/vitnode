@@ -13,7 +13,10 @@ import {
   contentCreateHref,
   contentFrontendRegistry,
 } from "@/content/index";
-import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
+import {
+  contentLabelsFrom,
+  contentNounArgs,
+} from "@/views/admin/views/content/content-labels";
 
 import { useAdminPermission } from "../permissions";
 import { contentRequiredRelationQueries } from "./query";
@@ -57,7 +60,7 @@ export const ContentCreateAction = ({
 
   if (!canCreate) return null;
 
-  const label = t("title", { name: singular });
+  const label = t("title", contentNounArgs(singular));
 
   if (missing) {
     const targetEntry = contentFrontendRegistry().byId(
@@ -71,11 +74,11 @@ export const ContentCreateAction = ({
       <Button
         disabled
         disabledTooltip={t("missing_relation", {
-          name: singular,
-          target: targetName,
+          ...contentNounArgs(singular),
+          target: contentNounArgs(targetName).noun,
         })}
       >
-        <PlusIcon aria-hidden="true" weight="duotone" />
+        <PlusIcon aria-hidden="true" />
         {label}
       </Button>
     );
@@ -87,7 +90,7 @@ export const ContentCreateAction = ({
         nativeButton={false}
         render={<Link to={contentCreateHref(definition)} />}
       >
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
     );
@@ -103,7 +106,7 @@ export const ContentCreateAction = ({
       singular={singular}
     >
       <Button>
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
     </ContentFormDialogSlot>

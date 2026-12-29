@@ -3,8 +3,8 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 /** One AI model the "test AI" dialog can be pointed at. */
 export interface AdminIntegrationModel {
@@ -56,11 +56,7 @@ export const fetchIntegrations: IntegrationsFetcher = async () => {
     path: "/integrations",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the integrations board");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the integrations board");
 };
 
 /** The cache entry the board reads and writes. */

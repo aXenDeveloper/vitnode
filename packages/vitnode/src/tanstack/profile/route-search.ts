@@ -4,8 +4,10 @@ export const PROFILE_NAMESPACES = [
   "core.follow",
   "core.global",
   "core.profile",
+  "core.profile_fields",
   "core.reactions",
   "core.search",
+  "core.tags",
 ] as const;
 
 /** The profile's query string: `?tab=` names the open tab, `?view=all` browses all content. */

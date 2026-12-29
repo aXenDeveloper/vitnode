@@ -259,7 +259,7 @@ export const createSiteManifestHandler = (
  * import { withPageCache } from "@vitnode/core/tanstack/page-cache/server";
  * import { withSiteManifest } from "@vitnode/core/tanstack/site-settings/server";
  *
- * import { pageCacheBuildId, pageCacheRoutes } from "@/page-cache.gen";
+ * import { pageCacheBuildId, pageCacheRoutes } from "@/generated/server.gen";
  * import { vitNodeConfig } from "@/vitnode.config";
  *
  * export default withSiteManifest(

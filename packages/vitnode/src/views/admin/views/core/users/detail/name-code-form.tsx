@@ -47,7 +47,9 @@ export const NameCodeForm = ({
     if ("data" in result) {
       setIsDirty?.(false);
       setOpen?.(false);
-      toast.success(t("updateSuccess"));
+      toast.success(t("nameCodeSaved"), {
+        description: t("valueSavedDesc", { value: `@${values.newNameCode}` }),
+      });
 
       return;
     }
@@ -70,10 +72,18 @@ export const NameCodeForm = ({
           component: props => (
             <AutoFormInput
               autoComplete="off"
-              label={t.rich("confirmNameCode", {
-                bold: chunks => <span className="font-semibold">{chunks}</span>,
-                nameCode: () => <code className="font-mono">{nameCode}</code>,
-              })}
+              label={
+                <span className="min-w-0">
+                  {t.rich("confirmNameCode", {
+                    bold: chunks => (
+                      <span className="font-semibold">{chunks}</span>
+                    ),
+                    nameCode: () => (
+                      <code className="font-mono">{nameCode}</code>
+                    ),
+                  })}
+                </span>
+              }
               {...props}
             />
           ),

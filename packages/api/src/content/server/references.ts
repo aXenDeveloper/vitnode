@@ -103,9 +103,8 @@ export const resolveReferenceTargets = (
 
   for (const [name, fieldValue] of Object.entries(fields)) {
     if (fieldValue.kind !== "relation" && fieldValue.kind !== "user") continue;
-    // A to-many reference has no foreign key *here*: its two are on the
-    // generated junction table, so it is resolved by
-    // {@link resolveCollectionPickerTargets} instead.
+    // A to-many reference has its foreign keys on the junction table - see
+    // {@link resolveCollectionPickerTargets}.
     if (isContentReferenceCollection(fieldValue)) continue;
 
     const reference = byOwnerColumn.get(name);
@@ -136,9 +135,7 @@ export const resolveCollectionPickerTargets = (
     if (fieldValue.kind !== "relation" && fieldValue.kind !== "user") continue;
 
     const targetTable = targetTableOf(name);
-    // Nothing to picker with, and nothing to fail over: a collection whose
-    // junction has not resolved is one the form will simply offer no options
-    // for, which the route reports as an empty list rather than a 500.
+    // An unresolved junction means an empty option list, not a 500.
     if (!targetTable) continue;
 
     targets[name] = buildPickerTarget(name, fieldValue, targetTable);
@@ -153,8 +150,7 @@ const buildPickerTarget = (
   fieldValue: ContentReferenceField,
   foreignTable: PgTable,
 ): ContentPickerTarget => {
-  // `user` labels come from the core users table; a relation uses the target
-  // content type's own `admin.titleField`.
+  // A relation is labelled by its target's own `admin.titleField`.
   const targetDefinition =
     fieldValue.kind === "user" ? null : fieldValue.target();
   const labelName =
@@ -165,9 +161,8 @@ const buildPickerTarget = (
   const aliased = alias(foreignTable, `${LABEL_PREFIX}${name}`);
   const aliasedColumns = aliased as unknown as Record<string, PgColumn>;
 
-  // A title field the target declared `localized: true` is a column on its
-  // translation table and on nothing else, so `aliasedColumns[labelName]`
-  // above is `undefined` and a plain join can only ever produce the id.
+  // A localized title is only on the target's translation table, so
+  // `aliasedColumns[labelName]` is `undefined` and a plain join yields the id.
   const localized =
     targetDefinition !== null &&
     targetDefinition.localization.enabled &&
@@ -203,9 +198,7 @@ const buildPickerTarget = (
           },
         }
       : {}),
-    // Read off the alias rather than off `core_users` directly: the join is
-    // already aliased per field, and selecting the unaliased column would
-    // reference a table this query never named.
+    // Off the alias: this query never names the unaliased `core_users`.
     ...(fieldValue.kind === "user" &&
     aliasedColumns.avatarColor &&
     aliasedColumns.nameCode

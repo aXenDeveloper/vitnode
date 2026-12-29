@@ -9,15 +9,21 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { sharedPagePart } from "@/tanstack/view-transitions/shared";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type { AdminUserUpdateInput } from "@/views/admin/views/core/users/users-mutations";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  adminErrorCodeOf,
+  isAdminConfirmationCancelled,
+} from "@/views/admin/views/core/shared/admin-mutation";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 import { EditSheetContent } from "./edit-sheet-content";
 
@@ -38,6 +44,7 @@ export const EditUserFieldContent = ({
   showUnverified = false,
   type = "text",
   value,
+  valueAttributes,
   valueClassName,
 }: {
   as?: "h2" | "span";
@@ -50,6 +57,7 @@ export const EditUserFieldContent = ({
   showUnverified?: boolean;
   type?: "email" | "text";
   value: string;
+  valueAttributes?: ReturnType<typeof sharedPagePart>;
   valueClassName?: string;
 }) => {
   const t = useTranslations("admin.user");
@@ -58,12 +66,19 @@ export const EditUserFieldContent = ({
   const [isEditing, setIsEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(value);
   const [isPending, startTransition] = React.useTransition();
+  const returnFocus = React.useRef(false);
+
+  // The form replaces the edit button, so focus goes back to it on close.
+  const closeEditor = () => {
+    returnFocus.current = true;
+    setIsEditing(false);
+  };
 
   const onSave = () => {
     const next = draft.trim();
 
     if (!next || next === value) {
-      setIsEditing(false);
+      closeEditor();
 
       return;
     }
@@ -76,20 +91,25 @@ export const EditUserFieldContent = ({
 
         toast.error(tError("title"), {
           description:
-            result.error.status === 409
-              ? t(
-                  field === "email"
-                    ? "create.email.exists"
-                    : "create.name.exists",
-                )
-              : tError("internal_server_error"),
+            adminErrorCodeOf(result.error.message) === "account_held"
+              ? t("show.security.holds.email_locked")
+              : result.error.status === 409
+                ? t(
+                    field === "email"
+                      ? "create.email.exists"
+                      : "create.name.exists",
+                  )
+                : tError("internal_server_error"),
         });
 
         return;
       }
 
-      toast.success(t("show.updateSuccess"));
-      setIsEditing(false);
+      toast.success(
+        t(field === "email" ? "show.emailSaved" : "show.nameSaved"),
+        { description: t("show.valueSavedDesc", { value: next }) },
+      );
+      closeEditor();
     });
   };
 
@@ -113,36 +133,30 @@ export const EditUserFieldContent = ({
             setDraft(event.target.value);
           }}
           onKeyDown={event => {
-            if (event.key === "Escape") setIsEditing(false);
+            if (event.key === "Escape") closeEditor();
           }}
           required
           type={type}
           value={draft}
         />
-        <TooltipWithContent text={tGlobal("save")}>
-          <Button
-            aria-label={tGlobal("save")}
-            isLoading={isPending}
-            size="icon-sm"
-            type="submit"
-          >
-            <CheckIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
-        <TooltipWithContent text={tGlobal("cancel")}>
-          <Button
-            aria-label={tGlobal("cancel")}
-            disabled={isPending}
-            onClick={() => {
-              setIsEditing(false);
-            }}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <XIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          isLoading={isPending}
+          size="icon-sm"
+          tooltip={tGlobal("save")}
+          type="submit"
+          variant="default"
+        >
+          <CheckIcon aria-hidden />
+        </IconAction>
+        <IconAction
+          disabled={isPending}
+          onClick={closeEditor}
+          size="icon-sm"
+          tooltip={tGlobal("cancel")}
+          type="button"
+        >
+          <XIcon aria-hidden />
+        </IconAction>
       </form>
     );
   }
@@ -156,6 +170,11 @@ export const EditUserFieldContent = ({
           setDraft(value);
           setIsEditing(true);
         }}
+        ref={button => {
+          if (!button || !returnFocus.current) return;
+          returnFocus.current = false;
+          button.focus();
+        }}
         size={inline ? "icon-xs" : "icon-sm"}
         variant={inline ? "ghost" : "secondary"}
       >
@@ -167,7 +186,9 @@ export const EditUserFieldContent = ({
   if (inline) {
     return (
       <div className="max-w-full text-balance wrap-anywhere">
-        <Tag className={valueClassName}>{value}</Tag>
+        <Tag className={valueClassName} {...valueAttributes}>
+          {value}
+        </Tag>
         {editButton}
       </div>
     );
@@ -176,15 +197,20 @@ export const EditUserFieldContent = ({
   return (
     <div className="flex max-w-full min-w-0 items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <Tag className={valueClassName}>{value}</Tag>
+        <Tag className={valueClassName} {...valueAttributes}>
+          {value}
+        </Tag>
         {showUnverified && (
-          <TooltipWithContent text={t("show.emailNotVerified")}>
-            <EnvelopeIcon
-              aria-hidden
-              className="text-destructive size-5 shrink-0"
-              weight="duotone"
-            />
-          </TooltipWithContent>
+          <>
+            <TooltipWithContent text={t("show.emailNotVerified")}>
+              <EnvelopeIcon
+                aria-hidden
+                className="text-destructive size-5 shrink-0"
+                weight="duotone"
+              />
+            </TooltipWithContent>
+            <span className="sr-only">{t("show.emailNotVerified")}</span>
+          </>
         )}
       </div>
       {editButton}
@@ -211,25 +237,15 @@ export const EditNameCodeContent = ({
 
   return (
     <Dialog>
-      <TooltipWithContent text={t("editNameCode")}>
-        <DialogTrigger
-          render={
-            <Button
-              aria-label={t("editNameCode")}
-              size="icon-xs"
-              variant="ghost"
-            />
-          }
-        >
-          <PencilIcon aria-hidden weight="duotone" />
-        </DialogTrigger>
-      </TooltipWithContent>
+      <IconDialogTrigger size="icon-xs" tooltip={t("editNameCode")}>
+        <PencilIcon aria-hidden weight="duotone" />
+      </IconDialogTrigger>
 
       <EditSheetContent
         description={t("editNameCodeDesc")}
         title={
           <>
-            <LinkIcon aria-hidden className="size-5" weight="duotone" />
+            <LinkIcon aria-hidden className="size-5" />
             {t("editNameCode")}
           </>
         }

@@ -1,0 +1,338 @@
+---
+title: SEO
+description: Set the title, meta description, social image, noindex, hreflang and sitemap entries of Content Engine record pages with delivery.seo and delivery.sitemap.
+icon: MagnifyingGlassPlus
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import blogSeoSheet from "./seo-blog-sheet.webp";
+
+On a content type with [public pages](/docs/content-engine/public-pages), `delivery.seo` names the fields that fill each page's `<title>`, meta description, Open Graph and `robots` tags. `delivery.sitemap` lists the pages for crawlers.
+
+## Pick the SEO fields
+
+`newsroom.story` uses its title and excerpt, plus a boolean that hides a record from search engines:
+
+```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
+fields: {
+  title: field.text({ required: true, minLength: 3, maxLength: 200 }),
+  // ...
+  excerpt: field.textarea({
+    ai: {
+      action: "newsroom:story.excerpt",
+      mode: "suggestion",
+      sourceFields: ["title", "code"],
+    },
+    maxLength: 500,
+    nullable: true,
+  }),
+  // ...
+  noIndex: field.boolean({ nullable: true }),
+  // ...
+},
+
+publicApi: {
+  path: "stories",
+  fields: [
+    "title",
+    "slug",
+    "excerpt",
+    "featured",
+    "category",
+    "animation",
+    "gallery",
+    "noIndex",
+    "publishedAt",
+  ],
+  // ...
+},
+
+delivery: {
+  redirects: true,
+  seo: {
+    titleField: "title",
+    descriptionField: "excerpt",
+    noIndexField: "noIndex",
+    openGraph: { titleField: "title", descriptionField: "excerpt" },
+  },
+  sitemap: { changeFrequency: "weekly", priority: 0.7 },
+},
+```
+
+| Option                       | Field kinds                 | Used for                                                                                      |
+| ---------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
+| `titleField`                 | text                        | Page title                                                                                    |
+| `fallbackTitleField`         | text                        | Page title when `titleField` is empty. Needs `titleField`                                     |
+| `descriptionField`           | text, textarea, richText    | Meta description                                                                              |
+| `fallbackDescriptionField`   | text, textarea, richText    | Description when `descriptionField` is empty                                                  |
+| `noIndexField`               | boolean, not localized      | `robots` tag and sitemap, see [noindex](#hide-a-record-from-search-engines)                   |
+| `openGraph.titleField`       | text                        | Open Graph title, falls back to the page title                                                |
+| `openGraph.descriptionField` | text, textarea, richText    | Open Graph description, falls back to the page description                                    |
+| `openGraph.imageField`       | file, single, not localized | The cover used as `og:image` with `generateImage: false`, see [Social images](#social-images) |
+| `openGraph.generateImage`    | boolean, default `true`     | `false` uses the cover itself as `og:image`, see [Social images](#social-images)              |
+
+- Every named field must be in `publicApi.fields`, or the definition throws at startup with `... which is not in publicApi.fields`.
+- A field inside a group works (`"seo.title"`). A field inside a repeatable does not.
+- Values are trimmed, and an empty value counts as missing, so the fallback applies.
+- Rich text becomes plain text. The page cuts every description to 160 characters at a word boundary and adds `…`.
+
+The blog has no summary field, so it describes each post with its rich text content and shares its cover:
+
+```ts title="plugins/blog/src/content/post.ts"
+delivery: {
+  seo: {
+    titleField: "title",
+    descriptionField: "content",
+    openGraph: { generateImage: false, imageField: "coverImage" },
+  },
+},
+```
+
+The blog plugin's article editor previews these fields in its own **SEO** sheet. Other Content Engine forms don't have it.
+
+<ImgDocs
+  withoutBackground
+  className="p-4 *:max-w-sm"
+  src={blogSeoSheet}
+  alt="Blog plugin SEO sheet with a Ready to publish bar at 5 of 6, a Title row with a length bar at 52 of 60, URL, Social image and Image alt text rows, and Polski translations with 3 fields missing"
+/>
+
+## What reaches the page head
+
+The page's `head` calls `contentDeliveryPageHead` with the resolve route's answer, as in [Write the page](/docs/content-engine/public-pages#write-the-page):
+
+| Tag                                     | Rendered                                                                |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `<title>`                               | Yes, followed by the site title (`- VitNode`)                           |
+| `<meta name="description">`             | Yes, at most 160 characters                                             |
+| `<meta name="robots">`                  | Only for a no-index record                                              |
+| `<link rel="canonical">`                | Yes. A localized type adds the `hreflang` links                         |
+| `og:title`, `og:description`, `og:type` | Yes, `og:type` is `article`. From `openGraph` when set, else the page's |
+| `og:url`, `og:site_name`, `og:locale`   | Yes                                                                     |
+| `og:image` and its size, type and alt   | Yes, see [Social images](#social-images)                                |
+| `twitter:card`                          | `summary_large_image` with an image, `summary` without                  |
+
+## Social images
+
+With `delivery.seo.openGraph` set (`openGraph: {}` is enough), a record page gets an `og:image`. The API draws a 1200 × 630 card at `/delivery/og/{slug}`: the Open Graph description as a large quote, signed with the title, in the site's colours.
+
+To share the record's own cover instead, set `generateImage: false` and name the cover in `openGraph.imageField`:
+
+- The field is a shared, single `field.file()` in `publicApi.fields`.
+- Its alt text in the page's language becomes the image alt, or the record's title when the file has none.
+- Only a GIF, JPEG, PNG or WebP that no [attachment rule](/docs/content-engine/access-attachments) restricts counts. Otherwise the record falls back to the generated card.
+
+The resolve route reports the choice under `openGraph.image`:
+
+```json
+"openGraph": {
+  "title": "Hello Content Engine",
+  "description": "A first story from the newsroom plugin, served by the public API and rendered on its own page.",
+  "image": {
+    "alt": "Hello Content Engine",
+    "generated": true,
+    "height": 630,
+    "type": "image/png",
+    "url": "http://localhost:3000/api/newsroom/content/stories/delivery/og/hello-content-engine?v=0k7ophq",
+    "width": 1200
+  }
+}
+```
+
+Colours, fonts, per-type templates and caching are in [Social images](/docs/dev/seo/social-images) and [Social card templates](/docs/dev/seo/social-image-templates).
+
+## Hide a record from search engines
+
+When the `noIndexField` boolean is `true`, the page gets `<meta content="noindex, nofollow" name="robots"/>` and the record leaves the [sitemap](#sitemap). The resolve route reports `"robots": { "follow": true, "index": false }`.
+
+- `null` and `false` both mean "index it", so the field can be nullable.
+- The field must be shared, not localized. A record has one indexing decision, so the definition refuses a localized `noIndexField`.
+
+## Localized alternates and hreflang
+
+For a [localized](/docs/content-engine/localization) content type, the page head links every published translation. The blog post `english-title`, published in English and Polish, gets:
+
+```html
+<link href="http://localhost:3000/blog/article/english-title" rel="canonical"/>
+<link href="http://localhost:3000/blog/article/english-title" hrefLang="en" rel="alternate"/>
+<link href="http://localhost:3000/pl/wpisy/polish-title" hrefLang="pl" rel="alternate"/>
+<link href="http://localhost:3000/blog/article/english-title" hrefLang="x-default" rel="alternate"/>
+```
+
+- The canonical link is the page's own language. Unpublished translations are not alternates.
+- URLs follow the [localized URL rules](/docs/dev/i18n/localized-urls), which put the Polish post at `/pl/wpisy/...`.
+- Links are absolute, built from `VITNODE_WEB_URL` (`http://localhost:3000` when unset) unless a language has its own domain.
+- Delivery on a localized type needs `"id"` in `publicApi.fields`, or the definition throws.
+- The page head adds `x-default` whenever the app's default language is among the alternates.
+
+`hreflang: { xDefault: "defaultLocale" }` adds `hreflang.xDefault`, the default-language URL, to the resolve route's answer only. It needs `localization`, and the page head does not read it:
+
+```ts title="plugins/blog/src/content/post.ts"
+delivery: {
+  hreflang: { xDefault: "defaultLocale" },
+},
+```
+
+## Sitemap
+
+`delivery.sitemap` puts every published record in the site's `/sitemap.xml`. Pass `true` or `{ changeFrequency, priority }`. It needs `publication: true`.
+
+```ts title="plugins/newsroom/src/content/story.ts"
+delivery: {
+  sitemap: { changeFrequency: 'weekly', priority: 0.7 }, // [!code ++]
+},
+```
+
+When an app turns on [site SEO](/docs/dev/seo/setup), the build writes these content types to `src/generated/server.gen.ts`. `withSeo` reads each route as a guest and publishes one file per language, such as `/sitemap-stories-1.xml` or `/sitemap-blog-pl-1.xml`. A public API path shared with another plugin gets the plugin id in its file name, and names that still collide fail the build.
+
+### Check that a record is listed
+
+With the newsroom plugin and `seo: { indexing: true }`:
+
+1. Publish a story, then open the index and the story file:
+
+   ```bash
+   curl -s http://localhost:3000/sitemap.xml
+   curl -s http://localhost:3000/sitemap-stories-1.xml | grep hello-content-engine
+   ```
+
+   The story's `<loc>` is there, with `<lastmod>`, `<changefreq>` and `<priority>`.
+
+2. Set the story's `noIndex` to `true`, or [hide](/docs/content-engine/content-visibility) the story, and run the second command again. It prints nothing.
+
+A translation appears in its language's file once published. A signed-in admin gets the same XML.
+
+### Read the sitemap route yourself
+
+Every content type with `delivery.sitemap` gets a public sitemap route. Use it to build XML in an app without `withSeo`:
+
+```bash
+curl "http://localhost:3000/api/newsroom/content/stories/delivery/sitemap?cursor=1&limit=1"
+```
+
+```json
+{
+  "entries": [
+    {
+      "changeFrequency": "weekly",
+      "itemId": 3,
+      "lastModified": "2026-10-10T11:06:30.518Z",
+      "locale": null,
+      "path": "/stories/hello-content-engine",
+      "priority": 0.7
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+| Query    | Description                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------- |
+| `limit`  | Entries per page. 1,000 by default, at most 50,000                                          |
+| `cursor` | The `itemId` to continue after. Pass `nextCursor` back until it is `null`                   |
+| `locale` | Language of a localized type. One language per request                                      |
+
+- `lastModified` is the record's `updatedAt`, or the translation's when newer.
+- No-index and [hidden](/docs/content-engine/content-visibility) records are left out.
+- Entries come in id order. For a [uuid](/docs/content-engine/id-strategy) type that order is lexical, and every record still appears once.
+
+```bash
+curl "http://localhost:3000/api/@vitnode/blog/content/blog/delivery/sitemap?locale=pl&limit=1"
+```
+
+```json
+{
+  "entries": [
+    {
+      "changeFrequency": "weekly",
+      "itemId": 4,
+      "lastModified": "2026-08-12T18:00:43.308Z",
+      "locale": "pl",
+      "path": "/pl/wpisy/polish-title",
+      "priority": 0.7
+    }
+  ],
+  "nextCursor": 4
+}
+```
+
+`contentSitemapXml` from `@vitnode/core/content` writes the XML:
+
+```ts
+import {
+  contentSitemapXml,
+  isContentSitemapChangeFrequency,
+} from "@vitnode/core/content";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const response = await fetcher({
+  plugin: "newsroom",
+  method: "get",
+  module: "content/stories",
+  path: "/delivery/sitemap",
+  args: { query: { limit: 1000 } },
+});
+if (!response.ok) throw new Error("Could not load the story sitemap.");
+const { entries } = await response.json();
+
+const xml = contentSitemapXml({
+  origin: "https://example.com",
+  entries: entries.map(entry => ({
+    ...entry,
+    changeFrequency: isContentSitemapChangeFrequency(entry.changeFrequency)
+      ? entry.changeFrequency
+      : null,
+    lastModified: new Date(entry.lastModified),
+  })),
+});
+```
+
+With two published stories, `xml` is:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://example.com/stories/jbbjk-1</loc>
+    <lastmod>2026-08-30T09:18:25.398Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://example.com/stories/hello-content-engine</loc>
+    <lastmod>2026-10-10T11:06:30.518Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+</urlset>
+```
+
+`contentSitemapIndexXml` writes a `<sitemapindex>` when you need several files, such as one per content type and language.
+
+## Retired slugs
+
+With `delivery.redirects`, an old slug answers a permanent `308` redirect to the record's current URL. See [Keep old URLs working](/docs/content-engine/public-pages#keep-old-urls-working).
+
+## Check the result
+
+Print the SEO tags of a story:
+
+```bash
+curl -s http://localhost:3000/stories/hello-content-engine | grep -oE '<title>[^<]*</title>|<meta [^>]*name="(description|robots)"[^>]*>|<link [^>]*rel="(canonical|alternate)"[^>]*>'
+```
+
+```html
+<title>Hello Content Engine - VitNode</title>
+<meta content="A first story from the newsroom plugin, served by the public API and rendered on its own page." name="description"/>
+<link href="http://localhost:3000/stories/hello-content-engine" rel="canonical"/>
+```
+
+The page also carries the `og:*` and `twitter:card` tags. For `http://localhost:3000/blog/article/english-title` the command also prints the four [alternate links](#localized-alternates-and-hreflang). The SVG logo's `<title>Logo VitNode</title>` may show up too; it is not page metadata.
+
+The resolve route shows what the page was given, `openGraph` and `robots` included:
+
+```bash
+curl http://localhost:3000/api/newsroom/content/stories/delivery/resolve/hello-content-engine
+```
+
+Set `noIndex` on a test story, publish it, and run both commands again. The page gains the `robots` tag, and the [sitemap](#sitemap) route stops listing it.

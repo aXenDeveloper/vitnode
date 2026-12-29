@@ -19,6 +19,7 @@
     "scripts",
     "vitest.config.ts",
     "tsdown.config.ts",
+    "tsdown.emails.config.ts",
     "global.d.ts"
   ]
 }

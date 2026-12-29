@@ -3,6 +3,7 @@ import { defineContentType, field } from "@vitnode/api/content";
 import { forumContainers } from "@/content/forums";
 
 import { topicRef } from "./refs";
+import { TOPIC_TAGS_MAX } from "./tags";
 
 export const topicContentType = defineContentType({
   id: topicRef.id,
@@ -12,8 +13,10 @@ export const topicContentType = defineContentType({
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
     // `42-hello-world`: titles may repeat, and an edited title keeps old links.
     slug: field.slug({ source: "title", idPrefix: true }),
-    body: field.richText({ required: true }),
-    author: field.user(),
+    // Archived discussions: a private file may be confirmed for one post, and a
+    // post whose author has no account may say who wrote it.
+    body: field.richText({ attachmentBindings: true, required: true }),
+    author: field.user({ historicalAttribution: true }),
     forum: field.container({ definition: forumContainers, required: true }),
   },
 
@@ -31,6 +34,10 @@ export const topicContentType = defineContentType({
   // `can_comment_closed`, and the "Allow closing own content" role setting.
   close: true,
   views: true,
+  // Tags from the vocabulary staff curate in AdminCP -> Content ->
+  // Tags; readers follow a tag chip to a filtered search. An app can set another
+  // limit: `forumApiPlugin({ topicTagsMax })`.
+  tags: { max: TOPIC_TAGS_MAX, allowCreate: false },
   editorial: { revisions: { retention: 20 } },
 
   indexes: [{ on: ["forum", "publishedAt"] }],

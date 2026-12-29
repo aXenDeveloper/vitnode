@@ -42,9 +42,7 @@ describe("signUpFormResult", () => {
   it.each(["conflict", "invalid", "rate_limited", "server_error"] as const)(
     "renders %s as the internal-error toast",
     reason => {
-      // Deliberate collapse: a visitor cannot act on the difference between a
-      // 409 whose field we could not name, a refused captcha and a rate limit.
-      // The distinctions survive in the server log.
+      // A visitor cannot act on the difference; the server log keeps it.
       expect(signUpFormResult({ ok: false, reason })).toEqual({
         message: "Internal Server Error",
       });
