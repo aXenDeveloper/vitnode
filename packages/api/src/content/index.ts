@@ -1,9 +1,12 @@
 export {
   CONTENT_ACCESS_ACTIONS,
+  CONTENT_ACCESS_ERROR_CODES,
   CONTENT_ACCESS_MODES,
   CONTENT_ACCESS_PREREQUISITES,
   CONTENT_ACCESS_REQUIRED_CODE,
 } from "./access/const";
+export type { ContentAccessErrorCode } from "./access/const";
+export { ContentAccessRulesError } from "./access/errors";
 export {
   CONTENT_ACCESS_OPEN_FLAGS,
   contentAccessActionChain,
@@ -26,6 +29,7 @@ export type {
   ContentAccessPolicy,
   ContentAccessRequirement,
   ContentAccessScopeInput,
+  ContentAccessScopeRules,
 } from "./access/policy";
 export {
   contentContainerAdminHref,
@@ -47,11 +51,13 @@ export {
   CONTENT_SUBMISSION_DECISION_CODES,
   CONTENT_SUBMISSION_KINDS,
   CONTENT_SUBMISSION_LIMITS,
+  CONTENT_SUBMISSION_REQUIREMENTS,
   CONTENT_SUBMISSION_STATUSES,
 } from "./approvals/const";
 export type {
   ContentSubmissionDecisionCode,
   ContentSubmissionKind,
+  ContentSubmissionRequirement,
   ContentSubmissionStatus,
 } from "./approvals/const";
 export { zodContentApprovalState } from "./approvals/schema";
@@ -152,6 +158,9 @@ export {
   CONTENT_PREVIEW_PATH_MAX_LENGTH,
   CONTENT_PREVIEW_QUERY_PARAM,
   CONTENT_PREVIEW_TOKEN_PLACEHOLDER,
+  CONTENT_HISTORICAL_STATE_CODES,
+  CONTENT_HISTORICAL_UPDATE_CODES,
+  CONTENT_PROVENANCE_CODES,
   CONTENT_PUBLIC_ALWAYS_ORDERABLE,
   CONTENT_PUBLIC_DEFAULT_PAGE_SIZE,
   CONTENT_PUBLIC_EXPOSABLE_COLUMNS,
@@ -311,7 +320,13 @@ export type {
   ContentDeliveryRobots,
   ContentDeliverySeo,
 } from "./delivery";
-export type { ContentAdvancedCode, ContentPublicWriteDenial } from "./errors";
+export type {
+  ContentAdvancedCode,
+  ContentHistoricalStateCode,
+  ContentHistoricalUpdateCode,
+  ContentProvenanceCode,
+  ContentPublicWriteDenial,
+} from "./errors";
 export {
   ContentAdvancedInputError,
   ContentDefaultTranslationRequired,
@@ -320,8 +335,11 @@ export {
   ContentDuplicateSlugConflict,
   ContentDuplicateUniqueRequired,
   ContentEngineError,
+  ContentHistoricalStateError,
+  ContentHistoricalUpdateError,
   ContentInputError,
   ContentLanguageError,
+  ContentProvenanceError,
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
   ContentRevisionNotRestorable,
@@ -338,6 +356,7 @@ export type {
   ContentEventPayloadOf,
 } from "./event-definitions";
 export type {
+  ContentAttributionChangedPayload,
   ContentClosedPayload,
   ContentCreatedPayload,
   ContentDeletedPayload,
@@ -448,6 +467,8 @@ export {
   resolveContentLocalization,
 } from "./localization";
 export type { ContentFieldPartition } from "./localization";
+export { zodContentPublicAttribution } from "./public-attribution";
+export type { ContentPublicAttribution } from "./public-attribution";
 export { isContentPublicPerson, zodContentPublicPerson } from "./public-person";
 export type { ContentPublicPerson } from "./public-person";
 export {
@@ -552,6 +573,26 @@ export type {
   ContentSitemapXmlEntry,
 } from "./sitemap";
 export { slugify } from "./slug";
+export {
+  CONTENT_TAG_LIMITS,
+  CONTENT_TAG_SLUG_PATTERN,
+  CONTENT_TAG_STATUSES,
+  contentTagKey,
+  contentTagLabelIssue,
+  contentTagSlug,
+  contentTagsWithinLimit,
+  normalizeContentTagLabel,
+  parseContentTagSlugs,
+} from "./tags/normalize";
+export type { ContentTagStatus } from "./tags/normalize";
+export {
+  CONTENT_TAG_DUPLICATE_MESSAGE,
+  zodContentTagAdmin,
+  zodContentTagChoice,
+  zodContentTagIds,
+  zodContentTagLabel,
+  zodContentTagSummary,
+} from "./tags/schema";
 export { contentTarget } from "./target";
 export type { ContentTarget } from "./target";
 export type {
@@ -699,6 +740,7 @@ export type {
   ResolvedContentIndex,
   ResolvedContentLocalizationConfig,
   ResolvedContentMoveConfig,
+  ResolvedContentProvenanceConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentPublicationConfig,
   ResolvedContentPublicWriteConfig,
@@ -710,6 +752,15 @@ export type {
   SearchableContentTypeDefinition,
 } from "./types";
 export type { ContentContainerField } from "./types";
+export type {
+  ContentTagChoice,
+  ContentTagReadValues,
+  ContentTagsConfig,
+  ContentTagsInput,
+  ContentTagSummary,
+  ContentTagValues,
+  ResolvedContentTagsConfig,
+} from "./types";
 export { contentVisibilityTransition, isContentHidden } from "./visibility";
 export type {
   ContentVisibilityAction,

@@ -1,5 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type {
+  ContentAnyRevisionSnapshot,
   ContentRevisionDetail,
   ContentRevisionMeta,
 } from "@vitnode/api/content/revisions";
@@ -19,17 +20,37 @@ import {
   contentSchedulesQueryKey,
 } from "../content-query";
 
+/**
+ * The transport answers a failure with an `error` beside an empty result.
+ * Thrown, it reaches the panel as an error instead of being cached as "nothing
+ * there".
+ */
+const orThrow = async <TResult extends { error?: string }>(
+  read: Promise<TResult>,
+): Promise<TResult> => {
+  const result = await read;
+  if (result.error !== undefined) throw new Error(result.error);
+
+  return result;
+};
+
 /** The one entry the whole revision timeline pages into. */
 export const contentHistoryListQueryKey = (
   contentTypeId: string,
   itemId: ContentId,
-) => contentHistoryQueryKey(contentTypeId, itemId, { kind: "list" });
+  locale?: string,
+) => contentHistoryQueryKey(contentTypeId, itemId, { kind: "list", locale });
 
 export const contentRevisionQueryKey = (
   contentTypeId: string,
   itemId: ContentId,
   revisionId: number,
-) => contentHistoryQueryKey(contentTypeId, itemId, { revision: revisionId });
+  locale?: string,
+) =>
+  contentHistoryQueryKey(contentTypeId, itemId, {
+    revision: revisionId,
+    locale,
+  });
 
 export const contentDeliveryLocaleQueryKey = (
   contentTypeId: string,
@@ -51,8 +72,9 @@ export const contentSchedulesQueryOptions = ({
   listSchedules: ContentEditorialTransport["listSchedules"];
 }) =>
   queryOptions<ContentScheduleListResult>({
-    queryFn: async () => await listSchedules(contentTypeId, itemId),
+    queryFn: async () => await orThrow(listSchedules(contentTypeId, itemId)),
     queryKey: contentSchedulesQueryKey(contentTypeId, itemId),
+    refetchOnMount: "always",
     retry: false,
   });
 
@@ -60,7 +82,9 @@ export const contentRevisionHistoryQueryOptions = ({
   contentTypeId,
   itemId,
   listRevisions,
+  locale,
 }: {
+  locale?: string;
   contentTypeId: string;
   itemId: ContentId;
   listRevisions: ContentEditorialTransport["listRevisions"];
@@ -75,8 +99,9 @@ export const contentRevisionHistoryQueryOptions = ({
     getNextPageParam: nextContentRevisionCursor,
     initialPageParam: undefined,
     queryFn: async ({ pageParam }) =>
-      await listRevisions(contentTypeId, itemId, pageParam),
-    queryKey: contentHistoryListQueryKey(contentTypeId, itemId),
+      await orThrow(listRevisions(contentTypeId, itemId, pageParam, locale)),
+    queryKey: contentHistoryListQueryKey(contentTypeId, itemId, locale),
+    refetchOnMount: "always",
     retry: false,
   });
 
@@ -85,15 +110,26 @@ export const contentRevisionQueryOptions = ({
   getRevision,
   itemId,
   revisionId,
+  locale,
 }: {
+  locale?: string;
   contentTypeId: string;
   getRevision: ContentEditorialTransport["getRevision"];
   itemId: ContentId;
   revisionId: number;
 }) =>
-  queryOptions<{ error?: string; revision?: ContentRevisionDetail }>({
-    queryFn: async () => await getRevision(contentTypeId, itemId, revisionId),
-    queryKey: contentRevisionQueryKey(contentTypeId, itemId, revisionId),
+  queryOptions<{
+    error?: string;
+    revision?: ContentRevisionDetail<ContentAnyRevisionSnapshot>;
+  }>({
+    queryFn: async () =>
+      await orThrow(getRevision(contentTypeId, itemId, revisionId, locale)),
+    queryKey: contentRevisionQueryKey(
+      contentTypeId,
+      itemId,
+      revisionId,
+      locale,
+    ),
     retry: false,
   });
 
@@ -110,8 +146,10 @@ export const contentDeliveryQueryOptions = ({
   readDelivery: ContentEditorialTransport["readDelivery"];
 }) =>
   queryOptions<ContentDeliveryPanelResult>({
-    queryFn: async () => await readDelivery(contentTypeId, itemId, locale),
+    queryFn: async () =>
+      await orThrow(readDelivery(contentTypeId, itemId, locale)),
     queryKey: contentDeliveryLocaleQueryKey(contentTypeId, itemId, locale),
+    refetchOnMount: "always",
     retry: false,
   });
 

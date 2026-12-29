@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json } from "@/modules/openapi";
 import {
   zodSsoConnectionErrorSchema,
   zodSsoProviderIdParam,
@@ -21,7 +22,7 @@ export const disconnectUserSsoAdminRoute = buildRoute({
   route: {
     method: "delete",
     description:
-      "Remove a user's connection to a provider and its profile sync settings. Refused when it is the account's last way to sign in. Does not revoke anything at the provider (Admin only)",
+      "Remove a user's connection to a provider and its profile sync settings. Refused when it is the account's last way to sign in, and while the account is on hold. Does not revoke anything at the provider (Admin only)",
     path: "/{id}/sso/{providerId}",
     request: {
       params: zodTargetUserParams.extend({
@@ -29,12 +30,7 @@ export const disconnectUserSsoAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Connection removed",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Connection removed"),
       403: {
         description: "Access Denied",
       },
@@ -42,12 +38,10 @@ export const disconnectUserSsoAdminRoute = buildRoute({
         ...userNotFoundResponse,
         description: "User not found, or not connected to the provider",
       },
-      409: {
-        content: {
-          "application/json": { schema: zodSsoConnectionErrorSchema },
-        },
-        description: "The connection is the account's last way to sign in",
-      },
+      409: json(
+        zodSsoConnectionErrorSchema,
+        "`last_sign_in_method`: the account's last way to sign in. `account_held`: the user is on hold, and disconnecting would free the provider account",
+      ),
     },
   },
   handler: async c => {

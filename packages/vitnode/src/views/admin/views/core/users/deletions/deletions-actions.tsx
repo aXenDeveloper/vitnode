@@ -9,10 +9,16 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
+
+const ArrowClockwiseLineIcon = lineIcon(ArrowClockwiseIcon);
 
 export interface AccountDeletionActionsProps {
   onCancel: (deletionId: number) => Promise<AdminMutationResult<true>>;
@@ -35,7 +41,7 @@ export const AccountDeletionActions = ({
   const t = useTranslations("admin.user.deletions");
   const tErrors = useTranslations("core.global.errors");
   const failed = status === "failed";
-  const EraseIcon = failed ? ArrowClockwiseIcon : TrashIcon;
+  const EraseIcon = failed ? ArrowClockwiseLineIcon : TrashIcon;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -44,8 +50,15 @@ export const AccountDeletionActions = ({
         icon={<EraseIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           const result = await onErase(deletionId);
+          if (
+            isAdminMutationError(result) &&
+            isAdminConfirmationCancelled(result.error)
+          ) {
+            return;
+          }
           onClose();
           if (isAdminMutationError(result)) {
+            if (isAdminConfirmationCancelled(result.error)) return;
             toast.error(tErrors("title"), {
               description: tErrors("internal_server_error"),
             });
@@ -66,7 +79,7 @@ export const AccountDeletionActions = ({
         textSubmit={
           <>
             <EraseIcon aria-hidden="true" weight="duotone" />
-            {t(failed ? "retry.action" : "retry.now")}
+            {t("retry.confirm")}
           </>
         }
         title={t("retry.title")}

@@ -29,7 +29,7 @@ export const AiUnlimitedPointsSummary = ({ usage }: { usage: AiUsage }) => {
         aria-hidden
         className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md"
       >
-        <InfinityIcon aria-hidden className="size-5" weight="duotone" />
+        <InfinityIcon aria-hidden className="size-5" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium">{t("unlimited")}</span>

@@ -3,7 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { getReactionCatalog } from "@/lib/reactions/catalog";
-import { json } from "@/modules/reactions/reactions.schema";
+import { json } from "@/modules/openapi";
 
 import { adminReactionSchema } from "../reactions.schema";
 

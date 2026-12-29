@@ -11,6 +11,8 @@ import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
 
+import { MovingHighlight } from "./moving-highlight";
+
 /** A `<nav>` for page links, with a translated `aria-label`. */
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   const t = useTranslations("core.global");
@@ -20,7 +22,6 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
       aria-label={t("pagination")}
       className={cn("mx-auto flex w-full justify-center", className)}
       data-slot="pagination"
-      role="navigation"
       {...props}
     />
   );
@@ -28,15 +29,30 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
 
 /** The list of {@link PaginationItem}s. */
 function PaginationContent({
+  children,
   className,
   ...props
 }: React.ComponentProps<"ul">) {
   return (
     <ul
-      className={cn("flex items-center gap-1", className)}
+      className={cn("relative isolate flex items-center gap-1", className)}
       data-slot="pagination-content"
       {...props}
-    />
+    >
+      <MovingHighlight
+        as="li"
+        className="bg-foreground/5 rounded-md"
+        hover='[data-slot="pagination-link"]:not([aria-disabled=true]):not([data-step])'
+        slot="pagination-hover"
+      />
+      <MovingHighlight
+        as="li"
+        className="bg-secondary rounded-md"
+        selected='[aria-current="page"]'
+        slot="pagination-selection"
+      />
+      {children}
+    </ul>
   );
 }
 
@@ -52,20 +68,24 @@ type PaginationLinkProps = Pick<VariantProps<typeof buttonVariants>, "size"> &
 
 /**
  * A page link. `isActive` marks the current page (`aria-current="page"`,
- * outline style); `size` defaults to `icon`.
+ * muted fill); `size` defaults to `icon-sm`.
  */
 function PaginationLink({
   className,
   isActive,
-  size = "icon",
+  size = "icon-sm",
   ...props
 }: PaginationLinkProps) {
   return (
     <a
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        buttonVariants({ size, variant: isActive ? "outline" : "ghost" }),
-        size === "icon" && "w-auto min-w-9 px-2 tabular-nums",
+        buttonVariants({ size, variant: "ghost" }),
+        "hover:bg-transparent",
+        isActive &&
+          "text-secondary-foreground [ul:not(:has(>[data-slot=pagination-selection][data-visible]))_&]:bg-secondary cursor-default",
+        size === "icon-sm" && "w-auto min-w-8 px-2 tabular-nums",
+        size === "icon" && "w-auto min-w-10 px-2 tabular-nums",
         className,
       )}
       data-active={isActive}
@@ -74,6 +94,9 @@ function PaginationLink({
     />
   );
 }
+
+const stepClassName =
+  "border-border bg-card text-muted-foreground hover:border-input hover:bg-muted hover:text-card-foreground aria-disabled:shadow-none";
 
 /**
  * A link to the previous page. The label hides on small screens; `text`
@@ -89,15 +112,15 @@ function PaginationPrevious({
   return (
     <PaginationLink
       aria-label={t("previous_page")}
-      className={cn("ps-2!", className)}
-      size="default"
+      className={cn(stepClassName, "px-2 sm:pe-3", className)}
+      data-step=""
+      size="sm"
       {...props}
     >
       <CaretLeftIcon
         aria-hidden
         className="rtl:rotate-180"
         data-icon="inline-start"
-        weight="duotone"
       />
       <span className="hidden sm:block">{text ?? t("previous")}</span>
     </PaginationLink>
@@ -118,8 +141,9 @@ function PaginationNext({
   return (
     <PaginationLink
       aria-label={t("next_page")}
-      className={cn("pe-2!", className)}
-      size="default"
+      className={cn(stepClassName, "px-2 sm:ps-3", className)}
+      data-step=""
+      size="sm"
       {...props}
     >
       <span className="hidden sm:block">{text ?? t("next")}</span>
@@ -127,7 +151,6 @@ function PaginationNext({
         aria-hidden
         className="rtl:rotate-180"
         data-icon="inline-end"
-        weight="duotone"
       />
     </PaginationLink>
   );
@@ -143,13 +166,13 @@ function PaginationEllipsis({
   return (
     <span
       className={cn(
-        "flex size-9 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
+        "text-muted-foreground flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       data-slot="pagination-ellipsis"
       {...props}
     >
-      <DotsThreeIcon aria-hidden="true" weight="duotone" />
+      <DotsThreeIcon aria-hidden="true" />
       <span className="sr-only">{t("more_pages")}</span>
     </span>
   );

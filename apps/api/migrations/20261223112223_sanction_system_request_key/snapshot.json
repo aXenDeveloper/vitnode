@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "882e77e1-45f0-44df-b2ba-d73e29a7df32",
+  "prevIds": [
+    "7fea6109-daa3-46da-953b-4016459dc026"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_moderation_role_sanctions",
+        "systemRequestKey"
+      ],
+      "writes": [
+        "s|col|public.core_moderation_role_sanctions.systemRequestKey",
+        "n|col|public.core_moderation_role_sanctions.systemRequestKey",
+        "e|col|public.core_moderation_role_sanctions.systemRequestKey"
+      ],
+      "reads": [
+        "n|tbl|public.core_moderation_role_sanctions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_moderation_sanctions",
+        "systemRequestKey"
+      ],
+      "writes": [
+        "s|col|public.core_moderation_sanctions.systemRequestKey",
+        "n|col|public.core_moderation_sanctions.systemRequestKey",
+        "e|col|public.core_moderation_sanctions.systemRequestKey"
+      ],
+      "reads": [
+        "n|tbl|public.core_moderation_sanctions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_moderation_role_sanctions"
+      ],
+      "writes": [
+        "s|uq|public.core_moderation_role_sanctions.core_moderation_role_sanctions_systemRequestKey_key",
+        "n|uq|public.core_moderation_role_sanctions.core_moderation_role_sanctions_systemRequestKey_key",
+        "e|uq|public.core_moderation_role_sanctions.core_moderation_role_sanctions_systemRequestKey_key",
+        "n|con|public.core_moderation_role_sanctions.core_moderation_role_sanctions_systemRequestKey_key",
+        "n|rel|public.core_moderation_role_sanctions_systemRequestKey_key"
+      ],
+      "reads": [
+        "n|tbl|public.core_moderation_role_sanctions",
+        "n|sch|public",
+        "n|col|public.core_moderation_role_sanctions.systemRequestKey"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_moderation_sanctions"
+      ],
+      "writes": [
+        "s|uq|public.core_moderation_sanctions.core_moderation_sanctions_systemRequestKey_key",
+        "n|uq|public.core_moderation_sanctions.core_moderation_sanctions_systemRequestKey_key",
+        "e|uq|public.core_moderation_sanctions.core_moderation_sanctions_systemRequestKey_key",
+        "n|con|public.core_moderation_sanctions.core_moderation_sanctions_systemRequestKey_key",
+        "n|rel|public.core_moderation_sanctions_systemRequestKey_key"
+      ],
+      "reads": [
+        "n|tbl|public.core_moderation_sanctions",
+        "n|sch|public",
+        "n|col|public.core_moderation_sanctions.systemRequestKey"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_moderation_role_sanctions",
+        "name": "systemRequestKey",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_moderation_sanctions",
+        "name": "systemRequestKey",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_moderation_role_sanctions",
+        "name": "core_moderation_role_sanctions_systemRequestKey_key",
+        "nameExplicit": false,
+        "columns": [
+          "systemRequestKey"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_moderation_sanctions",
+        "name": "core_moderation_sanctions_systemRequestKey_key",
+        "nameExplicit": false,
+        "columns": [
+          "systemRequestKey"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -13,9 +13,6 @@ export interface AuthLoaderContext {
 /**
  * What both auth cards need before they render: the deployment's middleware
  * configuration, which decides which SSO buttons exist.
- *
- * The title is no longer here - it is one string from `core.global`, and `head`
- * translates it directly now that the route declares its namespaces.
  */
 export const loadAuthCard = async ({
   queryClient,

@@ -11,6 +11,7 @@ import {
   core_moderation_warnings,
 } from "@/database/warnings";
 import { findReportTarget } from "@/lib/moderation/registry";
+import { findSanctions } from "@/lib/moderation/sanctions/load";
 import {
   isSanctionActiveAt,
   SANCTION_SOURCES,
@@ -25,6 +26,7 @@ import {
   canSeeWarningNotes,
   hasWarningPermission,
 } from "@/lib/moderation/warnings/access";
+import { resolveRoleNames } from "@/lib/resolve-role-names";
 
 import { reportPersonSchema, warningMessageSchema } from "../moderation.schema";
 import { loadReportPeople } from "./people";
@@ -81,9 +83,23 @@ export const sanctionSchema = z.object({
     })
     .nullable(),
   createdBy: reportPersonSchema.nullable(),
+  /** For staff only. */
+  reason: z.string().nullable(),
   revokedAt: z.date().nullable(),
   revokedBy: reportPersonSchema.nullable(),
   revokeReason: z.string().nullable(),
+});
+
+/** A sanction a member has through a role. Lifted in the AdminCP, never here. */
+export const inheritedSanctionSchema = z.object({
+  id: z.number(),
+  type: z.enum(SANCTION_TYPES),
+  startsAt: z.date(),
+  endsAt: z.date().nullable(),
+  role: z.object({
+    id: z.number(),
+    name: z.array(z.object({ languageCode: z.string(), name: z.string() })),
+  }),
 });
 
 export type WarningRow = typeof core_moderation_warnings.$inferSelect;
@@ -197,9 +213,34 @@ export const serializeSanctions = async (
     warningId: row.warningId,
     threshold: row.thresholdSnapshot,
     createdBy: person(row.createdById),
+    reason: row.reason,
     revokedAt: row.revokedAt,
     revokedBy: person(row.revokedById),
     revokeReason: row.revokeReason,
+  }));
+};
+
+/** The active sanctions a member inherits from their roles, for staff. */
+export const loadInheritedSanctions = async (
+  c: Context,
+  userId: number,
+): Promise<z.infer<typeof inheritedSanctionSchema>[]> => {
+  const inherited = (await findSanctions(c, userId))
+    .flatMap(impact => impact.sources)
+    .flatMap(source =>
+      source.roleId === null ? [] : [{ ...source, roleId: source.roleId }],
+    );
+  const names = await resolveRoleNames(
+    c,
+    inherited.map(source => source.roleId),
+  );
+
+  return inherited.map(({ endsAt, id, roleId, startsAt, type }) => ({
+    endsAt,
+    id,
+    role: { id: roleId, name: names.get(roleId) ?? [] },
+    startsAt,
+    type,
   }));
 };
 

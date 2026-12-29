@@ -32,21 +32,26 @@ export const REASON_TEXT = FEEDBACK_TONE_TEXT.warning;
 
 export const Chip = ({
   children,
+  className,
   icon: Icon,
   tone,
 }: {
   children: React.ReactNode;
+  className?: string;
   icon?: React.ComponentType<{ className?: string; weight?: "duotone" }>;
   tone: ToneName;
 }) => (
   <span
     className={cn(
-      "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
+      "inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
       TONE_SURFACE[tone],
+      className,
     )}
   >
-    {Icon ? <Icon aria-hidden className="size-3.5" weight="duotone" /> : null}
-    {children}
+    {Icon ? (
+      <Icon aria-hidden className="size-3.5 shrink-0" weight="duotone" />
+    ) : null}
+    <span className="min-w-0 overflow-hidden text-ellipsis">{children}</span>
   </span>
 );
 

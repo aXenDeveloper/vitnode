@@ -1,47 +1,15 @@
-import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { CreateCliReturn } from "../questions.js";
 
 import { packageJson } from "../helpers/get-package-json.js";
+import { commandsFor } from "./package-manager-commands.js";
 
 type Options = Pick<
   CreateCliReturn,
   "deploy" | "docker" | "mode" | "monorepo" | "oxlint" | "packageManager"
 >;
-
-interface PackageManagerCommands {
-  add: string;
-  createPlugin: string;
-  run: string;
-  vitnode: string;
-}
-
-const PACKAGE_MANAGER_COMMANDS = {
-  bun: {
-    add: "bun add",
-    createPlugin: "bun create vitnode-app{{TAG}} <name> --plugin",
-    run: "bun run",
-    vitnode: "bun run vitnode",
-  },
-  npm: {
-    add: "npm install",
-    createPlugin: "npm create vitnode-app{{TAG}} <name> -- --plugin",
-    run: "npm run",
-    vitnode: "npx vitnode",
-  },
-  pnpm: {
-    add: "pnpm add",
-    createPlugin: "pnpm create vitnode-app{{TAG}} <name> --plugin",
-    run: "pnpm",
-    vitnode: "pnpm vitnode",
-  },
-} satisfies Record<string, PackageManagerCommands>;
-
-const commandsFor = (packageManager: string): PackageManagerCommands =>
-  packageManager === "bun" || packageManager === "npm"
-    ? PACKAGE_MANAGER_COMMANDS[packageManager]
-    : PACKAGE_MANAGER_COMMANDS.pnpm;
 
 const NO_WORKSPACE =
   "This project has no Turborepo workspace (`turbo.json`), and plugins need one: `create-vitnode-app --plugin` and the `vitnode g` generators stop without it. Ask before restructuring the project into a workspace.";
@@ -157,8 +125,8 @@ const agentsScripts = ({
 };
 
 /**
- * Writes `AGENTS.md` (filled in for this project's shape and package manager)
- * and `CLAUDE.md`, which imports it, into the project root.
+ * Writes `AGENTS.md`, filled in for this project's shape and package manager,
+ * into the project root.
  */
 export const createAgentsFiles = async ({
   root,
@@ -182,8 +150,4 @@ export const createAgentsFiles = async ({
     .replaceAll("{{TAG}}", tag);
 
   await writeFile(join(root, "AGENTS.md"), content);
-  await copyFile(
-    join(templatePath, "agents", "CLAUDE.md"),
-    join(root, "CLAUDE.md"),
-  );
 };

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { field } from "@vitnode/api/content/fields";
 import { type ReactElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
@@ -12,13 +13,12 @@ import type { VisualEditorState } from "../state/types";
 
 import { defineBlock } from "../../blocks/define";
 import { createBlockRegistry } from "../../blocks/registry";
-import { field } from "@vitnode/api/content/fields";
+import { VisualEditorProvider } from "../provider";
 import {
   initialVisualEditorState,
   unsafeZoneIds,
   visualEditorReducer,
 } from "../state/reducer";
-import { VisualEditorProvider } from "../provider";
 import { EditableBlockShell } from "./block-shell";
 
 const fields = {

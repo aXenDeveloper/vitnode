@@ -5,7 +5,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_REACTIONS_SCREEN,
   adminScopedQueryKey,
@@ -19,11 +19,8 @@ const fetchAdminReactions = async () => {
     module: "admin/reactions",
     path: "/",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the reactions");
-  }
 
-  return (await response.json()).reactions;
+  return (await readAdminJson(response, "the reactions")).reactions;
 };
 
 export type AdminReaction = Awaited<
@@ -48,11 +45,8 @@ const fetchRoleReactions = async (roleId: number) => {
     path: "/roles/{roleId}",
     args: { params: { roleId } },
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the role's reactions");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the role's reactions");
 };
 
 /** A role's reaction settings; role id `0` reads a new role's defaults. */
@@ -80,11 +74,8 @@ const fetchRoleOptions = async () => {
     path: "/list",
     args: { query: { first: "100" } },
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the roles");
-  }
 
-  return (await response.json()).edges;
+  return (await readAdminJson(response, "the roles")).edges;
 };
 
 /** Every role, for the per-role limits of a reaction. */

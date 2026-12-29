@@ -1,0 +1,120 @@
+---
+title: Permissions API
+description: "Reference for the Content Engine GET /permissions route and useContentPermissions: every can* flag, limits, batching and invalidation."
+icon: Key
+---
+
+The contract of `GET /{publicApi.path}/permissions` and of `useContentPermissions` from `@vitnode/core/tanstack/content`. For a guided setup, follow [Permissions](/docs/content-engine/public-permissions).
+
+## Route
+
+The Content Engine mounts `GET /permissions` next to the [public read routes](/docs/content-engine/public-api) when the content type has [`publicWrite`](/docs/content-engine/public-write), [`reports`](/docs/content-engine/reports), [`visibility`](/docs/content-engine/content-visibility) or [`close`](/docs/content-engine/close). Without any of them, the [fetcher](/docs/dev/fetcher) refuses the path at compile time.
+
+```http title="Request"
+GET /api/newsroom/content/news/permissions?ids=1,15
+Cookie: vitnode_auth=<session>
+```
+
+```json title="200 (one item shown)"
+{
+  "items": [
+    {
+      "id": 15,
+      "canClose": false,
+      "canComment": true,
+      "canCreate": true,
+      "canDelete": false,
+      "canDownloadAttachments": true,
+      "canEdit": true,
+      "canHide": false,
+      "canMove": false,
+      "canRead": true,
+      "canReact": false,
+      "canReport": false,
+      "canView": true,
+      "canWarn": false
+    }
+  ]
+}
+```
+
+| Part | Rule |
+| --- | --- |
+| `ids` | Comma-separated record ids, such as `12,13,14`. Duplicates collapse, and a value that is not a valid id for the content type's [ID strategy](/docs/content-engine/id-strategy) is ignored |
+| Limit | At most 50 distinct ids (`CONTENT_PUBLIC_MAX_PAGE_SIZE`). More answers `400` with `{ "error": "Ask for at most 50 ids." }` |
+| `items` | One entry per record the visitor may see, in the order asked |
+| Caching | `Cache-Control: private, no-store`. The answer depends on who asks |
+
+## Flags
+
+| Flag | `true` when | Guests |
+| --- | --- | --- |
+| `canClose` | The type has `close`, the record is published, and `POST /{id}/close` (or `/reopen`) would accept the visitor: a moderator with `can_close` in the record's container, or the author when a role has **Allow closing own content**. Authors reopen only what they closed. See [Close records to comments](/docs/content-engine/close) | `false` |
+| `canComment` | The access rules allow a reply, and the record (or a reply's thread root) is not [closed](/docs/content-engine/close), unless the visitor is a moderator with `can_comment_closed` | Follows the access rules |
+| `canCreate` | The access rules let the visitor start another top-level record where this one is filed. Independent of `canEdit`, and it does not cover signing in, publishing rules or approval | Follows the access rules |
+| `canDelete` | `POST /{id}/delete` would accept the visitor: a moderator with `can_delete`, or the author when a role allows deleting own content | `false` |
+| `canEdit` | `GET /{id}/edit` and `PATCH /{id}` would accept the visitor: a moderator with `can_edit` in the record's container, or the owner while the record is not hidden, `update.own` is on and the container's `authorEdit` policy allows it | `false` |
+| `canHide` | The type has `visibility`, the record is published, and `POST /{id}/hide` (or `/unhide`) would accept the visitor: a moderator with `can_hide`, or the author when a role allows hiding own content. Authors unhide only what they hid, and nothing of their own while a [restriction](/docs/dev/moderation/restrictions) keeps them from posting | `false` |
+| `canMove` | The type has `move` and `publicWrite`, and `POST /{id}/move` would accept the visitor for some destination: a moderator with `can_move` where the record is, or staff with the AdminCP `can_move`. `false` for their own record while a restriction keeps them from posting. See [Move content](/docs/content-engine/move-content) | `false` |
+| `canReact` | The type has `reactions`, the record is public, and the visitor did not write it, unless a role allows reacting to own content | `true`; reacting asks them to sign in |
+| `canReport` | The type has `reports`, the record is public, and the visitor did not write it, unless `reports.selfReport` is on | `true`; the report dialog asks them to sign in |
+| `canWarn` | The type has `reports`, and the visitor is a moderator with `can_warn` for the record's scope who did not write it. See [Warn content authors](/docs/dev/moderation/warn-content) | `false` |
+| `canView`, `canRead`, `canDownloadAttachments` | The record's [access rules](/docs/content-engine/access-api) allow it. The route answers them; the hook does not pass them on | Follow the access rules |
+
+A record is **left out of `items`** when the access rules forbid reading it, or when it is not public and the visitor may not edit, hide, delete or close it. A missing id, someone else's draft and a hidden record all get the same answer, so the route never confirms that a draft exists. Your own draft comes back with `canEdit: true` and `canReport: false`.
+
+The flags answer "should this button show?", not "why not?". When a write is refused, the write route says why, such as `edit_window_closed`; see [Write API](/docs/content-engine/public-write-api#rejection).
+
+<Callout type="warn" title="A flag is a snapshot">
+  An edit window can close, or a moderator can lose `can_edit`, while the page stays open. The server authorizes every write again, so a stale `true` only means the save gets refused with a message.
+</Callout>
+
+## `useContentPermissions`
+
+```ts
+const permissions = useContentPermissions({ fetch, ids, queryKey });
+```
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `ids` | `readonly (number \| string)[]` | Yes | The records on screen, any number and in any order |
+| `fetch` | `(ids) => Promise<{ items }>` | Yes | Calls `GET /permissions` with `ids.join(",")`. Receives at most 50 ids per call. Throw on anything but `200` |
+| `queryKey` | `QueryKey` | Yes | The content type's query prefix, such as `[manifest.id, "comments"]` |
+
+| Returns | Type | Behavior |
+| --- | --- | --- |
+| `of(id)` | `(id) => ContentPermissions` | `{ canClose, canComment, canCreate, canDelete, canEdit, canHide, canMove, canReact, canReport, canWarn }`. All `false` until known, for a record left out of `items` and for a record in a failed batch. Stable until an answer changes, so memoized rows can receive it |
+| `isPending` | `boolean` | `true` while the session or any batch waits for its first answer. `false` for an empty `ids` list |
+| `isError` | `boolean` | `true` when at least one batch failed. Its records read as all `false`; the others keep their answers |
+
+The hook runs in the browser, after the session is known, so shared cached HTML never contains a visitor's buttons.
+
+### Batches
+
+The hook drops duplicate ids and sends the rest in batches of 50, at most three requests at a time. Each batch is its own query, cut from `ids` in the order given and sorted inside:
+
+- A thread with 120 comments on screen makes three requests instead of one refused one.
+- **Load more** that appends ids keeps every earlier batch, and its cached answer, untouched.
+- The same records in the same order always produce the same query keys.
+
+Hide a button while its record's flags are unknown, rather than showing a page-wide spinner. A failed batch hides only its own buttons.
+
+### Cache keys and invalidation
+
+Every batch is stored under `[...queryKey, "permissions", { ids, userId }]`. Signing in or out moves to new keys, so one visitor never sees another's buttons. Keep the flags out of shared responses: public reads can be cached on a CDN, the permissions route never.
+
+An answer stays fresh for 15 seconds. After that, a component that mounts with the hook asks again; the window gaining focus does not. Invalidate after anything that changes the answer:
+
+```ts
+await queryClient.invalidateQueries({
+  queryKey: [manifest.id, "comments", "permissions"],
+});
+```
+
+| After | Do |
+| --- | --- |
+| A create | Nothing. New ids get their own batch |
+| A write that changes who may edit, such as a moderator hiding a record | Invalidate `[...queryKey, "permissions"]` |
+| A role or policy change in the same tab, such as a member becoming a moderator | Invalidate the prefix, or reload |
+
+Invalidating the plain prefix, such as `[manifest.id, "comments"]`, refreshes the permissions together with every other query under it.

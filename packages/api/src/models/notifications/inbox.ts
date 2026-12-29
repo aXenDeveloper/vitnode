@@ -25,6 +25,7 @@ import {
   core_notification_user_state,
   core_notifications,
 } from "@/database/notifications";
+import { describeError } from "@/lib/error-details";
 import { withPagination } from "@/lib/with-pagination";
 
 import type { NotificationActor, NotificationEventRow } from "./render";
@@ -114,7 +115,7 @@ const removeGoneItems = async (
     void c
       .get("log")
       .error(
-        `[Notifications] Failed to remove unavailable inbox items: ${error instanceof Error ? error.message : String(error)}`,
+        `[Notifications] Failed to remove unavailable inbox items: ${describeError(error)}`,
       );
   }
 };

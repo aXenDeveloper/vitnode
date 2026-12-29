@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ChatTeardropTextIcon,
   ShieldCheckIcon,
   ShieldIcon,
@@ -19,21 +18,14 @@ import type {
 
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardPanel } from "@/components/ui/card";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { Frame, FramePanel } from "@/components/ui/frame";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { settingsSectionId } from "@/views/auth/settings/settings-group";
 import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { standingFromAccountStatus } from "@/views/profile/warnings/standing";
 import {
   reasonTextOf,
@@ -49,6 +41,8 @@ import type {
   AccountStatusHistoryParams,
 } from "./warnings-api";
 
+import { pageInfoOf } from "../page-info";
+import { SANCTION_ICONS } from "./sanction-icons";
 import { SuspensionStatusBadge } from "./suspension-status-badge";
 import { WarningStatusBadge } from "./warning-format";
 import {
@@ -77,11 +71,16 @@ type HistoryRow =
     };
 
 const rowsOf = (items: AccountStatusHistory["items"]): HistoryRow[] => {
+  const sanctionOf = (item: AccountStatusHistory["items"][number]) =>
+    item.kind === "suspension"
+      ? item.suspension
+      : item.kind === "restriction"
+        ? item.restriction
+        : null;
   const page = standingFromAccountStatus({
     activePoints: 0,
-    sanctions: items.flatMap(item =>
-      item.kind === "suspension" ? [item.suspension] : [],
-    ),
+    restrictions: [],
+    sanctions: items.flatMap(item => sanctionOf(item) ?? []),
     suspension: null,
     warnings: items.flatMap(item =>
       item.kind === "warning" ? [item.warning] : [],
@@ -104,7 +103,9 @@ const rowsOf = (items: AccountStatusHistory["items"]): HistoryRow[] => {
           ]
         : [];
     }
-    const suspension = page.suspensions.find(s => s.id === item.suspension.id);
+    const suspension = page.suspensions.find(
+      s => s.id === sanctionOf(item)?.id,
+    );
 
     return suspension
       ? [
@@ -127,6 +128,24 @@ const nextExpiryOf = (standing: ProfileStanding) =>
     )
     .sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
 
+const HERO_TONES = {
+  good: {
+    background: "bg-success/10",
+    icon: ShieldCheckIcon,
+    text: FEEDBACK_TONE_TEXT.success,
+  },
+  points: {
+    background: "bg-warn/15",
+    icon: ShieldIcon,
+    text: FEEDBACK_TONE_TEXT.warning,
+  },
+  restricted: {
+    background: "bg-muted",
+    icon: ShieldIcon,
+    text: "text-muted-foreground",
+  },
+} as const;
+
 const Hero = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.account_status");
   const format = useFormatter();
@@ -138,7 +157,10 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
     standing.warnings.length > 0 || standing.suspensions.length > 0;
   const withPoints = standing.activePoints > 0;
   const next = nextExpiryOf(standing);
-  const Icon = withPoints ? ShieldIcon : ShieldCheckIcon;
+  const isRestricted = standing.restrictions.length > 0;
+  const tone =
+    HERO_TONES[withPoints ? "points" : isRestricted ? "restricted" : "good"];
+  const Icon = tone.icon;
 
   return (
     <section
@@ -147,30 +169,25 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
       id={settingsSectionId("standing")}
       tabIndex={-1}
     >
-      <Frame data-slot="settings-card">
-        <FramePanel>
+      <Card data-slot="settings-card" variant="secondary">
+        <CardPanel>
           <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-5">
             <span
               aria-hidden="true"
               className={cn(
                 "flex size-14 shrink-0 items-center justify-center rounded-full",
-                withPoints ? "bg-warn/15" : "bg-success/10",
+                tone.background,
               )}
             >
               <Icon
                 aria-hidden
-                className={cn(
-                  "size-7",
-                  withPoints
-                    ? FEEDBACK_TONE_TEXT.warning
-                    : FEEDBACK_TONE_TEXT.success,
-                )}
+                className={cn("size-7", tone.text)}
                 weight="duotone"
               />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <h2 className="text-foreground text-lg font-semibold text-balance">
-                {t("good_title")}
+                {isRestricted ? t("summary") : t("good_title")}
               </h2>
               <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
                 {withPoints ? (
@@ -212,16 +229,64 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
               </span>
             </div>
           </div>
-        </FramePanel>
-      </Frame>
+        </CardPanel>
+      </Card>
     </section>
   );
 };
+
+/**
+ * What restricts the account now, from its own sanctions and its roles
+ * together. Apart from the history: a role's sanctions are not the member's.
+ */
+const Restrictions = ({ standing }: { standing: ProfileStanding }) => {
+  const t = useTranslations("core.moderation.account_status.restricted");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+
+  return standing.restrictions.map(({ endsAt, fromRole, type }) => {
+    const Icon = SANCTION_ICONS[type];
+
+    return (
+      <Alert
+        icon={<Icon aria-hidden weight="duotone" />}
+        key={type}
+        role="status"
+        variant={type === "content_approval" ? "info" : "warning"}
+      >
+        <AlertTitle>{t(`${type}.title`)}</AlertTitle>
+        <AlertDescription>
+          <p>
+            {t(`${type}.effect`)}{" "}
+            {endsAt
+              ? t("until", {
+                  date: format.dateTime(endsAt, {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                  }),
+                  relative: format.relativeTime(endsAt, now),
+                })
+              : t("no_end")}
+            {fromRole ? ` ${t("from_role")}` : null}
+          </p>
+        </AlertDescription>
+      </Alert>
+    );
+  });
+};
+
+const StatusCell = ({ row }: { row: HistoryRow }) =>
+  row.kind === "warning" ? (
+    <WarningStatusBadge status={row.warning.status} />
+  ) : (
+    <SuspensionStatusBadge suspension={row.suspension} />
+  );
 
 const ItemCell = ({ row }: { row: HistoryRow }) => {
   const t = useTranslations("core.moderation.account_status.history");
   const tWarn = useTranslations("core.moderation.warn");
   const locale = useLocale();
+  const format = useFormatter();
 
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -252,6 +317,18 @@ const ItemCell = ({ row }: { row: HistoryRow }) => {
             <SuspensionLength suspension={row.suspension} />
           )}
         </span>
+        {/* Stands in for the Date, Points and Status columns hidden on phones. */}
+        <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs sm:hidden">
+          <StatusCell row={row} />
+          {row.kind === "warning" ? (
+            <span className="tabular-nums">
+              {t("points")}: {row.points}
+            </span>
+          ) : null}
+          <span className="tabular-nums">
+            {format.dateTime(row.at, { dateStyle: "medium" })}
+          </span>
+        </span>
       </span>
     </span>
   );
@@ -267,21 +344,13 @@ const LoadError = ({
   const t = useTranslations("core.moderation.account_status");
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
-        </EmptyMedia>
-        <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-        <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button isLoading={isFetching} onClick={onRetry} variant="outline">
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-          {t("retry")}
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t("load_error.desc")}
+      icon={<ChatTeardropTextIcon aria-hidden="true" weight="duotone" />}
+      retry={{ isLoading: isFetching, label: t("retry"), onClick: onRetry }}
+      title={t("load_error.title")}
+    />
   );
 };
 
@@ -306,12 +375,11 @@ const HistoryTable = ({
     );
   }
 
-  const { page, pageSize, total } = query.data;
   const edges = rowsOf(query.data.items);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const columns: ColumnDef<HistoryRow>[] = [
     {
       cell: ({ row }) => <ItemCell row={row} />,
+      className: "w-full max-w-0 min-w-40",
       header: t("item"),
       id: "item",
     },
@@ -322,7 +390,7 @@ const HistoryTable = ({
           {format.dateTime(row.at, { dateStyle: "medium" })}
         </span>
       ),
-      className: "w-36",
+      className: "w-36 max-sm:hidden",
       header: t("date"),
     },
     {
@@ -336,17 +404,12 @@ const HistoryTable = ({
             -
           </span>
         ),
-      className: "w-20",
+      className: "w-20 max-sm:hidden",
       header: t("points"),
     },
     {
-      cell: ({ row }) =>
-        row.kind === "warning" ? (
-          <WarningStatusBadge status={row.warning.status} />
-        ) : (
-          <SuspensionStatusBadge suspension={row.suspension} />
-        ),
-      className: "w-28",
+      cell: ({ row }) => <StatusCell row={row} />,
+      className: "w-28 max-sm:hidden",
       header: t("status"),
       id: "status",
     },
@@ -375,6 +438,7 @@ const HistoryTable = ({
             options: [
               { label: t("type_warnings"), value: "warning" },
               { label: t("type_suspensions"), value: "suspension" },
+              { label: t("type_restrictions"), value: "restriction" },
             ],
           },
           {
@@ -394,17 +458,7 @@ const HistoryTable = ({
           columns: ["at", "points"],
           defaultOrder: { column: "at", order: "desc" },
         }}
-        pageInfo={{
-          count: edges.length,
-          currentPage: page,
-          endCursor: null,
-          hasNextPage: page < totalPages,
-          hasPreviousPage: page > 1,
-          pageSize,
-          startCursor: null,
-          totalCount: total,
-          totalPages,
-        }}
+        pageInfo={pageInfoOf({ ...query.data, items: edges })}
         rowOpens={row => {
           onOpen(
             row.kind === "warning"
@@ -438,7 +492,7 @@ const DetailSheet = ({
       }}
       open={target !== null}
     >
-      <SheetContent className="gap-0 sm:max-w-md">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         {shown ? (
           <React.Suspense
             fallback={
@@ -509,6 +563,7 @@ export const AccountStatusContent = ({
   return (
     <>
       <Heading />
+      <Restrictions standing={standing} />
       <Hero standing={standing} />
       {hasHistoryOf(status.data) ? (
         <HistoryTable onOpen={setTarget} params={params} />

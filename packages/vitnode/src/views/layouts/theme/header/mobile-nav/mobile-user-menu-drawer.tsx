@@ -1,7 +1,9 @@
 import {
   PencilRulerIcon,
+  SignInIcon,
   SignOutIcon,
   TranslateIcon,
+  UserPlusIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
@@ -143,6 +145,7 @@ const GuestActions = ({ onNavigate }: { onNavigate: () => void }) => {
         onClick={onNavigate}
         to={USER_HEADER_HREF.signIn}
       >
+        <SignInIcon aria-hidden />
         {t("login")}
       </Link>
       <Link
@@ -150,6 +153,7 @@ const GuestActions = ({ onNavigate }: { onNavigate: () => void }) => {
         onClick={onNavigate}
         to={USER_HEADER_HREF.signUp}
       >
+        <UserPlusIcon aria-hidden weight="duotone" />
         {t("register")}
       </Link>
     </div>
@@ -238,7 +242,7 @@ const SignOutRow = ({ onSignOut }: { onSignOut: () => void }) => {
       onClick={onSignOut}
       type="button"
     >
-      <SignOutIcon aria-hidden className="size-5" weight="duotone" />
+      <SignOutIcon aria-hidden className="size-5" />
       {t("log_out")}
     </button>
   );
@@ -270,7 +274,8 @@ export const MobileUserMenuDrawer = ({
     <Drawer direction="right" onOpenChange={onOpenChange} open={open}>
       <DrawerContent
         aria-describedby={undefined}
-        className="w-5/6"
+        className="data-[swipe-direction=right]:w-5/6"
+        data-page-transition="fade"
         finalFocus={triggerRef}
         id={id}
       >
@@ -280,7 +285,7 @@ export const MobileUserMenuDrawer = ({
           </DrawerTitle>
           <DrawerClose asChild>
             <Button aria-label={t("close")} size="icon" variant="ghost">
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </DrawerClose>
         </div>

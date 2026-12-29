@@ -50,14 +50,9 @@ export const MyFilesRouteContent = ({
         <PageTitle desc={description} h1={title} />
 
         <DataTableNavigationProvider value={navigation}>
-          {/*
-            The shared table, handed the three things it cannot resolve for
-            itself: the page, and the two deletes. Both callbacks end in a query
-            invalidation of the whole `files/me` family, and only when
-            something actually went: a `409` leaves the file where it was and the
-            dialog open, and a bulk run that deleted nothing must not drop the
-            selection that is showing which rows were kept.
-          */}
+          {/* Both deletes refetch only when something actually went: a `409`
+              keeps the dialog open, and a bulk run that deleted nothing keeps
+              the selection that shows which rows were kept. */}
           <MyFilesTableContent
             data={data}
             onDeleteFile={onDeleteFile}

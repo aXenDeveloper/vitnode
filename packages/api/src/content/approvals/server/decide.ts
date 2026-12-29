@@ -19,6 +19,7 @@ import {
 } from "../../../events/content-approvals";
 import { withAuditContext } from "../../../lib/audit/context";
 import { writeAuditLog } from "../../../lib/audit/write";
+import { lockContentAuthorStanding } from "../../../lib/moderation/sanctions/load";
 import { CONTENT_PERMISSIONS } from "../../const";
 import { contentContainerSourceOf } from "../../containers/association";
 import {
@@ -38,7 +39,7 @@ import {
   contentEditorialWriteEffects,
   contentPlainWriteEffects,
 } from "../../server/write-effects";
-import { findSubmissionModel } from "./submissions";
+import { contentSubmissionRevision, findSubmissionModel } from "./submissions";
 
 const STATUS: Record<ContentSubmissionDecisionCode, 403 | 404 | 409> = {
   decided: 409,
@@ -76,6 +77,7 @@ const lockRecord = async (
       status: columns.status,
       updatedAt: columns.updatedAt,
       ...(definition.editorial.enabled ? { version: columns.version } : {}),
+      ...(definition.thread.enabled ? { deletedAt: columns.deletedAt } : {}),
       ...(source && columns[source.name]
         ? { [source.name]: columns[source.name] }
         : {}),
@@ -109,6 +111,7 @@ const applyApproval = async (
     id,
     model,
     pluginId,
+    revision,
     row,
     submission,
   }: {
@@ -116,6 +119,7 @@ const applyApproval = async (
     id: ContentId;
     model: AnyContentModel;
     pluginId: string;
+    revision: string | undefined;
     row: Record<string, unknown>;
     submission: ContentSubmissionRow;
   },
@@ -125,6 +129,13 @@ const applyApproval = async (
 
   if (submission.kind === "create") {
     if (row.status === "published") return { kind: "none" };
+    // Both rows are locked, so what is published is what was reviewed.
+    if (
+      revision !== undefined &&
+      revision !== contentSubmissionRevision(definition, submission, row)
+    ) {
+      throw new ContentSubmissionDecisionError("stale");
+    }
 
     if (editorial) {
       const service = model.editorialService?.(c, { pluginId });
@@ -203,6 +214,12 @@ export interface ContentSubmissionDecision {
   id: number;
   reason?: null | string;
   reviewerId: number;
+  /**
+   * The `revision` of the submission the reviewer read. Pass it whenever a
+   * person approves: a new record's author may edit the draft while it waits,
+   * and without it the approval publishes the draft as it is now, unread.
+   */
+  revision?: string;
 }
 
 /**
@@ -212,16 +229,26 @@ export interface ContentSubmissionDecision {
  * moderators deciding at once get one success and one `decided`. The record is
  * locked next, its container is resolved again from the row - wherever it
  * lives now - and `can_approve` is checked against that container. Approving a
- * create publishes the draft; approving an edit applies the proposal against
+ * create publishes the draft, and answers `stale` if it is no longer the
+ * `revision` that was reviewed; approving an edit applies the proposal against
  * the version it was made from, and answers `stale` if the record moved since.
+ * Nobody approves their own submission that a sanction asked for.
  */
 export const decideContentSubmission = async (
   c: Context,
-  { decision, id, reason = null, reviewerId }: ContentSubmissionDecision,
+  {
+    decision,
+    id,
+    reason = null,
+    reviewerId,
+    revision,
+  }: ContentSubmissionDecision,
 ): Promise<ContentSubmissionRow> => {
   const actor: ContentActor = { type: "api", userId: reviewerId };
 
   const result = await c.get("db").transaction(async tx => {
+    // First, like every content write: the member's row comes before content.
+    const standing = await lockContentAuthorStanding(tx, reviewerId);
     const [submission] = await tx
       .select()
       .from(core_content_submissions)
@@ -231,6 +258,15 @@ export const decideContentSubmission = async (
     if (!submission) throw new ContentSubmissionDecisionError("notFound");
     if (submission.status !== "pending") {
       throw new ContentSubmissionDecisionError("decided");
+    }
+    // What a sanction sent to review needs another person, even once the
+    // sanction is over - and while one applies, so does everything of theirs.
+    if (
+      decision === "approve" &&
+      submission.authorId === reviewerId &&
+      (submission.requirement !== null || standing !== "allowed")
+    ) {
+      throw new ContentSubmissionDecisionError("forbidden");
     }
 
     const cancel = async () => {
@@ -251,7 +287,7 @@ export const decideContentSubmission = async (
     if (!model || !definition || itemId === null) return await cancel();
 
     const row = await lockRecord(tx, model, itemId);
-    if (!row) return await cancel();
+    if (!row || row.deletedAt != null) return await cancel();
 
     const container = await resolveContentRowContainer(c, tx, definition, row);
     const allowed = await canModerateContent(c, {
@@ -262,8 +298,7 @@ export const decideContentSubmission = async (
     });
     if (!allowed) throw new ContentSubmissionDecisionError("forbidden");
 
-    // A moderator's decision, in the container's moderation scope - for the
-    // decision's own entry and for the write that approving it performs.
+    // A moderator's decision, in the container's moderation scope.
     const scope = container
       ? { family: container.definition.id, id: String(container.container.id) }
       : null;
@@ -277,6 +312,7 @@ export const decideContentSubmission = async (
               id: itemId,
               model,
               pluginId: submission.pluginId,
+              revision,
               row,
               submission,
             })

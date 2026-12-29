@@ -107,9 +107,8 @@ export function createIntlMessagesLoader(
   }): Promise<IntlMessages> => {
     const merged = await loadMessages({ defaultLocale, locale, sources });
 
-    // `pickMessages` walks an unknown tree and cannot know what it found; what
-    // it returns is a message tree by construction, every leaf a string from a
-    // JSON file. Asserted here, once, rather than by every caller.
+    // `pickMessages` walks an unknown tree, but every leaf it returns is a
+    // string from a JSON file.
     return {
       locale,
       messages: pickMessages(merged, namespaces) as AbstractIntlMessages,

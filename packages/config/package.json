@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/config",
-  "version": "2.0.0-canary.14",
+  "version": "2.0.0-canary.21",
   "description": "Oxlint, Oxfmt, TypeScript (TSConfig) config for VitNode",
   "author": "VitNode Team",
   "license": "MIT",
@@ -50,9 +50,5 @@
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.1.2"
-  },
-  "dependencies": {
-    "eslint-plugin-perfectionist": "^5.14.0",
-    "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0"
   }
 }

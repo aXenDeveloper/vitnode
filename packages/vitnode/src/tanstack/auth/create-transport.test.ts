@@ -32,12 +32,47 @@ it.each([false, true])(
     });
     await auth.resendEmailVerification(email);
     await auth.verifyEmail({ token });
+    const code = "123456";
+    await auth.finishMfaSignIn({ challengeToken: token, code });
+    await auth.finishMfaRotation({ code, rotationToken: token });
 
     expect(
       request.mock.calls
         .filter(([input]) => input.allowSaveCookies)
         .map(([input]) => input.path),
-    ).toEqual(server ? ["/sign_in", "/sign_out"] : []);
-    expect(request).toHaveBeenCalledTimes(7);
+    ).toEqual(
+      server
+        ? ["/sign_in", "/sign_out", "/sign_in/mfa", "/sign_in/mfa/rotation"]
+        : [],
+    );
+    expect(request).toHaveBeenCalledTimes(9);
   },
 );
+
+it("sends a code as it always did, and a signed answer in a body", async () => {
+  const request = vi.fn(async (_input: object) =>
+    Promise.resolve(Response.json({})),
+  );
+  const auth = createAuthTransport(request as unknown as UniversalFetcher);
+  const attempt = { providerId: "acme", state: "s-1" };
+
+  await auth.completeSso({ ...attempt, code: "c-1", user: "u" });
+  await auth.completeSso({ ...attempt, assertion: { "openid.sig": "a+b=" } });
+
+  expect(request.mock.calls.map(([input]) => input)).toEqual([
+    expect.objectContaining({
+      args: {
+        params: { providerId: "acme" },
+        query: { code: "c-1", state: "s-1", user: "u" },
+      },
+      method: "get",
+    }),
+    expect.objectContaining({
+      args: {
+        body: { assertion: { "openid.sig": "a+b=" }, state: "s-1" },
+        params: { providerId: "acme" },
+      },
+      method: "post",
+    }),
+  ]);
+});

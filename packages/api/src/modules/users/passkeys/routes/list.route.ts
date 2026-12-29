@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { PasskeyModel } from "@/models/passkey";
+import { json } from "@/modules/openapi";
 
 import { passkeyFailure, requireSignedInUser } from "../lib/failure";
 import { PASSKEY_ERROR_RESPONSES, zodPasskeySchema } from "../passkeys.schema";
@@ -12,16 +13,12 @@ export const listPasskeysRoute = buildRoute({
     description: "List the signed-in user's passkeys.",
     path: "/",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              passkeys: z.array(zodPasskeySchema),
-            }),
-          },
-        },
-        description: "The current user's passkeys",
-      },
+      200: json(
+        z.object({
+          passkeys: z.array(zodPasskeySchema),
+        }),
+        "The current user's passkeys",
+      ),
       ...PASSKEY_ERROR_RESPONSES,
     },
   },

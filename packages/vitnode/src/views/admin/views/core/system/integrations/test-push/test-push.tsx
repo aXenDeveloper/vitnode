@@ -14,7 +14,6 @@ const sendTestPushInBrowser = async (): Promise<TestPushResult> => {
     plugin: manifest.id,
     method: "post",
     module: "admin/debug",
-    options: { credentials: "include" },
     path: "/send-test-push",
   });
   if (response.status === 404) return "not_on";

@@ -145,9 +145,8 @@ describe("normalising a declaration", () => {
   });
 
   /**
-   * A component, not a lazy specifier: a router draws it before the route's own
-   * chunk has arrived, so it is carried beside the manifest rather than in it -
-   * the manifest is data, and a component is not something data can hold.
+   * A router draws it before the route's own chunk has arrived, and the
+   * manifest is data, which cannot hold a component.
    */
   it("carries a route's pending component beside the manifest", () => {
     const Pending = () => null;

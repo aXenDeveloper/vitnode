@@ -59,8 +59,8 @@ export const i18nCheck = async ({
   const appDir = cwd;
   const repoRoot = findRepoRoot(appDir);
 
-  // The app's own message loaders live in the server-only config now, because
-  // the shared one is browser-safe. Read from both, so an installation still on
+  // The app's message loaders live in the server-only config, because the
+  // shared one is browser-safe. Read from both, so an installation still on
   // the old shape - loaders inside `i18n.messages` - is measured correctly.
   const [
     { config, scope, defaultLocale, packageIds: getPackageIds },

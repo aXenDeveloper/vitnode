@@ -1,7 +1,6 @@
-import { HTTPException } from "hono/http-exception";
-
 import { buildRoute } from "@/builders";
 import { deleteFileContract } from "@/lib/api/file-contracts";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const deleteUserFileRoute = buildRoute({
   route: {
@@ -15,10 +14,7 @@ export const deleteUserFileRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const { id } = c.req.valid("param");
     const fileId = Number(id);

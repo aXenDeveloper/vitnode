@@ -40,14 +40,14 @@ const statusStyles: Record<
   { bar: string; dot: string; text: string }
 > = {
   indexed: {
-    bar: "bg-emerald-500",
-    dot: "bg-emerald-500",
-    text: "text-emerald-600 dark:text-emerald-400",
+    bar: "bg-success",
+    dot: "bg-success",
+    text: "text-success",
   },
   stale: {
-    bar: "bg-amber-500",
-    dot: "bg-amber-500",
-    text: "text-amber-700 dark:text-amber-400",
+    bar: "bg-warn",
+    dot: "bg-warn",
+    text: "text-warn",
   },
   empty: {
     bar: "bg-muted-foreground/30",

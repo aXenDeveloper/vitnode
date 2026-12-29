@@ -58,14 +58,10 @@ export const assertKnownColumns = (
 };
 
 /**
- * Resolves a name or a canonical path to the descriptor it addresses.
- *
- * One function, so every allowlist in the `define-*` resolvers - public fields,
- * searchable, filterable, orderable, and the three search slots - asks the same
- * question and gets the same answer. `container` says where the value lives,
- * which is what separates "a column on the row" from "a column on a child row":
- * the second can be indexed for search but never filtered, ordered or searched
- * by a list query.
+ * Resolves a name or a canonical path to the descriptor it addresses, for every
+ * allowlist in the `define-*` resolvers. `container` says where the value
+ * lives: a column on a child row can be indexed for search, but never filtered,
+ * ordered or searched by a list query.
  */
 export const resolveFieldTarget = (
   fields: ContentFieldMap,

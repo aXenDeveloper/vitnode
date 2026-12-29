@@ -13,6 +13,7 @@ import {
   dialogScrimClassName,
   dialogStackClassName,
   framedPopupClassName,
+  modalActionsClassName,
 } from "./modal-scrim";
 
 /** Shared dialog options with VitNode's boolean open handler. */
@@ -73,6 +74,9 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+/** Whether the dialog draws its own close button over the header's corner. */
+const DialogCloseButtonContext = React.createContext(false);
+
 /** A translated Cancel link for the footer of a framed dialog. */
 function DialogCancel() {
   const t = useTranslations("core.global");
@@ -101,7 +105,7 @@ function DialogOverlay({
 
 /**
  * The dialog panel, rendered in a portal over a scrim. `showCloseButton`
- * adds a translated close button by default. With `framed`, provide a Frame
+ * adds a translated close button by default. With `framed`, provide a Card
  * and its own dismissal action instead. `overlayClassName` styles the scrim.
  */
 function DialogContent({
@@ -113,7 +117,7 @@ function DialogContent({
   style,
   ...props
 }: DialogPrimitive.Popup.Props & {
-  /** Let a child Frame supply the panel and footer, without a second gutter. */
+  /** Let a child Card supply the panel and footer, without a second gutter. */
   framed?: boolean;
   overlayClassName?: string;
   showCloseButton?: boolean;
@@ -138,7 +142,7 @@ function DialogContent({
             ? framedPopupClassName
             : cn(
                 dialogFrameClassName,
-                "max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(100dvh-6rem)] sm:max-w-lg",
+                "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-3 overflow-y-auto overscroll-contain p-5 sm:max-h-[calc(100dvh-min(6rem,12dvh))] sm:max-w-lg",
               ),
           className,
         )}
@@ -151,10 +155,14 @@ function DialogContent({
         })}
         {...props}
       >
-        <DialogStackContext value={reportNested}>{children}</DialogStackContext>
+        <DialogCloseButtonContext value={showCloseButton}>
+          <DialogStackContext value={reportNested}>
+            {children}
+          </DialogStackContext>
+        </DialogCloseButtonContext>
         {showCloseButton && (
           <DialogPrimitive.Close
-            className="absolute end-4 top-4"
+            className="absolute end-3 top-3"
             data-slot="dialog-close"
             render={
               <Button
@@ -165,7 +173,7 @@ function DialogContent({
               />
             }
           >
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -173,11 +181,17 @@ function DialogContent({
   );
 }
 
-/** Holds the title and description. */
+/** Holds the title and description, clear of the dialog's close button. */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const hasCloseButton = React.use(DialogCloseButtonContext);
+
   return (
     <div
-      className={cn("flex flex-col gap-2", className)}
+      className={cn(
+        "flex min-w-0 flex-col gap-0.5",
+        hasCloseButton && "pe-10",
+        className,
+      )}
       data-slot="dialog-header"
       {...props}
     />
@@ -202,7 +216,7 @@ function DialogFooter({
     <div
       className={cn(
         dialogFooterFrameClassName,
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        modalActionsClassName,
         className,
       )}
       data-slot="dialog-footer"
@@ -224,7 +238,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       className={cn(
-        "font-heading text-lg leading-tight font-semibold text-balance wrap-break-word",
+        "font-heading text-base leading-snug font-semibold text-balance wrap-anywhere",
         className,
       )}
       data-slot="dialog-title"
@@ -241,7 +255,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3",
+        "text-muted-foreground *:[a]:hover:text-foreground text-sm leading-relaxed text-pretty wrap-anywhere *:[a]:underline *:[a]:underline-offset-4",
         className,
       )}
       data-slot="dialog-description"

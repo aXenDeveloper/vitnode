@@ -14,17 +14,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-format";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { SearchFeedQueryOptions } from "./search-feed-query";
 import type {
@@ -43,6 +36,7 @@ import {
   Highlight,
   ItemHiddenIcon,
   ResultLink,
+  resultTitlePart,
   type SearchActivity,
 } from "./search-feed-primitives";
 import {
@@ -77,7 +71,9 @@ const useSnippet = (content: string): string =>
 const ItemTitle = ({ item }: { item: SearchResultItem }) =>
   item.url ? (
     <ResultLink className="hover:underline" href={item.url}>
-      <Highlight text={item.title} />
+      <span className="block truncate" {...resultTitlePart(item.url)}>
+        <Highlight text={item.title} />
+      </span>
     </ResultLink>
   ) : (
     <Highlight text={item.title} />
@@ -405,91 +401,74 @@ export const SearchFeedList = ({
   // A failed first page must never read as "nothing found".
   if (isError === true && !data) {
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        {refetch ? (
-          <EmptyContent>
-            <Button
-              isLoading={isFetching}
-              onClick={() => void refetch()}
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-              {tErrors("try_again")}
-            </Button>
-          </EmptyContent>
-        ) : null}
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("load_error.desc")}
+        icon={<MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />}
+        retry={
+          refetch && {
+            isLoading: isFetching,
+            label: tErrors("try_again"),
+            onClick: () => void refetch(),
+          }
+        }
+        title={t("load_error.title")}
+      />
     );
   }
 
   if (!(items ?? entries).length) {
     return (
-      <p className="text-muted-foreground py-10 text-center">{t("empty")}</p>
+      <p className="text-muted-foreground py-10 text-center text-pretty">
+        {highlight ? t("empty_search", { term: highlight }) : t("empty")}
+      </p>
     );
   }
 
-  const loadMore = (
-    <>
-      <div ref={sentinelRef} />
-
-      {hasNextPage && (
+  const errorAlert = isError && (
+    <Alert variant="warning">
+      <AlertDescription>{t("load_error.desc")}</AlertDescription>
+      {refetch && (
         <Button
-          className="mx-auto"
-          isLoading={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
+          isLoading={isFetching}
+          onClick={() =>
+            void (isFetchNextPageError ? fetchNextPage() : refetch())
+          }
           variant="outline"
         >
-          <ArrowDownIcon aria-hidden weight="duotone" />
-          {t("loadMore")}
+          <ArrowClockwiseIcon aria-hidden />
+          {tErrors("try_again")}
         </Button>
       )}
-    </>
+    </Alert>
   );
 
-  if (!items) {
-    return (
-      <SearchHighlightContext value={pattern}>
-        <div className="flex flex-col gap-6">
-          {isError && (
-            <Alert variant="warning">
-              <AlertDescription>{t("load_error.desc")}</AlertDescription>
-              {refetch && (
-                <Button
-                  isLoading={isFetching}
-                  onClick={() =>
-                    void (isFetchNextPageError ? fetchNextPage() : refetch())
-                  }
-                  variant="outline"
-                >
-                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
-                  {tErrors("try_again")}
-                </Button>
-              )}
-            </Alert>
-          )}
+  return (
+    <SearchHighlightContext value={pattern}>
+      <div className={cn("flex flex-col", items ? "gap-3" : "gap-6")}>
+        {!isFetchNextPageError && errorAlert}
+        {items ? (
+          <SearchResultList items={items} />
+        ) : (
           <SearchTimeline
             chronological={chronological}
             items={entries}
             owner={owner}
           />
-          {loadMore}
-        </div>
-      </SearchHighlightContext>
-    );
-  }
-
-  return (
-    <SearchHighlightContext value={pattern}>
-      <div className="flex flex-col gap-3">
-        <SearchResultList items={items} />
-        {loadMore}
+        )}
+        <div ref={sentinelRef} />
+        {isFetchNextPageError && errorAlert}
+        {hasNextPage && (
+          <Button
+            className="mx-auto"
+            isLoading={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+            variant="outline"
+          >
+            <ArrowDownIcon aria-hidden />
+            {t("loadMore")}
+          </Button>
+        )}
       </div>
     </SearchHighlightContext>
   );

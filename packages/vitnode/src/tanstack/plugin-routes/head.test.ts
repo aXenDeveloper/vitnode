@@ -24,8 +24,7 @@ describe("normalizePluginRouteHead", () => {
   });
 
   /**
-   * The one field checked by value rather than by type: an unknown directive
-   * reaches `<meta name="robots">` and tells a crawler something nobody meant.
+   * Checked by value: an unknown directive would reach `<meta name="robots">`.
    */
   it.each([
     ["an unknown directive", "index"],

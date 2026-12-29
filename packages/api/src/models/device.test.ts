@@ -8,29 +8,13 @@ import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
 import { core_sessions_known_devices } from "@/database/sessions";
 import { createTestCache } from "@/tests/cache";
+import { SESSION_AUTHORIZATION as AUTHORIZATION } from "@/tests/sessions";
 
 import {
   DEVICE_TOUCH_INTERVAL_MS,
   deviceCacheKey,
   DeviceModel,
 } from "./device";
-
-type Authorization = EnvVariablesVitNode["core"]["authorization"];
-
-const AUTHORIZATION: Authorization = {
-  adminCookieExpires: 1000 * 60 * 60 * 24,
-  adminCookieName: "vitnode_auth_admin",
-  cookieDomain: undefined,
-  cookie_expires: 1000 * 60 * 60 * 24 * 90,
-  cookieName: "vitnode_auth",
-  cookieSecure: true,
-  deviceCookieExpires: 1000 * 60 * 60 * 24 * 365,
-  deviceCookieName: "vitnode_device",
-  passkeys: { enabled: false, problems: [] },
-  password: { enabled: true },
-  ssoAdapters: [],
-  twoFactor: { passkeysCount: true, requireForAdmins: false },
-};
 
 /**
  * A Drizzle stand-in that records how many device rows were written.
@@ -154,7 +138,7 @@ const run = async <T>({
   app.get("/", async c => {
     c.set("core", {
       authorization: AUTHORIZATION,
-    } as EnvVariablesVitNode["core"]);
+    } as unknown as EnvVariablesVitNode["core"]);
     c.set("db", db as unknown as EnvVariablesVitNode["db"]);
     c.set("cache", cache);
     c.set("ipAddress", REQUEST_IP);

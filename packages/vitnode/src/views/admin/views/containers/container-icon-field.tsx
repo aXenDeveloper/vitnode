@@ -48,24 +48,14 @@ export const AutoFormContainerIcon = ({
     setHasFailed(true);
     switch (code) {
       case "forbidden":
-        toast.error(t("uploadFailed"), { description: t("forbiddenDesc") });
-        break;
       case "invalidFile":
-        toast.error(t("uploadFailed"), { description: t("invalidFileDesc") });
-        break;
       case "storageUnavailable":
-        toast.error(t("uploadFailed"), {
-          description: t("storageUnavailableDesc"),
-        });
+      case "unprocessable":
+        toast.error(t("uploadFailed"), { description: t(`${code}Desc`) });
         break;
       case "tooLarge":
         toast.error(t("tooLarge"), {
           description: t("tooLargeDesc", { max: formatBytes(maxBytes) }),
-        });
-        break;
-      case "unprocessable":
-        toast.error(t("uploadFailed"), {
-          description: t("unprocessableDesc"),
         });
         break;
       case "wrongType":

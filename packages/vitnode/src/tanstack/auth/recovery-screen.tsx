@@ -1,9 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
-import { useTranslations } from "use-intl";
 
 import { AuthFrame } from "@/views/auth/auth-card";
 import { ChangePasswordFormContent } from "@/views/auth/password-reset/change-password-form/change-password-form-content";
-import { ErrorContent } from "@/views/error/error-content";
 
 import type { PasswordResetSearch } from "./recovery";
 
@@ -16,26 +14,11 @@ import { useMiddlewareConfigQuery } from "./middleware-config";
 import { passwordResetMode } from "./recovery";
 import { LOGIN_PATH, parseInternalDestination } from "./redirects";
 
+export { NotFound as PasswordRecoveryNotFound } from "../layout/not-found";
+
 const CHANGED_PASSWORD_DESTINATION = {
   ...parseInternalDestination(LOGIN_PATH),
   replace: true,
-};
-
-export const PasswordRecoveryNotFound = ({
-  actions,
-}: {
-  actions: React.ReactNode;
-}) => {
-  const t = useTranslations("core.global");
-
-  return (
-    <ErrorContent
-      actions={actions}
-      code={404}
-      description={t("errors.404.desc")}
-      title={t("errors.404.title")}
-    />
-  );
 };
 
 export interface PasswordResetRouteProps {

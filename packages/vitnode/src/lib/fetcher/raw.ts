@@ -20,10 +20,13 @@ export interface RawApiFetchArgs {
 
   /**
    * The API's origin. Defaults to `VITNODE_API_URL`, else the page's origin in
-   * a browser, else `http://localhost:3000`.
+   * a browser, else the configured web origin.
    */
   origin?: string;
-  /** Substituted into `{name}` placeholders in `path`. */
+  /**
+   * Substituted as they are into `{name}` placeholders in `path`. Pass text
+   * through `encodeURIComponent`: a value that could leave its segment throws.
+   */
   params?: Record<string, unknown>;
   /** Route path within the module, e.g. `/` or `/{id}`. */
   path: string;
@@ -42,7 +45,33 @@ export interface RawApiFetchArgs {
  */
 export type ApiTransport = (request: Request) => Promise<Response>;
 
-/** The URL of an API call: `{origin}/api/{pluginId}{prefixPath}/{module}{path}?{query}`. */
+// What `new URL` reads as more than one segment. It also drops tabs and line
+// breaks before it resolves dots, so `.<tab>.` would pass as `..` otherwise.
+const PATH_BREAKING_CHARACTERS = /[/\\?#]|\p{Cc}/u;
+const DOT_SEGMENT = /^(?:\.|%2e){1,2}\s*$/i;
+
+/**
+ * Every path parameter of every fetcher goes through here. A value that would
+ * change which route is called is refused, not encoded: callers already encode
+ * slugs and tokens, and encoding twice would break them.
+ */
+const pathSegmentOf = (name: string, value: unknown): string => {
+  const segment = String(value);
+  if (PATH_BREAKING_CHARACTERS.test(segment) || DOT_SEGMENT.test(segment)) {
+    throw new Error(
+      `[VitNode - API] The path parameter "${name}" must be one URL segment. Pass it through encodeURIComponent.`,
+    );
+  }
+
+  return segment;
+};
+
+/**
+ * The URL of an API call: `{origin}/api/{pluginId}{prefixPath}/{module}{path}?{query}`.
+ *
+ * @throws When a path parameter contains `/`, `\`, `?`, `#` or a control
+ * character, or is a dot segment (`.`, `..`, `%2e%2e`).
+ */
 export const buildApiUrl = ({
   module,
   origin,
@@ -63,13 +92,15 @@ export const buildApiUrl = ({
   | "query"
   | "withPagination"
 >): URL => {
-  let currentPath = path;
-
-  if (params) {
-    for (const [key, value] of Object.entries(params)) {
-      currentPath = currentPath.replaceAll(`{${key}}`, String(value));
-    }
-  }
+  // One pass, with a function: a value is never read as a placeholder or as a
+  // `$` replacement pattern.
+  const currentPath = params
+    ? path.replaceAll(/\{([^{}]+)\}/g, (placeholder, name: string) =>
+        Object.hasOwn(params, name)
+          ? pathSegmentOf(name, params[name])
+          : placeholder,
+      )
+    : path;
 
   const formattedPath = currentPath.startsWith("/")
     ? currentPath
@@ -97,14 +128,11 @@ export const buildApiUrl = ({
  * The untyped core of the fetcher: URL building, headers, and the error
  * logging every VitNode API call shares.
  *
- * `coreFetcher` wraps this with the route-literal type inference, and the
- * Content Engine wraps it with content-type schemas - both get the same
- * request behaviour without a second implementation.
- *
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
  * logged to the console. Rejects on a `500` (with the response body in the
- * message) and on network failure.
+ * message), on network failure, and before sending anything when a path
+ * parameter is not one URL segment (see {@link buildApiUrl}).
  */
 export const rawApiFetch = async (
   {
@@ -126,11 +154,8 @@ export const rawApiFetch = async (
     ...additionalHeaders,
   });
 
-  // `options` first, so the three fields this function computes always win. It
-  // used to be spread last, which made `method` reachable from a caller reaching
-  // past the type - a `get` could leave as a `post`. `body` and `headers` were
-  // already protected by the `Omit`; `method` is now too, and the order here is
-  // what makes that true at runtime rather than only in the type.
+  // `options` first, so a caller reaching past the type cannot override the
+  // fields computed here - a `get` must not leave as a `post`.
   const init: RequestInit = {
     ...options,
     method: method.toUpperCase(),
@@ -146,10 +171,7 @@ export const rawApiFetch = async (
   if (response.status === 500) {
     const errorText = await response.text();
     throw new Error(
-      // The body first, `statusText` only as a fallback. It used to be
-      // `statusText ?? errorText`, which never fell through - `statusText` is
-      // essentially always a non-empty string - so the one part that says *what*
-      // went wrong was discarded on every 500.
+      // The body says what went wrong; `statusText` is only a fallback.
       `${response.status} - ${loggedPath}\n${errorText.trim() === "" ? response.statusText : errorText}`,
     );
   }

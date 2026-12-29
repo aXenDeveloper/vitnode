@@ -81,7 +81,6 @@ if (Bun.isStandaloneExecutable) {
   vitNodeApiConfig.contentModules ??= {
     "@vitnode/blog": await import("@vitnode/blog/content"),
     "@vitnode/forum": await import("@vitnode/forum/content"),
-    newsroom: await import("newsroom/content"),
   };
 }
 
@@ -111,5 +110,7 @@ export default {
   // which would cut an AI route's stream while the model is still thinking.
   idleTimeout: 120,
   port: Number(process.env.PORT ?? 8000),
-  websocket,
+  // Bun buffers a frame before anyone can check it, 16 MB by default. Live
+  // editing sends the largest ones, just under 3 MB.
+  websocket: { ...websocket, maxPayloadLength: 4 * 1024 * 1024 },
 };

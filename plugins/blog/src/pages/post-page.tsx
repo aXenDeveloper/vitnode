@@ -145,7 +145,7 @@ const BlogPostAccessRequired = () => {
           className={buttonVariants({ variant: "outline" })}
           href={BLOG_HREF}
         >
-          <ArrowLeftIcon aria-hidden="true" weight="duotone" />
+          <ArrowLeftIcon aria-hidden="true" />
           {t("back")}
         </HrefLink>
       </ContentAccessRequired>
@@ -159,7 +159,8 @@ const BlogPostPage = ({ loaderData }: PluginRoutePageProps<BlogPostPageData>) =>
   ) : (
     <AutoTranslateScope initial={loaderData.translations}>
       <PageWidgets page={blogArticlePage}>
-        <BlogPostArticle loaderData={loaderData} />
+        {/* A fresh view for each article: an unsent comment stays with its own. */}
+        <BlogPostArticle key={loaderData.item.id} loaderData={loaderData} />
       </PageWidgets>
     </AutoTranslateScope>
   );
@@ -335,7 +336,7 @@ const BlogPostArticle = ({
       top={<PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />}
       viewCount={metadata.hidden ? undefined : (viewCount ?? null)}
     >
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-5">
         <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.afterArticle} />
         {metadata.itemId !== null ? (
           <PostComments

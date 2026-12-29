@@ -1,0 +1,95 @@
+---
+title: Kbd
+description: Show a key or shortcut with the right labels for macOS, Windows and Linux.
+icon: Keyboard
+---
+
+Use `Kbd` beside a command or in a sentence. Pass `mod` for Command on Apple
+devices and Control elsewhere.
+
+## Preview
+
+Separate keys with spaces in the playground. The code shows how to pass them
+as an array.
+
+<Playground
+  name="kbd"
+  type={{
+    keys: {
+      description: 'One key or a combination in the order you press it. Takes precedence over children.',
+      type: 'string | readonly string[]',
+    },
+    platform: {
+      description: 'Choose mac for Apple labels or other for Windows and Linux. Auto leaves the prop unset.',
+      type: 'mac | other',
+    },
+    size: {
+      description: 'Use sm for an 18px inline hint and md for a 22px key in a list.',
+      type: 'sm | md',
+      default: 'sm',
+    },
+    children: {
+      description: 'Custom content for a key when you omit keys.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+## Usage
+
+```tsx
+import { Kbd } from '@vitnode/core/components/ui/kbd'
+
+export const SearchHint = () => (
+  <span>Open search with <Kbd keys={['mod', 'K']} /></span>
+)
+```
+
+Use `<Kbd keys="esc" />` for a single key or `<Kbd>Fn</Kbd>` for a literal label.
+Without keys or children, the component renders nothing.
+
+## Platform labels
+
+<Preview name="kbd" />
+
+Switch between macOS and Windows to see how the same shortcuts read on each
+platform. By default, the server and the first browser render use `other`.
+After hydration, VitNode detects Apple devices. Pass `platform="mac"` or
+`platform="other"` to keep the labels fixed.
+
+| Input | macOS | Windows and Linux |
+| --- | --- | --- |
+| `mod` | ⌘ | Ctrl |
+| `cmd`, `ctrl`, `alt`, `shift` | ⌘, ⌃, ⌥, ⇧ | ⌘, Ctrl, Alt, Shift |
+| `enter`, `esc`, `tab`, `space` | ↵, Esc, ⇥, Space | Enter, Esc, Tab, Space |
+| `backspace`, `delete` | ⌫, ⌦ | Backspace, Delete |
+| `up`, `down`, `left`, `right` | ↑, ↓, ←, → | ↑, ↓, ←, → |
+| `pageup`, `pagedown`, `home`, `end` | ⇞, ⇟, ↖, ↘ | PgUp, PgDn, Home, End |
+
+Key names ignore case. Single letters appear in uppercase. Other labels keep
+their spelling.
+
+## Separate keycaps
+
+Use `KbdGroup` to show separate keys. Both components accept native `<kbd>`
+props. Hide decorative separators from screen readers.
+
+```tsx
+import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
+
+export const CopyHint = () => (
+  <KbdGroup>
+    <Kbd keys="mod" />
+    <span aria-hidden="true">+</span>
+    <Kbd keys="C" />
+  </KbdGroup>
+)
+```
+
+## Accessibility
+
+With `keys`, screen readers get the full shortcut name, such as “Command
+Shift P”. For custom symbols, include a visually hidden name in the children.
+
+Keycaps stay still and outside the tab order. Handle the shortcut in your app
+and keep the same action available through a button or menu item.

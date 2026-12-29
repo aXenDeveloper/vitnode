@@ -90,7 +90,6 @@ export const useContentView = ({
   const [live, setLive] = React.useState<{ key: string; value: number }>();
 
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (id === null || key === null) return;
     let isCurrent = true;
 

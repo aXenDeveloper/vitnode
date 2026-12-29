@@ -108,7 +108,7 @@ export const DragHandle = ({
       {...attributes}
       {...listeners}
     >
-      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   );
 };
@@ -192,7 +192,7 @@ const SortableRow = ({
         type="button"
         variant="ghost"
       >
-        <ArrowUpIcon aria-hidden="true" weight="duotone" />
+        <ArrowUpIcon aria-hidden="true" />
       </Button>
       <Button
         aria-label={t("move_down", { name })}
@@ -206,7 +206,7 @@ const SortableRow = ({
         type="button"
         variant="ghost"
       >
-        <ArrowDownIcon aria-hidden="true" weight="duotone" />
+        <ArrowDownIcon aria-hidden="true" />
       </Button>
     </>
   );

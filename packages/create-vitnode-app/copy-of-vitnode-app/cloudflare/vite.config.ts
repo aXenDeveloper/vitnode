@@ -6,12 +6,15 @@ import { vitnode } from "@vitnode/core/framework/vite";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
+import { vitNodeConfig } from "./src/vitnode.config.ts";
+
 const config = defineConfig(({ command }) => ({
   resolve: { tsconfigPaths: true },
   server: { strictPort: true },
   plugins: [
     vitnode({
       appRoot: import.meta.dirname,
+      documentSecurity: vitNodeConfig.documentSecurity,
       // `/api/ws` is served by the `VitNodeRealtimeHub` Durable Object.
       webSocket: { transport: "cloudflare" },
     }),

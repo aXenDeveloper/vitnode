@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { PasskeyModel } from "@/models/passkey";
+import { json } from "@/modules/openapi";
 import { passkeyFailure } from "@/modules/users/passkeys/lib/failure";
 import {
   PASSKEY_ERROR_RESPONSES,
@@ -31,14 +32,7 @@ export const deleteUserPasskeyAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ ok: z.literal(true) }),
-          },
-        },
-        description: "Passkey removed",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Passkey removed"),
       ...PASSKEY_ERROR_RESPONSES,
       404: {
         ...userNotFoundResponse,

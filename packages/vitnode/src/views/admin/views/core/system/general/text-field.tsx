@@ -100,7 +100,7 @@ export const InheritControl = ({
     <Badge variant="secondary">{t("from_config")}</Badge>
   ) : (
     <Button onClick={onUseDefault} size="xs" type="button" variant="ghost">
-      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" />
       {t("use_default")}
     </Button>
   );

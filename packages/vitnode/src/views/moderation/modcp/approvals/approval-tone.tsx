@@ -1,15 +1,20 @@
 import {
   FilePlusIcon,
   FunnelIcon,
+  HourglassMediumIcon,
   LinkIcon,
   PencilIcon,
 } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
+import { lineIcon } from "@/lib/line-icon";
+
 import type { ModcpApprovalItem, ModcpApprovalStatus } from "../modcp-query";
 import type { ToneName } from "../report-tone";
 
 import { Chip } from "../report-tone";
+
+const LinkLineIcon = lineIcon(LinkIcon);
 
 export const APPROVAL_STATUS_TONE: Record<ModcpApprovalStatus, ToneName> = {
   approved: "success",
@@ -46,6 +51,21 @@ export const ApprovalStatusChip = ({
   return <Chip tone={APPROVAL_STATUS_TONE[status]}>{t(status)}</Chip>;
 };
 
+/** A sanction sent it here, so its author may not approve it themselves. */
+export const ApprovalRequirementChip = ({
+  requirement,
+}: {
+  requirement: ModcpApprovalItem["requirement"];
+}) => {
+  const t = useTranslations("core.moderation.modcp.approvals");
+
+  return requirement ? (
+    <Chip icon={HourglassMediumIcon} tone="warning">
+      {t("requirement")}
+    </Chip>
+  ) : null;
+};
+
 /**
  * Why the content filters held a submission: a filtered word or a link from a
  * new member. Nothing when they did not.
@@ -60,14 +80,19 @@ export const ApprovalFilterReasonChips = ({
   return reasons.map(reason => {
     if (reason.code === "filtered_word") {
       return (
-        <Chip icon={FunnelIcon} key={reason.code} tone="warning">
+        <Chip
+          className="h-auto min-h-6 max-w-full rounded-xl py-1 break-words whitespace-normal"
+          icon={FunnelIcon}
+          key={reason.code}
+          tone="warning"
+        >
           {t("filtered_word", { words: reason.words.join(", ") })}
         </Chip>
       );
     }
 
     return (
-      <Chip icon={LinkIcon} key={reason.code} tone="warning">
+      <Chip icon={LinkLineIcon} key={reason.code} tone="warning">
         {t("new_member_link")}
       </Chip>
     );

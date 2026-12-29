@@ -92,13 +92,9 @@ const assertInRange = ({
 };
 
 /**
- * Checks and fills in `editorial`.
- *
- * Runs last, because both sub-features are stated in terms of capabilities the
- * other resolvers have already settled. The two dependency checks repeat what
- * the types already say, for the same reason every other one does: a JavaScript
- * caller, or a value that widened somewhere upstream, can reach this with
- * anything at all.
+ * Checks and fills in `editorial`. Runs last, as both sub-features depend on
+ * capabilities the other resolvers have settled. The checks repeat what the
+ * types say, for a JavaScript caller or a widened value.
  */
 export const resolveEditorial = (
   id: string,
@@ -119,9 +115,7 @@ export const resolveEditorial = (
     value: retention,
   });
 
-  // A content type id is used verbatim as `core_content_revisions.contentTypeId`,
-  // which is varchar(100) - the same limit `search` enforces, and worth
-  // catching here rather than at the first insert.
+  // Stored verbatim as `core_content_revisions.contentTypeId`, a varchar(100).
   if (id.length > CONTENT_SEARCH_ITEM_TYPE_MAX_LENGTH) {
     throw new ContentEngineError(
       `Content type id "${id}" is longer than ${CONTENT_SEARCH_ITEM_TYPE_MAX_LENGTH} characters, which is the limit for a revision's stored content type.`,

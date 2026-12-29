@@ -32,3 +32,36 @@ export const createCacheClient = (config?: CacheConfig): CacheClient | null => {
 
   return client;
 };
+
+/**
+ * Waits until `client` can answer commands. `false` when it is not ready within
+ * `timeoutMs`; it keeps trying in the background, as in the API.
+ */
+export const waitForCacheClient = async (
+  client: CacheClient,
+  timeoutMs = 5000,
+): Promise<boolean> => {
+  if (client.isReady) return true;
+
+  return await new Promise<boolean>(resolve => {
+    const onReady = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const timer = setTimeout(() => {
+      client.off("ready", onReady);
+      resolve(false);
+    }, timeoutMs);
+    client.once("ready", onReady);
+  });
+};
+
+/**
+ * Closes a client this code created: waits for replies still on their way, or
+ * drops the connection when it never became ready. Safe to call twice.
+ */
+export const closeCacheClient = async (client: CacheClient): Promise<void> => {
+  if (!client.isOpen) return;
+  if (client.isReady) await client.close();
+  else client.destroy();
+};

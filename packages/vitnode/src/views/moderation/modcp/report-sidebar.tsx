@@ -1,4 +1,5 @@
 import {
+  ArrowClockwiseIcon,
   CaretDownIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -6,6 +7,7 @@ import {
   PuzzlePieceIcon,
   TrashIcon,
   UserCheckIcon,
+  UserPlusIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -16,13 +18,6 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,11 +41,7 @@ import {
   runReportAction,
 } from "../moderation-mutations";
 import { modcpAssigneesQueryOptions } from "./modcp-query";
-import {
-  ReopenReportForm,
-  ResolveReportForm,
-  useReportFailure,
-} from "./report-forms";
+import { ReportFormDialog, useReportFailure } from "./report-forms";
 import {
   Chip,
   Person,
@@ -60,74 +51,16 @@ import {
   TONE_SURFACE,
 } from "./report-tone";
 
-type Dialogs = "close" | "reopen" | null;
-
 interface ReportContext {
   data: ModcpReportDetail;
   onDone: () => Promise<void>;
   userId: number;
 }
 
-const ActionDialogs = ({
-  data,
-  dialog: openDialog,
-  onDone,
-  setDialog,
-}: ReportContext & {
-  dialog: Dialogs;
-  setDialog: (next: Dialogs) => void;
-}) => {
-  const t = useTranslations("core.moderation.modcp.detail");
-  const dialog = useLastPresent(openDialog);
-  const { report } = data;
-  const finish = async () => {
-    setDialog(null);
-    await onDone();
-  };
-
-  return (
-    <Dialog
-      onOpenChange={open => {
-        if (!open) setDialog(null);
-      }}
-      open={openDialog !== null}
-    >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {dialog === "reopen"
-              ? t("reopen.dialog_title", { id: report.id })
-              : t("resolve.dialog_title", { id: report.id })}
-          </DialogTitle>
-          <DialogDescription>
-            {dialog === "reopen"
-              ? t("reopen.dialog_desc")
-              : t("resolve.success_desc")}
-          </DialogDescription>
-        </DialogHeader>
-        {dialog === "reopen" ? (
-          <ReopenReportForm
-            expectedVersion={report.version}
-            id={report.id}
-            onDone={finish}
-          />
-        ) : (
-          <ResolveReportForm
-            defaultResolution={data.current.hidden ? "action_taken" : undefined}
-            expectedVersion={report.version}
-            id={report.id}
-            onDone={finish}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-};
-
 const StatusButton = ({ data, onDone, userId }: ReportContext) => {
   const t = useTranslations("core.moderation");
   const fail = useReportFailure();
-  const [dialog, setDialog] = React.useState<Dialogs>(null);
+  const [dialog, setDialog] = React.useState<"reopen" | "resolve" | null>(null);
   const [isRunning, setIsRunning] = React.useState(false);
   const { report } = data;
   const isMine = data.assignee?.id === userId;
@@ -164,7 +97,11 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
       expectedVersion: report.version,
       id: report.id,
     });
-    if (!fail(result)) toast.success(t("modcp.detail.assignment.assigned"));
+    if (!fail(result)) {
+      toast.success(t("modcp.reports.board.unassigned"), {
+        description: t("modcp.reports.board.unassigned_desc"),
+      });
+    }
     await onDone();
   };
 
@@ -196,7 +133,7 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           {
             label: t("modcp.detail.status.close"),
             run: () => {
-              setDialog("close");
+              setDialog("resolve");
             },
             to: "done",
           },
@@ -227,7 +164,7 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           }
         >
           {t(`statuses.${report.status}`)}
-          <CaretDownIcon aria-hidden weight="duotone" />
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-60">
           <DropdownMenuLabel>
@@ -251,12 +188,17 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <ActionDialogs
-        data={data}
-        dialog={dialog}
-        onDone={onDone}
-        setDialog={setDialog}
-        userId={userId}
+      <ReportFormDialog
+        defaultResolution={data.current.hidden ? "action_taken" : undefined}
+        kind={dialog}
+        onClose={() => {
+          setDialog(null);
+        }}
+        onDone={async () => {
+          setDialog(null);
+          await onDone();
+        }}
+        report={report}
       />
     </>
   );
@@ -282,7 +224,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
           render={<Button className="h-9" variant="outline" />}
         >
           {t("actions.menu")}
-          <CaretDownIcon aria-hidden weight="duotone" />
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {actions.map(action => (
@@ -324,9 +266,13 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
                       : "actions.unhidden",
                   )
                 : t("actions.unchanged"),
-              result.data.changed
-                ? { description: t("actions.recorded") }
-                : undefined,
+              {
+                description: t(
+                  result.data.changed
+                    ? "actions.recorded"
+                    : "actions.unchanged_desc",
+                ),
+              },
             );
           }
           onClose();
@@ -335,7 +281,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
         }}
         open={openConfirming !== null}
         submitVariant={confirming === "hide" ? "destructive" : "default"}
-        textSubmit={t("actions.confirm")}
+        textSubmit={confirming ? t(`actions.${confirming}`) : undefined}
         title={confirming ? t(`actions.confirm_${confirming}`) : undefined}
       />
     </>
@@ -355,8 +301,9 @@ const FieldRow = ({
   </div>
 );
 
-const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
+export const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
   const t = useTranslations("core.moderation.modcp.detail");
+  const tErrors = useTranslations("core.global.errors");
   const fail = useReportFailure();
   const { report } = data;
   const canChange = data.permissions.manage && report.status !== "done";
@@ -364,6 +311,8 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
     ...modcpAssigneesQueryOptions(report.id),
     enabled: canChange,
   });
+  // A retry goes back to pending; the row stays until moderators arrive.
+  const assigneesFailed = !assignees.data && assignees.errorUpdateCount > 0;
   const canTakeIt =
     canChange &&
     data.assignee?.id !== userId &&
@@ -435,7 +384,6 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
             <CaretDownIcon
               aria-hidden
               className="text-muted-foreground size-3.5 shrink-0"
-              weight="duotone"
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">
@@ -461,6 +409,24 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            {assigneesFailed ? (
+              <>
+                <p
+                  className="text-muted-foreground px-2 py-1.5 text-sm text-pretty"
+                  role="alert"
+                >
+                  {t("details.assignees_load_failed")}
+                </p>
+                <DropdownMenuItem
+                  closeOnClick={false}
+                  disabled={assignees.isFetching}
+                  onClick={() => void assignees.refetch()}
+                >
+                  <ArrowClockwiseIcon aria-hidden />
+                  {tErrors("try_again")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
@@ -476,6 +442,7 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
           size="xs"
           variant="link"
         >
+          <UserPlusIcon aria-hidden weight="duotone" />
           {t("details.assign_to_me")}
         </Button>
       ) : null}
@@ -545,6 +512,15 @@ const Visibility = ({ data }: { data: ModcpReportDetail }) => {
   );
 };
 
+export const ReportControls = ({ data, onDone, userId }: ReportContext) => (
+  <div className="flex gap-2">
+    <div className="min-w-0 flex-1">
+      <StatusButton data={data} onDone={onDone} userId={userId} />
+    </div>
+    <ActionsMenu data={data} onDone={onDone} userId={userId} />
+  </div>
+);
+
 export const ReportSidebar = ({
   data,
   onDone,
@@ -557,13 +533,8 @@ export const ReportSidebar = ({
   const author = data.authors.at(0);
 
   return (
-    <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-      <div className="flex gap-2">
-        <div className="min-w-0 flex-1">
-          <StatusButton data={data} onDone={onDone} userId={userId} />
-        </div>
-        <ActionsMenu data={data} onDone={onDone} userId={userId} />
-      </div>
+    <div className="flex flex-col gap-4 @3xl/modcp-detail:sticky @3xl/modcp-detail:top-24">
+      <ReportControls data={data} onDone={onDone} userId={userId} />
       {data.permissions.warn && author ? (
         <WarnAuthorButton
           className="w-full"
@@ -624,7 +595,11 @@ export const ReportSidebar = ({
             </FieldRow>
           ) : null}
           <FieldRow label={t("modcp.detail.details.reason")}>
-            <Chip icon={FlagIcon} tone={REASON_TONE}>
+            <Chip
+              className="h-auto min-h-6 rounded-xl py-1 break-words whitespace-normal"
+              icon={FlagIcon}
+              tone={REASON_TONE}
+            >
               <ReportReasonLabel code={report.reason} />
             </Chip>
           </FieldRow>

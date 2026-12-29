@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { translationReadyChannel } from "@/content/auto-translate/channel";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 import type { RichTextDocument } from "../../content/rich-text/document";
@@ -32,7 +33,13 @@ import {
   contentTranslationSpendUsd,
   fitsContentTranslationBudget,
 } from "./budget";
-import { decideAutoTranslateField, SKIPPED_JOB_BACKOFF_MS } from "./service";
+import { translationScheduler } from "./scheduler";
+import {
+  decideAutoTranslateField,
+  SKIPPED_JOB_BACKOFF_MS,
+  MALFORMED_OUTPUT_BACKOFF_MS,
+  MALFORMED_OUTPUT_REASONS,
+} from "./service";
 import { loadContentTranslationSettings } from "./settings";
 import { autoTranslateTargetKey, loadAutoTranslateTargets } from "./targets";
 
@@ -45,7 +52,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 const BUDGET_CODES = new Set(["AI_BUDGET_EXHAUSTED", "AI_DISABLED"]);
-const SLOT_CODES = new Set(["AI_CONCURRENCY_LIMITED", "AI_RATE_LIMITED"]);
+
 const CONFIG_CODES = new Set([
   "AI_ACTION_DISABLED",
   "AI_MODEL_INCOMPATIBLE",
@@ -56,7 +63,13 @@ const CONFIG_CODES = new Set([
 type Outcome =
   | { kind: "completed"; runId: null | number }
   | { kind: "defer"; status: "pending" | "waiting_budget"; until: Date }
-  | { kind: "failed"; reason: string; retryAt: Date; retrying: boolean }
+  | {
+      kind: "failed";
+      reason: string;
+      retryAt: Date;
+      retrying: boolean;
+      immediate?: boolean;
+    }
   | { kind: "skipped"; reason: string; retryAt?: Date };
 
 type Db = Context["var"]["db"];
@@ -126,7 +139,7 @@ export const finishJob = async (
           }
         : outcome.kind === "failed"
           ? {
-              availableAt: outcome.retryAt,
+              availableAt: outcome.immediate ? sql`now()` : outcome.retryAt,
               reason: outcome.reason.slice(0, 40),
               status: outcome.retrying
                 ? ("pending" as const)
@@ -165,9 +178,48 @@ const readCurrent = async (
 const backoff = (attempts: number) =>
   new Date(Date.now() + Math.min(5 * MINUTE * 2 ** (attempts - 1), 6 * HOUR));
 
+const failFor = (reason: string, ms: number): Outcome => ({
+  kind: "failed",
+  reason,
+  retryAt: new Date(Date.now() + ms),
+  retrying: false,
+});
+
+// Only the first attempt can use the fast path. Reclaiming the job checks
+// the budget again and gives the second attempt a fresh lease.
+const retryNow = (reason: string): Outcome => ({
+  kind: "failed",
+  reason,
+  retryAt: new Date(),
+  retrying: true,
+  immediate: true,
+});
+
+const malformed = (job: Job, reason: string): Outcome =>
+  job.attempts === 1 && job.maxAttempts > 1
+    ? retryNow(reason)
+    : failFor(reason, MALFORMED_OUTPUT_BACKOFF_MS);
+
+const skipForLong = (reason: string): Outcome => ({
+  kind: "skipped",
+  reason,
+  retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
+});
+
+const waitForBudget = (periodEnd: Date): Outcome => {
+  const inAnHour = new Date(Date.now() + HOUR);
+
+  return {
+    kind: "defer",
+    status: "waiting_budget",
+    until: periodEnd < inAnHour ? periodEnd : inAnHour,
+  };
+};
+
 const translateJob = async (
   c: Context<EnvVitNode>,
   job: Job,
+  slotRetry = 0,
 ): Promise<Outcome> => {
   const db = c.get("db");
   const settings = await loadContentTranslationSettings(c);
@@ -205,11 +257,7 @@ const translateJob = async (
     settings,
   });
   if (decision.state !== "missing") {
-    return {
-      kind: "skipped",
-      reason: decision.reason ?? decision.state,
-      retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
-    };
+    return skipForLong(decision.reason ?? decision.state);
   }
 
   const sourceLocale =
@@ -217,6 +265,8 @@ const translateJob = async (
     job.sourceLocaleHint;
   const input = {
     blocks: field.source.blocks,
+    repair:
+      job.reason !== null && MALFORMED_OUTPUT_REASONS.includes(job.reason),
     sourceLocale,
     targetLocale: job.targetLocale,
   };
@@ -225,17 +275,15 @@ const translateJob = async (
     contentTranslateAiAction.measureInput(input) >
       contentTranslateAiAction.defaults.maxInputCharacters
   ) {
-    return {
-      kind: "skipped",
-      reason: "too_long",
-      retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
-    };
+    return skipForLong("too_long");
   }
 
   const ai = c.get("ai");
+  const scheduler = translationScheduler(c.get("core"));
   const request = {
     action: CONTENT_TRANSLATE_AI_ACTION,
-    idempotencyKey: `content-translate:${String(job.id)}:${String(job.attempts)}`,
+    // One per claim: a deferred job gets its attempt back and is called again.
+    idempotencyKey: `content-translate:${String(job.id)}:${String(job.leaseOwner)}:${String(job.attempts)}`,
     input,
     resource: { id: job.recordId, type: job.contentTypeId },
     sourceFingerprint: job.sourceFingerprint,
@@ -244,12 +292,7 @@ const translateJob = async (
   try {
     const estimate = await ai.estimateAsSystem(request);
     if (estimate.maxUsd === null) {
-      return {
-        kind: "failed",
-        reason: "AI_PRICING_MISSING",
-        retryAt: new Date(Date.now() + HOUR),
-        retrying: false,
-      };
+      return failFor("AI_PRICING_MISSING", HOUR);
     }
     const { periodEnd, spentUsd } = await contentTranslationSpendUsd(c);
     if (
@@ -259,16 +302,11 @@ const translateJob = async (
         estimate.maxUsd,
       )
     ) {
-      const inAnHour = new Date(Date.now() + HOUR);
-
-      return {
-        kind: "defer",
-        status: "waiting_budget",
-        until: periodEnd < inAnHour ? periodEnd : inAnHour,
-      };
+      return waitForBudget(periodEnd);
     }
 
     const result = await ai.runAsSystem(request);
+    scheduler.answered();
     let value: RichTextDocument | string;
     try {
       value = (
@@ -281,15 +319,12 @@ const translateJob = async (
         ),
       );
     } catch (error) {
-      return {
-        kind: "failed",
-        reason:
-          error instanceof AutoTranslateSegmentsError
-            ? "invalid_segments"
-            : "invalid_document",
-        retryAt: new Date(Date.now() + 24 * HOUR),
-        retrying: false,
-      };
+      return malformed(
+        job,
+        error instanceof AutoTranslateSegmentsError
+          ? "invalid_segments"
+          : "invalid_document",
+      );
     }
 
     const current = await readCurrent(c, job);
@@ -320,43 +355,56 @@ const translateJob = async (
     const code = isAiError(error) ? error.code : "AI_FAILED";
     if (BUDGET_CODES.has(code)) {
       const { periodEnd } = await contentTranslationSpendUsd(c);
-      const inAnHour = new Date(Date.now() + HOUR);
-
-      return {
-        kind: "defer",
-        status: "waiting_budget",
-        until: periodEnd < inAnHour ? periodEnd : inAnHour,
-      };
+      return waitForBudget(periodEnd);
     }
-    if (SLOT_CODES.has(code)) {
+    // Another instance or system action may hold a slot. Retry only
+    // pre-call refusals, checking visibility and budget again after the wait.
+    const delay = [200, 400, 800, 1600, 2000, 3000][slotRetry];
+    if (code === "AI_CONCURRENCY_LIMITED" && delay !== undefined) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return await translateJob(c, job, slotRetry + 1);
+    }
+    if (code === "AI_RATE_LIMITED") {
       return {
         kind: "defer",
         status: "pending",
-        until: new Date(Date.now() + MINUTE),
+        until: scheduler.hold(MINUTE),
+      };
+    }
+    if (code === "AI_CONCURRENCY_LIMITED") {
+      return {
+        kind: "defer",
+        status: "pending",
+        until: new Date(Date.now() + 1000),
       };
     }
     if (CONFIG_CODES.has(code)) {
-      return {
-        kind: "failed",
-        reason: code,
-        retryAt: new Date(Date.now() + HOUR),
-        retrying: false,
-      };
+      return failFor(code, HOUR);
     }
     if (code === "AI_INPUT_TOO_LARGE") {
-      return {
-        kind: "skipped",
-        reason: "too_long",
-        retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
-      };
+      return skipForLong("too_long");
     }
     if (code === "AI_INVALID_OUTPUT") {
+      return malformed(job, code);
+    }
+
+    if (isAiError(error) && error.quotaWaitMs !== null) {
       return {
-        kind: "failed",
-        reason: code,
-        retryAt: new Date(Date.now() + 24 * HOUR),
-        retrying: false,
+        kind: "defer",
+        status: "pending",
+        until: scheduler.pause(error.quotaWaitMs),
       };
+    }
+
+    // Timeouts may still be billed. Only retry an explicit refusal here.
+    if (
+      job.attempts === 1 &&
+      job.maxAttempts > 1 &&
+      isAiError(error) &&
+      error.providerBusy
+    ) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      return retryNow(code);
     }
 
     const retrying = job.attempts < job.maxAttempts;
@@ -381,6 +429,11 @@ const emitOutcome = async (c: Context, job: Job, outcome: Outcome) => {
   };
   const events = c.get("events");
   if (outcome.kind === "completed") {
+    if (job.requestedBy !== null) {
+      c.get("realtime")?.sendToUser(job.requestedBy, translationReadyChannel, {
+        locale: job.targetLocale,
+      });
+    }
     await events.emit(contentTranslationCompletedEvent, {
       ...target,
       latencyMs: Math.max(0, Date.now() - job.requestedAt.getTime()),
@@ -399,8 +452,8 @@ const emitOutcome = async (c: Context, job: Job, outcome: Outcome) => {
  * Runs queued translation jobs, a couple at a time. Each job is claimed under
  * a lease, re-checked against the current source before and after the model
  * call, and finished only by the worker that still owns it. Jobs that wait for
- * the budget or a free AI slot put the whole queue task off without spending
- * an attempt; they are retried from their stored state. Server-only.
+ * the budget, the provider's quota or a free AI slot put the whole queue task
+ * off without spending an attempt; they are retried from their stored state. Server-only.
  *
  * @throws {QueueDeferError} When a job is waiting, so the queue runs the task
  * again once the earliest one is due.
@@ -408,6 +461,7 @@ const emitOutcome = async (c: Context, job: Job, outcome: Outcome) => {
 export const processAutoTranslateJobs = async (
   c: Context<EnvVitNode>,
   jobIds: readonly number[],
+  manual = false,
 ): Promise<void> => {
   const db = c.get("db");
   const owner = crypto.randomUUID();
@@ -417,7 +471,8 @@ export const processAutoTranslateJobs = async (
     Math.min(WORKER_CONCURRENCY, aiSettings.systemConcurrency),
   );
   const waits: Date[] = [];
-  await runWithConcurrency(jobIds, concurrency, async id => {
+  const scheduler = translationScheduler(c.get("core"));
+  const processJob = async (id: number): Promise<void> => {
     const job = await claimJob(db, id, owner);
     if (!job) {
       const [waiting] = await db
@@ -456,9 +511,26 @@ export const processAutoTranslateJobs = async (
     await emitOutcome(c, job, outcome);
     if (outcome.kind === "defer") waits.push(outcome.until);
     if (outcome.kind === "failed" && outcome.retrying) {
+      if (outcome.immediate) {
+        // Reclaim so the retry has its own attempt, budget check and lease.
+        await processJob(id);
+        return;
+      }
       waits.push(outcome.retryAt);
     }
-  });
+  };
+  await runWithConcurrency(
+    jobIds,
+    concurrency,
+    async id => {
+      await scheduler.run(
+        Math.max(1, aiSettings.systemConcurrency),
+        manual,
+        async () => await processJob(id),
+      );
+    },
+    "stop-on-error",
+  );
 
   if (waits.length > 0) {
     const until = new Date(Math.min(...waits.map(date => date.getTime())));

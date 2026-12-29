@@ -125,7 +125,7 @@ export const TwoFactorSetupScreen = ({
       size="sm"
       variant="link"
     >
-      <SignOutIcon aria-hidden weight="duotone" />
+      <SignOutIcon aria-hidden />
       {t("sign_out")}
     </Button>
   );
@@ -175,11 +175,7 @@ export const TwoFactorSetupScreen = ({
                     size="sm"
                     variant="link"
                   >
-                    <ArrowLeftIcon
-                      aria-hidden
-                      className="rtl:rotate-180"
-                      weight="duotone"
-                    />
+                    <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
                     {tGlobal("go_back")}
                   </Button>
                   {signOutButton}
@@ -191,6 +187,9 @@ export const TwoFactorSetupScreen = ({
                   onEnable={async body => await submit(actions.enable(body))}
                   onEnabled={codes => {
                     setStep({ codes, kind: "codes" });
+                  }}
+                  onExpired={() => {
+                    setStep({ kind: "verify" });
                   }}
                   secret={step.secret}
                   standalone

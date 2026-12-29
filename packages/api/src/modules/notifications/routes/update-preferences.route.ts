@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { updateNotificationPreferences } from "@/models/notifications/preferences";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -16,20 +17,10 @@ export const updateNotificationPreferencesRoute = buildRoute({
       "Save notification preferences, digest schedule and time zone.",
     path: "/preferences",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodUpdateNotificationPreferences },
-        },
-      },
+      body: jsonBody(zodUpdateNotificationPreferences),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ success: z.boolean() }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ success: z.boolean() }), "Saved"),
       400: {
         description: "A type, mode or time zone this site does not offer",
       },

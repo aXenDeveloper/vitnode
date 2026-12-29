@@ -8,49 +8,39 @@ import {
   userEmailVerifiedEvent,
   userPasswordUpdatedEvent,
 } from "@/events/users";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { passwordChangedNotification } from "@/lib/notifications/core-types";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { sendSecurityAlert } from "@/lib/security-alerts";
 import { ForgotPasswordTokenModel, PasswordModel } from "@/models/password";
-import { revokeSessions } from "@/models/session-revoke";
-
-import { USER_PASSWORD_MAX_LENGTH } from "../lib/credential-limits";
+import { finishSessionRevocation } from "@/models/session-revoke";
+import { resetCredentials } from "@/models/user/reset-credentials";
+import { jsonBody } from "@/modules/openapi";
+import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 export const zodChangePasswordSchema = z.object({
-  password: z.string().min(8).max(USER_PASSWORD_MAX_LENGTH).openapi({
-    example: "Test123!",
-  }),
+  password: zodNewPassword,
   userId: z.number().openapi({ example: 123456 }),
   token: z.string().max(512).openapi({ example: "abcdefg12345" }),
 });
 
 export const changePasswordRoute = buildRoute({
   termsAcceptance: "exempt",
+  allowWhenOffline: true,
   route: {
     method: "post",
     description: "Change user password",
     path: "/change-password",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodChangePasswordSchema,
-          },
-        },
-      },
+      body: jsonBody(zodChangePasswordSchema),
     },
     responses: {
       201: {
         description: "Password changed",
       },
       400: {
-        // Thrown by the handler below when the `userId` + `token` +
-        // unexpired-`expiresAt` lookup finds nothing - a wrong link, a spent one,
-        // or one older than thirty minutes. Declared so the status is part of the
-        // route's contract rather than an undocumented throw a client has to
-        // discover: `fetcher()` types `res.status` from this list, so a caller
-        // cannot branch on a status the route does not admit to.
+        // Thrown by the handler. Declared because `fetcher()` types `res.status`
+        // from this list.
         description: "Invalid or expired token",
       },
     },
@@ -64,35 +54,46 @@ export const changePasswordRoute = buildRoute({
     // who reads the table.
     const hashedToken = new ForgotPasswordTokenModel().hashResetToken(token);
 
-    const [user] = await c
-      .get("db")
+    const db = c.get("db");
+    const validToken = () =>
+      and(
+        eq(core_users_forgot_password.userId, userId),
+        eq(core_users_forgot_password.token, hashedToken),
+        gt(core_users_forgot_password.expiresAt, new Date()),
+      );
+    // Avoid a costly derivation on obviously invalid links. Only the conditional
+    // delete inside the transaction grants permission to replace a password.
+    const [candidate] = await db
       .select({ id: core_users_forgot_password.id })
       .from(core_users_forgot_password)
-      .where(
-        and(
-          eq(core_users_forgot_password.userId, userId),
-          eq(core_users_forgot_password.token, hashedToken),
-          gt(core_users_forgot_password.expiresAt, new Date()),
-        ),
-      )
+      .where(validToken())
       .limit(1);
-
-    if (!user) {
-      throw new HTTPException(400, { message: "Invalid token" });
-    }
-
+    if (!candidate) throw new HTTPException(400, { message: "Invalid token" });
     const hashPassword = await new PasswordModel().encryptPassword(password);
-    await Promise.all([
-      c
-        .get("db")
-        .update(core_users)
-        .set({ password: hashPassword })
-        .where(eq(core_users.id, userId)),
-      c
-        .get("db")
+    const { user, revoked } = await db.transaction(async tx => {
+      const [owner] = await tx
+        .select({
+          id: core_users.id,
+          email: core_users.email,
+          emailVerified: core_users.emailVerified,
+        })
+        .from(core_users)
+        .where(eq(core_users.id, userId))
+        .for("update");
+      const [spent] = await tx
         .delete(core_users_forgot_password)
-        .where(eq(core_users_forgot_password.id, user.id)),
-    ]);
+        .where(validToken())
+        .returning({ id: core_users_forgot_password.id });
+      // Placing a hold deletes the link; checked again for one that got through.
+      if (!owner || !spent || (await isAccountHeld(tx, userId)))
+        throw new HTTPException(400, { message: "Invalid token" });
+      await tx
+        .update(core_users)
+        .set({ password: hashPassword, emailVerified: true })
+        .where(eq(core_users.id, userId));
+      return { user: owner, revoked: await resetCredentials(tx, owner) };
+    });
+    await finishSessionRevocation(c, revoked);
     await sendSecurityAlert(c, async notifications =>
       notifications.publish({
         actorId: null,
@@ -104,26 +105,11 @@ export const changePasswordRoute = buildRoute({
     );
     await c.get("events").emit(userPasswordUpdatedEvent, { userId });
 
-    const [confirmed] = await c
-      .get("db")
-      .update(core_users)
-      .set({ emailVerified: true })
-      .where(
-        and(eq(core_users.id, userId), eq(core_users.emailVerified, false)),
-      )
-      .returning({ email: core_users.email });
-    if (confirmed) {
+    if (!user.emailVerified) {
       await c
         .get("events")
-        .emit(userEmailVerifiedEvent, { email: confirmed.email, userId });
+        .emit(userEmailVerifiedEvent, { email: user.email, userId });
     }
-
-    // After the new password is in place, so a failure above cannot sign
-    // somebody out without having changed anything. Whoever reset this password
-    // is doing it because the old credential is not trusted any more, and every
-    // session opened with it is exactly as untrusted - including the attacker's,
-    // which would otherwise outlive the reset by up to ninety days.
-    await revokeSessions(c, { userId });
 
     return c.text("Password changed", 201);
   },

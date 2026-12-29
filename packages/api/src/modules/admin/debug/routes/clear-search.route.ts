@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const zodClearSearchSchema = z.object({
   itemType: z.string().min(1),
@@ -16,24 +17,10 @@ export const clearSearchDebugAdminRoute = buildRoute({
       "Permanently remove the currently indexed documents of one collection that has no registered rebuild indexer.",
     path: "/search/clear",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodClearSearchSchema,
-          },
-        },
-      },
+      body: jsonBody(zodClearSearchSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ cleared: z.boolean() }),
-          },
-        },
-        description: "Collection cleared",
-      },
+      200: json(z.object({ cleared: z.boolean() }), "Collection cleared"),
       409: {
         description: "The collection has a registered rebuild indexer",
       },

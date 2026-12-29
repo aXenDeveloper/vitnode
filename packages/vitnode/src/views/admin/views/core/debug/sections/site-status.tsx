@@ -27,14 +27,14 @@ import { AutoFormEditor } from "@/components/form/fields/editor";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useFormApi } from "@/components/ui/form";
 import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { useFormApi } from "@/components/ui/form";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -87,7 +87,7 @@ const Reveal = ({
       "grid transition-[grid-template-rows,opacity,translate] will-change-transform motion-reduce:transition-none",
       open
         ? "translate-y-0 grid-rows-[1fr] opacity-100 duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
-        : "grid-rows-[0fr] opacity-0 duration-180 ease-[cubic-bezier(0.4,0,1,1)]",
+        : "grid-rows-[0fr] opacity-0 duration-180 ease-[cubic-bezier(0.32,0.72,0,1)]",
       !open && (from === "above" ? "-translate-y-1" : "translate-y-1"),
     )}
     inert={!open}
@@ -100,7 +100,7 @@ const StatusIcon = ({ offline }: { offline: boolean }) => {
   const icon =
     "absolute inset-0 m-auto size-5 transition-[opacity,scale,filter] motion-reduce:transition-none";
   const shown = "blur-none scale-100 opacity-100 duration-200 ease-out";
-  const hidden = "blur-xs scale-75 opacity-0 duration-150 ease-in";
+  const hidden = "blur-xs scale-75 opacity-0 duration-150 ease-out";
 
   return (
     <span
@@ -129,9 +129,9 @@ const StatusHeader = ({ data }: { data: AdminSiteStatus }) => {
   const { offline } = useFormValues();
 
   return (
-    <FrameHeader className="grid-cols-[auto_1fr] gap-y-0.5">
+    <CardHeader className="grid-cols-[auto_1fr] gap-y-0.5">
       <StatusIcon offline={offline} />
-      <FrameTitle className="col-start-2 flex min-w-0 flex-wrap items-center gap-2">
+      <CardTitle className="col-start-2 flex min-w-0 flex-wrap items-center gap-2">
         <ValueSwap swapKey={String(offline)}>
           {offline ? t("status.offline") : t("status.online")}
         </ValueSwap>
@@ -143,8 +143,8 @@ const StatusHeader = ({ data }: { data: AdminSiteStatus }) => {
             {t("status.not_saved")}
           </Badge>
         )}
-      </FrameTitle>
-      <FrameDescription className="col-start-2">
+      </CardTitle>
+      <CardDescription className="col-start-2">
         {data.changedAt ? (
           <>
             {t("status.last_switched")} <DateFormat date={data.changedAt} />
@@ -155,8 +155,8 @@ const StatusHeader = ({ data }: { data: AdminSiteStatus }) => {
         ) : (
           t("status.never")
         )}
-      </FrameDescription>
-    </FrameHeader>
+      </CardDescription>
+    </CardHeader>
   );
 };
 
@@ -199,7 +199,7 @@ const SaveFooter = ({ data }: { data: AdminSiteStatus }) => {
         <p aria-live="polite" className="text-muted-foreground text-sm">
           {isDirty ? t("unsaved") : null}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             disabled={isSubmitting}
             onClick={() => form.reset()}
@@ -235,7 +235,6 @@ export const SiteStatusFrame = ({
   onSave: (values: SiteStatusUpdate) => Promise<AdminMutationResult<true>>;
 }) => {
   const t = useTranslations("admin.system.site_status");
-  const tError = useTranslations("core.global.errors");
   const defaultLanguage = getVitNodeConfig().i18n.defaultLocale;
 
   const formSchema = z
@@ -289,11 +288,11 @@ export const SiteStatusFrame = ({
       showCountdown: values.showCountdown,
     });
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("errors.save_title"), {
         description:
-          result.error.status === 400 && result.error.message
-            ? result.error.message
-            : tError("internal_server_error"),
+          result.error.status === 400
+            ? t("errors.rejected")
+            : t("errors.save_desc"),
       });
 
       return;
@@ -319,6 +318,7 @@ export const SiteStatusFrame = ({
               {...props}
               description={t("form.offline.desc")}
               disabled={!canManage}
+              className="border-0 [&_label]:text-sm [&>div]:flex-row-reverse [&>div]:p-0"
               label={t("form.offline.label")}
             />
           ),
@@ -362,27 +362,27 @@ export const SiteStatusFrame = ({
       ]}
       formSchema={formSchema}
       layout={rendered => (
-        <Frame
+        <Card
           aria-label={t("title")}
           className="scroll-mt-4"
           id={SITE_STATUS_ANCHOR}
           render={<section />}
         >
           <StatusHeader data={data} />
-          <FramePanel>
-            <div className="flex flex-col p-4">
+          <CardPanel>
+            <div className="flex flex-col px-4 py-3">
               {rendered.offline}
               <OfflineDetails>
                 {rendered.message}
-                <div className="grid items-start gap-4 sm:grid-cols-2">
+                <div className="grid items-start gap-4 @2xl/debug-panel:grid-cols-2">
                   {rendered.opensAt}
                   {rendered.showCountdown}
                 </div>
               </OfflineDetails>
             </div>
-          </FramePanel>
+          </CardPanel>
           {canManage ? <SaveFooter data={data} /> : null}
-        </Frame>
+        </Card>
       )}
       onSubmit={onSubmit}
     />

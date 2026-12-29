@@ -3,6 +3,8 @@ import type { Context } from "hono";
 import { z } from "@hono/zod-openapi";
 import { inArray, sql } from "drizzle-orm";
 
+import type { SanctionImpact } from "@/lib/moderation/sanctions/policy";
+
 import {
   core_moderation_sanctions,
   core_moderation_warnings,
@@ -11,6 +13,7 @@ import { containsLikePattern } from "@/lib/api/like-pattern";
 import { findReportTarget } from "@/lib/moderation/registry";
 import {
   isSanctionActiveAt,
+  SANCTION_TYPES,
   WARNING_STATUSES,
   warningStatusAt,
 } from "@/lib/moderation/warnings";
@@ -48,10 +51,41 @@ export const ownSanctionSchema = z.object({
   endsAt: z.date().nullable(),
   revoked: z.boolean(),
   liftedAt: z.date().nullable(),
+  type: z.enum(SANCTION_TYPES),
   warningId: z.number().nullable(),
 });
 
-export const OWN_HISTORY_KINDS = ["warning", "suspension"] as const;
+/**
+ * What applies to the member now, one entry per type, strongest first - from
+ * their account and their roles together. Says whether a role is behind it, not
+ * which: some roles are hidden, and their history before the member joined is
+ * not theirs.
+ */
+export const ownRestrictionSchema = z.object({
+  /** The latest end; `null` while any is without one. */
+  endsAt: z.date().nullable(),
+  fromAccount: z.boolean(),
+  fromRole: z.boolean(),
+  type: z.enum(SANCTION_TYPES),
+});
+
+export const serializeOwnRestriction = ({
+  endsAt,
+  sources,
+  type,
+}: SanctionImpact): z.infer<typeof ownRestrictionSchema> => ({
+  endsAt,
+  fromAccount: sources.some(source => source.scope === "account"),
+  fromRole: sources.some(source => source.scope === "role"),
+  type,
+});
+
+/** `suspension` keeps its meaning; the lighter sanctions are `restriction`. */
+export const OWN_HISTORY_KINDS = [
+  "warning",
+  "suspension",
+  "restriction",
+] as const;
 
 export const OWN_HISTORY_STATUSES = [
   "active",
@@ -66,6 +100,7 @@ export const OWN_HISTORY_PAGE_SIZE = 10;
 export const ownHistoryItemSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("warning"), warning: ownWarningSchema }),
   z.object({ kind: z.literal("suspension"), suspension: ownSanctionSchema }),
+  z.object({ kind: z.literal("restriction"), restriction: ownSanctionSchema }),
 ]);
 
 export const serializeOwnWarnings = async (
@@ -117,6 +152,7 @@ export const serializeOwnSanction = (
   endsAt: row.endsAt,
   revoked: row.revokedAt !== null,
   liftedAt: row.revokedAt,
+  type: row.type,
   warningId: row.warningId,
 });
 
@@ -160,7 +196,7 @@ export const loadOwnHistoryPage = async (
         : sql``
     }
     union all
-    select 'suspension' as kind, ${s.id} as id, ${s.startsAt} as at, 0 as points,
+    select case when ${s.type} = 'suspension' then 'suspension' else 'restriction' end as kind, ${s.id} as id, ${s.startsAt} as at, 0 as points,
       case
         when ${s.revokedAt} is not null then 'lifted'
         when ${s.startsAt} <= ${at} and (${s.endsAt} is null or ${s.endsAt} > ${at}) then 'active'
@@ -213,7 +249,7 @@ export const loadOwnHistoryPage = async (
   const pageResult = page === query.page ? speculativePage : await pageAt(page);
   const refs = [...pageResult].map(row => ({ id: row.id, kind: row.kind }));
   const warningIds = refs.filter(r => r.kind === "warning").map(r => r.id);
-  const sanctionIds = refs.filter(r => r.kind === "suspension").map(r => r.id);
+  const sanctionIds = refs.filter(r => r.kind !== "warning").map(r => r.id);
 
   const [warningRows, sanctionRows]: [WarningRow[], SanctionRow[]] =
     await Promise.all([
@@ -240,9 +276,12 @@ export const loadOwnHistoryPage = async (
 
       return warning ? [{ kind: "warning", warning }] : [];
     }
-    const suspension = sanctions.get(ref.id);
+    const sanction = sanctions.get(ref.id);
+    if (!sanction) return [];
 
-    return suspension ? [{ kind: "suspension", suspension }] : [];
+    return ref.kind === "suspension"
+      ? [{ kind: "suspension", suspension: sanction }]
+      : [{ kind: "restriction", restriction: sanction }];
   });
 
   return { items, page, total };

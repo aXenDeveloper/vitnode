@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { ContentFormDialog } from "@/views/admin/views/content/actions/form-dialog";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import {
   contentFieldSkeletonOverrides,
   ContentFormSkeleton,
@@ -34,7 +35,7 @@ export const ContentAdminFormDialog = ({
 
   return (
     <ContentFormDialog
-      description={t("desc", { name: singular })}
+      description={t("desc", contentNounArgs(singular))}
       form={
         <ContentFormHost>
           <ContentDialogForm
@@ -68,7 +69,7 @@ export const ContentAdminFormDialog = ({
       surface={
         entry.definition.admin[action].mode === "sheet" ? "sheet" : "dialog"
       }
-      title={t("title", { name: singular })}
+      title={t("title", contentNounArgs(singular))}
     >
       {React.isValidElement(children) ? children : undefined}
     </ContentFormDialog>

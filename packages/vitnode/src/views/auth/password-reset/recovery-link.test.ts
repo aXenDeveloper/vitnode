@@ -14,8 +14,7 @@ describe("parsing a recovery link", () => {
   });
 
   it("accepts a userId that is already a number", () => {
-    // A route's `validateSearch` may well have coerced it before this sees it,
-    // and a raw query string hands over a string.
+    // `validateSearch` may have coerced it already; a raw query is a string.
     expect(parseRecoveryLink({ token: TOKEN, userId: 123 })).toEqual({
       token: TOKEN,
       userId: 123,
@@ -64,14 +63,8 @@ describe("parsing a recovery link", () => {
     expect(parseRecoveryLink({ token, userId: "123" })).toBeNull();
   });
 
-  /**
-   * The same rejections, for a `userId` that arrives as a **number**.
-   *
-   * Which is the ordinary case on TanStack Start: the router's default search
-   * parsing is `JSON.parse` per value, so `?userId=1.5` reaches this as `1.5`
-   * and never as `"1.5"` - it does not go through the digit pattern at all, and
-   * the integer, sign and range checks after the coercion are what stop it.
-   */
+  // The router parses search values with `JSON.parse`, so `?userId=1.5` arrives
+  // as a number and skips the digit pattern; the later checks must stop it.
   it.each([
     ["a fractional number", 1.5],
     ["zero", 0],
@@ -83,14 +76,8 @@ describe("parsing a recovery link", () => {
     expect(parseRecoveryLink({ token: TOKEN, userId })).toBeNull();
   });
 
-  /**
-   * The edge of the accepted range, from both spellings.
-   *
-   * `Number.MAX_SAFE_INTEGER` is the last id two different accounts cannot share
-   * a representation of, so it is in and the next one is out - and the string
-   * form has to agree with the number form, because the coercion is where a
-   * larger value collapses onto a smaller one.
-   */
+  // Past `Number.MAX_SAFE_INTEGER` two accounts could share one number, and the
+  // string form collapses in the coercion, so both forms must stop there.
   it.each([
     ["as a number", Number.MAX_SAFE_INTEGER],
     ["as a string", String(Number.MAX_SAFE_INTEGER)],
@@ -101,12 +88,7 @@ describe("parsing a recovery link", () => {
     });
   });
 
-  /**
-   * The shortest and longest tokens the bounds allow.
-   *
-   * Pinned because the bounds are inclusive and an off-by-one either way would
-   * be invisible against a real 43-character token.
-   */
+  // The bounds are inclusive; a real 43-character token would hide an off-by-one.
   it.each([
     ["the shortest allowed", "a".repeat(16)],
     ["the longest allowed", "a".repeat(512)],

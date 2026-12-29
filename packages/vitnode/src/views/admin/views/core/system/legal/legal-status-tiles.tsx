@@ -6,16 +6,16 @@ import {
   CheckCircleIcon,
   EyeIcon,
   FileTextIcon,
-  InfoIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
+import { useId } from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
+import { AutoFormTip } from "@/components/form/common/tip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import type {
@@ -160,12 +160,13 @@ const Metric = ({
   share,
 }: {
   indicatorClassName?: string;
-  /** Explains the number, behind an (i) button with a tooltip. */
+  /** Explains the number, behind a question mark that opens on tap too. */
   info?: string;
   label: string;
   share: number;
 }) => {
   const format = useFormatter();
+  const labelId = useId();
 
   return (
     <Progress
@@ -177,21 +178,17 @@ const Metric = ({
         <span className="text-foreground text-2xl font-semibold tracking-tight tabular-nums">
           {format.number(share / 100, { style: "percent" })}
         </span>
-        <span className="text-muted-foreground min-w-0 truncate text-sm">
+        <span
+          className="text-muted-foreground min-w-0 truncate text-sm"
+          id={labelId}
+        >
           {label}
         </span>
       </ProgressLabel>
       {info ? (
-        <TooltipWithContent className="max-w-64 text-pretty" text={info}>
-          <Button
-            aria-label={info}
-            className="text-muted-foreground -ms-2"
-            size="icon-xs"
-            variant="ghost"
-          >
-            <InfoIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <AutoFormTip className="self-center" labelId={labelId}>
+          {info}
+        </AutoFormTip>
       ) : null}
     </Progress>
   );
@@ -221,18 +218,15 @@ export const LegalStatusTiles = ({
     const label = t("view_version", { version: version.version });
 
     return (
-      <TooltipWithContent text={label}>
-        <Button
-          aria-label={label}
-          onClick={() => {
-            onOpenVersion(version.version);
-          }}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <EyeIcon aria-hidden="true" weight="duotone" />
-        </Button>
-      </TooltipWithContent>
+      <IconAction
+        onClick={() => {
+          onOpenVersion(version.version);
+        }}
+        size="icon-sm"
+        tooltip={label}
+      >
+        <EyeIcon aria-hidden="true" weight="duotone" />
+      </IconAction>
     );
   };
 
@@ -248,119 +242,124 @@ export const LegalStatusTiles = ({
   );
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-      {effective ? (
-        <Tile
-          action={viewButton(effective)}
-          footer={
-            kind === "terms" && effective.action === "require" ? (
-              <Metric
-                indicatorClassName="bg-success"
-                info={t(`desc_${kind}`)}
-                label={t("tiles.accepted_of", {
-                  count: effective.acceptances,
-                  total: recipientsOf(effective),
-                })}
-                share={shareOf(effective.acceptances, recipientsOf(effective))}
-              />
-            ) : (
-              emailsMetric(effective, t(`desc_${kind}`))
-            )
-          }
-          label={t("tiles.effective")}
-          subtitle={t("version_number", { version: effective.version })}
-          surface="primary"
-          tone="effective"
-        >
-          <VersionTitle size="lg" version={effective} />
-          <Meta icon={CalendarIcon}>
-            {t("tiles.since", {
-              date: formatLegalDay(effective.effectiveAt, locale),
-            })}
-          </Meta>
-        </Tile>
-      ) : (
-        <Tile label={t("tiles.effective")} surface="empty" tone="effective">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {t("no_effective")}
-          </p>
-        </Tile>
-      )}
-
-      {upcoming ? (
-        <Tile
-          action={viewButton(upcoming)}
-          footer={emailsMetric(upcoming)}
-          label={t("tiles.upcoming")}
-          subtitle={t("version_number", { version: upcoming.version })}
-          tone="upcoming"
-        >
-          <VersionTitle version={upcoming} />
-          <Meta icon={CalendarIcon}>
-            {t("tiles.takes_effect", {
-              date: formatLegalDay(upcoming.effectiveAt, locale),
-              days: Math.max(
-                1,
-                Math.ceil(
-                  (Date.parse(upcoming.effectiveAt) - Date.parse(serverNow)) /
-                    DAY_MS,
-                ),
-              ),
-            })}
-          </Meta>
-        </Tile>
-      ) : (
-        <Tile label={t("tiles.upcoming")} surface="empty" tone="upcoming">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {t("tiles.no_upcoming")}
-          </p>
-        </Tile>
-      )}
-
-      {draft.revision > 0 && !draft.announcedVersion ? (
-        <Tile
-          footer={
-            draft.updatedAt ? (
-              <span className="flex items-center gap-2">
-                <Avatar size="sm">
-                  <AvatarFallback>
-                    {initialsOf(draft.updatedBy?.name ?? "-")}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="text-muted-foreground min-w-0 truncate text-xs">
-                  {t("draft_updated", {
-                    date: formatLegalDay(draft.updatedAt, locale),
-                    name: draft.updatedBy?.name ?? "-",
+    <div className="@container/legal-tiles">
+      <div className="grid grid-cols-1 gap-3 @lg/legal-tiles:grid-cols-2 @3xl/legal-tiles:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] @max-3xl/legal-tiles:@lg/legal-tiles:[&>*:first-child]:col-span-2">
+        {effective ? (
+          <Tile
+            action={viewButton(effective)}
+            footer={
+              kind === "terms" && effective.action === "require" ? (
+                <Metric
+                  indicatorClassName="bg-success"
+                  info={t(`desc_${kind}`)}
+                  label={t("tiles.accepted_of", {
+                    count: effective.acceptances,
+                    total: recipientsOf(effective),
                   })}
+                  share={shareOf(
+                    effective.acceptances,
+                    recipientsOf(effective),
+                  )}
+                />
+              ) : (
+                emailsMetric(effective, t(`desc_${kind}`))
+              )
+            }
+            label={t("tiles.effective")}
+            subtitle={t("version_number", { version: effective.version })}
+            surface="primary"
+            tone="effective"
+          >
+            <VersionTitle size="lg" version={effective} />
+            <Meta icon={CalendarIcon}>
+              {t("tiles.since", {
+                date: formatLegalDay(effective.effectiveAt, locale),
+              })}
+            </Meta>
+          </Tile>
+        ) : (
+          <Tile label={t("tiles.effective")} surface="empty" tone="effective">
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t("no_effective")}
+            </p>
+          </Tile>
+        )}
+
+        {upcoming ? (
+          <Tile
+            action={viewButton(upcoming)}
+            footer={emailsMetric(upcoming)}
+            label={t("tiles.upcoming")}
+            subtitle={t("version_number", { version: upcoming.version })}
+            tone="upcoming"
+          >
+            <VersionTitle version={upcoming} />
+            <Meta icon={CalendarIcon}>
+              {t("tiles.takes_effect", {
+                date: formatLegalDay(upcoming.effectiveAt, locale),
+                days: Math.max(
+                  1,
+                  Math.ceil(
+                    (Date.parse(upcoming.effectiveAt) - Date.parse(serverNow)) /
+                      DAY_MS,
+                  ),
+                ),
+              })}
+            </Meta>
+          </Tile>
+        ) : (
+          <Tile label={t("tiles.upcoming")} surface="empty" tone="upcoming">
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t("tiles.no_upcoming")}
+            </p>
+          </Tile>
+        )}
+
+        {draft.revision > 0 && !draft.announcedVersion ? (
+          <Tile
+            footer={
+              draft.updatedAt ? (
+                <span className="flex items-center gap-2">
+                  <Avatar size="sm">
+                    <AvatarFallback>
+                      {initialsOf(draft.updatedBy?.name ?? "-")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-muted-foreground min-w-0 truncate text-xs">
+                    {t("draft_updated", {
+                      date: formatLegalDay(draft.updatedAt, locale),
+                      name: draft.updatedBy?.name ?? "-",
+                    })}
+                  </span>
                 </span>
-              </span>
-            ) : null
-          }
-          label={t("draft")}
-          subtitle={t("draft_revision", { revision: draft.revision })}
-          surface="quiet"
-          tone="draft"
-        >
-          <p className="text-base leading-snug font-semibold">
-            {t("tiles.not_announced")}
-          </p>
-          <span className="flex flex-wrap gap-1.5 pt-1">
-            {draft.languages.map(code => (
-              <Badge key={code} variant="outline">
-                {languageName(code, locale)}
-              </Badge>
-            ))}
-          </span>
-        </Tile>
-      ) : (
-        <Tile label={t("draft")} surface="empty" tone="draft">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {draft.announcedVersion
-              ? t("draft_announced", { version: draft.announcedVersion })
-              : t("tiles.no_draft")}
-          </p>
-        </Tile>
-      )}
+              ) : null
+            }
+            label={t("draft")}
+            subtitle={t("draft_revision", { revision: draft.revision })}
+            surface="quiet"
+            tone="draft"
+          >
+            <p className="text-base leading-snug font-semibold">
+              {t("tiles.not_announced")}
+            </p>
+            <span className="flex flex-wrap gap-1.5 pt-1">
+              {draft.languages.map(code => (
+                <Badge key={code} variant="outline">
+                  {languageName(code, locale)}
+                </Badge>
+              ))}
+            </span>
+          </Tile>
+        ) : (
+          <Tile label={t("draft")} surface="empty" tone="draft">
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {draft.announcedVersion
+                ? t("draft_announced", { version: draft.announcedVersion })
+                : t("tiles.no_draft")}
+            </p>
+          </Tile>
+        )}
+      </div>
     </div>
   );
 };

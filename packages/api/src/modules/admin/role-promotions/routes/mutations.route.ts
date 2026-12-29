@@ -12,7 +12,8 @@ import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { checkPromotionRule } from "@/lib/role-promotions/engine";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   zodPromotionRuleInput,
@@ -36,10 +37,7 @@ export const createPromotionRuleAdminRoute = buildRoute({
     path: "/",
     description: "Create a promotion rule; it runs last (Admin only)",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodPromotionRuleInput } },
-      },
+      body: jsonBody(zodPromotionRuleInput),
     },
     responses: {
       201: json(z.object({ id: z.number() }), "Rule created"),
@@ -86,10 +84,7 @@ export const updatePromotionRuleAdminRoute = buildRoute({
       "Edit a promotion rule. Members it already promoted keep their roles (Admin only)",
     request: {
       params: zodRuleIdParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodPromotionRuleInput } },
-      },
+      body: jsonBody(zodPromotionRuleInput),
     },
     responses: {
       200: json(z.object({ id: z.number() }), "Rule updated"),
@@ -188,16 +183,11 @@ export const reorderPromotionRulesAdminRoute = buildRoute({
     path: "/reorder",
     description: "Set the order promotion rules run in (Admin only)",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              ids: z.array(z.number().int().positive()).min(1).max(500),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          ids: z.array(z.number().int().positive()).min(1).max(500),
+        }),
+      ),
     },
     responses: {
       200: json(z.object({ ids: z.array(z.number()) }), "Rules reordered"),

@@ -1,0 +1,213 @@
+---
+title: Import containers
+description: Create forums or other containers from an import script with their access and publishing rules already in force, and bring in drafts that still wait for approval.
+icon: FolderLock
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import forumRestricted from "./access-forum-restricted.webp";
+
+`createIn` creates a container, its [access rules](/docs/content-engine/access) and its [publishing rules](/docs/content-engine/container-policies) in your transaction. Nobody can see a private forum before it is private.
+
+The examples continue [Import archived content](/docs/content-engine/historical-content) and use its `archive` plugin. Create the containers before the posts, in a transaction of their own.
+
+<Steps>
+
+<Step>
+
+### Remember which forum became which
+
+Add a table to the plugin, build it and [run the migration](/docs/content-engine/database#generate-and-apply-a-migration):
+
+```ts title="plugins/archive/src/database/forums.ts"
+import type { ContentAccessScopeRules } from "@vitnode/api/content";
+
+import { camelCase } from "drizzle-orm/pg-core";
+
+export const archive_forums = camelCase.table.withRLS("archive_forums", t => ({
+  sourceId: t.varchar({ length: 64 }).primaryKey(),
+  forumId: t.integer(),
+  access: t.jsonb().$type<ContentAccessScopeRules>(), // what the import stored
+}));
+```
+
+</Step>
+
+<Step>
+
+### Create the forum with its rules
+
+Every action needs an answer: an audience, or `"inherit"` for what the parent says. A missing one is refused, so a rule your import doesn't understand can't open a forum.
+
+```ts title="plugins/archive/src/lib/import-forum.ts"
+import type {
+  ContentAccessScopeRules,
+  ContentContainerPolicyOverrides,
+} from "@vitnode/api/content";
+import type { Context } from "hono";
+
+import {
+  CONTENT_SYSTEM_ACTOR,
+  createContentContainerService,
+  dispatchContentHistoricalMaintenance,
+} from "@vitnode/api/content/server";
+import { forumContainers } from "@vitnode/forum/content/forums";
+import { eq } from "drizzle-orm";
+
+import { archive_forums } from "@/database/forums";
+import { archive_tasks } from "@/database/imports";
+
+export interface ArchiveForum {
+  access: ContentAccessScopeRules;
+  name: string;
+  /** The id of a forum imported before, or `null` at the top. */
+  parentId: null | number;
+  policies: ContentContainerPolicyOverrides;
+  slug: string;
+  sourceId: string;
+}
+
+/** The forum's id, whether this run created it or an earlier one. */
+export const importForum = async (
+  c: Context,
+  { access, name, parentId, policies, slug, sourceId }: ArchiveForum,
+): Promise<number> =>
+  await c.get("db").transaction(async tx => {
+    // Claim it. Another import that holds it is waited for here.
+    const claimed = await tx
+      .insert(archive_forums)
+      .values({ sourceId })
+      .onConflictDoNothing()
+      .returning({ sourceId: archive_forums.sourceId });
+    if (claimed.length === 0) {
+      const [known] = await tx
+        .select({ forumId: archive_forums.forumId })
+        .from(archive_forums)
+        .where(eq(archive_forums.sourceId, sourceId));
+      if (!known?.forumId) throw new Error(`${sourceId} has no forum.`);
+
+      return known.forumId;
+    }
+
+    const forums = createContentContainerService(c, {
+      definition: forumContainers,
+      pluginId: "@vitnode/forum",
+    });
+    const { maintenance, record } = await forums.createIn(
+      tx,
+      { name, parentId, slug },
+      { access, actor: CONTENT_SYSTEM_ACTOR, policies },
+    );
+
+    await tx
+      .update(archive_forums)
+      .set({ access, forumId: record.id })
+      .where(eq(archive_forums.sourceId, sourceId));
+    // The running app refreshes its caches after the commit.
+    const tasks = await dispatchContentHistoricalMaintenance(c, [maintenance], {
+      tx,
+    });
+    await tx
+      .insert(archive_tasks)
+      .values(tasks.map(({ items, taskId }) => ({ items, taskId })));
+
+    return record.id;
+  });
+```
+
+</Step>
+
+<Step>
+
+### Say who gets in
+
+Call it from the script, before the threads. This forum is listed for everyone, but only members read it. New topics wait for a moderator, replies don't:
+
+```ts title="apps/api/src/import-archive.ts (excerpt)"
+const forumId = await withServerContext(
+  vitNodeApiConfig,
+  async c =>
+    await importForum(c, {
+      access: {
+        view: { mode: "everyone" },
+        read: { mode: "members" },
+        create: { mode: "members" },
+        comment: { mode: "members" },
+        downloadAttachments: { mode: "members" },
+      },
+      name: "Members' lounge",
+      parentId: null,
+      policies: { "forum.topic": { publish: "approve" } },
+      slug: "members-lounge",
+      sourceId: "forum:4",
+    }),
+);
+```
+
+| The old site says | Store |
+| --- | --- |
+| Some groups may | `{ mode: "roles", roleIds: [7, 12] }` |
+| Some groups and guests may | `{ mode: "roles", roleIds: [7, 12], includeGuests: true }`. The guest role itself is refused |
+| Everybody except one group | An audience only lists who gets in, so list the roles that are left |
+| Nobody, or something you can't translate | `{ mode: "roles", roleIds: [] }` |
+
+A forum inside another one is never more open than its parents. Members with a root role follow the rules like everybody else.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open the forum list signed out. The new forum has a lock, and its topics ask you to sign in:
+
+<ImgDocs
+  src={forumRestricted}
+  alt="The forum list with a Members' lounge forum that shows a lock instead of a topic count"
+/>
+
+In **AdminCP → Forum → Forums**, **Edit access** and **Publishing rules** show what you imported. **AdminCP → Staff → Administrators → Logs** has one entry for the forum and one for its access rules, both by the system.
+
+## Change the rules later
+
+`setContentAccessRules` replaces the rules of a container that exists. Pass the rules you stored last as `expected`. If an administrator changed them since, it answers `conflict` and writes nothing:
+
+```ts
+const result = await setContentAccessRules(
+  c,
+  tx,
+  { family: "forum.forums", scopeId: forumId },
+  rules,
+  { actor: CONTENT_SYSTEM_ACTOR, expected: stored.access },
+);
+if (result.status === "applied") {
+  await dispatchContentHistoricalMaintenance(c, [result.maintenance], { tx });
+}
+```
+
+## Drafts that wait for approval
+
+A post that nobody had approved on the old site stays unpublished. Leave `publishedAt` out of its `state`, then put the draft in the approval queue with its original date:
+
+```ts
+const { row } = await topics.createHistorical(
+  { author: memberId, body, forum: forumId, title },
+  { actor: CONTENT_SYSTEM_ACTOR, state: { createdAt: writtenAt }, tx },
+);
+const result = await submitContentHistoricalDraft(
+  c,
+  tx,
+  { contentTypeId: "forum.topic", itemId: row.id },
+  { submittedAt: writtenAt },
+);
+if (result.status === "conflict") throw new Error(result.reason);
+```
+
+Moderators find it in **ModCP → Approvals** and aren't notified about it. The forum's own publishing rules don't matter here: they are for new posts. Approving it publishes it as of that day and tells the author, like any other approval.
+
+A proposed edit of a published post can't be imported.
+
+## Related
+
+- [Historical content API](/docs/content-engine/historical-content-api#containers-and-access-rules): results, errors and what stays quiet
+- [Recover an import](/docs/content-engine/historical-content-recovery): what survives a failure

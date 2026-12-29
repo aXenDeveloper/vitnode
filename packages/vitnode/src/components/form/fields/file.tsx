@@ -1,34 +1,29 @@
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react/ssr";
-import { useMutation } from "@tanstack/react-query";
-import {
-  fileAcceptAttribute,
-  fileFormatLabels,
-  validateFile,
-} from "@vitnode/api/lib/file-constraints";
-import { formatBytes } from "@vitnode/api/lib/format-bytes";
+import { fileAcceptAttribute } from "@vitnode/api/lib/file-constraints";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { AlertReveal } from "@/components/ui/alert-reveal";
 import { AttachmentAction } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl, useFormPendingUpload } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { AutoFormFileValue } from "./file-shared";
 import type { FileUploadOptions } from "./file-upload-queue";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { AutoFormFileDisplayContext } from "./file-display";
 import {
   FileCard,
   FileDropzone,
   FileError,
+  FilePickerPrompt,
   isImageFile,
   resolveFormFiles,
-  useUploadFailureMessage,
 } from "./file-shared";
+import { useFileUpload } from "./use-file-upload";
 
 export type { AutoFormFileDisplay } from "./file-display";
 export { AutoFormFileDisplayContext } from "./file-display";
@@ -70,112 +65,6 @@ const fileFieldState = ({
   return hasFile ? "done" : "idle";
 };
 
-const useFileUpload = ({
-  constraints,
-  onStored,
-  onUpload,
-}: {
-  constraints: Parameters<typeof validateFile>[0] & { maxBytes: number };
-  onStored: (stored: AutoFormFileValue) => void;
-  onUpload: AutoFormFileProps["onUpload"];
-}) => {
-  const t = useTranslations("core.global.file");
-  const failureMessage = useUploadFailureMessage();
-  const [rejected, setRejected] = React.useState<null | string>(null);
-  const [progress, setProgress] = React.useState<null | number>(null);
-  const controllerRef = React.useRef<AbortController | null>(null);
-  const formats = fileFormatLabels(constraints);
-
-  const upload = useMutation({
-    mutationFn: async (chosen: File) => {
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      setProgress(null);
-
-      const stored = await onUpload(chosen, {
-        onProgress: fraction => {
-          if (!controller.signal.aborted) {
-            setProgress(Math.min(1, Math.max(0, fraction)));
-          }
-        },
-        signal: controller.signal,
-      });
-      controller.signal.throwIfAborted();
-
-      return stored;
-    },
-    retry: false,
-    onSuccess: stored => {
-      setRejected(null);
-      onStored(stored);
-    },
-  });
-
-  const errorMessage =
-    rejected ??
-    failureMessage({
-      attempted: upload.variables,
-      error: upload.error,
-      formats,
-      maxBytes: constraints.maxBytes,
-    });
-
-  const pick = (chosen: File | undefined) => {
-    if (!chosen) return;
-
-    const rejection = validateFile(constraints, {
-      mimeType: chosen.type,
-      name: chosen.name,
-      size: chosen.size,
-    });
-    if (rejection) {
-      upload.reset();
-      setRejected(
-        rejection.reason === "size"
-          ? t("errors.too_large", {
-              max: formatBytes(constraints.maxBytes),
-              size: rejection.value,
-            })
-          : t("errors.wrong_format", {
-              formats: formats.join(", "),
-              value: rejection.value,
-            }),
-      );
-
-      return;
-    }
-
-    setRejected(null);
-    upload.mutate(chosen);
-  };
-
-  const cancel = () => {
-    controllerRef.current?.abort();
-    upload.reset();
-    setProgress(null);
-  };
-
-  const retry = () => {
-    if (upload.variables) upload.mutate(upload.variables);
-  };
-
-  const reset = () => {
-    upload.reset();
-    setRejected(null);
-  };
-
-  return {
-    cancel,
-    errorMessage,
-    pick,
-    progress,
-    rejected,
-    reset,
-    retry,
-    upload,
-  };
-};
-
 /**
  * A single-file upload for an `AutoForm` field that stores a file id (or
  * `null` after removal). The file is uploaded as soon as it is picked, through
@@ -193,12 +82,6 @@ export const AutoFormFile = ({
   onUpload,
   otherProps: { isOptional },
   tip,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element below. A file is never localized.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
 }: AutoFormFileProps) => {
   const t = useTranslations("core.global.file");
   const display = React.use(AutoFormFileDisplayContext);
@@ -226,6 +109,8 @@ export const AutoFormFile = ({
     onUpload,
   });
 
+  useFormPendingUpload(upload.isPending);
+
   const remove = () => {
     reset();
     field.onChange(null);
@@ -243,32 +128,28 @@ export const AutoFormFile = ({
       : null;
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          className={cn(cover && "sr-only")}
-          isOptional={isOptional}
-          labelRight={labelRight}
-          // A cover hides the label visually; a lone help icon would read as noise.
-          tip={cover ? undefined : tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelClassName={cn(cover && "sr-only")}
+      labelRight={labelRight}
+      // A cover hides the label visually; a lone help icon would read as noise.
+      tip={cover ? undefined : tip}
+    >
       <FormControl>
         <div className="flex flex-col gap-2">
           {cover ? (
             <FileCover file={cover}>
               <ReplaceAction accept={accept} onPick={pick} withLabel />
               <AttachmentAction
-                aria-label={t("remove")}
+                aria-label={t("remove_named", { name: cover.name })}
                 className={coverActionClassName}
                 onClick={remove}
                 type="button"
                 variant="outline"
               >
-                <XIcon aria-hidden weight="duotone" />
+                <XIcon aria-hidden />
               </AttachmentAction>
             </FileCover>
           ) : resolved && !upload.isPending ? (
@@ -280,11 +161,13 @@ export const AutoFormFile = ({
             >
               <ReplaceAction accept={accept} onPick={pick} />
               <AttachmentAction
-                aria-label={t("remove")}
+                aria-label={t("remove_named", {
+                  name: file?.name ?? t("stored"),
+                })}
                 onClick={remove}
                 type="button"
               >
-                <XIcon aria-hidden weight="duotone" />
+                <XIcon aria-hidden />
               </AttachmentAction>
             </FileCard>
           ) : (
@@ -295,37 +178,37 @@ export const AutoFormFile = ({
               onCancel={cancel}
               onPick={files => pick(files[0])}
               pending={upload.isPending}
+              pendingFile={upload.variables}
               progress={progress}
-              promptLabel={t("drop")}
+              promptLabel={<FilePickerPrompt />}
               state={state}
             />
           )}
 
-          {errorMessage !== null && (
-            <FileError
-              action={
-                rejected === null && upload.isError ? (
-                  <Button
-                    onClick={retry}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
-                    {t("retry")}
-                  </Button>
-                ) : null
-              }
-            >
-              {errorMessage}
-            </FileError>
-          )}
+          <AlertReveal>
+            {errorMessage !== null && (
+              <FileError
+                action={
+                  rejected === null && upload.isError ? (
+                    <Button
+                      onClick={retry}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <ArrowCounterClockwiseIcon aria-hidden />
+                      {t("retry")}
+                    </Button>
+                  ) : null
+                }
+              >
+                {errorMessage}
+              </FileError>
+            )}
+          </AlertReveal>
         </div>
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };
 
@@ -387,7 +270,7 @@ const ReplaceAction = ({
           type="button"
           variant="outline"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
           {t("replace")}
         </Button>
       ) : (
@@ -396,7 +279,7 @@ const ReplaceAction = ({
           onClick={() => inputRef.current?.click()}
           type="button"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
         </AttachmentAction>
       )}
     </>

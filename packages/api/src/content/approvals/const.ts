@@ -28,6 +28,16 @@ export const CONTENT_SUBMISSION_DECISION_CODES = [
 export type ContentSubmissionDecisionCode =
   (typeof CONTENT_SUBMISSION_DECISION_CODES)[number];
 
+/**
+ * Why a submission may not be approved by its own author, whatever they are
+ * allowed to approve. `author_sanction`: a sanction sent the author's content to
+ * review. It stays when the sanction is over.
+ */
+export const CONTENT_SUBMISSION_REQUIREMENTS = ["author_sanction"] as const;
+
+export type ContentSubmissionRequirement =
+  (typeof CONTENT_SUBMISSION_REQUIREMENTS)[number];
+
 export const CONTENT_SUBMISSION_LIMITS = {
   pageSize: 25,
   maxPageSize: 100,

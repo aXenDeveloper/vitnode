@@ -10,6 +10,7 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
 
 import {
+  FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
   isWindowedForumFeedSort,
@@ -46,6 +47,9 @@ export const forumQueryKeys = {
   reads: () => reads,
   topicReads: (userId: number, ids: readonly number[]) =>
     [...reads, userId, ids] as const,
+  /** Not under `reads`: marking topics read must not move it mid-visit. */
+  topicLastRead: (userId: number, topicId: number) =>
+    [...all, "last-read", userId, topicId] as const,
   pending: (userId: number, page: number) =>
     [...submissions, userId, { page }] as const,
   submissions: () => submissions,
@@ -55,6 +59,15 @@ export const forumQueryKeys = {
   topicPinned: (topicId: number) =>
     [...topicDetails, "pinned", topicId] as const,
   topicPinStates: () => [...all, "pin"] as const,
+  /** A topic's public solution; under `topicDetails`, so topic writes expire it. */
+  topicSolution: (topicId: number) =>
+    [...topicDetails, "solution", topicId] as const,
+  topicSolutionControls: (userId: number, topicId: number) =>
+    [...all, "solution-controls", userId, topicId] as const,
+  topicSolutionControlStates: () => [...all, "solution-controls"] as const,
+  /** The staff among a topic's reply authors; the same for every reader. */
+  topicStaff: (topicId: number, authorIds: readonly number[]) =>
+    [...all, "topic-staff", topicId, authorIds] as const,
   topicPin: (userId: number, topicId: number) =>
     [...all, "pin", userId, topicId] as const,
   topicFeed: (request: FeedRequest) =>
@@ -78,6 +91,7 @@ const createLiveTopics = () =>
       id: true,
       lastActivityAt: true,
       replies: true,
+      solved: true,
     }),
   );
 let liveTopics: ReturnType<typeof createLiveTopics> | undefined;
@@ -100,6 +114,7 @@ export const fetchFeedPage = async (
           : { forumId: request.forumId, children: "1" as const }),
         ...(latestOnly ? { latestOnly: "1" as const } : {}),
         page,
+        solution: request.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,
         sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
         t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
       },
@@ -108,10 +123,16 @@ export const fetchFeedPage = async (
 
   if (res.status !== 200) throw new Error("Loading the topics failed.");
 
-  const { items, pageInfo, latestIds } = await res.json();
+  const { items, pageInfo, latestIds, solutions } = await res.json();
 
   feedTopics ??= z.array(zodFeedTopic);
-  return { pageInfo, latestIds, topics: feedTopics.parse(items) };
+  return {
+    pageInfo,
+    latestIds,
+    /** Whether the Solved and Unsolved filters apply to this feed. */
+    solutions,
+    topics: feedTopics.parse(items),
+  };
 };
 
 /**
@@ -126,6 +147,8 @@ export const feedInfiniteQueryOptions = (request: FeedRequest) => {
     ...(isWindowedForumFeedSort(request.sort)
       ? { t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW }
       : {}),
+    // Part of the key, like the sort: each subset is its own feed.
+    ...(request.solution ? { solution: request.solution } : {}),
   };
 
   return infiniteQueryOptions({
@@ -185,6 +208,34 @@ export const topicReadsQueryOptions = (
     },
     queryKey: forumQueryKeys.topicReads(userId, ids),
     staleTime: OPERATIONAL_STALE_TIME,
+  });
+
+/**
+ * When the signed-in member last read one topic, as it was when they arrived:
+ * the page marks the topic read right after, so the loader reads it fresh on
+ * every visit and the page keeps it until the next one. `null` when never
+ * read. Private: never warmed for a shared render.
+ */
+export const topicLastReadQueryOptions = (
+  userId: number,
+  topicId: number,
+  read = fetcher,
+) =>
+  queryOptions({
+    queryFn: async () => {
+      const res = await read({
+        plugin: manifest.id,
+        method: "get",
+        module: "forum",
+        path: "/topics/{id}/read",
+        args: { params: { id: topicId } },
+      });
+      if (res.status !== 200) throw new Error("Loading the read state failed.");
+
+      return (await res.json()).readAt;
+    },
+    queryKey: forumQueryKeys.topicLastRead(userId, topicId),
+    staleTime: "static",
   });
 
 /**
@@ -287,6 +338,23 @@ export const forumsQueryOptions = (locale: string) =>
     staleTime: FORUM_TREE_STALE_TIME,
   });
 
+/**
+ * The forums read again now, after the server refused one the page still
+ * offered. Expires every forum's own page too.
+ */
+export const refetchForums = async (
+  queryClient: QueryClient,
+  locale: string,
+) => {
+  await queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === manifest.id &&
+      (queryKey[1] === "forum" || queryKey[1] === "forums"),
+  });
+
+  return await queryClient.query(forumsQueryOptions(locale));
+};
+
 export const forumStatsQueryOptions = (read = fetcher) =>
   queryOptions({
     meta: LOADER_DATA_QUERY_META,
@@ -382,10 +450,26 @@ export const invalidateForumComments = async (
   ]);
 };
 
+/**
+ * Expires the timeline between every topic's replies, after a close, move,
+ * pin, edit or answer change wrote a new entry.
+ */
+export const invalidateTopicActivity = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  await queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === manifest.id &&
+      queryKey[1] === "thread" &&
+      queryKey.at(-1) === "activity",
+  });
+};
+
 export const invalidateForumTopics = async (
   queryClient: QueryClient,
 ): Promise<void> => {
   await Promise.all([
+    invalidateTopicActivity(queryClient),
     queryClient.invalidateQueries({
       queryKey: forumQueryKeys.topicPinStates(),
     }),
@@ -419,6 +503,46 @@ export const saveTopicClosed = async (topicId: number, close: boolean) => {
   if (res.status !== 200) throw new Error(String(res.status));
 
   return close;
+};
+
+/** Hides the topic from readers, with an optional reason, or shows it again. */
+export const saveTopicHidden = async (
+  topicId: number,
+  hide: false | { reason: null | string },
+) => {
+  const res = hide
+    ? await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/topics",
+        path: "/{id}/hide",
+        args: {
+          params: { id: topicId },
+          body: hide.reason === null ? {} : { reason: hide.reason },
+        },
+      })
+    : await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/topics",
+        path: "/{id}/unhide",
+        args: { params: { id: topicId } },
+      });
+  if (res.status !== 200) throw new Error(String(res.status));
+
+  return hide !== false;
+};
+
+/** Deletes the topic with its replies. */
+export const deleteTopic = async (topicId: number) => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "post",
+    module: "content/topics",
+    path: "/{id}/delete",
+    args: { params: { id: topicId } },
+  });
+  if (res.status !== 200) throw new Error(String(res.status));
 };
 
 /** Move one topic through the Content Engine, which also checks the destination. */

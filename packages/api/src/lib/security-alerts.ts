@@ -5,7 +5,11 @@ import { getCookie } from "hono/cookie";
 
 import { core_admin_sessions } from "@/database/admins";
 import { core_sessions, core_users_known_devices } from "@/database/sessions";
-import { parseUserAgent } from "@/lib/api/parse-user-agent";
+import {
+  isAutomatedUserAgent,
+  parseUserAgent,
+} from "@/lib/api/parse-user-agent";
+import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
 import { newDeviceSignInNotification } from "@/lib/notifications/core-types";
 import { hashSessionToken } from "@/lib/session-token";
@@ -52,10 +56,40 @@ const countSessions = async (
 const knownDeviceHash = async (publicId: string): Promise<string> =>
   await hashSessionToken(`known-device:${publicId}`);
 
+/** Reads the raw cookie: the device row behind it may be cleaned up by now. */
+const arrivedDeviceId = (c: Context): string | undefined =>
+  getCookie(c, c.get("core").authorization.deviceCookieName);
+
+/**
+ * The hash of this browser's device cookie when the member signed in from it
+ * before, else `null`. Pass `0` for an unknown account: it takes the same query,
+ * so the time it takes says nothing about whether the account exists.
+ */
+export const findKnownDevice = async (
+  c: Context,
+  userId: number,
+): Promise<null | string> => {
+  const deviceHash = await knownDeviceHash(arrivedDeviceId(c) ?? "");
+  const [known] = await c
+    .get("db")
+    .select({ deviceHash: core_users_known_devices.deviceHash })
+    .from(core_users_known_devices)
+    .where(
+      and(
+        eq(core_users_known_devices.userId, userId),
+        eq(core_users_known_devices.deviceHash, deviceHash),
+      ),
+    )
+    .limit(1);
+
+  return known?.deviceHash ?? null;
+};
+
 /**
  * Remembers the browser a member is signing in from, and alerts them when the
  * account never used it before. The very first browser of an account sends
- * nothing. Call it before the new session exists.
+ * nothing, and neither do scripts and headless browsers in development. Call it
+ * before the new session exists.
  *
  * Never throws: a failed alert must not stop a sign-in. It is logged instead.
  */
@@ -67,10 +101,7 @@ export const trackSignInDevice = async (
     const db = c.get("db");
     // A browser signed out for a while gets a new device row and cookie, so
     // the cookie it arrived with is read before that happens.
-    const arrivedWith = getCookie(
-      c,
-      c.get("core").authorization.deviceCookieName,
-    );
+    const arrivedWith = arrivedDeviceId(c);
     const device = await new DeviceModel(c).getOrCreateDeviceId();
     const deviceHash = await knownDeviceHash(device.publicId);
     const arrivedHash = arrivedWith
@@ -122,7 +153,12 @@ export const trackSignInDevice = async (
     }
     if (!isNew) return;
 
-    const { browser, os } = parseUserAgent(c.req.header("user-agent"));
+    const userAgent = c.req.header("user-agent");
+    // Browser tests start without cookies, so each run would alert the
+    // developer. Production must alert whatever the user agent claims to be.
+    if (CONFIG.node_development && isAutomatedUserAgent(userAgent)) return;
+
+    const { browser, os } = parseUserAgent(userAgent);
     await c.get("notifications").publish({
       actorId: null,
       data: { device: `${browser}, ${os}`, ipAddress: c.get("ipAddress") },

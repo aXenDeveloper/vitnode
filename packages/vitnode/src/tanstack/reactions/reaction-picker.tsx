@@ -1,13 +1,15 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { SmileyStickerIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
+import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 import type {
   ReactionCatalogItem,
@@ -22,6 +24,7 @@ import { ReactionIcon } from "./reaction-icon";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const STAGGER = 0.035;
+const MAX_STAGGER = 0.28;
 const RISE = 12;
 const SPRING_TRAY = {
   damping: 24,
@@ -99,11 +102,10 @@ const ReactionOption = ({
       : neighbour
         ? NEIGHBOUR
         : REST;
-  const delay = reduceMotion ? 0 : index * STAGGER;
+  const delay = Math.min(index * STAGGER, MAX_STAGGER);
 
   return (
-    <m.button
-      animate={{ opacity: 1, y: 0 }}
+    <button
       aria-disabled={unavailable || undefined}
       aria-label={hint ? `${title}, ${hint}` : title}
       aria-pressed={mine}
@@ -112,12 +114,16 @@ const ReactionOption = ({
         mine && "bg-primary/10 ring-primary/40 ring-1",
         unavailable && "cursor-not-allowed",
       )}
-      initial={{ opacity: 0, y: reduceMotion ? 0 : RISE }}
       onBlur={() => {
         onDeactivate(index);
       }}
       onClick={event => {
-        if (unavailable) return;
+        if (unavailable) {
+          // Touch has no hover label to say why.
+          toast.info(title, { description: hint });
+
+          return;
+        }
         const icon = event.currentTarget.querySelector(
           `[${REACTION_ICON_ATTRIBUTE}]`,
         );
@@ -125,8 +131,7 @@ const ReactionOption = ({
       }}
       onFocus={event => {
         onFocusChange(index);
-        // A mouse-opened tray focuses its first option too; only a visible
-        // focus (keyboard) lifts it, the pointer does that on its own.
+        // Show the label on keyboard focus as well as pointer hover.
         if (event.currentTarget.matches(":focus-visible")) onActivate(index);
       }}
       onPointerEnter={event => {
@@ -134,24 +139,35 @@ const ReactionOption = ({
       }}
       ref={ref}
       tabIndex={tabbable ? 0 : -1}
-      transition={{
-        opacity: { ...FADE, delay },
-        y: { ...SPRING_RISE, delay },
-      }}
       type="button"
     >
+      {/* Keep the button and focus ring in place while the icon rises. */}
       <m.span
-        animate={lift}
-        className={cn(
-          "inline-flex",
-          unavailable && "opacity-40 grayscale",
-          picked && "invisible",
-        )}
-        data-reaction-icon={item.code}
-        initial={false}
-        transition={SPRING_HOVER}
+        animate={{ opacity: 1, y: 0 }}
+        className="inline-flex"
+        initial={reduceMotion ? false : { opacity: 0, y: RISE }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : {
+                opacity: { ...FADE, delay },
+                y: { ...SPRING_RISE, delay },
+              }
+        }
       >
-        <ReactionIcon className="size-6 text-2xl" reaction={item} />
+        <m.span
+          animate={lift}
+          className={cn(
+            "inline-flex",
+            unavailable && "opacity-40 grayscale",
+            picked && "invisible",
+          )}
+          data-reaction-icon={item.code}
+          initial={false}
+          transition={reduceMotion ? { duration: 0 } : SPRING_HOVER}
+        >
+          <ReactionIcon className="size-6 text-2xl" reaction={item} />
+        </m.span>
       </m.span>
       <AnimatePresence>
         {lifted ? (
@@ -160,14 +176,14 @@ const ReactionOption = ({
             aria-hidden="true"
             className="border-border bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap shadow-sm"
             exit={{ opacity: 0, transition: OUT, y: reduceMotion ? 0 : 4 }}
-            initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
-            transition={SPRING_HOVER}
+            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+            transition={reduceMotion ? { duration: 0 } : SPRING_HOVER}
           >
             {hint ? `${title} · ${hint}` : title}
           </m.span>
         ) : null}
       </AnimatePresence>
-    </m.button>
+    </button>
   );
 };
 
@@ -183,15 +199,18 @@ export const ReactionPicker = ({
   disabled,
   onPick,
   summary,
+  triggerRef,
 }: {
   catalog: Pick<ReactionsCatalog, "items" | "maxPerItem">;
   disabled: boolean;
   onPick: (code: string, origin: DOMRect | null) => void;
   summary: ReactionSummary;
+  triggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
   const t = useTranslations("core.reactions");
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = React.useState(false);
+  const [keyboard, setKeyboard] = React.useState(false);
   const [picked, setPicked] = React.useState<null | string>(null);
   const [active, setActive] = React.useState<null | number>(null);
   const [focused, setFocused] = React.useState<null | number>(null);
@@ -213,13 +232,18 @@ export const ReactionPicker = ({
 
   const moveFocus = (index: number) => {
     const count = usable.length;
+    setKeyboard(true);
     options.current[(index + count) % count]?.focus();
   };
 
   return (
     <PopoverPrimitive.Root
-      onOpenChange={next => {
+      onOpenChange={(next, { event }) => {
         if (next) {
+          setKeyboard(
+            event instanceof KeyboardEvent ||
+              (event instanceof MouseEvent && event.detail === 0),
+          );
           setPicked(null);
           setActive(null);
           setFocused(null);
@@ -230,11 +254,13 @@ export const ReactionPicker = ({
     >
       <TooltipWithContent text={t("add")}>
         <PopoverPrimitive.Trigger
+          ref={triggerRef}
           render={
             <Button
               aria-label={t("add")}
               className="text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground size-7 rounded-full"
               disabled={disabled}
+              focusableWhenDisabled
               size="icon-xs"
               variant="ghost"
             />
@@ -266,10 +292,14 @@ export const ReactionPicker = ({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{
                       opacity: 0,
-                      scale: reduceMotion ? 1 : 0.8,
+                      scale: reduceMotion || keyboard ? 1 : 0.99,
                       transition: OUT,
                     }}
-                    initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.6 }}
+                    initial={
+                      keyboard
+                        ? false
+                        : { opacity: 0, scale: reduceMotion ? 1 : 0.97 }
+                    }
                     style={{ transformOrigin: "var(--transform-origin)" }}
                     transition={{ ...SPRING_TRAY, opacity: FADE }}
                   />
@@ -295,6 +325,9 @@ export const ReactionPicker = ({
                       moveFocus(event.key === "Home" ? 0 : usable.length - 1);
                     }
                   }}
+                  onPointerMove={
+                    keyboard ? () => setKeyboard(false) : undefined
+                  }
                   onPointerLeave={() => {
                     setActive(null);
                   }}
@@ -304,7 +337,7 @@ export const ReactionPicker = ({
                     <HoverBlob
                       active={active}
                       options={options}
-                      reduceMotion={reduceMotion}
+                      reduceMotion={reduceMotion || keyboard}
                     />
                   </React.Suspense>
                   {usable.map((item, index) => {
@@ -340,7 +373,7 @@ export const ReactionPicker = ({
                           onPick(item.code, origin);
                         }}
                         picked={picked === item.code}
-                        reduceMotion={reduceMotion}
+                        reduceMotion={reduceMotion || keyboard}
                         ref={element => {
                           options.current[index] = element;
                         }}

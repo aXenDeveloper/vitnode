@@ -14,6 +14,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
+import { zodContentTagChoice } from "@vitnode/api/content/tags/schema";
 import {
   AutoForm,
   type AutoFormOnSubmit,
@@ -30,16 +31,21 @@ import {
   parseContentPublicWriteRejection,
   zodRichTextDocument,
 } from "@vitnode/core/content";
-import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
+import {
+  ContentRestrictionNotice,
+  useContentPublicWrite,
+  useIsPostingRestricted,
+} from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import { useState } from "react";
+import React, { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { manifest } from "@/manifest.gen";
+import { forumPollSettingsOf } from "@/polls/forum-settings";
 
 import type { Forum } from "./forum-data";
 import type { TopicFormValues } from "./topic-form";
@@ -53,7 +59,7 @@ import {
   topicHref,
 } from "./forum-links";
 import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
-import { forumPageCrumbs, RefusedState } from "./forum-ui";
+import { BackLink, forumPageCrumbs, RefusedState } from "./forum-ui";
 import {
   BodyField,
   isBodyReady,
@@ -61,20 +67,24 @@ import {
   PreviewDialog,
   ReadyFrame,
   submitTopicShortcut,
+  TagsField,
   TitleField,
   useDraft,
 } from "./topic-composer";
 import { ComposerFrame } from "./topic-composer-ui";
+import { useTopicEditPoll } from "./topic-edit-poll";
 import {
   createTopicFormSchema,
   TOPIC_FORM_FIELDS,
   type TopicFormSchema,
 } from "./topic-form";
 import { ForumCard } from "./topic-rail";
+import { loadTopicTagsMax } from "./topic-tag-limit";
 
 const zodProposedValues = z
   .object({
     body: zodRichTextDocument.optional(),
+    tags: z.array(zodContentTagChoice).optional(),
     title: z.string().optional(),
   })
   .catch({});
@@ -105,12 +115,16 @@ const loadEditableTopic = async (param: string) => {
     const rejection = parseContentPublicWriteRejection(
       await res.json().catch(() => null),
     );
-    const windowClosed = rejection?.issues.some(
-      issue => issue.code === CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed,
-    );
+    const has = (code: string) =>
+      rejection?.issues.some(issue => issue.code === code) ?? false;
+    if (has(CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted)) {
+      return { state: "restricted" as const };
+    }
 
     return {
-      state: windowClosed ? ("windowClosed" as const) : ("forbidden" as const),
+      state: has(CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed)
+        ? ("windowClosed" as const)
+        : ("forbidden" as const),
     };
   }
   if (res.status === 404) return { state: "notFound" as const };
@@ -124,6 +138,7 @@ type EditableTopic = Extract<TopicEditData, { state: "ready" }>["record"];
 
 interface TopicEditPageData {
   forums: Forum[];
+  tagsMax: number;
   topic: TopicEditData;
 }
 
@@ -152,15 +167,16 @@ const TopicEditBreadcrumb = () => {
 
 export const route = defineRoute<TopicEditPageData>({
   load: async ({ context, params }) => {
-    const [topic, forums] = await Promise.all([
+    const [topic, tagsMax, forums] = await Promise.all([
       loadEditableTopic(params.id),
+      loadTopicTagsMax(context.queryClient),
       // Only for the forum card and the preview's forum: a failure hides them.
       context.queryClient
         .query(forumsQueryOptions(context.locale))
         .catch((): Forum[] => []),
     ]);
 
-    return { forums, topic };
+    return { forums, tagsMax, topic };
   },
 
   head: ({ t }) => ({
@@ -172,6 +188,16 @@ export const route = defineRoute<TopicEditPageData>({
   breadcrumb: forumPageCrumbs(TopicEditBreadcrumb),
 });
 
+/** JSON with object keys sorted, so two equal values compare equal whatever their key order. */
+const stableJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        )
+      : item,
+  );
+
 const formValuesOf = (record: EditableTopic): TopicFormValues => {
   const { approval } = record;
   const proposed =
@@ -181,6 +207,8 @@ const formValuesOf = (record: EditableTopic): TopicFormValues => {
 
   return {
     body: proposed.body ?? record.values.body,
+    // A pending edit shows the tags it proposes, like its title and body.
+    tags: proposed.tags ?? record.values.tags,
     title: proposed.title ?? record.values.title,
   };
 };
@@ -231,7 +259,11 @@ const ApprovalNotice = ({
         <AlertTitle>{t("pending_create.title")}</AlertTitle>
         <AlertDescription>
           {t("pending_create.desc")}{" "}
-          <HrefLink className="font-medium underline" href={FORUM_PENDING_HREF}>
+          <HrefLink
+            className="font-medium underline"
+            data-page-transition="back"
+            href={FORUM_PENDING_HREF}
+          >
             {t("pending_create.link")}
           </HrefLink>
         </AlertDescription>
@@ -264,17 +296,27 @@ const EditReadyFrame = () => {
 const TopicEditForm = ({
   forums,
   record,
+  tagsMax,
 }: {
   forums: Forum[];
   record: EditableTopic;
+  tagsMax: number;
 }) => {
   const t = useTranslations("@vitnode/forum.topics");
   const tForm = useTranslations("@vitnode/forum.topics.form");
+  const tPoll = useTranslations("@vitnode/forum.polls.manage");
   const queryClient = useQueryClient();
+  const pollEdit = useTopicEditPoll({
+    settings: forumPollSettingsOf(
+      forums.find(item => item.id === record.values.forum)?.metadata,
+    ),
+    topicId: record.id,
+  });
   const [current, setCurrent] = useState({
     approval: record.approval,
     slug: record.slug,
     status: record.status,
+    tags: record.values.tags,
   });
   // The form's defaults follow every save: AutoForm resets an untouched form
   // to whatever `defaultValues` it renders with.
@@ -291,6 +333,15 @@ const TopicEditForm = ({
   });
 
   const onSubmit: AutoFormOnSubmit<TopicFormSchema> = async (values, form) => {
+    if (!pollEdit.validate()) return;
+    // Only the poll changed: the topic keeps its version and "edited" mark.
+    const topicChanged = stableJson(values) !== stableJson(defaults);
+    if (!topicChanged && pollEdit.changed) {
+      await savePoll();
+
+      return;
+    }
+
     const updated = await write.submit(
       form,
       async expectedVersion =>
@@ -301,7 +352,10 @@ const TopicEditForm = ({
           path: "/{id}",
           args: {
             params: { id: record.id },
-            body: { values, expectedVersion },
+            body: {
+              values: { ...values, tags: values.tags.map(tag => tag.id) },
+              expectedVersion,
+            },
           },
         }),
     );
@@ -311,6 +365,7 @@ const TopicEditForm = ({
       approval: updated.approval,
       slug: updated.slug,
       status: updated.status,
+      tags: updated.values.tags,
     });
     setDefaults(values);
     form.reset(values);
@@ -325,12 +380,34 @@ const TopicEditForm = ({
         description: t("edit.success.desc", { title: values.title }),
       });
     }
+    await savePoll({ quiet: true });
+  };
+
+  /** Saves the poll's change; `quiet` when the topic's own toast already reported the save. */
+  const savePoll = async ({ quiet = false }: { quiet?: boolean } = {}) => {
+    const outcome = await pollEdit.save();
+    if (outcome === "failed") {
+      toast.error(tPoll("edit.failed"));
+    } else if (outcome === "proposed") {
+      toast.info(tPoll("edit.proposed"), {
+        description: tPoll("edit.proposed_desc"),
+      });
+    } else if (!quiet && outcome === "saved") {
+      toast.success(tPoll("edit.saved"), {
+        description: tPoll("edit.saved_desc"),
+      });
+    } else if (!quiet && outcome === "removed") {
+      toast.success(tPoll("remove.done"), {
+        description: tPoll("remove.done_desc"),
+      });
+    }
   };
 
   const forumId = record.values.forum;
   const trail = forumTrail(forums, forumId);
   const forum = trail.at(-1);
   const published = current.slug !== null && current.status === "published";
+  const isRestricted = useIsPostingRestricted();
 
   return (
     <div className="container mx-auto flex max-w-6xl flex-col px-4 py-8 md:py-10">
@@ -338,27 +415,28 @@ const TopicEditForm = ({
         fields={[
           { id: "title", component: props => <TitleField {...props} /> },
           { id: "body", component: props => <BodyField {...props} /> },
+          {
+            id: "tags",
+            component: props => <TagsField {...props} max={tagsMax} />,
+          },
         ]}
-        formSchema={createTopicFormSchema(tForm, defaults)}
+        formSchema={createTopicFormSchema(tForm, defaults, {
+          current: current.tags.map(tag => tag.id),
+          max: tagsMax,
+        })}
         layout={fields => (
           <div className="flex flex-col gap-6">
             <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 flex-col gap-1.5">
-                <HrefLink
-                  className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
+                <BackLink
                   href={
                     published && current.slug !== null
                       ? topicHref(current.slug)
                       : FORUM_HREF
                   }
                 >
-                  <ArrowLeftIcon
-                    aria-hidden="true"
-                    className="size-4"
-                    weight="duotone"
-                  />
                   {published ? t("edit.back") : t("new.back")}
-                </HrefLink>
+                </BackLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
                   {t("edit.title")}
                 </h1>
@@ -368,26 +446,34 @@ const TopicEditForm = ({
               </div>
               <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                 <PreviewDialog forumId={forumId} forums={forums} />
-                <AutoFormSubmitButton>
+                <AutoFormSubmitButton disabled={isRestricted}>
                   <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                   {t("edit.submit")}
                 </AutoFormSubmitButton>
               </div>
             </header>
 
+            <ContentRestrictionNotice />
+
             <ApprovalNotice approval={current.approval} />
 
             {write.conflict}
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <ComposerFrame
-                icon={PencilLineIcon}
-                panelClassName="gap-6 p-4 sm:p-6"
-                title={t("new.frames.topic")}
-              >
-                {fields.title}
-                {fields.body}
-              </ComposerFrame>
+              <div className="flex min-w-0 flex-col gap-6">
+                <ComposerFrame
+                  icon={PencilLineIcon}
+                  panelClassName="gap-6 p-4 sm:p-6"
+                  title={t("new.frames.topic")}
+                >
+                  {fields.title}
+                  {fields.body}
+                  {fields.tags}
+                </ComposerFrame>
+                {/* Edited with the topic until the first vote; then the live
+                  poll, which a topic waiting for review needs here too. */}
+                {pollEdit.section}
+              </div>
 
               <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
                 {forum ? (
@@ -415,7 +501,7 @@ const TopicEditForm = ({
 };
 
 const TopicEditPage = ({
-  loaderData: { forums, topic: loaderData },
+  loaderData: { forums, tagsMax, topic: loaderData },
   params,
 }: PluginRoutePageProps<TopicEditPageData>) => {
   const t = useTranslations("@vitnode/forum.topics");
@@ -428,11 +514,12 @@ const TopicEditPage = ({
             className={buttonVariants()}
             href={loginHref(topicEditHref(loaderData.id))}
           >
+            <SignInIcon aria-hidden="true" />
             {t("state.unauthenticated.action")}
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
+        icon={<SignInIcon aria-hidden="true" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -440,8 +527,8 @@ const TopicEditPage = ({
 
   if (loaderData.state !== "ready") {
     const key =
-      loaderData.state === "forbidden"
-        ? "forbidden"
+      loaderData.state === "forbidden" || loaderData.state === "restricted"
+        ? loaderData.state
         : loaderData.state === "windowClosed"
           ? "window_closed"
           : "not_found";
@@ -453,12 +540,13 @@ const TopicEditPage = ({
             className={buttonVariants({ variant: "outline" })}
             href={FORUM_HREF}
           >
+            <ArrowLeftIcon aria-hidden="true" />
             {t("state.back")}
           </HrefLink>
         }
         description={t(`state.${key}.desc`)}
         icon={
-          key === "forbidden" ? (
+          key === "forbidden" || key === "restricted" ? (
             <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           ) : key === "window_closed" ? (
             <ClockIcon aria-hidden="true" weight="duotone" />
@@ -472,7 +560,12 @@ const TopicEditPage = ({
   }
 
   return (
-    <TopicEditForm forums={forums} key={params.id} record={loaderData.record} />
+    <TopicEditForm
+      forums={forums}
+      key={params.id}
+      record={loaderData.record}
+      tagsMax={tagsMax}
+    />
   );
 };
 

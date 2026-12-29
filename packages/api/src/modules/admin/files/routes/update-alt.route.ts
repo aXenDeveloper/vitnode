@@ -7,34 +7,25 @@ import { core_files, core_files_alt } from "@/database/files";
 import { core_languages } from "@/database/languages";
 import { filesAltUpdatedEvent } from "@/events/files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const updateFileAltAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canEditAlt,
   route: {
     method: "put",
-    description: "Set an image's ALT text in one language.",
+    description: "Set an image's alt text in one language.",
     path: "/{id}/alt",
     request: {
       params: z.object({ id: z.coerce.number().int() }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              languageCode: z.string().min(2).max(32),
-              text: z.string().max(1_000),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          languageCode: z.string().min(2).max(32),
+          text: z.string().max(1_000),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
       404: { description: "No such file or language" },
     },
   },

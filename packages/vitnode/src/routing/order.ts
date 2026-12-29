@@ -4,11 +4,8 @@ import type {
 } from "@vitnode/api/routing/types";
 
 /**
- * How specific a segment is: the narrower set of URLs sorts first.
- *
- * A static segment matches one, a parameter matches one of anything, a catch-all
- * matches every remaining segment - so this is the order a reader expects a
- * manifest in, and the order a router would have to resolve them in anyway.
+ * How specific a segment is: the narrower set of URLs sorts first, the order a
+ * router resolves them in.
  */
 const SEGMENT_RANK: Record<PluginRouteSegment["kind"], number> = {
   param: 1,
@@ -16,7 +13,6 @@ const SEGMENT_RANK: Record<PluginRouteSegment["kind"], number> = {
   static: 0,
 };
 
-/** A segment's own text, for breaking a tie between two of the same kind. */
 const segmentText = (segment: PluginRouteSegment): string => {
   switch (segment.kind) {
     case "param":

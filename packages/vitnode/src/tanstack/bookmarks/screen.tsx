@@ -23,6 +23,7 @@ import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { IgnoredContent } from "@/components/ignored-content";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -32,6 +33,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResultLink } from "@/views/search/search-feed-primitives";
 
@@ -139,14 +141,12 @@ const BookmarkCardView = ({
   return (
     <article
       aria-labelledby={titleId}
-      className="group bg-card text-card-foreground has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-background relative flex gap-4 rounded-xl border p-3 transition-shadow duration-150 ease-out hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-offset-2 sm:p-4"
+      className="group bg-card text-card-foreground ring-border ease-fluid has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-background relative flex gap-3 rounded-xl p-3 shadow-sm ring-1 transition-shadow duration-150 hover:ring-foreground/20 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-offset-2 sm:p-4"
     >
       <Thumbnail card={card} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-relaxed">
-          <span className="text-foreground bg-muted rounded-md px-1.5 py-0.5 font-medium">
-            {typeLabel(card.label, 1)}
-          </span>
+          <Badge variant="secondary">{typeLabel(card.label, 1)}</Badge>
           <span>
             {t.rich("saved_on", {
               date: () => (
@@ -459,14 +459,7 @@ export const BookmarksScreen = ({
 
   return (
     <div className="container mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          {t("title")}
-        </h1>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {t("desc")}
-        </p>
-      </header>
+      <PageTitle className="mb-0" desc={t("desc")} h1={t("title")} />
       <React.Suspense fallback={<Skeleton className="h-10 w-64" />}>
         <RouteMessages namespaces={namespaces}>
           {query.isPending ? (

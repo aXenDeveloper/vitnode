@@ -1,0 +1,104 @@
+---
+title: Protected attachments
+description: Keep the attachments of restricted VitNode content private with a private storage store, access-checked downloads and a move of existing public files.
+icon: FileLock
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import attachmentRestricted from "./access-attachment-restricted.webp";
+
+Protected attachments keep the files of access-controlled content in private storage and serve them only through a route that checks the reader on every request. Set this up before restricting **Download attachments**: a rule cannot protect a file anyone can fetch by URL.
+
+## How files are served
+
+Every content type with access rules gets a download route, `GET /api/{plugin}/content/{publicApi.path}/{id}/files/{fileId}`. It serves a file only when:
+
+1. the reader may **read** the record, under its scopes' current rules;
+2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it. On a type members write, the record's author or a staff member also has to have uploaded it, or [server code confirmed it](/docs/content-engine/historical-content-api#confirmed-attachments). A private file that fails this check shows as restricted to every reader;
+3. for anything but an image, the reader may also **download attachments**.
+
+With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers every other file, such as PDFs, archives, audio and video. The type recorded at upload decides, not how the document shows the file. A reader without it sees **Attachment available** and **You don't have permission to download it.**, with no name, size or link:
+
+<ImgDocs
+  withoutBackground
+  src={attachmentRestricted}
+  alt="A topic for a member without the download rule: the paragraph above the attachment, then a dashed box with a locked file icon, Attachment available and You don't have permission to download it."
+/>
+
+- File fields work the same way, with `restricted: true` on the descriptor.
+- A reply's files follow its thread: while the topic is hidden or unpublished, only the people who may still open it get them.
+- Responses are `private, no-store`, `nosniff` and sandboxed.
+- A language that isn't published, and a field that isn't in `publicApi.fields`, keep their files to the record's author and editors, even while the record is public.
+- Staff can't add a private file to a rich-text field when someone else uploaded it for another content type, or a file that doesn't exist: the AdminCP refuses the save and names the field. Files the record already uses in any language stay, and so do those of a restored revision or a duplicated record. Staff with **Download files** may add any file, since they can open it anyway.
+- Nothing is served through a signed URL, so taking a role away blocks the next download at once.
+
+## Before you begin
+
+You need [access rules](/docs/content-engine/access) on a container collection or a [scope content type](/docs/content-engine/access-categories), and a [storage adapter](/docs/dev/storage).
+
+<Steps>
+
+<Step>
+
+### Give the storage adapter a private store
+
+The Local adapter keeps private files in `storage/private` in the API's working directory, which no static mount serves. It needs no configuration. Don't serve that folder.
+
+For S3 or Cloudflare R2, create a second bucket that is **not** public: no public bucket policy, no public R2 domain, no CDN in front of it. Pass it as `privateBucket`:
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+import { S3StorageAdapter } from "@vitnode/s3";
+
+storage: {
+  adapter: S3StorageAdapter({
+    accessKeyId: process.env.S3_ACCESS_KEY_ID,
+    bucket: process.env.S3_BUCKET,
+    privateBucket: process.env.S3_PRIVATE_BUCKET, // [!code ++]
+    region: process.env.S3_REGION,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+  }),
+},
+```
+
+`SupabaseStorageAdapter` takes `privateBucket` the same way. Create that bucket as private in Supabase.
+
+Without a private store, the AdminCP refuses a new **Download attachments** rule other than **Everyone**, **Nobody** included, and says why. If you had a private store and removed it, a rule saved earlier stays as it was while you edit other actions, but it cannot protect files that have public addresses.
+
+</Step>
+
+<Step>
+
+### Upload new files privately
+
+Once a content type has access rules and the adapter has a private store, its uploads are stored privately. This covers file fields uploaded in the AdminCP and rich-text uploads from editors that pass the content type. The generated AdminCP form passes it for every rich-text field with `uploads`. To pass it from your own editor field:
+
+```tsx title="plugins/blog/src/views/admin/article/editor-field.tsx"
+<AutoFormEditor
+  format="json"
+  uploads={{ contentType: "blog.post", files: true, session: "admin" }} // [!code highlight]
+  {...props}
+/>
+```
+
+</Step>
+
+<Step>
+
+### Move the files that are still public
+
+Files uploaded before you set this up keep their public addresses. Open the **Edit access** dialog of any forum or category in the collection. When some of the collection's files are still public, the dialog says how many. Choose **Make N files private** to move up to 100 of them into the private store, and repeat until the notice is gone.
+
+- Moving a file deletes its public object, so its old address stops working.
+- A file that content outside the collection also uses stays public and is counted as **used elsewhere**. Upload it again where it should be private.
+- Nothing private is ever made public.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Restrict **Download attachments** of a forum or category to a role, then attach a PDF to an article in it.
+2. As a member without the role, the article shows the attachment note instead of the file, and the download route answers `403`.
+3. With the role, the file downloads.
+4. Copy the download address, sign out and open it. The route answers `404`, because a guest cannot read the article.

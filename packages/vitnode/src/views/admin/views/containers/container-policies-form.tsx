@@ -6,10 +6,7 @@ import type {
 } from "@vitnode/api/content/containers/policies";
 import type { AnyContentContainerDefinition } from "@vitnode/api/content/containers/types";
 
-import {
-  ArrowClockwiseIcon,
-  ShieldWarningIcon,
-} from "@phosphor-icons/react/ssr";
+import { ShieldWarningIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
 import {
@@ -33,17 +30,10 @@ import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormSheetFooter } from "@/components/form/auto-form-sheet-footer";
 import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number";
 import { AutoFormSelect } from "@/components/form/fields/select";
-import { Button } from "@/components/ui/button";
 import { useDialog } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
+import { FormFieldsPendingSkeleton } from "@/tanstack/pending";
+import { isAdminRequestError } from "@/views/admin/admin-request";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type {
   AdminContentContainer,
@@ -52,6 +42,7 @@ import type {
   ContentContainerMutationResult,
 } from "./container-request";
 
+import { contentNounArgs } from "../content/content-labels";
 import { containerLabel } from "./container-display";
 import {
   contentContainerErrorKey,
@@ -163,7 +154,7 @@ const PoliciesForm = ({
     key: ContentContainerPolicyKey,
   ): string => {
     if (report.overrides[entry.contentTypeId]?.[key] !== undefined) {
-      return t("source.self", { name: singular });
+      return t("source.self", contentNounArgs(singular));
     }
 
     const source: AdminContentContainerPolicySource | undefined =
@@ -347,6 +338,7 @@ export const ContentContainerPoliciesFormContent = ({
   ...props
 }: ContentContainerPoliciesFormProps) => {
   const t = useTranslations("core.containers.policies");
+  const tError = useTranslations("core.global.errors");
   const query = useQuery(
     contentContainerPoliciesQuery({
       definitionId: definition.id,
@@ -356,36 +348,30 @@ export const ContentContainerPoliciesFormContent = ({
   );
 
   if (query.isPending) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6">
-        <Spinner size="xl" />
-      </div>
-    );
+    return <FormFieldsPendingSkeleton footer="sheet" />;
   }
 
   if (!query.data) {
+    const forbidden =
+      isAdminRequestError(query.error) && query.error.status === 403;
+
     return (
-      <Empty role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-          <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => {
-              void query.refetch();
-            }}
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        description={forbidden ? tError("403.desc") : t("loadError.desc")}
+        icon={<ShieldWarningIcon aria-hidden="true" weight="duotone" />}
+        retry={
+          forbidden
+            ? undefined
+            : {
+                isLoading: query.isFetching,
+                label: t("retry"),
+                onClick: () => {
+                  void query.refetch();
+                },
+              }
+        }
+        title={forbidden ? tError("403.title") : t("loadError.title")}
+      />
     );
   }
 

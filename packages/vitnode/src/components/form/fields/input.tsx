@@ -4,14 +4,13 @@ import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { FormControl, FormMessage } from "../../ui/form";
+import { FormControl } from "../../ui/form";
 import { Input } from "../../ui/input";
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { useTypedBeforeHydration } from "../common/typed-before-hydration";
 import {
+  MultiLangFieldFrame,
   type MultiLangFieldProps,
-  MultiLangLabel,
   useMultiLangField,
 } from "./multi-lang";
 
@@ -42,16 +41,10 @@ const MultiLangInput = ({
   Omit<AutoFormInputProps, "field" | "multiLang" | "otherProps"> & {
     isOptional?: boolean;
   }) => {
-  const {
-    canSelect,
-    languages,
-    selected,
-    setSelected,
-    currentValue,
-    setValue,
-  } = useMultiLangField(field);
+  const { currentValue, setValue, ...selection } = useMultiLangField(field);
   const { maxLength, minLength } = getMultiLangConstraints(itemParams);
-  const addons = typeof children === "function" ? children(selected) : children;
+  const addons =
+    typeof children === "function" ? children(selection.selected) : children;
   const inputProps = {
     ...field,
     ...props,
@@ -71,18 +64,14 @@ const MultiLangInput = ({
   };
 
   return (
-    <>
-      <MultiLangLabel
-        canSelect={canSelect}
-        isOptional={isOptional}
-        label={label}
-        labelRight={labelRight}
-        languages={languages}
-        onSelect={setSelected}
-        selected={selected}
-        tip={tip}
-      />
-
+    <MultiLangFieldFrame
+      {...selection}
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       {addons ? (
         <InputGroup>
           <FormControl>
@@ -95,10 +84,7 @@ const MultiLangInput = ({
           <Input {...inputProps} />
         </FormControl>
       )}
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </MultiLangFieldFrame>
   );
 };
 
@@ -145,68 +131,44 @@ export const AutoFormInput = ({
 
   const { isOptional, maxLength, minLength, pattern, type } = otherProps;
   const addons = typeof children === "function" ? children() : children;
+  const inputProps = {
+    ...field,
+    maxLength,
+    minLength,
+    pattern,
+    type: type ?? "text",
+    value: field.value ?? "",
+    ...props,
+    onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+      field.onBlur();
+      props.onBlur?.(e);
+    },
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      field.onChange(e);
+      props.onChange?.(e);
+    },
+  };
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       {addons ? (
         <InputGroup>
           <FormControl>
-            <InputGroupInput
-              {...field}
-              maxLength={maxLength}
-              minLength={minLength}
-              onBlur={e => {
-                field.onBlur();
-                props.onBlur?.(e);
-              }}
-              onChange={e => {
-                field.onChange(e);
-                props.onChange?.(e);
-              }}
-              pattern={pattern}
-              ref={typedRef}
-              type={type ?? "text"}
-              value={field.value ?? ""}
-              {...props}
-            />
+            <InputGroupInput ref={typedRef} {...inputProps} />
           </FormControl>
           {addons}
         </InputGroup>
       ) : (
         <FormControl>
-          <Input
-            {...field}
-            maxLength={maxLength}
-            minLength={minLength}
-            onBlur={e => {
-              field.onBlur();
-              props.onBlur?.(e);
-            }}
-            onChange={e => {
-              field.onChange(e);
-              props.onChange?.(e);
-            }}
-            pattern={pattern}
-            ref={typedRef}
-            type={type ?? "text"}
-            value={field.value ?? ""}
-            {...props}
-          />
+          <Input ref={typedRef} {...inputProps} />
         </FormControl>
       )}
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

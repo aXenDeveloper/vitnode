@@ -6,15 +6,8 @@ import { useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
+import { Sheet, SheetTrigger } from "@/components/ui/sheet";
+import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
 
 import type { AiSettingsFormProps } from "./settings-form-content";
 
@@ -56,19 +49,9 @@ export const AiSettingsSheet = ({
         <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("open")}
       </SheetTrigger>
-      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-        <SheetHeader className="border-b pe-14">
-          <SheetTitle>{t("title")}</SheetTitle>
-          <SheetDescription className="leading-relaxed text-pretty">
-            {t("desc")}
-          </SheetDescription>
-        </SheetHeader>
-        <React.Suspense
-          fallback={<FormFieldsPendingSkeleton footer="sheet" rows={5} />}
-        >
-          <AiSettingsSheetBody adminUserId={adminUserId} onSave={onSave} />
-        </React.Suspense>
-      </SheetContent>
+      <FormSheetContent description={t("desc")} rows={5} title={t("title")}>
+        <AiSettingsSheetBody adminUserId={adminUserId} onSave={onSave} />
+      </FormSheetContent>
     </Sheet>
   );
 };

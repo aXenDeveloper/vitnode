@@ -1,0 +1,244 @@
+---
+title: Embedded list
+description: Show a few Content Engine records inside another page, such as a Latest articles box, by reusing a list's query options with useQuery.
+icon: Layout
+implementation:
+  objective: Show the newest records of a content list inside another page, rendered on the server.
+  decisions:
+    - Which list feeds the box? Offer list query options built with `contentListQueryOptions`; if none exist, point to the Content list guide.
+    - Which page shows it, and how many items? Recommend 3 to 5 from the first page of the list.
+  constraints:
+    - Reuse the list's query options with `useQuery` and render them with `ContentListResults`; do not write a second fetch.
+    - Warm the same options in the host route's loader with `queryClient.query`, without `LOADER_DATA_QUERY_META`, and catch its failure.
+  related:
+    - title: Content list
+      href: /docs/content-engine/public-lists
+    - title: List API
+      href: /docs/content-engine/public-lists-api
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import latest from "./public-lists-embed-latest.webp";
+
+The query options behind a list page can also fill a small box on another page. This guide adds a server-rendered **Latest articles** box under every article.
+
+This continues [Content page](/docs/content-engine/public-pages) and reuses `articlesQueryOptions` from [Content list](/docs/content-engine/public-lists).
+
+<Steps>
+
+<Step>
+
+### Add TanStack Query to the plugin
+
+The box reads the list with `useQuery`. Add `@tanstack/react-query` to the plugin from the workspace root:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Add TanStack Query">
+
+```bash tab="bun"
+bun add @tanstack/react-query --cwd plugins/newsroom
+```
+
+```bash tab="pnpm"
+pnpm --filter newsroom add @tanstack/react-query
+```
+
+```bash tab="npm"
+npm install @tanstack/react-query --workspace newsroom
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Write the box
+
+Create `src/pages/latest-articles.tsx`:
+
+```tsx title="plugins/newsroom/src/pages/latest-articles.tsx"
+import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { ContentListResults } from "@vitnode/core/tanstack/content";
+import { HrefLink } from "@vitnode/core/tanstack/link";
+import { useLocale, useTranslations } from "use-intl";
+
+import { articlesQueryOptions } from "./article-list";
+
+/** How many articles the box shows, out of the first page of `/news`. */
+const LATEST_COUNT = 5;
+
+/** The newest published articles, without the one being read. */
+export const LatestArticles = ({ currentId }: { currentId?: number }) => {
+  const t = useTranslations("newsroom.articles.latest");
+  const locale = useLocale();
+  const { data, isError, isFetching } = useQuery(
+    articlesQueryOptions({ locale, search: {} }),
+  );
+  const items = data?.edges
+    .filter(article => article.id !== currentId)
+    .slice(0, LATEST_COUNT);
+
+  return (
+    <section aria-labelledby="latest-articles" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-xl font-semibold text-balance" id="latest-articles">
+          {t("title")}
+        </h2>
+        <HrefLink className="text-sm font-medium hover:underline" href="/news">
+          {t("all")}
+        </HrefLink>
+      </div>
+
+      <ContentListResults
+        className="flex flex-col divide-y rounded-lg border"
+        empty={<p className="text-muted-foreground text-sm">{t("empty")}</p>}
+        error={<p className="text-muted-foreground text-sm">{t("error")}</p>}
+        getKey={article => article.id}
+        isError={isError}
+        isFetching={isFetching}
+        isFiltered={false}
+        itemClassName="px-4 py-3"
+        items={items}
+        label={t("title")}
+        loading={
+          <div
+            aria-busy="true"
+            className="flex flex-col gap-3 rounded-lg border p-4"
+          >
+            <span className="sr-only" role="status">
+              {t("loading")}
+            </span>
+            {[0, 1, 2].map(key => (
+              <Skeleton className="h-5 w-2/3" key={key} />
+            ))}
+          </div>
+        }
+        noResults={null}
+        renderItem={article => (
+          <HrefLink
+            className="font-medium hover:underline"
+            href={`/news/${article.slug}`}
+          >
+            {article.title}
+          </HrefLink>
+        )}
+      />
+    </section>
+  );
+};
+```
+
+- `articlesQueryOptions({ locale, search: {} })` is the first page of `/news`, the ten newest articles. The box shares that request and cache entry with the list page.
+- The box drops the article being read and keeps five, so it stays full while six or more articles exist.
+- `ContentListResults` shows `loading` until the first answer, `error` on failure and `empty` when nothing else is published. `isFiltered={false}`, so `noResults` never shows. Screen readers hear the `role="status"` label instead of the skeleton.
+
+</Step>
+
+<Step>
+
+### Render it under the article
+
+Edit `src/pages/article-page.tsx`. Render the box after the `<article>`, and move the container classes to a new wrapper:
+
+```tsx title="plugins/newsroom/src/pages/article-page.tsx (excerpt)"
+import { LatestArticles } from "./latest-articles"; // [!code ++]
+
+const ArticlePage = ({
+  loaderData: { item },
+}: PluginRoutePageProps<ArticlePageData>) => (
+  <div className="container mx-auto flex max-w-3xl flex-col gap-10 px-4 py-8">
+    <article className="flex flex-col gap-6">
+      {/* the header and RichTextContent, as before */}
+    </article>
+
+    <LatestArticles currentId={item.id} /> {/* [!code ++] */}
+  </div>
+);
+```
+
+</Step>
+
+<Step>
+
+### Warm the query on the server
+
+`useQuery` does not fetch during server rendering, so the box would arrive as a skeleton. Warm the same options in the loader, using the query client that `defineRoute` from `@vitnode/core/tanstack/plugin-routes` passes to `load`. Replace the route in `src/pages/article-page.tsx`:
+
+```tsx title="plugins/newsroom/src/pages/article-page.tsx (excerpt)"
+import type { PluginRoutePageProps } from "@vitnode/core/routing"; // [!code highlight]
+import { defineRoute } from "@vitnode/core/tanstack/plugin-routes"; // [!code ++]
+
+import { articlesQueryOptions } from "./article-list"; // [!code ++]
+
+export const route = defineRoute({
+  load: async ({ context, params }) => {
+    const page = await loadArticle(params.slug);
+    // A failure leaves the box to retry in the browser instead of
+    // breaking the article.
+    await context.queryClient
+      .query(articlesQueryOptions({ locale: context.locale, search: {} }))
+      .catch(() => null);
+
+    return page;
+  },
+
+  head: ({ loaderData }) =>
+    contentDeliveryPageHead(loaderData?.metadata, {
+      title: loaderData?.item.title,
+    }),
+});
+```
+
+- Only the `PluginRoutePageProps` type still comes from `@vitnode/core/routing`; drop the `definePluginRoute` import.
+- Leave out `LOADER_DATA_QUERY_META` here. Without it, the server sends the query with the page, so `useQuery` finds it in the browser without a request.
+- Both pages build the same query key, so moving from `/news` to an article reuses the cached list.
+
+</Step>
+
+<Step>
+
+### Add the labels
+
+Add a `latest` group under `newsroom.articles` in `src/locales/en.json`, which the article page already loads:
+
+```json title="plugins/newsroom/src/locales/en.json"
+{
+  "newsroom": {
+    "articles": {
+      "latest": {
+        "title": "Latest articles",
+        "all": "All news",
+        "empty": "No other articles yet.",
+        "error": "Couldn’t load the latest articles.",
+        "loading": "Loading the latest articles…"
+      }
+    }
+  }
+}
+```
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open `http://localhost:3000/news/welcome-to-the-newsroom`. Below the article, **Latest articles** lists the five newest other articles, with **All news** linking to `/news`:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={latest}
+  alt="A Latest articles box with an All news link and five other article titles, from Community meetup in Warsaw to Meet the editorial team, in a bordered list"
+/>
+
+- View the page source. The five titles are in the HTML.
+- Open another article. The box leaves that article out.
+- Publish an article in the AdminCP and reload. The new article tops the box. Pages that write articles, such as the [Create form](/docs/content-engine/public-write-frontend), invalidate `[manifest.id, "articles"]`, which refreshes the box and `/news`.
+
+## Use a different list shape
+
+The box follows the sort and size of `/news`. For its own page size, sort or filter, such as the three newest articles in one category, declare a second list with [`defineContentList`](/docs/content-engine/public-lists-api#definecontentlist) and its own query options. Keep the `queryKey` prefix `[manifest.id, "articles"]`, so one invalidation refreshes both.

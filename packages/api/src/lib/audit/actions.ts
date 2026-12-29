@@ -93,6 +93,7 @@ export const CONTENT_AUDIT_ACTIONS = [
   "content.translation_restored",
   "content.access_updated",
   "content.access_files_protected",
+  "content.container_created",
 ] as const;
 
 /** Everything core records under `@vitnode/core`. */
@@ -100,6 +101,8 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "role.created", targetType: "role" },
   { action: "role.updated", targetType: "role" },
   { action: "role.deleted", targetType: "role" },
+  { action: "role.sanction_applied", targetType: "role" },
+  { action: "role.sanction_revoked", targetType: "role" },
   { action: "admin_permissions.created", targetType: "staff_entry" },
   { action: "admin_permissions.updated", targetType: "staff_entry" },
   { action: "admin_permissions.deleted", targetType: "staff_entry" },
@@ -110,6 +113,8 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "user.roles_changed", targetType: "user" },
   { action: "user.password_reset", targetType: "user" },
   { action: "user.mfa_reset", targetType: "user" },
+  { action: "user.hold_placed", targetType: "user" },
+  { action: "user.hold_released", targetType: "user" },
   { action: "user.email_verified", targetType: "user" },
   { action: "user.device_revoked", targetType: "user" },
   { action: "user.devices_revoked", targetType: "user" },
@@ -137,6 +142,29 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "notifications.all_marked_read", targetType: "settings" },
   { action: "notifications.all_deleted", targetType: "settings" },
   { action: "notifications.member_preferences_reset", targetType: "settings" },
+  {
+    action: "profile_field_category.created",
+    targetType: "profile_field_category",
+  },
+  {
+    action: "profile_field_category.updated",
+    targetType: "profile_field_category",
+  },
+  {
+    action: "profile_field_category.reordered",
+    targetType: "profile_field_category",
+  },
+  {
+    action: "profile_field_category.deleted",
+    targetType: "profile_field_category",
+  },
+  { action: "profile_field.created", targetType: "profile_field" },
+  { action: "profile_field.updated", targetType: "profile_field" },
+  { action: "profile_field.reordered", targetType: "profile_field" },
+  { action: "profile_field.archived", targetType: "profile_field" },
+  { action: "profile_field.restored", targetType: "profile_field" },
+  { action: "profile_field.deleted", targetType: "profile_field" },
+  { action: "user.profile_fields_updated", targetType: "user" },
   { action: "report_reason.created", targetType: "report_reason" },
   { action: "report_reason.updated", targetType: "report_reason" },
   { action: "report_reason.deleted", targetType: "report_reason" },

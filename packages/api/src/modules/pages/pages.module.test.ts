@@ -282,6 +282,9 @@ describe("GET /layout", () => {
     const response = await read(app, "example:settings");
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("x-vitnode-cache-tags")).toBe(
+      "layout%3Aexample%3Asettings",
+    );
     expect(await response.json()).toEqual({
       pageId: "example:settings",
       updatedAt: STORED_AT.toISOString(),

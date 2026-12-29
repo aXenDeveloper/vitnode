@@ -3,6 +3,8 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 
+import { contentNounArgs } from "../content-labels";
+
 export const ContentDuplicateDialog = ({
   finalFocus,
   onConfirm,
@@ -22,9 +24,7 @@ export const ContentDuplicateDialog = ({
 
   return (
     <ConfirmActionAlertDialog
-      description={t.rich("desc", {
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={t("desc")}
       finalFocus={finalFocus}
       icon={<CopySimpleIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
@@ -33,8 +33,8 @@ export const ContentDuplicateDialog = ({
       }}
       open={open}
       submitVariant="default"
-      textSubmit={t("confirm")}
-      title={t("title", { name: singular })}
+      textSubmit={t("confirm", contentNounArgs(singular))}
+      title={t("title", { title })}
     />
   );
 };

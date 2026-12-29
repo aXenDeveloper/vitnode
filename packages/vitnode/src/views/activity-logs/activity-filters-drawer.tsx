@@ -41,7 +41,7 @@ export const OptionChip = ({
     aria-pressed={isSelected}
     className={cn(
       "focus-visible:ring-ring/50 flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-none select-none focus-visible:ring-3",
-      "transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-97 motion-reduce:transition-none",
+      "transition-[background-color,border-color,color,scale] duration-150 ease-out motion-safe:active:scale-97 motion-reduce:transition-none",
       isSelected
         ? "border-primary bg-primary text-primary-foreground"
         : "bg-card text-foreground border-foreground/15 hover:bg-muted",
@@ -49,9 +49,7 @@ export const OptionChip = ({
     onClick={onSelect}
     type="button"
   >
-    {isSelected ? (
-      <CheckIcon aria-hidden className="size-4" weight="duotone" />
-    ) : null}
+    {isSelected ? <CheckIcon aria-hidden className="size-4" /> : null}
     {children}
   </button>
 );
@@ -271,7 +269,7 @@ export const ActivityFiltersDrawer = ({
         </div>
         <DrawerFooter className="border-t pb-[max(env(safe-area-inset-bottom),1rem)]">
           <DrawerClose render={<Button className="h-11 w-full" />}>
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
             {resultCount === undefined
               ? t("show_results")
               : t("show_count", { count: resultCount })}

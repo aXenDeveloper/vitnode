@@ -1,4 +1,4 @@
-import { Text } from "react-email";
+import { Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
@@ -17,5 +17,5 @@ export default function TestEmailTemplate({
 
 TestEmailTemplate.PreviewProps = {
   ...DefaultTemplateEmail.PreviewProps,
-  content: "This is a test email sent from the VitNode admin panel.",
+  content: "This is a test email sent from the VitNode AdminCP.",
 } satisfies DefaultTemplateEmailProps & { content: string };

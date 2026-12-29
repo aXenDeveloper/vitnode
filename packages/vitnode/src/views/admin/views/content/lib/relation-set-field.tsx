@@ -17,15 +17,23 @@ import { ContentReferenceChipSkeleton } from "./reference-chip-skeleton";
 import { useReferenceOptions } from "./reference-options";
 
 export interface ContentRelationSetFieldProps extends ItemAutoFormComponentProps {
+  /** Whether a chip still resolving its name leaves room for an avatar. */
+  avatar?: boolean;
   labels?: Record<string, string>;
   loadOptions: ContentOptionsLoader;
+  renderOption?: (
+    option: ContentOption,
+    chipSize?: number,
+  ) => React.ReactElement;
   spec: ContentFormFieldSpec;
 }
 
 export const ContentRelationSetField = ({
+  avatar,
   field,
   labels = {},
   loadOptions,
+  renderOption = option => <ContentOptionSwatch option={option} />,
   spec,
   ...props
 }: ContentRelationSetFieldProps) => {
@@ -78,12 +86,12 @@ export const ContentRelationSetField = ({
       queryKey={contentOptionsQueryKey(spec, locale)}
       renderChip={item =>
         isPending(item.value) ? (
-          <ContentReferenceChipSkeleton />
+          <ContentReferenceChipSkeleton avatar={avatar} />
         ) : (
-          <ContentOptionSwatch option={item} />
+          renderOption(item, 16)
         )
       }
-      renderItem={item => <ContentOptionSwatch option={item} />}
+      renderItem={item => renderOption(item)}
       searchPlaceholder={t("relation.search_placeholder")}
     />
   );

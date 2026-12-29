@@ -131,9 +131,9 @@ describe("a hover reuses the answer a navigation would not", () => {
     await preloadAdminAccess(queryClient);
     expect(reads).toBe(1);
 
-    // The click. `_admin.beforeLoad` runs again with `preload: false`, and this
-    // is the read it makes - `staleTime: 0`, so the API is asked whatever the
-    // hover left in the cache. The whole revocation guarantee is this line.
+    // `_admin.beforeLoad` runs again with `preload: false` on the click.
+    // `staleTime: 0` asks the API whatever the hover left in the cache, which
+    // is the whole revocation guarantee.
     await ensureAdminAccess(queryClient);
 
     expect(reads).toBe(2);
@@ -145,8 +145,6 @@ describe("a hover reuses the answer a navigation would not", () => {
 
     await preloadAdminAccess(queryClient);
     await ensureAdminAccess(queryClient);
-    // Two navigations in a row still ask twice: the override travelled with the
-    // one call that wanted it rather than being written onto the query.
     await ensureAdminAccess(queryClient);
 
     expect(reads).toBe(3);
@@ -172,7 +170,6 @@ describe("a hover reuses the answer a navigation would not", () => {
     );
   });
 
-  /** A sign-in drops the entry, so the next hover asks rather than reusing. */
   it("asks again once the identity boundary has dropped the entry", async () => {
     nextRead = adminA;
     const queryClient = client();
@@ -263,8 +260,6 @@ describe("one administrator's answer is never reused for the next", () => {
   });
 
   it("keeps two clients' answers apart, as one server request per admin does", async () => {
-    // The server side of the same property: `getRouter()` builds a QueryClient
-    // per request, so two administrators being rendered at once never share one.
     const a = client();
     const b = client();
 

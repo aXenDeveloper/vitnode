@@ -9,6 +9,7 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
+import { Card, CardFooter, CardPanel } from "@/components/ui/card";
 import {
   DialogContent,
   DialogDescription,
@@ -17,7 +18,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog-surface";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { useSignOutAction } from "@/tanstack/auth/actions";
@@ -129,7 +129,6 @@ const Countdown = ({ endsAt }: { endsAt: Date }) => {
 
   // The clock ending the suspension is not an event, so react to it here.
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (ended) void invalidateSession(queryClient);
   }, [ended, queryClient]);
 
@@ -173,7 +172,7 @@ const DevSignOut = () => {
       }}
       variant="outline"
     >
-      <SignOutIcon aria-hidden="true" weight="duotone" />
+      <SignOutIcon aria-hidden="true" />
       {t("sign_out")}
     </Button>
   );
@@ -203,15 +202,22 @@ export const SuspensionDialogContent = ({
   const locale = useLocale();
   const now = useNow({ updateInterval: 60 * SECOND });
   const status = useQuery(accountStatusQueryOptions());
-  const sanction = status.data?.sanctions.find(item => item.active) ?? null;
+  // Its account's own suspension, for the reason and the start. One that comes
+  // from a role has neither to show.
+  const sanction =
+    status.data?.sanctions.find(
+      item => item.active && item.type === "suspension",
+    ) ?? null;
   const warning =
     status.data?.warnings.find(item => item.id === sanction?.warningId) ?? null;
   const startsAt = sanction ? new Date(sanction.startsAt) : null;
-  const endsAt = sanction?.endsAt
-    ? new Date(sanction.endsAt)
-    : sanction
-      ? null
-      : sessionEndsAt;
+  // The latest end of them all, which is when the account works again.
+  const suspension = status.data?.suspension;
+  const endsAt = suspension
+    ? suspension.endsAt
+      ? new Date(suspension.endsAt)
+      : null
+    : sessionEndsAt;
   const reason = warning?.reason
     ? resolveReasonText(warning.reason, locale)
     : null;
@@ -219,8 +225,8 @@ export const SuspensionDialogContent = ({
     format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <Frame>
-      <FramePanel>
+    <Card variant="secondary">
+      <CardPanel>
         <div className="flex flex-col gap-5 p-4 sm:p-7">
           <DialogHeader className="items-center gap-3 text-center">
             <ProgressIcon served={servedShare(startsAt, endsAt, now)} />
@@ -268,8 +274,8 @@ export const SuspensionDialogContent = ({
             </section>
           ) : null}
         </div>
-      </FramePanel>
-      <FrameFooter className="flex flex-col gap-3 py-3">
+      </CardPanel>
+      <CardFooter className="flex-col flex-nowrap items-stretch gap-3 py-3 text-sm leading-relaxed">
         {status.isPending ? (
           <Skeleton className="h-12 w-full" />
         ) : (
@@ -285,8 +291,8 @@ export const SuspensionDialogContent = ({
           </dl>
         )}
         {import.meta.env.DEV ? <DevSignOut /> : null}
-      </FrameFooter>
-    </Frame>
+      </CardFooter>
+    </Card>
   );
 };
 

@@ -83,9 +83,9 @@ export interface NotificationGroupingConfig<TData> {
 export interface NotificationTypeDefinition<TData = Record<string, unknown>> {
   /**
    * Returns which of `userIds` may see the notification; without it every
-   * recipient may. Called in batches on delivery, before each email and when
-   * an inbox loads, so answer the whole batch with one query. Return fewer ids
-   * for "no access" - a throw fails the delivery batch for a retry.
+   * recipient may. Called in batches on delivery, before each push and email
+   * and when an inbox loads, so answer the whole batch with one query. Return
+   * fewer ids for "no access" - a throw fails the delivery batch for a retry.
    */
   access?: (
     args: NotificationAccessArgs<TData>,

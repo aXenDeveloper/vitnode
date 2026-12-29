@@ -50,6 +50,8 @@ export interface SearchSource {
 }
 
 const SEARCH_SOURCE_STALE_TIME = 60 * 1000;
+/** The panel waits for every source, so a slow one is left out. */
+const SEARCH_SOURCE_TIMEOUT_MS = 4000;
 
 let searchSources: readonly SearchSource[] = [];
 
@@ -73,8 +75,22 @@ export const searchSourceQueryOptions = ({
   term: string;
 }) =>
   queryOptions({
-    queryFn: async ({ signal }) =>
-      await source.search({ locale, signal, term }),
+    queryFn: async ({ signal }) => {
+      const timeout = AbortSignal.timeout(SEARCH_SOURCE_TIMEOUT_MS);
+
+      return await Promise.race([
+        source.search({
+          locale,
+          signal: AbortSignal.any([signal, timeout]),
+          term,
+        }),
+        new Promise<never>((_resolve, reject) => {
+          timeout.addEventListener("abort", () => {
+            reject(new Error(`The search source "${source.id}" timed out.`));
+          });
+        }),
+      ]);
+    },
     queryKey: ["vitnode-search-source", source.id, locale, term] as const,
     retry: false,
     staleTime: SEARCH_SOURCE_STALE_TIME,

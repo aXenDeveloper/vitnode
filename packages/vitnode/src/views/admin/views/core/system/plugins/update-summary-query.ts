@@ -8,7 +8,7 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { pluginUpdatesQueryKey } from "./plugin-updates-query";
 
@@ -22,11 +22,7 @@ export const fetchUpdateSummary = async (): Promise<AdminUpdateSummary> => {
     path: "/updates/summary",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the update summary");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the update summary");
 };
 
 export const updateSummaryQueryKey = [

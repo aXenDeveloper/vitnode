@@ -43,9 +43,9 @@ const ConfirmResult = ({
           to={invalid ? resendHref : signInHref}
         >
           {invalid ? (
-            <ArrowClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden />
           ) : (
-            <SignInIcon aria-hidden weight="duotone" />
+            <SignInIcon aria-hidden />
           )}
           {invalid ? t("invalid.resend") : t("success.sign_in")}
         </Link>

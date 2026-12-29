@@ -69,7 +69,7 @@ export const ColorAction = () => {
           type="button"
           variant="outline"
         >
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
           {t("remove")}
         </Button>
       </PopoverContent>

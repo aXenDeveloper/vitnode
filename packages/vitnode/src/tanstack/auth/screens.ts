@@ -35,6 +35,7 @@ export const signInFormResult = (
   return {
     message:
       result.reason === "account_deletion_pending" ||
+      result.reason === "account_on_hold" ||
       result.reason === "mfa_required"
         ? "access_denied"
         : result.reason,
@@ -55,12 +56,20 @@ export const ssoCallbackResult = (
   if (result.reason === "mfa_required") {
     return { failure: "mfa_required", mfa: result.challenge };
   }
+  if (result.reason === "account_on_hold") {
+    return { failure: "account_on_hold" };
+  }
   if (result.reason === "email_required") {
     return { emailSuggestion: result.email, failure: "email_required" };
   }
-  if (result.reason === "email_unavailable") {
-    return { failure: "email_unavailable" };
+  if (
+    result.reason === "access_denied" ||
+    result.reason === "email_unavailable" ||
+    result.reason === "provider_error"
+  ) {
+    return { failure: result.reason };
   }
+  if (result.reason === "invalid_state") return { failure: "expired" };
   if (result.reason !== "email_exists") return { failure: "unknown" };
 
   return result.offer
@@ -76,6 +85,7 @@ export const ssoLinkFormResult = (
   if (
     result.reason === "access_denied" ||
     result.reason === "account_deletion_pending" ||
+    result.reason === "account_on_hold" ||
     result.reason === "mfa_required"
   ) {
     return { message: "access_denied" };

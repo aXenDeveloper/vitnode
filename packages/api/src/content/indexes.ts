@@ -41,11 +41,8 @@ export const contentIndexName = ({
 
 /**
  * The deterministic name of the generated translation table's primary key.
- *
- * Named explicitly rather than left to Drizzle's default so it survives the
- * identifier-length clamp: a long base table name plus `_translations` plus
- * `_itemId_languageId_pk` passes 63 characters easily, and Postgres truncates
- * silently.
+ * Explicit, so it survives the identifier-length clamp: Postgres silently
+ * truncates at 63 characters.
  */
 export const contentTranslationPrimaryKeyName = (
   translationTableName: string,
@@ -53,21 +50,17 @@ export const contentTranslationPrimaryKeyName = (
   shortenIdentifier(`${translationTableName}_item_id_language_id_pk`);
 
 /**
- * Every index the generated translation table carries.
- *
- * The composite primary key already serves lookups by `(itemId, languageId)` and
- * by `itemId` alone (a B-tree can use any prefix of its key), so neither is
- * repeated here. What it cannot serve:
+ * Every index the generated translation table carries, beyond the `(itemId,
+ * languageId)` primary key, which also serves lookups by `itemId`:
  *
  * 1. `languageId` on its own - "every row in Polish", and the lookup a language
- *    delete has to make before it is allowed to proceed,
- * 2. one unique index per localized slug, scoped to the language - which is what
- *    lets `/en/about` and `/pl/about` coexist while a second English `about` is
- *    a 409,
- * 3. `(languageId, status)` when the content type has publication - the public
- *    read's "every published Polish translation" and the AdminCP's per-locale
- *    completeness counts both start there. It supersedes (1), which is a prefix
- *    of it, so the two are deduplicated below rather than both created.
+ *   delete makes before it may proceed,
+ * 2. one unique index per localized slug, scoped to the language, so
+ *   `/en/about` and `/pl/about` coexist while a second English `about` is a
+ *   409,
+ * 3. `(languageId, status)` with publication, for the public read and the
+ *   AdminCP's completeness counts. It supersedes (1), its prefix, so the two
+ *   are deduplicated below.
  */
 export const resolveContentTranslationIndexes = ({
   contentTypeId,
@@ -169,27 +162,21 @@ const named = (
 
 /**
  * Expands the declared indexes into the full set the table will carry, then
- * removes the redundant ones.
- *
- * Five sources feed in, in descending precedence:
+ * removes the redundant ones. In descending precedence:
  *
  * 1. `indexes` declared on the content type,
- * 2. `field.text({ unique: true })` and every `field.slug()`, which is always
- *    unique - a slug is a URL, and two rows cannot share one,
+ * 2. `field.text({ unique: true })` and every `field.slug()`,
  * 3. every foreign key (`relation`, `user` and `file` fields),
  * 4. `createdAt` and `updatedAt`, which back the default ordering,
- * 5. `(status, publishedAt)` when publication is enabled - one composite index
- *    serving both the published predicate and the default public ordering.
+ * 5. `(status, publishedAt)` with publication, for the published predicate and
+ *   the default public ordering.
  *
- * Two entries covering the same columns collapse into one: the first name wins,
- * and the index is unique if *any* of them asked for uniqueness. So declaring
- * `{ on: ["category"] }` simply renames the automatic foreign-key index rather
- * than adding a second one, and declaring `{ on: ["code"], unique: true }`
- * beside `field.text({ unique: true })` still yields exactly one index.
+ * Entries covering the same columns collapse into one: the first name wins, and
+ * it is unique if any of them asked for uniqueness. So `{ on: ["category"] }`
+ * simply renames the automatic foreign-key index.
  *
- * Names are only checked against *this* content type here. Postgres scopes index
- * names to the schema, so `validateContentTypes` re-checks them across every
- * installed content type - that is the only place the whole set is visible.
+ * Names are only checked against this content type; Postgres scopes them to the
+ * schema, so `validateContentTypes` re-checks across all of them.
  */
 export const resolveContentIndexes = ({
   contentTypeId,

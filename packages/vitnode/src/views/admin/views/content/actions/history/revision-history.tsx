@@ -1,6 +1,9 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowDownIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import React from "react";
@@ -8,11 +11,12 @@ import { useTranslations } from "use-intl";
 
 import type { ContentFormSpec } from "@/content/admin/spec";
 
+import { useLanguages } from "@/components/languages-provider";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 import { useContentFormNavigation } from "../../form/navigation";
+import { ContentPanelError, ContentPanelSkeleton } from "../content-panel";
 import {
   contentRevisionHistoryQueryOptions,
   flattenContentRevisionPages,
@@ -38,6 +42,49 @@ const HistoryNotice = ({ children }: { children: React.ReactNode }) => (
 );
 
 export const RevisionHistory = ({
+  locales,
+  ...props
+}: RevisionHistoryProps & { locales?: string[] }) => {
+  const t = useTranslations("core.content.history");
+  const [selected, setSelected] = React.useState<string>();
+  const languages = useLanguages();
+  const defaultLocale = props.spec.defaultLocale;
+  const options = [
+    ...new Set([...(defaultLocale ? [defaultLocale] : []), ...(locales ?? [])]),
+  ];
+  const locale =
+    selected ??
+    (locales?.length && !locales.includes(defaultLocale ?? "")
+      ? locales[0]
+      : defaultLocale) ??
+    "";
+  return (
+    <>
+      {options.length > 0 ? (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {[...options, ""].map(code => (
+            <Button
+              key={code}
+              type="button"
+              aria-pressed={locale === code}
+              variant={locale === code ? "default" : "outline"}
+              onClick={() => setSelected(code)}
+            >
+              {code
+                ? (languages.find(language => language.code === code)?.name ??
+                  code)
+                : t("shared")}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      <RevisionTimeline key={locale} {...props} locale={locale || undefined} />
+    </>
+  );
+};
+
+const RevisionTimeline = ({
+  locale,
   contentTypeId,
   currentVersion,
   id,
@@ -46,7 +93,7 @@ export const RevisionHistory = ({
   singular,
   spec,
   title,
-}: RevisionHistoryProps) => {
+}: RevisionHistoryProps & { locale?: string }) => {
   const t = useTranslations("core.content.history");
   const transport = useContentEditorialTransport();
   const { refresh } = useContentFormNavigation();
@@ -61,27 +108,28 @@ export const RevisionHistory = ({
       contentTypeId,
       itemId: id,
       listRevisions: transport.listRevisions,
+      locale,
     }),
   );
 
   if (history.isPending) {
+    return <ContentPanelSkeleton />;
+  }
+
+  if (!history.data) {
     return (
-      <HistoryNotice>
-        <div className="flex items-center justify-center">
-          <Spinner size="xl" />
-        </div>
-      </HistoryNotice>
+      <ContentPanelError
+        description={t("list_load_failed")}
+        onRetry={() => void history.refetch()}
+      />
     );
   }
 
-  const pages = history.data?.pages ?? [];
-  const edges = flattenContentRevisionPages(pages);
+  const nextPageFailed =
+    history.isFetchNextPageError && !history.isFetchingNextPage;
+  const edges = flattenContentRevisionPages(history.data.pages);
 
-  const version = Math.max(currentVersion, edges[0]?.version ?? 0);
-  // A read that failed answers with an empty page and a sentence rather than by
-  // rejecting, so an unreachable API reads as "we could not load this" instead
-  // of as a record with no history - which is what a brand-new record looks like.
-  const error = pages.find(page => page.error !== undefined)?.error ?? null;
+  const version = Math.max(locale ? 0 : currentVersion, edges[0]?.version ?? 0);
 
   if (edges.length === 0) {
     return (
@@ -94,7 +142,7 @@ export const RevisionHistory = ({
           />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
-          {error !== null && error !== "" ? error : t("empty")}
+          {t("empty")}
         </p>
       </HistoryNotice>
     );
@@ -109,16 +157,16 @@ export const RevisionHistory = ({
             contentTypeId={contentTypeId}
             currentVersion={version}
             id={id}
+            locale={locale}
             isCurrent={index === 0}
             key={revision.id}
-            onRestored={() => {
-              // The timeline itself has already been invalidated by the
-              // transport's `settled`; this is the rest of the screen - the row
-              // behind the dialog, the page heading - which lives outside React
-              // Query and is each host's own to bring back in step.
-              refresh();
-            }}
-            previousId={edges[index + 1]?.id ?? null}
+            onPreviousNeeded={() => void history.fetchNextPage()}
+            // `settled` invalidated the timeline; this is the rest of the screen.
+            onRestored={refresh}
+            previousFailed={nextPageFailed}
+            previousId={
+              edges[index + 1]?.id ?? (history.hasNextPage ? undefined : null)
+            }
             revision={revision}
             singular={singular}
             spec={spec}
@@ -127,8 +175,10 @@ export const RevisionHistory = ({
         ))}
       </ul>
 
-      {error !== null && error !== "" ? (
-        <p className="text-destructive text-sm">{error}</p>
+      {nextPageFailed ? (
+        <p className="text-destructive text-center text-sm" role="alert">
+          {t("list_load_failed")}
+        </p>
       ) : null}
 
       {history.hasNextPage ? (
@@ -142,6 +192,7 @@ export const RevisionHistory = ({
           type="button"
           variant="outline"
         >
+          <ArrowDownIcon aria-hidden />
           {t("load_more")}
         </Button>
       ) : null}

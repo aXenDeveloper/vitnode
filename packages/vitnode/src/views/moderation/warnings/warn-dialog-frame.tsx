@@ -2,7 +2,8 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
+import { Card, CardFooter, CardPanel } from "@/components/ui/card";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
 
@@ -22,8 +23,8 @@ export const WarnDialogFrame = ({
   pending?: boolean;
   title: React.ReactNode;
 }) => (
-  <Frame aria-busy={pending} className="min-h-0 flex-1">
-    <FramePanel className="min-h-40 overflow-y-auto overscroll-contain">
+  <Card aria-busy={pending} className="min-h-0 flex-1" variant="secondary">
+    <CardPanel className="min-h-40 overflow-y-auto overscroll-contain">
       <div className="p-4 sm:p-7">
         <AuthDialogHeader
           description={description}
@@ -35,11 +36,11 @@ export const WarnDialogFrame = ({
         {member}
         <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">{children}</div>
       </div>
-    </FramePanel>
-    <FrameFooter className="flex shrink-0 flex-col gap-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    </CardPanel>
+    <CardFooter className="shrink-0 flex-col flex-nowrap items-stretch gap-4 py-3 text-sm leading-relaxed sm:flex-row sm:items-center sm:justify-between">
       {footer}
-    </FrameFooter>
-  </Frame>
+    </CardFooter>
+  </Card>
 );
 
 const FieldSkeleton = ({
@@ -69,7 +70,7 @@ export const WarnDialogSkeleton = ({ withAlert }: { withAlert: boolean }) => {
             <Skeleton className="bg-muted-foreground/15 h-5 w-24" />
             <Skeleton className="bg-muted-foreground/15 h-4 w-32" />
           </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <div className={modalActionsClassName}>
             <Skeleton className="bg-muted-foreground/15 h-9 w-20" />
             <Skeleton className="bg-muted-foreground/15 h-9 w-36" />
           </div>

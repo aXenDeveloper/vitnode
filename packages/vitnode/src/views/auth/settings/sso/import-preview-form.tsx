@@ -18,6 +18,7 @@ import type {
 } from "./sso-connections-query";
 
 import { previewFieldState } from "./profile-field-state";
+import { useSsoFailureToast } from "./sso-start-feedback";
 
 const previewFieldId = (field: SsoProfileField) => `preview_${field}`;
 
@@ -87,7 +88,7 @@ export const ImportPreviewForm = ({
   providers: SsoConnectionProvider[];
 }) => {
   const t = useTranslations("core.auth.settings.sso");
-  const tErrors = useTranslations("core.global.errors");
+  const showFailure = useSsoFailureToast(providerName);
   const selectable = preview.fields.filter(isSelectable);
   const blocked = preview.fields.filter(field => !isSelectable(field));
   const nameOf = (id: string) =>
@@ -110,7 +111,9 @@ export const ImportPreviewForm = ({
       .filter(field => values[previewFieldId(field)]);
 
     if (fields.length === 0) {
-      toast.error(t("import.pick_one"));
+      toast.error(t("import.pick_one"), {
+        description: t("import.pick_one_desc", { provider: providerName }),
+      });
 
       return;
     }
@@ -118,20 +121,8 @@ export const ImportPreviewForm = ({
     const result = await onApply({ fields, providerId });
 
     if (!result.ok) {
-      if (result.failure === "server_error") {
-        toast.error(tErrors("title"), {
-          description: tErrors("internal_server_error"),
-        });
-
-        return;
-      }
-
-      toast.error(t(`errors.${result.failure}.title`), {
-        description: t(`errors.${result.failure}.desc`, {
-          provider: providerName,
-        }),
-      });
-      onClose();
+      showFailure(result.failure);
+      if (result.failure !== "server_error") onClose();
 
       return;
     }
@@ -157,9 +148,13 @@ export const ImportPreviewForm = ({
         ].join(" "),
       });
     } else if (result.results.avatar === "failed") {
-      toast.error(t("preview.avatar_failed"));
+      toast.error(t("preview.avatar_failed_title"), {
+        description: t("preview.avatar_failed"),
+      });
     } else {
-      toast.info(t("preview.unchanged"));
+      toast.info(t("preview.unchanged"), {
+        description: t("preview.unchanged_desc", { provider: providerName }),
+      });
     }
 
     onClose();
@@ -245,7 +240,7 @@ export const ImportPreviewForm = ({
           </p>
 
           <AutoFormSubmitButton className="w-full">
-            <DownloadIcon aria-hidden weight="duotone" />
+            <DownloadIcon aria-hidden />
             {t("preview.apply")}
           </AutoFormSubmitButton>
         </>

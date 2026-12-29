@@ -5,6 +5,7 @@ import { redirect } from "@tanstack/react-router";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { contentPageItem } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { z } from "zod";
 
@@ -62,7 +63,7 @@ const commentLinkQueryOptions = (slug: string) =>
 /** A comment has no page of its own: its permalink is its place in the thread. */
 const resolveComment = async (
   queryClient: QueryClient,
-  slug: string,
+  { locale, slug }: { locale: string; slug: string },
 ): Promise<never> => {
   const { comment, topic } = contentPageItem(
     (await queryClient.query(commentLinkQueryOptions(slug))).link,
@@ -70,14 +71,17 @@ const resolveComment = async (
 
   // oxlint-disable-next-line typescript/only-throw-error
   throw redirect({
-    href: `${topicHref(topic)}#${commentAnchorId(comment)}`,
+    href: `${localizeHref(topicHref(topic), locale)}#${commentAnchorId(comment)}`,
     statusCode: 302,
   });
 };
 
 export const route = defineRoute({
   load: async ({ context, params }) =>
-    await resolveComment(context.queryClient, params.slug),
+    await resolveComment(context.queryClient, {
+      locale: context.locale,
+      slug: params.slug,
+    }),
 
   head: ({ t }) => ({
     robots: "noindex, nofollow",

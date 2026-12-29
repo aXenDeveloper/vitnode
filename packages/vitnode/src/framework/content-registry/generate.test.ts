@@ -9,15 +9,14 @@ describe("generateContentRegistrySource", () => {
     expect(source).toContain(
       "export const pluginContentTypes: ContentFrontendPluginSource[] = []",
     );
-    // Nothing to import, so no plugin alias: a stray one would be an unused
-    // binding in an app's own `src/`.
+    // No plugin alias: a stray one would be an unused binding in an app's
+    // `src/`.
     expect(source).not.toContain("import { adminContent as");
   });
 
   /**
-   * An application with no content plugins still has to satisfy the registry
-   * contract - `/admin/content` reads it either way - so the empty file builds
-   * and registers an empty registry rather than leaving one unregistered.
+   * `/admin/content` reads the registry either way, so the empty file builds
+   * and registers an empty one.
    */
   it("builds and registers the registry in the empty case too", () => {
     const source = generateContentRegistrySource([]);
@@ -87,10 +86,6 @@ describe("generateContentRegistrySource", () => {
     });
   });
 
-  /**
-   * Sorted here rather than trusted to arrive sorted, so the ordering is a
-   * property of the function instead of a promise about how it is called.
-   */
   it("is the same bytes whichever order the plugins arrive in", () => {
     const modules = [
       {
@@ -111,9 +106,8 @@ describe("generateContentRegistrySource", () => {
   });
 
   /**
-   * Positional aliases, because a plugin id is not a JavaScript identifier -
-   * deriving one would mean two ids differing only in punctuation colliding on
-   * a single binding, silently.
+   * Two ids differing only in punctuation would collide on a binding derived
+   * from them.
    */
   it("gives each module its own alias", () => {
     const source = generateContentRegistrySource([
@@ -130,11 +124,6 @@ describe("generateContentRegistrySource", () => {
     expect(source).toContain("  adminContent1, // @vitnode/example");
   });
 
-  /**
-   * Removing a plugin from `vitnode.config.ts` removes its entry, because the
-   * generator is a pure function of the module list discovery produced - and
-   * discovery walks the configured ids. There is no other way in.
-   */
   it("drops a plugin that is no longer configured", () => {
     const both = generateContentRegistrySource([
       { pluginId: "@vitnode/blog", specifier: "@vitnode/blog/admin/content" },

@@ -1,16 +1,16 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import type {
   ContentLiveClientMessage,
   ContentLiveServerMessage,
 } from "@vitnode/api/content/live/protocol";
 
+import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   CONTENT_LIVE_POLL_MS,
   contentLiveChannel,
 } from "@vitnode/api/content/live/protocol";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
 import type { ContentFormTransport } from "../form/transport";
@@ -80,7 +80,6 @@ const Probe = ({
 }) => {
   const session = useContentLiveSession({ ...ROOM, locale: "en" });
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- hands the hook's API to the test
     onSession?.(session);
   });
 

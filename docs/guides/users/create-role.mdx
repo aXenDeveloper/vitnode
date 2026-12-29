@@ -1,0 +1,49 @@
+---
+title: Create or edit a role
+description: Set posting and upload limits for a role in AdminCP.
+icon: Users
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import createRole from './create-role.webp'
+import editRole from './edit-role.webp'
+
+Open **AdminCP → Core → Members → Roles**. You need **View roles** and either **Create roles** or **Edit roles**.
+
+| Task | Open the form | Save with |
+| --- | --- | --- |
+| Add a role | Choose **Create role**. Under **General**, enter `Regular` in **Name**. | **Create role** |
+| Change a role | Find **Regular** and choose **Edit role**. Changes apply to everyone with the role. | **Save changes** |
+
+New roles start empty. [Assign the role](/docs/guides/users/assign-role) to members after saving. [Moderator permissions](/docs/dev/moderation/configure-moderators) are separate.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={createRole} alt="General settings for the new Regular role with name, color and prefix" />
+
+## Posting
+
+Allow members to edit their own posts. Clear **Unlimited** to set a time limit in minutes. If several roles allow editing, the longest limit applies. A forum can set a shorter limit.
+
+Turn on **Suggest new tags** under **Tags** to let members [suggest a tag](/docs/guides/site/tags#review-suggestions) that isn't in the list yet. Their topics carry it at once, but others see it only after staff approve it. It is off for every role by default.
+
+## Profile & privacy
+
+- Enable **Require two-factor sign-in** to require [an authenticator app](/docs/guides/users/two-factor) or a permitted passkey. This applies to primary and secondary roles.
+- Enable **Allow browsing anonymously** to let members [hide their status](/docs/guides/account/privacy). **Always browse anonymously** hides it for everyone with the role.
+- Turn off **Allow deleting own account** to require [staff assistance](/docs/guides/users/account-deletion). Members need this permission on every role to request deletion themselves.
+
+To limit avatars to 1,024 kB, turn on **Allow avatar upload** and enter `1024` in **Maximum avatar size**. Use **Uploads & media** for files in posts.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editRole} alt="Editing Regular with Maximum avatar size set to 1,024 kB and Save changes enabled" />
+
+If a member can upload a larger avatar, check their other roles. VitNode uses the largest limit among roles that allow avatar uploads.
+
+**Allow file upload** under **Uploads & media** decides whether the role lets members add files to posts and other rich text at all. Turn it on to choose images, videos and documents, and to set two limits in kB. Both are **Unlimited** by default:
+
+- **Maximum per post** limits all files in one post or comment together. A single file over it is refused at once, and the rest is checked when the member saves. An edit that adds no files always saves, even if you lower the limit later.
+- **Maximum total storage** limits what a member keeps in all their uploads together, avatar and cover included. An editor upload that doesn't fit is refused until the member deletes something in **My files**. `0` refuses every editor upload. Files already stored stay, even over the limit.
+
+With several roles, only those with **Allow file upload** on count. A member gets every kind of file any of them allows and the largest of their limits, and one unlimited role lifts a limit. None of this applies to files staff add in AdminCP editors.
+
+## Plugin settings
+
+Installed plugins can add their own categories to the sidebar, named after the plugin. For example, **Forum** holds **Start polls** and **Vote in polls** for [topic polls](/docs/guides/forum/polls). They save with the rest of the role, and a member gets a switch when any of their roles has it on.

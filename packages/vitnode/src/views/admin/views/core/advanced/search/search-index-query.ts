@@ -3,8 +3,8 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import type { SearchCollection } from "./collection-status";
 import type { SearchSyncError } from "./sync-errors";
@@ -33,11 +33,7 @@ export const fetchSearchIndexStatus: SearchIndexStatusFetcher = async () => {
     path: "/search/status",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the search index status");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the search index status");
 };
 
 /** The cache entry this screen reads and writes. */

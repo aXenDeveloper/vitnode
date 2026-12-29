@@ -1,4 +1,6 @@
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+
+import { and, eq, inArray, isNull, lte, or } from "drizzle-orm";
 
 import type {
   NotificationFollowContext,
@@ -33,6 +35,36 @@ export const notificationFollowContextOf = (
     return null;
   }
 };
+
+/**
+ * The condition that a follow counts for activity at `since`: it had started,
+ * and for an imported follow the import was done. Every query that picks
+ * followers as recipients uses it. Whether the follow is still active is up to
+ * the caller. Server-only.
+ */
+export const followDelivers = (
+  follows: typeof core_content_follows | typeof core_user_follows,
+  since: Date,
+): SQL | undefined =>
+  and(
+    lte(follows.followedAt, since),
+    or(isNull(follows.deliverFrom), lte(follows.deliverFrom, since)),
+  );
+
+/** A row for the channel decision, whose `followedAt` is when delivery starts. */
+const deliveringRow = ({
+  deliverFrom,
+  email,
+  followedAt,
+  inApp,
+}: NotificationFollowRow & {
+  deliverFrom: Date | null;
+}): NotificationFollowRow => ({
+  email,
+  followedAt:
+    deliverFrom && deliverFrom > followedAt ? deliverFrom : followedAt,
+  inApp,
+});
 
 const followKey = (userId: number, contentTypeId: string, itemId: string) =>
   `${userId}\u0000${contentTypeId}\u0000${itemId}`;
@@ -82,6 +114,7 @@ export const loadActiveFollows = async (
   if (userIds.length > 0 && members.length > 0) {
     const rows = await db
       .select({
+        deliverFrom: core_user_follows.deliverFrom,
         email: core_user_follows.email,
         followedAt: core_user_follows.followedAt,
         followingId: core_user_follows.followingId,
@@ -103,7 +136,7 @@ export const loadActiveFollows = async (
           MEMBER_FOLLOW_CONTEXT_TYPE,
           String(row.followingId),
         ),
-        row,
+        deliveringRow(row),
       );
     }
   }
@@ -112,6 +145,7 @@ export const loadActiveFollows = async (
     const rows = await db
       .select({
         contentTypeId: core_content_follows.contentTypeId,
+        deliverFrom: core_content_follows.deliverFrom,
         email: core_content_follows.email,
         followedAt: core_content_follows.followedAt,
         inApp: core_content_follows.inApp,
@@ -134,7 +168,10 @@ export const loadActiveFollows = async (
         ),
       );
     for (const row of rows) {
-      found.set(followKey(row.userId, row.contentTypeId, row.itemId), row);
+      found.set(
+        followKey(row.userId, row.contentTypeId, row.itemId),
+        deliveringRow(row),
+      );
     }
   }
 

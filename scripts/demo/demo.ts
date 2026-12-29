@@ -1,10 +1,10 @@
 /**
  * Fills a running VitNode install with demo content that reads like a real
- * community: people with profiles, avatars and covers (`profiles.ts`) and
- * roles (`roles.ts`), temporary roles and promotion rules
- * (`role-automation.ts`), and per area (forum, blog) the conversations they
- * have, with the reports and warnings (`warnings.ts`) moderators deal with
- * and the word filters (`filters.ts`) some posts run into.
+ * community: people with profiles, avatars and covers (`profiles.ts`),
+ * roles (`roles.ts`), custom profile fields (`profile-fields.ts`), temporary
+ * roles and promotion rules (`role-automation.ts`), and per area (forum, blog)
+ * the conversations they have, with the reports and warnings (`warnings.ts`)
+ * moderators deal with and the word filters (`filters.ts`) some posts run into.
  * Everything goes through the same HTTP APIs the site uses, so events,
  * notifications, search and caches behave as they would for real members.
  *
@@ -15,27 +15,41 @@
  * The APIs stamp everything "now", so afterwards the run moves its content
  * back over `--days` (default 42) straight in Postgres - posts, edits,
  * reactions, follows, notifications, join dates - and clears the Redis caches
- * that held the old dates. Connection settings come from the environment or
- * `apps/web/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
+ * that held the old dates. The posts' saved translations go in the same way
+ * (`lib/translations.ts`), and automatic translation is off until they are
+ * saved, so a run never calls the AI model. Connection settings come from the environment or
+ * `apps/api/.env` (POSTGRES_URL, REDIS_URL, REDIS_PASSWORD).
  *
  * What a run creates is recorded in `runs/<runId>.json` for `--cleanup`.
  * Every demo account signs in with the password in `people.ts`.
  */
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-import type { DemoContext, DemoMember, DemoModule } from "./types";
+import type {
+  DemoContext,
+  DemoMember,
+  DemoModule,
+  DemoPublicReader,
+} from "./types";
 
 import { blogDemo } from "./blog";
 import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
 import { forumDemo } from "./forum";
 import { legalDemo } from "./legal";
-import { api, Client, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
+import { pauseAutoTranslation } from "./lib/translations";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
+import {
+  cleanupDemoProfileFields,
+  type CreatedProfileField,
+  seedDemoProfileFields,
+} from "./profile-fields";
 import { seedDemoProfileImages } from "./profiles";
 import { roleAutomationDemo } from "./role-automation";
 import { cleanupDemoRoles, seedDemoRoles } from "./roles";
@@ -86,13 +100,13 @@ if (args.help) {
 
   --only <ids>            Comma-separated modules to run (${MODULES.map(m => m.id).join(", ")})
   --base <url>            Install to fill (default http://localhost:3000)
-  --api <url>             Its API, when it runs separately (default VITNODE_API_URL, from apps/web/.env, else --base)
+  --api <url>             Its API, when it runs separately (default VITNODE_API_URL, from apps/api/.env, else localhost:8000 for the local demo)
   --admin-email <email>   Admin that creates accounts and structure (default test@test.com)
   --admin-password <pw>   (default Test123!)
   --seed <text>           Changes who reacts to what (default vitnode-demo)
   --days <n>              How far back the content goes (default 42)
-  --no-backdate           Leave everything dated now and unviewed (no database access)
-  --database-url <url>    Postgres for backdating (default POSTGRES_URL, from apps/web/.env)
+  --no-backdate           Leave everything dated now, unviewed and without saved translations (no database access)
+  --database-url <url>    Postgres for backdating and translations (default POSTGRES_URL, from apps/api/.env)
   --redis-url <url>       Redis to clear after backdating (default REDIS_URL)
   --cleanup <runId|last>  Delete everything a run created, then exit
   --allow-remote          Allow a --base or --api other than localhost
@@ -109,7 +123,11 @@ const base = new URL(args.base);
 let apiBase = base;
 const resolveApi = async () => {
   apiBase = new URL(
-    args.api ?? (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ?? base.href,
+    args.api ??
+      (await loadDemoEnv(REPO_ROOT)).VITNODE_API_URL ??
+      (base.origin === "http://localhost:3000"
+        ? "http://localhost:8000"
+        : base.href),
   );
   for (const url of [base, apiBase]) {
     if (
@@ -144,6 +162,8 @@ const random = (): number => {
 interface Manifest {
   base: string;
   modules: Record<string, object>;
+  /** Custom profile fields this run created; reused ones are left alone on cleanup. */
+  profileFields?: CreatedProfileField[];
   /** Roles this run created; reused ones are left alone on cleanup. */
   roles?: number[];
   runId: string;
@@ -172,11 +192,51 @@ const signIn = async (
   isAdmin = false,
 ): Promise<Client | null> => {
   const client = new Client(base, label, apiBase);
-  const result = await client.request(api(CORE_PLUGIN, "/users/sign_in"), {
+  const result = await client.request<{
+    challengeToken?: string;
+    error?: string;
+  }>(api(CORE_PLUGIN, "/users/sign_in"), {
     body: { email, password, ...(isAdmin ? { isAdmin: true } : {}) },
     method: "POST",
   });
 
+  if (
+    result.status === 401 &&
+    result.data?.error === "mfa_required" &&
+    result.data.challengeToken
+  ) {
+    if (!process.stdin.isTTY)
+      throw new Error(
+        "Run the demo in a terminal to enter the authenticator code.",
+      );
+    const terminal = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    try {
+      const code = await terminal.question(
+        `Enter a fresh authenticator code for ${label}: `,
+      );
+      if (!/^\d{6}$/.test(code.trim())) throw new Error("Expected six digits.");
+      const verified = await client.request(
+        api(CORE_PLUGIN, "/users/sign_in/mfa"),
+        {
+          body: {
+            challengeToken: result.data.challengeToken,
+            code: code.trim(),
+          },
+          method: "POST",
+        },
+      );
+      if (!verified.ok)
+        throw new Error(
+          "Authenticator code rejected. Use a fresh code for each session.",
+        );
+      return client;
+    } finally {
+      terminal.close();
+    }
+  }
   return result.ok ? client : null;
 };
 
@@ -233,11 +293,15 @@ const acceptCurrentTerms = async (members: DemoMember[]) => {
   if (accepted > 0) log(`terms accepted for ${String(accepted)} members`);
 };
 
-/** Runs recorded for this install and not cleaned up yet, oldest first. */
-const activeRuns = async (): Promise<Manifest[]> => {
-  const names = (await readdir(RUNS_DIR).catch(() => []))
+/** The manifests of runs not cleaned up yet, oldest first. */
+const runFiles = async (): Promise<string[]> =>
+  (await readdir(RUNS_DIR).catch(() => []))
     .filter(name => name.endsWith(".json"))
     .sort();
+
+/** Runs recorded for this install and not cleaned up yet, oldest first. */
+const activeRuns = async (): Promise<Manifest[]> => {
+  const names = await runFiles();
   const runs = await Promise.all(
     names.map(
       async name =>
@@ -288,6 +352,7 @@ const seed = async () => {
   const manifest: Manifest = {
     base: base.origin,
     modules: {},
+    profileFields: [],
     roles: [],
     runId,
     startedAt: new Date().toISOString(),
@@ -347,7 +412,7 @@ const seed = async () => {
     const user = client ? await sessionOf(client) : null;
     if (!client || !user) {
       throw new Error(
-        `Could not create or sign in "${person.name}" (${String(created.status)} ${JSON.stringify(created.data).slice(0, 300)}). A user with that name may already exist; clean up the earlier run first.`,
+        `Could not create or sign in "${person.name}" (${answerOf(created)}). A user with that name may already exist; clean up the earlier run first.`,
       );
     }
     if (created.ok) {
@@ -381,6 +446,17 @@ const seed = async () => {
       manifest.roles?.push(id);
       await saveManifest(manifest);
     },
+  });
+
+  await seedDemoProfileFields({
+    admin,
+    log,
+    members,
+    onCreated: async field => {
+      manifest.profileFields?.push(field);
+      await saveManifest(manifest);
+    },
+    roleIds,
   });
 
   const warningReasons = await seedDemoWarningReasons({
@@ -447,18 +523,31 @@ const seed = async () => {
     warningReasons,
   };
 
-  for (const module of modules) {
-    console.log(`\n${module.id}`);
-    const moduleState = module.initialState();
-    manifest.modules[module.id] = moduleState;
-    await module.seed(context, moduleState);
-    await saveManifest(manifest);
-  }
+  const resumeAutoTranslation = await pauseAutoTranslation(admin, log);
+  const stop = () => {
+    void resumeAutoTranslation().finally(() => process.exit(130));
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  try {
+    for (const module of modules) {
+      console.log(`\n${module.id}`);
+      const moduleState = module.initialState();
+      manifest.modules[module.id] = moduleState;
+      await module.seed(context, moduleState);
+      await saveManifest(manifest);
+    }
 
-  if (args["no-backdate"]) {
-    log("\nLeft dated now (--no-backdate).");
-  } else {
-    await backdate({ activity, days, manifest, members, modules, now });
+    if (args["no-backdate"]) {
+      log("\nLeft dated now (--no-backdate).");
+    } else {
+      await backdate({ activity, days, manifest, members, modules, now });
+    }
+  } finally {
+    // After `backdate`, which saves the translations.
+    await resumeAutoTranslation();
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
   }
 
   console.log(`
@@ -488,7 +577,7 @@ const backdate = async ({
   const databaseUrl = args["database-url"] ?? env.POSTGRES_URL;
   if (!databaseUrl) {
     log(
-      "No POSTGRES_URL (environment, apps/web/.env or --database-url): everything stays dated now.",
+      "No POSTGRES_URL (environment, apps/api/.env or --database-url): everything stays dated now.",
     );
 
     return;
@@ -520,11 +609,20 @@ const backdate = async ({
     ];
   });
 
+  const guest = new Client(base, "guest", apiBase);
+  const readPublic: DemoPublicReader = async path => {
+    const result = await guest.request<Record<string, unknown>>(path);
+
+    return result.ok ? result.data : null;
+  };
+
   try {
     await withDemoDatabase(REPO_ROOT, databaseUrl, async sql => {
       for (const module of modules) {
         const state = manifest.modules[module.id];
-        if (module.backdate && state) await module.backdate(sql, state);
+        if (module.backdate && state) {
+          await module.backdate(sql, state, readPublic);
+        }
       }
       for (const user of users) {
         await sql(
@@ -563,10 +661,7 @@ const backdate = async ({
 const cleanup = async (which: string) => {
   let runId = which;
   if (which === "last") {
-    const runs = (await readdir(RUNS_DIR).catch(() => []))
-      .filter(name => name.endsWith(".json"))
-      .sort();
-    const last = runs.at(-1);
+    const last = (await runFiles()).at(-1);
     if (!last) throw new Error("No demo run to clean up.");
     runId = last.replace(/\.json$/, "");
   }
@@ -612,14 +707,13 @@ const cleanup = async (which: string) => {
     let result = await erase();
     if (result.status === 409) result = await erase();
     if (!result.ok && result.status !== 404) {
-      log(
-        `account ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-      );
+      log(`account ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`accounts deleted: ${String(manifest.users.length)}`);
 
   // After the accounts, so few members still hold a demo role.
+  await cleanupDemoProfileFields(admin, manifest.profileFields ?? [], log);
   await cleanupDemoRoles(admin, manifest.roles ?? [], log);
   await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
   await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);

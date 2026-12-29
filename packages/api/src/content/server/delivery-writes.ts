@@ -81,26 +81,14 @@ export const applyContentDeliveryWrite = async ({
   if (slugHistory !== null) {
     const leavingService = slugChanged || slug === null || !isPublic;
 
-    // The lazy bootstrap, and the reason Stage 8 ships no backfill migration.
-    //
-    // A record published *before* this table existed has no row in it, so the
-    // first mutation that moved it would find nothing to retire and
-    // `/articles/hello` would simply be forgotten - a redirect the documentation
-    // promises and the engine never wrote. Backfilling every content type at
-    // migration time cannot fix that: the database has one slug per row and no
-    // record of which historical values were ever public, so it would have to
-    // choose between missing the same URLs and inventing redirects for slugs that
-    // only ever existed on a draft.
-    //
-    // This mutation does not have to choose. It is holding the row on both sides
-    // of its own write, so `wasPublic` is evidence: that address was reachable a
-    // moment ago, and it is going away now. `previousPath !== null` is the second
-    // half - an address the engine cannot even build a path for was never
-    // addressable, so there is nothing to preserve.
-    //
-    // `ensureCurrent` rather than `reserve`: a row that is already on file is left
-    // exactly as it stands. Establishing a missing fact and resurrecting a retired
-    // address are different operations, and only the first one belongs here.
+    // The lazy bootstrap. A record published before this table existed has no
+    // row in it, so its first move would find nothing to retire and the old URL
+    // would be forgotten. A migration cannot backfill it: the database does not
+    // record which historical slugs were ever public. This mutation holds the
+    // row on both sides of its own write, so `wasPublic` proves the address was
+    // reachable; a `null` `previousPath` never was addressable.
+    // `ensureCurrent` rather than `reserve`: a row already on file stays as it
+    // is, so a retired address is never resurrected here.
     if (
       wasPublic &&
       previousSlug !== null &&
@@ -122,18 +110,15 @@ export const applyContentDeliveryWrite = async ({
         languageId,
         slug: previousSlug,
       });
-      // A retired row is proof the URL was live: it is only ever written by a
-      // publish, by a slug change on an already-public record, or by the
-      // bootstrap above - which runs on the same proof.
+      // A retired row proves the URL was live: only a publish, a slug change on
+      // a public record or the bootstrap above writes one.
       redirectCreated = retired;
     }
 
     if (isPublic && slug !== null && canonicalPath !== null) {
-      // Reserved whenever the record is publicly reachable *now*, whether or not
-      // the slug moved: this is also the publish path, where the address becomes
-      // live for the first time. Idempotent, so a republish of an unchanged slug
-      // re-activates the row it already has - and it throws when another record
-      // owns the address, which is the reservation being enforced.
+      // Reserved whenever the record is public now, moved slug or not: this is
+      // also the publish path. Idempotent for an unchanged slug, and it throws
+      // when another record owns the address.
       await slugHistory.reserve(tx, {
         itemId,
         languageId,
@@ -142,11 +127,9 @@ export const applyContentDeliveryWrite = async ({
         slug,
       });
     } else if (slug !== null && slug !== previousSlug) {
-      // A draft taking a *new* slug is checked but not reserved. Not reserved,
-      // because a draft has no public URL and claiming one would refuse a live
-      // address to somebody who wants it; checked, because telling an editor "that
-      // address is taken" at save time is far better than at publish time, when
-      // they have moved on.
+      // A draft's new slug is checked but not reserved: a draft has no public
+      // URL to claim, but "that address is taken" is better heard at save than
+      // at publish.
       await slugHistory.assertAvailable(tx, {
         itemId,
         languageId,
@@ -164,13 +147,10 @@ export const applyContentDeliveryWrite = async ({
     previousSlug: slugChanged ? previousSlug : null,
     redirectCreated,
     sitemap: {
-      // Any real mutation of a record that is or was publicly reachable changes the
-      // file: it gained a line, lost one, moved one, or moved its own `<lastmod>`.
-      // This function is only ever reached for a real mutation - a no-op update
-      // returns before the delivery step - so "was or is public" is the whole test.
+      // A no-op update returns before the delivery step, so any mutation that
+      // gets here and was or is public changed the file, `<lastmod>` included.
       contentChanged: wasPublic || isPublic,
-      // Only appearing or disappearing changes how many files an index lists. A slug
-      // change rewrites one line inside a file; a title edit rewrites a timestamp.
+      // Only appearing or disappearing changes how many files an index lists.
       indexChanged: wasPublic !== isPublic,
     },
     slug,

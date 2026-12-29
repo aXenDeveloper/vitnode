@@ -1,6 +1,6 @@
 {
   "name": "@vitnode/node-cron",
-  "version": "2.0.0-canary.14",
+  "version": "2.0.0-canary.21",
   "description": "Node-cron adapter for VitNode, enabling cron job scheduling and management.",
   "author": "VitNode Team",
   "license": "MIT",
@@ -28,7 +28,8 @@
     "build:plugins": "vitnode build",
     "dev:plugins": "vitnode dev",
     "lint": "oxlint --type-aware",
-    "lint:fix": "oxlint --type-aware --fix"
+    "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "node-cron": "^4.6.0"

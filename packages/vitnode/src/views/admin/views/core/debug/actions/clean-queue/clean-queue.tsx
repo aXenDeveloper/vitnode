@@ -107,7 +107,7 @@ export const CleanQueueAction = ({
           onSubmit={async ({ onClose }) => {
             const result = await onClean(scope);
             if (isAdminMutationError(result)) {
-              toast.error(tErrors("title"), {
+              toast.error(t("error"), {
                 description:
                   result.error.status === 403
                     ? tErrors("403.desc")

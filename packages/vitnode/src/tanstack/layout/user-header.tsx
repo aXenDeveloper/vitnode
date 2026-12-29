@@ -8,12 +8,12 @@ import { useSignOutAction } from "../auth/actions";
 import { useSessionQuery } from "../auth/session-query";
 import { LanguageSwitcher } from "./language-switcher";
 
-export const UserHeader = () => {
-  const { data, isError } = useSessionQuery();
+/** Signs the visitor out, with a toast when the API refuses. */
+export const useHeaderSignOut = () => {
   const signOut = useSignOutAction();
   const tErrors = useTranslations("core.global.errors");
 
-  const onSignOut = async () => {
+  return async () => {
     const result = await signOut();
 
     if (result.ok) return;
@@ -22,6 +22,11 @@ export const UserHeader = () => {
       description: tErrors("internal_server_error"),
     });
   };
+};
+
+export const UserHeader = () => {
+  const { data, isError } = useSessionQuery();
+  const onSignOut = useHeaderSignOut();
 
   return (
     <UserHeaderContent

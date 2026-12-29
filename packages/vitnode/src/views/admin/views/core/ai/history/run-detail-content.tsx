@@ -37,6 +37,11 @@ const Fact = ({
 
 const tokens = (value: null | number) => value ?? "—";
 
+const SETTLEMENTS = ["pending", "settled", "reconciling"] as const;
+
+const isSettlement = (value: string): value is (typeof SETTLEMENTS)[number] =>
+  SETTLEMENTS.some(settlement => settlement === value);
+
 const AiRunSummaryContent = ({ run }: { run: AdminAiRunDetail["run"] }) => {
   const t = useTranslations("admin.ai.history.detail");
   const tOrigin = useTranslations("admin.ai.origin");
@@ -70,7 +75,14 @@ const AiRunSummaryContent = ({ run }: { run: AdminAiRunDetail["run"] }) => {
         label={t("reserved")}
         value={`${formatAiUsd(run.reservedUsd, locale)} · ${formatAiPoints(run.reservedPoints, locale)} ${t("points_unit")}`}
       />
-      <Fact label={t("settlement")} value={run.settlement} />
+      <Fact
+        label={t("settlement")}
+        value={
+          isSettlement(run.settlement)
+            ? t(`settlement_status.${run.settlement}`)
+            : run.settlement
+        }
+      />
       <Fact
         label={t("tokens")}
         value={`${tokens(run.inputTokens)} / ${tokens(run.outputTokens)}`}

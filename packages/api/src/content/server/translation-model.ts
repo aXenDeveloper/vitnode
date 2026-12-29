@@ -16,8 +16,10 @@ import type {
   ContentTranslationRow,
 } from "../types";
 import type { ContentAuditAction } from "./audit";
+import type { ContentHeldFilesOptions } from "./files";
 import type { ContentLanguage } from "./language-resolver";
 import type { ContentDatabase } from "./service";
+import type { ContentProvenanceTables } from "./types";
 
 import {
   CONTENT_TRANSLATION_PUBLICATION_FIELDS,
@@ -43,6 +45,8 @@ import {
   contentPluginIdOf,
   recordContentAudit,
 } from "./audit";
+import { createContentFileBindingRevocation } from "./file-bindings";
+import { assertContentFileReferences, CONTENT_HELD_FILES } from "./files";
 import {
   contentDatabase,
   findContentLanguage,
@@ -61,12 +65,14 @@ export const CONTENT_TRANSLATION_INITIAL_VERSION: unique symbol = Symbol(
   "vitnode.content.translation.initialVersion",
 );
 
-export interface ContentTranslationCreateOptions extends ContentTranslationOptions {
+export interface ContentTranslationCreateOptions
+  extends ContentHeldFilesOptions, ContentTranslationOptions {
   /** @internal Set only by the translation editorial service. */
   [CONTENT_TRANSLATION_INITIAL_VERSION]?: number;
 }
 
-export interface ContentTranslationWriteOptions extends ContentTranslationOptions {
+export interface ContentTranslationWriteOptions
+  extends ContentHeldFilesOptions, ContentTranslationOptions {
   expectedVersion: number;
 }
 
@@ -199,6 +205,7 @@ export const createContentTranslationModel = <
   c,
   columns,
   definition,
+  provenance,
   schemas,
   table,
   translationTable,
@@ -207,6 +214,8 @@ export const createContentTranslationModel = <
   /** Columns of the *translation* table, keyed by name. */
   columns: Record<string, PgColumn>;
   definition: TDefinition;
+  /** Needed by a content type with `attachmentBindings`. */
+  provenance?: ContentProvenanceTables;
   schemas: ContentTranslationSchemas<TDefinition>;
   /** The base table, for the "is there a record to translate" check. */
   table: PgTable;
@@ -230,8 +239,7 @@ export const createContentTranslationModel = <
   ) as ContentLocalizedFieldName<TDefinition>[];
   const { defaultLocale } = definition.localization;
 
-  // Generated column -> canonical path, so a translation reports `seo.title`
-  // where it stores `seoTitle`.
+  // Generated column -> canonical path: `seoTitle` -> `seo.title`.
   const pathByColumn = new Map(
     definition.advanced.leaves
       .filter(leaf => leaf.localized)
@@ -249,9 +257,8 @@ export const createContentTranslationModel = <
     ...(publication ? CONTENT_TRANSLATION_PUBLICATION_FIELDS : []),
   ];
 
-  // The same normaliser the base service uses, over the localized half of the
-  // field map. Two slug algorithms is exactly the pair that drifts, and the
-  // consequence would be `/en/my-post` and `/pl/my_post`.
+  // The base service's normaliser: two slug algorithms would drift into
+  // `/en/my-post` and `/pl/my_post`.
   const { withCreateSlugs, withUpdateSlugs } = createSlugNormalizer(
     contentTypeId,
     localizedColumns,
@@ -305,9 +312,8 @@ export const createContentTranslationModel = <
     row: Record<string, unknown>,
     locale: string,
   ): ContentTranslationRow<TDefinition> => {
-    // Nested, as the caller declared it: `seoTitle` and `seoDescription` become
-    // `seo: { title, description }`, or `seo: null` when the group is nullable
-    // and both leaves are empty.
+    // Nested, as declared: `seoTitle` becomes `seo: { title }`, or `seo: null`
+    // when the group is nullable and all its leaves are empty.
     const values = contentColumnsToValues(localizedFields, row);
 
     return {
@@ -355,10 +361,9 @@ export const createContentTranslationModel = <
     }: { guard: SQL; requireEnabled: boolean; values: Record<string, unknown> },
   ): Promise<ContentTranslationTransitionResult<TDefinition> | null> => {
     const target = await language(locale, {
-      // Publishing into a locale the install has switched off would put content
-      // on a page nothing renders, so `publish` asks for an enabled one exactly
-      // as `create` and `update` do. Taking content *down* must stay possible
-      // after a language is switched off, so `unpublish` does not.
+      // `publish` asks for an enabled locale, as nothing renders a page in a
+      // switched-off one. `unpublish` does not: taking content down must stay
+      // possible.
       requireEnabled,
       tx: options.tx,
     });
@@ -439,9 +444,12 @@ export const createContentTranslationModel = <
     }
   };
 
-  // A translation of an editorial content type is audited by its revision
-  // capture; only a revisionless one is audited here.
+  // An editorial translation is audited by its revision capture instead.
   const auditing = definition.audit.enabled && !definition.editorial.enabled;
+  const revokeFileBindings = createContentFileBindingRevocation(
+    definition,
+    provenance?.fileBindings,
+  );
 
   const audited = async <TResult>(
     options: ContentTranslationOptions | undefined,
@@ -484,17 +492,15 @@ export const createContentTranslationModel = <
       });
       const database = db(options);
 
-      // Checked here rather than left to the foreign key: `23503` cannot say
-      // which of the two references failed, and "no such article" and "no such
-      // language" deserve different answers.
+      // Not left to the foreign key: `23503` cannot say whether the article or
+      // the language is missing.
       await assertItemExists(itemId, database);
 
       const parsed = schemas.create.parse(values) as Record<string, unknown>;
 
-      // Left to the column default unless the editorial layer named one. A
-      // nonsensical value is rejected rather than written: the version is what
-      // the whole optimistic-locking story is built on, and a zero or a fraction
-      // would break every comparison downstream of it.
+      // Left to the column default unless the editorial layer named one. A zero
+      // or a fraction would break every optimistic-locking comparison, so it is
+      // rejected.
       const initialVersion = options?.[CONTENT_TRANSLATION_INITIAL_VERSION];
       if (
         initialVersion !== undefined &&
@@ -506,6 +512,11 @@ export const createContentTranslationModel = <
         );
       }
 
+      await assertContentFileReferences(c, definition, parsed, database, {
+        existing: options?.[CONTENT_HELD_FILES],
+        itemId,
+      });
+
       const [row] = await database
         .insert(translationTable)
         .values({
@@ -516,10 +527,9 @@ export const createContentTranslationModel = <
           languageId: target.id,
           ...(initialVersion === undefined ? {} : { version: initialVersion }),
         })
-        // Targeted at the primary key only, so "this locale already has a
-        // translation" comes back as a row this can look up and name, while a
-        // *slug* clash still raises `23505` and is reported as one. An untargeted
-        // `onConflictDoNothing()` would swallow both and report the wrong thing.
+        // Targeted at the primary key only: an existing translation comes back
+        // as a row to look up and name, while a slug clash still raises
+        // `23505`. Untargeted, it would swallow both.
         .onConflictDoNothing({
           target: [itemColumn, languageColumn],
         })
@@ -638,8 +648,7 @@ export const createContentTranslationModel = <
       const row = await readOne(itemId, languageId, db(options));
       if (!row) return null;
 
-      // The canonical locale comes off the language registry rather than out of
-      // the row, which only holds the id.
+      // The row only holds the language id; the registry has the locale.
       const languages = await listContentLanguagesById(c, options?.tx);
 
       return toRow(row, languages.get(languageId)?.locale ?? "");
@@ -655,8 +664,7 @@ export const createContentTranslationModel = <
     },
 
     findManyByLanguageId: async (itemIds, languageId, options) => {
-      // No ids, no statement: an empty page must not become `IN ()`, which
-      // Postgres reads as a syntax error rather than as "nothing".
+      // An empty page must not become `IN ()`, a syntax error in Postgres.
       if (itemIds.length === 0) return [];
 
       const rows = await db(options)
@@ -669,9 +677,7 @@ export const createContentTranslationModel = <
           ),
         );
 
-      // The canonical locale comes off the language registry rather than out of
-      // the rows, which only hold the id - and every row here is in the one
-      // language that was asked for.
+      // The rows only hold the language id, and all are in the one asked for.
       const languages = await listContentLanguagesById(c, options?.tx);
       const locale = languages.get(languageId)?.locale ?? "";
 
@@ -679,10 +685,8 @@ export const createContentTranslationModel = <
     },
 
     findManyForItem: async (itemId, options) => {
-      // Metadata only, and no join: the locale is resolved from the
-      // already-loaded language registry, so listing translations costs one
-      // query for the rows plus (at most) one for every language in the install -
-      // never one per translation.
+      // Metadata only, and no join: the locale comes from the loaded language
+      // registry, never one query per translation.
       const rows = await db(options)
         .select(metaSelection())
         .from(translationTable)
@@ -729,7 +733,6 @@ export const createContentTranslationModel = <
     publish: async (itemId, locale, options) =>
       await transition(itemId, locale, options ?? {}, {
         // COALESCE, so a republish keeps the date this language first went out.
-        // The base row's publish does the same thing to the same effect.
         guard: ne(statusColumn(), "published"),
         requireEnabled: true,
         values: {
@@ -753,12 +756,10 @@ export const createContentTranslationModel = <
     unpublish: async (itemId, locale, options) =>
       await transition(itemId, locale, options ?? {}, {
         guard: eq(statusColumn(), "published"),
-        // Deliberately not `requireEnabled`: an administrator switching a
-        // language off next wants to take its pages down, and refusing that
-        // would leave published content in a locale nobody can edit.
+        // Not `requireEnabled`: taking a switched-off language's pages down has
+        // to work, or published content would be left where nobody can edit it.
         requireEnabled: false,
-        // `publishedAt` survives on purpose: it records when this language was
-        // first published, which stays true after it is taken down again.
+        // `publishedAt` survives on purpose: it records the first publication.
         values: { status: "draft" },
       }),
 
@@ -770,9 +771,8 @@ export const createContentTranslationModel = <
       const database = db(options);
 
       // Parsed before the row is read, so an invalid payload never costs a
-      // query. Slugs are normalised before the diff, so re-sending the stored
-      // slug in a different case counts as no change rather than a pointless
-      // write.
+      // query. Slugs normalised before the diff, so a different case is no
+      // change.
       const parsed = schemas.update.parse(values);
       const patch = withUpdateSlugs(
         contentValuesToColumns(localizedFields, parsed),
@@ -782,18 +782,15 @@ export const createContentTranslationModel = <
       const current = await readOne(itemId, target.id, database);
       if (!current) return null;
 
-      // Diffed in **columns**, reported in canonical paths: `seo.description`
-      // rather than `seoDescription`, so a translation's changed-field list
-      // speaks the same vocabulary the base row's does.
+      // Diffed in columns, reported in canonical paths like the base row's.
       const changedColumns = diffChangedFields(localizedNames, current, patch);
       const changedFields = changedColumns.map(
         name => pathByColumn.get(name) ?? name,
       ) as typeof changedColumns;
 
-      // A no-op is a successful write that changed nothing: it must not bump the
-      // version, must not move `updatedAt`, and must not fail on a stale
-      // `expectedVersion` - there is nothing to overwrite, so there is nothing
-      // to conflict about. The same rule the base service already follows.
+      // A no-op succeeds without bumping the version or moving `updatedAt`, and
+      // does not fail on a stale `expectedVersion`: there is nothing to
+      // overwrite.
       if (changedFields.length === 0) {
         return {
           changed: false,
@@ -802,6 +799,13 @@ export const createContentTranslationModel = <
           version: versionOf(current),
         };
       }
+
+      await assertContentFileReferences(c, definition, parsed, database, {
+        existing:
+          options[CONTENT_HELD_FILES] ??
+          (async () => await Promise.resolve(current)),
+        itemId,
+      });
 
       const [row] = await database
         .update(translationTable)
@@ -819,8 +823,7 @@ export const createContentTranslationModel = <
         .returning(fullSelection());
 
       if (!row) {
-        // The row was there a moment ago, so this is a lost race rather than a
-        // missing translation: another writer moved the version in between.
+        // A lost race, not a missing translation: the version moved in between.
         const latest = await readOne(itemId, target.id, database);
         if (!latest) return null;
 
@@ -834,6 +837,11 @@ export const createContentTranslationModel = <
       }
 
       await touchItem(itemId, database);
+      await revokeFileBindings(database, itemId, {
+        changed: changedColumns,
+        languageId: target.id,
+        row,
+      });
 
       const updated = toRow(row, target.locale);
       if (auditing) {
@@ -856,7 +864,23 @@ export const createContentTranslationModel = <
       };
     },
   };
-  if (!auditing) return methods;
+  // Supplies the transaction only: an update may end file bindings too.
+  const update: typeof methods.update = async (
+    itemId,
+    locale,
+    values,
+    options,
+  ) =>
+    await audited(
+      options,
+      async tx =>
+        await methods.update(itemId, locale, values, { ...options, tx }),
+    );
+  if (!auditing) {
+    return definition.provenance.fileBindings
+      ? { ...methods, update }
+      : methods;
+  }
 
   return {
     ...methods,
@@ -903,14 +927,8 @@ export const createContentTranslationModel = <
 
         return result;
       }),
-    // Audited where the row is read and written, so the entry costs no extra
-    // query; this only supplies the transaction.
-    update: async (itemId, locale, values, options) =>
-      await audited(
-        options,
-        async tx =>
-          await methods.update(itemId, locale, values, { ...options, tx }),
-      ),
+    // Audited where the row is read and written, at no extra query.
+    update,
   };
 };
 

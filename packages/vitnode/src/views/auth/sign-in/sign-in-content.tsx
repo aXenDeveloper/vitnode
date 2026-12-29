@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { lineIcon } from "@/lib/line-icon";
 
 import { AuthCard, AuthFrame } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -20,7 +21,10 @@ import {
   type SignInSubmit,
 } from "./form/sign-in-form-content";
 
+const SignInLineIcon = lineIcon(SignInIcon);
+
 export const SignInContent = ({
+  accountHold,
   captcha,
   mfa,
   onSignIn,
@@ -31,6 +35,8 @@ export const SignInContent = ({
   signUpHref = AUTH_HREF.signUp,
   sso,
 }: {
+  /** Replaces the form for a member on hold, like `mfa` for a second factor. */
+  accountHold?: React.ReactNode;
   captcha?: z.infer<typeof routeMiddlewareSchema>["captcha"];
   isUnavailable?: boolean;
   mfa?: React.ReactNode;
@@ -45,12 +51,13 @@ export const SignInContent = ({
   const tGlobal = useTranslations("core.global");
 
   const reset = usePasswordReset({ captcha, onRequestReset });
-  const step = mfa ? "mfa" : reset.step.kind;
+  const step = accountHold ? "account_hold" : mfa ? "mfa" : reset.step.kind;
 
   return (
     <AuthFrame>
       <StepSwap direction={step === "idle" ? "back" : "forward"} step={step}>
-        {mfa ??
+        {accountHold ??
+          mfa ??
           (reset.step.kind !== "idle" ? (
             <PasswordResetSteps captcha={captcha} reset={reset} />
           ) : (
@@ -83,7 +90,7 @@ export const SignInContent = ({
                   <SignInFormContent onSignIn={onSignIn} reset={reset} />
                 ) : undefined
               }
-              icon={SignInIcon}
+              icon={SignInLineIcon}
               notice={
                 isUnavailable ? (
                   <Alert>

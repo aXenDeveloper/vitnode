@@ -40,6 +40,12 @@ export interface ContentRevisionSnapshot {
   createdAt: string;
   /** Every declared field, by name. */
   fields: Record<string, ContentSnapshotValue>;
+  /**
+   * An import wrote it: `createHistorical` or `updateHistorical`. No other
+   * write sets it, so the newest revision tells whether anybody touched the
+   * record since. Readers don't see such an update as an edit.
+   */
+  historical?: true;
   id: ContentId;
   /** Present only for a content type with the publication lifecycle. */
   publication?: { publishedAt: null | string; status: string };
@@ -117,8 +123,8 @@ const sameSnapshotValue = (
  */
 export const contentRevisionDiff = (
   names: readonly string[],
-  before: ContentRevisionSnapshot | null,
-  after: ContentRevisionSnapshot,
+  before: ContentAnyRevisionSnapshot | null,
+  after: ContentAnyRevisionSnapshot,
 ): ContentRevisionDiffEntry[] => {
   const entries: ContentRevisionDiffEntry[] = [];
 

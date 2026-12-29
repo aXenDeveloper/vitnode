@@ -14,6 +14,7 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 import { ADMIN_PLUGINS_HREF } from "@/views/admin/layouts/sidebar/nav/nav-model";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -34,7 +35,7 @@ const STATUS_ICON: Record<UpdateStatus, React.ElementType> = {
   disabled: ProhibitIcon,
   no_info: QuestionIcon,
   not_checked: ClockIcon,
-  running: SpinnerGapIcon,
+  running: lineIcon(SpinnerGapIcon),
   security: ShieldWarningIcon,
   unavailable: QuestionIcon,
   unconfirmed: CheckCircleIcon,
@@ -61,9 +62,9 @@ const Row = ({
   children: React.ReactNode;
   label: string;
 }) => (
-  <div className="flex items-center justify-between gap-4 py-2">
-    <dt className="text-muted-foreground shrink-0 text-sm">{label}</dt>
-    <dd className="flex min-w-0 items-center justify-end gap-1.5 text-end text-sm font-medium tabular-nums">
+  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+    <dt className="text-muted-foreground min-w-0 text-sm">{label}</dt>
+    <dd className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-end text-sm font-medium tabular-nums">
       {children}
     </dd>
   </div>
@@ -107,18 +108,24 @@ const Verdict = ({
   };
 
   return (
-    <div className="flex items-start gap-3">
-      <Icon
-        aria-hidden
+    <div className="flex items-start gap-2.5">
+      <span
         className={cn(
-          "mt-0.5 size-5 shrink-0",
+          "grid size-8 shrink-0 place-items-center rounded-lg bg-current/10",
           STATUS_TONE[status],
-          status === "running" && "motion-safe:animate-spin",
         )}
-        weight="duotone"
-      />
+      >
+        <Icon
+          aria-hidden
+          className={cn(
+            "size-5",
+            status === "running" && "motion-safe:animate-spin",
+          )}
+          weight="duotone"
+        />
+      </span>
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
-        <p className="font-medium text-balance">{t(`${status}.title`)}</p>
+        <p className="font-semibold text-balance">{t(`${status}.title`)}</p>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t(`${status}.desc`, {
             count: count[status],
@@ -166,8 +173,8 @@ const SystemUpdatesSkeleton = () => {
   return (
     <div className="flex flex-1 flex-col gap-4" role="status">
       <span className="sr-only">{t("loading")}</span>
-      <div aria-hidden className="flex items-start gap-3">
-        <Skeleton className="mt-0.5 size-5 shrink-0 rounded-full" />
+      <div aria-hidden className="flex items-start gap-2.5">
+        <Skeleton className="size-8 shrink-0 rounded-lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div>
             <Skeleton className="inline-block h-4 w-44 align-middle" />
@@ -183,7 +190,7 @@ const SystemUpdatesSkeleton = () => {
       >
         {["w-16", "w-24", "w-20", "w-28"].map(width => (
           <div
-            className="flex items-center justify-between gap-4 py-2 text-sm"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm"
             key={width}
           >
             <div>
@@ -199,7 +206,7 @@ const SystemUpdatesSkeleton = () => {
       </div>
       <div
         aria-hidden
-        className="mt-auto flex items-center justify-between gap-2 text-sm"
+        className="mt-auto flex items-center justify-between gap-2 border-t pt-3 text-sm"
       >
         <div>
           <Skeleton className="inline-block h-3.5 w-24 align-middle" />
@@ -302,7 +309,7 @@ export const SystemUpdatesWidget = () => {
           </Row>
         ) : null}
       </dl>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <ViewPlugins />
         <span className="text-muted-foreground text-sm">
           <Checked summary={data} />
@@ -321,7 +328,7 @@ const ViewPlugins = () => {
       href={ADMIN_PLUGINS_HREF}
     >
       {t("view_plugins")}
-      <ArrowRightIcon aria-hidden className="size-4" weight="duotone" />
+      <ArrowRightIcon aria-hidden className="size-4 rtl:rotate-180" />
     </AdminLink>
   );
 };

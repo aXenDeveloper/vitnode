@@ -44,7 +44,7 @@ const LogsLink = ({ type }: { type: AdminStaffRouteData["type"] }) => {
         className={buttonVariants({ variant: "outline" })}
         to={staffLogsHref(type)}
       >
-        <ClockCounterClockwiseIcon aria-hidden weight="duotone" />
+        <ClockCounterClockwiseIcon aria-hidden />
         {t("open")}
       </Link>
     </AdminStaffPermissionGate>
@@ -80,7 +80,7 @@ export const AdminStaffRouteContent = ({
           <LogsLink type={type} />
           <AdminStaffPermissionGate {...adminStaffPermissions(type).create}>
             <Link className={buttonVariants()} to={staffCreateHref(type)}>
-              <PlusIcon aria-hidden weight="duotone" />
+              <PlusIcon aria-hidden />
               {createLabel}
             </Link>
           </AdminStaffPermissionGate>

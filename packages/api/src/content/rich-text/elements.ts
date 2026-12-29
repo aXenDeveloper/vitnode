@@ -17,8 +17,10 @@ import {
   type RichTextMark,
   type RichTextNode,
 } from "./document";
+import { giphyMediaUrlOf } from "./giphy";
 import { richTextMentionHref, richTextMentionOf } from "./mentions";
 import { richTextToPlainText } from "./plain-text";
+import { RICH_TEXT_SPOILER_NODE } from "./spoiler";
 import { youtubeEmbedUrl, youtubeStartOf, youtubeVideoIdOf } from "./youtube";
 
 export const RICH_TEXT_SLOT = 0;
@@ -44,6 +46,7 @@ export const RICH_TEXT_VOID_TAGS: ReadonlySet<string> = new Set([
   "hr",
   "img",
   "input",
+  "source",
 ]);
 
 const SAFE_PROTOCOLS: ReadonlySet<string> = new Set([
@@ -53,7 +56,7 @@ const SAFE_PROTOCOLS: ReadonlySet<string> = new Set([
   "tel:",
 ]);
 
-// eslint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex
 const IGNORED_IN_SCHEME = /[\u0000- \u007F-\u009F]/g;
 
 export const sanitizeRichTextHref = (value: unknown): null | string => {
@@ -113,6 +116,17 @@ const PANEL_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 const CODE_LANGUAGE = /^[a-z0-9][\w#+.-]{0,31}$/i;
+
+export const sanitizeRichTextCodeLanguage = (value: unknown): null | string =>
+  typeof value === "string" && CODE_LANGUAGE.test(value) ? value : null;
+
+/** Longest file name shown above a code block; the rest is cut. */
+export const RICH_TEXT_CODE_FILENAME_MAX_LENGTH = 120;
+
+export const sanitizeRichTextCodeFilename = (value: unknown): null | string =>
+  typeof value === "string"
+    ? value.trim().slice(0, RICH_TEXT_CODE_FILENAME_MAX_LENGTH) || null
+    : null;
 
 const HEADING_LEVELS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, 6]);
 
@@ -529,15 +543,19 @@ export const richTextNodeElement = (
         tag: "ul",
       };
     case "codeBlock": {
-      const language = node.attrs?.language;
+      const language = sanitizeRichTextCodeLanguage(node.attrs?.language);
+      const filename = sanitizeRichTextCodeFilename(node.attrs?.filename);
 
       return {
+        attrs: {
+          ...(filename === null ? {} : { "data-filename": filename }),
+          ...(node.attrs?.lineNumbers === false
+            ? { "data-line-numbers": "false" }
+            : {}),
+        },
         children: [
           {
-            attrs:
-              typeof language === "string" && CODE_LANGUAGE.test(language)
-                ? { class: `language-${language}` }
-                : {},
+            attrs: language === null ? {} : { class: `language-${language}` },
             children: [RICH_TEXT_SLOT],
             tag: "code",
           },
@@ -549,6 +567,8 @@ export const richTextNodeElement = (
       return null;
     case "emoji":
       return emojiElement(node);
+    case "giphy":
+      return giphyElement(node);
     case "hardBreak":
       return { tag: "br" };
     case "heading": {
@@ -601,6 +621,15 @@ export const richTextNodeElement = (
         { children: [RICH_TEXT_SLOT], tag: "p" },
         alignStyle(node.attrs),
       );
+    case RICH_TEXT_SPOILER_NODE:
+      return {
+        attrs: { class: "tiptap-spoiler" },
+        children: [
+          { children: ["Spoiler"], tag: "summary" },
+          { children: [RICH_TEXT_SLOT], tag: "div" },
+        ],
+        tag: "details",
+      };
     case "table":
       return tableElement(node);
     case "tableCell":
@@ -664,6 +693,93 @@ const youtubeElement = (node: RichTextNode): null | RichTextElement => {
     ],
     tag: "div",
   };
+};
+
+/** What a renderer needs to show a GIF, already checked. */
+export interface RichTextGiphy {
+  alt: string;
+  height: null | number;
+  src: string;
+  /** Its first frame, for readers who prefer reduced motion. */
+  still: null | string;
+  width: null | number;
+}
+
+/**
+ * The GIF of a `giphy` node, or `null` when its address isn't on GIPHY's
+ * media servers. Browser-safe.
+ */
+export const richTextGiphyOf = (
+  attrs: Record<string, unknown> | undefined,
+): null | RichTextGiphy => {
+  const src = giphyMediaUrlOf(attrs?.src);
+  if (src === null) return null;
+
+  const width = positiveInteger(attrs?.width);
+  const height = positiveInteger(attrs?.height);
+  const hasSize = width !== null && height !== null;
+
+  return {
+    alt:
+      typeof attrs?.alt === "string"
+        ? attrs.alt.slice(0, EDITOR_IMAGE_MAX_ALT_LENGTH)
+        : "",
+    height: hasSize ? height : null,
+    src,
+    still: giphyMediaUrlOf(attrs?.still),
+    width: hasSize ? width : null,
+  };
+};
+
+/**
+ * A GIF loaded straight from GIPHY's servers. Readers who prefer reduced
+ * motion get its still frame, when the document has one.
+ */
+const giphyElement = (node: RichTextNode): null | RichTextElement => {
+  const gif = richTextGiphyOf(node.attrs);
+  if (gif === null) return null;
+
+  const { alt, height, src, still, width } = gif;
+  const align = sanitizeRichTextAlign(node.attrs?.textAlign);
+
+  return withStyle(
+    {
+      attrs: {
+        class: "tiptap-giphy",
+        ...(align === null ? {} : { "data-align": align }),
+      },
+      children: [
+        {
+          children: [
+            ...(still === null
+              ? []
+              : [
+                  {
+                    attrs: {
+                      media: "(prefers-reduced-motion: reduce)",
+                      srcset: still,
+                    },
+                    tag: "source",
+                  },
+                ]),
+            {
+              attrs: {
+                alt,
+                decoding: "async",
+                loading: "lazy",
+                src,
+                ...(width === null || height === null ? {} : { height, width }),
+              },
+              tag: "img",
+            },
+          ],
+          tag: "picture",
+        },
+      ],
+      tag: "figure",
+    },
+    alignStyle(node.attrs),
+  );
 };
 
 const SIMPLE_MARKS: Readonly<Record<string, string>> = {

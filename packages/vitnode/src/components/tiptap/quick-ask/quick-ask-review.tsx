@@ -183,6 +183,7 @@ export const useQuickAskReview = ({
       quickAsk.close({ restoreFocus: true });
     },
     write: async (request: QuickAskRequest) => {
+      quickAsk.hold();
       await settle(runner.run(request));
     },
   };
@@ -202,7 +203,7 @@ export const QuickAskStreamingRow = ({
   return (
     <div className="flex items-center gap-3 ps-2" role="status">
       <Spinner className="text-primary size-4" />
-      <span className="max-w-64 truncate text-sm">{label}</span>
+      <span className="max-w-64 min-w-0 truncate text-sm">{label}</span>
       <Button
         aria-label={t("stop")}
         onClick={onStop}
@@ -272,15 +273,15 @@ export const QuickAskReviewBar = ({
         type="button"
         variant="ghost"
       >
-        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("retry")}
       </Button>
       <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("undo")}
       </Button>
       <Button autoFocus onClick={review.done} size="sm" type="button">
-        <CheckIcon aria-hidden="true" weight="duotone" />
+        <CheckIcon aria-hidden="true" />
         {t("done")}
       </Button>
     </div>

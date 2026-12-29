@@ -7,6 +7,8 @@ import { core_users } from "@/database/users";
 import { userUpdatedEvent } from "@/events/users";
 import { canonicalTimeZone } from "@/lib/notifications/digest-period";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
+import { json, jsonBody } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const updateMyTimeZoneRoute = buildRoute({
   route: {
@@ -15,39 +17,27 @@ export const updateMyTimeZoneRoute = buildRoute({
       "Set the signed-in user's time zone. It decides when their daily and weekly digests arrive; `null` falls back to their language's time zone.",
     path: "/me/time-zone",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              timeZone: z
-                .string()
-                .max(64)
-                .nullable()
-                .openapi({ example: "Europe/Warsaw" }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          timeZone: z
+            .string()
+            .max(64)
+            .nullable()
+            .openapi({ example: "Europe/Warsaw" }),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ timeZone: z.string().nullable() }),
-          },
-        },
-        description: "Saved time zone",
-      },
+      200: json(
+        z.object({ timeZone: z.string().nullable() }),
+        "Saved time zone",
+      ),
       400: { description: "Unknown time zone" },
       401: { description: "Unauthorized" },
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const requested = c.req.valid("json").timeZone;
     const timeZone = requested === null ? null : canonicalTimeZone(requested);

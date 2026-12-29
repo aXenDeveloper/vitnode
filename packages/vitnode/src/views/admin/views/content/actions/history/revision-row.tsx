@@ -2,7 +2,7 @@ import type { ContentId } from "@vitnode/api/content/ids";
 import type {
   ContentRevisionMeta,
   ContentRevisionOperation,
-  ContentRevisionSnapshot,
+  ContentAnyRevisionSnapshot,
 } from "@vitnode/api/content/revisions";
 
 import {
@@ -22,7 +22,8 @@ import { DateFormat } from "@/components/date-format";
 import { ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { contentErrorKey } from "../../lib/mutation-feedback";
 import { contentRevisionQueryOptions } from "../editorial-query";
@@ -30,45 +31,37 @@ import { useContentEditorialTransport } from "../editorial-transport";
 import { RevisionActor } from "./revision-actor";
 import { RevisionDiff } from "./revision-diff";
 
+const MUTED_TONE = {
+  badge: "bg-muted text-muted-foreground",
+  dot: "bg-muted-foreground/40",
+};
+const PUBLIC_TONE = {
+  badge: `border-primary/40 bg-primary/10 ${FEEDBACK_TONE_TEXT.info}`,
+  dot: "bg-primary",
+};
+const CHANGED_TONE = {
+  badge: `border-warn/40 bg-warn/10 ${FEEDBACK_TONE_TEXT.warning}`,
+  dot: "bg-warn",
+};
+
 const OPERATION_TONES: Record<
   ContentRevisionOperation,
   { badge: string; dot: string }
 > = {
   create: {
-    badge:
-      "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400",
-    dot: "bg-green-500",
+    badge: `border-success/40 bg-success/10 ${FEEDBACK_TONE_TEXT.success}`,
+    dot: "bg-success",
   },
   delete: {
     badge: "border-destructive/40 bg-destructive/10 text-destructive",
     dot: "bg-destructive",
   },
-  hide: {
-    badge: "bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground/40",
-  },
-  publish: {
-    badge: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400",
-    dot: "bg-blue-500",
-  },
-  restore: {
-    badge:
-      "border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-400",
-    dot: "bg-violet-500",
-  },
-  unhide: {
-    badge: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400",
-    dot: "bg-blue-500",
-  },
-  unpublish: {
-    badge: "bg-muted text-muted-foreground",
-    dot: "bg-muted-foreground/40",
-  },
-  update: {
-    badge:
-      "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    dot: "bg-amber-500",
-  },
+  hide: MUTED_TONE,
+  publish: PUBLIC_TONE,
+  restore: CHANGED_TONE,
+  unhide: PUBLIC_TONE,
+  unpublish: MUTED_TONE,
+  update: CHANGED_TONE,
 };
 
 const OperationBadge = ({
@@ -87,32 +80,36 @@ const OperationBadge = ({
 
 const useRevisionSnapshot = ({
   contentTypeId,
+  locale,
   enabled,
   itemId,
   revisionId,
 }: {
   contentTypeId: string;
+  locale?: string;
   enabled: boolean;
   itemId: ContentId;
-  revisionId: null | number;
+  revisionId: null | number | undefined;
 }) => {
   const transport = useContentEditorialTransport();
 
   return useQuery({
     ...contentRevisionQueryOptions({
       contentTypeId,
+      locale,
       getRevision: transport.getRevision,
       itemId,
       revisionId: revisionId ?? 0,
     }),
     // Whether this row has been expanded is the row's own state, so it stays
     // here rather than inside the shared query definition.
-    enabled: enabled && revisionId !== null,
+    enabled: enabled && typeof revisionId === "number",
   });
 };
 
 const RevisionRestoreAction = ({
   contentTypeId,
+  locale,
   currentVersion,
   id,
   onRestored,
@@ -121,6 +118,7 @@ const RevisionRestoreAction = ({
   title,
 }: {
   contentTypeId: string;
+  locale?: string;
   currentVersion: number;
   id: ContentId;
   onRestored: () => void;
@@ -140,13 +138,14 @@ const RevisionRestoreAction = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
         version: revision.version,
       })}
-      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden />}
       onSubmit={async ({ onClose }) => {
         const mutation = await transport.restoreRevision(
           contentTypeId,
           id,
           revision.id,
           currentVersion,
+          locale,
         );
 
         if (mutation.error !== undefined) {
@@ -167,6 +166,12 @@ const RevisionRestoreAction = ({
           scope: "record",
         });
 
+        if (mutation.unchanged) {
+          toast.info(t("no_changes"));
+          onClose();
+          return;
+        }
+
         toast.success(t("restore.success", { name: singular }), {
           description: t("restore.success_desc", {
             version: revision.version,
@@ -184,7 +189,7 @@ const RevisionRestoreAction = ({
         type="button"
         variant="outline"
       >
-        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowCounterClockwiseIcon aria-hidden />
         {t("restore.action")}
       </Button>
     </ConfirmActionAlertDialog>
@@ -214,7 +219,6 @@ const RevisionChangesToggle = ({
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           open && "rotate-180",
         )}
-        weight="duotone"
       />
       <ActionSwapText value={open ? "hide" : "show"}>
         {open ? t("hide_changes") : t("show_changes")}
@@ -226,27 +230,35 @@ const RevisionChangesToggle = ({
 const RevisionChangesBody = ({
   after,
   before,
-  settled,
+  failed,
   spec,
 }: {
-  after: ContentRevisionSnapshot | null;
-  before: ContentRevisionSnapshot | null;
-  settled: boolean;
+  after: ContentAnyRevisionSnapshot | undefined;
+  /** `null` for the first revision; `undefined` while it is not read. */
+  before: ContentAnyRevisionSnapshot | null | undefined;
+  failed: boolean;
   spec: ContentFormSpec;
 }) => {
   const t = useTranslations("core.content.history");
 
-  if (after) {
+  // The diff needs both halves: without the older one, every field would read
+  // as added.
+  if (after && before !== undefined) {
     return <RevisionDiff after={after} before={before} spec={spec} />;
   }
 
-  if (settled) {
-    return <p className="text-muted-foreground text-sm">{t("load_failed")}</p>;
+  if (failed) {
+    return (
+      <p className="text-destructive text-sm" role="alert">
+        {t("load_failed")}
+      </p>
+    );
   }
 
   return (
-    <div className="text-muted-foreground flex justify-center py-2">
-      <Spinner />
+    <div aria-busy="true" className="flex flex-col gap-2">
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-9 w-full" />
     </div>
   );
 };
@@ -254,10 +266,13 @@ const RevisionChangesBody = ({
 export const RevisionRow = ({
   canRestore,
   contentTypeId,
+  locale,
   currentVersion,
   id,
   isCurrent,
+  onPreviousNeeded,
   onRestored,
+  previousFailed,
   previousId,
   revision,
   singular,
@@ -266,11 +281,16 @@ export const RevisionRow = ({
 }: {
   canRestore: boolean;
   contentTypeId: string;
+  locale?: string;
   currentVersion: number;
   id: ContentId;
   isCurrent: boolean;
+  /** Loads the page that holds the older revision. */
+  onPreviousNeeded: () => void;
   onRestored: () => void;
-  previousId: null | number;
+  previousFailed: boolean;
+  /** `null` for the first revision; `undefined` when it is on the next page. */
+  previousId: null | number | undefined;
   revision: ContentRevisionMeta;
   singular: string;
   spec: ContentFormSpec;
@@ -283,23 +303,25 @@ export const RevisionRow = ({
 
   const current = useRevisionSnapshot({
     contentTypeId,
+    locale,
     enabled: open,
     itemId: id,
     revisionId: revision.id,
   });
   const earlier = useRevisionSnapshot({
     contentTypeId,
+    locale,
     enabled: open,
     itemId: id,
     revisionId: previousId,
   });
 
-  const detail = current.data?.revision ?? null;
-  // The diff needs *both* halves before it can be trusted: rendering as soon as
-  // the newer one lands would show every field as "added", because the older
-  // snapshot it is being compared against has not arrived yet.
-  const settled =
-    !current.isPending && (previousId === null || !earlier.isPending);
+  const needsPrevious = open && previousId === undefined;
+  const loadPrevious = React.useEffectEvent(onPreviousNeeded);
+  React.useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- an open row can also lose its older revision to a refetched timeline
+    if (needsPrevious) loadPrevious();
+  }, [needsPrevious]);
 
   return (
     <li className="group/revision flex gap-3">
@@ -348,6 +370,7 @@ export const RevisionRow = ({
                 contentTypeId={contentTypeId}
                 currentVersion={currentVersion}
                 id={id}
+                locale={locale}
                 onRestored={onRestored}
                 revision={revision}
                 singular={singular}
@@ -368,9 +391,15 @@ export const RevisionRow = ({
             </p>
 
             <RevisionChangesBody
-              after={detail?.snapshot ?? null}
-              before={earlier.data?.revision?.snapshot ?? null}
-              settled={settled}
+              after={current.data?.revision?.snapshot}
+              before={
+                previousId === null ? null : earlier.data?.revision?.snapshot
+              }
+              failed={
+                current.isError ||
+                earlier.isError ||
+                (previousId === undefined && previousFailed)
+              }
               spec={spec}
             />
           </div>

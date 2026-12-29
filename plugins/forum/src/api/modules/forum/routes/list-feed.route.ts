@@ -1,6 +1,11 @@
 import { z } from "@hono/zod-openapi";
-import { zodContentPublicPerson } from "@vitnode/api/content";
 import {
+  zodContentPublicAttribution,
+  zodContentPublicPerson,
+  zodContentTagSummary,
+} from "@vitnode/api/content";
+import {
+  richTextExcerpt,
   richTextMediaOf,
   zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
@@ -8,20 +13,24 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
+import { loadPollTopicIds } from "@/api/polls/service";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
+import { TOPIC_EXCERPT_LENGTH } from "@/feed-excerpts";
 import {
+  FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
   FORUM_FEED_MAX_PAGES,
   FORUM_FEED_PAGE_SIZE,
+  FORUM_FEED_SOLUTION_FILTERS,
   FORUM_FEED_SORTS,
   FORUM_FEED_TOP_WINDOWS,
 } from "@/feed-sorts";
 
-import { loadFeedRanking } from "../lib/feed";
+import { feedSolutionCondition, loadFeedRanking } from "../lib/feed";
 import { feedRankingLimit } from "../lib/feed-limit";
-import { excerptOf, loadReplies, zodTopicReplies } from "../lib/feed-replies";
+import { loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import {
   feedForumIds,
   forumReadError,
@@ -29,6 +38,10 @@ import {
 } from "../lib/feed-scope";
 import { json } from "../lib/json-response";
 import { publicTopic } from "../lib/public-condition";
+import {
+  loadEffectiveSolutions,
+  solutionForumIds,
+} from "../lib/solution-eligibility";
 import { forumStatsHeaders, iso } from "../lib/stats";
 import { readableForumIds } from "./list-forum-stats.route";
 
@@ -69,6 +82,13 @@ export const forumFeedRoute = buildRoute({
           .min(1)
           .max(FORUM_FEED_MAX_PAGES)
           .default(1),
+        solution: z
+          .enum(FORUM_FEED_SOLUTION_FILTERS)
+          .default(FORUM_FEED_DEFAULT_SOLUTION_FILTER)
+          .openapi({
+            description:
+              "Only topics with a public solution (`solved`), or without one in forums that take solutions (`unsolved`). Applied before ranking and paging.",
+          }),
         sort: z.enum(FORUM_FEED_SORTS).default(FORUM_FEED_DEFAULT_SORT),
         t: z
           .enum(FORUM_FEED_TOP_WINDOWS)
@@ -83,6 +103,8 @@ export const forumFeedRoute = buildRoute({
           items: z.array(
             z.object({
               author: zodContentPublicPerson.nullable(),
+              /** Who wrote it, when it has no account; see `author`. */
+              authorAttribution: zodContentPublicAttribution.nullable(),
               /** Closed to new comments. */
               closed: z.boolean(),
               commentCount: z.number(),
@@ -93,15 +115,26 @@ export const forumFeedRoute = buildRoute({
               media: z.array(zodRichTextMedia),
               /** Pinned to the top of the forum; only in one forum's feed. */
               pinned: z.boolean(),
+              /** Has a poll its readers see. */
+              poll: z.boolean(),
               points: z.number(),
               publishedAt: z.string().nullable(),
               /** The first reply, and the newest ones (newest last). */
               replies: zodTopicReplies,
               slug: z.string(),
+              /** Has a public solution; see the `solution` filter. */
+              solved: z.boolean(),
+              /** The topic's active tags, for its chips. */
+              tags: z.array(zodContentTagSummary),
               title: z.string(),
               viewCount: z.number(),
             }),
           ),
+          /**
+           * Whether any forum of this feed the viewer may read takes
+           * solutions - when the Solved and Unsolved filters mean anything.
+           */
+          solutions: z.boolean(),
           pageInfo: z.object({
             hasNextPage: z.boolean(),
             page: z.number(),
@@ -113,7 +146,7 @@ export const forumFeedRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { children, forumId, latestOnly, page, sort, t } =
+    const { children, forumId, latestOnly, page, solution, sort, t } =
       c.req.valid("query");
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
@@ -125,14 +158,19 @@ export const forumFeedRoute = buildRoute({
       if (error) return error;
     }
 
-    const [forumIds, allowed] = await Promise.all([
+    const [forumIds, allowed, solutionForums] = await Promise.all([
       forumId === undefined
         ? null
         : children
           ? feedForumIds(c, forumId)
           : [forumId],
       readableForumIds(c),
+      solutionForumIds(c),
     ]);
+    const scope = forumIds ? new Set(forumIds) : null;
+    const solutions = [...solutionForums].some(
+      id => (!scope || scope.has(id)) && (!allowed || allowed.has(id)),
+    );
     // The live feed needs a baseline of ids, not another full page of cards,
     // reply previews and authors. Apply the same forum and publication filters.
     const topics = topicContent.table;
@@ -146,6 +184,7 @@ export const forumFeedRoute = buildRoute({
             .where(
               and(
                 publicTopic(),
+                feedSolutionCondition(c.get("db"), solution, solutionForums),
                 forumIds ? inArray(topics.forum, forumIds) : undefined,
                 allowed ? inArray(topics.forum, [...allowed]) : undefined,
               ),
@@ -166,6 +205,7 @@ export const forumFeedRoute = buildRoute({
           latestIds: current?.map(row => row.id) ?? [],
           items: [],
           pageInfo: { page: 1, hasNextPage: false },
+          solutions,
         },
         200,
         { "Cache-Control": "private, no-store" },
@@ -176,6 +216,8 @@ export const forumFeedRoute = buildRoute({
       const ranked = await loadFeedRanking(c, {
         forumIds,
         limit: feedRankingLimit(page, forumIds, allowed),
+        solution,
+        solutionForumIds: solutionForums,
         sort,
         window: t,
       });
@@ -193,9 +235,13 @@ export const forumFeedRoute = buildRoute({
 
     // The ranking is a minute old at most; the rows are read now, with the
     // viewer's access, so a topic hidden since then simply drops out.
-    const [found, replies] = await Promise.all([
+    // One read for the whole page's Solved badges, by the same rule as the
+    // filter above, and one for its Poll badges.
+    const [found, replies, solved, polls] = await Promise.all([
       service.findManyByIds(ids),
       loadReplies(c, ids),
+      loadEffectiveSolutions(c, ids),
+      loadPollTopicIds(c.get("db"), ids),
     ]);
     const rows = new Map(found.map(row => [row.id, row]));
 
@@ -214,18 +260,22 @@ export const forumFeedRoute = buildRoute({
           return [
             {
               author: row.author,
+              authorAttribution: row.authorAttribution,
               closed: row.closedAt !== null,
               commentCount: item.commentCount,
-              excerpt: excerptOf(row.body),
+              excerpt: richTextExcerpt(row.body, TOPIC_EXCERPT_LENGTH),
               forum: row.forum,
               id: row.id,
               lastActivityAt: item.lastActivityAt,
               media: richTextMediaOf(row.body, { limit: MEDIA_LIMIT }),
               pinned: item.pinned,
+              poll: polls.has(row.id),
               points: item.points,
               publishedAt: iso(row.publishedAt),
               replies: replies.get(row.id) ?? { first: null, latest: [] },
               slug: row.slug,
+              solved: solved.has(row.id),
+              tags: row.tags,
               title: row.title,
               viewCount: item.viewCount,
             },
@@ -235,6 +285,7 @@ export const forumFeedRoute = buildRoute({
           hasNextPage: visible.length > start + FORUM_FEED_PAGE_SIZE,
           page,
         },
+        solutions,
       },
       200,
       headers,

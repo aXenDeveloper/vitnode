@@ -23,10 +23,7 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
   order: DataTableProps<T>["order"];
   searchParams: URLSearchParams;
 }) => {
-  // WHICH COLUMN THE LIST IS ORDERED BY, SAID AND NOT ONLY DRAWN. The arrow on
-  // the active header is the whole of what states the order once a surface
-  // stops carrying an "Ordered" control beside its list, and an arrow is not
-  // read out.
+  // Announced as well as drawn: a screen reader does not read out the arrow.
   const ordered = readTableOrder(searchParams, {
     column: String(order.defaultOrder.column),
     order: order.defaultOrder.order,
@@ -48,7 +45,7 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
   };
 
   return (
-    <TableHeader className="bg-muted/60">
+    <TableHeader>
       <TableRow className="hover:bg-transparent">
         {columns.map(column => (
           <TableHead
@@ -60,8 +57,9 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
             )}
             data-pinned={isPinnedColumn(column) ? "end" : undefined}
             key={column.id ?? String(column.accessorKey)}
+            scope="col"
           >
-            {isOrderable(column) && column.accessorKey ? (
+            {isOrderable(column) && column.accessorKey != null ? (
               <OrderTableHeadDataTable
                 align={column.align}
                 id={column.accessorKey}

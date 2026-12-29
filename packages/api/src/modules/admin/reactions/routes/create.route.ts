@@ -9,8 +9,9 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
 import { REACTIONS_LIMITS } from "@/lib/reactions/const";
-import { json } from "@/modules/reactions/reactions.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
+import { canUseReactionFiles } from "../lib/image";
 import { lookOf, replaceReactionRoles, saveReactionTitle } from "../lib/save";
 import { errorSchema, reactionBody } from "../reactions.schema";
 
@@ -24,16 +25,13 @@ export const createReactionAdminRoute = buildRoute({
     description:
       "Add a reaction at the end of the list (Admin only). Members can use it right away when their roles allow it",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: reactionBody } },
-      },
+      body: jsonBody(reactionBody),
     },
     responses: {
       201: json(z.object({ id: z.number() }), "Reaction created"),
       400: json(
         errorSchema,
-        "The emoji, icon or image does not match `kind` (`invalid_look`)",
+        "The emoji, icon or image does not match `kind`, or a file id is not an uploaded reaction image (`invalid_look`)",
       ),
       403: { description: "Access Denied" },
       409: json(
@@ -46,6 +44,9 @@ export const createReactionAdminRoute = buildRoute({
     const body = c.req.valid("json");
     const look = lookOf(body);
     if ("error" in look) return c.json({ error: look.error }, 400);
+    if (!(await canUseReactionFiles(c, look))) {
+      return c.json({ error: "invalid_look" }, 400);
+    }
 
     const created = await c.get("db").transaction(async tx => {
       await tx.execute(LOCK_REACTIONS);

@@ -3,8 +3,6 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import React from "react";
 
-const INDICATOR_SWITCH_MS = 300;
-
 const TabsSelectionContext = React.createContext<unknown>(undefined);
 
 /**
@@ -29,15 +27,17 @@ function Tabs({
     >
       <TabsPrimitive.Root
         className={cn(
-          "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
+          "group/tabs flex min-w-0 gap-2 data-[orientation=horizontal]:flex-col",
           className,
         )}
         data-orientation={orientation}
         data-slot="tabs"
         defaultValue={defaultValue}
         onValueChange={(nextValue, eventDetails) => {
-          setUncontrolledValue(nextValue);
           onValueChange?.(nextValue, eventDetails);
+          if (value === undefined && !eventDetails.isCanceled) {
+            setUncontrolledValue(nextValue);
+          }
         }}
         orientation={orientation}
         value={value}
@@ -47,13 +47,14 @@ function Tabs({
   );
 }
 
+/** Shared track styles for segmented and underlined tab lists. */
 const tabsListVariants = cva(
-  "group/tabs-list relative inline-flex w-fit items-center justify-center-safe rounded-lg p-0.75 text-muted-foreground group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
+  "group/tabs-list text-muted-foreground no-scrollbar supports-[animation-timeline:scroll()]:scroll-fade-x relative inline-flex overflow-x-auto overscroll-x-contain w-fit max-w-full items-center justify-center-safe data-[orientation=horizontal]:h-9 data-[orientation=vertical]:h-fit data-[orientation=vertical]:flex-col pointer-coarse:data-[orientation=horizontal]:h-11",
   {
     variants: {
       variant: {
-        default: "bg-muted ring-foreground/5 ring-1",
-        line: "gap-1 bg-transparent",
+        default: "bg-muted rounded-lg p-0.75",
+        line: "gap-5 bg-transparent",
       },
     },
     defaultVariants: {
@@ -62,38 +63,17 @@ const tabsListVariants = cva(
   },
 );
 
+/** The active segment or underline. Already rendered by `TabsList`. */
 function TabsIndicator({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Indicator>) {
-  const selectedValue = React.use(TabsSelectionContext);
-  const [previousValue, setPreviousValue] = React.useState(selectedValue);
-  const [isSwitching, setIsSwitching] = React.useState(false);
-
-  if (!Object.is(previousValue, selectedValue)) {
-    setPreviousValue(selectedValue);
-    setIsSwitching(true);
-  }
-
-  React.useEffect(() => {
-    if (!isSwitching) return;
-    const timeout = window.setTimeout(() => {
-      setIsSwitching(false);
-    }, INDICATOR_SWITCH_MS);
-
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, [isSwitching, previousValue]);
-
   return (
     <TabsPrimitive.Indicator
       className={cn(
-        "pointer-events-none absolute top-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) rounded-md",
-        "ease-fluid duration-300 motion-reduce:transition-none",
-        isSwitching ? "transition-[translate,width,height]" : "transition-none",
-        "group-data-[variant=default]/tabs-list:bg-card dark:group-data-[variant=default]/tabs-list:bg-input group-data-[variant=default]/tabs-list:ring-foreground/10 dark:group-data-[variant=default]/tabs-list:ring-foreground/15 group-data-[variant=default]/tabs-list:shadow-sm group-data-[variant=default]/tabs-list:ring-1",
-        "after:bg-foreground after:absolute after:opacity-0 group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:-bottom-1.25 group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-end-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:after:opacity-100",
+        "pointer-events-none absolute top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) origin-top-left rounded-md",
+        "group-data-[variant=default]/tabs-list:bg-card dark:group-data-[variant=default]/tabs-list:bg-input group-data-[variant=default]/tabs-list:shadow-segment",
+        "group-data-[variant=line]/tabs-list:after:bg-foreground group-data-[variant=line]/tabs-list:after:absolute data-[orientation=horizontal]:after:inset-x-0 data-[orientation=horizontal]:after:bottom-0 data-[orientation=horizontal]:after:h-0.5 data-[orientation=horizontal]:after:rounded-t-full data-[orientation=vertical]:after:inset-y-0 data-[orientation=vertical]:after:end-0 data-[orientation=vertical]:after:w-0.5 data-[orientation=vertical]:after:rounded-s-full",
         className,
       )}
       data-slot="tabs-indicator"
@@ -103,136 +83,172 @@ function TabsIndicator({
   );
 }
 
-interface TabsHover {
-  height: number;
-  isGliding: boolean;
-  isInside: boolean;
-  left: number;
-  top: number;
-  width: number;
-}
+type TabsListProps = React.ComponentProps<typeof TabsPrimitive.List>;
 
-const hoveredTabOf = (target: EventTarget, list: HTMLElement) => {
-  const tab =
+// A tab can also render a route link. Dragging must never follow those links.
+const tabButtonAt = (target: EventTarget | null, list: HTMLElement) => {
+  const button =
     target instanceof Element
-      ? target.closest<HTMLElement>('[data-slot="tabs-trigger"]')
+      ? target.closest<HTMLButtonElement>('button[data-slot="tabs-trigger"]')
       : null;
 
-  return tab && list.contains(tab) && !tab.hasAttribute("data-disabled")
-    ? tab
+  return button?.closest('[role="tablist"]') === list &&
+    !button.hasAttribute("data-disabled")
+    ? button
     : null;
 };
 
-type TabsListProps = React.ComponentProps<typeof TabsPrimitive.List>;
-
 /**
- * The hover highlight: fades in under the first tab the mouse reaches, then
- * glides to each next one until the mouse leaves the list.
- */
-function useTabsHover({
-  onPointerLeave,
-  onPointerOver,
-}: Pick<TabsListProps, "onPointerLeave" | "onPointerOver">): {
-  hover: TabsHover | undefined;
-  listProps: Required<Pick<TabsListProps, "onPointerLeave" | "onPointerOver">>;
-} {
-  const [hover, setHover] = React.useState<TabsHover>();
-
-  return {
-    hover,
-    listProps: {
-      onPointerLeave: event => {
-        setHover(previous => previous && { ...previous, isInside: false });
-        onPointerLeave?.(event);
-      },
-      onPointerOver: event => {
-        onPointerOver?.(event);
-        if (event.pointerType !== "mouse") return;
-        const tab = hoveredTabOf(event.target, event.currentTarget);
-        // Gaps and padding between tabs keep the highlight where it is.
-        if (!tab) return;
-        setHover(previous => ({
-          height: tab.offsetHeight,
-          isGliding: previous?.isInside ?? false,
-          isInside: true,
-          left: tab.offsetLeft,
-          top: tab.offsetTop,
-          width: tab.offsetWidth,
-        }));
-      },
-    },
-  };
-}
-
-function TabsHoverIndicator({ hover }: { hover: TabsHover | undefined }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "bg-foreground/5 pointer-events-none absolute top-0 left-0 rounded-md",
-        "ease-fluid duration-200 motion-reduce:transition-opacity",
-        hover?.isGliding
-          ? "transition-[translate,width,height,opacity]"
-          : "transition-opacity",
-        hover?.isInside ? "opacity-100" : "opacity-0",
-      )}
-      data-slot="tabs-hover-indicator"
-      style={
-        hover && {
-          height: hover.height,
-          translate: `${hover.left}px ${hover.top}px`,
-          width: hover.width,
-        }
-      }
-    />
-  );
-}
-
-/**
- * The row of tab buttons with an animated indicator, and a hover highlight
- * that glides between tabs. `variant`: `default` (pill on a muted background)
- * or `line` (underline).
+ * A segmented track or a `line` underline. Drag the selected button to
+ * switch panels. Links and disabled tabs are never activated by dragging.
  */
 function TabsList({
+  activateOnFocus,
   children,
   className,
-  onPointerLeave,
-  onPointerOver,
+  onPointerDown,
+  onPointerMove,
   variant = "default",
   ...props
 }: TabsListProps & VariantProps<typeof tabsListVariants>) {
-  const { hover, listProps } = useTabsHover({ onPointerLeave, onPointerOver });
+  const indicator = React.useRef<HTMLSpanElement>(null);
+  const lastDragTarget = React.useRef<HTMLButtonElement | null>(null);
+  const selectedValue = React.use(TabsSelectionContext);
+
+  const previous = React.useRef<HTMLElement | null>(null);
+  const movement = React.useRef<Animation | undefined>(undefined);
+
+  React.useLayoutEffect(() => {
+    const node = indicator.current;
+    const list = node?.parentElement;
+    if (!node || !list) return;
+    const active = list.querySelector<HTMLElement>('[role="tab"][data-active]');
+    const from = previous.current;
+    previous.current = active;
+    if (!active || active === from) return;
+
+    if (list.scrollWidth > list.clientWidth) {
+      // Only scroll the track, never the surrounding page or dialog.
+      const start = active.offsetLeft - list.scrollLeft;
+      const end = start + active.offsetWidth - list.clientWidth;
+      list.scrollLeft += Math.min(start, 0) || Math.max(end, 0);
+    }
+
+    if (
+      !from?.isConnected ||
+      active.matches(":focus-visible") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      movement.current?.cancel();
+      return;
+    }
+
+    // Base UI has already positioned the indicator at its destination. Carry
+    // any unfinished transform over when a drag crosses several tabs at once.
+    const live =
+      movement.current?.playState === "running"
+        ? new DOMMatrixReadOnly(getComputedStyle(node).transform)
+        : undefined;
+    movement.current?.cancel();
+    const before = from.getBoundingClientRect();
+    const after = active.getBoundingClientRect();
+    if (!before.width || !before.height || !after.width || !after.height)
+      return;
+    const x = before.left - after.left + (live?.e ?? 0);
+    const y = before.top - after.top + (live?.f ?? 0);
+    const sx = (before.width / after.width) * (live?.a ?? 1);
+    const sy = (before.height / after.height) * (live?.d ?? 1);
+    movement.current = node.animate?.(
+      [
+        { transform: `translate(${x}px, ${y}px) scale(${sx}, ${sy})` },
+        { transform: "none" },
+      ],
+      { duration: 220, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+    );
+  }, [selectedValue]);
 
   return (
     <TabsPrimitive.List
+      activateOnFocus={activateOnFocus}
       className={cn(tabsListVariants({ variant }), className)}
       data-slot="tabs-list"
       data-variant={variant}
-      {...listProps}
+      onPointerDown={event => {
+        onPointerDown?.(event);
+        if (event.defaultPrevented || !event.isPrimary || event.button !== 0) {
+          return;
+        }
+        const tab = tabButtonAt(event.target, event.currentTarget);
+        lastDragTarget.current = tab;
+        if (tab?.hasAttribute("data-active")) {
+          tab.setPointerCapture(event.pointerId);
+        }
+      }}
+      onPointerMove={event => {
+        onPointerMove?.(event);
+        const list = event.currentTarget;
+        if (event.defaultPrevented || !event.isPrimary || event.buttons !== 1) {
+          return;
+        }
+        const origin = tabButtonAt(event.target, list);
+        const dragging =
+          list.hasPointerCapture(event.pointerId) ||
+          (origin?.hasAttribute("data-active") &&
+            origin.hasPointerCapture(event.pointerId));
+        if (!dragging) return;
+
+        const target = tabButtonAt(
+          list.ownerDocument.elementFromPoint(event.clientX, event.clientY),
+          list,
+        );
+        if (!target || target === lastDragTarget.current) return;
+        lastDragTarget.current = target;
+        if (target.hasAttribute("data-active")) return;
+
+        // Move capture off the original button so releasing cannot reselect it.
+        list.setPointerCapture(event.pointerId);
+        target.focus({ preventScroll: true });
+        if (!activateOnFocus) target.click();
+      }}
       {...props}
     >
-      <TabsHoverIndicator hover={hover} />
-      <TabsIndicator />
       {children}
+      {/* Base UI’s pre-hydration script needs the active button in the DOM. */}
+      <TabsIndicator ref={indicator} />
     </TabsPrimitive.List>
   );
 }
 
-/** One tab button. */
+/** One tab button. Plain text labels reserve their selected width. */
 function TabsTrigger({
+  children,
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Tab>) {
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "text-foreground/60 hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:text-muted-foreground dark:hover:text-foreground ease-fluid relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,scale] duration-150 group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start focus-visible:ring-3 focus-visible:outline-1 active:scale-97 disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "data-active:text-foreground dark:data-active:text-foreground",
+        "group/tab text-muted-foreground hover:text-foreground data-active:text-foreground focus-visible:outline-ring ease-fluid relative z-1 inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none group-has-focus-visible/tabs-list:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        "data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start pointer-coarse:min-h-9.5 pointer-coarse:data-[orientation=horizontal]:before:absolute pointer-coarse:data-[orientation=horizontal]:before:inset-x-0 pointer-coarse:group-data-[variant=default]/tabs-list:data-[orientation=horizontal]:before:-inset-y-0.75 pointer-coarse:data-[orientation=vertical]:min-h-11 [&:is(button)[data-orientation=horizontal][data-active]]:touch-pan-y [&:is(button)[data-orientation=vertical][data-active]]:touch-pan-x",
+        "group-data-[variant=line]/tabs-list:rounded-sm group-data-[variant=line]/tabs-list:px-0.5 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       data-slot="tabs-trigger"
       {...props}
-    />
+    >
+      {typeof children === "string" ? (
+        <span className="inline-grid justify-items-center *:col-start-1 *:row-start-1 *:transition-opacity *:duration-150 group-has-focus-visible/tabs-list:*:transition-none motion-reduce:*:transition-none">
+          <span className="group-data-active/tab:opacity-0">{children}</span>
+          <span
+            aria-hidden
+            className="font-semibold opacity-0 group-data-active/tab:opacity-100 after:content-[attr(data-label)]"
+            data-label={children}
+          />
+        </span>
+      ) : (
+        children
+      )}
+    </TabsPrimitive.Tab>
   );
 }
 
@@ -285,7 +301,7 @@ function TabsPanels({
   return (
     <div
       className={cn(
-        "ease-fluid -m-2 box-content overflow-hidden p-2 transition-[height] duration-300 motion-reduce:transition-none",
+        "-m-2 box-content overflow-hidden p-2 transition-[height] duration-200 ease-in-out group-has-[[role=tab]:focus-visible]/tabs:transition-none motion-reduce:transition-none",
         className,
       )}
       data-slot="tabs-panels"
@@ -313,14 +329,14 @@ function TabsContent({
   return (
     <TabsPrimitive.Panel
       className={cn(
-        "focus-visible:ring-ring/50 flex-1 rounded-md text-sm outline-none focus-visible:ring-3",
-        "ease-fluid transition-[opacity,translate] duration-300",
+        "focus-visible:outline-ring flex-1 rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2",
+        "ease-fluid transition-[opacity,translate] duration-200 group-has-[[role=tab]:focus-visible]/tabs:transition-none data-ending-style:duration-150 motion-reduce:duration-150",
         "data-ending-style:absolute data-ending-style:inset-x-0 data-ending-style:top-0",
         "data-ending-style:opacity-0 data-starting-style:opacity-0",
-        "motion-safe:data-ending-style:data-[activation-direction=right]:-translate-x-8 motion-safe:data-starting-style:data-[activation-direction=right]:translate-x-8",
-        "motion-safe:data-ending-style:data-[activation-direction=left]:translate-x-8 motion-safe:data-starting-style:data-[activation-direction=left]:-translate-x-8",
-        "motion-safe:data-ending-style:data-[activation-direction=down]:-translate-y-8 motion-safe:data-starting-style:data-[activation-direction=down]:translate-y-8",
-        "motion-safe:data-ending-style:data-[activation-direction=up]:translate-y-8 motion-safe:data-starting-style:data-[activation-direction=up]:-translate-y-8",
+        "motion-safe:data-ending-style:data-[activation-direction=right]:-translate-x-1.5 motion-safe:data-starting-style:data-[activation-direction=right]:translate-x-1.5",
+        "motion-safe:data-ending-style:data-[activation-direction=left]:translate-x-1.5 motion-safe:data-starting-style:data-[activation-direction=left]:-translate-x-1.5",
+        "motion-safe:data-ending-style:data-[activation-direction=down]:-translate-y-1.5 motion-safe:data-starting-style:data-[activation-direction=down]:translate-y-1.5",
+        "motion-safe:data-ending-style:data-[activation-direction=up]:translate-y-1.5 motion-safe:data-starting-style:data-[activation-direction=up]:-translate-y-1.5",
         className,
       )}
       data-slot="tabs-content"

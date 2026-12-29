@@ -1,0 +1,93 @@
+---
+title: Import authenticators
+description: Bring over a member's authenticator app so they prove it once and replace it with a new one at their next sign-in.
+icon: QrCode
+---
+
+A member who used an authenticator app in the old system shouldn't lose that protection. Pass its secret to [`insertImportedAccount`](/docs/dev/working-with-users/import-accounts) as `totp`. At their next sign-in the member:
+
+1. signs in as usual and enters a code from the old entry in their app,
+2. scans a new QR code and enters a code from the new entry,
+3. saves ten new recovery codes.
+
+Until step 2 is done the old entry stays valid and nothing starts a session: not a password, a connected account, a passkey, a password reset or the AdminCP. There is no option to keep the old secret.
+
+## Check the database first
+
+Call `assertImportedTotpReady` before the first account. It writes nothing, and throws an `AccountImportError` with the code `totp_unavailable` when a migration isn't applied or the key that seals the secrets is missing:
+
+```ts title="apps/api/src/import-members.ts (excerpt)"
+import { assertImportedTotpReady } from '@vitnode/api/models/user/import-account'
+
+await assertImportedTotpReady(c)
+```
+
+VitNode creates that key the first time it seals something. On a new database that never did, create it once with `await loadSecretBoxKey(c)` from `@vitnode/api/lib/crypto/secret-box`. If a database you restored has no key, restore it from the backup instead: a new key can't open what the old one sealed.
+
+## Pass the secret
+
+```ts title="apps/api/src/import-members.ts (excerpt)"
+await insertImportedAccount(c, tx, {
+  ...account,
+  totp: { lastUsedStep, secretBase32 },
+})
+```
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `secretBase32` | `string` | Exactly 16 uppercase Base32 characters, for SHA-1, 6 digits and 30 seconds. Anything else is refused |
+| `lastUsedStep` | `number` | The 30-second step of the last code the old system accepted: Unix seconds divided by 30, rounded down |
+
+Leave `totp` out for a member without an app. Errors never repeat the secret, and an imported account gets no recovery codes.
+
+### Choose `lastUsedStep`
+
+VitNode only accepts codes of later steps, so a code used in the old system can't be used again. If the old system keeps no such history, stop its sign-ins first and pass the step at that moment plus one.
+
+The value has to be after 2009 and at most 2 steps (60 seconds) ahead of the server's clock. Keep the clocks of both servers synchronised. A value further ahead is refused, because it would lock the member out until that time.
+
+## Check the result
+
+`readImportedTotpStates` tells you what became of up to 500 accounts. Inside your transaction it also sees what isn't committed yet:
+
+```ts title="apps/api/src/import-members.ts (excerpt)"
+const states = await readImportedTotpStates(c, tx, [userId])
+states.get(userId) // "rotation_required"
+```
+
+| State | Meaning |
+| --- | --- |
+| `absent` | No authenticator was imported. The member may have set up their own |
+| `rotation_required` | It is stored, and the next sign-in replaces it |
+| `rotated` | The member replaced it, and the new one is on |
+| `inconsistent` | Anything else: staff reset it, two-factor sign-in was turned off later, the authenticator is missing, or its secret doesn't open. Setting up a new app afterwards doesn't change it to `rotated` |
+
+Only `rotated` proves that a member finished. VitNode keeps no source ids or dates of the import, so record those in your own table. `IMPORTED_TOTP_VERSION` is exported from the same module; check that it exists before you rely on any of this.
+
+## Deploy it
+
+1. Back up the database, including `core_secrets`.
+2. Generate and apply the migration.
+3. Update every running server.
+4. Only then import accounts with `totp`.
+
+An older server can't open an imported secret, so its sign-in fails instead of accepting the old code. If you have to go back, use a version that has `IMPORTED_TOTP_VERSION`, or restore the backup from step 1. On an older version, members who haven't replaced their authenticator can't sign in.
+
+### From a build with `core_users_mfa_imports`
+
+An unreleased build kept this in a table called `core_users_mfa_imports`. Stop every server that runs it, then apply the migration: it copies each record to `core_users.mfaRotationState` and rolls back when one is missing. The old table is dropped only when it is empty. If it has records, compare them with the accounts first, then remove it yourself.
+
+## When a member lost the old device
+
+A password reset, an email link or a support request doesn't replace the old authenticator, and shouldn't. Handle it as an identity check:
+
+1. If the secret may have leaked, place an [account hold](/docs/dev/working-with-users/account-holds) first.
+2. Verify who they are through a channel that doesn't depend on their mailbox or password alone.
+3. Use **Security → Two-factor sign-in → Reset 2FA** on the AdminCP member page. It needs `admin.users.can_reset_mfa`, is written to the [activity log](/docs/dev/audit-logs) and notifies the member.
+
+After the reset the account has no second factor until the member sets one up, and its state is `inconsistent`. An app that uses another algorithm, length or period can't be imported: import the account without `totp`, on hold if it needs a check.
+
+## Related
+
+- [Two-factor sign-in](/docs/dev/working-with-users/two-factor#replace-an-imported-authenticator)
+- [Import accounts](/docs/dev/working-with-users/import-accounts)

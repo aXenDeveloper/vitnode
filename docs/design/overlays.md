@@ -1,6 +1,6 @@
 # Overlays and menus
 
-Reference: [sheet](../../apps/web/content/docs/ui/sheet.mdx) · [dialog](../../apps/web/content/docs/ui/dialog.mdx) · [drawer](../../apps/web/content/docs/ui/drawer.mdx) · [confirm-action-alert-dialog](../../apps/web/content/docs/ui/confirm-action-alert-dialog.mdx) · [popover](../../apps/web/content/docs/ui/popover.mdx) · [tooltip](../../apps/web/content/docs/ui/tooltip.mdx) · [hover-card](../../apps/web/content/docs/ui/hover-card.mdx) · [dropdown-menu](../../apps/web/content/docs/ui/dropdown-menu.mdx) · [context-menu](../../apps/web/content/docs/ui/context-menu.mdx)
+Reference: [sheet](../ui/sheet.mdx) · [dialog](../ui/dialog.mdx) · [drawer](../ui/drawer.mdx) · [confirm-action-alert-dialog](../ui/confirm-action-alert-dialog.mdx) · [popover](../ui/popover.mdx) · [tooltip](../ui/tooltip.mdx) · [hover-card](../ui/hover-card.mdx) · [dropdown-menu](../ui/dropdown-menu.mdx) · [context-menu](../ui/context-menu.mdx)
 
 ## Edit surface
 
@@ -34,7 +34,7 @@ Use `sm:max-w-md` for forms and `sm:max-w-sm` for detail panels. `AutoFormSheetF
 ## Dialog and confirm
 
 - `Dialog` already asks before closing with unsaved form changes, so don't build your own prompt.
-- Every delete or revoke goes through `ConfirmActionAlertDialog` wrapping the trigger. Call `onClose()` in `onSubmit` after success. Never build a confirm from raw `AlertDialog` parts.
+- Every delete or revoke goes through `ConfirmActionAlertDialog` wrapping the trigger. Call `onClose()` in `onSubmit` after success. Always pass `title` ("Delete “{name}”?"), `description` (what goes with it) and `textSubmit` (the title's verb, "Delete role"). Never build a confirm from raw `AlertDialog` parts.
 - An icon trigger that needs both a tooltip and a confirm: nest them as `Tooltip` > `ConfirmActionAlertDialog` > `TooltipTrigger render={<Button … />}`, with `TooltipContent` after it (`views/auth/settings/passkeys/delete-passkey-button.tsx`). `TooltipWithContent` can't wrap the confirm's trigger.
 
 ## Floating content

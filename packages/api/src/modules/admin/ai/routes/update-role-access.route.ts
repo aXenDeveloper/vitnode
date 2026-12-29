@@ -6,6 +6,7 @@ import { core_ai_role_permissions, core_ai_role_policies } from "@/database/ai";
 import { roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodDecimalString } from "../ai.schema";
 
@@ -17,33 +18,23 @@ export const updateAiRoleAccessAdminRoute = buildRoute({
       "Set one role's AI allowance and which AI permissions it grants. A `granted` of null removes the row, so the action's default applies.",
     path: "/access/roles",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              grants: z.array(
-                z.object({
-                  dailyLimit: z.number().int().min(0).max(100_000).nullable(),
-                  granted: z.boolean().nullable(),
-                  permission: z.string().min(3).max(255),
-                }),
-              ),
-              monthlyPoints: zodDecimalString.nullable(),
-              roleId: z.number().int(),
-              unlimited: z.boolean(),
+      body: jsonBody(
+        z.object({
+          grants: z.array(
+            z.object({
+              dailyLimit: z.number().int().min(0).max(100_000).nullable(),
+              granted: z.boolean().nullable(),
+              permission: z.string().min(3).max(255),
             }),
-          },
-        },
-      },
+          ),
+          monthlyPoints: zodDecimalString.nullable(),
+          roleId: z.number().int(),
+          unlimited: z.boolean(),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {

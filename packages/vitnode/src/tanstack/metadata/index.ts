@@ -385,11 +385,9 @@ const routeMeta = (
     : []),
   ...(description ? [{ content: description, name: "description" }] : []),
   /*
-   * Open Graph is `property`, not `name`, and that is not cosmetic: it is what
-   * the specification uses and what every crawler looks for. TanStack Router
-   * dedupes a meta tag by `name ?? property` and prefers the deepest matched
-   * route, so a child overriding one of these works exactly as it does for
-   * `robots` - see `buildTagsFromMatches` in `@tanstack/react-router`.
+   * Open Graph uses `property`, not `name`: crawlers look for that. TanStack
+   * Router dedupes a meta tag by `name ?? property` and prefers the deepest
+   * matched route, so a child can override one of these.
    */
   ...socialMeta(metadata, {
     alternateLocales,

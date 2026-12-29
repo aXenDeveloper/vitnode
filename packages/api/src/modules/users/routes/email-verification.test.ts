@@ -46,6 +46,7 @@ interface MemberSeed {
 }
 
 const member = ({ email, emailVerified, id }: MemberSeed) => ({
+  authRevision: 0,
   avatarColor: "aaaaaa",
   email,
   emailVerified,

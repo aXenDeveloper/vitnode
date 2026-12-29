@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { json } from "@/modules/openapi";
 
 import {
   loadOwnHistoryPage,
@@ -9,7 +10,6 @@ import {
   OWN_HISTORY_STATUSES,
   ownHistoryItemSchema,
 } from "../lib/own-standing";
-import { json } from "../moderation.schema";
 
 const listOf = <T extends string>(
   value: string | undefined,

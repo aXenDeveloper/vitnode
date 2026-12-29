@@ -33,22 +33,16 @@ import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { useLanguages } from "@/components/languages-provider";
 import { isRichTextEmpty } from "@/components/rich-text";
 import { useFormApi } from "@/components/ui/form";
-import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
 import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   adminErrorBodyOf,
   isAdminMutationError,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 
 import { saveAdminLegalDraft } from "./legal-admin-query";
+import { useHasUnsavedLegalDraft } from "./legal-unsaved";
 
 /** What the form starts from: the saved draft, or a version loaded into it. */
 export interface LegalDraftSeed {
@@ -137,53 +131,6 @@ const DOT: Record<LanguageStatus, string> = {
   missing: "bg-warn",
 };
 
-/** A titled `Frame` of the editor: icon, title, description and an action. */
-const EditorFrame = ({
-  action,
-  children,
-  description,
-  icon: Icon,
-  title,
-}: {
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  description?: React.ReactNode;
-  icon: React.ElementType<{
-    "aria-hidden"?: boolean;
-    className?: string;
-    weight?: "duotone";
-  }>;
-  title: React.ReactNode;
-}) => {
-  const titleId = React.useId();
-
-  return (
-    <Frame aria-labelledby={titleId} className="w-full" render={<section />}>
-      <FrameHeader>
-        <FrameTitle
-          className="flex items-center gap-2"
-          id={titleId}
-          render={<h2 />}
-        >
-          <Icon
-            aria-hidden
-            className="text-muted-foreground size-4 shrink-0"
-            weight="duotone"
-          />
-          {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
-        <div className="flex flex-col gap-6 p-4 sm:p-6">{children}</div>
-      </FramePanel>
-    </Frame>
-  );
-};
-
 /**
  * One tab per language for every field at once, the default language first;
  * each other language has a dot: complete, missing something, or empty.
@@ -265,8 +212,7 @@ const DocumentDescription = ({
   const tLegal = useTranslations("admin.system.legal");
   const name =
     useLanguages().find(item => item.code === language)?.name ?? language;
-  const { form } = useFormApi();
-  const isDirty = useSelector(form.store, state => !state.isDefaultValue);
+  const isDirty = useHasUnsavedLegalDraft();
 
   return (
     <>
@@ -308,7 +254,7 @@ export const LegalDraftForm = ({
   back: PageTitleBack;
   /** Listed first in the language tabs and marked as the default. */
   defaultLanguageCode: string;
-  /** In the Document frame's corner, e.g. "Start from…". */
+  /** In the Document card's corner, e.g. "Start from…". */
   documentAction?: React.ReactNode;
   kind: LegalDocumentKind;
   /** After a save, with the new revision and the state that was saved. */
@@ -471,7 +417,7 @@ export const LegalDraftForm = ({
       layout={fields => (
         // No gap: the page title's margin spaces it, so the zero-height
         // sticky bar adds no space while hidden.
-        <div className="flex flex-col">
+        <div className="@container/legal-editor flex flex-col">
           <PageTitle back={back} desc={t("editor.desc")} h1={title}>
             <LegalLanguageTabs
               defaultLanguageCode={defaultLanguageCode}
@@ -504,11 +450,12 @@ export const LegalDraftForm = ({
             />
           </AutoFormStickyHeader>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid grid-cols-1 items-start gap-6 @4xl/legal-editor:grid-cols-[minmax(0,1fr)_20rem]">
             {/* Every translated field shows the language picked in the header. */}
             <MultiLangLanguageContext value={language}>
-              <EditorFrame
+              <DetailFrame
                 action={documentAction}
+                contentClassName="flex flex-col gap-6 sm:p-6"
                 description={
                   <DocumentDescription
                     language={language}
@@ -523,17 +470,18 @@ export const LegalDraftForm = ({
                 {fields.acceptanceLabel}
                 <hr className="border-border" />
                 {fields.body}
-              </EditorFrame>
+              </DetailFrame>
             </MultiLangLanguageContext>
 
-            <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
-              <EditorFrame
+            <aside className="flex min-w-0 flex-col gap-4 @4xl/legal-editor:sticky @4xl/legal-editor:top-20">
+              <DetailFrame
+                contentClassName="flex flex-col gap-6 sm:p-6"
                 icon={CalendarDotsIcon}
                 title={t("editor.publishing")}
               >
                 {fields.effectiveAt}
                 {fields.termsAction}
-              </EditorFrame>
+              </DetailFrame>
             </aside>
           </div>
         </div>

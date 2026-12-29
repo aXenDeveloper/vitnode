@@ -1,10 +1,11 @@
+import { acceptsNewPassword } from "@vitnode/api/lib/password-policy";
 import { z } from "zod";
 
 /** The password rules, as messages rather than as copy. */
 export interface PasswordFieldMessages {
   /** Shown when the field is missing entirely. */
   fieldRequired: string;
-  /** Shown for a password that fails any of the four character rules. */
+  /** Shown for a password that fails the new password policy. */
   invalidPassword: string;
 }
 
@@ -25,10 +26,7 @@ export const createPasswordZodSchema = ({
 }: PasswordFieldMessages) =>
   z
     .string({ message: fieldRequired })
-    .regex(/^.{8,}$/, invalidPassword)
-    .regex(/[A-Z]/, invalidPassword)
-    .regex(/\d/, invalidPassword)
-    .regex(/\W|_/, invalidPassword)
+    .refine(acceptsNewPassword, invalidPassword)
     .default("");
 
 export const createSignUpFormSchema = ({

@@ -221,8 +221,7 @@ const resolveSearchPathTemplate = (
     );
   }
 
-  // Everything else that looks like a placeholder is a typo, and substitution is
-  // a single literal replace - so an unvalidated one would end up in the URL.
+  // Any other placeholder is a typo that would end up in the URL.
   const rest = source.replace(CONTENT_SEARCH_SLUG_PLACEHOLDER, "");
   if (rest.includes("{") || rest.includes("}")) {
     throw new ContentEngineError(
@@ -379,11 +378,9 @@ export const resolveSearch = (
     });
   }
 
-  // A `null` title can never be a result heading, and a record whose title is
-  // missing is skipped by the mapper - which shows up as a collection that never
-  // reaches full coverage. Rejecting the nullable field is the cheap half of
-  // that; a blank value written straight into the database is still possible, so
-  // the mapper keeps its own check.
+  // The mapper skips a record without a title, so a nullable title field means
+  // a collection that never reaches full coverage. A blank stored value is
+  // still possible, so the mapper keeps its own check.
   if (resolveFieldTarget(fields, titleField)?.descriptor.nullable) {
     throw new ContentEngineError(
       `search.titleField names the nullable field "${titleField}". A search result needs a heading, so the title field must not be nullable.`,
@@ -403,9 +400,8 @@ export const resolveSearch = (
     });
   }
 
-  // `Array.isArray` rather than a cast: a JavaScript caller can put anything
-  // here, and a `.map` on a bare string would be a TypeError instead of the
-  // error message below.
+  // A JavaScript caller can pass a bare string, whose `.map` would be a
+  // TypeError instead of the message below.
   const contentFields = Array.isArray(search.contentFields)
     ? [...search.contentFields]
     : [];
@@ -420,9 +416,8 @@ export const resolveSearch = (
 
   for (const name of contentFields) {
     assertSearchField({
-      // The body is the one slot a repeatable leaf can fill: `faq.answer` is
-      // many values, and many values concatenated in position order is exactly
-      // what a searchable body is made of.
+      // Only the body can take a repeatable leaf: its many values are
+      // concatenated in position order.
       allowRepeatable: true,
       exposed,
       fields,

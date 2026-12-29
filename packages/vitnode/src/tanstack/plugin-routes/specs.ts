@@ -67,7 +67,7 @@ export const pluginRouteSearchDeps = (
 
 /**
  * Compiles the route declarations of core and every configured plugin - the
- * app's generated `src/plugin-routes.gen.ts` - into the specs
+ * app's generated `src/generated/plugin-routes.gen.ts` - into the specs
  * `withVitNodeRoutes` mounts: one per route, parents first, each with its lazy
  * module, message namespaces, search validator and pending component.
  *

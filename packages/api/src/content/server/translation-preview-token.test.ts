@@ -40,9 +40,6 @@ describe("locale binding", () => {
 
     const payload = verify(token, { locale: "pl" });
 
-    // Both halves, which is what makes the frozen guarantee whole: the shared
-    // revision *and* the translation revision. Naming only one would let the other
-    // drift under a reviewer who was told the page was frozen.
     expect(payload).toMatchObject({ l: "pl", lid: 2, r: 11, tr: 55 });
   });
 
@@ -57,8 +54,6 @@ describe("locale binding", () => {
   });
 
   it("refuses a locale-scoped read with a base token", () => {
-    // A token with no locale previews the shared row. Honouring it on a locale
-    // read would be a fallback, and a preview must never fall back.
     expect(verify(mint().token, { locale: "pl" })).toBeNull();
   });
 
@@ -71,16 +66,12 @@ describe("locale binding", () => {
   it("matches the locale case-insensitively", () => {
     const { token } = mint({ languageId: 2, locale: "pl" });
 
-    // A locale travels in a URL, and `/PL/` naming the same language is what
-    // people expect - the same rule the language resolver follows.
     expect(verify(token, { locale: "PL" })).not.toBeNull();
   });
 
   it("carries no locale keys at all on a base token", () => {
     const payload = verify(mint().token);
 
-    // Byte-identical to what Stage 4 minted, so an existing link keeps working and
-    // keeps meaning what it meant.
     expect(payload).not.toHaveProperty("l");
     expect(payload).not.toHaveProperty("tr");
   });

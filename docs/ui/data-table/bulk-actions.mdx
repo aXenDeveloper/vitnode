@@ -1,0 +1,105 @@
+---
+title: Bulk actions
+description: Tick a few rows and act on all of them at once from a floating bar.
+icon: Checks
+---
+
+Pass `bulkActions` to let members select rows. The header checkbox selects the current page.
+
+<Preview name="data-table-bulk-actions" withoutBackground />
+
+## Usage
+
+By default, the count, actions and clear button float at the bottom of the viewport. For a short list, set `bulkActionsPlacement="footer"` to show them in place of pagination until the selection clears.
+
+```tsx
+<ContentDataTable
+  id="users-table"
+  // [!code ++]
+  bulkActions={<DeleteBulkAction />}
+  columns={columns}
+  edges={data.edges}
+  pageInfo={data.pageInfo}
+  order={{ defaultOrder: { column: 'name', order: 'asc' } }}
+/>
+```
+
+Actions render inside the bar and read the ticked ids with
+`useDataTableSelection()`.
+
+```tsx title="delete-bulk-action.tsx"
+import { TrashIcon } from '@phosphor-icons/react/ssr'
+import { useDataTableSelection } from '@vitnode/core/components/table/selection'
+import { Button } from '@vitnode/core/components/ui/button'
+
+export const DeleteBulkAction = () => {
+  const { clear, selected } = useDataTableSelection()
+
+  return (
+    <Button
+      onClick={async () => {
+        await deleteUsers(selected)
+        clear()
+      }}
+      variant="destructive"
+    >
+      <TrashIcon aria-hidden weight="duotone" />
+      Delete members
+    </Button>
+  )
+}
+```
+
+## Selection is per page
+
+Selection only covers the rows on screen. When paging, search or a filter
+brings different rows, ticks on rows that left are dropped, so a bulk action
+never touches a row nobody can see.
+
+After a partial success, revalidate. Rows that were refused stay on screen and
+stay ticked, so the bar points at the work that's left.
+
+<Callout type="warn" title="There is no bulk endpoint">
+  `bulkActions` hands you ids, nothing more. If your action loops a single-row
+  endpoint, cap the fan-out and report outcomes per reason, so a partial success
+  can say so.
+</Callout>
+
+## useDataTableSelection
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    selected: {
+      description: 'Ticked row ids, in the order they were ticked.',
+      type: '(number | string)[]',
+    },
+    isSelected: {
+      description: 'Whether one row is ticked.',
+      type: '(id: number | string) => boolean',
+    },
+    allSelected: {
+      description: 'Every row on the page is ticked.',
+      type: 'boolean',
+    },
+    someSelected: {
+      description: 'Some but not all rows are ticked.',
+      type: 'boolean',
+    },
+    toggle: {
+      description: 'Ticks or unticks one row.',
+      type: '(id: number | string) => void',
+    },
+    toggleAll: {
+      description: 'Ticks or unticks every row on the page.',
+      type: '(next: boolean) => void',
+    },
+    clear: {
+      description: 'Unticks everything and hides the bar.',
+      type: '() => void',
+    },
+  }}
+/>
+
+The hook throws outside a table with `bulkActions`.

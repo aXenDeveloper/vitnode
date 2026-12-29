@@ -1,0 +1,141 @@
+---
+title: Cloudflare Turnstile
+description: Protect VitNode sign-up and password reset with Cloudflare Turnstile, and test locally with Cloudflare's dummy keys.
+icon: Cloud
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import captchaPreview from './captcha_preview.webp'
+import turnstileSidebar from './cloudflare.webp'
+
+Turnstile is a visible widget with no score to tune and dummy keys that work on `localhost`. The provider is built into core, so you only need two keys and one config block.
+
+## Create the widget
+
+Turnstile works on any website, with or without Cloudflare's proxy, so there's no DNS to move.
+
+<Steps>
+<Step>
+
+### Open Turnstile
+
+In the [Cloudflare dashboard](https://dash.cloudflare.com/), pick **Turnstile** in the account sidebar, below **WAF**.
+
+<ImgDocs
+  src={turnstileSidebar}
+  alt="The Cloudflare account sidebar with the Turnstile entry outlined in red, below WAF and above Load Balancing"
+/>
+
+</Step>
+<Step>
+
+### Add a widget
+
+Press **Add widget**, fill in these fields and press **Create**:
+
+| Field                   | Value                                                          |
+| ----------------------- | -------------------------------------------------------------- |
+| **Widget name**         | Anything; it's internal                                        |
+| **Hostname management** | Every hostname you serve the form from, such as `your-domain.com` |
+| **Widget mode**         | **Managed**, unless you need [another mode](#widget-modes)     |
+
+{/* Image prompt: The Cloudflare Turnstile "Add widget" form filled in with a widget name, one entry under Hostname management, and the "Managed" widget mode option selected out of Managed / Non-Interactive / Invisible, light theme, 1100x700. */}
+
+</Step>
+<Step>
+
+### Copy both keys
+
+Cloudflare shows the **site key** and **secret key** after creating the widget, and later under the widget's **Settings**.
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable                          | Value                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `CLOUDFLARE_TURNSTILE_SITE_KEY`   | The site key. Public: the API publishes it so the browser loads the widget |
+| `CLOUDFLARE_TURNSTILE_SECRET_KEY` | The secret key. Only ever sent from your API to Cloudflare's `siteverify` |
+
+```bash title=".env"
+CLOUDFLARE_TURNSTILE_SITE_KEY=0x4AAAAAAA... # [!code ++]
+CLOUDFLARE_TURNSTILE_SECRET_KEY=0x4AAAAAAA... # [!code ++]
+```
+
+## Register the provider
+
+Add the `captcha` block to the API config, then restart the API. Gate it on the secret key: an empty `secretKey` doesn't disable captcha, it makes registration and password reset answer `400`. `captchaMiddleware` steps aside only when the whole block is missing.
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // [!code ++:7]
+  captcha: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY
+    ? {
+        type: 'cloudflare_turnstile',
+        siteKey: process.env.CLOUDFLARE_TURNSTILE_SITE_KEY,
+        secretKey: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY,
+      }
+    : undefined,
+})
+```
+
+## Check the result
+
+Open `/register`. The widget renders above **Create account**, and the button stays disabled until the widget reports success.
+
+<ImgDocs
+  src={captchaPreview}
+  alt="A solved Cloudflare Turnstile widget showing a green tick and 'Success!' above the Create account button on VitNode's sign-up form"
+/>
+
+With an [email adapter](/docs/dev/email), the widget also appears in the **Forgot password?** step on `/login`, which then asks for the email again beside it. **AdminCP → Debug Panel → Services** (`/admin/core/debug/services`) shows the **Captcha** row as _Active_, and the public middleware route returns the site key:
+
+```bash
+curl http://localhost:3000/api/@vitnode/core/middleware
+```
+
+```json
+{ "captcha": { "siteKey": "0x4AAAAAAA...", "type": "cloudflare_turnstile" } }
+```
+
+| Problem                                             | Cause                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| The submit button never unlocks, with no error      | The hostname isn't on the widget's list. Turnstile logs the reason in the browser console          |
+| Every submit answers `400`                          | The `captcha` block has no secret key, or a dummy site key is paired with a real secret key        |
+| A new key has no effect                             | The API reads `process.env` at start-up. Restart it                                                |
+
+## Test keys for local development
+
+Cloudflare's dummy keys work on any hostname, `localhost` included. The site key decides what the widget does, and the secret key decides what `siteverify` answers, so pick one of each. See [Cloudflare's testing reference](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
+| Site key                   | Widget    | Does                            |
+| -------------------------- | --------- | ------------------------------- |
+| `1x00000000000000000000AA` | Visible   | Always passes                   |
+| `2x00000000000000000000AB` | Visible   | Always fails                    |
+| `1x00000000000000000000BB` | Invisible | Always passes                   |
+| `2x00000000000000000000BB` | Invisible | Always fails                    |
+| `3x00000000000000000000FF` | Visible   | Forces an interactive challenge |
+
+| Secret key                            | `siteverify` answers  |
+| ------------------------------------- | --------------------- |
+| `1x0000000000000000000000000000000AA` | Always passes         |
+| `2x0000000000000000000000000000000AA` | Always fails          |
+| `3x0000000000000000000000000000000AA` | `token already spent` |
+
+A test site key mints the token `XXXX.DUMMY.TOKEN.XXXX`, which a real secret key rejects.
+
+## Widget modes
+
+VitNode renders the widget with `turnstile.render` and unlocks the submit button on its callback, so every mode works:
+
+| Mode                | The visitor sees                           |
+| ------------------- | ------------------------------------------ |
+| **Managed**         | A checkbox, only when Cloudflare wants one |
+| **Non-Interactive** | A spinner, never a checkbox                |
+| **Invisible**       | Nothing; the button is briefly disabled with no visible reason |
+
+The widget follows the visitor's locale and your site's resolved theme. Turnstile has no score: VitNode scores `success: true` as `1` and `false` as `0`. For a tunable score, use [reCAPTCHA v3](/docs/dev/captcha/recaptcha).

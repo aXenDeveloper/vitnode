@@ -1,9 +1,6 @@
 import type { AuditStaffLog } from "@vitnode/api/lib/audit/const";
 
-import {
-  ArrowClockwiseIcon,
-  ClockCounterClockwiseIcon,
-} from "@phosphor-icons/react/ssr";
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -17,16 +14,8 @@ import {
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { PaginationDataTable } from "@/components/table/pagination";
 import { SearchDataTable } from "@/components/table/search";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { ActivityRouteSearch } from "./activity-search";
 
@@ -157,27 +146,16 @@ export const ActivityScreen = ({
     }
     if (list.isError && !list.data) {
       return (
-        <Empty role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("error_title")}</EmptyTitle>
-            <EmptyDescription>{t("error_desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={list.isFetching}
-              onClick={() => {
-                void list.refetch();
-              }}
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          description={t("error_desc")}
+          icon={<ClockCounterClockwiseIcon aria-hidden="true" />}
+          retry={{
+            isLoading: list.isFetching,
+            label: tError("try_again"),
+            onClick: () => void list.refetch(),
+          }}
+          title={t("error_title")}
+        />
       );
     }
     if (!list.data || list.data.pageInfo.totalCount === 0) {
@@ -201,7 +179,7 @@ export const ActivityScreen = ({
 
   return (
     <DataTableNavigationProvider value={navigation}>
-      <div className="bg-card text-card-foreground ring-foreground/10 overflow-hidden rounded-xl shadow-xs ring-1">
+      <div className="bg-card text-card-foreground ring-foreground/10 @container/activity overflow-hidden rounded-xl shadow-xs ring-1">
         <search
           aria-label={t("filters.label")}
           className="border-foreground/10 block border-b px-4 py-3"
@@ -212,7 +190,7 @@ export const ActivityScreen = ({
                 searchPlaceholder={t("filters.search_placeholder")}
               />
             </div>
-            <div className="md:hidden">
+            <div className="@3xl/activity:hidden">
               <ActivityFiltersDrawer
                 extra={{
                   keys: ["range", "from", "to"],
@@ -222,7 +200,7 @@ export const ActivityScreen = ({
                 resultCount={list.data?.pageInfo.totalCount}
               />
             </div>
-            <div className="hidden items-center gap-2 md:flex">
+            <div className="hidden items-center gap-2 @3xl/activity:flex">
               <FiltersPanelToggle
                 controls={panelId}
                 filters={tableFilters}
@@ -232,7 +210,7 @@ export const ActivityScreen = ({
               <ActivityDateRangeFilter />
             </div>
           </div>
-          <div className="hidden md:block">
+          <div className="hidden @3xl/activity:block">
             <FiltersPanelDataTable
               filters={tableFilters}
               id={panelId}

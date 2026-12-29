@@ -1,0 +1,261 @@
+---
+title: AI setup
+description: Register Vercel AI SDK models in the VitNode API config with their capabilities and prices, then use them in handlers with c.get("ai").
+icon: Sparkle
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './ai-action-sheet.webp'
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+VitNode runs AI through the [Vercel AI SDK](https://ai-sdk.dev). Register models once in `vitnode.api.config.ts`, then use them in any API handler with `c.get("ai")`.
+
+## Set up a model
+
+<Steps>
+
+<Step>
+
+### Pick a provider
+
+A model is a **provider instance** from an AI SDK provider package, or an **AI Gateway id** string such as `'openai/gpt-4o-mini'`.
+
+| Option           | Install                    | Key in `.env`                                             |
+| :--------------- | :------------------------- | :-------------------------------------------------------- |
+| Provider package | The package, in your API app | The provider's key, such as `OPENAI_API_KEY` for `@ai-sdk/openai` |
+| AI Gateway id    | Nothing                    | `AI_GATEWAY_API_KEY`, read by the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) |
+
+<Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Install @ai-sdk/openai'>
+
+```bash tab="bun"
+bun i @ai-sdk/openai
+```
+
+```bash tab="pnpm"
+pnpm i @ai-sdk/openai
+```
+
+```bash tab="npm"
+npm i @ai-sdk/openai
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Add the model to the API config
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+import { openai } from '@ai-sdk/openai'
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // [!code ++:13]
+  ai: {
+    models: [
+      {
+        id: 'default',
+        name: 'GPT-4o Mini',
+        model: openai('gpt-4o-mini'), // or the gateway id 'openai/gpt-4o-mini'
+        capabilities: ['text', 'structured-output', 'streaming'],
+        pricing: {
+          rates: { inputPerMillion: '0.15', outputPerMillion: '0.60' },
+        },
+      },
+    ],
+  },
+})
+```
+
+`capabilities` and `pricing` are optional, but [AI actions](/docs/dev/ai/actions) need them to pick a model and count the cost.
+
+</Step>
+
+<Step>
+
+### Run an action in a handler
+
+For features people trigger, run a registered [AI action](/docs/dev/ai/actions). It checks permissions, limits and budgets, and records the cost:
+
+```ts
+handler: async (c) => {
+  // [!code ++:4]
+  const { output } = await c.get('ai').run({
+    action: SUMMARIZE_TOPIC_AI_ACTION,
+    input: c.req.valid('json'),
+  })
+
+  return c.json({ text: output }, 200)
+}
+```
+
+`SUMMARIZE_TOPIC_AI_ACTION` is the action key you create in [AI actions](/docs/dev/ai/actions). For internal tooling, call the SDK with the raw model instead, see [Direct SDK calls](/docs/dev/ai/usage).
+
+</Step>
+
+</Steps>
+
+Admins then choose a model and a fallback for each action in the AdminCP:
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={exampleScreen} alt="Model and fallback choices for the Blog review action after model registration" />
+
+## Model capabilities
+
+A capability says what a model can do. VitNode never guesses it from the model name. A model without `capabilities` counts as `["text"]`.
+
+| Capability          | Meaning                                                           |
+| :------------------ | :---------------------------------------------------------------- |
+| `text`              | Text in, text out.                                                |
+| `image-input`       | Accepts images in the prompt (vision).                            |
+| `structured-output` | Returns reliable JSON objects (`Output.object`).                  |
+| `streaming`         | Streams tokens. Required by `c.get("ai").stream()` and Quick Ask. |
+
+Each [AI action](/docs/dev/ai/actions) declares the capabilities it needs. A run uses the first configured model that has all of them. If none fits, it fails with `AI_MODEL_INCOMPATIBLE` before anything reaches a provider.
+
+<Callout type="warn" title="Vision is not image generation">
+  `image-input` means the model can _read_ images, which features such as image
+  alt text need. Add it only when the provider docs say the model accepts
+  images; otherwise VitNode keeps images away from it. Image generation models
+  go under `imageModels` and resolve with `c.get("ai").imageModel()`.
+</Callout>
+
+## Model pricing
+
+`pricing` is what the model costs **on this connection**, in USD per one million tokens. Prices are decimal strings, so money never goes through floating point:
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+{
+  id: 'default',
+  name: 'Claude Sonnet',
+  model: anthropic('claude-sonnet-4-5'),
+  capabilities: ['text', 'image-input', 'structured-output', 'streaming'],
+  // [!code ++:8]
+  pricing: {
+    rates: {
+      inputPerMillion: '3',
+      outputPerMillion: '15',
+      cacheReadPerMillion: '0.30',
+      cacheWritePerMillion: '3.75',
+    },
+  },
+}
+```
+
+- Prices live only in this config. The AdminCP has no price editor, so a price change is a deploy. A malformed price stops the server at boot.
+- Without pricing, a call's cost is **unknown**, never zero. Under a budget cap, a run on an unpriced model fails with `AI_PRICING_MISSING`.
+
+[Costs and budgets](/docs/dev/ai/costs-and-limits#model-pricing) covers tiers, flat fees and gateway vs direct pricing.
+
+## Model options
+
+<TypeTable
+  type={{
+    id: {
+      description: 'Stable id. The first model is the default.',
+      type: 'string',
+      required: true,
+    },
+    name: {
+      description: 'Label shown in the AdminCP and model pickers.',
+      type: 'string',
+      required: true,
+    },
+    model: {
+      description: 'An AI SDK model instance, or an AI Gateway id string.',
+      type: 'LanguageModel',
+      required: true,
+    },
+    capabilities: {
+      description: 'What the model can do. Vision is never assumed.',
+      type: 'AiModelCapability[]',
+      default: '["text"]',
+    },
+    pricing: {
+      description: 'USD per million tokens on this connection.',
+      type: 'AiPricing',
+    },
+    imageInputTokens: {
+      description:
+        'Tokens one input image may count as, used to reserve budget for vision calls.',
+      type: 'number',
+      default: '2000',
+    },
+  }}
+/>
+
+`ai` also accepts `providerAdapters`, readers for providers that report their own cost. The AI Gateway and OpenRouter readers are built in, see [Provider-reported cost](/docs/dev/ai/costs-and-limits#provider-reported-cost).
+
+## Multiple models & embeddings
+
+Add more entries to `models` for different jobs, and embedding models under `embeddingModels`:
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+ai: {
+  models: [
+    {
+      id: 'default',
+      name: 'GPT-4o Mini',
+      model: openai('gpt-4o-mini'),
+      capabilities: ['text', 'structured-output', 'streaming'],
+    },
+    {
+      id: 'reasoning',
+      name: 'Claude Sonnet',
+      model: 'anthropic/claude-sonnet-5', // AI Gateway id
+      capabilities: ['text', 'image-input', 'structured-output', 'streaming'],
+    },
+  ],
+  embeddingModels: [
+    { id: 'default', name: 'Text Embedding 3', model: openai.embedding('text-embedding-3-small') },
+  ],
+}
+```
+
+Resolve a model by id:
+
+```ts
+const smartModel = c.get('ai').model('reasoning')
+const embedModel = c.get('ai').embeddingModel()
+const capabilities = c.get('ai').capabilities('reasoning') // ['text', 'image-input', ...]
+```
+
+`embeddingModel()` throws when no `embeddingModels` are configured, and `imageModel()` when no `imageModels` are. When an admin assigns a model to an action, Core refuses one that lacks a required capability.
+
+## Model list in the browser
+
+`c.get("ai").models()` returns only the public half of each model. Provider instances, API keys and prices stay on the server.
+
+| Field          | Value                                                                 |
+| :------------- | :-------------------------------------------------------------------- |
+| `id`           | The configured id, such as `"default"`.                               |
+| `name`         | The configured label.                                                 |
+| `model`        | The provider's model id string, such as `"gpt-4o-mini"`.              |
+| `provider`     | `"gateway"` for AI Gateway ids, otherwise the SDK model's `provider`. |
+| `capabilities` | The declared capabilities, or `["text"]`.                             |
+
+The browser reads this list with [`useMiddlewareConfigQuery()`](/docs/dev/fetcher#deployment-configuration). The first entry is the default model. The list is empty without `ai.models`, so a picker can hide itself:
+
+```tsx title="plugins/writer/src/pages/model-picker.tsx"
+import { useMiddlewareConfigQuery } from '@vitnode/core/tanstack/auth'
+
+export const ModelPicker = () => {
+  // [!code ++:1]
+  const { data } = useMiddlewareConfigQuery()
+
+  if (data.ai.models.length === 0) return <p>AI is not configured.</p>
+
+  return (
+    <select className="w-full">
+      {data.ai.models.map((model) => (
+        <option key={model.id} value={model.id}>
+          {model.name}
+        </option>
+      ))}
+    </select>
+  )
+}
+```

@@ -8,6 +8,7 @@ import { removeUserImage, zodUserImageKind } from "@/lib/user-images";
 import { SsoConnectionModel } from "@/models/sso-connection";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const deleteUserImageAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -28,14 +29,7 @@ export const deleteUserImageAdminRoute = buildRoute({
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {

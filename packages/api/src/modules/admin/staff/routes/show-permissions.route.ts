@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { buildRoute } from "@/builders";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { manifest } from "@/manifest";
+import { json } from "@/modules/openapi";
 
 import { resolveStaffEdges } from "../lib/resolve-staff-edges";
 import { tableByType } from "../lib/staff-entry";
@@ -25,16 +26,12 @@ export const showPermissionsStaffAdminRoute = buildRoute({
       params: staffEntryParams,
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: staffEntrySchema.extend({
-              permissions: z.array(permissionsStaffArgsSchema),
-            }),
-          },
-        },
-        description: "Staff entry",
-      },
+      200: json(
+        staffEntrySchema.extend({
+          permissions: z.array(permissionsStaffArgsSchema),
+        }),
+        "Staff entry",
+      ),
       403: {
         description: "Access Denied",
       },

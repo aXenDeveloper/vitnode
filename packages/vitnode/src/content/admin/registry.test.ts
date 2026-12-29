@@ -147,7 +147,7 @@ describe("the injected registry", () => {
       "setContentFrontendRegistry()",
     );
     expect(CONTENT_FRONTEND_REGISTRY_MISSING).toContain(
-      "content-registry.gen.ts",
+      "generated/content-registry.gen.ts",
     );
   });
 

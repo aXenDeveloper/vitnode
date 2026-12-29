@@ -28,9 +28,6 @@ describe("contentScheduleTimingError", () => {
   });
 
   it("accepts a time just barely in the past", () => {
-    // A browser clock a minute behind the server is ordinary, and one cron tick
-    // is a minute wide - "now" is what the editor meant, so it is accepted and
-    // fires on the next tick.
     expect(
       check({
         scheduledFor: new Date(
@@ -75,8 +72,6 @@ describe("contentScheduleTimingError", () => {
     });
 
     it("rejects an unpublish before it", () => {
-      // It would fire against a draft, no-op, and then the record would go live
-      // afterwards - the opposite of what was asked for.
       expect(
         check({
           action: "unpublish",
@@ -98,8 +93,6 @@ describe("contentScheduleTimingError", () => {
     });
 
     it("does not constrain a publish", () => {
-      // Rescheduling the publish itself is not ordered against its own
-      // predecessor - the old row is about to be cancelled.
       expect(
         check({ pending, scheduledFor: new Date("2026-08-05T11:00:00.000Z") }),
       ).toBeNull();

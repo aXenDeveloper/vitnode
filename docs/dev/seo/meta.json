@@ -1,0 +1,20 @@
+{
+  "title": "SEO",
+  "description": "Indexing, robots.txt, sitemaps, page metadata, hreflang and social images",
+  "icon": "MagnifyingGlassPlus",
+  "pages": [
+    "index",
+    "setup",
+    "indexing",
+    "robots-txt",
+    "ai-crawlers",
+    "sitemap",
+    "redirects",
+    "migration-redirects",
+    "page-metadata",
+    "hreflang",
+    "social-images",
+    "social-image-templates",
+    "reference"
+  ]
+}

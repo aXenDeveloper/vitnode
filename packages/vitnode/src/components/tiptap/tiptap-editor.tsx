@@ -5,6 +5,7 @@ import {
   EditorContent,
   type Extensions,
   useEditor,
+  useEditorState,
 } from "@tiptap/react";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
@@ -18,15 +19,20 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { useEditorConfig } from "@/components/editor-provider";
+import { useFormPendingUpload } from "@/components/ui/form";
 
 import { TipTapDragHandle } from "./drag-handle";
-import { EditorSkeleton } from "./editor-skeleton";
+import {
+  editorFrameClass,
+  editorPanelClass,
+  EditorSkeleton,
+} from "./editor-skeleton";
 import { createTipTapExtensions } from "./extension";
 import { useCanMention } from "./mention/use-can-mention";
 import { QuickAskPopover } from "./quick-ask/quick-ask-popover";
 import { editorEmojiItems, toRichTextDocument } from "./rich-text-json";
 import { TipTapToolbar } from "./toolbar/tiptap-toolbar";
-import { editorUploadKindOf } from "./uploads/flow";
+import { editorUploadKindOf, hasPendingEditorUploads } from "./uploads/flow";
 import { ReusableUploadsBar } from "./uploads/reusable-uploads-bar";
 import {
   type EditorReusableUpload,
@@ -157,21 +163,28 @@ const editorUploadKindsOf = (
   ).join(",");
 };
 
-/** Whether the `@` popup may open, read by the mention extension on each `@`. */
-class MentionsSwitch {
-  private enabled = false;
-
-  isEnabled(): boolean {
-    return this.enabled;
+/**
+ * A value the extensions read when they need it. Tiptap keeps the extensions
+ * an editor was created with, so a value captured in them would go stale.
+ */
+class LiveValue<TValue> {
+  constructor(value: TValue) {
+    this.value = value;
   }
 
-  set(enabled: boolean): void {
-    this.enabled = enabled;
+  private value: TValue;
+
+  get(): TValue {
+    return this.value;
+  }
+
+  set(value: TValue): void {
+    this.value = value;
   }
 }
 
 const EDITOR_CLASS =
-  "max-w-full min-h-40 py-4 ps-5 pe-4 text-base focus:outline-none pointer-fine:text-sm";
+  "max-w-full min-h-40 scroll-mt-12 py-4 ps-6 pe-4 text-base leading-relaxed wrap-anywhere focus:outline-none pointer-fine:text-sm";
 
 const subscribeNever = () => () => {};
 const getIsHydrated = () => true;
@@ -204,12 +217,10 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
   const invalid = rest["aria-invalid"];
   const canMention = useCanMention();
   const mentionsEnabled = mentions && canMention;
-  // Read by the extension, so the extension list stays stable when the
-  // session or the prop changes.
-  const [mentionsSwitch] = React.useState(() => new MentionsSwitch());
+  const [liveMentions] = React.useState(() => new LiveValue(false));
   React.useEffect(() => {
-    mentionsSwitch.set(mentionsEnabled);
-  }, [mentionsEnabled, mentionsSwitch]);
+    liveMentions.set(mentionsEnabled);
+  }, [liveMentions, mentionsEnabled]);
 
   const uploadOptions: EditorUploadsOptions =
     typeof uploads === "object" ? uploads : {};
@@ -225,16 +236,17 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
         : {
             // Safe: `editorUploadKindsOf` joins only `EDITOR_UPLOAD_KINDS`.
             kinds: new Set(uploadKinds.split(",") as EditorUploadKind[]),
-            onReject: (rejection, file, detail) => {
+            onReject: (rejection, file, { detail, maxBytes } = {}) => {
               toast.error(t("uploads.errors.title"), {
                 description: [
                   t(`uploads.errors.${rejection}`, {
                     name: file.name,
                     size: formatBytes(
-                      editorUploadMaxBytes(
-                        editorUploadKindOf(file) ?? "attachment",
-                      ),
-                      0,
+                      maxBytes ??
+                        editorUploadMaxBytes(
+                          editorUploadKindOf(file) ?? "attachment",
+                        ),
+                      maxBytes === undefined ? 0 : 1,
                     ),
                   }),
                   detail,
@@ -252,13 +264,20 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     [allowsRemoteImages, t, uploadContentType, uploadKinds, uploadSession],
   );
 
+  const [liveUploadRuntime] = React.useState(
+    () => new LiveValue<EditorUploadRuntime | null>(null),
+  );
+  React.useEffect(() => {
+    liveUploadRuntime.set(uploadRuntime);
+  }, [liveUploadRuntime, uploadRuntime]);
+
   // Stable options keep `useEditor` from calling `setOptions` on every render.
   const allExtensions = React.useMemo(
     () => [
       ...createTipTapExtensions({
         customEmojis: emojis,
-        getMentionsEnabled: () => mentionsSwitch.isEnabled(),
-        getUploadRuntime: () => uploadRuntime,
+        getMentionsEnabled: () => liveMentions.get(),
+        getUploadRuntime: () => liveUploadRuntime.get(),
         placeholder: placeholderText,
         undoRedo,
       }),
@@ -267,10 +286,10 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     [
       emojis,
       extensions,
-      mentionsSwitch,
+      liveMentions,
+      liveUploadRuntime,
       placeholderText,
       undoRedo,
-      uploadRuntime,
     ],
   );
   const editorProps = React.useMemo(
@@ -330,6 +349,13 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     },
   });
 
+  const isUploading = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      current !== null && hasPendingEditorUploads(current.state.doc),
+  });
+  useFormPendingUpload(isUploading ?? false);
+
   React.useEffect(() => flushChange, [flushChange]);
 
   React.useEffect(() => {
@@ -348,7 +374,9 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     onEditor?.(next);
   });
   React.useEffect(() => {
-    if (!editor) return;
+    // An editor whose first commit came late is already destroyed here; Tiptap
+    // replaces it, and the replacement is announced on the next run.
+    if (!editor || editor.isDestroyed) return;
     announceEditor(editor);
 
     return () => {
@@ -361,8 +389,12 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
   return (
     <div
       className={cn(
-        "bg-card focus-within:border-ring focus-within:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 ease-fluid relative w-full rounded-md border shadow-xs transition-[border-color,box-shadow] duration-150 focus-within:ring-3 aria-invalid:ring-3 motion-reduce:transition-none",
-        { "max-h-80 overflow-hidden overflow-y-auto": !disableScroll },
+        editorFrameClass,
+        "ease-fluid focus-within:border-ring focus-within:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/20 transition-[border-color,box-shadow] duration-150 focus-within:ring-3 aria-invalid:ring-3 motion-reduce:transition-none",
+        {
+          "max-h-80 scroll-pt-10 overflow-y-auto overscroll-contain":
+            !disableScroll,
+        },
         className,
       )}
       onBlur={event => {
@@ -382,13 +414,15 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
           value={reusableUploads ?? NO_REUSABLE_UPLOADS}
         >
           <TipTapToolbar editor={editor} />
-          <ReusableUploadsBar editor={editor} />
-          <TipTapDragHandle editor={editor} />
-          <QuickAskPopover editor={editor} />
-          <EditorContent
-            className="w-full min-w-full cursor-text"
-            editor={editor}
-          />
+          <div className={editorPanelClass}>
+            <ReusableUploadsBar editor={editor} />
+            <TipTapDragHandle editor={editor} />
+            <QuickAskPopover editor={editor} />
+            <EditorContent
+              className="w-full min-w-full cursor-text"
+              editor={editor}
+            />
+          </div>
         </EditorReusableUploadsContext>
       </EditorUploadRuntimeContext>
     </div>

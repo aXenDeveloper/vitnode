@@ -22,6 +22,7 @@ import type {
   ResolvedContentLocalizationConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentPublicWriteConfig,
+  ResolvedContentTagsConfig,
 } from "./types";
 
 import { zodBlockInstances, zodContentNode } from "../blocks/validate";
@@ -32,6 +33,10 @@ import {
   contentRepeatableMin,
 } from "./advanced";
 import { zodContentApprovalState } from "./approvals/schema";
+import {
+  contentAttributionKey,
+  hasHistoricalAttribution,
+} from "./attribution-key";
 import {
   CONTENT_EDITORIAL_FIELDS,
   CONTENT_LOCALE_MAX_LENGTH,
@@ -56,11 +61,14 @@ import {
   isContentReferenceCollection,
   splitContentFieldPath,
 } from "./paths";
+import { zodContentPublicAttribution } from "./public-attribution";
 import { zodContentPublicPerson } from "./public-person";
 import {
   createRichTextDocumentSchema,
   RICH_TEXT_ABSOLUTE_MAX_BYTES,
 } from "./rich-text/document";
+import { CONTENT_TAG_LIMITS } from "./tags/normalize";
+import { zodContentTagIds, zodContentTagSummary } from "./tags/schema";
 
 /** What a content type without `publicApi` carries: nothing exposed at all. */
 const DISABLED_PUBLIC_API: ResolvedContentPublicApiConfig = {
@@ -93,7 +101,7 @@ export interface ContentTranslationSchemas<
   createObject: z.ZodObject<z.ZodRawShape>;
   /**
    * The form shape for one locale: a plain `ZodObject` with no `z.date()`, so
-   * `AutoForm` can run `z.toJSONSchema` on it. Stage 5B renders it.
+   * `AutoForm` can run `z.toJSONSchema` on it.
    */
   form: z.ZodObject<z.ZodRawShape>;
   /** Path parameters for a translation route: the item, then the locale. */
@@ -278,10 +286,9 @@ const baseSelectSchema = (
       return z.date();
     case "enum":
       return z.enum(fieldValue.values);
-    // The `core_files.id` the column holds, or the list of them a gallery's
-    // junction table holds. The admin surfaces resolve the descriptors beside the
-    // row (`files`), and the public projection replaces the identifiers with
-    // them - neither is what is *stored*, which is integers.
+    // The stored `core_files.id`, or a gallery's list of them. Admin surfaces
+    // resolve the descriptors beside the row (`files`); the public projection
+    // replaces them.
     case "file":
       return fieldValue.multiple ? z.array(positiveInteger) : positiveInteger;
     case "group": {
@@ -322,8 +329,7 @@ const baseSelectSchema = (
         maxBytes: RICH_TEXT_ABSOLUTE_MAX_BYTES,
       });
     case "slug":
-      // Never empty: the service normalises before writing, and a value that
-      // folds to nothing is rejected rather than stored.
+      // Never empty: a value that normalises to nothing is rejected.
       return textSchema({
         maxLength: fieldValue.maxLength ?? CONTENT_SLUG_DEFAULT_LENGTH,
         minLength: 1,
@@ -367,8 +373,7 @@ const applyPresence = (
     fieldValue.kind !== "blocks" &&
     fieldValue.kind !== "container" &&
     fieldValue.kind !== "dateTime" &&
-    // A file field has no default and cannot have one: a `core_files.id` in a
-    // definition would name a different row on every installation.
+    // A `core_files.id` names a different row on every installation.
     fieldValue.kind !== "file" &&
     fieldValue.kind !== "group" &&
     fieldValue.kind !== "relation" &&
@@ -389,9 +394,8 @@ const relationSetSchema = (
   owner: ContentIdStrategy,
 ): z.ZodType => {
   const min = (fieldValue as { min?: number }).min;
-  // A file collection carries its own ceiling and defaults to a much lower one:
-  // every entry is a stored object the record pins against deletion, where a
-  // relation target is a row that already exists either way.
+  // A file collection has its own, much lower ceiling: every entry pins a
+  // stored object against deletion.
   const max =
     fieldValue.kind === "file"
       ? contentFileCollectionMax(fieldValue)
@@ -490,8 +494,7 @@ const inputShape = (
         return [name, groupInputSchema(fieldValue)];
       }
       if (fieldValue.kind === "repeatable") {
-        // Defaulted rather than optional: a create that says nothing about
-        // `faq` means "no entries", and the empty array is what that is.
+        // Defaulted: a create that says nothing about `faq` means no entries.
         return [name, repeatableSchema(fieldValue).default([])];
       }
       if (isContentReferenceCollection(fieldValue)) {
@@ -608,12 +611,9 @@ const filterShape = (
                 ? relationFilterIdSchema(fieldValue, owner)
                 : z.coerce.number();
 
-            // A to-many reference filters by membership, and it arrives from a
-            // query string as one identifier: `?categories=7`. The transform is
-            // what turns it into the `{ contains }` object the query builder
-            // branches on, so the wire format stays as flat as every other
-            // filter while the service still sees a shape it cannot confuse
-            // with an equality.
+            // Arrives from the query string as one identifier, `?categories=7`,
+            // and becomes the `{ contains }` object the query builder branches
+            // on, so the service cannot confuse it with an equality.
             return fieldValue.multiple
               ? [
                   name,
@@ -684,9 +684,8 @@ const publicSelectShape = (
   owner: ContentIdStrategy,
   exposed: readonly string[] = publicApi.fields,
 ): z.ZodRawShape => ({
-  // The language actually served, which with a fallback is not always the one
-  // that was asked for. `defineContentType` reserves the name on a localized
-  // content type, so this cannot shadow a declared field.
+  // The language served, which a fallback can change. `defineContentType`
+  // reserves the name, so it cannot shadow a declared field.
   ...(localization.enabled ? { locale: z.string() } : {}),
   ...Object.fromEntries(
     publicApi.people.map(name => {
@@ -701,6 +700,14 @@ const publicSelectShape = (
     }),
   ),
   ...Object.fromEntries(
+    publicApi.people
+      .filter(name => hasHistoricalAttribution(fields[name]))
+      .map(name => [
+        contentAttributionKey(name),
+        zodContentPublicAttribution.nullable(),
+      ]),
+  ),
+  ...Object.fromEntries(
     exposed
       .filter(name => splitContentFieldPath(name) === null)
       .map(name => {
@@ -713,12 +720,10 @@ const publicSelectShape = (
         }
 
         const fieldValue = fields[name];
-        // A public reader has no route to resolve a `core_files.id` through, so
-        // exposing one would be exposing nothing. The descriptor is the
-        // allowlisted shape - no storage key, no uploader, no metadata bag - and
-        // `resolveContentPublicRowFiles` puts it on the row before the projector
-        // runs. A gallery is the same shape once per entry, in stored order; it
-        // is never nullable, because the empty list is what "no files" is.
+        // The allowlisted descriptor - no storage key, no uploader, no metadata
+        // bag - which `resolveContentPublicRowFiles` puts on the row before the
+        // projector runs. A gallery is a list of them in stored order, never
+        // null.
         if (fieldValue.kind === "file") {
           if (fieldValue.multiple) {
             return [name, z.array(zodContentFileDescriptor)];
@@ -732,10 +737,9 @@ const publicSelectShape = (
           ];
         }
         if (fieldValue.kind === "relation") {
-          // A to-many relation is a list of identifiers rather than a list of
-          // `{ id }` objects: the single-relation wrapper exists so a `null`
-          // relation is distinguishable from a missing key, and an empty array
-          // already says that on its own.
+          // A plain list: the single relation's `{ id }` wrapper only exists to
+          // tell a `null` relation from a missing key, and an empty array
+          // already does.
           if (fieldValue.multiple) {
             return [
               name,
@@ -769,17 +773,24 @@ const buildPublicWriteSchemas = <TDefinition>({
   fields,
   idStrategy,
   publicWrite,
+  tags,
 }: {
   editorial: boolean;
   fields: ContentFieldMap;
   idStrategy: ContentIdStrategy;
   publicWrite: ResolvedContentPublicWriteConfig;
+  tags: ResolvedContentTagsConfig;
 }): ContentPublicWriteSchemas<TDefinition> => {
-  const create = z.strictObject(
-    inputShape(fields, publicWrite.create.fields, idStrategy),
-  );
+  const tagsShape = contentTagsWriteShape(tags);
+  const create = z.strictObject({
+    ...inputShape(fields, publicWrite.create.fields, idStrategy),
+    ...tagsShape,
+  });
   const update = z
-    .strictObject(updateShape(fields, publicWrite.update.fields, idStrategy))
+    .strictObject({
+      ...updateShape(fields, publicWrite.update.fields, idStrategy),
+      ...tagsShape,
+    })
     .refine(value => Object.keys(value).length > 0, {
       message: "Provide at least one field to update.",
     });
@@ -793,8 +804,8 @@ const buildPublicWriteSchemas = <TDefinition>({
     publishedAt: z.date().nullable(),
     slug: z.string().nullable(),
     status: z.enum(CONTENT_PUBLICATION_STATUSES),
-    values: z.object(
-      Object.fromEntries(
+    values: z.object({
+      ...Object.fromEntries(
         readable.map(name => [
           name,
           applyNullable(
@@ -803,7 +814,8 @@ const buildPublicWriteSchemas = <TDefinition>({
           ),
         ]),
       ),
-    ),
+      ...(tags.enabled ? { tags: z.array(zodContentTagSummary) } : {}),
+    }),
     ...(editorial ? { version: positiveInteger } : {}),
   });
 
@@ -826,6 +838,21 @@ const buildPublicWriteSchemas = <TDefinition>({
     }) as unknown as z.ZodType<ContentPublicUpdateBody<TDefinition>>,
   };
 };
+
+/**
+ * The optional `tags` key of a write payload, for a content type with `tags`.
+ * Omitted from an update it keeps the record's tags; `[]` clears them.
+ *
+ * Bounded by the highest limit there is, not by this type's: an app can set
+ * another one (`buildApiPlugin({ contentTagLimits })`), and a record may carry
+ * more than a limit that was lowered. The services check the limit in force.
+ */
+const contentTagsWriteShape = (
+  tags: ResolvedContentTagsConfig,
+): z.ZodRawShape =>
+  tags.enabled
+    ? { tags: zodContentTagIds(CONTENT_TAG_LIMITS.maxPerItemCap).optional() }
+    : {};
 
 const idParamSchema = (strategy: ContentIdStrategy): z.ZodType =>
   strategy === "serial" ? z.coerce.number() : contentIdSchema(strategy);
@@ -854,9 +881,7 @@ const buildTranslationSchemas = <TDefinition>({
       message: "Provide at least one localized field to update.",
     });
 
-  // Read-only on the wire, exactly like the base row's pair: absent from
-  // `create` and `update` (both strict), so the only way to move them is
-  // `publish` / `unpublish`.
+  // Read-only on the wire: only `publish` / `unpublish` move them.
   const selectMeta = z.object({
     createdAt: z.date(),
     itemId:
@@ -893,8 +918,7 @@ const buildTranslationSchemas = <TDefinition>({
       values: ContentLocalizedValues<TDefinition>;
     }>,
     createObject: create,
-    // The declared form fields, narrowed to the localized ones: one language's
-    // values, validated on their own.
+    // The declared form fields, narrowed to the localized ones.
     form: z.object(
       inputShape(
         localizedFields,
@@ -904,9 +928,8 @@ const buildTranslationSchemas = <TDefinition>({
     ),
     params: z.object({
       id: idParamSchema(idStrategy),
-      // Loose on purpose, like `publicParams.slug`: an unknown locale and a
-      // malformed one are both answered the same way, and the value is a bound
-      // parameter rather than an identifier.
+      // Loose on purpose: an unknown locale and a malformed one answer the
+      // same, and the value is a bound parameter.
       locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH),
     }) as unknown as ContentTranslationSchemas<TDefinition>["params"],
     select: selectMeta.extend({ values }),
@@ -915,8 +938,7 @@ const buildTranslationSchemas = <TDefinition>({
       ContentLocalizedUpdateValues<TDefinition>
     >,
     updateEnvelope: z.strictObject({
-      // Positive, so a client that forgot to send one cannot coerce `0` past the
-      // guard and race the very check it is meant to lose.
+      // Positive, so a missing value cannot coerce to `0` and pass the guard.
       expectedVersion: positiveInteger,
       values: update,
     }) as unknown as z.ZodType<{
@@ -937,6 +959,7 @@ export const buildContentSchemas = <TDefinition>({
   publicApi = DISABLED_PUBLIC_API,
   publicWrite = DISABLED_PUBLIC_WRITE,
   publication = false,
+  tags = { allowCreate: false, enabled: false, max: 0 },
   visibility = false,
 }: {
   admin: ResolvedContentAdminConfig;
@@ -949,15 +972,14 @@ export const buildContentSchemas = <TDefinition>({
   publicApi?: ResolvedContentPublicApiConfig;
   publication?: boolean;
   publicWrite?: ResolvedContentPublicWriteConfig;
+  tags?: ResolvedContentTagsConfig;
   visibility?: boolean;
 }): ContentSchemas<TDefinition> => {
-  // Everything below this line is about the base table, so it reads the shared
-  // half only. The localized half gets its own schemas at the bottom.
+  // From here on only the shared half, which is what the base table holds.
   const { collectionFields, localizedFields, sharedFields } =
     partitionContentFields(fields);
-  // A to-many relation and a repeatable are shared values that are not columns.
-  // They belong in every schema that describes what a caller may *write* - and
-  // in none of the ones that describe a row.
+  // A to-many relation and a repeatable are not columns: they belong in the
+  // schemas a caller writes, never in the ones that describe a row.
   const writableFields: ContentFieldMap = {
     ...sharedFields,
     ...collectionFields,
@@ -965,8 +987,8 @@ export const buildContentSchemas = <TDefinition>({
   const writableNames = Object.keys(writableFields);
   const fieldNames = Object.keys(sharedFields);
 
-  // Read-only on the wire: absent from `create` and `update` (both strict), so
-  // the only way to move them is `service.publish` / `service.unpublish`.
+  // Read-only on the wire: only `service.publish` / `service.unpublish` move
+  // them.
   const publicationSelectShape: z.ZodRawShape = publication
     ? {
         publishedAt: z.date().nullable(),
@@ -974,8 +996,7 @@ export const buildContentSchemas = <TDefinition>({
       }
     : {};
 
-  // Read-only for the same reason, and returned for one: a client needs it to
-  // send `expectedVersion` back on the next write.
+  // Read-only too; a client sends it back as `expectedVersion`.
   const editorialSelectShape: z.ZodRawShape = editorial
     ? { version: positiveInteger }
     : {};
@@ -1005,14 +1026,18 @@ export const buildContentSchemas = <TDefinition>({
     updatedAt: z.date(),
   };
 
-  // `strictObject` blocks mass assignment: an unknown key is an error, not
-  // something quietly stripped. System columns are absent from the shape, so
-  // they can never be set from a request.
-  const create = z.strictObject(
-    inputShape(writableFields, writableNames, idStrategy),
-  );
+  // `strictObject` blocks mass assignment: an unknown key is an error, and
+  // system columns are absent from the shape.
+  const tagsShape = contentTagsWriteShape(tags);
+  const create = z.strictObject({
+    ...inputShape(writableFields, writableNames, idStrategy),
+    ...tagsShape,
+  });
   const update = z
-    .strictObject(updateShape(writableFields, writableNames, idStrategy))
+    .strictObject({
+      ...updateShape(writableFields, writableNames, idStrategy),
+      ...tagsShape,
+    })
     .refine(value => Object.keys(value).length > 0, {
       message: "Provide at least one field to update.",
     });
@@ -1025,32 +1050,32 @@ export const buildContentSchemas = <TDefinition>({
   ];
   const selectObject = z.object(selectShape);
 
-  const publicSelectObject = z.object(
-    publicSelectShape(fields, publicApi, localization, idStrategy),
-  );
-  // The same projection the list route's service reads, so the documented
-  // response and the runtime one cannot disagree about a field the list skips.
+  const publicTagsShape: z.ZodRawShape = tags.enabled
+    ? { tags: z.array(zodContentTagSummary) }
+    : {};
+  const publicSelectObject = z.object({
+    ...publicSelectShape(fields, publicApi, localization, idStrategy),
+    ...publicTagsShape,
+  });
+  // The projection the list route's service reads, so both agree on skipped
+  // fields.
   const publicListSelectObject = publicApi.listFields
-    ? z.object(
-        publicSelectShape(
+    ? z.object({
+        ...publicSelectShape(
           fields,
           publicApi,
           localization,
           idStrategy,
           publicApi.listFields,
         ),
-      )
+        ...publicTagsShape,
+      })
     : publicSelectObject;
   const publicFilterable = new Set(publicApi.filterableFields);
-  // Derived from the same `filterShape`, then narrowed to the configured
-  // allowlist - so a public filter can never reach a field the admin filter
-  // schema would not have accepted either.
-  //
-  // Over **every** field rather than the shared half: a localized field can be
-  // filtered on publicly, because the localized public service evaluates that
-  // filter against the one translation the reader is actually being served. The
-  // admin filter schema below stays shared-only, since an admin list is a query
-  // over the base table.
+  // Derived from the same `filterShape`, then narrowed to the public allowlist.
+  // Over every field, unlike the shared-only admin schema: the localized public
+  // service evaluates a localized filter against the translation the reader is
+  // served.
   const publicFilters = z.object(
     Object.fromEntries(
       Object.entries(filterShape(fields, idStrategy)).filter(([name]) =>
@@ -1060,9 +1085,7 @@ export const buildContentSchemas = <TDefinition>({
   );
 
   return {
-    // Keyed by the generated tables rather than by the field map, so a
-    // collection that has no table cannot appear here and a table that has no
-    // schema cannot be read - the two lists are resolved from the same place.
+    // Keyed by the generated tables, so tables and schemas cannot disagree.
     advancedSelect: z.object(
       Object.fromEntries(
         [
@@ -1074,10 +1097,8 @@ export const buildContentSchemas = <TDefinition>({
         ]),
       ),
     ),
-    // The shapes are assembled in a loop, so their Zod types are erased.
-    // Re-attaching the descriptor-derived types here means every consumer -
-    // route handler, service, AdminCP - stays fully typed with no further
-    // casts.
+    // The shapes are assembled in a loop, which erases their Zod types; the
+    // descriptor-derived types are re-attached here.
     create: create as unknown as z.ZodType<ContentCreateInput<TDefinition>>,
     filters: z.object({
       ...filterShape(writableFields, idStrategy),
@@ -1088,10 +1109,8 @@ export const buildContentSchemas = <TDefinition>({
         ? { visibility: z.enum(CONTENT_VISIBILITY_FILTERS).optional() }
         : {}),
     }),
-    // The declared form fields, narrowed to the ones this schema describes. A
-    // localized name is not dropped by accident: `admin.form.fields` covers one
-    // form, and this half of it is the base row - the translation schemas below
-    // build the other half from the same list.
+    // The declared form fields on the base row; the translation schemas build
+    // the localized half from the same list.
     form: z.object(
       inputShape(
         writableFields,
@@ -1117,9 +1136,8 @@ export const buildContentSchemas = <TDefinition>({
         )
         .optional(),
     }),
-    // Loose on purpose: an unknown slug and a malformed one are both a 404, so
-    // there is nothing for a stricter pattern to buy. The value is a bound
-    // parameter, never an identifier.
+    // Loose on purpose: an unknown slug and a malformed one are both a 404, and
+    // the value is a bound parameter.
     publicParams: z.object({ slug: z.string().min(1) }),
     publicListSelect: publicListSelectObject as unknown as z.ZodType<
       ContentPublicListRow<TDefinition>
@@ -1134,6 +1152,7 @@ export const buildContentSchemas = <TDefinition>({
       fields: writableFields,
       idStrategy,
       publicWrite,
+      tags,
     }),
     select: selectObject as unknown as z.ZodType<ContentSelect<TDefinition>>,
     selectObject,
@@ -1146,8 +1165,7 @@ export const buildContentSchemas = <TDefinition>({
     }),
     update: update as unknown as z.ZodType<ContentUpdateInput<TDefinition>>,
     updateEnvelope: z.strictObject({
-      // Positive, so a client that forgot to send one cannot coerce `0` past
-      // the guard and race the very check it is meant to lose.
+      // Positive, so a missing value cannot coerce to `0` and pass the guard.
       expectedVersion: positiveInteger,
       values: update,
     }) as unknown as z.ZodType<{

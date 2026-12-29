@@ -1,9 +1,12 @@
+import type { ContentTagChoice } from "@vitnode/api/content";
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 
-import { EyeIcon, ListChecksIcon } from "@phosphor-icons/react/ssr";
+import { EyeIcon, HashIcon, ListChecksIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
+import { AutoFormLabel } from "@vitnode/core/components/form/common/label";
 import { AutoFormEditor } from "@vitnode/core/components/form/fields/editor";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { ContentTagInput } from "@vitnode/core/components/tags/tag-input";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   Dialog,
@@ -25,14 +28,19 @@ import {
   InputGroupInput,
 } from "@vitnode/core/components/ui/input-group";
 import { isRichTextEmpty, type RichTextDocument } from "@vitnode/core/content";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { topicRef } from "@/content/refs";
 
 import type { Forum } from "./forum-data";
 
 import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
 import { ForumLabel } from "./topic-forum-picker";
+
+const ListChecksLineIcon = lineIcon(ListChecksIcon);
 
 // The pieces the create and edit pages share inside their `AutoForm`.
 
@@ -41,6 +49,7 @@ export const TITLE_MAX = 200;
 interface TopicDraft {
   body?: RichTextDocument;
   forum?: string;
+  tags?: ContentTagChoice[];
   title?: string;
 }
 
@@ -83,6 +92,7 @@ export const BodyField = (props: ItemAutoFormComponentProps) => {
       description={t("desc")}
       disableScroll
       format="json"
+      uploads={{ contentType: topicRef.id, files: true, videos: true }}
       label={t("label")}
     />
   );
@@ -94,7 +104,7 @@ export const TitleField = ({
   otherProps,
 }: ItemAutoFormComponentProps) => {
   const t = useTranslations("@vitnode/forum.topics.form.title");
-  const { formItemId } = useFormField();
+  const { formDescriptionId, formItemId } = useFormField();
   const value = typeof field.value === "string" ? field.value : "";
 
   return (
@@ -141,9 +151,51 @@ export const TitleField = ({
           </span>
         </InputGroupAddon>
       </InputGroup>
-      <p className="text-muted-foreground text-xs leading-relaxed">
+      <p
+        className="text-muted-foreground text-xs leading-relaxed"
+        id={formDescriptionId}
+      >
         {t("desc")}
       </p>
+      <FormMessage />
+    </div>
+  );
+};
+
+/**
+ * The topic's tags: picked from the vocabulary staff curate, up to the site's
+ * limit `max`, with removable chips, keyboard and paste support.
+ * Members whose roles may suggest tags can add a new one there; it waits for
+ * staff approval.
+ */
+export const TagsField = ({
+  field,
+  max,
+}: ItemAutoFormComponentProps & { max: number }) => {
+  const t = useTranslations("core.tags");
+  const { error, formDescriptionId, formItemId, formMessageId } =
+    useFormField();
+  const value = Array.isArray(field.value)
+    ? (field.value as ContentTagChoice[])
+    : [];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <AutoFormLabel isOptional tip={t("tip", { max })}>
+        {t("label")}
+      </AutoFormLabel>
+      <ContentTagInput
+        aria-describedby={
+          error ? `${formDescriptionId} ${formMessageId}` : formDescriptionId
+        }
+        aria-invalid={!!error}
+        id={formItemId}
+        max={max}
+        onChange={tags => {
+          field.onChange(tags);
+        }}
+        value={value}
+      />
       <FormMessage />
     </div>
   );
@@ -167,7 +219,7 @@ export const ReadyFrame = ({
           {done}/{rows.length}
         </span>
       }
-      icon={ListChecksIcon}
+      icon={ListChecksLineIcon}
       panelClassName="gap-3"
       title={title}
     >
@@ -200,14 +252,18 @@ export const ReadyFrame = ({
  * in the form, or `forumId` when the form has no forum field.
  */
 export const PreviewDialog = ({
+  extra,
   forumId,
   forums,
 }: {
+  /** Shown under the message, such as the poll being added. */
+  extra?: React.ReactNode;
   forumId?: number;
   forums: Forum[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.new.preview");
-  const { body, forum, title } = useDraft();
+  const { body, forum, tags, title } = useDraft();
+  const shownTags = (tags ?? []).filter(tag => !tag.pending);
   const selectedId = forumId === undefined ? forum : String(forumId);
   const selected = React.useMemo(
     () => forums.find(item => String(item.id) === selectedId),
@@ -229,6 +285,25 @@ export const PreviewDialog = ({
           <DialogTitle className="text-2xl font-semibold tracking-tight text-balance break-words">
             {shownTitle === "" ? t("untitled") : shownTitle}
           </DialogTitle>
+          {shownTags.length > 0 ? (
+            // As readers will see them, without the links a preview cannot
+            // follow - and without suggestions staff have not approved yet.
+            <ul className="flex flex-wrap gap-1.5">
+              {shownTags.map(tag => (
+                <li
+                  className="bg-muted text-muted-foreground flex h-7 items-center gap-1 rounded-md px-2.5 text-sm font-medium"
+                  key={tag.id}
+                >
+                  <HashIcon
+                    aria-hidden="true"
+                    className="size-3.5"
+                    weight="duotone"
+                  />
+                  {tag.label}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </DialogHeader>
         {isBodyReady(body) ? (
           <RichTextContent
@@ -240,6 +315,7 @@ export const PreviewDialog = ({
             {t("no_message")}
           </p>
         )}
+        {extra}
       </DialogContent>
     </Dialog>
   );

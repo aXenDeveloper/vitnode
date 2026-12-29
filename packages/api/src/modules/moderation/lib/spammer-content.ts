@@ -2,7 +2,7 @@ import type { SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 
 import type { ContentId } from "@/content/ids";
 import type { AnyContentModel } from "@/content/server/model";
@@ -19,12 +19,15 @@ interface HidableSource {
   model: AnyContentModel;
   pluginId: string;
   table: PgTable;
-  where: SQL | undefined;
+  /** Their published records: still on show, or hidden by the member. */
+  toHide: SQL | undefined;
+  /** Their published records that are still on show. */
+  visible: SQL | undefined;
 }
 
 /**
  * Every content type a member writes through the public API and that can be
- * hidden, with the condition for their records that are still on show.
+ * hidden, with the conditions for their records.
  */
 const hidableSources = (c: Context, userId: number): HidableSource[] =>
   (c.get("core")?.contentModels ?? []).flatMap(({ model, pluginId }) => {
@@ -37,12 +40,12 @@ const hidableSources = (c: Context, userId: number): HidableSource[] =>
     const ownerColumn = owner === null ? undefined : columns[owner];
     if (!ownerColumn || !columns.hiddenAt) return [];
 
-    const conditions = [
+    const published = and(
       eq(ownerColumn, userId),
-      isNull(columns.hiddenAt),
       ...(columns.deletedAt ? [isNull(columns.deletedAt)] : []),
       ...(columns.status ? [eq(columns.status, "published")] : []),
-    ];
+    );
+    const onShow = isNull(columns.hiddenAt);
 
     return [
       {
@@ -50,7 +53,8 @@ const hidableSources = (c: Context, userId: number): HidableSource[] =>
         model,
         pluginId,
         table: model.table,
-        where: and(...conditions),
+        toHide: and(published, or(onShow, eq(columns.hiddenBy, userId))),
+        visible: and(published, onShow),
       },
     ];
   });
@@ -66,7 +70,7 @@ export const countSpammerContent = async (
         .get("db")
         .select({ value: count() })
         .from(source.table)
-        .where(source.where);
+        .where(source.visible);
 
       return row?.value ?? 0;
     }),
@@ -78,8 +82,9 @@ export const countSpammerContent = async (
 /**
  * Hides every published record a member wrote, through the same visibility
  * path as a moderator's hide - revisions, search, caches and events
- * included - so each one can be unhidden again. Returns how many it hid.
- * Server-only.
+ * included - so a moderator can unhide each one again. A record the member hid
+ * themselves is taken over too, or they could bring it back once they may post.
+ * Returns how many left the site. Server-only.
  */
 export const hideSpammerContent = async (
   c: Context,
@@ -93,11 +98,14 @@ export const hideSpammerContent = async (
     for (;;) {
       const rows = (await c
         .get("db")
-        .select({ id: source.columns.id })
+        .select({ hiddenAt: source.columns.hiddenAt, id: source.columns.id })
         .from(source.table)
-        .where(source.where)
+        .where(source.toHide)
         .orderBy(asc(source.columns.id))
-        .limit(HIDE_BATCH + skipped.size)) as { id: ContentId }[];
+        .limit(HIDE_BATCH + skipped.size)) as {
+        hiddenAt: Date | null;
+        id: ContentId;
+      }[];
       const batch = rows.filter(row => !skipped.has(contentIdKey(row.id)));
       if (batch.length === 0) break;
 
@@ -107,7 +115,7 @@ export const hideSpammerContent = async (
           .get("db")
           .transaction(async tx => await run(c, { actorUserId, targetId, tx }));
         if (outcome?.changed) {
-          hidden += 1;
+          if (row.hiddenAt === null) hidden += 1;
           await outcome.effects();
         } else {
           // Not hidden (gone, or refused): never pick it again in this run.

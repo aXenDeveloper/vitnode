@@ -7,6 +7,7 @@ import { checkStaffPermission } from "@/lib/check-staff-permission";
 import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
+import { json } from "@/modules/openapi";
 
 import { activeQueueCounts, countWhere } from "../../../status-counts";
 
@@ -60,10 +61,7 @@ export const getCronSummaryRoute = buildRoute({
       "The scheduler's health and, for staff who may view the queue, the queue's counts, running jobs and latest failed jobs (Admin only)",
     path: "/summary",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodCronSummary } },
-        description: "Scheduler and queue summary",
-      },
+      200: json(zodCronSummary, "Scheduler and queue summary"),
     },
   },
   handler: async c => {

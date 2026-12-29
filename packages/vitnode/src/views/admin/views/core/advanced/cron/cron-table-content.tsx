@@ -125,7 +125,9 @@ export const CronTableContent = ({
           id: "actions",
           header: "",
           align: "right",
-          cell: ({ row }) => <RunActionCronTable id={row.id} onRun={onRun} />,
+          cell: ({ row }) => (
+            <RunActionCronTable id={row.id} name={row.name} onRun={onRun} />
+          ),
         },
       ]}
       edges={data.edges}

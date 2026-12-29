@@ -2,12 +2,12 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { WARNING_LIMITS } from "@/lib/moderation/warnings";
+import { json } from "@/modules/openapi";
 
 import { requireWarner } from "../lib/require-warner";
 import { toDraft } from "../lib/warning-draft";
 import { issueWarning } from "../lib/warnings";
 import {
-  json,
   warningMessageInputSchema,
   warningStaffNoteInputSchema,
 } from "../moderation.schema";

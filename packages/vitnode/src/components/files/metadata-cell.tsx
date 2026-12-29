@@ -26,10 +26,11 @@ export const MetadataCell = ({
   return (
     <Popover>
       <PopoverTrigger
+        aria-label={`${title} (${keys.length})`}
         nativeButton={false}
         render={<Badge className="cursor-pointer gap-1" variant="secondary" />}
       >
-        <BracketsCurlyIcon aria-hidden weight="duotone" />
+        <BracketsCurlyIcon aria-hidden />
         {keys.length}
       </PopoverTrigger>
       <PopoverContent className="w-80">

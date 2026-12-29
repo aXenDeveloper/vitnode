@@ -1,0 +1,285 @@
+---
+title: Events
+description: Listen to VitNode events with buildEventListener, emit typed events of your own with defineEvent, and see how listeners run and fail.
+icon: Radio
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import queuePanel from "../advanced/queue-debug-panel.webp";
+
+Events let one part of an app react to something another part did, without importing its code. Listen to an event to run your code after a core or plugin action, and emit one so other plugins can react to yours.
+
+## Before you begin
+
+- The `site-notes` plugin up to [Permissions](/docs/dev/working-with-users/staff-permissions), or any plugin with a top-level API module.
+- A queue processor for the example task: a [cron adapter](/docs/dev/cron), or a manual trigger as shown in [Check the result](#check-the-result).
+
+## Listen to an event
+
+In this example, `site-notes` queues a welcome task whenever someone creates an account.
+
+<Steps>
+
+<Step>
+
+### Choose the event
+
+A listener names its event with the event's **definition**, which you import. [Built-in events](/docs/dev/events/built-in-events) lists every event with its payload and import.
+
+| Event from | Import the definition from |
+| --- | --- |
+| Core | `@vitnode/api/events/<area>`, one file per area. For example `userCreatedEvent` from `@vitnode/api/events/users` |
+| Another plugin | The plugin's export, such as `@vitnode/blog/api/event-definitions` |
+| Content Engine | `contentEvent(contentType, action)` from `@vitnode/core/content`. See [Content Engine events](/docs/content-engine/events) |
+| Your plugin | Your own `src/api/events.ts`. See [Emit your own event](#emit-your-own-event) |
+
+You never register another plugin's definition. The listener carries it.
+
+</Step>
+
+<Step>
+
+### Create a queue task for slow work
+
+A listener runs inside the request that emitted the event, so the person who signed up waits for it. Put slow work, such as sending email, in a [queue task](/docs/dev/advanced/queue). Create `src/api/tasks/welcome-member.task.ts`:
+
+```ts title="plugins/site-notes/src/api/tasks/welcome-member.task.ts"
+import { z } from "zod";
+
+import { buildQueueTask } from "@/api/builders";
+
+export const welcomeMemberTask = buildQueueTask({
+  name: "welcome-member",
+  payload: z.object({ userId: z.number().int().positive() }),
+  handler: async (c, { userId }) => {
+    await c.get("log").debug(`Welcoming member #${userId}`);
+  },
+});
+```
+
+</Step>
+
+<Step>
+
+### Write the listener
+
+Create `src/api/lib/welcome.listener.ts` with `buildEventListener`:
+
+```ts title="plugins/site-notes/src/api/lib/welcome.listener.ts"
+import { userCreatedEvent } from "@vitnode/api/events/users";
+import { buildEventListener } from "@vitnode/api/lib/events";
+
+import { welcomeMemberTask } from "@/api/tasks/welcome-member.task";
+
+export const welcomeListener = buildEventListener({
+  event: userCreatedEvent,
+  name: "queue-welcome-member",
+  handler: async (c, payload, envelope) => {
+    await c.get("queue").dispatch(welcomeMemberTask, { userId: payload.userId });
+    await c.get("log").debug(`Queued a welcome for event ${envelope.eventId}`);
+  },
+});
+```
+
+- `payload` is the schema's output, typed from the definition. For `user.created` it has `userId`, `email`, `name` and `emailVerified`.
+- `envelope` holds `eventId`, `name`, `emittedAt`, the emitting `pluginId` and the `actor`: `admin` on an AdminCP route, else `user` when signed in, else `system` (cron, queue tasks, guests).
+- `name` identifies the listener in logs and failure reports.
+
+</Step>
+
+<Step>
+
+### Register it on a top-level module
+
+Add the listener to `events`, and the task to `queueTasks`, of `notesModule`. This is a module that `config.api.ts` passes to `buildApiPlugin` directly:
+
+```ts title="plugins/site-notes/src/api/modules/notes/notes.module.ts"
+import { buildModule } from "@/api/builders";
+import { welcomeListener } from "@/api/lib/welcome.listener"; // [!code ++]
+import { welcomeMemberTask } from "@/api/tasks/welcome-member.task"; // [!code ++]
+
+import { listNotesRoute } from "./routes/list.route";
+import { showNoteRoute } from "./routes/show.route";
+
+export const notesModule = buildModule({
+  name: "notes",
+  routes: [listNotesRoute, showNoteRoute],
+  queueTasks: [welcomeMemberTask], // [!code ++]
+  events: [welcomeListener], // [!code ++]
+});
+```
+
+Only top-level modules are read. A listener on a nested module, such as `admin/notes`, never runs.
+
+</Step>
+
+<Step>
+
+### Check the result
+
+1. Create an account. Use **AdminCP → Members → Add member**, or sign up on the public site in a private window.
+2. Open **Debug Panel → Queue** (`/admin/core/debug/queue`). A `welcome-member` task from `site-notes` is **pending**.
+3. Run the processor. With a cron adapter, wait for the next minute. During development, trigger cron yourself with the `CRON_SECRET` from your `.env`:
+
+   ```bash
+   curl -X POST http://localhost:3000/api/@vitnode/core/cron \
+     -H "Authorization: Bearer $CRON_SECRET" \
+     -H "Content-Type: application/json"
+   ```
+
+4. Reload **Debug Panel → Queue**. The `welcome-member` task is **completed**, with `1/3` attempts. **Debug Panel → Log explorer** (`/admin/core/debug/logs`) has the entry `Welcoming member #…` with the new account's id.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={queuePanel}
+  alt="Debug Panel Queue table filtered to Pending, Processing and Completed, listing completed core tasks such as content-mentions and notifications-fanout with their attempts and times"
+/>
+
+To check the registration without creating an account, build the plugin (a running dev server is enough) and run this inside it:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+    ```bash
+    bunx vitnode inspect events
+    ```
+  </Tab>
+  <Tab value="pnpm">
+    ```bash
+    pnpm vitnode inspect events
+    ```
+  </Tab>
+  <Tab value="npm">
+    ```bash
+    npx vitnode inspect events
+    ```
+  </Tab>
+</Tabs>
+
+The `user.created` listener `queue-welcome-member` is listed with `@vitnode/core` as its event owner.
+
+</Step>
+
+</Steps>
+
+## Emit your own event
+
+Emit an event when your plugin changes data that other plugins may care about. Here `site-notes` emits `site-notes.note.created` from its create route.
+
+<Steps>
+
+<Step>
+
+### Define the event
+
+Create `src/api/events.ts`. An event is a name plus a Zod schema for its payload. `defineEvent` from your `src/api/builders.ts` fills in your plugin id:
+
+```ts title="plugins/site-notes/src/api/events.ts"
+import { z } from "zod";
+
+import { defineEvent } from "@/api/builders";
+
+export const noteCreatedEvent = defineEvent({
+  name: "site-notes.note.created",
+  payload: z.object({
+    noteId: z.number().int().positive(),
+    title: z.string().min(1),
+  }),
+});
+```
+
+| Rule | Why |
+| --- | --- |
+| Prefix the name with your plugin id. | It never collides with core's or another plugin's event. |
+| Use letters, digits and `. _ - : / @`, up to 200 characters. | `defineEvent` throws `EventDefinitionError` for any other name. |
+| Keep the file free of handlers and database code. | Other plugins import it to listen, and should not pull in your routes. |
+| Make the payload a JSON object. | An adapter can carry it to another process. `z.date()` is a compile error: use `eventDate()` from `@vitnode/api/events/wire`, which takes an ISO string and gives listeners a `Date`. See [Event payloads](/docs/dev/events/schema-events). |
+
+</Step>
+
+<Step>
+
+### Register the definition
+
+Pass it to `eventDefinitions` in `src/config.api.ts`. This is an excerpt; keep the rest of the file:
+
+```ts title="plugins/site-notes/src/config.api.ts"
+import { noteCreatedEvent } from "@/api/events"; // [!code ++]
+
+export const siteNotesApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    modules: [helloModule, notesModule, adminModule],
+    permissionStaff: staffPermissions,
+    eventDefinitions: [noteCreatedEvent], // [!code ++]
+  });
+```
+
+`eventDefinitions` lists only the events your plugin owns.
+
+</Step>
+
+<Step>
+
+### Emit it after the write
+
+In `src/api/modules/admin/notes/routes/create.route.ts`, add `import { noteCreatedEvent } from "@/api/events";` and emit once the insert has returned:
+
+```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/create.route.ts"
+  handler: async c => {
+    const values = c.req.valid("json");
+    const [note] = await c
+      .get("db")
+      .insert(site_notes)
+      .values(values)
+      .returning({ id: site_notes.id, title: site_notes.title, body: site_notes.body });
+
+    // [!code ++:4]
+    await c.get("events").emit(noteCreatedEvent, {
+      noteId: note.id,
+      title: note.title,
+    });
+
+    return c.json(note, 201);
+  },
+```
+
+A missing or mistyped field is a compile error. Inside a transaction, emit after it commits, or listeners may read data that is then rolled back.
+
+</Step>
+
+<Step>
+
+### Check the result
+
+Run `vitnode inspect events` in the plugin as above. `site-notes.note.created` appears under the plugin's event definitions. To react to it, follow [Listen to an event](#listen-to-an-event) with `noteCreatedEvent` in place of `userCreatedEvent`.
+
+</Step>
+
+</Steps>
+
+## How listeners run
+
+With the default local adapter:
+
+| Question | Answer |
+| --- | --- |
+| When do listeners run? | Inside the emitting request, one after another in registration order. `emit()` resolves after the last one, so keep listeners quick. |
+| Whose `c` does a listener get? | The emitting request's. `c.get("plugin")` is the emitter, not your plugin. A queue task is still stored under the plugin that defines it. |
+| What if the payload is invalid? | `emit()` throws `EventPayloadValidationError` before any listener runs, and nothing is delivered. |
+| Does a failing listener break the request? | No. Its error is logged and returned in `emit()`'s `failures`, and the remaining listeners still run. A listener or adapter error never makes `emit()` throw. |
+| What does `emit()` return? | `{ eventId, status, delivered, failures }`. `delivered` counts listeners that succeeded. Each failure names the plugin, module, listener and error. |
+| Is delivery retried or stored? | No. Events live only in that request, and a crash loses them. Work that must survive belongs in the [queue](/docs/dev/advanced/queue). |
+| Can a listener run twice? | Yes. Code that retries, such as a queue task that emits, can emit the same fact again. Make listeners idempotent. |
+| Do other instances hear the event? | No, only the instance that emitted it. A [custom adapter](/docs/dev/events/custom-adapter) can deliver elsewhere and report `status: "queued"`. |
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+| --- | --- |
+| The listener never runs. | It is on a nested module. Move it to a top-level module's `events`. Development throws on start, [`vitnode doctor`](/docs/dev/cli/doctor) reports it, and production ignores it silently. |
+| The API refuses to start with `EventDefinitionError`. | Two different definitions claim one event name, or a plugin registers another plugin's definition in `eventDefinitions`. Import the owner's definition instead, or rename one. |
+| `emit()` throws `EventPayloadValidationError`. | The schema rejected the payload at runtime. The message names the failing paths and issue codes. |
+| The task stays **pending**. | Nothing ran the queue processor. Configure a [cron adapter](/docs/dev/cron) or trigger cron by hand. |

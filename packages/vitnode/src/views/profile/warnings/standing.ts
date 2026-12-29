@@ -1,8 +1,12 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 import type {
+  SanctionType,
   WarningMessage,
   WarningStatus,
 } from "@vitnode/api/lib/moderation/warnings";
+
+import { latestSanctionEnd } from "@vitnode/api/lib/moderation/sanctions/policy";
+import { SANCTION_TYPES } from "@vitnode/api/lib/moderation/warnings";
 
 import type { ReportPerson } from "@/views/moderation/modcp/report-tone";
 import type {
@@ -39,7 +43,16 @@ export interface StandingSuspension {
   source: "manual" | "threshold" | null;
   startsAt: Date;
   thresholdPoints: null | number;
+  type: SanctionType;
   warningId: null | number;
+}
+
+/** What restricts the member now, from their account or one of their roles. */
+export interface StandingRestriction {
+  endsAt: Date | null;
+  /** `true` when a role alone is behind it, so it is not lifted here. */
+  fromRole: boolean;
+  type: SanctionType;
 }
 
 export interface ProfileStanding {
@@ -47,6 +60,8 @@ export interface ProfileStanding {
   can: { lift: boolean; revoke: boolean; warn: boolean };
   hiddenWarnings: number;
   own: boolean;
+  /** One per type, strongest first. */
+  restrictions: StandingRestriction[];
   seeAllHref: string;
   suspensions: StandingSuspension[];
   warnings: StandingWarning[];
@@ -59,17 +74,49 @@ export type StandingEntry =
 const toOptionalDate = (value: Date | null | string) =>
   value === null ? null : new Date(value);
 
+interface ActiveSanction {
+  endsAt: Date | null | string;
+  type: SanctionType;
+}
+
+const restrictionsOf = (
+  account: readonly ActiveSanction[],
+  inherited: readonly ActiveSanction[],
+): StandingRestriction[] =>
+  SANCTION_TYPES.flatMap(type => {
+    const own = account.filter(sanction => sanction.type === type);
+    const sources = [
+      ...own,
+      ...inherited.filter(sanction => sanction.type === type),
+    ];
+    if (sources.length === 0) return [];
+
+    return [
+      {
+        endsAt: latestSanctionEnd(
+          sources.map(source => toOptionalDate(source.endsAt)),
+        ),
+        fromRole: own.length === 0,
+        type,
+      },
+    ];
+  });
+
 export const standingFromModcp = (
   data: ModcpMemberStanding,
 ): ProfileStanding => ({
   activePoints: data.activePoints,
   can: {
-    lift: data.permissions.manageSanctions,
+    lift: data.permissions.sanction,
     revoke: data.permissions.revoke,
     warn: data.permissions.warn,
   },
   hiddenWarnings: data.hiddenWarnings,
   own: false,
+  restrictions: restrictionsOf(
+    (data.sanctions ?? []).filter(sanction => sanction.active),
+    data.inherited ?? [],
+  ),
   seeAllHref: `/modcp/warnings?user=${data.user.id}`,
   suspensions: (data.sanctions ?? []).map(sanction => ({
     active: sanction.active,
@@ -82,6 +129,7 @@ export const standingFromModcp = (
     source: sanction.source,
     startsAt: new Date(sanction.startsAt),
     thresholdPoints: sanction.threshold?.points ?? null,
+    type: sanction.type,
     warningId: sanction.warningId,
   })),
   warnings: data.warnings.map(warning => ({
@@ -112,6 +160,11 @@ export const standingFromAccountStatus = (
   can: { lift: false, revoke: false, warn: false },
   hiddenWarnings: 0,
   own: true,
+  restrictions: data.restrictions.map(({ endsAt, fromAccount, type }) => ({
+    endsAt: toOptionalDate(endsAt),
+    fromRole: !fromAccount,
+    type,
+  })),
   seeAllHref: "/settings/standing",
   suspensions: data.sanctions.map(sanction => ({
     active: sanction.active,
@@ -124,6 +177,7 @@ export const standingFromAccountStatus = (
     source: null,
     startsAt: new Date(sanction.startsAt),
     thresholdPoints: null,
+    type: sanction.type,
     warningId: sanction.warningId,
   })),
   warnings: data.warnings.map(warning => ({
@@ -159,8 +213,13 @@ export const standingEntries = (standing: ProfileStanding): StandingEntry[] =>
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
-export const activeSuspensionOf = (standing: ProfileStanding) =>
-  standing.suspensions.find(suspension => suspension.active);
+/** The strongest sanction on the account itself, which staff may lift here. */
+export const activeSanctionOf = (standing: ProfileStanding) =>
+  SANCTION_TYPES.flatMap(type =>
+    standing.suspensions.filter(
+      sanction => sanction.active && sanction.type === type,
+    ),
+  ).at(0);
 
 export const suspensionHours = (suspension: StandingSuspension) =>
   suspension.endsAt

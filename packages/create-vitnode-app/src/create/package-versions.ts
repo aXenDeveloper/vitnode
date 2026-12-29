@@ -30,7 +30,6 @@ export const versionsPackageJson = {
   honoBun: "^1.0",
   honoZodOpenapi: "^1.6",
   reactEmail: "^6.11",
-  reactEmailUi: "^6.11",
   zod: "^4.6",
   ws: "^8",
   cva: "^0.7.1",
@@ -48,5 +47,4 @@ export const versionsPackageJson = {
   tslib: "^2.9.1",
   tsdown: "^0.23.10",
   vitest: "^5.1",
-  shadcn: "^4.24",
 };

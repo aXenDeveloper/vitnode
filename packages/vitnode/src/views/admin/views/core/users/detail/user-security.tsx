@@ -1,6 +1,6 @@
 import {
-  ArrowClockwiseIcon,
   FingerprintIcon,
+  KeyIcon,
   LockIcon,
   PencilIcon,
   TrashIcon,
@@ -22,21 +22,15 @@ import { DateFormat } from "@/components/date-format";
 import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -49,7 +43,7 @@ import {
   adminUserSsoQueryOptions,
   countSignInMethods,
 } from "./user-account-query";
-import { DetailFrame } from "./user-profile-cards";
+import { UserHoldsCard } from "./user-holds";
 import { adminUserQueryKey } from "./user-query";
 import { UserTwoFactorSection } from "./user-two-factor";
 
@@ -97,7 +91,7 @@ const PasskeyRow = ({
   return (
     <li className="flex items-center gap-3">
       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <FingerprintIcon aria-hidden className="size-4" weight="duotone" />
+        <FingerprintIcon aria-hidden className="size-4" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col text-sm">
         <span className="text-foreground truncate font-medium">
@@ -118,21 +112,14 @@ const PasskeyRow = ({
       {canEdit && (
         <div className="flex shrink-0">
           <Dialog>
-            <TooltipWithContent text={t("passkeyRename")}>
-              <DialogTrigger
-                render={
-                  <Button
-                    aria-label={t("passkeyRenameLabel", {
-                      name: passkey.name,
-                    })}
-                    size="icon-sm"
-                    variant="ghost"
-                  />
-                }
-              >
-                <PencilIcon aria-hidden weight="duotone" />
-              </DialogTrigger>
-            </TooltipWithContent>
+            <IconDialogTrigger
+              aria-label={t("passkeyRenameLabel", {
+                name: passkey.name,
+              })}
+              tooltip={t("passkeyRename")}
+            >
+              <PencilIcon aria-hidden weight="duotone" />
+            </IconDialogTrigger>
             <EditSheetContent
               description={t("passkeyRenameDesc")}
               title={t("passkeyRenameTitle")}
@@ -145,27 +132,19 @@ const PasskeyRow = ({
             </EditSheetContent>
           </Dialog>
           {isLastMethod ? (
-            <TooltipWithContent text={t("lastMethod")}>
-              <span>
-                <Button
-                  aria-label={t("passkeyDeleteLabel", {
-                    name: passkey.name,
-                  })}
-                  disabled
-                  size="icon-sm"
-                  variant="ghost"
-                >
-                  <TrashIcon aria-hidden weight="duotone" />
-                </Button>
-              </span>
-            </TooltipWithContent>
+            <Button
+              aria-label={t("passkeyDeleteLabel", { name: passkey.name })}
+              disabled
+              disabledTooltip={t("lastMethod")}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+            </Button>
           ) : (
             <Tooltip>
               <ConfirmActionAlertDialog
-                description={t("passkeyDeleteDesc", {
-                  name: user.name,
-                  passkey: passkey.name,
-                })}
+                description={t("passkeyDeleteDesc", { name: user.name })}
                 icon={<TrashIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const result = await deleteAdminUserPasskey(
@@ -192,7 +171,7 @@ const PasskeyRow = ({
                   onClose();
                 }}
                 textSubmit={t("passkeyDeleteSubmit")}
-                title={t("passkeyDeleteTitle")}
+                title={t("passkeyDeleteTitle", { passkey: passkey.name })}
               >
                 <TooltipTrigger
                   render={
@@ -258,6 +237,7 @@ const PasswordSection = ({
         {canEdit && sso.data?.signIn.passwordEnabled === true && (
           <Dialog>
             <DialogTrigger render={<Button size="xs" variant="outline" />}>
+              <KeyIcon aria-hidden weight="duotone" />
               <ActionSwapText value={hasPassword ? "change" : "add"}>
                 {hasPassword ? t("passwordChange") : t("passwordAdd")}
               </ActionSwapText>
@@ -307,26 +287,18 @@ const PasskeysSection = ({
           {t("passkeysDisabled")}
         </p>
       ) : isCapabilityError || query.isError ? (
-        <Empty className="md:p-6" role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FingerprintIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("passkeysLoadError.title")}</EmptyTitle>
-            <EmptyDescription>{t("passkeysLoadError.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={isRetrying}
-              onClick={onRetry}
-              size="sm"
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          className="md:p-6"
+          description={t("passkeysLoadError.desc")}
+          icon={<FingerprintIcon aria-hidden="true" />}
+          retry={{
+            isLoading: isRetrying,
+            label: tError("try_again"),
+            onClick: onRetry,
+            size: "sm",
+          }}
+          title={t("passkeysLoadError.title")}
+        />
       ) : query.isPending ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-10 w-full" />
@@ -357,13 +329,19 @@ const PasskeysSection = ({
 export const UserSecurityPanel = ({
   adminUserId,
   canEdit,
+  canManageHolds = false,
   canResetMfa = false,
+  canViewHolds = false,
   user,
 }: {
   adminUserId: AdminIdentity;
   canEdit: boolean;
+  /** Shows **Place hold** and **Release**. */
+  canManageHolds?: boolean;
   /** Shows **Reset 2FA** (`admin.users.can_reset_mfa`). */
   canResetMfa?: boolean;
+  /** Shows the account holds (`admin.users.can_manage_holds`). */
+  canViewHolds?: boolean;
   user: AdminUserDetail;
 }) => {
   const t = useTranslations("admin.user.show.security");
@@ -388,35 +366,44 @@ export const UserSecurityPanel = ({
   };
 
   return (
-    <DetailFrame
-      contentClassName="flex flex-col gap-6"
-      icon={LockIcon}
-      title={t("title")}
-    >
-      <PasswordSection
-        canEdit={canEdit}
-        onSaved={refresh}
-        sso={sso}
-        user={user}
-      />
-      <PasskeysSection
-        canEdit={canEdit}
-        enabled={!sso.isSuccess || passkeysEnabled}
-        isCapabilityError={sso.isError}
-        isLastMethod={isLastMethod}
-        isRetrying={sso.isFetching || passkeys.isFetching}
-        onRetry={() => {
-          void (sso.isError ? sso.refetch() : passkeys.refetch());
-        }}
-        onSaved={refresh}
-        query={passkeys}
-        user={user}
-      />
-      <UserTwoFactorSection
-        adminUserId={adminUserId}
-        canReset={canResetMfa}
-        user={user}
-      />
-    </DetailFrame>
+    <div className="flex flex-col gap-6">
+      <DetailFrame
+        contentClassName="flex flex-col gap-6"
+        icon={LockIcon}
+        title={t("title")}
+      >
+        <PasswordSection
+          canEdit={canEdit}
+          onSaved={refresh}
+          sso={sso}
+          user={user}
+        />
+        <PasskeysSection
+          canEdit={canEdit}
+          enabled={!sso.isSuccess || passkeysEnabled}
+          isCapabilityError={sso.isError}
+          isLastMethod={isLastMethod}
+          isRetrying={sso.isFetching || passkeys.isFetching}
+          onRetry={() => {
+            void (sso.isError ? sso.refetch() : passkeys.refetch());
+          }}
+          onSaved={refresh}
+          query={passkeys}
+          user={user}
+        />
+        <UserTwoFactorSection
+          adminUserId={adminUserId}
+          canReset={canResetMfa}
+          user={user}
+        />
+      </DetailFrame>
+      {canViewHolds ? (
+        <UserHoldsCard
+          adminUserId={adminUserId}
+          canManage={canManageHolds}
+          user={user}
+        />
+      ) : null}
+    </div>
   );
 };

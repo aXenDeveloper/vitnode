@@ -1,0 +1,199 @@
+---
+title: Secure a VPS
+description: Set up key-only SSH, a firewall and security updates on Ubuntu before publishing VitNode.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import twoFactor from './vps-two-factor.webp'
+
+Start with a fresh Ubuntu 24.04 LTS or 26.04 LTS virtual private server (VPS). Limit who can administer it before you put VitNode online.
+
+## Before you begin
+
+<Callout type="warn" title="Keep IP addresses and credentials out of AI chats">
+  Before asking an AI agent for help, replace real server and client IP addresses with examples such as `192.0.2.10` and `203.0.113.10`. Redact IPv6 addresses, hostnames and usernames from screenshots, logs and terminal output too. Never share passwords, SSH passphrases, private keys, VPN profiles, setup keys, tokens or `.env` files. Enter secrets only on the intended device or service.
+</Callout>
+
+These commands assume SSH runs on port 22. Keep your provider's recovery console available.
+
+## Add an SSH key
+
+If you can already sign in with your key, skip to [Connect over SSH](#connect-over-ssh). These examples use Terminal on macOS and the default Ed25519 key. If you use another key, change the file paths throughout.
+
+### Prepare your key on the Mac
+
+Check for an existing key pair.
+
+```bash
+ls -l ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
+```
+
+If both files exist, keep them. If only one exists, locate the matching file before continuing. If neither exists, [generate a key pair](https://upcloud.com/docs/guides/use-ssh-keys-authentication/) and set a passphrase when prompted. Never overwrite an existing key.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
+```
+
+Keep `id_ed25519` private on your Mac. Only share the file ending in `.pub`.
+
+### New UpCloud server
+
+Copy the public key to the macOS clipboard.
+
+```bash
+pbcopy < ~/.ssh/id_ed25519.pub
+```
+
+1. In [UpCloud](https://upcloud.com/docs/guides/managing-ssh-keys/), open **Account → SSH keys → Add new** or choose **Add new** under **Login Method** during deployment.
+2. Enter a name, paste the complete line starting with `ssh-ed25519` into **Public SSH key** and choose **Save**. A value starting with `SHA256:` is a fingerprint and won't work here.
+3. Under **Login Method → SSH keys**, select the saved key for this server before deploying. UpCloud adds it to `root` by default. Once the server is ready, [connect over SSH](#connect-over-ssh).
+
+### Existing server
+
+Saving a key in the UpCloud panel doesn't update an existing server. If you can already authenticate to the target account with a password or another key, run this on your Mac. Replace `vitadmin` with that account and `192.0.2.10` with the server's public IPv4 address. Verify the host fingerprint as described below if prompted.
+
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519.pub vitadmin@192.0.2.10
+```
+
+Keep your original session open until you verify the new key. If you have no working login, use your provider's recovery options.
+
+## Connect over SSH
+
+On your Mac, replace `192.0.2.10` throughout with the **server's public IPv4 address**. Use the account that has your key. For example, change `root` to `ubuntu` or `vitadmin` if needed.
+
+```bash
+ssh -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -i ~/.ssh/id_ed25519 root@192.0.2.10
+```
+
+Before accepting the first connection, compare the server's host key fingerprint with one obtained independently from your provider. Your personal key's fingerprint cannot verify the server.
+
+Run `whoami` on the VPS. If you already have a non-root account with sudo access, skip to [Test the administrator login](#test-the-administrator-login).
+
+### Create an administrator from root
+
+If `whoami` prints `root`, keep this session open. On the VPS, create a new account named `vitadmin`. You can press Enter to skip the optional profile fields.
+
+<Callout type="warn" title="Keep your SSH key passphrase and server password separate">
+  Choose a strong, unique password for `vitadmin`. Never reuse your SSH key passphrase. The passphrase unlocks your private key on your Mac. Ubuntu asks for your `vitadmin` password when you run `sudo` on the VPS.
+</Callout>
+
+```bash
+adduser vitadmin
+adduser vitadmin sudo
+install -d -m 700 -o vitadmin -g vitadmin /home/vitadmin/.ssh
+```
+
+If you interrupted setup and created `vitadmin` yourself, check `id vitadmin` and `passwd -S vitadmin` as root. Skip `adduser vitadmin` if the account exists. Skip the second command if the groups already include `sudo`. If the password status is `L` or `NP`, set a password with `passwd vitadmin`. You can rerun the directory command.
+
+On your Mac, open a second Terminal tab with **Command + T**. Run this once to append only your public key to the new account. If you used a different key, change both paths.
+
+```bash
+ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 root@192.0.2.10 \
+  'umask 077 && sudo -u vitadmin tee -a /home/vitadmin/.ssh/authorized_keys >/dev/null' \
+  < ~/.ssh/id_ed25519.pub
+```
+
+### Test the administrator login
+
+In a separate Terminal tab on your Mac, connect with public key authentication only. Replace `vitadmin` with your existing non-root username if you skipped account creation.
+
+```bash
+ssh -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -i ~/.ssh/id_ed25519 vitadmin@192.0.2.10
+```
+
+In this new SSH session, check your account and its privileges.
+
+```bash
+whoami
+sudo whoami
+```
+
+Expect your non-root username, then `root`. If either check fails, keep the first session open and fix access before changing SSH or the firewall. Use the tested non-root account for the rest of this guide.
+
+## Secure Ubuntu
+
+<Steps>
+<Step>
+
+### Update Ubuntu
+
+Run these commands on the VPS. If Ubuntu requests a reboot, run `sudo reboot`, then reconnect with the tested non-root account.
+
+```bash
+sudo apt update
+sudo apt upgrade
+sudo apt install ufw unattended-upgrades git curl jq openssl
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
+
+Choose **Yes** for [automatic security updates](https://ubuntu.com/server/docs/how-to/software/automatic-updates/). Schedule separate updates for Docker, Caddy and your container images.
+
+</Step>
+<Step>
+
+### Require an SSH key
+
+Keep the current session open. Repeat the [administrator login test](#test-the-administrator-login) in another tab before disabling direct root access. On the VPS, run `sudoedit /etc/ssh/sshd_config.d/00-vitnode.conf` and enter these settings.
+
+```text title="/etc/ssh/sshd_config.d/00-vitnode.conf"
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+```
+
+</Step>
+<Step>
+
+### Check the SSH configuration
+
+Check the syntax before reloading. Inspect the effective settings in case an earlier provider rule takes precedence.
+
+```bash
+sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -T | grep -E '^(pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|permitrootlogin) '
+```
+
+Only `pubkeyauthentication` should say `yes`. Test a new SSH session. If it fails, correct the file from the original session and reload again.
+
+</Step>
+<Step>
+
+### Limit incoming connections
+
+**Using Pritunl on the same UpCloud VPS?** Follow [UpCloud firewall and Pritunl](/docs/dev/deployments/upcloud-pritunl) now. Skip the UFW commands below. The VPN guide includes its own firewall checks and returns to the VitNode deployment.
+
+For direct SSH without Pritunl, continue here.
+
+Replace `203.0.113.10` with **your computer's stable public IPv4 address**. Allow that address for SSH **before** enabling [Ubuntu's firewall](https://ubuntu.com/server/docs/how-to/security/firewalls/). Allow public HTTP and HTTPS for Caddy. Apply the same restrictions at your provider for IPv4 and IPv6.
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow proto tcp from 203.0.113.10 to any port 22
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose
+```
+
+If your address changes, add the new SSH rule at both firewalls before removing the old one. A VPN with a stable exit address also works.
+
+</Step>
+</Steps>
+
+## Check the result
+
+For the direct SSH setup, reconnect with your key and run `sudo -v` before closing the original session. Only ports 80 and 443 should be open to everyone. Check for existing rules such as a broad `OpenSSH` allowance.
+
+[Docker can bypass UFW](https://docs.docker.com/engine/install/ubuntu/#firewall-limitations). Keep the app bound to `127.0.0.1` and leave PostgreSQL and Redis unpublished. Use `sudo docker` for administration. [Docker group membership](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user) gives root-level access.
+
+## Protect the first administrator
+
+During the [first deployment](/docs/dev/deployments/vps#claim-the-administrator-account), keep registration private until you control the first account. In **Settings → Security → Two-factor sign-in**, choose **Set up app** and [save your recovery codes](/docs/guides/users/two-factor).
+
+<ImgDocs withoutBackground className="*:max-w-full" src={twoFactor} alt="Two-factor sign-in settings with the authenticator app off and Set up app available" />

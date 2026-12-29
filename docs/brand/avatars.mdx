@@ -1,0 +1,50 @@
+---
+title: Avatars
+description: Download a square VitNode profile picture with a white, dark or transparent background.
+icon: UserCircle
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import avatarLight from './avatar-light.webp'
+import avatarDark from './avatar-dark.webp'
+import avatarTransparent from './avatar-transparent.webp'
+
+The square avatars leave room for a circular crop. PNG and WebP files are 2048×2048 pixels. The checkerboard shows where your background will appear.
+
+<div className="not-prose grid gap-6 sm:grid-cols-3 [&_a]:py-1 [&_a]:underline [&_a]:decoration-fd-primary/60 [&_a]:underline-offset-4 [&_a:hover]:decoration-current">
+  <figure className="flex flex-col gap-3">
+    <ImgDocs alt="VitNode’s blue hexagon on white." className="overflow-hidden *:max-w-full" src={avatarLight} withoutBackground />
+    <figcaption className="flex flex-col gap-1">
+      <strong>White background</strong>
+      <div className="flex flex-wrap gap-x-4 text-sm">
+        <a href="/brand/vitnode-avatar-light.svg" download aria-label="Download avatar with a white background as SVG">SVG</a>
+        <a href="/brand/vitnode-avatar-light.png" download aria-label="Download avatar with a white background as PNG">PNG</a>
+        <a href="/brand/vitnode-avatar-light.webp" download aria-label="Download avatar with a white background as WebP">WebP</a>
+      </div>
+    </figcaption>
+  </figure>
+
+  <figure className="flex flex-col gap-3">
+    <ImgDocs alt="VitNode’s blue hexagon on a dark background." className="overflow-hidden *:max-w-full" src={avatarDark} withoutBackground />
+    <figcaption className="flex flex-col gap-1">
+      <strong>Dark background</strong>
+      <div className="flex flex-wrap gap-x-4 text-sm">
+        <a href="/brand/vitnode-avatar-dark.svg" download aria-label="Download avatar with a dark background as SVG">SVG</a>
+        <a href="/brand/vitnode-avatar-dark.png" download aria-label="Download avatar with a dark background as PNG">PNG</a>
+        <a href="/brand/vitnode-avatar-dark.webp" download aria-label="Download avatar with a dark background as WebP">WebP</a>
+      </div>
+    </figcaption>
+  </figure>
+
+  <figure className="flex flex-col gap-3">
+    <ImgDocs alt="VitNode’s blue hexagon over a checkerboard indicating transparency." className="overflow-hidden *:max-w-full" src={avatarTransparent} withoutBackground />
+    <figcaption className="flex flex-col gap-1">
+      <strong>Transparent</strong>
+      <div className="flex flex-wrap gap-x-4 text-sm">
+        <a href="/brand/vitnode-avatar-transparent.svg" download aria-label="Download transparent avatar as SVG">SVG</a>
+        <a href="/brand/vitnode-avatar-transparent.png" download aria-label="Download transparent avatar as PNG">PNG</a>
+        <a href="/brand/vitnode-avatar-transparent.webp" download aria-label="Download transparent avatar as WebP">WebP</a>
+      </div>
+    </figcaption>
+  </figure>
+</div>

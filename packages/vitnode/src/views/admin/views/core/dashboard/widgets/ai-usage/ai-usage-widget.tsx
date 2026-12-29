@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowRightIcon,
   SparkleIcon,
   TrendDownIcon,
@@ -11,11 +10,9 @@ import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -39,6 +36,7 @@ import {
   measureValue,
   usdNumber,
 } from "@/views/admin/views/core/ai/overview/overview-metrics";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 const AI_USAGE_NAMESPACES = [
   "admin.dashboard",
@@ -129,26 +127,18 @@ const AiUsageContent = () => {
 
   if (overview.isError) {
     return (
-      <Empty className="flex-1 p-6" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <SparkleIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={overview.isFetching}
-            onClick={() => void overview.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="flex-1 p-6"
+        description={t("load_error.desc")}
+        icon={<SparkleIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: overview.isFetching,
+          label: t("retry"),
+          onClick: () => void overview.refetch(),
+          size: "sm",
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 
@@ -204,8 +194,8 @@ const AiUsageContent = () => {
     <div className="flex flex-1 flex-col">
       <div className="flex flex-col gap-2.5 border-b px-4 pt-3 pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="flex items-baseline gap-1.5">
-            <span className="text-2xl leading-none font-semibold tabular-nums">
+          <p className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-3xl leading-none font-semibold tracking-tight tabular-nums">
               {formatter.usd(spent)}
             </span>
             <span className="text-muted-foreground text-sm tabular-nums">
@@ -295,7 +285,7 @@ const AiUsageContent = () => {
               <li className="flex items-center gap-3 px-4 py-2.5" key={row.key}>
                 <span
                   aria-hidden="true"
-                  className="bg-muted/60 text-muted-foreground ring-foreground/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
+                  className="bg-primary/10 text-primary ring-primary/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
                 >
                   {row.icon ? (
                     <DynamicIcon
@@ -343,13 +333,11 @@ const AiUsageContent = () => {
                           <TrendUpIcon
                             aria-hidden="true"
                             className="size-3.5"
-                            weight="duotone"
                           />
                         ) : (
                           <TrendDownIcon
                             aria-hidden="true"
                             className="size-3.5"
-                            weight="duotone"
                           />
                         )}
                         {percent.format(change)}
@@ -372,8 +360,7 @@ const AiUsageContent = () => {
           {t("overview")}
           <ArrowRightIcon
             aria-hidden="true"
-            className="size-4"
-            weight="duotone"
+            className="size-4 rtl:rotate-180"
           />
         </AdminLink>
         <span className="text-muted-foreground text-xs">{t("footer")}</span>

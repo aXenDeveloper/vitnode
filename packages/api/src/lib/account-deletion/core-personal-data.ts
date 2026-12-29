@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { exportContentBookmarks } from "@/content/server/bookmark-cards";
 import { core_users_deletions } from "@/database/account-deletions";
@@ -9,6 +9,10 @@ import { core_users_mfa } from "@/database/mfa";
 import { core_moderation_reports } from "@/database/moderation";
 import { core_users_passkeys } from "@/database/passkeys";
 import { core_payments } from "@/database/payments";
+import {
+  core_profile_field_values,
+  core_profile_fields,
+} from "@/database/profile-fields";
 import {
   core_sessions,
   core_sessions_known_devices,
@@ -28,14 +32,19 @@ import { manifest } from "@/manifest";
 
 import { exportLegalRecords } from "../legal-personal-data.server";
 import { definePersonalData } from "../personal-data";
+import { exportProfileFieldAnswers } from "../profile-fields/export";
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 /**
  * Core's own tables. Rows that cascade with `core_users` need nothing in
- * `erase` - Terms acceptances and legal email delivery rows included: they
- * are removed with the account. `erase` handles the ones that outlive the
- * account and still say who it was.
+ * `erase` - Terms acceptances, legal email delivery rows and custom profile
+ * answers included: they are removed with the account. `erase` handles the ones
+ * that outlive the account and still say who it was.
+ *
+ * Account holds go with the account too, staff notes included. They are left
+ * out of the export like other staff records: their reasons and dates are
+ * never told to the member.
  */
 export const corePersonalData = definePersonalData({
   export: async ({ c, userId }) => {
@@ -56,6 +65,7 @@ export const corePersonalData = definePersonalData({
       memberFollows,
       legal,
       mfa,
+      profileFieldRows,
     ] = await Promise.all([
       db
         .select({
@@ -158,6 +168,7 @@ export const corePersonalData = definePersonalData({
           type: core_moderation_sanctions.type,
           startsAt: core_moderation_sanctions.startsAt,
           endsAt: core_moderation_sanctions.endsAt,
+          revokedAt: core_moderation_sanctions.revokedAt,
         })
         .from(core_moderation_sanctions)
         .where(eq(core_moderation_sanctions.userId, userId)),
@@ -196,6 +207,25 @@ export const corePersonalData = definePersonalData({
         .select({ enabledAt: core_users_mfa.enabledAt })
         .from(core_users_mfa)
         .where(eq(core_users_mfa.userId, userId)),
+      db
+        .select({
+          audience: core_profile_field_values.audience,
+          fieldAudience: core_profile_fields.audience,
+          key: core_profile_fields.key,
+          label: core_profile_fields.label,
+          settings: core_profile_fields.settings,
+          status: core_profile_fields.status,
+          type: core_profile_fields.type,
+          updatedAt: core_profile_field_values.updatedAt,
+          value: core_profile_field_values.value,
+        })
+        .from(core_profile_field_values)
+        .innerJoin(
+          core_profile_fields,
+          eq(core_profile_fields.id, core_profile_field_values.fieldId),
+        )
+        .where(eq(core_profile_field_values.userId, userId))
+        .orderBy(asc(core_profile_fields.position)),
     ]);
 
     return {
@@ -238,6 +268,7 @@ export const corePersonalData = definePersonalData({
         ...row,
         startsAt: iso(row.startsAt),
         endsAt: iso(row.endsAt),
+        revokedAt: iso(row.revokedAt),
       })),
       reportsFiled: reports.map(row => ({
         ...row,
@@ -260,6 +291,12 @@ export const corePersonalData = definePersonalData({
       // When two-factor sign-in was turned on; the secret and recovery codes
       // are credentials, never exported.
       twoFactor: { enabledAt: iso(mfa[0]?.enabledAt ?? null) },
+      // Answers the member gave or can see, keyed by the field's stable key.
+      // Staff-only fields are staff records, left out like moderator notes.
+      profileFields: exportProfileFieldAnswers(
+        profileFieldRows,
+        profile?.language,
+      ),
     };
   },
 
@@ -281,6 +318,33 @@ export const corePersonalData = definePersonalData({
           eq(core_audit_logs.pluginId, manifest.id),
           eq(core_audit_logs.targetType, "user"),
           eq(core_audit_logs.targetId, String(userId)),
+        ),
+      );
+    // The name also stays behind in recorded renames and as the label of the
+    // member's own staff permission entries.
+    await tx
+      .update(core_audit_logs)
+      .set({
+        changes: sql`${core_audit_logs.changes}
+          || CASE WHEN ${core_audit_logs.changes} ? 'name' THEN '{"name":{"redacted":true}}'::jsonb ELSE '{}'::jsonb END
+          || CASE WHEN ${core_audit_logs.changes} ? 'nameCode' THEN '{"nameCode":{"redacted":true}}'::jsonb ELSE '{}'::jsonb END`,
+      })
+      .where(
+        and(
+          eq(core_audit_logs.pluginId, manifest.id),
+          eq(core_audit_logs.targetType, "user"),
+          eq(core_audit_logs.targetId, String(userId)),
+          sql`${core_audit_logs.changes} ?| ARRAY['name', 'nameCode']`,
+        ),
+      );
+    await tx
+      .update(core_audit_logs)
+      .set({ targetLabel: null })
+      .where(
+        and(
+          eq(core_audit_logs.pluginId, manifest.id),
+          eq(core_audit_logs.targetType, "staff_entry"),
+          sql`${core_audit_logs.metadata} ->> 'userId' = ${String(userId)}`,
         ),
       );
 

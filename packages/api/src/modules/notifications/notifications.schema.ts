@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { NOTIFICATION_EMAIL_MODES } from "@/lib/notifications/types";
+import { json } from "@/modules/openapi";
 
 export const zodNotificationState = z.object({
   revision: z.number(),
@@ -54,10 +55,7 @@ export const unauthorizedResponse = {
 } as const;
 
 export const stateResponse = {
-  200: {
-    content: { "application/json": { schema: zodNotificationState } },
-    description: "The unread state after the change",
-  },
+  200: json(zodNotificationState, "The unread state after the change"),
   404: { description: "No such notification for this user" },
   ...unauthorizedResponse,
 } as const;

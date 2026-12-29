@@ -1,3 +1,8 @@
+import type {
+  ContentFieldLock,
+  ContentLiveMember,
+} from "@vitnode/api/content/live/protocol";
+
 import {
   act,
   fireEvent,
@@ -14,10 +19,6 @@ import type {
   ContentFormFieldSpec,
   ContentFormSpec,
 } from "@/content/admin/spec";
-import type {
-  ContentFieldLock,
-  ContentLiveMember,
-} from "@vitnode/api/content/live/protocol";
 
 import { useMultiLangField } from "@/components/form/fields/multi-lang";
 import { MultiLangPresenceContext } from "@/components/form/fields/multi-lang-presence";
@@ -478,5 +479,25 @@ describe("ContentLiveField", () => {
     setup({ children: <EditorProbe />, target: content, value: [] });
 
     expect(screen.getByText("local editor")).toBeTruthy();
+  });
+
+  it("shows another editor's rich text without a socket", () => {
+    const document = { content: [{ type: "paragraph" }], type: "doc" };
+    const { draftListeners, field } = setup({ target: content, value: [] });
+
+    act(() => {
+      for (const listener of draftListeners) {
+        listener({
+          by: { id: ANNA, name: "Anna" },
+          locale: "en",
+          updatedAt: new Date().toISOString(),
+          values: { content: document },
+        });
+      }
+    });
+
+    expect(field.onChange).toHaveBeenCalledWith([
+      { languageCode: "en", value: document },
+    ]);
   });
 });

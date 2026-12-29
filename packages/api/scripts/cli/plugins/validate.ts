@@ -238,7 +238,6 @@ export const validatePlugin = async (
     valid: checks.every(check => check.status !== "error"),
   });
 
-  // Package
   const packageProblems: string[] = [];
   if (manifest === null) {
     packageProblems.push("package.json is missing or is not valid JSON.");
@@ -279,7 +278,6 @@ export const validatePlugin = async (
     });
   };
 
-  // Build output
   const configFile = dist("config.js");
   const missing = [
     ...(existsSync(configFile)
@@ -304,7 +302,6 @@ export const validatePlugin = async (
     pass("Build output", hasApi ? "config.js, config.api.js" : "config.js");
   }
 
-  // Plugin definition
   let definition: null | Record<string, unknown> = null;
   try {
     const resolution = resolveDefinition(await importModule(configFile));
@@ -338,7 +335,6 @@ export const validatePlugin = async (
     fail("Plugin definition", [errorMessage(error)]);
   }
 
-  // API definition
   let apiDefinition: null | Record<string, unknown> = null;
   if (existsSync(apiFile)) {
     api = { blockedBy: "API definition", status: "blocked" };
@@ -368,7 +364,6 @@ export const validatePlugin = async (
     }
   }
 
-  // Routes
   const routesFile = dist("routes.js");
   let routeNamespaces: { namespace: string; path: string }[] = [];
   if (existsSync(routesFile) && frontend === null) {
@@ -399,7 +394,6 @@ export const validatePlugin = async (
     }
   }
 
-  // Translations
   const localeFiles = isRecord(definition?.localeFiles)
     ? definition.localeFiles
     : null;
@@ -464,7 +458,6 @@ export const validatePlugin = async (
     }
   }
 
-  // Permissions referenced by the AdminCP navigation
   const navFile = dist("admin/nav.js");
   if (existsSync(navFile)) {
     try {
@@ -512,7 +505,6 @@ export const validatePlugin = async (
     }
   }
 
-  // Database schema
   const databaseDir = dist("database");
   if (existsSync(databaseDir)) {
     const files = readdirSync(databaseDir).filter(file => file.endsWith(".js"));
