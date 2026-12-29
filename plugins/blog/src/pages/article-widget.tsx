@@ -1,9 +1,18 @@
 import type { WidgetData } from "@vitnode/api/blocks";
 
-import { ArrowLeftIcon, ArrowRightIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  NewspaperIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@vitnode/core/components/ui/button";
-import { Card, CardHeader, CardPanel, CardTitle } from "@vitnode/core/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@vitnode/core/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -55,7 +64,10 @@ const Slides = ({ posts }: { posts: BlogPostCardData[] }) => {
           post={post}
           sizes="(max-width: 768px) 100vw, 65vw"
         />
-        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-black/95 via-black/55 to-black/10" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-t from-black/95 via-black/55 to-black/10"
+        />
         <span className="grid gap-1">
           <DateLine post={post} />
           <span className="text-xl leading-tight font-semibold text-balance group-hover:underline">
@@ -67,14 +79,20 @@ const Slides = ({ posts }: { posts: BlogPostCardData[] }) => {
         <div className="flex items-center justify-between gap-2 p-1">
           <Button
             aria-label={t("previous")}
-            onClick={() => setSelected((index + posts.length - 1) % posts.length)}
+            onClick={() =>
+              setSelected((index + posts.length - 1) % posts.length)
+            }
             size="icon"
             type="button"
             variant="ghost"
           >
             <ArrowLeftIcon aria-hidden="true" className="rtl:rotate-180" />
           </Button>
-          <span aria-atomic="true" aria-live="polite" className="text-muted-foreground text-xs tabular-nums">
+          <span
+            aria-atomic="true"
+            aria-live="polite"
+            className="text-muted-foreground text-xs tabular-nums"
+          >
             {t("position", { current: index + 1, total: posts.length })}
             <span className="sr-only"> {post.title}</span>
           </span>
@@ -93,25 +111,47 @@ const Slides = ({ posts }: { posts: BlogPostCardData[] }) => {
   );
 };
 
-const ArticleList = ({ featured, posts }: { featured: boolean; posts: BlogPostCardData[] }) => (
+const ArticleList = ({
+  featured,
+  posts,
+}: {
+  featured: boolean;
+  posts: BlogPostCardData[];
+}) => (
   <CardPanel className="@container">
-    <ul className={featured ? "grid gap-3 p-3 @md:grid-cols-2 @2xl:grid-cols-3" : "divide-border divide-y"}>
+    <ul
+      className={
+        featured
+          ? "grid gap-3 p-3 @md:grid-cols-2 @2xl:grid-cols-3"
+          : "divide-border divide-y"
+      }
+    >
       {posts.map(post => (
         <li key={post.id}>
           <HrefLink
-            className={featured
-              ? "group hover:bg-muted focus-visible:outline-ring flex h-full flex-col gap-2 rounded-lg p-1.5 focus-visible:outline-2"
-              : "group hover:bg-muted focus-visible:outline-ring flex items-center gap-3 rounded-lg p-3 focus-visible:outline-2"}
+            className={
+              featured
+                ? "group hover:bg-muted focus-visible:outline-ring flex h-full flex-col gap-2 rounded-lg p-1.5 focus-visible:outline-2"
+                : "group hover:bg-muted focus-visible:outline-ring flex items-center gap-3 rounded-lg p-3 focus-visible:outline-2"
+            }
             href={blogPostHref(post.friendlyUrl)}
           >
             <BlogPostCover
-              className={featured ? "aspect-video w-full rounded-md" : "size-14 shrink-0 rounded-md"}
+              className={
+                featured
+                  ? "aspect-video w-full rounded-md"
+                  : "size-14 shrink-0 rounded-md"
+              }
               post={post}
               sizes={featured ? "(max-width: 768px) 100vw, 33vw" : "56px"}
             />
             <span className="grid min-w-0 gap-1">
-              <span className="line-clamp-3 leading-snug font-semibold group-hover:underline">{post.title}</span>
-              <span className="text-muted-foreground"><DateLine post={post} /></span>
+              <span className="line-clamp-3 leading-snug font-semibold group-hover:underline">
+                {post.title}
+              </span>
+              <span className="text-muted-foreground">
+                <DateLine post={post} />
+              </span>
             </span>
           </HrefLink>
         </li>
@@ -135,6 +175,7 @@ const ArticleWidget = ({
     ...articleWidgetQuery(locale, viewerId, settings.categoryId),
     enabled: !session.isPending && !session.isError,
   });
+  const title = settings.title?.trim();
   const posts = query.data?.slice(0, settings.limit ?? 5);
 
   if (session.isError) return null;
@@ -167,7 +208,9 @@ const ArticleWidget = ({
   return (
     <Card render={<section />} size="sm">
       <CardHeader>
-        <CardTitle render={<h2 />}>{settings.title?.trim() || t(kind)}</CardTitle>
+        <CardTitle render={<h2 />}>
+          {title ? title : t(kind)}
+        </CardTitle>
       </CardHeader>
       {kind === "carousel" ? (
         <Slides posts={posts} />

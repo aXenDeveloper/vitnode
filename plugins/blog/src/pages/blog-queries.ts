@@ -172,7 +172,13 @@ export const articleWidgetQuery = (
   category?: number,
 ) =>
   queryOptions({
-    queryKey: [...blogQueryKeys.posts, "widgets", locale, viewerId, category ?? null],
+    queryKey: [
+      ...blogQueryKeys.posts,
+      "widgets",
+      locale,
+      viewerId,
+      category ?? null,
+    ],
     queryFn: async () => {
       const res = await requestBlogPosts({
         locale,

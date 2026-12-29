@@ -1,7 +1,11 @@
 import { parseWidgetData, safeParseWidgetData } from "@vitnode/api/blocks";
 import { describe, expect, it } from "vitest";
 
-import { articleCarousel, featuredArticles, latestArticles } from "./widget-schemas";
+import {
+  articleCarousel,
+  featuredArticles,
+  latestArticles,
+} from "./widget-schemas";
 
 describe("article widgets", () => {
   it("uses a short list unless the editor sets another limit", () => {
@@ -15,7 +19,11 @@ describe("article widgets", () => {
 
   it("requires a real category selection for editorial picks", () => {
     expect(safeParseWidgetData(featuredArticles, {}).success).toBe(false);
-    expect(safeParseWidgetData(featuredArticles, { categoryId: 0 }).success).toBe(false);
-    expect(parseWidgetData(featuredArticles, { categoryId: 21 }).categoryId).toBe(21);
+    expect(
+      safeParseWidgetData(featuredArticles, { categoryId: 0 }).success,
+    ).toBe(false);
+    expect(
+      parseWidgetData(featuredArticles, { categoryId: 21 }).categoryId,
+    ).toBe(21);
   });
 });

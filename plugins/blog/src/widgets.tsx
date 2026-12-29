@@ -7,7 +7,11 @@ import { defineWidget } from "@vitnode/core/widgets";
 import { lazy, Suspense } from "react";
 
 import { manifest } from "./manifest.gen";
-import { articleCarousel, featuredArticles, latestArticles } from "./widget-schemas";
+import {
+  articleCarousel,
+  featuredArticles,
+  latestArticles,
+} from "./widget-schemas";
 
 const Articles = lazy(async () => import("./pages/article-widget"));
 

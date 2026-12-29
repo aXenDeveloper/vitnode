@@ -49,9 +49,9 @@ import { manifest } from "@/manifest.gen";
 import type { BlogCategories } from "./blog-queries";
 
 import { BLOG_HREF } from "./blog-list";
-import { BlogWidgetsZone as PageWidgetsZone } from "./blog-widgets-zone";
 import { blogPostHref } from "./blog-post-href";
 import { blogCategoriesQueryOptions } from "./blog-queries";
+import { BlogWidgetsZone as PageWidgetsZone } from "./blog-widgets-zone";
 import { BlogArticle } from "./post-article";
 import { postCategories } from "./post-categories";
 import { PostComments } from "./post-comments";
