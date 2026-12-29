@@ -38,6 +38,7 @@ import { topicRef } from "@/content/refs";
 import type { Forum } from "./forum-data";
 
 import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
+import { TopicAnswers } from "./topic-answers";
 import { ForumLabel } from "./topic-forum-picker";
 
 const ListChecksLineIcon = lineIcon(ListChecksIcon);
@@ -48,6 +49,7 @@ export const TITLE_MAX = 200;
 
 interface TopicDraft {
   body?: RichTextDocument;
+  topicAnswers?: string;
   forum?: string;
   tags?: ContentTagChoice[];
   title?: string;
@@ -262,7 +264,7 @@ export const PreviewDialog = ({
   forums: Forum[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.new.preview");
-  const { body, forum, tags, title } = useDraft();
+  const { body, forum, tags, title,topicAnswers } = useDraft();
   const shownTags = (tags ?? []).filter(tag => !tag.pending);
   const selectedId = forumId === undefined ? forum : String(forumId);
   const selected = React.useMemo(
@@ -305,6 +307,7 @@ export const PreviewDialog = ({
             </ul>
           ) : null}
         </DialogHeader>
+        <TopicAnswers config={selected?.metadata.topicFields} raw={topicAnswers}/>
         {isBodyReady(body) ? (
           <RichTextContent
             className="text-foreground leading-relaxed text-pretty"

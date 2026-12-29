@@ -3,7 +3,8 @@
     "containers": {
       "forums": {
         "fields": {
-          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)"
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "topicFields": "Własne pola tematów"
         }
       }
     },
@@ -15,6 +16,20 @@
         "staff_badge": "Zespół",
         "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
         "staff_retry": "Spróbuj ponownie"
+      },
+      "custom": {
+        "title": "Szczegóły tematu",
+        "visibility": "Odpowiedzi zobaczy każdy, kto może przeczytać ten temat. Gwiazdka oznacza pola wymagane.",
+        "invalid": "Uzupełnij wymagane pola i sprawdź swoje odpowiedzi.",
+        "choose": "Wybierz opcję",
+        "confirmed": "Tak"
+      }
+    },
+    "content": {
+      "topic": {
+        "fields": {
+          "topicAnswers": "Szczegóły tematu"
+        }
       }
     }
   }

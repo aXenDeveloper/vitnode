@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { TopicAnswers } from "./topic-answers";
 import { ArrowLeftIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
@@ -267,6 +268,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 authorId={topic.author?.id}
                 className="rounded-lg border border-dashed px-4"
               >
+                <TopicAnswers config={forumMetadata?.topicFields} raw={topic.topicAnswers}/>
                 <RichTextContent
                   className="text-foreground leading-relaxed text-pretty"
                   content={translation.values.body}

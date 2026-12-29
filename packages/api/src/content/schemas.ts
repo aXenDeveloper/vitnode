@@ -1,3 +1,4 @@
+import { validQuestions } from "./containers/questions";
 import { z } from "zod";
 
 import type { ContentIdOf, ContentIdStrategy } from "./ids";
@@ -347,6 +348,9 @@ const baseInputSchema = (
   fieldValue: ContentFieldDescriptor,
   owner: ContentIdStrategy = "serial",
 ): z.ZodType => {
+  if (fieldValue.kind === "textarea" && fieldValue.questions) {
+    return textSchema(fieldValue).refine(validQuestions, "Give each field a name and each choice at least two distinct options.");
+  }
   if (fieldValue.kind === "dateTime") return z.iso.datetime();
   if (fieldValue.kind === "richText") {
     return createRichTextDocumentSchema({

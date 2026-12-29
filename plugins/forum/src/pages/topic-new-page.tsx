@@ -87,6 +87,7 @@ import {
   TOPIC_FORM_FIELDS,
   type TopicCreateFormSchema,
 } from "./topic-form";
+import { TopicFields, topicAnswersFor } from "./topic-fields";
 import { TopicForumField } from "./topic-forum-picker";
 import {
   NewTopicPollPreview,
@@ -165,6 +166,10 @@ const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
     />
   );
 };
+
+const LiveTopicFields = (props: ItemAutoFormComponentProps & {forums:Forum[]}) => (
+  <TopicFields {...props} forumId={Number(useDraft().forum)} />
+);
 
 const LiveForumField = (
   props: ItemAutoFormComponentProps & { forums: TopicDestination[] },
@@ -268,8 +273,14 @@ const TopicNewPage = ({
     { forum, tags, ...values },
     form,
   ) => {
+    const answers = topicAnswersFor(forums.find(item=>String(item.id)===forum)?.metadata.topicFields,values.topicAnswers);
+    if (!answers.valid) {
+      setFormFieldError(form,"topicAnswers",t("custom.invalid"));
+      return;
+    }
     const topicValues = {
       ...values,
+      topicAnswers: answers.value,
       forum: Number(forum),
       tags: tags.map(tag => tag.id),
     };
@@ -412,6 +423,7 @@ const TopicNewPage = ({
                 <LiveForumField {...props} forums={destinations} />
               ),
             },
+            { id:"topicAnswers",component:props=><LiveTopicFields {...props} forums={forums}/> },
             { id: "body", component: props => <BodyField {...props} /> },
             {
               id: "tags",
@@ -453,6 +465,7 @@ const TopicNewPage = ({
                     <TitleWithSimilar forums={forums}>
                       {fields.title}
                     </TitleWithSimilar>
+                    {fields.topicAnswers}
                     {fields.body}
                     {fields.tags}
                   </ComposerFrame>

@@ -19,6 +19,7 @@ import {
   AutoForm,
   type AutoFormOnSubmit,
   AutoFormSubmitButton,
+  setFormFieldError,
 } from "@vitnode/core/components/form/auto-form";
 import {
   Alert,
@@ -78,12 +79,14 @@ import {
   TOPIC_FORM_FIELDS,
   type TopicFormSchema,
 } from "./topic-form";
+import { TopicFields, topicAnswersFor } from "./topic-fields";
 import { ForumCard } from "./topic-rail";
 import { loadTopicTagsMax } from "./topic-tag-limit";
 
 const zodProposedValues = z
   .object({
     body: zodRichTextDocument.optional(),
+    topicAnswers:z.string().nullish(),
     tags: z.array(zodContentTagChoice).optional(),
     title: z.string().optional(),
   })
@@ -207,6 +210,7 @@ const formValuesOf = (record: EditableTopic): TopicFormValues => {
 
   return {
     body: proposed.body ?? record.values.body,
+    topicAnswers: (proposed.topicAnswers===undefined ? record.values.topicAnswers : proposed.topicAnswers) ?? "",
     // A pending edit shows the tags it proposes, like its title and body.
     tags: proposed.tags ?? record.values.tags,
     title: proposed.title ?? record.values.title,
@@ -342,6 +346,12 @@ const TopicEditForm = ({
       return;
     }
 
+    const settings = forums.find(item=>item.id===record.values.forum)?.metadata;
+    const answers = topicAnswersFor(settings?.topicFields,values.topicAnswers);
+    if (settings?.topicFields && !answers.valid) {
+      setFormFieldError(form,"topicAnswers",t("custom.invalid"));
+      return;
+    }
     const updated = await write.submit(
       form,
       async expectedVersion =>
@@ -353,7 +363,7 @@ const TopicEditForm = ({
           args: {
             params: { id: record.id },
             body: {
-              values: { ...values, tags: values.tags.map(tag => tag.id) },
+              values: { title:values.title, body:values.body, ...(settings?.topicFields ? {topicAnswers:answers.value}:{}), tags: values.tags.map(tag => tag.id) },
               expectedVersion,
             },
           },
@@ -414,6 +424,7 @@ const TopicEditForm = ({
       <AutoForm
         fields={[
           { id: "title", component: props => <TitleField {...props} /> },
+          { id:"topicAnswers",component:props=><TopicFields field={props.field} forums={forums} forumId={forumId}/> },
           { id: "body", component: props => <BodyField {...props} /> },
           {
             id: "tags",
@@ -467,6 +478,7 @@ const TopicEditForm = ({
                   title={t("new.frames.topic")}
                 >
                   {fields.title}
+                  {fields.topicAnswers}
                   {fields.body}
                   {fields.tags}
                 </ComposerFrame>

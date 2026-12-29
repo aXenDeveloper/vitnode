@@ -71,6 +71,7 @@ const zodTopic = z.object({
   author: zodPerson,
   authorAttribution: zodAttribution,
   body: zodRichTextDocument,
+  topicAnswers: z.string().nullish(),
   /** When the topic was closed to new comments, or `null` while it is open. */
   closedAt: z.string().nullable(),
   createdAt: z.string(),

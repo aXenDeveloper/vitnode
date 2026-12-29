@@ -3207,6 +3207,22 @@
       "saved_desc": "It’s in the list now."
     },
     "containers": {
+      "questions": {
+        "add": "Add field",
+        "remove": "Remove",
+        "label": "Field {number} label",
+        "required": "Required",
+        "type": "Field type",
+        "text": "Short text",
+        "paragraph": "Long text",
+        "number": "Number",
+        "choice": "Single choice",
+        "date": "Date",
+        "checkbox": "Confirmation",
+        "options": "Choices separated by commas",
+        "visibility": "Answers are visible to everyone who can read the post. Do not ask for private information.",
+        "invalid": "Enter a label for every field. For a list, add 2–20 distinct choices of up to 80 characters each."
+      },
       "list": {
         "label": "{name} tree",
         "search": "Search {noun}…",

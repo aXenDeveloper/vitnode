@@ -124,6 +124,10 @@ const textarea = <
       ai?: ContentFieldAiAssist;
       /** Column default, used when a create payload leaves the field out. */
       defaultValue?: TDefault;
+      /** Public questions configured on a content container. */
+      questions?: boolean;
+      /** Name of the containing collection's questions field. */
+      answersFor?: string;
       /** Validation limit for the stored `text`. Unlimited when omitted. */
       maxLength?: number;
       minLength?: number;

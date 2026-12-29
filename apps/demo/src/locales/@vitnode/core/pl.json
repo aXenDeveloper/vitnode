@@ -7634,6 +7634,22 @@
       "saved_desc": "Element jest już na liście."
     },
     "containers": {
+      "questions": {
+        "add": "Dodaj pole",
+        "remove": "Usuń",
+        "label": "Etykieta pola {number}",
+        "required": "Wymagane",
+        "type": "Rodzaj pola",
+        "text": "Krótki tekst",
+        "paragraph": "Długi tekst",
+        "number": "Liczba",
+        "choice": "Jednokrotny wybór",
+        "date": "Data",
+        "checkbox": "Potwierdzenie",
+        "options": "Opcje oddzielone przecinkami",
+        "visibility": "Odpowiedzi zobaczy każdy, kto może przeczytać wpis. Nie pytaj o prywatne informacje.",
+        "invalid": "Dodaj etykietę każdego pola. Na liście podaj od 2 do 20 różnych opcji o długości do 80 znaków."
+      },
       "list": {
         "label": "Drzewo: {name}",
         "search": "Szukaj w kolekcji „{name}”…",

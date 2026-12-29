@@ -13,7 +13,8 @@
           "solutions": "Best answers",
           "polls": "Polls",
           "pollResultsBeforeVote": "Show results before voting",
-          "redirectUrl": "Redirect URL (https://… or /path)"
+          "redirectUrl": "Redirect URL (https://… or /path)",
+          "topicFields": "Custom topic fields"
         },
         "enums": {
           "solutions": {
@@ -38,7 +39,8 @@
           "publishedAt": "Published",
           "updatedAt": "Updated",
           "createdAt": "Created",
-          "poll": "Poll"
+          "poll": "Poll",
+          "topicAnswers": "Topic details"
         }
       },
       "comment": {
@@ -537,6 +539,13 @@
           "forbidden": "You can’t change this topic’s answer anymore. The topic may be closed, or answers may be off in this forum.",
           "unknown": "Nothing changed. Try again in a moment."
         }
+      },
+      "custom": {
+        "title": "Topic details",
+        "visibility": "Everyone who can read this topic can see your answers. Required fields have an asterisk.",
+        "invalid": "Complete the required fields and check your answers.",
+        "choose": "Choose an option",
+        "confirmed": "Yes"
       }
     },
     "comments": {

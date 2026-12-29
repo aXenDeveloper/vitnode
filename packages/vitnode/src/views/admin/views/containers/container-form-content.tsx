@@ -26,6 +26,7 @@ import {
   getLangValue,
   multiLangValueSchema,
 } from "@vitnode/api/lib/helpers/multi-lang";
+import { validQuestions } from "@vitnode/api/content/containers/questions";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -73,6 +74,7 @@ import {
   AutoFormContainerSelect,
   containerSelectOptions,
 } from "./container-select";
+import { QuestionEditor } from "./question-editor";
 import { ContainerSlugUrlAddons } from "./container-slug-url";
 
 export interface ContentContainerSaveArgs {
@@ -551,6 +553,12 @@ export const ContentContainerFormContent = ({
     if (isUploading) return;
 
     const record = values as Record<string, unknown>;
+    for (const [name, descriptor] of Object.entries(definition.fields)) {
+      if (descriptor.kind === "textarea" && descriptor.questions && !validQuestions(record[name])) {
+        setFormFieldError(form, name, t("questions.invalid"));
+        return;
+      }
+    }
     const body = containerBodyOf({
       colorFields,
       defaultLocale,
@@ -594,9 +602,13 @@ export const ContentContainerFormContent = ({
   };
 
   const metadataFields = spec.fields.map(fieldSpec => ({
-    component: (props: ItemAutoFormComponentProps) => (
-      <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />
-    ),
+    component: (props: ItemAutoFormComponentProps) => {
+      const field = definition.fields[fieldSpec.name];
+      if (field.kind === "textarea" && field.questions) {
+        return <QuestionEditor field={props.field} label={labels.labelField(fieldSpec.name)} />;
+      }
+      return <ContentField loadOptions={noOptions} spec={fieldSpec} {...props} />;
+    },
     id: fieldSpec.name,
   }));
 

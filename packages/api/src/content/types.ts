@@ -155,6 +155,8 @@ export interface ContentTextareaField<
   ai?: ContentFieldAiAssist;
   defaultValue: TDefault;
   kind: "textarea";
+  questions?: boolean;
+  answersFor?: string;
   localized: TLocalized;
   maxLength?: number;
   minLength?: number;

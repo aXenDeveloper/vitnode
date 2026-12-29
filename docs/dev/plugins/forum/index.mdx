@@ -101,3 +101,16 @@ npm run dev
 Open `/forum`. An empty list is normal on a fresh install. Sign in as an administrator and [create a forum](/docs/guides/forum) under **Forum → Forums**.
 
 <ImgDocs className="*:max-w-sm" src={editor} alt="Create forum with a name, slug and parent selector" />
+
+## Configure custom topic fields
+
+1. Migrate the database to add the nullable `forum_topics.topicAnswers` column. Existing topics can still be read.
+2. In AdminCP, open **Forum → Forums**, edit the destination and find **Custom topic fields**. Choose **Add field** and enter its label.
+3. Choose short text, long text, number, date, single choice or confirmation. For single choice enter 2–20 distinct options separated by commas. Select **Required** when the author must answer. Save the forum.
+4. Sign in as a member, create a topic there, preview and save. Try changing the forum, adding a poll and editing a previously saved topic. The demo forum seed includes two optional fields in **Introductions**.
+
+Each forum owns up to 12 questions. Subforums use their own configuration. Labels and choices are shared across languages. Use short text for up to 200 characters or long text for up to 1,000 characters.
+
+The public forum metadata includes `topicFields`, a JSON string containing the field definitions. Pass `topicAnswers` as a JSON string mapping field IDs to strings in the topic's `values`. Dates use YYYY-MM-DD. A checked box sends `yes`. Omit unanswered optional fields. The public write service validates against the authorized forum before insertion, including polls and proposed edits. An update that omits answers leaves them unchanged.
+
+The topic detail API returns the saved answers alongside the body. Topic lists omit them. The reader shows matching fields from the current forum. Removing a field or moving a topic can hide old answers on screen, but the original values may remain in the record and revisions. Use only public questions. Removing a field is not a data erasure operation.

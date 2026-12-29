@@ -10,12 +10,13 @@ import {
 } from "@vitnode/core/content";
 import { z } from "zod";
 
-export const TOPIC_FORM_FIELDS = ["title", "body", "forum", "tags"] as const;
+export const TOPIC_FORM_FIELDS = ["title", "body", "forum", "tags", "topicAnswers"] as const;
 
 export interface TopicFormValues {
   body: RichTextDocument;
   tags: ContentTagChoice[];
   title: string;
+  topicAnswers: string;
 }
 
 type TopicFormKey = "body.required" | "tags.max" | "title.max" | "title.min";
@@ -34,6 +35,7 @@ export const createTopicFormSchema = (
   { current = [], max }: TopicTagLimit,
 ) =>
   z.object({
+    topicAnswers: z.string().default(defaults.topicAnswers),
     title: z
       .string()
       .trim()
@@ -75,7 +77,7 @@ export const createTopicCreateFormSchema = (
 
   return createTopicFormSchema(
     t,
-    { body: emptyRichTextDocument(), tags: [], title: "" },
+    { body: emptyRichTextDocument(), tags: [], title: "", topicAnswers: "" },
     { max: tagsMax },
   ).extend({
     forum:
