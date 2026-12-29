@@ -27,15 +27,14 @@ try {
     for(const block of data.toString('base64').match(/.{1,4096}/g)) console.log('IMAGE-'+width+' '+block)
   }
   await page.setViewportSize({width:1366,height:900})
-await go("/blog")
-const url=await page.locator('a[href*="/blog/article/"]').first().getAttribute('href')
-await go(url)
-const target=page.getByRole('heading',{name:'Article carousel'}).first()
+await go("/forum/create/topic?forum="+process.env.FORUM_ID)
+const target=page.getByText(/In-game name/).first()
 await target.waitFor()
+await page.getByLabel(/In-game name/).first().fill("Maya").catch(()=>{})
 for(const width of [1366,390]){
  await page.setViewportSize({width,height:width===390?844:900})
- await target.scrollIntoViewIfNeeded()
- await wait(1800)
+ await target.evaluate(el=>el.scrollIntoView({block:"center"}))
+ await wait(600)
  await capture(width)
 }
 } catch (error) {
@@ -45,4 +44,4 @@ for(const width of [1366,390]){
   await browser.close()
 }
 
-// bld37cc128f2d822467349a209db6ec3fcfa026473
+// fi43b4cce121644e32fc6ffb052e750ac269c4cff6

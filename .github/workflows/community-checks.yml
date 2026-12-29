@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1078,"sha":"d37cc128f2d822467349a209db6ec3fcfa026473"}]
+        include: [{"pr":1079,"sha":"43b4cce121644e32fc6ffb052e750ac269c4cff6"}]
     services:
       postgres:
         image: postgres:17
@@ -87,7 +87,7 @@ jobs:
           curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
           export ROLE_ID="$(psql "$POSTGRES_URL" -Atc 'select "roleId" from core_users order by id limit 1')"
           psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO core_page_layouts ("pageId", zones) VALUES ('blog:article', '{"header":[{"id":"slides","type":"blog:article-carousel","data":{"limit":5}},{"id":"picks","type":"blog:featured-articles","data":{"categoryId":1,"limit":3}}],"sidebar-top":[{"id":"new","type":"blog:latest-articles","data":{"limit":3}}]}');
+          INSERT INTO core_content_containers ("pluginId","definitionId",name,slug,position,metadata) VALUES ('@vitnode/forum','forum.forums','Server applications','server-applications',0,jsonb_build_object('topicFields','[{"id":"game_name","label":"In-game name","type":"text","required":true},{"id":"server_id","label":"Preferred server","type":"choice","required":true,"options":"Mirage, Dust 2, Inferno"},{"id":"hours_played","label":"Hours played","type":"number","required":false}]'::text)) RETURNING id;
           SQL
-          bun run demo:seed --only blog --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" || tail -8 "$RUNNER_TEMP/seed.log"
+          export FORUM_ID="$(psql "$POSTGRES_URL" -Atc "select id from core_content_containers where slug='server-applications' limit 1")"
           node ../harness/.review/screens.mjs
