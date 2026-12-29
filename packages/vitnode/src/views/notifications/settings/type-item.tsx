@@ -15,7 +15,10 @@ import { useTranslations } from "use-intl";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
 import { RevealPanel } from "@/components/reveal-panel";
-import { Switch } from "@/components/ui/switch";
+import {
+  NotificationPreferenceChannel,
+  NotificationPreferences,
+} from "@/components/ui/notification-preferences";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { SETTINGS_ROW_BLEED } from "@/views/auth/settings/settings-group";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
@@ -55,56 +58,6 @@ const ChannelChip = ({
         {label}: {!available ? t("unavailable") : on ? t("on") : t("off")}
       </span>
     </span>
-  );
-};
-
-const ChannelSwitch = ({
-  children,
-  description,
-  disabled,
-  Icon,
-  label,
-  onChange,
-  value,
-}: {
-  children?: React.ReactNode;
-  description: string;
-  disabled: boolean;
-  Icon: PhosphorIcon;
-  label: string;
-  onChange: (value: boolean) => void;
-  value: boolean;
-}) => {
-  const id = React.useId();
-
-  return (
-    <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <label
-        className="flex min-w-0 flex-1 cursor-pointer items-start gap-3"
-        htmlFor={id}
-      >
-        <Icon
-          aria-hidden
-          className="text-muted-foreground mt-0.5 size-4 shrink-0"
-          weight="duotone"
-        />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium">{label}</span>
-          <span className="text-muted-foreground text-sm leading-relaxed">
-            {description}
-          </span>
-        </span>
-      </label>
-      <div className="flex flex-wrap items-center gap-3 sm:ps-0 @sm:ps-7">
-        {children}
-        <Switch
-          checked={value}
-          disabled={disabled}
-          id={id}
-          onCheckedChange={onChange}
-        />
-      </div>
-    </div>
   );
 };
 
@@ -274,65 +227,68 @@ export const NotificationTypeItem = ({
         id={panelId}
         open={isOpen}
       >
-        <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1 sm:px-5">
+        <div className="bg-muted/30 space-y-3 border-t px-4 py-4 sm:px-5">
           {type.locked ? (
-            <p className="text-muted-foreground flex items-center gap-1.5 py-3 text-sm">
+            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
               <LockIcon aria-hidden className="size-3.5" weight="duotone" />
               {type.mandatory ? t("types.mandatory") : t("types.locked")}
             </p>
           ) : null}
-          {type.inAppAvailable ? (
-            <ChannelSwitch
-              description={t("types.list_desc")}
-              disabled={type.locked}
-              Icon={BellIcon}
-              label={t("types.summary.list")}
-              onChange={inApp => {
-                onChange({ inApp });
-              }}
-              value={type.value.inApp}
-            />
-          ) : null}
-          {type.pushAvailable ? (
-            <ChannelSwitch
-              description={t("types.push_desc")}
-              disabled={type.locked}
-              Icon={DeviceMobileIcon}
-              label={t("types.summary.push")}
-              onChange={push => {
-                onChange({ push });
-              }}
-              value={type.value.push}
-            />
-          ) : null}
-          {emailShown ? (
-            <ChannelSwitch
-              description={t(EMAIL_DESCRIPTION_KEY[type.value.email])}
-              disabled={type.locked}
-              Icon={EnvelopeIcon}
-              label={t("types.summary.email")}
-              onChange={on => {
-                if (!on && emailOn) lastFrequencyRef.current = type.value.email;
-                onChange({ email: on ? lastFrequencyRef.current : "none" });
-              }}
-              value={emailOn}
-            >
-              {canPickFrequency ? (
-                <EmailFrequencySelect
-                  frequencies={frequencies}
-                  onSelect={mode => {
-                    lastFrequencyRef.current = mode;
-                    onChange({ email: mode });
-                  }}
-                  type={type}
-                />
-              ) : type.locked && emailOn ? (
-                <span className="text-muted-foreground text-sm">
-                  {t(`email_modes.${type.value.email}`)}
-                </span>
-              ) : null}
-            </ChannelSwitch>
-          ) : null}
+          <NotificationPreferences label={type.label}>
+            {type.inAppAvailable ? (
+              <NotificationPreferenceChannel
+                description={t("types.list_desc")}
+                disabled={type.locked}
+                icon={BellIcon}
+                label={t("types.summary.list")}
+                onCheckedChange={inApp => {
+                  onChange({ inApp });
+                }}
+                checked={type.value.inApp}
+              />
+            ) : null}
+            {type.pushAvailable ? (
+              <NotificationPreferenceChannel
+                description={t("types.push_desc")}
+                disabled={type.locked}
+                icon={DeviceMobileIcon}
+                label={t("types.summary.push")}
+                onCheckedChange={push => {
+                  onChange({ push });
+                }}
+                checked={type.value.push}
+              />
+            ) : null}
+            {emailShown ? (
+              <NotificationPreferenceChannel
+                description={t(EMAIL_DESCRIPTION_KEY[type.value.email])}
+                disabled={type.locked}
+                icon={EnvelopeIcon}
+                label={t("types.summary.email")}
+                onCheckedChange={on => {
+                  if (!on && emailOn)
+                    lastFrequencyRef.current = type.value.email;
+                  onChange({ email: on ? lastFrequencyRef.current : "none" });
+                }}
+                checked={emailOn}
+              >
+                {canPickFrequency ? (
+                  <EmailFrequencySelect
+                    frequencies={frequencies}
+                    onSelect={mode => {
+                      lastFrequencyRef.current = mode;
+                      onChange({ email: mode });
+                    }}
+                    type={type}
+                  />
+                ) : type.locked && emailOn ? (
+                  <span className="text-muted-foreground text-sm">
+                    {t(`email_modes.${type.value.email}`)}
+                  </span>
+                ) : null}
+              </NotificationPreferenceChannel>
+            ) : null}
+          </NotificationPreferences>
         </div>
       </RevealPanel>
     </li>

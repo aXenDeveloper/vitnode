@@ -295,6 +295,7 @@ export const UsersAdminTableContent = ({
           ],
         },
       ]}
+      filtersLayout="builder"
       id="users-table"
       order={{
         columns: ["createdAt", "name"],

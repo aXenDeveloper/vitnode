@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 
 import { DialogSteps, StepText } from "@/components/step-transition";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
+import { TwoStepSetup } from "@/components/ui/two-step-setup";
 
 import type { TwoFactorActions } from "./two-factor-content";
 
@@ -51,15 +52,25 @@ export const TwoFactorSetupDialogContent = ({
           )
         }
         header={
-          <AuthDialogHeader
-            description={<StepText>{description}</StepText>}
-            icon={ShieldCheckIcon}
-            title={
-              <StepText>
-                {step.kind === "codes" ? t("codes_title") : t("title")}
-              </StepText>
-            }
-          />
+          <>
+            <AuthDialogHeader
+              description={<StepText>{description}</StepText>}
+              icon={ShieldCheckIcon}
+              title={
+                <StepText>
+                  {step.kind === "codes" ? t("codes_title") : t("title")}
+                </StepText>
+              }
+            />
+            {step.kind !== "codes" ? (
+              <TwoStepSetup
+                completedLabel={t("progress.complete")}
+                label={t("progress.label")}
+                step={step.kind === "verify" ? 1 : 2}
+                steps={[t("progress.verify"), t("progress.connect")]}
+              />
+            ) : null}
+          </>
         }
         step={step.kind}
       >

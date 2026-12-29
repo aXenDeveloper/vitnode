@@ -8,12 +8,13 @@ import {
 } from "@vitnode/core/components/form/auto-form";
 import { Button } from "@vitnode/core/components/ui/button";
 import { DialogClose, DialogFooter } from "@vitnode/core/components/ui/dialog";
+import { MoveToFolder } from "@vitnode/core/components/ui/move-to-folder";
 import { FormFieldsPendingSkeleton } from "@vitnode/core/tanstack/pending";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
-import type { Forum } from "./forum-data";
+import type { TopicDestination } from "./topic-destinations";
 
 import {
   forumsQueryOptions,
@@ -21,29 +22,73 @@ import {
   moveTopic,
 } from "./forum-queries";
 import { topicDestinations } from "./topic-destinations";
-import { ForumCascader, ForumDescription } from "./topic-forum-picker";
+import { ForumDescription } from "./topic-forum-picker";
 
-/** The picker with the chosen forum's description under it, as it changes. */
 const MoveForumField = ({
+  currentId,
+  field,
   forums,
-  ...props
-}: ItemAutoFormComponentProps & { forums: Forum[] }) => {
+  submit,
+}: ItemAutoFormComponentProps & {
+  currentId?: number;
+  forums: TopicDestination[];
+  submit: string;
+}) => {
   const t = useTranslations("@vitnode/forum.topics.move");
-  const value =
-    typeof props.field.value === "string" ? props.field.value : undefined;
+  const selected = forums.find(
+    forum => forum.id !== currentId && String(forum.id) === field.value,
+  );
+  // topicDestinations returns parents before children, including skipped names.
+  const paths = new Map<number, string[]>();
+  const folders = forums.map(forum => {
+    const name = forum.label ?? forum.name;
+    const path =
+      forum.parentId === null ? [] : (paths.get(forum.parentId) ?? []);
+    paths.set(forum.id, [...path, name]);
+
+    return { id: String(forum.id), name, path };
+  });
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2">
-        <ForumCascader
-          {...props}
-          branchLabel={forum => t("move_to", { forum })}
-          forums={forums}
-        />
-      </div>
-      <ForumDescription
-        forum={forums.find(forum => String(forum.id) === value)}
+    <div className="flex flex-col gap-4">
+      <MoveToFolder
+        currentId={currentId?.toString()}
+        folders={folders}
+        labels={{
+          current: t("current"),
+          empty: t("empty"),
+          legend: t("destination"),
+          search: t("search"),
+        }}
+        onValueChange={id => {
+          field.onChange(id);
+          field.onBlur();
+        }}
+        value={selected?.id.toString()}
       />
+      {selected && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium wrap-anywhere" role="status">
+            {t("move_to", {
+              forum: paths.get(selected.id)?.join(" / ") ?? selected.name,
+            })}
+          </p>
+          <ForumDescription forum={selected} />
+        </div>
+      )}
+      <DialogFooter>
+        <DialogClose
+          render={
+            <Button type="button" variant="ghost">
+              {t("cancel")}
+            </Button>
+          }
+        />
+        <AutoFormSubmitButton disabled={!selected}>
+          <FolderOpenIcon aria-hidden="true" weight="duotone" />
+          {submit}
+        </AutoFormSubmitButton>
+      </DialogFooter>
     </div>
   );
 };
@@ -99,44 +144,37 @@ const TopicMoveForm = ({
     forums.data,
     forum => !forum.metadata.redirectUrl,
   );
-  const ids = targets.map(forum => String(forum.id));
+  const ids = targets
+    .filter(forum => forum.id !== currentForumId)
+    .map(forum => String(forum.id));
   const [first, ...rest] = ids;
-  if (first === undefined) return null;
-  const current = String(currentForumId);
+  if (first === undefined) {
+    return (
+      <p className="text-muted-foreground text-sm" role="status">
+        {t("unavailable")}
+      </p>
+    );
+  }
 
   return (
     <AutoForm
       fields={[
         {
           id: "forum",
-          component: props => <MoveForumField {...props} forums={targets} />,
-        },
-      ]}
-      formSchema={z.object({
-        forum: bulk
-          ? z.enum([first, ...rest])
-          : z
-              .enum([first, ...rest])
-              .default(ids.includes(current) ? current : first),
-      })}
-      layout={rendered => (
-        <div className="flex flex-col gap-6">
-          {rendered.forum}
-          <DialogFooter>
-            <DialogClose
-              render={
-                <Button type="button" variant="ghost">
-                  {t("cancel")}
-                </Button>
+          component: props => (
+            <MoveForumField
+              {...props}
+              currentId={currentForumId}
+              forums={targets}
+              submit={
+                bulk ? t("bulk_title", { count: bulk.count }) : t("submit")
               }
             />
-            <AutoFormSubmitButton>
-              <FolderOpenIcon aria-hidden="true" weight="duotone" />
-              {bulk ? t("bulk_title", { count: bulk.count }) : t("submit")}
-            </AutoFormSubmitButton>
-          </DialogFooter>
-        </div>
-      )}
+          ),
+        },
+      ]}
+      formSchema={z.object({ forum: z.enum([first, ...rest]) })}
+      layout={rendered => <>{rendered.forum}</>}
       onSubmit={async ({ forum }) => {
         if (bulk) {
           await bulk.submit(Number(forum));

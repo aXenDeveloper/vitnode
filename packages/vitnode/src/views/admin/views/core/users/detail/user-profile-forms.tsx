@@ -13,16 +13,13 @@ import { z } from "zod";
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormCombobox } from "@/components/form/fields/combobox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormSelect } from "@/components/form/fields/select";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
+import { AutoFormTimeZonePicker } from "@/components/form/fields/time-zone-picker";
 import { useLanguages } from "@/components/languages-provider";
 import { useDialog } from "@/components/ui/dialog";
-import {
-  supportedTimeZones,
-  timeZoneLabel,
-} from "@/views/auth/settings/overview/time-zone-update";
+import { supportedTimeZones } from "@/components/ui/time-zone-picker-utils";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type { AdminUserDetail } from "./user-query";
@@ -184,7 +181,10 @@ export const PreferencesForm = ({
   const { setIsDirty, setOpen } = useDialog();
   const showFailure = useFailureToast();
   const languages = useLanguages();
-  const zones = React.useMemo(() => supportedTimeZones(), []);
+  const zones = React.useMemo(
+    () => supportedTimeZones(user.timeZone),
+    [user.timeZone],
+  );
   const options = languages.some(language => language.code === user.language)
     ? languages
     : [...languages, { code: user.language, name: user.language }];
@@ -239,17 +239,11 @@ export const PreferencesForm = ({
         {
           id: "timeZone",
           component: props => (
-            <AutoFormCombobox
+            <AutoFormTimeZonePicker
               {...props}
+              autoLabel={t("timeZoneAuto")}
               description={t("timeZoneDesc")}
               label={t("timeZone")}
-              labels={[
-                { label: t("timeZoneAuto"), value: AUTOMATIC_TIME_ZONE },
-                ...zones.map(zone => ({
-                  label: timeZoneLabel(zone),
-                  value: zone,
-                })),
-              ]}
             />
           ),
         },

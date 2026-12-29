@@ -1,6 +1,8 @@
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import type { PromptSuggestion } from "@/components/ui/mention-prompt";
+
 import {
   BLOCK_COMMAND_GROUPS,
   BLOCK_COMMANDS,
@@ -70,11 +72,20 @@ const useOperationItems = ({
   const headline = q ? [] : selection ? SELECTION_TILES : CARET_TILES;
   const tiles = headline.filter(isAllowed);
   const tiled = new Set(tiles);
+  const commands: PromptSuggestion[] = [];
   const listed: QuickAskItem[] = [];
   for (const group of selection ? SELECTION_GROUPS : CARET_GROUPS) {
     const heading = t(`groups.${group.id}`);
     for (const operation of group.operations) {
-      if (!isAllowed(operation) || tiled.has(operation)) continue;
+      if (!isAllowed(operation)) continue;
+      if (available.ask)
+        commands.push({
+          icon: operation.icon,
+          keywords: operation.keywords,
+          label: t(`operation.${operation.id}`),
+          trigger: "/",
+        });
+      if (tiled.has(operation)) continue;
       const item = toItem(operation, heading);
       if (
         item.label.toLowerCase().includes(q) ||
@@ -84,7 +95,11 @@ const useOperationItems = ({
     }
   }
 
-  return { listed, tiles: tiles.map(operation => toItem(operation, "")) };
+  return {
+    commands,
+    listed,
+    tiles: tiles.map(operation => toItem(operation, "")),
+  };
 };
 
 /** The editor's block commands matching `query`, group by group. */
@@ -146,7 +161,11 @@ export const useQuickAskMenu = ({
   const baseId = React.useId();
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);
-  const { listed, tiles } = useOperationItems({ available, query, selection });
+  const { commands, listed, tiles } = useOperationItems({
+    available,
+    query,
+    selection,
+  });
   const blocks = useBlockItems({ enabled: !selection, query });
 
   const items = [...tiles, ...listed, ...blocks];
@@ -172,7 +191,9 @@ export const useQuickAskMenu = ({
       ?.scrollIntoView({ block: "nearest" });
   };
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       step(event.key === "ArrowDown" ? 1 : -1);
@@ -192,6 +213,8 @@ export const useQuickAskMenu = ({
 
   return {
     activeIndex,
+    allowAsk: available.ask,
+    commands,
     activeItem: items.at(activeIndex),
     items,
     listId: `${baseId}-list`,

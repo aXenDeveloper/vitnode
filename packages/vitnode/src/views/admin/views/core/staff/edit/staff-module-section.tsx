@@ -18,13 +18,13 @@ import type {
 
 import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { PermissionMatrix } from "@/components/ui/permission-matrix";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -80,7 +80,7 @@ const ScopeSummary = ({
     });
 
   return (
-    <div className="flex flex-col gap-2 ps-16 pe-4 pb-3 @xl/permissions:ps-17">
+    <div className="flex flex-col gap-2 px-3 pb-3">
       <div className="flex flex-wrap items-center gap-2">
         {scope ? (
           <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
@@ -119,86 +119,6 @@ const ScopeSummary = ({
   );
 };
 
-const PermissionRow = ({
-  checked,
-  issues,
-  labelByKey,
-  onEditScope,
-  onToggle,
-  permission,
-  scope,
-  t,
-}: {
-  checked: Set<string>;
-  issues: StaffRowIssue[];
-  labelByKey: Map<string, string>;
-  onEditScope: (permission: StaffPermissionItem) => void;
-  onToggle: (key: string, value: boolean) => void;
-  permission: StaffPermissionItem;
-  scope: PermissionStaffScope | undefined;
-  t: Translate;
-}) => {
-  const isChecked = checked.has(permission.key);
-  const locked = isStaffPermissionLocked(permission, checked);
-  const requires = permission.dependsOn
-    .map(dependency => labelByKey.get(dependency) ?? dependency)
-    .join(", ");
-
-  return (
-    <div>
-      <label
-        className={cn(
-          "flex min-h-11 items-center gap-3 py-2.5 ps-9 pe-3 transition-colors duration-150 @xl/permissions:ps-10",
-          !locked && "hover:bg-muted/40 cursor-pointer",
-        )}
-      >
-        <Checkbox
-          checked={isChecked}
-          disabled={locked}
-          onCheckedChange={value => {
-            onToggle(permission.key, value);
-          }}
-        />
-
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "flex items-center gap-1.5 text-sm leading-snug",
-              locked && "text-muted-foreground",
-            )}
-          >
-            {locked ? (
-              <LockIcon
-                aria-hidden
-                className="size-3.5 shrink-0"
-                weight="duotone"
-              />
-            ) : null}
-            {permission.label}
-          </p>
-          {locked ? (
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t("requires", { permission: requires })}
-            </p>
-          ) : null}
-        </div>
-      </label>
-      {isChecked && permission.scopeFamily ? (
-        <ScopeSummary
-          issues={issues}
-          labelByKey={labelByKey}
-          onEdit={() => {
-            onEditScope(permission);
-          }}
-          permission={permission}
-          scope={scope}
-          t={t}
-        />
-      ) : null}
-    </div>
-  );
-};
-
 export const StaffModuleSection = ({
   checked,
   issuesByKey,
@@ -209,6 +129,7 @@ export const StaffModuleSection = ({
   onToggle,
   onToggleModule,
   open,
+  saved,
   scopes,
   t,
 }: {
@@ -221,10 +142,16 @@ export const StaffModuleSection = ({
   onToggle: (key: string, value: boolean) => void;
   onToggleModule: (module: StaffModuleGroup, value: boolean) => void;
   open: boolean;
+  saved: ReadonlySet<string>;
   scopes: Readonly<Record<string, PermissionStaffScope | undefined>>;
   t: Translate;
 }) => {
   const granted = countGrantedStaffPermissions(module.permissions, checked);
+  const locked = new Set(
+    module.permissions
+      .filter(permission => isStaffPermissionLocked(permission, checked))
+      .map(permission => permission.key),
+  );
   const total = module.permissions.length;
   const isFull = total > 0 && granted === total;
 
@@ -256,20 +183,53 @@ export const StaffModuleSection = ({
       </div>
 
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
-        <div className="bg-card text-card-foreground divide-y border-t">
-          {module.permissions.map(permission => (
-            <PermissionRow
-              checked={checked}
-              issues={issuesByKey.get(permission.key) ?? []}
-              key={permission.key}
-              labelByKey={labelByKey}
-              onEditScope={onEditScope}
-              onToggle={onToggle}
-              permission={permission}
-              scope={scopes[permission.key]}
-              t={t}
-            />
-          ))}
+        <div className="bg-card text-card-foreground border-t">
+          <PermissionMatrix
+            columns={[
+              { granted: saved, id: "saved", label: t("saved_grants") },
+              {
+                granted: checked,
+                id: "draft",
+                label: t("draft_grants"),
+                locked,
+                onChange: onToggle,
+              },
+            ]}
+            label={module.label}
+            rows={module.permissions.map(permission => ({
+              description: locked.has(permission.key) ? (
+                <span className="flex items-start gap-1.5">
+                  <LockIcon
+                    aria-hidden
+                    className="mt-1 size-3.5 shrink-0"
+                    weight="duotone"
+                  />
+                  {t("requires", {
+                    permission: permission.dependsOn
+                      .map(
+                        dependency => labelByKey.get(dependency) ?? dependency,
+                      )
+                      .join(", "),
+                  })}
+                </span>
+              ) : null,
+              details:
+                checked.has(permission.key) && permission.scopeFamily ? (
+                  <ScopeSummary
+                    issues={issuesByKey.get(permission.key) ?? []}
+                    labelByKey={labelByKey}
+                    onEdit={() => {
+                      onEditScope(permission);
+                    }}
+                    permission={permission}
+                    scope={scopes[permission.key]}
+                    t={t}
+                  />
+                ) : null,
+              key: permission.key,
+              label: permission.label,
+            }))}
+          />
         </div>
       </CollapsibleContent>
     </Collapsible>

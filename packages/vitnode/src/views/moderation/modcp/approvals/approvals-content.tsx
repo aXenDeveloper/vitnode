@@ -1,7 +1,9 @@
 import {
+  ArrowRightIcon,
   CaretRightIcon,
   ClipboardTextIcon,
   FolderIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -13,6 +15,8 @@ import { FiltersDataTable } from "@/components/table/filters";
 import { useDataTableUrl } from "@/components/table/navigation";
 import { PaginationDataTable } from "@/components/table/pagination";
 import { withTableFilter } from "@/components/table/url-state";
+import { AttentionQueue } from "@/components/ui/attention-queue";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -229,50 +233,78 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
 const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
   const t = useTranslations("core.moderation.modcp.approvals");
   const { data } = useSuspenseQuery(modcpApprovalsQueryOptions(filter));
-  const { isPending } = useDataTableUrl();
+  const tGlobal = useTranslations("core.global");
+  const { isPending, navigate, searchParams } = useDataTableUrl();
   const isFiltered =
     filter.contentTypeId !== undefined || filter.containerId !== undefined;
 
   return (
     <>
-      {data.items.length === 0 ? (
-        <Empty className="py-12">
-          <EmptyHeader>
-            <EmptyMedia variant="icon" illustration="approvals">
-              <ClipboardTextIcon aria-hidden weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>
-              {t(
-                filter.status === "pending" && !isFiltered
-                  ? "empty.pending_title"
-                  : "empty.title",
-              )}
-            </EmptyTitle>
-            <EmptyDescription>
-              {t(
-                filter.status === "pending" && !isFiltered
-                  ? "empty.pending_desc"
-                  : "empty.desc",
-              )}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul
-          aria-busy={isPending}
-          aria-label={t(`statuses.${filter.status}`)}
-          className={cn(
-            "divide-foreground/10 divide-y",
-            isPending && "opacity-60",
-          )}
-        >
-          {data.items.map(item => (
-            <li key={item.id}>
-              <QueueRow item={item} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <AttentionQueue
+        action={item =>
+          item.status === "pending" ? (
+            <Link
+              className="focus-visible:ring-ring/50 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11"
+              to={`/modcp/approvals/${item.id}`}
+            >
+              <span>{t("detail.title", { id: item.id })}</span>
+              <span className="text-muted-foreground">
+                {t("detail.details.submitted")}{" "}
+                <DateFormat date={item.createdAt} />
+              </span>
+              <ArrowRightIcon
+                aria-hidden
+                className="size-4 shrink-0 rtl:rotate-180"
+              />
+            </Link>
+          ) : null
+        }
+        busy={isPending}
+        empty={
+          <Empty className="py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" illustration="approvals">
+                <ClipboardTextIcon aria-hidden weight="duotone" />
+              </EmptyMedia>
+              <EmptyTitle>
+                {t(
+                  filter.status === "pending" && !isFiltered && data.total === 0
+                    ? "empty.pending_title"
+                    : "empty.title",
+                )}
+              </EmptyTitle>
+              <EmptyDescription>
+                {t(
+                  filter.status === "pending" && !isFiltered && data.total === 0
+                    ? "empty.pending_desc"
+                    : "empty.desc",
+                )}
+              </EmptyDescription>
+            </EmptyHeader>
+            {isFiltered ? (
+              <Button
+                onClick={() => {
+                  const next = withTableFilter(searchParams, {
+                    id: "type",
+                    values: [],
+                  });
+                  navigate(
+                    withTableFilter(next, { id: "container", values: [] }),
+                  );
+                }}
+                variant="outline"
+              >
+                <XIcon aria-hidden />
+                {tGlobal("clear_filters")}
+              </Button>
+            ) : null}
+          </Empty>
+        }
+        items={data.items}
+        label={t(`statuses.${filter.status}`)}
+        renderItem={item => <QueueRow item={item} />}
+        total={data.total}
+      />
 
       <PaginationDataTable pageInfo={pageInfoOf(data)} />
     </>

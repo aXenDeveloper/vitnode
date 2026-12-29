@@ -166,7 +166,7 @@ const storageFull = (): EditorUploadOutcome => ({
   status: 403,
 });
 
-const storedBytesOf = async (
+export const storedBytesOf = async (
   db: Pick<Context<EnvVitNode>["var"]["db"], "select">,
   userId: number,
 ): Promise<number> => {
