@@ -18,6 +18,14 @@ config({ quiet: true })
 export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? 'postgresql://root:root@localhost:5432/vitnode'
 
+// Match the keyless split demo only on the explicit local example origins.
+// A partial or deployed Turnstile configuration must still fail closed.
+const localExample =
+  process.env.VITNODE_WEB_URL === 'http://localhost:3000' &&
+  process.env.VITNODE_API_URL === 'http://localhost:3000' &&
+  process.env.CLOUDFLARE_TURNSTILE_SITE_KEY === undefined &&
+  process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY === undefined
+
 /**
  * The API this app serves at `/api/*`, identical in shape to the config
  * `apps/api` builds. Nothing here is TanStack-specific: the Hono application is
@@ -51,11 +59,13 @@ export const vitNodeApiConfig = buildApiConfig({
     passkeys: true,
     twoFactor: { requireForAdmins: false },
   },
-  captcha: {
-    type: 'cloudflare_turnstile',
-    siteKey: process.env.CLOUDFLARE_TURNSTILE_SITE_KEY,
-    secretKey: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY,
-  },
+  captcha: localExample
+    ? undefined
+    : {
+        type: 'cloudflare_turnstile',
+        siteKey: process.env.CLOUDFLARE_TURNSTILE_SITE_KEY,
+        secretKey: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY,
+      },
   payments: {
     providers: [
       ...(process.env.STRIPE_SECRET_KEY

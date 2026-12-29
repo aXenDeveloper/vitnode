@@ -171,9 +171,9 @@ const ActivityEntry = ({
         )}{" "}
         {view.text}
         <span aria-hidden="true"> · </span>
-        <time className="tabular-nums" dateTime={entry.createdAt}>
+        <span className="tabular-nums">
           <DateFormat date={entry.createdAt} />
-        </time>
+        </span>
       </p>
     </li>
   );

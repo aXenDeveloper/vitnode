@@ -23,9 +23,9 @@ export const ActionGroupHub = ({
   return (
     <div
       className={cn(
-        "bg-card text-card-foreground relative flex min-w-0 items-center gap-2 rounded-xl p-2.5 ring-1 transition-[opacity,box-shadow] duration-200 motion-reduce:transition-none",
+        "bg-card text-card-foreground relative flex min-w-0 items-center gap-2 rounded-xl p-2.5 ring-1 transition-shadow duration-200 motion-reduce:transition-none",
         lit ? "ring-primary/80" : "ring-border",
-        dim && "opacity-50",
+        dim && !lit && "ring-border/50",
       )}
     >
       <span
