@@ -32,6 +32,7 @@
     "@vitnode/blog": "workspace:*",
     "@vitnode/core": "workspace:*",
     "@vitnode/forum": "workspace:*",
+    "@vitnode/invitations": "workspace:*",
     "@vitnode/stripe": "workspace:*",
     "@vitnode/supabase-storage": "workspace:*",
     "dotenv": "^18.0.10",

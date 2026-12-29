@@ -1,0 +1,57 @@
+---
+title: Invitations
+description: Issue a shareable invitation or send a single-use link to one verified email address.
+icon: EnvelopeSimpleOpen
+---
+
+Add `@vitnode/invitations` to an existing VitNode installation. The plugin works with regular sign-up and sign-in. It leaves public registration, email verification, terms acceptance and two-factor sign-in in place.
+
+## Register the plugin
+
+In the workspace, add the package to the web and API apps. Append the following factories to their existing plugin lists.
+
+```ts title="src/vitnode.api.config.ts"
+import { invitationsApiPlugin } from "@vitnode/invitations/config.api";
+
+const invitations = invitationsApiPlugin();
+```
+
+```ts title="src/vitnode.config.ts"
+import { invitationsPlugin } from "@vitnode/invitations/config";
+
+const invitations = invitationsPlugin();
+```
+
+Build the plugin and run your [database migrations](/docs/dev/database) before restarting the app. Give trusted administrators **Invitations → Manage invitations**. The plugin ships English and Polish translations.
+
+## Send an invitation
+
+1. Open **AdminCP → Invitations**.
+2. Choose a use limit from 1 to 1,000 and a lifetime from 1 to 90 days.
+3. For an email invitation, configure an [email provider](/docs/dev/email) and set the use limit to 1. Enter the recipient’s address. Leave it empty to create a shareable link.
+4. Choose **Create invitation**. For a shared invitation, copy the link before leaving the screen. The history cannot recreate it.
+
+Open the link in a separate browser. Create an account or sign in, then choose **Accept invitation**. After email verification or an external sign-in, reopen the original link. A targeted invitation requires the verified address it was sent to. The history shows how many members have accepted. A second acceptance from the same account takes no extra seat.
+
+**Revoke link** stops new claims. It preserves any roles already given.
+
+## Offer a secondary role
+
+Only allow roles that every holder of a shared invitation may receive. Supply their IDs on the server. For example, to offer role 7 in the invitation form, use the following entry in your API plugin list.
+
+```ts
+invitationsApiPlugin({ grantableRoleIds: [7] })
+```
+
+The default list is empty. The API checks the list both when creating the link and when accepting it. Staff, guest, default, protected and sanctioned roles cannot be granted. A member who already holds the role keeps their existing grant without consuming a seat. The new role is permanent and supplementary. Ending the invitation does not remove it.
+
+## Delivery and privacy
+
+Set `VITNODE_WEB_URL` to the public site URL for emailed links. Email uses VitNode’s sensitive-message delivery. Set `VITNODE_EMAIL_QUEUE_KEY` to enable encrypted retries. Without it, delivery goes directly to the provider. A synchronous delivery failure revokes the link.
+
+The secret travels in a URL fragment and is submitted in the request body after confirmation. The browser may keep it in tab storage for up to 30 minutes while the recipient signs in. It is not in the invitation list or audit events. Account deletion removes the member’s receipt and preserves the total number of used seats.
+
+## Related
+
+- [Staff permissions](/docs/dev/working-with-users/staff-permissions)
+- [Invitation events](/docs/dev/events/built-in-events/plugins#invitation-events)
