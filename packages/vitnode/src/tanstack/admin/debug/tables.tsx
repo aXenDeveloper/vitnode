@@ -127,7 +127,6 @@ const useQueueSnapshot = (
 ) => {
   return useQuery({
     ...queue.options,
-    refetchInterval: 30_000,
     enabled: useAdminStaffPermission(queue.permission),
   }).data;
 };
@@ -289,7 +288,11 @@ export const DebugQueueTab = ({
     queueSearchParams,
     queueSearchFrom,
   );
-  const queueCounts = useQueueSnapshot(debugSourceQueries().queue)?.counts;
+  const queue = debugSourceQueries().queue;
+  const queueCounts = useQueueSnapshot({
+    ...queue,
+    options: { ...queue.options, refetchInterval: 30_000 },
+  })?.counts;
   const onClean = useCleanQueue();
 
   return (
