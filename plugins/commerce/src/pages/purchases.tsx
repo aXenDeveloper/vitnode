@@ -24,7 +24,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useFormatter } from "use-intl";
 
-import { matches, type Quote } from "../schemas";
+import { matches, type MemberQuote } from "../schemas";
 import {
   check,
   plugin,
@@ -33,6 +33,10 @@ import {
   useText,
   Waiting,
 } from "./shared";
+interface Choice {
+  item: MemberQuote;
+  key: string;
+}
 const Purchases = () => {
   const refresh = useRefresh(),
     t = useText();
@@ -47,7 +51,7 @@ const Purchases = () => {
   const source = params.get("source") ?? undefined;
   const product = params.get("product") ?? undefined;
   const variant = params.get("variant");
-  const [choice, choose] = useState<{ item: Quote; key: string }>();
+  const [choice, choose] = useState<Choice>();
   const query = useQuery({
     queryKey: [plugin, "mine", userId, source, product],
     enabled: !!userId,
@@ -98,7 +102,7 @@ const Purchases = () => {
     onError: () => toast.error(t("failed")),
   });
   const create = useMutation({
-    mutationFn: async ({ item, key }: { item: Quote; key: string }) =>
+    mutationFn: async ({ item, key }: Choice) =>
       check(
         await fetcher({
           plugin,
@@ -146,7 +150,7 @@ const Purchases = () => {
         h1={t("purchases")}
       />
       <div className="grid gap-3 md:grid-cols-2">
-        {(product || source) && !offers.length && (
+        {(product ?? source) && !offers.length && (
           <Alert className="col-span-full" variant="info">
             <AlertDescription>
               {t(enabled ? "unavailable" : "closed")}
@@ -228,7 +232,7 @@ const Purchases = () => {
             {jobs
               .filter(j => j.orderId === o.id)
               .map(j => (
-                <p key={j.key}>{t(j.status)}</p>
+                <p key={j.position}>{t(j.status)}</p>
               ))}
             {refunds
               .filter(r => r.orderId === o.id)

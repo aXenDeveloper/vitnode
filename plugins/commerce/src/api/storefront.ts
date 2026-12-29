@@ -62,6 +62,7 @@ export const storefrontRoute = (handlers: Handler[]) =>
       responses: ok(listing),
     },
     handler: async c => {
+      c.header("Cache-Control", "private, no-store");
       const db = c.get("db");
       const filters = c.req.valid("query");
       const store = await readStore(db);
@@ -108,12 +109,11 @@ export const storefrontRoute = (handlers: Handler[]) =>
         sql`${lowest} is not null`,
       );
       const text = fold(filters.q ?? "");
+      const category = filters.category;
       const where = and(
         visible,
         filters.id ? eq(products.id, Number(filters.id)) : undefined,
-        filters.category
-          ? eq(products.category, filters.category)
-          : undefined,
+        category ? eq(products.category, category) : undefined,
         filters.price === "freeOnly" ? sql`${lowest} = 0` : undefined,
         filters.price === "paidOnly" ? sql`${lowest} > 0` : undefined,
         text

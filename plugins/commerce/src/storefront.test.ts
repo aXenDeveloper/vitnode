@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 
 import type { Product } from "./schemas";
 
+import { memberQuote } from "./schemas";
 import { fold, orderHref, pageNumber, publicTerms } from "./storefront";
 
 const product: Product = {
@@ -41,4 +42,25 @@ it("keeps the variant in one URL parameter and bounds page offsets", () => {
   expect(pageNumber("2")).toBe(2);
   for (const value of ["0", "-1", "1.5", "1e90", "x"])
     expect(pageNumber(value)).toBe(1);
+});
+
+it("keeps fulfillment references out of member quotes and receipts", () => {
+  const view = memberQuote.parse({
+    productId: 8,
+    revision: 1,
+    name: product.name,
+    variant: "Trial",
+    days: 7,
+    version: 1,
+    quantity: 1,
+    amount: 0,
+    currency: "PLN",
+    store: "Shop",
+    source: product.source,
+    seller: "owner",
+    channel: "direct",
+  });
+  expect(view).not.toHaveProperty("source");
+  expect(view).not.toHaveProperty("seller");
+  expect(view).not.toHaveProperty("channel");
 });

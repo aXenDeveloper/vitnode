@@ -28,5 +28,7 @@ export const publicTerms = (item: Product, paid: boolean) =>
         .sort((a, b) => a.amount - b.amount || a.days - b.days)
     : [];
 
-export const orderHref = (id: number, variant: string) =>
-  "/commerce/orders?" + new URLSearchParams({ product: String(id), variant });
+export const orderHref = (id: number, variant: string) => {
+  const values = new URLSearchParams({ product: String(id), variant });
+  return "/commerce/orders?" + values.toString();
+};
