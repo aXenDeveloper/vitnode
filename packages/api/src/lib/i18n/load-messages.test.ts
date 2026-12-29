@@ -76,7 +76,7 @@ describe("loadMessages", () => {
 
   /**
    * The shape this repository itself runs: `@vitnode/core` and its plugins ship
-   * English, and Polish lives in `apps/web/src/locales/`. So the only source
+   * English, and Polish lives in `apps/demo/src/locales/`. So the only source
    * that has the requested locale at all is an optional app override, and it
    * still has to render - over the packages' English, key by key.
    */

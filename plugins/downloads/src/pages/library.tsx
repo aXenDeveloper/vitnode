@@ -1,6 +1,7 @@
 import { ArrowRightIcon, PackageIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Card, CardPanel } from "@vitnode/core/components/ui/card";
 import { PageTitle } from "@vitnode/core/components/ui/page-title";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -40,53 +41,52 @@ const Library = () => {
         {({ items }) =>
           items.length ? (
             items.map(item => (
-              <article
-                className="bg-card text-card-foreground divide-y rounded-xl border"
-                key={item.id}
-              >
-                <h2 className="p-4 text-lg font-semibold text-balance sm:px-5">
-                  {item.published ? (
-                    <HrefLink
-                      className="inline-flex max-w-full items-center gap-2 underline-offset-4 hover:underline"
-                      href={resourceHref(item.id)}
-                    >
-                      <PackageIcon
-                        aria-hidden
-                        className="size-5 shrink-0"
-                        weight="duotone"
-                      />
-                      <span
-                        className="wrap-anywhere"
-                        {...sharedItemPart(resourceHref(item.id), "title")}
+              <Card key={item.id} render={<article />}>
+                <CardPanel>
+                  <h2 className="p-4 text-lg font-semibold text-balance sm:px-5">
+                    {item.published ? (
+                      <HrefLink
+                        className="inline-flex max-w-full items-center gap-2 underline-offset-4 hover:underline"
+                        href={resourceHref(item.id)}
                       >
-                        {item.name}
-                      </span>
-                      <ArrowRightIcon
-                        aria-hidden
-                        className="size-4 shrink-0 rtl:rotate-180"
-                      />
-                    </HrefLink>
-                  ) : (
-                    <span className="wrap-anywhere">{item.name}</span>
-                  )}
-                </h2>
-                {item.editions.map(edition => {
-                  const release = edition.releases.find(r => r.canDownload);
-                  return (
-                    <div className="divide-y px-4 sm:px-5" key={edition.id}>
-                      <header className="flex flex-wrap items-center justify-between gap-3 py-4">
-                        <p className="font-semibold wrap-anywhere">
-                          {edition.name} {release?.version}
-                        </p>
-                        {release && <DownloadLink release={release} />}
-                      </header>
-                      {edition.grants.map(grant => (
-                        <License grant={grant} key={grant.id} />
-                      ))}
-                    </div>
-                  );
-                })}
-              </article>
+                        <PackageIcon
+                          aria-hidden
+                          className="size-5 shrink-0"
+                          weight="duotone"
+                        />
+                        <span
+                          className="wrap-anywhere"
+                          {...sharedItemPart(resourceHref(item.id), "title")}
+                        >
+                          {item.name}
+                        </span>
+                        <ArrowRightIcon
+                          aria-hidden
+                          className="size-4 shrink-0 rtl:rotate-180"
+                        />
+                      </HrefLink>
+                    ) : (
+                      <span className="wrap-anywhere">{item.name}</span>
+                    )}
+                  </h2>
+                  {item.editions.map(edition => {
+                    const release = edition.releases.find(r => r.canDownload);
+                    return (
+                      <div className="divide-y px-4 sm:px-5" key={edition.id}>
+                        <header className="flex flex-wrap items-center justify-between gap-3 py-4">
+                          <p className="font-semibold wrap-anywhere">
+                            {edition.name} {release?.version}
+                          </p>
+                          {release && <DownloadLink release={release} />}
+                        </header>
+                        {edition.grants.map(grant => (
+                          <License grant={grant} key={grant.id} />
+                        ))}
+                      </div>
+                    );
+                  })}
+                </CardPanel>
+              </Card>
             ))
           ) : (
             <Placeholder

@@ -7,6 +7,7 @@ import { updateSiteSettingsAdminRoute } from "./routes/general-update.route";
 import { uploadSiteSettingsImageAdminRoute } from "./routes/general-upload.route";
 import { showSiteNavigationAdminRoute } from "./routes/navigation-show.route";
 import { updateSiteNavigationAdminRoute } from "./routes/navigation-update.route";
+import { uploadSiteNavigationImageAdminRoute } from "./routes/navigation-upload.route";
 import { showSiteStatusAdminRoute } from "./routes/show.route";
 import { updateSiteStatusAdminRoute } from "./routes/update.route";
 
@@ -22,5 +23,6 @@ export const siteAdminModule = buildModule({
     uploadSiteAppIconAdminRoute,
     showSiteNavigationAdminRoute,
     updateSiteNavigationAdminRoute,
+    uploadSiteNavigationImageAdminRoute,
   ],
 });

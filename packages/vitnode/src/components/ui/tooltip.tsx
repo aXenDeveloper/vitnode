@@ -123,7 +123,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           className={cn(
             TOOLTIP_VARIANT[variant],
-            "ease-fluid z-50 inline-flex w-fit origin-(--transform-origin) items-center gap-2 px-(--tip-padding) py-1.5 text-xs wrap-anywhere transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-75 data-open:data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant=delay]:transition-none motion-reduce:transition-none",
+            "ease-fluid z-50 inline-flex w-fit origin-(--transform-origin) items-center gap-2 px-(--tip-padding) py-1.5 text-xs wrap-anywhere transition-[opacity,scale] duration-(--motion-tooltip-enter) has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-(--motion-tooltip-exit) data-open:data-instant:transition-none data-starting-style:scale-98 data-starting-style:opacity-0 data-[instant=delay]:transition-none motion-reduce:transition-none",
             popupExitEaseClassName,
             className,
           )}
@@ -172,7 +172,7 @@ const TooltipGroupContext = React.createContext<null | TooltipGroupHandle>(
 );
 
 const GLIDE =
-  "duration-200 ease-fluid data-instant:transition-none motion-reduce:transition-none";
+  "duration-(--motion-tooltip-glide) ease-fluid data-instant:transition-none motion-reduce:transition-none";
 
 /**
  * Shares one tooltip between many triggers, so it glides from one to the next
@@ -212,9 +212,9 @@ function TooltipGroup({
               <TooltipPrimitive.Popup
                 className={cn(
                   TOOLTIP_VARIANT[variant],
-                  "h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-xs wrap-anywhere transition-[width,height,opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-75 data-starting-style:scale-95 data-starting-style:opacity-0",
+                  "h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-xs wrap-anywhere transition-[width,height,opacity,scale] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-(--motion-tooltip-exit) data-starting-style:scale-98 data-starting-style:opacity-0",
                   popupExitEaseClassName,
-                  "ease-fluid duration-200 data-open:data-instant:transition-none motion-reduce:transition-none",
+                  "ease-fluid duration-(--motion-tooltip-glide) data-open:data-instant:transition-none motion-reduce:transition-none",
                 )}
                 data-slot="tooltip-content"
               >
@@ -223,7 +223,7 @@ function TooltipGroup({
                     "relative size-full overflow-clip px-(--tip-padding) py-1.5",
                     "**:data-current:w-[calc(var(--popup-width)-2*var(--tip-padding))] **:data-previous:w-[calc(var(--popup-width)-2*var(--tip-padding))]",
                     "**:data-current:transition-[translate,opacity] **:data-previous:transition-[translate,opacity]",
-                    "**:data-current:duration-200 **:data-previous:duration-200 motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
+                    "**:data-current:duration-(--motion-tooltip-glide) **:data-previous:duration-(--motion-tooltip-glide) motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
                     "**:data-current:data-starting-style:opacity-0 data-[activation-direction~=left]:**:data-current:data-starting-style:-translate-x-1/2 data-[activation-direction~=right]:**:data-current:data-starting-style:translate-x-1/2",
                     "**:data-previous:data-ending-style:opacity-0 data-[activation-direction~=left]:**:data-previous:data-ending-style:translate-x-1/2 data-[activation-direction~=right]:**:data-previous:data-ending-style:-translate-x-1/2",
                   )}

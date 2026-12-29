@@ -3,6 +3,7 @@ import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { Button } from "@vitnode/core/components/ui/button";
+import { Card, CardContent } from "@vitnode/core/components/ui/card";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useState } from "react";
 
@@ -125,68 +126,70 @@ const Orders = ({ directory = false }: { directory?: boolean } = {}) => {
       <RefreshWarning query={query} />
       {!orders.length && <p>{t("empty")}</p>}
       {orders.map(o => (
-        <article className="space-y-3 rounded-xl border p-4" key={o.id}>
-          <h2 className="font-semibold">
-            #{o.customerId} · {o.item.name} · {o.item.variant} ·{" "}
-            {o.item.amount / 100} {o.item.currency} · {t(o.state)}
-          </h2>
-          <small>
-            {o.created} · {o.id}
-          </small>
-          {settlements
-            .filter(s => s.orderId === o.id)
-            .map(s => (
-              <p key={s.paymentId}>
-                {t(s.status)} · {s.paymentId}
-              </p>
-            ))}
-          {refunds
-            .filter(r => r.orderId === o.id)
-            .map(r => (
-              <p key={r.id}>
-                {t(r.external ? "external" : "refunds")} · {r.amount / 100}{" "}
-                {o.item.currency} · {t(r.status)}{" "}
-                {r.status === "succeeded" && t(r.correction)}
-              </p>
-            ))}
-          {o.state === "paid" && (
-            <Refund
-              id={o.id}
-              remaining={
-                o.item.amount -
-                refunds
-                  .filter(r => r.orderId === o.id && r.status !== "failed")
-                  .reduce((n, r) => n + r.amount, 0)
-              }
-            />
-          )}
-          {jobs
-            .filter(j => j.orderId === o.id)
-            .map(j => (
-              <div className="space-y-2" key={j.key}>
-                <p>
-                  {j.action} · {t(j.status)} · {j.receipt}
+        <Card key={o.id} render={<article />}>
+          <CardContent className="space-y-3">
+            <h2 className="font-semibold">
+              #{o.customerId} · {o.item.name} · {o.item.variant} ·{" "}
+              {o.item.amount / 100} {o.item.currency} · {t(o.state)}
+            </h2>
+            <small>
+              {o.created} · {o.id}
+            </small>
+            {settlements
+              .filter(s => s.orderId === o.id)
+              .map(s => (
+                <p key={s.paymentId}>
+                  {t(s.status)} · {s.paymentId}
                 </p>
-                <details>
-                  <summary>
-                    {t("attempts")} ({j.attempts.length})
-                  </summary>
-                  {j.attempts.map(a => (
-                    <p key={a}>{a}</p>
-                  ))}
-                </details>
-                {(j.status === "review" || j.status === "retryable") && (
-                  <Button
-                    disabled={retry.isPending}
-                    onClick={() => retry.mutate(j.key)}
-                  >
-                    <ArrowsClockwiseIcon aria-hidden />
-                    {t("retry")}
-                  </Button>
-                )}
-              </div>
-            ))}
-        </article>
+              ))}
+            {refunds
+              .filter(r => r.orderId === o.id)
+              .map(r => (
+                <p key={r.id}>
+                  {t(r.external ? "external" : "refunds")} · {r.amount / 100}{" "}
+                  {o.item.currency} · {t(r.status)}{" "}
+                  {r.status === "succeeded" && t(r.correction)}
+                </p>
+              ))}
+            {o.state === "paid" && (
+              <Refund
+                id={o.id}
+                remaining={
+                  o.item.amount -
+                  refunds
+                    .filter(r => r.orderId === o.id && r.status !== "failed")
+                    .reduce((n, r) => n + r.amount, 0)
+                }
+              />
+            )}
+            {jobs
+              .filter(j => j.orderId === o.id)
+              .map(j => (
+                <div className="space-y-2" key={j.key}>
+                  <p>
+                    {j.action} · {t(j.status)} · {j.receipt}
+                  </p>
+                  <details>
+                    <summary>
+                      {t("attempts")} ({j.attempts.length})
+                    </summary>
+                    {j.attempts.map(a => (
+                      <p key={a}>{a}</p>
+                    ))}
+                  </details>
+                  {(j.status === "review" || j.status === "retryable") && (
+                    <Button
+                      disabled={retry.isPending}
+                      onClick={() => retry.mutate(j.key)}
+                    >
+                      <ArrowsClockwiseIcon aria-hidden />
+                      {t("retry")}
+                    </Button>
+                  )}
+                </div>
+              ))}
+          </CardContent>
+        </Card>
       ))}
     </section>
   );

@@ -15,6 +15,7 @@ import {
 import type { MentionCommandProps } from "./mention-suggestion";
 
 import {
+  fadePickedSuggestion,
   SUGGESTION_POPUP_CLASS,
   type SuggestionListRef,
   useSuggestionList,
@@ -168,7 +169,10 @@ export const MentionSuggestionList = ({
           data-active={index === activeIndex}
           id={optionIdOf(index)}
           key={item.id}
-          onClick={() => select(item)}
+          onClick={event => {
+            fadePickedSuggestion(event);
+            select(item);
+          }}
           onMouseDown={keepEditorFocus}
           onMouseEnter={() => setActiveIndex(index)}
           role="option"
