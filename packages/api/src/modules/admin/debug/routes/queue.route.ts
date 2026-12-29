@@ -28,6 +28,7 @@ export const queueDebugAdminRoute = buildRoute({
           counts: z.object({
             pending: z.number(),
             processing: z.number(),
+            cancelled: z.number(),
             completed: z.number(),
             failed: z.number(),
           }),
@@ -56,6 +57,7 @@ export const queueDebugAdminRoute = buildRoute({
       db
         .select({
           ...activeQueueCounts,
+          cancelled: countWhere(eq(core_queue.status, "cancelled")),
           completed: countWhere(eq(core_queue.status, "completed")),
           failed: countWhere(eq(core_queue.status, "failed")),
         })

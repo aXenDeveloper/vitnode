@@ -188,7 +188,7 @@ Then add `announceNoteRoute` to the `routes` of `adminNotesModule` in `src/api/m
 
    Render `<CheckAnnounceNote />` in `src/pages/notes-page.tsx`. Sign in to the AdminCP in the same browser, open `/site-notes/notes` and press the button twice. The first press shows `{"deduplicated":false,"taskId":…}`. The second shows `{"deduplicated":true,"taskId":null}`, because a task with the same `dedupeKey` is still waiting.
 
-2. Open **Debug Panel → Queue** (`/admin/core/debug/queue`). The `announce-note` task from `site-notes` is **pending**, because nothing has run it yet.
+2. Open **Debug Panel → Background jobs** (`/admin/core/debug/queue`). The `announce-note` task from `site-notes` is **pending**, because nothing has run it yet.
 3. Run the processor. With a cron adapter, wait for the next minute. During development, trigger cron yourself with the `CRON_SECRET` from your `.env`:
 
    ```bash
@@ -265,6 +265,34 @@ Each `process-queue` run claims tasks in batches of 25, runs up to 5 at once, hi
 
 **Debug Panel → Queue** lists every task with its queue, status, attempts, next run, creation time and last error, filterable by status. It needs the `queue → can_view` staff permission.
 
+## Manage background jobs
+
+In **AdminCP → Debug Panel → Background jobs**, search by task, plugin or queue and filter by status. The list opens on pending, processing and failed jobs. Include completed and cancelled jobs to see retained history. Totals cover all retained jobs, even when you filter the list. The open list refreshes every 15 seconds and the summary every 30 seconds.
+
+Expand a row to inspect its priority, timestamps and last error. Access requires the Debug Panel and `queue.can_view`. Keep secrets out of handler errors. The list never returns task payloads.
+
+Grant `queue.can_manage` separately to operators who can take these actions.
+
+- **Retry job** returns a failed task to its worker. Attempts remain visible and an exhausted task gets one more attempt. Check for external side effects before retrying.
+- **Cancel job** removes the input of a pending task and keeps its history. A running task cannot be interrupted.
+
+The server checks the displayed revision and status in the same update. A stale action or a retry that collides with an active deduplication key returns HTTP 409. Successful changes go to the audit log and emit `queue.managed`.
+
+### Report progress from a handler
+
+The optional third handler argument accepts a percentage. Report milestones after you finish real work. Existing handlers can omit it.
+
+```ts
+handler: async (c, payload, reportProgress) => {
+  await importMembers(c, payload)
+  await reportProgress?.(50)
+  await importPosts(c, payload)
+  await reportProgress?.(100)
+}
+```
+
+Progress is temporary and scoped to a single worker reservation. Use shared Redis for cross-process progress. With no visible progress value, the task displays its status only. The worker decides completion when the handler returns.
+
 ## Clean up old tasks
 
 Completed and failed tasks stay in `core_queue` for 30 days, so you can still read a failed task's error later. The hourly `clean` cron job deletes older ones in batches. Pending and running tasks are never deleted.
@@ -291,6 +319,6 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ### Clean up right now
 
-Open **Debug Panel → Queue**, press **Clean up queue**, and choose **Failed tasks** (tasks that ran out of attempts) or **All finished tasks** (completed and failed). The tasks are deleted for good, whatever their age. Pending and running tasks stay.
+Open **Debug Panel → Queue**, press **Clean up queue**, and choose **Failed tasks** (tasks that ran out of attempts) or **All finished tasks** (completed, failed and cancelled). The tasks are deleted for good, whatever their age. Pending and running tasks stay.
 
 The button needs the `queue → can_clean` staff permission on top of `queue → can_view`. Each clean-up records a **Cleaned up the queue** entry with the count in the [activity logs](/docs/dev/audit-logs), and emits [`queue.cleaned`](/docs/dev/events/built-in-events/site#queue-events). Every option, type and error is in the [queue reference](/docs/dev/advanced/queue-reference).

@@ -10,7 +10,7 @@ export const core_queue = camelCase.table.withRLS(
     queue: t.varchar({ length: 100 }).notNull().default("default"),
     status: t
       .varchar({
-        enum: ["pending", "processing", "completed", "failed"],
+        enum: ["pending", "processing", "completed", "failed", "cancelled"],
         length: 20,
       })
       .notNull()

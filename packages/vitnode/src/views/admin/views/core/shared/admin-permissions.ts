@@ -25,6 +25,7 @@ export const ADMIN_PROFILE_FIELD_PERMISSIONS = {
 
 export const ADMIN_DEBUG_PERMISSIONS = {
   ai: admin.ai.canView,
+  manageQueue: admin.queue.canManage,
   cleanQueue: admin.queue.canClean,
   clearCache: admin.debug.canClearCache,
   cron: admin.cron.canView,

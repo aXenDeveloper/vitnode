@@ -28,6 +28,8 @@ import { QueueDeferError } from "@/lib/queue";
 import { hasNoRequest } from "@/lib/request-scope";
 import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
+import { normalizeProgress, queueProgressKey } from "./progress";
+
 const QUEUE_BATCH_SIZE = 25;
 const QUEUE_CONCURRENCY = 5;
 const QUEUE_LOCK_KEY = "queue:process";
@@ -230,7 +232,18 @@ const runQueueTask = async (
           metadata: { queueTask: key, trigger: "queue_task" },
         },
         async () => {
-          await registered.handler(c, payload);
+          let previous = -1;
+          await registered.handler(c, payload, async value => {
+            const percent = normalizeProgress(value);
+            if (percent === null || percent <= previous || !task.reservedAt)
+              return;
+            previous = percent;
+            await cacheStore(c).setSystem(
+              queueProgressKey(task.id, task.reservedAt),
+              percent,
+              registered.leaseSeconds ?? DEFAULT_QUEUE_LEASE_SECONDS,
+            );
+          });
         },
       );
     } catch (err) {
@@ -392,15 +405,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const QUEUE_CLEAN_SCOPES = ["failed", "finished"] as const;
 
-/** `failed` removes failed tasks; `finished` removes completed and failed ones. */
+/** `failed` removes failed tasks; `finished` removes completed, failed and cancelled ones. */
 export type QueueCleanScope = (typeof QUEUE_CLEAN_SCOPES)[number];
 
 const QUEUE_CLEAN_STATUSES: Record<
   QueueCleanScope,
-  ("completed" | "failed")[]
+  ("cancelled" | "completed" | "failed")[]
 > = {
   failed: ["failed"],
-  finished: ["completed", "failed"],
+  finished: ["completed", "failed", "cancelled"],
 };
 
 const deleteFinishedQueueTasks = async (
@@ -421,13 +434,16 @@ const deleteFinishedQueueTasks = async (
     const rows = await db
       .delete(core_queue)
       .where(
-        inArray(
-          core_queue.id,
-          db
-            .select({ id: core_queue.id })
-            .from(core_queue)
-            .where(where)
-            .limit(QUEUE_RETENTION_BATCH_SIZE),
+        and(
+          where,
+          inArray(
+            core_queue.id,
+            db
+              .select({ id: core_queue.id })
+              .from(core_queue)
+              .where(where)
+              .limit(QUEUE_RETENTION_BATCH_SIZE),
+          ),
         ),
       )
       .returning({ id: core_queue.id });

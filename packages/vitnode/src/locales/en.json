@@ -4669,7 +4669,9 @@
           "run": "Ran a cron job"
         },
         "queue": {
-          "cleaned": "Cleaned up the queue"
+          "cleaned": "Cleaned up the queue",
+          "retried": "Retried a job",
+          "cancelled": "Cancelled a job"
         },
         "payment": {
           "created": "Started a payment",
@@ -5965,14 +5967,35 @@
           "availableAt": "Available at",
           "createdAt": "Created at",
           "lastError": "Last error",
-          "statusFilter": "Status"
+          "statusFilter": "Status",
+          "priority": "Priority",
+          "started": "Started",
+          "finished": "Finished",
+          "progress": "Job progress"
         },
         "status": {
           "pending": "Pending",
           "processing": "Processing",
           "completed": "Completed",
-          "failed": "Failed"
-        }
+          "failed": "Failed",
+          "cancelled": "Cancelled"
+        },
+        "retry": {
+          "label": "Retry job",
+          "title": "Retry {name} (#{id})?",
+          "description": "Check whether the previous attempt already took effect. Retrying could repeat an action such as sending an email.",
+          "success": "Retry scheduled",
+          "result": "Job #{id} is back in the queue."
+        },
+        "cancel": {
+          "label": "Cancel job",
+          "title": "Cancel {name} (#{id})?",
+          "description": "The worker will skip this job and its input will be erased. This cannot be undone.",
+          "success": "Job cancelled",
+          "result": "Job #{id} remains in the history."
+        },
+        "error": "Couldn’t update the job",
+        "conflict": "The job changed or another copy is active. Check the refreshed list."
       }
     },
     "user": {
@@ -8530,7 +8553,7 @@
         "search": "Search",
         "services": "Services",
         "logs": "Log explorer",
-        "queue": "Queue",
+        "queue": "Background jobs",
         "ai": "AI logs",
         "deletions": "Account deletions"
       },
@@ -8552,7 +8575,7 @@
       },
       "diagnostics": {
         "logs": "Every warning and error the API recorded, newest first.",
-        "queue": "Background tasks and what happened to them.",
+        "queue": "Expand a job to review it. Totals include all retained jobs.",
         "ai": "Every AI request, with its model, status and cost.",
         "deletions": "Every request to delete an account and what happened to it, as proof that each one was handled."
       },
@@ -8699,7 +8722,7 @@
             },
             "finished": {
               "title": "All finished tasks",
-              "desc": "Completed and failed tasks."
+              "desc": "Completed, failed and cancelled jobs."
             }
           },
           "count": "{count, plural, one {# task} other {# tasks}}",
@@ -10047,5 +10070,6 @@
   "@vitnode/core:profile_fields:can_view": "View profile field definitions",
   "@vitnode/core:profile_fields:can_manage": "Manage profile fields and their categories",
   "@vitnode/core:profile_fields:can_delete": "Delete empty categories, archived profile fields and their answers",
-  "@vitnode/core:roles:can_manage_sanctions": "Restrict roles"
+  "@vitnode/core:roles:can_manage_sanctions": "Restrict roles",
+  "@vitnode/core:queue:can_manage": "Retry failed jobs and cancel pending jobs"
 }

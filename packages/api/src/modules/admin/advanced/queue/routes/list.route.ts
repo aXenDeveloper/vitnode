@@ -1,8 +1,9 @@
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import z from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
+import { cacheStore } from "@/lib/cache";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import {
   withPagination,
@@ -10,12 +11,14 @@ import {
   zodPaginationQuery,
 } from "@/lib/with-pagination";
 import { json } from "@/modules/openapi";
+import { normalizeProgress, queueProgressKey } from "@/modules/queue/lib/progress";
 
 const QUEUE_STATUSES = [
   "pending",
   "processing",
   "completed",
   "failed",
+  "cancelled",
 ] as const;
 
 export const getQueueTasksRoute = buildRoute({
@@ -28,6 +31,7 @@ export const getQueueTasksRoute = buildRoute({
       query: zodPaginationQuery.extend({
         order: z.enum(["asc", "desc"]).optional(),
         orderBy: z.enum(["createdAt", "availableAt", "status"]).optional(),
+        search: z.string().max(200).optional(),
         status: z.string().optional(),
       }),
     },
@@ -41,6 +45,8 @@ export const getQueueTasksRoute = buildRoute({
               name: z.string(),
               queue: z.string(),
               status: z.enum(QUEUE_STATUSES),
+              revision: z.string(),
+              progress: z.number().nullable(),
               priority: z.number(),
               attempts: z.number(),
               maxAttempts: z.number(),
@@ -67,6 +73,7 @@ export const getQueueTasksRoute = buildRoute({
     const data = await withPagination({
       params: { query },
       c,
+      search: [core_queue.pluginId, core_queue.name, core_queue.queue],
       primaryCursor: core_queue.id,
       where: statuses.length ? inArray(core_queue.status, statuses) : undefined,
       // Named columns, never `payload`: for `send-email` it holds the rendered
@@ -81,6 +88,7 @@ export const getQueueTasksRoute = buildRoute({
             name: core_queue.name,
             queue: core_queue.queue,
             status: core_queue.status,
+            revision: sql<string>`${core_queue.updatedAt}::text`,
             priority: core_queue.priority,
             attempts: core_queue.attempts,
             maxAttempts: core_queue.maxAttempts,
@@ -104,6 +112,23 @@ export const getQueueTasksRoute = buildRoute({
       },
     });
 
-    return c.json(data);
+    const keys = data.edges.flatMap(row =>
+      row.status === "processing" && row.reservedAt
+        ? [queueProgressKey(row.id, row.reservedAt)]
+        : [],
+    );
+    const values = keys.length
+      ? await cacheStore(c).getSystemMany<number>(keys)
+      : [];
+    let index = 0;
+    const edges = data.edges.map(row => ({
+      ...row,
+      progress:
+        row.status === "processing" && row.reservedAt
+          ? normalizeProgress(values[index++])
+          : null,
+    }));
+
+    return c.json({ ...data, edges });
   },
 });

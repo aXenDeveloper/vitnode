@@ -34,6 +34,7 @@ export interface QueueTaskRow {
   attempts: number;
   availableAt: Date | string;
   completedAt: Date | null | string;
+  completedAt?: Date | null | string;
   createdAt: Date | string;
   id: number;
   lastError: null | string;
@@ -41,7 +42,9 @@ export interface QueueTaskRow {
   name: string;
   pluginId: string;
   priority: number;
+  progress?: null | number;
   queue: string;
+  revision?: string;
   reservedAt: Date | null | string;
   status: QueueStatus;
 }
@@ -102,5 +105,21 @@ export const cleanQueueTasks = async (
         method: "post",
         module: "admin/advanced/queue",
         path: "/clean",
+      }),
+  );
+
+export const manageQueueTask = async (body: {
+  action: "cancel" | "retry";
+  id: number;
+  revision: string;
+}): Promise<AdminMutationResult<{ id: number }>> =>
+  await runAdminJsonAction(
+    async () =>
+      await fetcherClient({
+        plugin: manifest.id,
+        args: { body },
+        method: "post",
+        module: "admin/advanced/queue",
+        path: "/manage",
       }),
   );

@@ -34,6 +34,7 @@ export interface QueueTaskDefinition<
   handler(
     c: Context<EnvVitNode>,
     payload: z.output<Schema>,
+    reportProgress?: (percent: number) => Promise<void>,
   ): Promise<void> | void;
   /**
    * Seconds a worker may hold a claimed task before it is treated as
@@ -77,6 +78,7 @@ export interface QueueTaskOptions<
   handler: (
     c: Context<EnvVitNode>,
     payload: z.output<Schema>,
+    reportProgress?: (percent: number) => Promise<void>,
   ) => Promise<void> | void;
   /**
    * Seconds a worker may hold a claimed task before it is treated as

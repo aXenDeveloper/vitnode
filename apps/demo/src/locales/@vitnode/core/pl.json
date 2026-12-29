@@ -141,14 +141,35 @@
           "name": "Zadanie",
           "queue": "Kolejka",
           "status": "Status",
-          "statusFilter": "Status"
+          "statusFilter": "Status",
+          "priority": "Priorytet",
+          "started": "Rozpoczęto",
+          "finished": "Zakończono",
+          "progress": "Postęp zadania"
         },
         "status": {
           "completed": "Ukończone",
           "failed": "Nieudane",
           "pending": "Oczekujące",
-          "processing": "Przetwarzanie"
-        }
+          "processing": "Przetwarzanie",
+          "cancelled": "Anulowane"
+        },
+        "retry": {
+          "label": "Ponów zadanie",
+          "title": "Ponowić zadanie {name} (#{id})?",
+          "description": "Sprawdź, czy poprzednia próba nie wywołała już skutków, np. wysłania wiadomości. Kolejna próba może je powtórzyć.",
+          "success": "Zlecono ponowną próbę",
+          "result": "Zadanie #{id} trafiło do kolejki."
+        },
+        "cancel": {
+          "label": "Anuluj zadanie",
+          "title": "Anulować zadanie {name} (#{id})?",
+          "description": "Zadanie nie zostanie wykonane. Dane wejściowe zostaną usunięte. Tej operacji nie można cofnąć.",
+          "success": "Anulowano zadanie",
+          "result": "Zadanie #{id} pozostanie w historii."
+        },
+        "error": "Nie udało się zmienić zadania",
+        "conflict": "Stan zadania uległ zmianie lub podobne zadanie jest już w kolejce. Sprawdź odświeżoną listę."
       }
     },
     "dashboard": {
@@ -452,7 +473,7 @@
         "search": "Wyszukiwanie",
         "services": "Usługi",
         "logs": "Przeglądarka logów",
-        "queue": "Kolejka",
+        "queue": "Zadania w tle",
         "ai": "Logi AI",
         "deletions": "Usunięcia kont",
         "issues": "{count, plural, one {# problem} few {# problemy} many {# problemów} other {# problemu}}"
@@ -475,7 +496,7 @@
       },
       "diagnostics": {
         "logs": "Każde ostrzeżenie i błąd zapisane przez API, od najnowszych.",
-        "queue": "Zadania w tle i to, co się z nimi stało.",
+        "queue": "Rozwiń zadanie, by sprawdzić szczegóły. Liczniki obejmują całą zachowaną historię.",
         "ai": "Każde zapytanie do AI z modelem, statusem i kosztem.",
         "deletions": "Każde żądanie usunięcia konta i jego wynik, jako dowód, że każde zostało obsłużone."
       },
@@ -620,7 +641,7 @@
             },
             "finished": {
               "title": "Wszystkie zakończone zadania",
-              "desc": "Ukończone i nieudane zadania."
+              "desc": "Zadania ukończone, nieudane i anulowane."
             }
           },
           "count": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}}",
@@ -8911,7 +8932,9 @@
           "deleted": "Usunięto akcję ostrzeżeń"
         },
         "queue": {
-          "cleaned": "Wyczyszczono kolejkę"
+          "cleaned": "Wyczyszczono kolejkę",
+          "retried": "Ponowiono zadanie",
+          "cancelled": "Anulowano zadanie"
         },
         "word_filter": {
           "created": "Dodano filtr słów",
@@ -9717,5 +9740,6 @@
   "@vitnode/core:profile_fields:can_view": "Wyświetlanie definicji pól profilu",
   "@vitnode/core:profile_fields:can_manage": "Zarządzanie polami profilu i ich kategoriami",
   "@vitnode/core:profile_fields:can_delete": "Usuwanie pustych kategorii, zarchiwizowanych pól profilu i ich odpowiedzi",
-  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról"
+  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról",
+  "@vitnode/core:queue:can_manage": "Ponawianie nieudanych zadań i anulowanie oczekujących"
 }
