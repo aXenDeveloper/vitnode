@@ -1,0 +1,71 @@
+---
+title: Moderate a forum
+description: Require approval for new topics, assign moderators and manage open discussions.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import rules from './forum-publishing.webp'
+import actions from './forum-actions.webp'
+
+## Require approval for new topics
+
+With **Edit and move forums, and set their policies**, open **AdminCP → Forum → Forums**.
+
+1. Find **Announcements** and choose **More actions → Publishing**.
+2. Under **Topics**, set **New posts** to **Wait for approval**. Leave **Comments** unchanged to keep the current reply policy.
+3. Choose **Save rules**. Moderators can [review submissions](/docs/dev/moderation/review-approvals) in **ModCP → Approvals**.
+
+<ImgDocs
+  className="*:max-w-full sm:max-w-sm"
+  src={rules}
+  alt="Publishing rules for Announcements before changing New posts from inherited immediate publishing"
+/>
+
+**Inherit** uses the parent forum's rules or the site defaults. **Edits to published posts** controls what happens when authors change an existing topic.
+
+## Grant moderators a forum
+
+In **AdminCP → Staff → Moderators**, [choose a moderator](/docs/dev/moderation/configure-moderators). Set permissions for **Topics** and **Comments** separately. For topics, give **Approve or reject topics waiting for review** to review them and **Edit topics** to edit them. **Comments** has the same two permissions for comments. Limit each permission to one forum or include its subforums.
+
+## Pin or close a topic
+
+Open the topic and choose **More topic actions** beside the title.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={actions}
+  alt="More topic actions with Pin topic, Close topic, Move topic, Edit and Report topic"
+/>
+
+- **Pin topic** keeps the topic first in its own forum. It requires **Edit topics** and leaves the combined feed unchanged. Choose **Unpin topic** to restore normal sorting.
+- **Close topic** stops replies. Moderators need **Close and reopen topics**. Those with **Comment in closed topics** can still reply.
+- **Reopen topic** allows replies again. Authors with **Allow closing own content** can reopen only topics they closed themselves.
+
+## Correct a topic's answer
+
+Moderators correct an answer the starter chose by mistake, or choose one for an abandoned question. [Turn on best answers](/docs/guides/forum/solutions#turn-on-best-answers-for-a-forum) for the forum first.
+
+1. In **AdminCP → Staff → Moderators**, give the moderator **Answers → Mark and unmark topic answers**. Limit it to one forum or include its subforums.
+2. On the topic, choose **Mark as answer** or **Unmark as answer** on a reply, then confirm. To move the answer to another reply, unmark it first.
+
+Moderators can do this in closed topics too, where the starter no longer can. Each change goes to the moderator log in **AdminCP → Staff → Moderators → Logs**, scoped to the forum, and the new answer's author is notified. A moderator out of the grant's forums sees no buttons and gets `403` from the API.
+
+## Close or hide a poll
+
+Moderators with **Polls** for a forum can **Close poll** or **Hide poll** on any poll there, from the poll itself. See [Moderate polls](/docs/guides/forum/polls#moderate-polls).
+
+## Staff badge on replies
+
+Replies by staff show a **Staff** badge next to the author's role, so readers can tell an official voice from a member's. There is nothing to turn on: it appears for everyone listed in **AdminCP → Staff → Moderators** or **Administrators**, by name or by role, and for members of a root role. Remove someone from the staff and the badge goes from all their replies.
+
+The badge tells every reader who can open the topic that its author is on your staff.
+
+## Close inactive topics automatically
+
+In **AdminCP → Forum → Forums**, edit the forum. Set **Close unpinned topics after inactivity** to 7, 30, 90 or 365 days and save. This applies to existing topics too. Each forum starts with **Off**, independently of its parent.
+
+The [cron runner](/docs/dev/cron) checks every 15 minutes. It closes up to 25 topics per interval setting on each run. Pinned, hidden and unpublished topics stay open. The timer starts at publication and restarts on a visible reply or a moderator reopening the topic. Editing a message does not restart it.
+
+Check the topic timeline for the close event. Choose **Reopen topic** to allow replies again. Switching the setting off leaves previously closed topics closed.

@@ -117,7 +117,7 @@ export const ContentTestStorage = () => {
           ) : upload.isPending ? (
             <SpinnerGapIcon
               aria-hidden
-              className="animate-spin"
+              className="motion-safe:animate-spin"
               data-slot="spinner"
             />
           ) : (

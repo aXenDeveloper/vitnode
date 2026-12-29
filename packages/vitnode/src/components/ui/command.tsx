@@ -98,7 +98,7 @@ function CommandInput({
         commandBar,
         "focus-within:border-ring @container",
         "in-data-[slot=popover-content]:bg-card dark:in-data-[slot=popover-content]:bg-input/30 in-data-[slot=popover-content]:text-card-foreground in-data-[slot=popover-content]:m-2 in-data-[slot=popover-content]:h-9 in-data-[slot=popover-content]:gap-2 in-data-[slot=popover-content]:rounded-md in-data-[slot=popover-content]:border in-data-[slot=popover-content]:px-2 in-data-[slot=popover-content]:shadow-xs",
-        "in-data-[slot=popover-content]:ease-fluid in-data-[slot=popover-content]:not-focus-within:border-input in-data-[slot=popover-content]:focus-within:outline-ring in-data-[slot=popover-content]:transition-[border-color,box-shadow] in-data-[slot=popover-content]:duration-150 in-data-[slot=popover-content]:focus-within:outline-1 motion-reduce:transition-none",
+        "in-data-[slot=popover-content]:not-focus-within:border-input in-data-[slot=popover-content]:focus-within:outline-ring in-data-[slot=popover-content]:focus-within:outline-1",
       )}
       data-slot="command-input-wrapper"
     >

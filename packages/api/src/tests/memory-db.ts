@@ -1540,7 +1540,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
       first?.kind === "word" &&
       first.value === "select" &&
       second?.kind === "word" &&
-      second.value === "pg_advisory_xact_lock";
+      // Shared holders of a lock with values wait for each other here too.
+      (second.value === "pg_advisory_xact_lock" ||
+        second.value === "pg_advisory_xact_lock_shared");
     if (!named) return undefined;
 
     return [

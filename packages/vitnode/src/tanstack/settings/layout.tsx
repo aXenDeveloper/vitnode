@@ -57,6 +57,7 @@ export const SettingsLayoutContent = ({
         <SettingsPanel
           available={{
             passkeys: config.passkeys,
+            sso: config.sso.length > 0,
             translation: translation?.enabled ?? false,
           }}
           extraEntries={preferences?.types.map(type => ({

@@ -144,9 +144,11 @@ function NavigationMenuList({
         onPointerLeave?.(event);
       }}
       onPointerOver={event => {
-        pointerInsideRef.current = true;
-        const item = itemUnder(event.target);
-        if (item) moveHighlightTo(item);
+        if (event.pointerType !== "touch") {
+          pointerInsideRef.current = true;
+          const item = itemUnder(event.target);
+          if (item) moveHighlightTo(item);
+        }
         onPointerOver?.(event);
       }}
       ref={node => {
@@ -249,7 +251,7 @@ function NavigationMenuPositioner({
         <NavigationMenuPrimitive.Popup
           className={cn(
             popupSurfaceClassName,
-            "ease-fluid relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-xl transition-[opacity,scale,width,height] duration-200 outline-none data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none",
+            "ease-fluid relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-xl transition-[opacity,scale,width,height] duration-(--motion-popup-enter) outline-none data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-(--motion-popup-exit) data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none",
             popupExitEaseClassName,
           )}
         >

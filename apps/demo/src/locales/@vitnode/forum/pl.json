@@ -1,0 +1,31 @@
+{
+  "@vitnode/forum": {
+    "containers": {
+      "forums": {
+        "fields": {
+          "redirectUrl": "Adres przekierowania (https://… lub /ścieżka)",
+          "autoClose": "Zamknij nieprzypięte tematy po okresie bezczynności"
+        },
+        "enums": {
+          "autoClose": {
+            "off": "Wyłączone",
+            "week": "7 dni",
+            "month": "30 dni",
+            "quarter": "90 dni",
+            "year": "365 dni"
+          }
+        }
+      }
+    },
+    "forums": {
+      "redirect": "Przejdź do {destination}"
+    },
+    "topics": {
+      "detail": {
+        "staff_badge": "Zespół",
+        "staff_failed": "Nie udało się sprawdzić, kto należy do zespołu, więc może brakować niektórych oznaczeń.",
+        "staff_retry": "Spróbuj ponownie"
+      }
+    }
+  }
+}

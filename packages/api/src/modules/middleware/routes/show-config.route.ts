@@ -19,6 +19,7 @@ export const routeMiddleware = buildRoute({
     return c.json(
       {
         ai: { models: c.get("ai").models() },
+        integrations: c.get("core").integrations?.length ? true : undefined,
         isEmail: !!c.get("core").email?.adapter,
         passkeys: c.get("core").authorization.passkeys.enabled,
         password: c.get("core").authorization.password.enabled,
