@@ -224,7 +224,7 @@ export const AdminUpdateSecurityPill = () => {
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
         aria-label={label}
-        className="bg-destructive/10 text-destructive hover:bg-destructive/15 aria-expanded:bg-destructive/15 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-97"
+        className="bg-destructive/10 text-destructive hover:bg-destructive/15 aria-expanded:bg-destructive/15 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 motion-safe:active:scale-97"
       >
         <ShieldWarningIcon aria-hidden className="size-4" weight="duotone" />
         <span aria-hidden className="tabular-nums sm:hidden">

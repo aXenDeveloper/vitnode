@@ -253,6 +253,7 @@ export const ContentCommentItem = <TRecord,>({
                   />
                 )}
               </span>
+              {options.render?.authorMeta?.(record)}
               <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
                 {date ? (
                   <>
@@ -549,20 +550,109 @@ export const ContentCommentsLiveStatus = ({
   );
 };
 
+const CommentsClosedNotice = ({ className }: { className?: string }) => {
+  const t = useTranslations("core.comments");
+
+  return (
+    <div
+      className={cn(
+        "bg-card text-card-foreground flex min-w-0 items-start gap-3 rounded-2xl border p-4",
+        className,
+      )}
+      role="status"
+    >
+      <LockIcon
+        aria-hidden="true"
+        className="text-muted-foreground mt-0.5 size-5 shrink-0"
+        weight="duotone"
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className="font-semibold text-balance">{t("closed.title")}</h3>
+        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+          {t("closed.desc")}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+type ComposerState = "closed" | "open" | "opening";
+
+/** The field that opens the form, and the form in its place. */
+const ComposerReveal = ({
+  hideLabel,
+  onStateChange,
+  state,
+}: {
+  hideLabel: boolean;
+  onStateChange: (state: ComposerState) => void;
+  state: ComposerState;
+}) => {
+  const t = useTranslations("core.comments");
+  const [formKey, setFormKey] = React.useState(0);
+
+  return (
+    <CommentReveal>
+      {state === "closed" ? (
+        <CommentRevealPanel key="field">
+          <Button
+            className="text-muted-foreground h-auto w-full justify-start py-3 font-normal"
+            onClick={() => {
+              void openContentCommentComposer(() => {
+                onStateChange("opening");
+              });
+            }}
+            onFocus={preloadContentCommentComposer}
+            onPointerEnter={preloadContentCommentComposer}
+            variant="outline"
+          >
+            <PencilIcon aria-hidden="true" weight="duotone" />
+            {t("compose.open")}
+          </Button>
+        </CommentRevealPanel>
+      ) : (
+        <CommentRevealPanel key="form">
+          <ContentCommentComposer
+            autoFocus={state === "opening"}
+            hideLabel={hideLabel}
+            key={formKey}
+            label={t("form.body_label")}
+            mode="create"
+            onCancel={() => {
+              onStateChange("closed");
+            }}
+            onDone={() => {
+              onStateChange("open");
+              setFormKey(formKey + 1);
+            }}
+            parentId={null}
+          />
+        </CommentRevealPanel>
+      )}
+    </CommentReveal>
+  );
+};
+
 /**
  * The new-comment card: the composer for a visitor who may comment (with a
  * "closed" line when they comment under a closed record as a moderator), a
- * "closed" note when the record is closed to them, the access notice when
- * commenting is locked, or nothing for a guest or when the thread has no
- * `create`.
+ * "closed" note when the record is closed to them (nothing with
+ * `hideClosedNotice`), the access notice when commenting is locked, or nothing
+ * for a guest or when the thread has no `create`.
  */
 export const ContentCommentsComposer = ({
   className,
+  hideClosedNotice = false,
   hideLabel = false,
   onOpenChange,
   showTitle = true,
 }: {
   className?: string;
+  /**
+   * Shows nothing instead of the "Comments are closed" note to visitors the
+   * record is closed to. For pages that already mark it as closed.
+   */
+  hideClosedNotice?: boolean;
   hideLabel?: boolean;
   /** Called when the form opens and closes, also when it unmounts open. */
   onOpenChange?: (open: boolean) => void;
@@ -570,10 +660,7 @@ export const ContentCommentsComposer = ({
 }) => {
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
-  const [state, setState] = React.useState<"closed" | "open" | "opening">(
-    "closed",
-  );
-  const [formKey, setFormKey] = React.useState(0);
+  const [state, setState] = React.useState<ComposerState>("closed");
   const isRestricted = useIsPostingRestricted();
   const isOpen = state !== "closed";
 
@@ -587,27 +674,11 @@ export const ContentCommentsComposer = ({
   }, [isOpen, onOpenChange]);
 
   if (!comments.features.create) return null;
-  if (comments.closedToViewer) {
-    return (
-      <div
-        className={cn(
-          "bg-card text-card-foreground flex min-w-0 items-start gap-3 rounded-2xl border p-4",
-          className,
-        )}
-        role="status"
-      >
-        <LockIcon
-          aria-hidden="true"
-          className="text-muted-foreground mt-0.5 size-5 shrink-0"
-          weight="duotone"
-        />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="font-semibold text-balance">{t("closed.title")}</h3>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {t("closed.desc")}
-          </p>
-        </div>
-      </div>
+  if (comments.closedToViewer || (hideClosedNotice && comments.closedPending)) {
+    // Nothing holds the place while the permissions load: for most visitors
+    // nothing follows. `ContentCommentsSection` keeps a late composer below.
+    return hideClosedNotice ? null : (
+      <CommentsClosedNotice className={className} />
     );
   }
   // Only while nothing is being written: an open form keeps its text and says
@@ -638,44 +709,11 @@ export const ContentCommentsComposer = ({
       ) : comments.commentLocked ? (
         <ContentAccessRequired headingLevel="h3" kind="comment" />
       ) : (
-        <CommentReveal>
-          {state === "closed" ? (
-            <CommentRevealPanel key="field">
-              <Button
-                className="text-muted-foreground h-auto w-full justify-start py-3 font-normal"
-                onClick={() => {
-                  void openContentCommentComposer(() => {
-                    setState("opening");
-                  });
-                }}
-                onFocus={preloadContentCommentComposer}
-                onPointerEnter={preloadContentCommentComposer}
-                variant="outline"
-              >
-                <PencilIcon aria-hidden="true" weight="duotone" />
-                {t("compose.open")}
-              </Button>
-            </CommentRevealPanel>
-          ) : (
-            <CommentRevealPanel key="form">
-              <ContentCommentComposer
-                autoFocus={state === "opening"}
-                hideLabel={hideLabel}
-                key={formKey}
-                label={t("form.body_label")}
-                mode="create"
-                onCancel={() => {
-                  setState("closed");
-                }}
-                onDone={() => {
-                  setState("open");
-                  setFormKey(formKey + 1);
-                }}
-                parentId={null}
-              />
-            </CommentRevealPanel>
-          )}
-        </CommentReveal>
+        <ComposerReveal
+          hideLabel={hideLabel}
+          onStateChange={setState}
+          state={state}
+        />
       )}
     </div>
   );
@@ -1355,6 +1393,9 @@ const CommentsLoadError = () => {
 
 const CommentsEmpty = () => {
   const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+  // No invitation to write where this visitor can't, or may not be able to.
+  const isClosed = comments.closedToViewer || comments.closedPending;
 
   return (
     <Empty className="border">
@@ -1362,8 +1403,12 @@ const CommentsEmpty = () => {
         <EmptyMedia variant="icon">
           <ChatIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
-        <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
-        <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+        <EmptyTitle render={<h3 />}>
+          {t(isClosed ? "empty.closed_title" : "empty.title")}
+        </EmptyTitle>
+        {isClosed ? null : (
+          <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+        )}
       </EmptyHeader>
     </Empty>
   );
@@ -1405,12 +1450,14 @@ const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
 const ContentCommentsSection = ({
   className,
   display,
+  hideClosedNotice,
   hideTitle,
   id,
   title,
 }: {
   className?: string;
   display: AnyCommentsDisplay;
+  hideClosedNotice?: boolean;
   hideTitle?: boolean;
   id: null | string;
   title?: React.ReactNode;
@@ -1422,7 +1469,11 @@ const ContentCommentsSection = ({
   // Newest first puts the composer above the list, where new comments land.
   // Moving it remounts it and loses the text, so it waits until its form closes.
   const hasList = comments.status === "success" && comments.tree.length > 0;
-  const belongsOnTop = useSavedCommentSort() === "newest" && hasList;
+  // A composer that turns up after the page did stays below the list, where it
+  // moves no comment: with the notice hidden, nothing holds its place.
+  const [isLate, setIsLate] = React.useState(false);
+  if (!isLate && hideClosedNotice && comments.closedPending) setIsLate(true);
+  const belongsOnTop = useSavedCommentSort() === "newest" && hasList && !isLate;
   const [isComposing, setIsComposing] = React.useState(false);
   const [isPlacedOnTop, setIsPlacedOnTop] = React.useState(belongsOnTop);
   if (!isComposing && isPlacedOnTop !== belongsOnTop) {
@@ -1439,6 +1490,7 @@ const ContentCommentsSection = ({
       data-sort-composer={composerOnTop ? "" : undefined}
     >
       <ContentCommentsComposer
+        hideClosedNotice={hideClosedNotice}
         hideLabel
         onOpenChange={setIsComposing}
         showTitle={false}
@@ -1569,6 +1621,7 @@ const ContentCommentsSection = ({
 export const ContentComments = <TRecord, TId extends ContentId>({
   className,
   comments,
+  hideClosedNotice,
   hideTitle,
   id = "comments",
   title,
@@ -1577,6 +1630,11 @@ export const ContentComments = <TRecord, TId extends ContentId>({
   className?: string;
   /** From `useContentComments`. */
   comments: ContentCommentsController<TRecord, TId>;
+  /**
+   * Shows nothing instead of the "Comments are closed" note to visitors the
+   * record is closed to. For pages that already mark it as closed.
+   */
+  hideClosedNotice?: boolean;
   /**
    * Hides the "N comments" heading on screen; screen readers still get it as
    * the section's name. For pages that already show the count elsewhere.
@@ -1602,6 +1660,7 @@ export const ContentComments = <TRecord, TId extends ContentId>({
       <ContentCommentsSection
         className={className}
         display={display as AnyCommentsDisplay}
+        hideClosedNotice={hideClosedNotice}
         hideTitle={hideTitle}
         id={id}
         title={title}
