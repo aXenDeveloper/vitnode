@@ -106,7 +106,12 @@ const ForwardDialog = ({
   };
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={isOpen}>
+    <Dialog
+      onOpenChange={next => {
+        if (!isPending) onOpenChange(next);
+      }}
+      open={isOpen}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("forward.title")}</DialogTitle>
@@ -146,7 +151,7 @@ const ForwardDialog = ({
           />
         </div>
         <DialogFooter>
-          <DialogCancel />
+          <DialogCancel disabled={isPending} />
           <Button
             disabled={selected.size === 0}
             isLoading={isPending}

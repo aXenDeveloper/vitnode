@@ -37,17 +37,20 @@ import { useGroupAction } from "./use-group-action";
 
 const InviteForm = ({
   conversation,
+  isSending,
   onDone,
+  setIsSending,
 }: {
   conversation: Conversation;
+  isSending: boolean;
   onDone: () => void;
+  setIsSending: (isSending: boolean) => void;
 }) => {
   const t = useTranslations("@vitnode/chats.group.invites");
   const errorText = useChatsErrorText();
   const queryClient = useQueryClient();
   const viewerId = useViewerId() ?? 0;
   const [people, setPeople] = React.useState<ContentPublicPerson[]>([]);
-  const [isSending, setIsSending] = React.useState(false);
   const seats =
     (conversation.maxMembers ?? Infinity) - conversation.memberCount;
 
@@ -97,7 +100,7 @@ const InviteForm = ({
         people={people}
       />
       <DialogFooter>
-        <DialogCancel />
+        <DialogCancel disabled={isSending} />
         <Button
           disabled={people.length === 0}
           isLoading={isSending}
@@ -191,6 +194,7 @@ export const InvitesSection = ({
 }) => {
   const t = useTranslations("@vitnode/chats.group.invites");
   const [isOpen, setIsOpen] = React.useState(false);
+  const [isSending, setIsSending] = React.useState(false);
   const { maxMembers, memberCount } = conversation;
   const isFull = maxMembers !== null && memberCount >= maxMembers;
 
@@ -217,7 +221,12 @@ export const InvitesSection = ({
         </p>
       ) : null}
       <OpenInvites conversation={conversation} />
-      <Dialog onOpenChange={setIsOpen} open={isOpen}>
+      <Dialog
+        onOpenChange={next => {
+          if (!isSending) setIsOpen(next);
+        }}
+        open={isOpen}
+      >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("invite")}</DialogTitle>
@@ -225,9 +234,11 @@ export const InvitesSection = ({
           </DialogHeader>
           <InviteForm
             conversation={conversation}
+            isSending={isSending}
             onDone={() => {
               setIsOpen(false);
             }}
+            setIsSending={setIsSending}
           />
         </DialogContent>
       </Dialog>

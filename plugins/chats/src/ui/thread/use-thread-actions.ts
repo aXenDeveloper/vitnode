@@ -193,22 +193,19 @@ export const useThreadActions = ({
     saveEdit: async (
       { id, version }: ChatMessage,
       body: RichTextDocument,
-    ): Promise<boolean> => {
+    ): Promise<ChatMessage | null> => {
       try {
-        placeMessage(
-          queryClient,
-          viewerId,
-          await editMessage(
-            { conversationId, messageId: id },
-            { body, version },
-          ),
+        const saved = await editMessage(
+          { conversationId, messageId: id },
+          { body, version },
         );
+        placeMessage(queryClient, viewerId, saved);
 
-        return true;
+        return saved;
       } catch (error) {
         fail(tComposer("edit.failed"), error);
 
-        return false;
+        return null;
       }
     },
 

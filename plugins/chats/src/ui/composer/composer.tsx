@@ -72,7 +72,10 @@ export interface ComposerProps {
   /** Starts editing the viewer's last message. `false` when there is none. */
   onEditLast?: () => boolean;
   onRemoveContext?: () => void;
-  /** Resolves to whether the change was saved. */
+  /**
+   * Resolves to whether the change was saved. `onCancelEdit` follows, unless
+   * the member has typed on or left that message by then.
+   */
   onSaveEdit?: (id: number, body: RichTextDocument) => Promise<boolean>;
   onSend: (message: { body: RichTextDocument; files: ChatFile[] }) => void;
   profile: undefined | ViewerProfile;
@@ -158,7 +161,10 @@ export const Composer = ({
   // Editing borrows the field: the draft stays stored and comes back after.
   const editId = edit?.id ?? null;
   const shownEdit = React.useRef<null | number>(null);
+  /** Something other than what is being saved is in the field. */
+  const hasMovedOn = React.useRef(false);
   const swapBody = useStableCallback(() => {
+    hasMovedOn.current = true;
     const stored = readDraft(target)?.body ?? null;
     if (!edit) knownBody.current = stored;
     const next = edit ? edit.body : stored;
@@ -205,6 +211,7 @@ export const Composer = ({
 
   const change = (next: null | RichTextDocument) => {
     setBody(next);
+    hasMovedOn.current = true;
     if (edit) return;
     keepDraft(next);
     if (bodyToText(next).trim() === "") typing.current?.stop();
@@ -218,9 +225,14 @@ export const Composer = ({
     if (edit) {
       if (!onSaveEdit) return;
       setIsSaving(true);
-      void onSaveEdit(edit.id, message).finally(() => {
-        setIsSaving(false);
-      });
+      hasMovedOn.current = false;
+      void onSaveEdit(edit.id, message)
+        .then(isSaved => {
+          if (isSaved && !hasMovedOn.current) onCancelEdit?.();
+        })
+        .finally(() => {
+          setIsSaving(false);
+        });
 
       return;
     }

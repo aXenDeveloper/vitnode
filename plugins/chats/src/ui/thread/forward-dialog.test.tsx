@@ -78,3 +78,32 @@ it("repeats a failed forward under the same key and a new one under another", as
   expect(keys[1]).toBe(keys[0]);
   expect(keys[2]).not.toBe(keys[0]);
 });
+
+it("stays open while it is sending", async () => {
+  stubApi({
+    [FORWARD]: async () => await new Promise(() => undefined),
+    "GET inbox": {
+      conversations: [conversation({ id: 11, name: "Team" })],
+      invites: [],
+      nextCursor: null,
+      people: {},
+    },
+  });
+  const onOpenChange = vi.fn<(isOpen: boolean) => void>();
+  render(
+    <ForwardDialog
+      isOpen
+      message={message(1)}
+      onOpenChange={onOpenChange}
+      viewerId={VIEWER}
+    />,
+    { wrapper: createBrowser().wrapper },
+  );
+  await settle();
+  fireEvent.click(screen.getByText("Team"));
+  fireEvent.click(screen.getByRole("button", { name: /^Forward/ }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: /close$/ }));
+
+  expect(onOpenChange).not.toHaveBeenCalled();
+});

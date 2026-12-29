@@ -505,10 +505,15 @@ export const ThreadView = ({
                 }}
                 onSaveEdit={async (_id, body) => {
                   if (!editing) return false;
-                  const isSaved = await actions.saveEdit(editing, body);
-                  if (isSaved) compose.setEditing(null);
+                  const saved = await actions.saveEdit(editing, body);
+                  // The next save has to build on this one.
+                  if (saved) {
+                    compose.setEditing(now =>
+                      now?.id === saved.id ? saved : now,
+                    );
+                  }
 
-                  return isSaved;
+                  return saved !== null;
                 }}
                 onSend={({ body, files }) => {
                   actions.send({
