@@ -1,0 +1,39 @@
+name: Check formatting on the coordinated drafts
+on:
+  pull_request:
+    types: [opened]
+    branches: [canary]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.head_ref == 'feat/platform-ux-20261229' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Report formatting differences
+        run: |
+          set -eu
+          base=5ead57a14c1671c4a86285f9fb8ff34fae424cfe
+          git fetch --no-tags --depth=1 origin "$base"
+          for branch in feat/background-jobs-manager-20261229 audit/permission-consistency-20261229 perf/query-batching-20261229 feat/developer-experience-20261229 feat/platform-ux-20261229; do
+            git fetch --no-tags --depth=1 origin "refs/heads/$branch"
+            sha=$(git rev-parse FETCH_HEAD)
+            echo "BRANCH $branch $sha"
+            git checkout --detach "$sha"
+            git diff --name-only -z "$base" "$sha" -- '*.ts' '*.tsx' '*.mjs' | xargs -0 -r ./node_modules/.bin/oxfmt --write
+            node --input-type=module <<'JS'
+          import {execFileSync} from "node:child_process";
+          import {readFileSync} from "node:fs";
+          for (const p of execFileSync("git", ["diff","--name-only","--","*.ts","*.tsx","*.mjs"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) {
+            const c=readFileSync(p,"utf8");
+            for (let i=0;i<c.length;i+=2000) console.log("FORMATTED "+JSON.stringify([p,c.slice(i,i+2000)]));
+          }
+          JS
+            git restore --worktree -- '*.ts' '*.tsx' '*.mjs'
+          done
