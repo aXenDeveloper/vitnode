@@ -25,6 +25,12 @@ import { useTranslations } from "use-intl";
 import { type Board, leaderboardHref } from "@/leaderboards";
 import { manifest } from "@/manifest.gen";
 
+const medalTone = (rank: number) => {
+  if (rank === 1) return "text-warn";
+  if (rank === 2) return "text-muted-foreground";
+  return "text-primary";
+};
+
 const Ranking = ({ metric, period, limit }: Board & { limit?: number }) => {
   const t = useTranslations("@vitnode/forum.leaderboards");
   const formatter = countFormatter(useLocale(), false);
@@ -94,13 +100,7 @@ const Ranking = ({ metric, period, limit }: Board & { limit?: number }) => {
                   <MedalIcon
                     aria-hidden
                     weight="duotone"
-                    className={
-                      row.rank === 1
-                        ? "size-6 shrink-0 text-warn"
-                        : row.rank === 2
-                          ? "size-6 shrink-0 text-muted-foreground"
-                          : "size-6 shrink-0 text-primary"
-                    }
+                    className={`${medalTone(row.rank)} size-6 shrink-0`}
                   />
                 ) : (
                   <span className="size-6 shrink-0" />
