@@ -158,7 +158,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         }
       >
         {filter.triggerIcon ?? <FunnelSimpleIcon aria-hidden />}
-        {filter.label}
+        <span className="min-w-0 truncate">{filter.label}</span>
         <ValueSwap className="-ms-1.5 min-w-0" swapKey={selected.join(",")}>
           {selected.length > 0 && (
             <span className="flex min-w-0 items-center gap-2 ps-2">
@@ -192,7 +192,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         align="start"
         className="w-max max-w-[min(--spacing(96),var(--available-width))] min-w-56 p-0"
       >
-        <Command shouldFilter={!isAsync}>
+        <Command label={filter.label} shouldFilter={!isAsync}>
           <CommandInput
             onValueChange={isAsync ? picker.search : undefined}
             placeholder={filter.label}
@@ -239,7 +239,9 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                             tabIndex={-1}
                           />
                         )}
-                        <span>{option.label}</span>
+                        <span className="min-w-0 wrap-anywhere whitespace-normal">
+                          {option.label}
+                        </span>
                       </CommandItem>
                     );
                   })}

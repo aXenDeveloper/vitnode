@@ -38,6 +38,18 @@ const Table = () => {
   );
 };
 
+it("applies pending searches immediately when Enter is pressed", async () => {
+  render(<Table />);
+  const box = screen.getByRole<HTMLInputElement>("searchbox");
+
+  fireEvent.change(box, { target: { value: "jane" } });
+  await act(async () => {
+    fireEvent.keyDown(box, { key: "Enter" });
+    await Promise.resolve();
+  });
+  expect(screen.getByRole("status").textContent).toBe("search=jane");
+});
+
 it("keeps a term too short to search for, and still follows the URL", async () => {
   render(<Table />);
   const box = screen.getByRole<HTMLInputElement>("searchbox");

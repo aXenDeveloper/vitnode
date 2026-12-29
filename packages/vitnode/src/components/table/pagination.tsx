@@ -129,8 +129,8 @@ const CursorPaginationDataTable = ({
   };
 
   return (
-    <Pagination className="mx-0 w-auto justify-end">
-      <PaginationContent>
+    <Pagination className="mx-0 w-auto min-w-0 justify-end">
+      <PaginationContent className="flex-wrap justify-end">
         <PaginationItem>
           <PaginationPrevious
             text={t("previous")}
@@ -173,8 +173,8 @@ const NumberedPaginationDataTable = ({
       : disabledStepProps;
 
   return (
-    <Pagination className="mx-0 w-auto justify-end">
-      <PaginationContent>
+    <Pagination className="mx-0 w-auto min-w-0 justify-end">
+      <PaginationContent className="flex-wrap justify-end">
         <PaginationItem>
           <PaginationPrevious
             text={t("previous")}
@@ -182,7 +182,7 @@ const NumberedPaginationDataTable = ({
           />
         </PaginationItem>
 
-        <PaginationItem className="@lg:hidden">
+        <PaginationItem className="@3xl:hidden">
           <span className="text-muted-foreground px-2 text-sm tabular-nums">
             {t("page_of", { page, total: totalPages })}
           </span>
@@ -191,7 +191,7 @@ const NumberedPaginationDataTable = ({
         {tablePageWindow({ current: page, total: totalPages }).map(
           (slot, index) => (
             <PaginationItem
-              className="hidden @lg:block"
+              className="hidden @3xl:block"
               key={
                 slot === "ellipsis"
                   ? `gap-${index === 1 ? "start" : "end"}`
@@ -277,6 +277,7 @@ export const PaginationDataTable = ({
   /** Available row counts, in addition to the current page size. */
   pageSizeOptions?: readonly number[];
 }) => {
+  const t = useTranslations("core.global");
   const { committedSearchParams, isPending, navigate, searchParams } =
     useDataTableUrl();
   const isCursor = currentPage === null && hasTableCursor(searchParams);
@@ -295,7 +296,7 @@ export const PaginationDataTable = ({
       <div
         aria-busy={isPending}
         className={cn(
-          "flex w-full gap-4 px-4 pt-3 pb-1.5",
+          "flex w-full flex-wrap gap-3 px-4 pt-3 pb-1.5",
           showCursorPagination || showNumberedPagination
             ? "flex-col @2xl:flex-row @2xl:items-center @2xl:justify-between"
             : "flex-wrap items-center justify-between",
@@ -314,13 +315,18 @@ export const PaginationDataTable = ({
           />
         </p>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 @2xl:justify-end @2xl:gap-6">
-          <PageSizeSelectDataTable
-            navigate={navigate}
-            pageSize={pageSize}
-            pageSizeOptions={pageSizeOptions}
-            searchParams={searchParams}
-          />
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 @2xl:justify-end @2xl:gap-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span aria-hidden className="text-muted-foreground text-sm">
+              {t("rows_per_page")}
+            </span>
+            <PageSizeSelectDataTable
+              navigate={navigate}
+              pageSize={pageSize}
+              pageSizeOptions={pageSizeOptions}
+              searchParams={searchParams}
+            />
+          </div>
 
           {showCursorPagination && (
             <CursorPaginationDataTable

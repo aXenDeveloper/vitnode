@@ -1,6 +1,8 @@
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { LayoutGroup } from "motion/react";
 import React from "react";
+import { useTranslations } from "use-intl";
 
 import type {
   ColumnDef,
@@ -10,6 +12,7 @@ import type {
 } from "./data-table-content";
 
 import { MotionFeatures } from "../motion-features";
+import { Button } from "../ui/button";
 import { Table, TableBody } from "../ui/table";
 import { TooltipGroup } from "../ui/tooltip";
 import { useColumnGlideDataTable } from "./column-motion";
@@ -46,6 +49,7 @@ import {
   SelectionProviderDataTable,
   SelectRowDataTable,
 } from "./selection";
+import { withTablePageNumber } from "./url-state";
 
 interface ExpansionColumnDataTable<T extends DataTableTMin> {
   canExpand: (row: T) => boolean;
@@ -112,6 +116,29 @@ const withControlColumns = <T extends DataTableTMin>({
   ...(expansion ? [expandColumn(expansion)] : []),
   ...columns,
 ];
+
+const ClearTableFilters = ({
+  filters,
+  search,
+}: Pick<DataTableProps<DataTableTMin>, "filters" | "search">) => {
+  const t = useTranslations("core.global");
+  const { isPending, navigate, searchParams } = useDataTableUrl();
+  const next = new URLSearchParams(searchParams);
+  if (search) next.delete("search");
+  for (const filter of filters ?? []) next.delete(filter.id);
+
+  return (
+    <Button
+      isLoading={isPending}
+      onClick={() => navigate(withTablePageNumber(next, 1))}
+      type="button"
+      variant="outline"
+    >
+      <ArrowCounterClockwiseIcon aria-hidden />
+      {t("clear_filters")}
+    </Button>
+  );
+};
 
 const ToolbarDataTable = ({
   filters,
@@ -264,7 +291,15 @@ export function ContentDataTable<T extends DataTableTMin>({
       return (
         <EmptyBodyDataTable
           colSpan={allColumns.length}
-          customNoResults={customNoResults}
+          customNoResults={{
+            ...customNoResults,
+            footer:
+              customNoResults?.footer ??
+              ((search && searchParams.has("search")) ||
+              filters?.some(filter => searchParams.has(filter.id)) ? (
+                <ClearTableFilters filters={filters} search={search} />
+              ) : null),
+          }}
         />
       );
     }

@@ -8,7 +8,7 @@ function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "[&:is(.border,.border-2)]:bg-background [&:is(.border,.border-2)]:text-foreground dark:[&:is(.border,.border-2)]:bg-foreground/2 flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-5 rounded-xl border-dashed px-6 pt-12 pb-13 text-center text-sm",
+        "[&:is(.border,.border-2)]:bg-background [&:is(.border,.border-2)]:text-foreground dark:[&:is(.border,.border-2)]:bg-foreground/2 flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-5 rounded-xl border-dashed px-4 py-8 sm:px-6 sm:py-12 text-center text-sm",
         className,
       )}
       data-slot="empty"
@@ -22,7 +22,7 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex w-full max-w-108 flex-col items-center gap-1",
+        "flex w-full max-w-108 min-w-0 flex-col items-center gap-1.5",
         className,
       )}
       data-slot="empty-header"
@@ -76,7 +76,7 @@ function EmptyTitle({
     props: mergeProps<"h3">(
       {
         className: cn(
-          "max-w-full text-sm font-medium text-balance wrap-anywhere",
+          "max-w-full text-base font-semibold text-balance wrap-anywhere",
           className,
         ),
       },
@@ -97,7 +97,7 @@ function EmptyDescription({
   return (
     <div
       className={cn(
-        "text-muted-foreground [&>a:hover]:text-primary max-w-full text-sm/relaxed text-balance wrap-anywhere [&>a]:underline [&>a]:underline-offset-4",
+        "text-muted-foreground [&>a:hover]:text-primary max-w-full text-sm/relaxed text-pretty wrap-anywhere [&>a]:underline [&>a]:underline-offset-4",
         className,
       )}
       data-slot="empty-description"
