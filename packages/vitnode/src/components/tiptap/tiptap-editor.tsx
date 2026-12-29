@@ -417,7 +417,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
           <div className={editorPanelClass}>
             <ReusableUploadsBar editor={editor} />
             <TipTapDragHandle editor={editor} />
-            <QuickAskPopover editor={editor} />
+            <QuickAskPopover editor={editor} mentionsEnabled={mentionsEnabled} />
             <EditorContent
               className="w-full min-w-full cursor-text"
               editor={editor}
