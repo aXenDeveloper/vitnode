@@ -14,7 +14,7 @@ jobs:
       max-parallel: 5
       fail-fast: false
       matrix:
-        include: [{"pr":1069,"sha":"0892025de8657602f174c4c5628d2c220d825b69"}]
+        include: [{"pr":1078,"sha":"d37cc128f2d822467349a209db6ec3fcfa026473"}]
     services:
       postgres:
         image: postgres:17
@@ -86,5 +86,8 @@ jobs:
           done
           curl -sS -X POST -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -d '{"name":"Alex","email":"test@test.com","password":"Test123!","language":"en"}' http://localhost:8000/api/@vitnode/core/users/sign_up -o /dev/null -w '%{http_code}'
           export ROLE_ID="$(psql "$POSTGRES_URL" -Atc 'select "roleId" from core_users order by id limit 1')"
-          
+          psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO core_page_layouts ("pageId", zones) VALUES ('blog:article', '{"header":[{"id":"slides","type":"blog:article-carousel","data":{"limit":5}},{"id":"picks","type":"blog:featured-articles","data":{"categoryId":1,"limit":3}}],"sidebar-top":[{"id":"new","type":"blog:latest-articles","data":{"limit":3}}]}');
+          SQL
+          bun run demo:seed --only blog --api http://localhost:8000 > "$RUNNER_TEMP/seed.log" || tail -8 "$RUNNER_TEMP/seed.log"
           node ../harness/.review/screens.mjs
