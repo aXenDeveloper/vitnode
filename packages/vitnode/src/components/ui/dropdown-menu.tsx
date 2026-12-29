@@ -236,9 +236,9 @@ function DropdownMenuCheckboxItem({
 }
 
 /** Holds a single selection shared by its radio items. */
-function DropdownMenuRadioGroup<Value>({
+function DropdownMenuRadioGroup({
   ...props
-}: MenuPrimitive.RadioGroup.Props<Value>) {
+}: React.ComponentProps<typeof MenuPrimitive.RadioGroup>) {
   return (
     <MenuPrimitive.RadioGroup
       data-slot="dropdown-menu-radio-group"
