@@ -7937,6 +7937,21 @@
           "mobile": "Mobile bottom bar",
           "has_errors": "Has problems to fix"
         },
+        "layout": {
+          "title": "Dropdown layout",
+          "tip": "Start a group on its first link. Drag links below it to include them. One featured card can appear on the right of each dropdown.",
+          "link": "Link",
+          "group": "Start group",
+          "featured": "Featured card",
+          "heading": "Group heading",
+          "group_name": "Group · {heading}",
+          "image": "Card image",
+          "image_error": "The image didn’t load. Replace it or remove it to show the icon.",
+          "image_tip": "The image fills the card behind the text. Uploads are public. Save changes to update the menu.",
+          "upload_error": "This image couldn’t be read. Choose another JPEG, PNG or WebP.",
+          "replace_image": "Drop or choose a replacement image",
+          "remove_image": "Remove image"
+        },
         "inspector": {
           "empty_title": "No link selected",
           "empty_desc": "Select a link to edit its label, destination and icon.",
@@ -8040,6 +8055,9 @@
           "label_over_limit": "Too long: {count} characters. The limit is {max}.",
           "description_over_limit": "Too long: {count} characters. The limit is {max}.",
           "href_empty": "Enter a destination.",
+          "heading_required": "Enter a group heading in {language}.",
+          "duplicate_feature": "This dropdown already has a featured card. Change one card to a link.",
+          "image_invalid": "Upload another image or remove this one.",
           "href_invalid": "Use a path that starts with / or an https:// address, without spaces.",
           "href_too_long": "Too long. The limit is {max} characters.",
           "icon_unknown": "This icon isn’t available. Choose another one.",
