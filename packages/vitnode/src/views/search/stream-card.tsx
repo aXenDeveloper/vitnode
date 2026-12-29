@@ -48,14 +48,14 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
       : body;
   const excerpt = searchSnippetAround(text, pattern, 420);
   const { replies, views } = item.preview ?? {};
+  const hasStats = replies !== undefined || views !== undefined;
   const compact =
     reply &&
     !excerpt &&
     !item.image &&
     !item.preview?.media.length &&
     !item.tags?.length &&
-    replies === undefined &&
-    views === undefined;
+    !hasStats;
 
   return (
     <Card render={<article />}>
@@ -130,7 +130,7 @@ export const StreamCard = ({ item }: { item: SearchResultItem }) => {
           <ResultPictures cover item={item} />
           <ContentTagLinks tags={item.tags} />
         </div>
-        {(item.url || replies !== undefined || views !== undefined) && (
+        {(hasStats || item.url !== null) && (
           <footer
             className={cn(
               "text-muted-foreground flex flex-wrap items-center gap-x-4 px-4 text-sm",
