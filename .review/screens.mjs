@@ -33,7 +33,8 @@ try {
     }
     if(width===1366){
       await page.evaluate(()=>window.scrollTo(0, document.body.scrollHeight))
-      await wait(1600)
+      await wait(2000)
+      console.log("Scrolled",await page.locator("article h2").last().innerText())
       await page.evaluate(()=>window.scrollTo(0,0))
       await wait(600)
     }
