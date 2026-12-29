@@ -27,6 +27,8 @@ import {
   EmptyMedia,
   EmptyDescription,
 } from "@vitnode/core/components/ui/empty";
+import { Input } from "@vitnode/core/components/ui/input";
+import { Label } from "@vitnode/core/components/ui/label";
 import { NativeSelect } from "@vitnode/core/components/ui/native-select";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import {
@@ -317,7 +319,7 @@ export const Portal = ({ mode }: { mode: Mode }) => {
             >
               <CaretLeftIcon aria-hidden />
             </Button>
-            <label className="bg-card text-card-foreground focus-within:ring-ring relative flex min-w-0 flex-1 items-center justify-center gap-2 border px-3 shadow-xs focus-within:ring-2">
+            <Label className="bg-card text-card-foreground focus-within:ring-ring relative flex-1 justify-center gap-2 border px-3 shadow-xs focus-within:ring-2">
               <CalendarBlankIcon weight="duotone" aria-hidden size={17} />
               <span className="min-w-0 truncate font-medium capitalize">
                 {new Date(month + "-01T12:00Z").toLocaleDateString(locale, {
@@ -326,7 +328,7 @@ export const Portal = ({ mode }: { mode: Mode }) => {
                   timeZone: "UTC",
                 })}
               </span>
-              <input
+              <Input
                 className="absolute inset-0 size-full cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:size-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
                 type="month"
                 min="2000-01"
@@ -339,7 +341,7 @@ export const Portal = ({ mode }: { mode: Mode }) => {
                     setMonth(e.target.value);
                 }}
               />
-            </label>
+            </Label>
             <Button
               variant="outline"
               size="icon"

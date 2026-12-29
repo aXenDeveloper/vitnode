@@ -14,10 +14,7 @@ import React from "react";
 import { MotionFeatures } from "@/components/motion-features";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
-const FocusRingContext = React.createContext<string | undefined>(undefined);
 const easeOut = [0.22, 1, 0.36, 1] as const;
-const slotValueHidden = { opacity: 0, y: 4, scale: 0.97 };
-const slotValueVisible = { opacity: 1, y: 0, scale: 1 };
 
 // Keep letters intact so a numeric field can reject a paste containing prose.
 const compactCode = (code: string) => code.replace(/[\s-]+/g, "");
@@ -45,8 +42,6 @@ function InputOTP({
   /** Localized confirmation that replaces the slots and locks the input. */
   verifiedLabel?: string;
 }) {
-  const ringId = React.useId();
-  const [navigating, setNavigating] = React.useState(false);
   const reduced = useReducedMotion();
   const invalid =
     props["aria-invalid"] === true || props["aria-invalid"] === "true";
@@ -57,51 +52,40 @@ function InputOTP({
     pattern === REGEXP_ONLY_DIGITS_AND_CHARS;
 
   return (
-    <MotionFeatures withLayoutAndDrag>
+    <MotionFeatures>
       <m.div
         animate={{ x: invalid && !reduced ? [0, -4, 4, -2, 2, 0] : 0 }}
         className="relative min-w-0"
         data-slot="input-otp-field"
         initial={false}
-        onKeyDownCapture={({ key }) =>
-          setNavigating(
-            key.startsWith("Arrow") || key === "Home" || key === "End",
-          )
-        }
-        onPointerDownCapture={() => setNavigating(false)}
         transition={{ duration: 0.28, ease: "easeInOut" }}
       >
-        <FocusRingContext.Provider value={navigating ? undefined : ringId}>
-          <OTPInput
-            aria-busy={isVerifying || undefined}
-            className={cn(
-              "outline-none disabled:cursor-not-allowed",
-              className,
-            )}
-            containerClassName={cn(
-              "cn-input-otp group/input-otp ease-fluid flex min-w-0 items-center gap-1.5 transition-[opacity,scale] duration-200 motion-reduce:transition-opacity",
-              disabled && "opacity-50",
-              verified && "opacity-0 motion-safe:scale-97",
-              isVerifying &&
-                "motion-safe:**:data-[slot=input-otp-slot]:animate-pulse",
-              containerClassName,
-            )}
-            data-slot="input-otp"
-            disabled={disabled || isVerifying || verified}
-            inputMode={
-              pattern === REGEXP_ONLY_CHARS ||
-              pattern === REGEXP_ONLY_DIGITS_AND_CHARS
-                ? "text"
-                : "numeric"
-            }
-            pasteTransformer={
-              pasteTransformer ?? (grouped ? compactCode : undefined)
-            }
-            pattern={pattern}
-            spellCheck={false}
-            {...props}
-          />
-        </FocusRingContext.Provider>
+        <OTPInput
+          aria-busy={isVerifying || undefined}
+          className={cn("outline-none disabled:cursor-not-allowed", className)}
+          containerClassName={cn(
+            "cn-input-otp group/input-otp ease-fluid flex min-w-0 items-center gap-1.5 transition-[opacity,scale] duration-200 motion-reduce:transition-opacity",
+            disabled && "opacity-50",
+            verified && "opacity-0 motion-safe:scale-97",
+            isVerifying &&
+              "motion-safe:**:data-[slot=input-otp-slot]:animate-pulse",
+            containerClassName,
+          )}
+          data-slot="input-otp"
+          disabled={disabled || isVerifying || verified}
+          inputMode={
+            pattern === REGEXP_ONLY_CHARS ||
+            pattern === REGEXP_ONLY_DIGITS_AND_CHARS
+              ? "text"
+              : "numeric"
+          }
+          pasteTransformer={
+            pasteTransformer ?? (grouped ? compactCode : undefined)
+          }
+          pattern={pattern}
+          spellCheck={false}
+          {...props}
+        />
         <div
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
           role="status"
@@ -144,10 +128,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/**
- * The slot at `index` animates its character in and out and shows a caret
- * while active.
- */
+/** Shows the current character and focus immediately, including on paste. */
 function InputOTPSlot({
   index,
   className,
@@ -156,14 +137,8 @@ function InputOTPSlot({
 }: React.ComponentProps<"div"> & {
   index: number;
 }) {
-  const inputOTPContext = React.use(OTPInputContext);
-  const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {};
-  const shouldReduceMotion = useReducedMotion();
-  const ringId = React.use(FocusRingContext);
-  const singleSelection =
-    isActive &&
-    !inputOTPContext.slots[index - 1]?.isActive &&
-    !inputOTPContext.slots[index + 1]?.isActive;
+  const { char, hasFakeCaret, isActive } =
+    React.use(OTPInputContext)?.slots[index] ?? {};
 
   return (
     <div
@@ -175,35 +150,17 @@ function InputOTPSlot({
       data-active={isActive ? "" : undefined}
       data-filled={char ? "" : undefined}
       data-slot="input-otp-slot"
-      style={{ animationDelay: `${index * 70}ms`, ...style }}
+      style={{ animationDelay: `${Math.min(index * 40, 300)}ms`, ...style }}
       {...props}
     >
       {isActive && (
-        <m.span
-          className="border-ring ring-ring/15 group-has-aria-invalid/input-otp:border-destructive group-has-aria-invalid/input-otp:ring-destructive/15 pointer-events-none absolute -inset-px rounded-[inherit] border-2 ring-4"
-          layoutId={singleSelection && !shouldReduceMotion ? ringId : undefined}
-          transition={{ duration: 0.18, ease: "easeInOut" }}
-        />
+        <span className="border-ring ring-ring/15 group-has-aria-invalid/input-otp:border-destructive group-has-aria-invalid/input-otp:ring-destructive/15 pointer-events-none absolute -inset-px rounded-[inherit] border-2 ring-4" />
       )}
-      <AnimatePresence initial={false}>
-        {char ? (
-          <m.span
-            animate={slotValueVisible}
-            className="absolute"
-            data-slot="input-otp-slot-value"
-            exit={{
-              opacity: 0,
-              y: shouldReduceMotion ? 0 : -3,
-              transition: { duration: 0.13, ease: easeOut },
-            }}
-            initial={shouldReduceMotion ? { opacity: 0 } : slotValueHidden}
-            key={char}
-            transition={{ duration: 0.17, ease: easeOut }}
-          >
-            {char}
-          </m.span>
-        ) : null}
-      </AnimatePresence>
+      {char && (
+        <span className="absolute" data-slot="input-otp-slot-value">
+          {char}
+        </span>
+      )}
       {hasFakeCaret ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="motion-safe:animate-caret-blink bg-foreground h-5 w-0.5 rounded-full" />

@@ -15,13 +15,11 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion";
 export const useGiphyPlayback = (gif: null | RichTextGiphy) => {
   const imageRef = React.useRef<HTMLImageElement>(null);
   const frameRef = React.useRef<HTMLCanvasElement>(null);
-  const prefersStill = useReducedMotion();
+  // No poster means <picture> cannot suppress autoplay before hydration.
+  const prefersStill = useReducedMotion(gif?.still === null);
   /** `null` until the first click. */
   const [choice, setChoice] = React.useState<"paused" | "playing" | null>(null);
-  const isPlaying =
-    choice === null
-      ? !(prefersStill && gif?.still != null)
-      : choice === "playing";
+  const isPlaying = choice === null ? !prefersStill : choice === "playing";
 
   const toggle = () => {
     if (!isPlaying) {
@@ -42,23 +40,41 @@ export const useGiphyPlayback = (gif: null | RichTextGiphy) => {
 
   const picture = gif && (
     <span className="grid *:col-start-1 *:row-start-1">
-      <picture>
-        {choice === null && gif.still !== null && (
-          <source media="(prefers-reduced-motion: reduce)" srcSet={gif.still} />
-        )}
-        <img
-          alt={gif.alt}
-          // Off while paused, or it moves behind the canvas’s rounded corners.
-          className={cn(choice === "paused" && "invisible")}
-          decoding="async"
-          draggable={false}
-          height={gif.height ?? undefined}
-          loading="lazy"
-          ref={imageRef}
-          src={gif.src}
-          width={gif.width ?? undefined}
-        />
-      </picture>
+      {choice === null && prefersStill && gif.still === null ? (
+        <span
+          className="bg-muted text-muted-foreground flex min-h-24 max-w-full items-end justify-center rounded-md p-2 text-sm"
+          style={{
+            aspectRatio:
+              gif.width && gif.height
+                ? `${gif.width}/${gif.height}`
+                : undefined,
+            width: gif.width ?? undefined,
+          }}
+        >
+          <span className="truncate">{gif.alt}</span>
+        </span>
+      ) : (
+        <picture>
+          {choice === null && gif.still !== null && (
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet={gif.still}
+            />
+          )}
+          <img
+            alt={gif.alt}
+            // Off while paused, or it moves behind the canvas’s rounded corners.
+            className={cn(choice === "paused" && "invisible")}
+            decoding="async"
+            draggable={false}
+            height={gif.height ?? undefined}
+            loading="lazy"
+            ref={imageRef}
+            src={gif.src}
+            width={gif.width ?? undefined}
+          />
+        </picture>
+      )}
       <canvas aria-hidden="true" hidden={choice !== "paused"} ref={frameRef} />
       <span
         aria-hidden="true"

@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "@vitnode/hr/styles.css";
+@import "@vitnode/core/styles/shadcn.css";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "@vitnode/core/styles/theme.css";
+@import "@vitnode/core/styles/tiptap.css";
+@import "@vitnode/core/styles/view-transitions.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased wrap-break-word;
+  }
+
+  body:has([data-admin-shell]) {
+    font-family: "Inter Variable", var(--font-sans);
+  }
+
+  /* No gray flash on tap: controls show their own pressed state. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* No double-tap-zoom wait on controls. */
+  :where(button, a, input, select, textarea, [role="button"]) {
+    touch-action: manipulation;
+  }
+}
