@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 0a4f25a4fb2d7fd10ce07054bd69a90223be653e
+          ref: d3f6206e2348bbd1884a6c2c7e05547df3e1b811
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Start an isolated development database and demo
@@ -86,6 +86,7 @@ jobs:
           };
           live.on("response",res=>{if(/sign_in|sign_out|admin\/session/.test(res.url()))console.log("ADMIN",res.status(),new URL(res.url()).pathname)});
           for(let i=0;i<2;i++){try{await sign();if(new URL(live.url()).pathname.includes('/admin/core'))break}catch(e){console.log('FAILSIGN',e.message.slice(0,100))}}
+          const extras=new Map();
           const done=new Set(),messages=new Set();
           const probe=async path=>{
            const page=await (path.startsWith('/admin/')?operator:/^\/(login|register|terms|privacy|admin$)/.test(path)?guest:member).newPage();
@@ -109,8 +110,26 @@ jobs:
             if(!await page.locator("button").count())throw Error("no controls");
             await page.evaluate(axe);
             const views=[];
+            if(path===target){
+              const hrefs=await page.evaluate(()=>[...new Set([...document.links].filter(a=>a.origin===location.origin).map(a=>a.pathname))]);
+              for(const href of hrefs) {
+                if(paths.includes(href)||href.length>150||!/^\/(?:admin\/(?:core|forum|blog)|forum|blog|settings|users|modcp)\//.test(href)||/\/(:?delete|remove|approve|reject|logout|sign-out|unsubscribe|download|impersonate|accept)(?:\/|$)/i.test(href))continue;
+                let key=href.replace(/\/(?:\d+[^/]*)(?=\/|$)/g,'/id').replace(/^\/users\/[^/]+/,'/users/member').replace(/^\/forum\/(?!topics|create|me)[^/]+/,'/forum/category').replace(/^\/blog\/(article|category)\/[^/]+/,'/blog/$1/item');
+                if(!extras.has(key))extras.set(key,href);
+              }
+            }
             for(const [width,height] of [[1366,900],[320,640],[390,844]]){
              await page.setViewportSize({width,height});await page.waitForTimeout(280);
+             if(width===320&&path.startsWith('/admin/')){
+              const pos=await page.evaluate(()=>{
+                const nav=document.querySelector('[data-slot=breadcrumb]');
+                const item=nav?.querySelector('[aria-current=page]');
+                if(!item||!nav)return null;
+                const t=nav.getBoundingClientRect(),b=item.getBoundingClientRect();
+                return [nav.clientWidth,nav.scrollWidth,Math.round(t.left-b.left),Math.round(b.right-t.right),getComputedStyle(nav).flexDirection];
+              });
+              console.log("CRUMB",path,JSON.stringify(pos));
+             }
              if(width===320&&/system\/legal|staff\/.*create|warnings\/actions|^\/terms$|^\/privacy$/.test(path)&&target===path){
               const pic=(await page.screenshot({type:'jpeg',quality:80,animations:'disabled'})).toString("base64");
               const name=path.slice(1).replaceAll('/','-')+'-320.jpg';
@@ -147,6 +166,22 @@ jobs:
           const paths=[...routes,...["/blog/article/cold-brew-season-is-coming-a-recipe-and-a-challenge","/blog/category/community","/forum/topics/39-espresso-machines-80-off-limited-stock","/forum/off-topic","/users/Jonas-Berg","/forum/topics/24-meetup-recap-our-first-community-coffee-morning","/forum/announcements","/users/DemoAdmin"]];
           for(let i=0;i<paths.length;i+=3)await Promise.all(paths.slice(i,i+3).map(probe));
           for(const path of paths.filter(p=>!done.has(p)&&!['/','/modcp','/login/reset-password'].includes(p)).slice(0,9))await probe(path);
+          const more=[...new Set(extras.values())].slice(0,40);
+          console.log("MORE",JSON.stringify(more));
+          for(let i=0;i<more.length;i+=3)await Promise.all(more.slice(i,i+3).map(probe));
+          for(const path of ['/admin/core/system/legal/privacy','/admin/core/moderation/warnings/actions']){
+           const p=await operator.newPage();try{await p.setViewportSize({width:320,height:640});await p.goto(base+path,{waitUntil:"domcontentloaded"});await p.waitForTimeout(1000);
+            for(const dir of ["ltr","rtl"]){
+              await p.evaluate(dir=>document.documentElement.dir=dir,dir);await p.waitForTimeout(160);
+              let nav=p.locator('[data-slot=breadcrumb]').first();
+              const geometry=()=>nav.evaluate(el=>{let b=el.getBoundingClientRect();return [...el.querySelectorAll('a,[aria-current=page]')].map(e=>{let a=e.getBoundingClientRect();return [Math.round(b.left-a.left),Math.round(a.right-b.right)]})});
+              let orig=await geometry();
+              await nav.locator("a").first().focus({timeout:2000});await p.waitForTimeout(160);
+              console.log("RTL",dir,path,JSON.stringify([orig,await geometry()]));
+              await nav.evaluate(el=>{document.activeElement?.blur();el.scrollLeft=0});
+            }
+           }catch(e){console.log('RTLFAIL',path,e.message.slice(0,100))}finally{await p.close()}
+          }
           const server=await browser.newContext({locale:"en-US",reducedMotion:"reduce",storageState:await operator.storageState(),viewport:{width:320,height:640}});
           await server.route('**/*',r=>r.request().resourceType()==='script'?r.abort():r.continue());
           for (const path of ['/admin/core/staff/admins/create','/admin/core/staff/moderators/create','/admin/core/moderation/warnings/actions','/admin/core/system/legal','/admin/core/system/legal/privacy']){
@@ -164,7 +199,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 0a4f25a4fb2d7fd10ce07054bd69a90223be653e
+          ref: d3f6206e2348bbd1884a6c2c7e05547df3e1b811
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Format and check changes
