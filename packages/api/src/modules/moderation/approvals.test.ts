@@ -91,6 +91,7 @@ const submissionRow = (
 const approve = async (
   { send }: Pick<Awaited<ReturnType<typeof world>>, "send">,
   id: number,
+  publishNow = false,
 ) => {
   const path = `/moderation/approvals/${id}`;
   const user = USER.MOD_APPROVE;
@@ -98,7 +99,12 @@ const approve = async (
     revision: string;
   };
 
-  return await send("POST", `${path}/approve`, { body: { revision }, user });
+  const query = publishNow ? "?publishNow=true" : "";
+
+  return await send("POST", `${path}/approve${query}`, {
+    body: { revision },
+    user,
+  });
 };
 
 const idsOf = async (response: Response) =>
@@ -189,11 +195,7 @@ describe("approving a create with a requested publication time", () => {
     const { dispatched, events, memory, rows, send } =
       await scheduledWorld(future);
 
-    const response = await send(
-      "POST",
-      `/moderation/approvals/${SUBMISSION.CREATE}/approve`,
-      { user: USER.MOD_APPROVE },
-    );
+    const response = await approve({ send }, SUBMISSION.CREATE);
 
     expect(response.status).toBe(200);
     expect(topic(memory, TOPIC.DRAFT)).toMatchObject({ status: "draft" });
@@ -225,9 +227,8 @@ describe("approving a create with a requested publication time", () => {
     const { dispatched, events, memory, notified, rows, send } =
       await scheduledWorld(past);
 
-    await send("POST", `/moderation/approvals/${SUBMISSION.CREATE}/approve`, {
-      user: USER.MOD_APPROVE,
-    });
+    const response = await approve({ send }, SUBMISSION.CREATE);
+    expect(response.status).toBe(200);
 
     expect(topic(memory, TOPIC.DRAFT)).toMatchObject({ status: "draft" });
     expect(events()).not.toContain("content.test.policy-topic.published");
@@ -248,11 +249,7 @@ describe("approving a create with a requested publication time", () => {
       new Date(Date.now() - 60_000),
     );
 
-    const response = await send(
-      "POST",
-      `/moderation/approvals/${SUBMISSION.CREATE}/approve?publishNow=true`,
-      { user: USER.MOD_APPROVE },
-    );
+    const response = await approve({ send }, SUBMISSION.CREATE, true);
 
     expect(response.status).toBe(200);
     expect(topic(memory, TOPIC.DRAFT)).toMatchObject({ status: "published" });
