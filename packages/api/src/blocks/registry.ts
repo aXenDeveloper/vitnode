@@ -131,6 +131,7 @@ export const allowedBlocks = <
   registry.all().filter(entry => isBlockAllowed(allowed, entry.type));
 
 let processDefault: BlockRegistry | undefined;
+let scopedDefault: (() => BlockRegistry | undefined) | undefined;
 
 /**
  * Installs the process-wide registry that widget validation (`zodContentNodes`
@@ -152,8 +153,21 @@ export const setDefaultBlockRegistry = (
   };
 };
 
+/**
+ * Installs a reader that is asked before the process default, so server code
+ * can give each async scope its own registry. This module stays browser-safe,
+ * so the scope itself lives with the caller.
+ *
+ * @internal
+ */
+export const setBlockRegistryScope = (
+  read: (() => BlockRegistry | undefined) | undefined,
+): void => {
+  scopedDefault = read;
+};
+
 export const getDefaultBlockRegistry = (): BlockRegistry | undefined =>
-  processDefault;
+  scopedDefault?.() ?? processDefault;
 
 /**
  * The given registry, else the process default.
@@ -163,7 +177,7 @@ export const getDefaultBlockRegistry = (): BlockRegistry | undefined =>
 export const resolveBlockRegistry = (
   registry?: BlockRegistry,
 ): BlockRegistry => {
-  const resolved = registry ?? processDefault;
+  const resolved = registry ?? getDefaultBlockRegistry();
   if (!resolved) throw new BlockRegistryMissingError();
 
   return resolved;

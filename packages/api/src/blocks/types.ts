@@ -4,6 +4,8 @@ import type {
   AREA_COLUMNS,
   AREA_JUSTIFIES,
   AREA_LEGACY_SPACINGS,
+  AREA_SPLITS,
+  AREA_VISIBILITIES,
   CONTENT_AREA_KIND,
 } from "./const";
 
@@ -51,7 +53,7 @@ export interface BlockSchemaDefinition<
 
 export type AnyBlockSchemaDefinition = BlockSchemaDefinition;
 
-/** One stored widget: `{ id, type, data, variant? }`. Create one with `createWidgetInstance`. */
+/** One stored widget: `{ id, type, data, locked?, variant? }`. Create one with `createWidgetInstance`. */
 export interface BlockInstance<
   TType extends string = string,
   TData = BlockUnknownData,
@@ -59,6 +61,8 @@ export interface BlockInstance<
 > {
   data: TData;
   id: string;
+  /** Protect this widget from accidental editing, moving and removal in the visual editor. */
+  locked?: boolean;
   type: TType;
   variant?: TVariant;
 }
@@ -83,6 +87,12 @@ export interface BlockAreaLayout {
   marginX?: number;
   /** Pixels above and below the area, outside its own grid. */
   marginY?: number;
+  /** A nonempty title gives visitors a disclosure for the area. */
+  sectionTitle?: string;
+  /** First column width in twelfths for a two-column area. Defaults to 6. */
+  split?: (typeof AREA_SPLITS)[number];
+  /** Show the area at the chosen viewport size. This does not restrict access. */
+  visibility?: (typeof AREA_VISIBILITIES)[number];
 }
 
 export type AreaStoredSpacing = AreaLegacySpacing | number;

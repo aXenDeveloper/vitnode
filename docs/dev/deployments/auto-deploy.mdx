@@ -1,0 +1,170 @@
+---
+title: Automatic deployments
+description: Choose a GitHub Actions and GHCR blue-green release for a split app or a Git-based systemd timer for a Single App.
+icon: ArrowsClockwise
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import updated from './vps-release.webp'
+
+## Blue-green releases with GitHub Actions and GHCR
+
+For a split web app and API, you can build on GitHub and let the VPS fetch complete releases from GitHub Container Registry (GHCR). This keeps SSH behind the VPN. The steps below describe a separate deployment design. The Git script later on this page is for a Single App.
+
+1. **Prepare the host.** Install Docker Engine, Compose and Caddy. Reserve two public origins, one for the site and one for the API. Limit access to both origins until you [register the first administrator](/docs/dev/deployments/vps#claim-the-administrator-account). Keep application secrets in a root-only file on the VPS.
+2. **Verify pull requests.** Use read-only repository access. Check out reviewed submodules, build the app and run tests. Protect the production branch. Allow only the publish job on that branch to write packages. Follow GitHub's [container publishing guide](https://docs.github.com/en/actions/use-cases-and-examples/publishing-packages/publishing-docker-images).
+3. **Publish a complete release.** Build the web, API and migration targets with the same commit and public origins. Tag images with the commit SHA. Record their immutable digests and origins in one release manifest. Advance the production marker only after all images succeed and the commit still heads the production branch.
+4. **Pull from the VPS.** Grant the host only [read access to the private packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry). Have a systemd timer check the marker under a lock. Skip the active revision. Reject unexpected origins, repositories or digests.
+5. **Prepare the inactive pair.** Keep one PostgreSQL database, Redis service and uploads volume. Back up the database and verify the backup before applying reviewed migrations once. Bind blue to loopback ports `3000` and `8000`, green to `3001` and `8001`. Start only the inactive pair. Make scheduled jobs safe to run while both versions overlap.
+6. **Switch traffic.** Check the web page and require `status: ok` from the API at `/api/health/ready`. Validate Caddy's configuration and reload both upstreams together. Check the revision and readiness through the proxy before draining the previous pair. After claiming the administrator account, consider [enabling Cloudflare for both hostnames](/docs/dev/deployments/vps#enable-the-cloudflare-proxy). Test HTTPS and WebSocket reconnection from outside the VPS.
+7. **Retire old images.** After the checks pass, save the new active and previous releases. Stop the drained pair. Under the same deployment lock, [clean up old images](#keep-two-releases-for-rollback) only after a successful forward switch.
+
+<Callout type="warn" title="Rehearse rollback before going live">
+  Keep the old pair serving if preparation fails. If a check fails after switching, restore the previous upstreams and check them again. Pause deployment after a failure or manual rollback so the timer cannot undo recovery. If recovery fails, preserve both pairs for inspection. Rolling back an image leaves database changes in place. Add new columns first and defer destructive changes until the previous release no longer needs them.
+</Callout>
+
+Before merging, [review migrations and decide whether to pause the timer](/docs/dev/deployments/migrations). After the first release, follow [Production variables](/docs/dev/deployments/production-env) for environment changes and [Security updates](/docs/dev/deployments/maintenance) for patches.
+
+### Keep two releases for rollback
+
+Add cleanup to the host controller for the blue-green design above. Leave room for a third release and a database dump before the next pull. For example, when C replaces B, keep C and B. Only A becomes eligible for removal.
+
+Keep the web, API and migration digests for **both** releases. A migration container usually exits and disappears after a run. Docker can count its image as reclaimable even when you still need it. Inspect the host before enabling removal.
+
+```bash
+df -h /
+sudo docker system df -v
+sudo docker image ls --digests --no-trunc
+```
+
+Resolve each saved repository digest to its local image ID. Skip cleanup if any lookup fails, the deployment is paused or a release is pending. Protect images referenced by stopped and running containers. Preview the remaining candidates and verify their repository, build labels and age. Skip tagged images, ambiguous references and newer builds.
+
+Remove only verified old references by digest with [`docker image rm --no-prune`](https://docs.docker.com/reference/cli/docker/image/rm/). Avoid force and global prune commands. Keep volumes, backups, other services and registry packages intact. If cleanup fails, log a warning and check disk space before the next release. Leave the healthy release serving.
+
+Repeat the checks above. Confirm that all six references still resolve and that the web and API serve the expected revision. Rehearse a rollback on staging.
+
+## Deploy a Single App from Git
+
+Have the VPS check GitHub every five minutes and deploy new commits from `main`. The server uses a read-only key. No CI runner needs SSH access to the VPS.
+
+## Before you begin
+
+Finish the [VPS deployment](/docs/dev/deployments/vps), including the restore test. Keep `/srv/vitnode` free of local changes. This single-server setup can briefly interrupt requests while Compose replaces the app.
+
+<Callout type="warn" title="Protect the production branch">
+  Anyone who can change the Compose file on `main` can run commands as root on the VPS. Require reviews and passing checks, restrict who can merge and block force pushes. Review migrations for compatibility with the running version.
+</Callout>
+
+<Steps>
+<Step>
+
+### Create the release script
+
+Run `sudo -i` on the VPS. Create this root-owned file outside the repository. The script accepts only forward updates and leaves a marker if a release stops before readiness passes.
+
+```bash title="/usr/local/sbin/vitnode-deploy"
+#!/bin/bash
+set -euo pipefail
+cd /srv/vitnode
+pending=/etc/vitnode/pending
+
+if [[ -e "$pending" ]]; then
+  echo "Inspect the previous release before deploying again" >&2
+  exit 1
+fi
+
+git fetch --no-tags origin main
+target=$(git rev-parse FETCH_HEAD)
+current=$(git rev-parse HEAD)
+[[ "$current" != "$target" ]] || exit 0
+git diff --quiet HEAD --
+git merge-base --is-ancestor HEAD "$target"
+
+echo "Deploying $current -> $target"
+echo "$target" > "$pending"
+git merge --ff-only "$target"
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env \
+  up -d --build --wait --wait-timeout 180
+curl -fsS --max-time 10 http://127.0.0.1:3000/api/health/ready |
+  jq -e '.status == "ok"'
+rm "$pending"
+echo "Deployed $target"
+```
+
+[Readiness](/docs/dev/deployments/health-checks) can return HTTP 200 when Redis is unavailable. Checking the JSON catches that case. The marker blocks later releases. It doesn't undo a migration or stop a running container.
+
+</Step>
+<Step>
+
+### Create a systemd service
+
+Create this file to run the script once per activation. The system service runs as root and uses the same SSH key and known hosts as the initial clone.
+
+```ini title="/etc/systemd/system/vitnode-deploy.service"
+[Unit]
+Description=Deploy VitNode from main
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vitnode-deploy
+TimeoutStartSec=30min
+```
+
+</Step>
+<Step>
+
+### Schedule the service
+
+Create a [timer](https://man7.org/linux/man-pages/man5/systemd.timer.5.html) with the same base name. It waits five minutes after the previous run finishes, so builds don't overlap.
+
+```ini title="/etc/systemd/system/vitnode-deploy.timer"
+[Unit]
+Description=Check for VitNode releases
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+```
+
+</Step>
+<Step>
+
+### Run once and enable the timer
+
+Run the service manually first. If `main` has advanced, this deploys it immediately. Enable the timer only after the service succeeds.
+
+```bash
+chmod 700 /usr/local/sbin/vitnode-deploy
+systemctl daemon-reload
+systemctl start vitnode-deploy.service && systemctl enable --now vitnode-deploy.timer
+systemctl list-timers vitnode-deploy.timer
+```
+
+</Step>
+</Steps>
+
+## Check the result
+
+In your local starter, change `app.home.title` in `apps/web/src/locales/app/en.json` to `Welcome to River Club`. Merge the reviewed change into `main`.
+
+After the next run, check `journalctl -u vitnode-deploy.service -n 40 --no-pager` for `Deployed` and the commit ID. Open the English home page in a private window.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={updated} alt="The deployed starter home page with the new Welcome to River Club heading" />
+
+## Recover a failed release
+
+Stop the timer with `systemctl stop vitnode-deploy.timer`. Check the service journal and wait for any active deployment to finish. From `/srv/vitnode`, inspect the migration and app logs.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env logs --tail 80 migrate app
+```
+
+Compare `git rev-parse HEAD` with `/etc/vitnode/pending` if it exists. Check [which migrations ran before retrying](/docs/dev/deployments/migrations#recover-a-failed-migration). Reverting code leaves database changes in place.
+
+Fix the cause and [start the stack manually](/docs/dev/deployments/vps#start-the-stack) at a known compatible commit. Once readiness returns `ok` and you verify the site, remove the marker with `rm -f /etc/vitnode/pending`. Resume with `systemctl start vitnode-deploy.timer`.

@@ -37,6 +37,7 @@ import {
 } from "@/views/auth/sso/email/sso-email-mutations";
 
 import type { SsoCallbackInput } from "./contract";
+import type { MfaRotatedSignIn, MfaRotationResult } from "./mfa-contract";
 
 import { removeAdminIdentityQueries } from "../admin/queries";
 import { markAdminTabAlive } from "../admin/tab-presence";
@@ -297,21 +298,41 @@ export const useConfirmSsoEmailAction = (providerId: string) => {
   };
 };
 
+interface SecondFactorOptions {
+  admin?: boolean;
+  onDeletionHold?: OnDeletionHold;
+  onSignedIn: () => Promise<void> | void;
+}
+
+/** What follows the session a second factor started. */
+const useSecondFactorSignedIn = ({
+  admin = false,
+  onSignedIn,
+}: SecondFactorOptions) => {
+  const queryClient = useQueryClient();
+
+  return async (method: SignInMethod) => {
+    if (admin) {
+      removeAdminIdentityQueries(queryClient);
+      markAdminTabAlive();
+    } else {
+      rememberSignInMethod(method);
+      await refreshIdentity(queryClient);
+    }
+    await onSignedIn();
+  };
+};
+
 /**
  * Finishes a sign-in that needed a second factor. A public sign-in crosses the
  * same identity boundary as any other; an AdminCP one (`admin`) only drops the
  * AdminCP's entries, as the AdminCP password sign-in does.
  */
-export const useMfaSignInAction = ({
-  admin = false,
-  onDeletionHold,
-  onSignedIn,
-}: {
-  admin?: boolean;
-  onDeletionHold?: OnDeletionHold;
-  onSignedIn: () => Promise<void> | void;
-}): MfaCodeSubmit => {
-  const queryClient = useQueryClient();
+export const useMfaSignInAction = (
+  options: SecondFactorOptions,
+): MfaCodeSubmit => {
+  const { onDeletionHold } = options;
+  const signedIn = useSecondFactorSignedIn(options);
 
   return async (challenge, code) => {
     const result = await authTransport().finishMfaSignIn({
@@ -325,22 +346,57 @@ export const useMfaSignInAction = ({
 
       return { recoveryCodesLeft: null };
     }
+    if (!result.ok && result.reason === "rotation_required") {
+      return { rotation: result.rotation };
+    }
     if (!result.ok) {
       return result.reason === "locked"
         ? { failure: "locked", retryAt: result.retryAt }
         : { failure: result.reason };
     }
 
-    if (admin) {
-      removeAdminIdentityQueries(queryClient);
-      markAdminTabAlive();
-    } else {
-      rememberSignInMethod(challenge.method);
-      await refreshIdentity(queryClient);
-    }
-    await onSignedIn();
+    await signedIn(challenge.method);
 
     return { recoveryCodesLeft: result.recoveryCodesLeft };
+  };
+};
+
+export interface MfaRotationActions {
+  /**
+   * Goes on with the sign-in, once the member saved the recovery codes.
+   * `false` when no session was started and they have to sign in again.
+   */
+  finish: (signIn: MfaRotatedSignIn) => Promise<boolean>;
+  /** Replaces the imported authenticator with the first code of the new one. */
+  rotate: (rotationToken: string, code: string) => Promise<MfaRotationResult>;
+}
+
+/**
+ * The step after {@link useMfaSignInAction} answered `rotation`. The session
+ * cookie is set by `rotate`, but the page learns about it in `finish`, so
+ * nothing takes the member away from their recovery codes.
+ */
+export const useMfaRotationAction = ({
+  method,
+  ...options
+}: SecondFactorOptions & { method: SignInMethod }): MfaRotationActions => {
+  const { onDeletionHold } = options;
+  const signedIn = useSecondFactorSignedIn(options);
+
+  return {
+    finish: async signIn => {
+      if (signIn.status === "deletion_hold" && onDeletionHold) {
+        onDeletionHold({ ...signIn.hold, method });
+
+        return true;
+      }
+      if (signIn.status !== "signed_in") return false;
+      await signedIn(method);
+
+      return true;
+    },
+    rotate: async (rotationToken, code) =>
+      await authTransport().finishMfaRotation({ code, rotationToken }),
   };
 };
 

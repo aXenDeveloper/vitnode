@@ -13,8 +13,10 @@ const EDITOR_CLASSES = [
   "tiptap-attachment-meta",
   "tiptap-attachment-name",
   "tiptap-audio",
+  "tiptap-giphy",
   "tiptap-image",
   "tiptap-panel",
+  "tiptap-spoiler",
 ];
 
 const CSS_LENGTH = /^\d+(?:\.\d+)?(?:px|em|rem|%)$/;
@@ -82,6 +84,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
       "width",
     ],
     input: ["checked", "disabled", "type"],
+    source: ["media", "srcset"],
     td: ["colspan", "colwidth", "rowspan"],
     th: ["colspan", "colwidth", "rowspan"],
   },
@@ -106,6 +109,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "code",
     "col",
     "colgroup",
+    "details",
     "div",
     "em",
     "figure",
@@ -123,10 +127,13 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
     "li",
     "ol",
     "p",
+    "picture",
     "pre",
     "s",
+    "source",
     "span",
     "strong",
+    "summary",
     "table",
     "tbody",
     "td",
@@ -139,6 +146,7 @@ const EDITOR_HTML_OPTIONS: sanitizeHtml.IOptions = {
   exclusiveFilter: frame =>
     (frame.tag === "input" && frame.attribs.type !== "checkbox") ||
     (frame.tag === "iframe" && !frame.attribs.src),
+  selfClosing: [...sanitizeHtml.defaults.selfClosing, "source"],
   transformTags: {
     a: (tagName, attribs) => ({
       attribs:

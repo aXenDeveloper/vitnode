@@ -7,6 +7,8 @@ import type { EditorDragSource, EditorDropIndicator } from "./resolve-drop";
 export type { EditorDropIndicator } from "./resolve-drop";
 
 export interface EditorDndContextValue {
+  /** Before a pointer-triggered layout edit, capture the canvas for the next commit. */
+  captureLayout?: () => void;
   dragging: EditorDragSource | null;
   dragHeight: number;
   dropIndicator: EditorDropIndicator | null;

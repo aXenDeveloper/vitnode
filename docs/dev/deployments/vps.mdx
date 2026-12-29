@@ -1,0 +1,175 @@
+---
+title: Deploy to a VPS
+description: Run a Bun Single App with PostgreSQL and Redis on one Ubuntu server, serve it over HTTPS and register the first administrator privately.
+icon: HardDrives
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import welcome from './vps-welcome.webp'
+
+Run VitNode on one virtual private server (VPS). Docker Compose builds the Bun app and runs migrations. Caddy handles HTTPS for the site and its API.
+
+For a split web app and API built by GitHub Actions, follow [Blue-green releases with GHCR](/docs/dev/deployments/auto-deploy#blue-green-releases-with-github-actions-and-ghcr) instead of starting the Single App stack below.
+
+## Before you begin
+
+- [Add your SSH key](/docs/dev/deployments/secure-vps#add-an-ssh-key), [connect to the VPS](/docs/dev/deployments/secure-vps#connect-over-ssh) and finish securing Ubuntu. If you start as `root`, create and test a separate administrator account before disabling direct root login.
+- If you want VPN-only SSH on UpCloud, configure the [Public Firewall and Pritunl](/docs/dev/deployments/upcloud-pritunl) after checking SSH and before enabling web traffic. Skip UFW on that path.
+- Install [Docker Engine 28 or later with Compose](https://docs.docker.com/engine/install/ubuntu/) and [Caddy as a system service](https://caddyserver.com/docs/install#debian-ubuntu-raspbian). Allow memory for the [production build](/docs/dev/contribution#memory-for-development-and-builds).
+- Follow [Setup](/docs/dev/setup) with **Single App**, **Turborepo**, **Bun** and **Docker**. Push the project, lockfile and migrations to a trusted GitHub repository on `main`. Keep secrets out of Git.
+- Point the DNS A record for `club.example.com` directly at the server. Replace that name throughout. Only add an AAAA record if IPv6 works. If you use Cloudflare, choose **DNS only** (gray cloud) during setup so Caddy sees your browser's address. This publishes the VPS address in DNS, even if you [enable the Cloudflare proxy](#enable-the-cloudflare-proxy) later.
+
+<Steps>
+<Step>
+
+### Give the VPS read access
+
+Sign in to the VPS with your non-root account. Run `sudo -i` to open a local root shell for the remaining server commands. Keep direct SSH login as `root` disabled. Create a separate key on the VPS for unattended GitHub pulls.
+
+```bash
+install -d -m 700 /root/.ssh /etc/vitnode
+ssh-keygen -t ed25519 -N '' -f /root/.ssh/vitnode -C vitnode-production
+cat /root/.ssh/vitnode.pub
+```
+
+In the app repository, open **Settings → Deploy keys → Add deploy key**. Paste only the public key. Leave **Allow write access** off. Use this [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) for one repository.
+
+</Step>
+<Step>
+
+### Clone the app
+
+Replace `OWNER/REPO` with your repository. Compare the SSH prompt with [GitHub's published fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) before accepting the host key.
+
+```bash
+git clone --branch main --single-branch \
+  -c core.sshCommand='ssh -i /root/.ssh/vitnode -o IdentitiesOnly=yes' \
+  git@github.com:OWNER/REPO.git /srv/vitnode
+cd /srv/vitnode
+```
+
+</Step>
+<Step>
+
+### Create production secrets
+
+Run this once for a **new** database. Back up the file securely. Changing a password here won't update an existing PostgreSQL volume.
+
+```bash
+(
+  umask 077
+  set -C
+  cat > /etc/vitnode/production.env <<EOF
+VITNODE_WEB_URL=https://club.example.com
+VITNODE_TRUSTED_PROXY_HOPS=1
+APP_BIND=127.0.0.1
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+REDIS_PASSWORD=$(openssl rand -hex 32)
+CRON_SECRET=$(openssl rand -hex 32)
+EOF
+)
+```
+
+Leave `VITNODE_API_URL` unset. The Single App serves `/api` itself. For email or storage credentials, [pass the extra variables to Compose](/docs/dev/deployments/docker#write-the-production-variables).
+
+</Step>
+<Step>
+
+### Start the stack
+
+Run from `/srv/vitnode`. The app waits for the migration job to finish.
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env up -d --build --wait
+docker compose -f docker-compose.prod.yml --env-file /etc/vitnode/production.env ps -a
+curl -fsS http://127.0.0.1:3000/api/health/ready
+```
+
+Expect `migrate` to exit with code 0, `app` to be healthy and [readiness](/docs/dev/deployments/health-checks) to return `{"status":"ok"}`. Only the app should publish a host port, on `127.0.0.1:3000`.
+
+</Step>
+<Step>
+
+### Restrict the first visit
+
+On this dedicated VPS, replace the default Caddyfile. Replace `203.0.113.10` with your browser's public IP. If the browser also uses IPv6, add that address on the same line.
+
+```text title="/etc/caddy/Caddyfile"
+club.example.com {
+    @others not remote_ip 203.0.113.10
+    respond @others 403
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+[Caddy handles certificates and redirects HTTP to HTTPS](https://caddyserver.com/docs/automatic-https). The IP rule protects the entire app, including the registration API.
+
+</Step>
+<Step>
+
+### Claim the administrator account
+
+Validate and reload Caddy.
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+```
+
+If you followed the UpCloud VPN guide, allow incoming TCP target ports 80 and 443 in **Public Firewall** now. Confirm Caddy owns both ports first. From another network, check that the site returns `403`. From your allowed address, open `https://club.example.com`.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={welcome} alt="The Bun starter home page with Create an account and Open AdminCP" />
+
+Choose **Create an account**. The first member becomes the administrator. [Set up two-factor sign-in](/docs/dev/deployments/secure-vps#protect-the-first-administrator), then open `/admin` and sign in to confirm access.
+
+</Step>
+<Step>
+
+### Open the site
+
+Remove the `@others` and `respond` lines. Keep `reverse_proxy`. Repeat the validation and reload command, then leave the root shell with `exit`.
+
+</Step>
+</Steps>
+
+## Enable the Cloudflare proxy
+
+We recommend Cloudflare's [Proxied mode](https://developers.cloudflare.com/dns/proxy-status/) for public VitNode sites and APIs. It filters traffic before it reaches your VPS. You can also keep serving HTTPS directly through Caddy.
+
+1. **Finish private registration.** Confirm you can sign in to AdminCP and remove the temporary browser IP restriction. With the proxy enabled, Caddy sees Cloudflare's address as the connecting client.
+2. **Check HTTPS.** Verify that Caddy serves a valid certificate for each hostname. Set Cloudflare SSL/TLS to [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/). Check other proxied sites before changing a zone-wide setting.
+3. **Switch DNS.** In Cloudflare DNS, change the site's record to **Proxied** (orange cloud). Do the same for a separate API hostname. Keep SSH and the VPN outside the web proxy. Exclude API requests, AdminCP and signed-in pages from any broad [cache rules](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/).
+4. **Protect the VPS.** Check how [Caddy will renew certificates](https://caddyserver.com/docs/automatic-https#dns-challenge) through the proxy. Once proxied requests work, restrict public access to TCP ports 80 and 443 to [Cloudflare's IP ranges](https://www.cloudflare.com/ips/) and keep the list current. Previously published addresses may remain in DNS history.
+
+Before relying on IP-based rate limits, [check how Caddy forwards visitor addresses](/docs/dev/advanced/rate-limiter#real-visitor-ips-for-server-rendered-pages).
+
+### Avoid common proxy mistakes
+
+- For an API cache rule, select **Hostname → equals → api.example.com** and **Bypass cache**. In **Edit expression**, the equivalent is `(http.host eq "api.example.com")`. Pasting this expression into **URI Full → wildcard** matches the wrong text. Proxy the existing record. A `DYNAMIC` response alone does not prove which rule matched.
+- Count only trusted proxies in the actual forwarding chain. Restrict direct access first. Keep any secret origin header separate from your DNS token. Never return the secret in a response or include it in access logs.
+- For DNS-01 with [Caddy's Cloudflare module](https://github.com/caddy-dns/cloudflare), scope **Zone Read** and **DNS Edit** to the required zone. [Verify the running binary](/docs/dev/deployments/maintenance#update-caddy-with-cloudflare-dns). Test renewal with isolated staging storage and both hostnames before restricting ingress. Inside `issuer acme`, use `dir` for the directory URL. A nested `ca` causes a parse error. Keep staging certificates out of the live configuration.
+- Remove broad web port rules only after testing the replacement allowlist for both address families. Keep HTTPS reachable from Cloudflare. Close origin HTTP only if the edge redirects HTTP and certificate renewal no longer needs it.
+
+## Diagnose an unexpected response
+
+| Observation | What to check |
+| --- | --- |
+| `curl` reports `000` | Read the connection or TLS error. Check certificate issuance for each hostname in the Caddy journal and retry without disabling certificate validation. |
+| Public `403` during first registration | Confirm the private browser session reaches both origins. A split tunnel can send normal DNS traffic outside the VPN. Keep both origins protected until you verify AdminCP. |
+| Direct request fails on the Mac | `127.0.0.1` means the computer running the command. Test Caddy on the VPS with `curl --resolve club.example.com:443:127.0.0.1 -sS -o /dev/null -w '%{http_code}' https://club.example.com/`. A configured origin gate may intentionally return `403`. |
+| Public API works but server rendering fails | Test the public API readiness URL from the active web container. Check container DNS, TLS and any origin restrictions separately. |
+| PageSpeed reports `403` for `/_serverFn/` but the browser gets `200` | Inspect that exact request on the web hostname. Compare status, time, request ID and the presence of same-origin metadata at the proxy and application. A blocked analytics beacon is a separate request. Empty sampled firewall events cannot identify the cause. |
+
+Keep diagnostic logs temporary. Record only the path without query parameters and the minimum status flags. Exclude IP addresses, cookies, credentials and request bodies. Restore normal logging afterward. If the error occurs during prefetch, verify the server sent the expected data during rendering and repeat the mobile test. Keep CSRF checks and firewall rules enabled.
+
+## Check the result
+
+Open the site from a second network. HTTP should redirect to HTTPS and `https://club.example.com/api/health/ready` should report `ok`. For a split deployment, test that path on the API hostname. With Cloudflare enabled, verify that public DNS returns Cloudflare addresses for each proxied name and test a fresh sign-in.
+
+Before [automating deployments](/docs/dev/deployments/auto-deploy), schedule encrypted off-server backups of PostgreSQL, the `uploads` volume and the environment file. Test a restore on an isolated host. Never run `docker compose down -v` on this stack unless you intend to delete its volumes.
+
+
+## Related
+
+- [Edit production variables](/docs/dev/deployments/production-env)
+- [Plan security updates](/docs/dev/deployments/maintenance)
+- [Review and recover database migrations](/docs/dev/deployments/migrations)

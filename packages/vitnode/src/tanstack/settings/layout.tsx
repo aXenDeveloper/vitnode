@@ -18,7 +18,6 @@ import { useMiddlewareConfigQuery } from "../auth/middleware-config";
 import { autoTranslateSettingsQueryOptions } from "../auto-translate/query";
 import { RouteMessages } from "../i18n/route-messages";
 import { PageWidgets, PageWidgetsZone } from "../widgets";
-import { SettingsContinuation } from "./continuation";
 import { SETTINGS_NAMESPACES } from "./route";
 
 export const SettingsLayoutContent = ({
@@ -58,6 +57,7 @@ export const SettingsLayoutContent = ({
         <SettingsPanel
           available={{
             passkeys: config.passkeys,
+            sso: config.sso.length > 0,
             translation: translation?.enabled ?? false,
           }}
           extraEntries={preferences?.types.map(type => ({
@@ -75,21 +75,7 @@ export const SettingsLayoutContent = ({
           }}
           pathname={pathname}
         >
-          {target =>
-            userId === undefined ? (
-              <>{children}</>
-            ) : (
-              <SettingsContinuation
-                items={items}
-                key={`${userId}:${pathname}`}
-                pathname={pathname}
-                target={target}
-                userId={userId}
-              >
-                {children}
-              </SettingsContinuation>
-            )
-          }
+          {children}
         </SettingsPanel>
       </PageWidgets>
     </RouteMessages>

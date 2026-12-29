@@ -55,6 +55,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   },
   {
     id: "notes",
+    allowMultiple: true,
     component: NotesWidget,
     icon: <NotePencilIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,

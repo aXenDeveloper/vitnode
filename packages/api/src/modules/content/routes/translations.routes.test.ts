@@ -1,7 +1,8 @@
 import type { Table } from "drizzle-orm";
+import type { Context } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { AutoTranslateResponse } from "@/content/auto-translate/schemas";
 import type { RichTextDocument } from "@/content/rich-text/document";
@@ -20,11 +21,16 @@ import {
   core_content_translation_settings,
 } from "@/database/content-translations";
 import { core_languages } from "@/database/languages";
+import { core_queue } from "@/database/queue";
 import { core_users } from "@/database/users";
+import { AiError } from "@/lib/ai/errors";
+import * as budget from "@/lib/content-translation/budget";
 import { LANGUAGE_DETECTOR_VERSION } from "@/lib/content-translation/language";
+import { QueueModel } from "@/models/queue";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 
+import { contentTranslateQueueTask } from "../tasks/content-translate.task";
 import {
   autoTranslateLookupRoute,
   autoTranslatePreferenceRoute,
@@ -153,19 +159,35 @@ const createWorld = ({ enabled = true }: { enabled?: boolean } = {}) => {
     ],
   ] as [Table, readonly object[]][]);
 
+  const runAsSystem =
+    vi.fn<
+      (request: {
+        idempotencyKey: string;
+        input: { repair: boolean };
+      }) => Promise<unknown>
+    >();
+  const sendToUser = vi.fn();
   const cache = createTestCache();
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
     const header = c.req.header("x-user");
     const values: Record<string, unknown> = {
+      queue: new QueueModel(c as Context),
+      realtime: { sendToUser },
+      log: { error: vi.fn(), warn: vi.fn() },
       ai: {
+        runAsSystem,
+        estimateAsSystem: async () =>
+          await Promise.resolve({ maxUsd: "0.001" }),
         ledger: () => ({
           loadActionSettings: async () => await Promise.resolve(null),
-          loadSettings: async () => await Promise.resolve({ enabled: true }),
+          loadSettings: async () =>
+            await Promise.resolve({ enabled: true, systemConcurrency: 2 }),
         }),
       },
       cache,
       core: {
+        queue: [contentTranslateQueueTask],
         ai: {
           models: [
             {
@@ -220,7 +242,7 @@ const createWorld = ({ enabled = true }: { enabled?: boolean } = {}) => {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
-  return { memory, send };
+  return { memory, send, runAsSystem, sendToUser };
 };
 
 const itemsFor = (ids: (number | string)[]) =>
@@ -389,6 +411,77 @@ describe("POST /translations/lookup", () => {
 });
 
 describe("POST /translations/request", () => {
+  it.each(["malformed segments", "provider overload"])(
+    "retries %s once under a new reservation and serves the saved answer on the next click",
+    async failure => {
+      const { memory, send, runAsSystem, sendToUser } = createWorld();
+      const spend = vi
+        .spyOn(budget, "contentTranslationSpendUsd")
+        .mockResolvedValue({
+          periodStart: LIVE,
+          periodEnd: new Date("2999-01-01"),
+          spentUsd: "0",
+        });
+      try {
+        const result = (id: string) => ({
+          output: { segments: [{ id, text: "I can’t sign in." }] },
+          usage: { modelId: "translator" },
+          runId: 1,
+        });
+        if (failure === "provider overload") {
+          vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+          runAsSystem.mockRejectedValueOnce(
+            new AiError("AI_PROVIDER_FAILED", "Busy", { providerBusy: true }),
+          );
+        } else {
+          runAsSystem.mockResolvedValueOnce(result("s2"));
+        }
+        runAsSystem.mockResolvedValueOnce(result("s1"));
+        const translate = async () => {
+          const res = await send("POST", "/translations/request", {
+            user: MEMBER,
+            body: {
+              items: itemsFor([NOTE.PUBLISHED]),
+              locale: "en",
+              mode: "manual",
+            },
+          });
+          expect(res.status).toBe(200);
+          return fieldsOf(
+            (await res.json()) as AutoTranslateResponse,
+            NOTE.PUBLISHED,
+          );
+        };
+        const request = translate();
+        if (failure === "provider overload") {
+          await vi.waitFor(() => expect(runAsSystem).toHaveBeenCalledTimes(1));
+          await vi.advanceTimersByTimeAsync(1000);
+        }
+        const fields = await request;
+        expect(fields?.[1]).toMatchObject({
+          state: "ready",
+          value: doc("I can’t sign in."),
+        });
+        expect(await translate()).toEqual(fields);
+        expect(runAsSystem.mock.calls.map(([r]) => r.input.repair)).toEqual([
+          false,
+          failure === "malformed segments",
+        ]);
+        expect(
+          new Set(runAsSystem.mock.calls.map(([r]) => r.idempotencyKey)).size,
+        ).toBe(2);
+        expect(sendToUser).toHaveBeenCalledWith(MEMBER, expect.anything(), {
+          locale: "en",
+        });
+        expect(memory.rows(core_queue)).toMatchObject([
+          { status: "completed" },
+        ]);
+      } finally {
+        vi.useRealTimers();
+        spend.mockRestore();
+      }
+    },
+  );
   it("asks a guest to sign in instead of queuing, and still serves saved translations", async () => {
     const { memory, send } = createWorld();
 

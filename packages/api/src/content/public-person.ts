@@ -24,8 +24,16 @@ export interface ContentPublicPerson {
   nameCode: string;
   /** Points from reactions to the member's content; can be negative. */
   reputation?: number;
-  /** The role's name color and prefix icon, both optional. */
-  role: { color: null | string; prefix: null | string };
+  /**
+   * The primary role: its name color and prefix icon, both optional, and its
+   * name in every language it is translated to. Pick one with
+   * `resolveRoleName` from `@vitnode/core/components/role-name`.
+   */
+  role: {
+    color: null | string;
+    name?: { languageCode: string; name: string }[];
+    prefix: null | string;
+  };
 }
 
 /** Validates a {@link ContentPublicPerson}; add `.nullable()` for a person field. */
@@ -40,6 +48,9 @@ export const zodContentPublicPerson = z.object({
   reputation: z.number().int().optional(),
   role: z.object({
     color: z.string().nullable(),
+    name: z
+      .array(z.object({ languageCode: z.string(), name: z.string() }))
+      .optional(),
     prefix: z.string().nullable(),
   }),
 });

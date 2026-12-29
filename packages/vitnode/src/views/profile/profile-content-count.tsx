@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "use-intl";
 
-import { Skeleton } from "@/components/ui/skeleton";
-import { SlidingNumber } from "@/components/ui/sliding-number";
-import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { searchFacetsQueryOptions } from "@/views/search/search-filters-query";
 
 /**
@@ -22,27 +19,4 @@ export const useProfileContentCount = (userId: number) => {
   );
 
   return { count, facets };
-};
-
-/**
- * The member's content count as a rolling number: a number-sized skeleton
- * until it arrives, so the row doesn't move, and a dash when it fails.
- */
-export const ProfileContentCount = ({
-  pendingClassName = "my-1 h-4 w-8",
-  userId,
-}: {
-  /** The skeleton's size; match the line it sits on. */
-  pendingClassName?: string;
-  userId: number;
-}) => {
-  const locale = useLocale();
-  const { count, facets } = useProfileContentCount(userId);
-
-  if (facets.isPending) return <Skeleton className={pendingClassName} />;
-  if (facets.isError) return <span className="text-muted-foreground">-</span>;
-
-  return (
-    <SlidingNumber formatter={countFormatter(locale, false)} value={count} />
-  );
 };

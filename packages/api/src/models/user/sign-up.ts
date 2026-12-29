@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, count, eq, or, sql } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { core_languages } from "@/database/languages";
@@ -9,16 +9,17 @@ import { core_users } from "@/database/users";
 import { userCreatedEvent } from "@/events/users";
 import { canonicalizeEmail } from "@/lib/email-canonical";
 import { removeSpecialCharacters } from "@/lib/special-characters";
-import { emailAliases, matchesEmail } from "@/lib/user-email-lookup";
 import { generateAvatarColor } from "@/modules/users/lib/avatar-color";
 
-type SignUpDatabase = Omit<Context["var"]["db"], "$client">;
-
-const SIGN_UP_LOCK_KEY = "core_users:sign_up";
+import {
+  type AccountDatabase,
+  insertAccount,
+  lockSignUps,
+} from "./insert-account";
 
 const getDefaultData = async (
   c: Context,
-  db: SignUpDatabase,
+  db: AccountDatabase,
 ): Promise<{
   emailVerified: boolean;
   roleId: number;
@@ -71,6 +72,12 @@ const getDefaultData = async (
  * right after the insert - a throw there rolls the account back, so a
  * record that must exist with the account (the Terms acceptance) commits
  * with it or not at all.
+ *
+ * For somebody who registers now. An account from another system goes through
+ * `insertImportedAccount`, which keeps its join date and stays quiet.
+ *
+ * @throws {HTTPException} 409 when the address, another spelling of it or the
+ * name is taken, also by a sign-up at the same moment.
  */
 export const signUp = async (
   {
@@ -85,7 +92,10 @@ export const signUp = async (
     email: string;
     emailVerified?: boolean;
     hashedPassword: string | undefined;
-    inTransaction?: (tx: SignUpDatabase, user: { id: number }) => Promise<void>;
+    inTransaction?: (
+      tx: AccountDatabase,
+      user: { id: number },
+    ) => Promise<void>;
     /** A language code; kept only when the install has that language. */
     language?: string;
     name: string;
@@ -93,41 +103,8 @@ export const signUp = async (
   },
   c: Context,
 ) => {
-  const convertToNameSEO = removeSpecialCharacters(name);
-  const email = canonicalizeEmail(typedEmail);
-  const takenAddresses = new Set(emailAliases(typedEmail));
-  const checkIfUserExist = await c
-    .get("db")
-    .select({
-      email: core_users.email,
-      name_code: core_users.nameCode,
-    })
-    .from(core_users)
-    .where(
-      or(matchesEmail(typedEmail), eq(core_users.nameCode, convertToNameSEO)),
-    );
-
-  const findEmail = checkIfUserExist.find(user =>
-    takenAddresses.has(user.email),
-  );
-  if (findEmail) {
-    throw new HTTPException(409, {
-      message: "Email already exists",
-    });
-  }
-  const findName = checkIfUserExist.find(
-    user => user.name_code === convertToNameSEO,
-  );
-  if (findName) {
-    throw new HTTPException(409, {
-      message: "Name already exists",
-    });
-  }
-
   const data = await c.get("db").transaction(async tx => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${SIGN_UP_LOCK_KEY}))`,
-    );
+    await lockSignUps(tx);
 
     const defaults = await getDefaultData(c, tx);
     const [knownLanguage] = language
@@ -137,29 +114,34 @@ export const signUp = async (
           .where(eq(core_languages.code, language))
           .limit(1)
       : [];
-    const [inserted] = await tx
-      .insert(core_users)
-      .values({
-        email,
-        name,
-        nameCode: convertToNameSEO,
-        // Without an email adapter there is nothing to send a newsletter with.
-        newsletter: c.get("core").email?.adapter ? newsletter : false,
-        password: hashedPassword,
-        avatarColor: generateAvatarColor(name),
-        roleId: defaults.roleId,
-        emailVerified: emailVerifiedByCaller ?? defaults.emailVerified,
-        ipAddress: c.get("ipAddress"),
-        // Otherwise the column default: the default language.
-        ...(knownLanguage ? { language: knownLanguage.code } : {}),
-      })
-      .returning();
-    if (inserted && inTransaction) await inTransaction(tx, inserted);
+    const result = await insertAccount(tx, {
+      email: canonicalizeEmail(typedEmail),
+      name,
+      nameCode: removeSpecialCharacters(name),
+      // Without an email adapter there is nothing to send a newsletter with.
+      newsletter: c.get("core").email?.adapter ? newsletter : false,
+      password: hashedPassword,
+      avatarColor: generateAvatarColor(name),
+      roleId: defaults.roleId,
+      emailVerified: emailVerifiedByCaller ?? defaults.emailVerified,
+      ipAddress: c.get("ipAddress"),
+      // Otherwise the column default: the default language.
+      ...(knownLanguage ? { language: knownLanguage.code } : {}),
+    });
+    if ("taken" in result) {
+      throw new HTTPException(409, {
+        message:
+          result.taken.kind === "email"
+            ? "Email already exists"
+            : "Name already exists",
+      });
+    }
+    await inTransaction?.(tx, result.account);
 
-    return inserted;
+    return result.account;
   });
 
-  const { password: _, ...user } = data;
+  const { mfaRotationState: _state, password: _, ...user } = data;
 
   await c.get("events").emit(userCreatedEvent, {
     userId: data.id,

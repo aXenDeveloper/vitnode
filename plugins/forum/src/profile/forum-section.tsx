@@ -1,9 +1,17 @@
 import type { ProfileExtensionProps } from "@vitnode/core/lib/plugin";
 
-import { ChatIcon, ChatsIcon } from "@phosphor-icons/react/ssr";
+import { ChatsIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import {
+  Card,
+  CardHeader,
+  CardIcon,
+  CardTitle,
+  CardContent,
+} from "@vitnode/core/components/ui/card";
+import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
+import { countFormatter } from "@vitnode/core/components/ui/sliding-number-utils";
 import { useLocale } from "@vitnode/core/tanstack/i18n";
-import { ProfileSidebarSection } from "@vitnode/core/tanstack/profile";
 import { searchFacetsQueryOptions } from "@vitnode/core/views/search/search-filters-query";
 import { useTranslations } from "use-intl";
 
@@ -25,26 +33,35 @@ const ForumSection = ({ user }: ProfileExtensionProps) => {
   if (topics + posts === 0) return null;
 
   return (
-    <ProfileSidebarSection icon={ChatsIcon} title={t("section")}>
-      <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
-        <li className="flex items-center gap-2 tabular-nums">
-          <ChatsIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
-          {t("topics", { count: topics })}
-        </li>
-        <li className="flex items-center gap-2 tabular-nums">
-          <ChatIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
-          {t("posts", { count: posts })}
-        </li>
-      </ul>
-    </ProfileSidebarSection>
+    <Card render={<section aria-label={t("section")} />} variant="secondary">
+      <CardHeader>
+        <CardIcon className="text-muted-foreground">
+          <ChatsIcon aria-hidden weight="duotone" />
+        </CardIcon>
+        <CardTitle render={<h2 />}>{t("section")}</CardTitle>
+      </CardHeader>
+      <div className="grid grid-cols-2 gap-1.5">
+        {(["topics", "posts"] as const).map(key => {
+          const count = key === "topics" ? topics : posts;
+          return (
+            <CardContent className="p-3" key={key}>
+              <div className="text-muted-foreground flex flex-col-reverse gap-1 text-sm font-medium">
+                {t.rich(key, {
+                  count,
+                  n: () => (
+                    <SlidingNumber
+                      className="text-foreground text-2xl font-semibold tracking-tight"
+                      formatter={countFormatter(locale, true)}
+                      value={count}
+                    />
+                  ),
+                })}
+              </div>
+            </CardContent>
+          );
+        })}
+      </div>
+    </Card>
   );
 };
 

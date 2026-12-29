@@ -1,4 +1,4 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { ArrowSquareOutIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -14,7 +14,7 @@ import { TONE_TEXT, ToneIcon } from "../tone";
 // Long debug actions need their own row even when CardAction's container
 // would fit a short button beside the title.
 export const CARD_ACTION_STACKED =
-  "max-sm:col-start-1! max-sm:row-start-3! max-sm:row-end-auto! max-sm:justify-self-start! max-sm:pt-2";
+  "@max-sm/card-header:col-span-full! @max-sm/card-header:row-start-3! @max-sm/card-header:row-end-auto! @max-sm/card-header:justify-self-start! @max-sm/card-header:pt-1";
 
 export const FrameRow = ({
   children,
@@ -67,14 +67,16 @@ export const CheckRow = ({ check }: { check: DebugCheck }) => {
   );
 };
 
-const ISSUE_ROW_LINK =
-  "hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 px-4 py-3 text-start transition-colors outline-none focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:ring-inset";
+export const DEBUG_ROW_LINK =
+  "hover:bg-foreground/5 focus-visible:bg-foreground/5 active:bg-foreground/10 flex min-h-12 items-center gap-3 px-3 py-3 text-start transition-colors duration-150 ease-out outline-none motion-reduce:transition-none @sm/debug-panel:px-4 focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:ring-inset";
 
 export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
   const t = useTranslations("admin.debug.health");
+  const nav = useTranslations("admin.debug.nav");
+  const external = issue.href?.startsWith("https://");
   const row = (
     <>
-      <ToneIcon tone={issue.tone} />
+      <ToneIcon className="size-5" tone={issue.tone} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-medium text-pretty">
           {t(issue.message.key, issue.message.values)}
@@ -85,31 +87,42 @@ export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
           </span>
         ) : null}
         {issue.detail ? (
-          <span className="text-muted-foreground truncate text-xs">
+          <span className="text-muted-foreground font-mono text-xs wrap-anywhere">
             {issue.detail}
           </span>
         ) : null}
       </span>
-      <CaretRightIcon
-        aria-hidden
-        className="text-muted-foreground size-4 shrink-0"
-      />
+      {issue.area ? (
+        <span className="text-muted-foreground hidden shrink-0 text-xs @lg/debug-panel:block">
+          {nav(issue.area)}
+        </span>
+      ) : null}
+      {external ? (
+        <ArrowSquareOutIcon
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
+        />
+      ) : (
+        <CaretRightIcon
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+        />
+      )}
     </>
   );
 
   return issue.href ? (
     <HrefLink
-      className={ISSUE_ROW_LINK}
+      className={DEBUG_ROW_LINK}
       href={issue.href}
-      {...(issue.href.startsWith("https://")
-        ? { rel: "noreferrer", target: "_blank" }
-        : {})}
+      {...(external ? { rel: "noreferrer", target: "_blank" } : {})}
     >
       {row}
     </HrefLink>
   ) : (
     <Link
-      className={ISSUE_ROW_LINK}
+      className={DEBUG_ROW_LINK}
       resetScroll={false}
       to={debugTabPath(issue.tab)}
     >

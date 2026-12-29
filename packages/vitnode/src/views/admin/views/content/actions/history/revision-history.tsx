@@ -11,6 +11,7 @@ import { useTranslations } from "use-intl";
 
 import type { ContentFormSpec } from "@/content/admin/spec";
 
+import { useLanguages } from "@/components/languages-provider";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 
@@ -41,6 +42,49 @@ const HistoryNotice = ({ children }: { children: React.ReactNode }) => (
 );
 
 export const RevisionHistory = ({
+  locales,
+  ...props
+}: RevisionHistoryProps & { locales?: string[] }) => {
+  const t = useTranslations("core.content.history");
+  const [selected, setSelected] = React.useState<string>();
+  const languages = useLanguages();
+  const defaultLocale = props.spec.defaultLocale;
+  const options = [
+    ...new Set([...(defaultLocale ? [defaultLocale] : []), ...(locales ?? [])]),
+  ];
+  const locale =
+    selected ??
+    (locales?.length && !locales.includes(defaultLocale ?? "")
+      ? locales[0]
+      : defaultLocale) ??
+    "";
+  return (
+    <>
+      {options.length > 0 ? (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {[...options, ""].map(code => (
+            <Button
+              key={code}
+              type="button"
+              aria-pressed={locale === code}
+              variant={locale === code ? "default" : "outline"}
+              onClick={() => setSelected(code)}
+            >
+              {code
+                ? (languages.find(language => language.code === code)?.name ??
+                  code)
+                : t("shared")}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      <RevisionTimeline key={locale} {...props} locale={locale || undefined} />
+    </>
+  );
+};
+
+const RevisionTimeline = ({
+  locale,
   contentTypeId,
   currentVersion,
   id,
@@ -49,7 +93,7 @@ export const RevisionHistory = ({
   singular,
   spec,
   title,
-}: RevisionHistoryProps) => {
+}: RevisionHistoryProps & { locale?: string }) => {
   const t = useTranslations("core.content.history");
   const transport = useContentEditorialTransport();
   const { refresh } = useContentFormNavigation();
@@ -64,6 +108,7 @@ export const RevisionHistory = ({
       contentTypeId,
       itemId: id,
       listRevisions: transport.listRevisions,
+      locale,
     }),
   );
 
@@ -84,7 +129,7 @@ export const RevisionHistory = ({
     history.isFetchNextPageError && !history.isFetchingNextPage;
   const edges = flattenContentRevisionPages(history.data.pages);
 
-  const version = Math.max(currentVersion, edges[0]?.version ?? 0);
+  const version = Math.max(locale ? 0 : currentVersion, edges[0]?.version ?? 0);
 
   if (edges.length === 0) {
     return (
@@ -112,6 +157,7 @@ export const RevisionHistory = ({
             contentTypeId={contentTypeId}
             currentVersion={version}
             id={id}
+            locale={locale}
             isCurrent={index === 0}
             key={revision.id}
             onPreviousNeeded={() => void history.fetchNextPage()}

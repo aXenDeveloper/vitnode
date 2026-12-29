@@ -12,6 +12,8 @@ import { cubicBezier, useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { popupSurfaceClassName } from "@/components/ui/menu-styles";
+
 import type { AiDeltaTone } from "./overview-metrics";
 
 import { useOverviewFormat } from "./overview-format";
@@ -94,10 +96,15 @@ export const ChartTooltipCard = ({
   rows: { color: string; label: string; value: string }[];
   title: string;
 }) => (
-  <div className="grid min-w-40 gap-1.5 text-xs leading-snug">
+  <div
+    className={cn(
+      popupSurfaceClassName,
+      "grid max-w-[calc(100dvw-2rem)] min-w-40 gap-1.5 rounded-lg px-3 py-2.5 text-xs leading-snug",
+    )}
+  >
     <span className="font-medium">{title}</span>
     {rows.map(row => (
-      <span className="flex items-center gap-2" key={row.label}>
+      <span className="flex min-w-0 items-center gap-2" key={row.label}>
         <span
           aria-hidden
           className="size-2.5 shrink-0 rounded-xs"
@@ -106,7 +113,7 @@ export const ChartTooltipCard = ({
         <span className="text-muted-foreground max-w-48 truncate">
           {row.label}
         </span>
-        <span className="text-foreground ms-auto ps-3 font-medium tabular-nums">
+        <span className="ms-auto shrink-0 ps-3 font-medium tabular-nums">
           {row.value}
         </span>
       </span>

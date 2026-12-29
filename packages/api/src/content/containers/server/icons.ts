@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { and, eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
+import type { ContentDatabase } from "../../server/service";
 import type { AnyContentContainerDefinition } from "../types";
 
 import { core_files } from "../../../database/files";
@@ -40,9 +41,9 @@ export const contentContainerIconFileMetadata = (
 const uploadedIcons = async (
   c: Context,
   { definition, pluginId }: IconScope,
+  db: ContentDatabase = c.get("db"),
 ): Promise<Map<string, number>> => {
-  const rows = await c
-    .get("db")
+  const rows = await db
     .select({ id: core_files.id, key: core_files.key })
     .from(core_files)
     .where(
@@ -82,10 +83,13 @@ export const normalizeContentContainerIcons = async (
   c: Context,
   scope: IconScope,
   {
+    db,
     metadata,
     previous,
     refuse,
   }: {
+    /** The open transaction, to read uploaded files through it. */
+    db?: ContentDatabase;
     metadata: Record<string, unknown>;
     previous: Record<string, unknown>;
     refuse: (message: string) => never;
@@ -113,7 +117,7 @@ export const normalizeContentContainerIcons = async (
       parsed.type === "image" &&
       imageUrlOf(previous[name]) !== parsed.value
     ) {
-      uploaded ??= await uploadedIcons(c, scope);
+      uploaded ??= await uploadedIcons(c, scope, db);
       if (!uploaded.has(parsed.value)) {
         return refuse(
           `"${name}" points at an image that was not uploaded for this collection.`,

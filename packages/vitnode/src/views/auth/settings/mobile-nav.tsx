@@ -15,8 +15,6 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 
-import type { SettingsNavItem } from "./settings-nav";
-
 import { SettingsNavContent } from "./nav-content";
 
 export const SettingsMobileNav = ({
@@ -26,7 +24,6 @@ export const SettingsMobileNav = ({
   const t = useTranslations("core.auth.settings");
   const global = useTranslations("core.global");
   const [open, setOpen] = React.useState(false);
-  const pending = React.useRef<null | SettingsNavItem>(null);
 
   // The drawer is portalled, so hiding its trigger alone leaves the page inert.
   React.useEffect(() => {
@@ -40,16 +37,7 @@ export const SettingsMobileNav = ({
   }, [open]);
 
   return (
-    <Drawer
-      onOpenChange={setOpen}
-      onOpenChangeComplete={opened => {
-        // Wait for the drawer to release scroll lock and restore the page scale.
-        if (opened || !pending.current) return;
-        onNavigate?.(pending.current);
-        pending.current = null;
-      }}
-      open={open}
-    >
+    <Drawer onOpenChange={setOpen} open={open}>
       <DrawerTrigger asChild>
         <Button
           className="h-11 max-w-1/2 shrink-0 gap-2 md:hidden"
@@ -82,8 +70,8 @@ export const SettingsMobileNav = ({
         <div className="min-h-0 overflow-y-auto overscroll-contain px-3 pb-[max(env(safe-area-inset-bottom),1rem)]">
           <SettingsNavContent
             {...props}
-            onNavigate={item => {
-              pending.current = item;
+            onNavigate={() => {
+              onNavigate?.();
               setOpen(false);
             }}
           />

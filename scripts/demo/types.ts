@@ -44,6 +44,11 @@ export type DemoSql = (
   params?: (null | number | string)[],
 ) => Promise<Record<string, unknown>[]>;
 
+/** Reads a public API path as a guest; `null` when a guest may not see it. */
+export type DemoPublicReader = (
+  path: string,
+) => Promise<null | Record<string, unknown>>;
+
 /**
  * One area of VitNode the demo fills (forum, blog, …). `state` is the module's
  * part of the run manifest: what it created, so `cleanup` can remove it, and
@@ -54,7 +59,11 @@ export interface DemoModule<TState extends object = object> {
    * Moves what `seed` created back to the times it planned, straight in the
    * database: the APIs always stamp "now". Runs inside one transaction.
    */
-  backdate?: (sql: DemoSql, state: TState) => Promise<void>;
+  backdate?: (
+    sql: DemoSql,
+    state: TState,
+    readPublic: DemoPublicReader,
+  ) => Promise<void>;
   /**
    * Removes what the APIs keep after `cleanup`, such as the slugs deleted
    * topics still reserve for redirects. Skipped without database access.

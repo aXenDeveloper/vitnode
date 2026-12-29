@@ -1,0 +1,104 @@
+---
+title: Production variables
+description: Edit a running VitNode deployment's environment, apply the change to the right services and verify it without exposing credentials.
+icon: SlidersHorizontal
+---
+
+Use this guide to change runtime settings after your first deployment. Keep a working SSH session open until the new configuration passes its checks.
+
+## Find the active file
+
+| Deployment | File to edit | How to apply a runtime change |
+| --- | --- | --- |
+| [Single App on a VPS](/docs/dev/deployments/vps) | `/etc/vitnode/production.env` | Recreate `app` from `/srv/vitnode`. |
+| [Generated Compose stack](/docs/dev/deployments/docker) | The file passed to `--env-file`, usually `.env.production` | Recreate the affected services in the original project. |
+| [Blue-green with GHCR](/docs/dev/deployments/auto-deploy#blue-green-releases-with-github-actions-and-ghcr) | The host controller's environment file | Prepare a new release on the inactive slot. |
+
+A local `apps/api/.env` has no effect on a remote container. Compose uses [environment file values for interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/). Check that the service actually maps the variable in `environment` or `env_file`. An exported shell variable can override the file.
+
+<Callout type="warn" title="Keep the original credentials">
+  Never regenerate the whole file on a running host. A new `POSTGRES_PASSWORD` cannot change a role in an existing database. Coordinate database and Redis credential changes with their clients. Keep `CRON_SECRET` consistent across the web app and API, including during a slot switch.
+</Callout>
+
+## Edit the file on the VPS
+
+The examples use the root-owned file from the VPS guide. Check the active revision first. If you use the Single App timer, record whether `systemctl is-active vitnode-deploy.timer` prints `active`. Stop an active timer with `sudo systemctl stop vitnode-deploy.timer` and wait for `vitnode-deploy.service` to finish. Resolve any pending release before editing. For blue-green, use your controller's timer and lock.
+
+<Steps>
+<Step>
+
+### Save a private copy
+
+Run this over SSH. Keep the same shell open so `previous` still names the copy.
+
+```bash
+previous=$(sudo mktemp /etc/vitnode/production.env.before.XXXXXXXX)
+sudo install -o root -g root -m 600 /etc/vitnode/production.env "$previous"
+sudo stat -c '%a %U:%G' "$previous"
+```
+
+Continue only after a successful copy with `600 root:root`.
+
+</Step>
+<Step>
+
+### Change only the required lines
+
+```bash
+sudo nano /etc/vitnode/production.env
+```
+
+Use one `NAME=value` per line. Replace the existing entry instead of adding a duplicate. In nano on macOS, hold **Control**, press **O**, confirm with **Enter**, then press **Control + X**.
+
+</Step>
+<Step>
+
+### Check permissions and names
+
+```bash
+sudo chown root:root /etc/vitnode/production.env
+sudo chmod 600 /etc/vitnode/production.env
+sudo awk -F= '/^[A-Z_][A-Z_0-9]*=/ {print $1}' /etc/vitnode/production.env | sort | uniq -d
+```
+
+The last command should print no duplicate names. Keep the file, unfiltered `docker inspect` output and expanded Compose configuration out of tickets and AI chats.
+
+</Step>
+</Steps>
+
+## Apply a Single App change
+
+For a runtime-only change to `app` with healthy dependencies, run the following in the same SSH session. Replacing the container can briefly interrupt the site. [Restarting it](https://docs.docker.com/reference/cli/docker/compose/restart/) keeps its old environment.
+
+```bash
+cd /srv/vitnode &&
+sudo docker compose --env-file /etc/vitnode/production.env -f docker-compose.prod.yml config --quiet &&
+sudo docker compose --env-file /etc/vitnode/production.env -f docker-compose.prod.yml up -d --no-deps --force-recreate --wait app
+```
+
+For the generated split Compose stack, use its original project directory, Compose file and environment path. Use `api` for API-only settings or `app api` for shared runtime settings. Build-time settings such as the API origin compiled into the browser bundle require a rebuild.
+
+## Apply a blue-green change
+
+1. Check the active slot and the release marker. Leave the live pair running. An unchanged Git revision can cause the controller to skip deployment even after an environment edit.
+2. Update the installed Compose file if you added a variable. Compare it with the reviewed repository version and preserve local overrides. Image deployment alone does not replace host scripts, systemd units or Caddy configuration.
+3. Publish a new reviewed revision. For a changed origin, update the build variables, DNS, TLS and allowed origins together. A controller that checks release origins will reject a mismatch.
+4. Sync once using the normal release service. Check the new slot and revision before resuming the timer. Do not start the root Compose stack alongside the two slots.
+
+For [Cloudflare Turnstile](/docs/dev/captcha/cloudflare), register the provider in the API config first. Merge these entries into the existing API environment in both slots. Preserve inherited database and cache settings.
+
+```yaml title="API environment excerpt"
+environment:
+  CLOUDFLARE_TURNSTILE_SITE_KEY: ${CLOUDFLARE_TURNSTILE_SITE_KEY:-}
+  CLOUDFLARE_TURNSTILE_SECRET_KEY: ${CLOUDFLARE_TURNSTILE_SECRET_KEY:-}
+```
+
+Use the keys from one widget for the hostname serving the form. Keep the secret out of the web container, image build arguments, Git and browser code. Check `/register` in a private window and test a submission on staging. A visible widget alone cannot verify the server's secret.
+
+## Check the result
+
+On a Single App, run `curl -fsS http://127.0.0.1:3000/api/health/ready | jq -e '.status == "ok"'`. For a split deployment, run the [readiness check](/docs/dev/deployments/health-checks) on the API hostname. Test the changed feature from a new browser session.
+
+If the change failed, restore the saved file with `sudo install -o root -g root -m 600 "$previous" /etc/vitnode/production.env`. Repeat the affected service recreation or follow the release controller's recovery procedure. An image rollback does not restore this file, external credentials or migrated data.
+
+After verification, restart only the timer that was active before editing. For the Single App that is `sudo systemctl start vitnode-deploy.timer`. Keep a protected recovery copy according to your retention policy and remove the temporary copy with `sudo rm -- "$previous"` when it is no longer needed.

@@ -17,6 +17,7 @@ import { loadCommentSort } from "../comments/sort-ssr";
 import { redirectPendingTerms } from "../legal/terms-gate";
 import { redirectSuspendedSession } from "../moderation/suspension-gate";
 import { isPrerenderRequest, isSharedRenderRequest } from "../prerender";
+import { prepareHeaderSearch } from "../search/header-search-messages";
 import { SearchFirstSourceContext } from "../search/nav-item";
 import { loadSiteStatusGate } from "../site-status/load";
 import {
@@ -105,26 +106,30 @@ export const Header = (props: HeaderProps) => {
   );
 };
 
-const loadNavigationMessages = async ({
+const loadHeaderMessages = async ({
   locale,
   queryClient,
 }: {
   locale: string;
   queryClient: QueryClient;
 }): Promise<void> => {
-  await queryClient.query({
-    ...navigationIntlQueryOptions(locale),
-    staleTime: "static",
-  });
+  await Promise.all([
+    queryClient.query({
+      ...navigationIntlQueryOptions(locale),
+      staleTime: "static",
+    }),
+    // Hydrate labels without importing the dialog or requesting suggestions.
+    typeof window === "undefined"
+      ? prepareHeaderSearch({ locale, queryClient })
+      : undefined,
+  ]);
 };
 
 /**
- * The main layout route's loader: warms the header's navigation messages, the
- * deployment configuration, the session and the reader's saved comment sort so
- * the shell renders without waterfalls. During a shared (prerendered or
- * page-cached) render it loads only the navigation messages: it skips the
- * session and the comment sort and puts a deferred placeholder
- * in place of the deployment configuration. Pass `location` to send a
+ * The main layout route's loader warms navigation messages and, on the
+ * server, search labels. Shared renders (prerendered or page-cached) skip
+ * the visitor's session and comment sort and use a deferred placeholder
+ * for the deployment configuration. Pass `location` to send a
  * suspended session to the home page from any other page; `MainHeader` does
  * the same for prerendered pages, in the browser. With `location` it also
  * loads the site status and answers `503` when the visitor gets the offline
@@ -163,7 +168,7 @@ export const loadMainShell = async (
       DEFERRED_MIDDLEWARE_CONFIG,
     );
     await Promise.all([
-      loadNavigationMessages(context),
+      loadHeaderMessages(context),
       isPrerenderRequest() || !location
         ? undefined
         : loadSiteStatusGate(context, location.pathname),
@@ -174,7 +179,7 @@ export const loadMainShell = async (
 
   loadCommentSort(context.queryClient);
   await Promise.all([
-    loadNavigationMessages(context),
+    loadHeaderMessages(context),
     context.queryClient.query({
       ...middlewareConfigQueryOptions(),
       staleTime: "static",

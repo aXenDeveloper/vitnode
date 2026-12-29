@@ -94,13 +94,13 @@ const AdminShellFrame = ({
 
       <SidebarInset className="min-w-0 transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none lg:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
         <header
-          className="bg-background flex h-16 shrink-0 items-center rounded-t-[inherit] border-b px-4"
+          className="bg-background flex h-16 shrink-0 items-center rounded-t-[inherit] border-b px-4 sm:px-6"
           data-page-chrome="admin-header"
         >
           <TopbarSidebarToggle withSeparator={breadcrumb != null} />
           <div className="min-w-0 flex-1">{breadcrumb}</div>
 
-          <div className="ml-auto flex shrink-0 items-center justify-center gap-2 px-2">
+          <div className="ml-auto flex shrink-0 items-center justify-center gap-2 ps-2">
             <AdminUpdateSecurityPill />
             <AdminSearch onNavigate={onNavigate} searchUsers={searchUsers} />
           </div>

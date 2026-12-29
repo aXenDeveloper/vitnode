@@ -29,8 +29,15 @@ import {
   AccountHeldError,
   bindAuthProof,
   lockEligibleAccount,
+  lockEligibleAccountState,
 } from "@/lib/account-holds/auth-state";
-import { loadSecretBoxKey, openWithKey } from "@/lib/crypto/secret-box";
+import {
+  loadSecretBoxKey,
+  openWithKey,
+  sealWithKey,
+} from "@/lib/crypto/secret-box";
+import { importedTotpPurpose } from "@/lib/mfa/imported-factor";
+import { assertCanRotateMfa } from "@/lib/mfa/rotation-eligibility";
 import {
   mfaLockedNotification,
   mfaRecoveryCodeUsedNotification,
@@ -47,6 +54,8 @@ import { checkPasswordSignIn, readPasswordState } from "./user/password-guard";
 export const MFA_CHALLENGE_TTL_MS = 5 * 60_000;
 /** Wrong codes a challenge takes before it is deleted. */
 export const MFA_CHALLENGE_MAX_ATTEMPTS = 5;
+/** How long the replacement of an imported authenticator waits for its first code. */
+export const MFA_ROTATION_TTL_MS = 10 * 60_000;
 
 /**
  * Wrong authenticator codes in a row, across every sign-in and prompt of one
@@ -83,7 +92,8 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /** The `purpose` a member's TOTP secret is sealed for. */
 export const mfaSecretPurpose = (userId: number): string => `mfa:${userId}`;
 
-const deviceBindingHash = async (publicId: string): Promise<string> =>
+/** What binds a pending sign-in to the browser that started it. */
+export const deviceBindingHash = async (publicId: string): Promise<string> =>
   await hashSessionToken(`mfa-device:${publicId}`);
 
 export const findMfa = async (
@@ -152,13 +162,15 @@ export const replaceRecoveryCodes = async (
 /**
  * Removes the authenticator, recovery codes and pending challenges of a
  * member. Their open sessions no longer count as confirmed, so an account that
- * must use two-factor sign-in is asked to set it up again.
+ * must use two-factor sign-in is asked to set it up again. An account whose
+ * authenticator was imported becomes `reset`, replaced or not: setting up
+ * another one later proves nothing about the old one.
  */
 export const deleteMfa = async (tx: Db | Tx, userId: number): Promise<void> => {
   // The account first, like everything else that locks these rows: a code being
   // accepted right now finishes before, instead of the two blocking each other.
-  await tx
-    .select({ id: core_users.id })
+  const [account] = await tx
+    .select({ mfaRotationState: core_users.mfaRotationState })
     .from(core_users)
     .where(eq(core_users.id, userId))
     .for("update");
@@ -169,6 +181,12 @@ export const deleteMfa = async (tx: Db | Tx, userId: number): Promise<void> => {
     .delete(core_users_mfa_recovery_codes)
     .where(eq(core_users_mfa_recovery_codes.userId, userId));
   await tx.delete(core_users_mfa).where(eq(core_users_mfa.userId, userId));
+  if (account?.mfaRotationState) {
+    await tx
+      .update(core_users)
+      .set({ mfaRotationState: "reset" })
+      .where(eq(core_users.id, userId));
+  }
   await tx
     .update(core_sessions)
     .set({ identityConfirmedAt: null })
@@ -217,6 +235,8 @@ const lockTotp = async (
 
 interface TakeCodeArgs {
   code: string;
+  /** The code is of an imported authenticator, for the sign-in that replaces it. */
+  imported?: boolean;
   /** From `loadSecretBoxKey`, loaded before the transaction. */
   secretKey: CryptoKey;
   userId: number;
@@ -225,7 +245,7 @@ interface TakeCodeArgs {
 const takeTotp = async (
   c: Context,
   tx: Tx,
-  { code, secretKey, userId }: TakeCodeArgs,
+  { code, imported = false, secretKey, userId }: TakeCodeArgs,
 ): Promise<MfaCodeOutcome> => {
   const { acceptTotpCode } = await import("@/lib/mfa/totp");
   const now = new Date();
@@ -265,7 +285,7 @@ const takeTotp = async (
           lastUsedStep: row.lastUsedStep,
           secret: await openWithKey(
             secretKey,
-            mfaSecretPurpose(userId),
+            imported ? importedTotpPurpose(userId) : mfaSecretPurpose(userId),
             row.totpSecret,
           ),
         });
@@ -339,6 +359,7 @@ const takeMfaCode = async (
   {
     allowRecovery = true,
     code,
+    imported,
     secretKey,
     userId,
   }: TakeCodeArgs & { allowRecovery?: boolean },
@@ -348,10 +369,16 @@ const takeMfaCode = async (
   const normalized = normalizeMfaCode(code);
 
   if (isTotpCodeShape(normalized)) {
-    return await takeTotp(c, tx, { code: normalized, secretKey, userId });
+    return await takeTotp(c, tx, {
+      code: normalized,
+      imported,
+      secretKey,
+      userId,
+    });
   }
   if (
     allowRecovery &&
+    !imported &&
     isRecoveryCodeShape(normalized) &&
     (await hasTotp(c, userId, tx))
   ) {
@@ -438,8 +465,12 @@ export const acceptMfaCode = async <T>(
 ): Promise<null | { result: T }> => {
   const secretKey = await loadSecretBoxKey(c);
   const { applied, outcome } = await c.get("db").transaction(async tx => {
-    await lockEligibleAccount(c, tx, userId);
-    const taken = await takeMfaCode(c, tx, { ...input, secretKey, userId });
+    const { mfaRotationState } = await lockEligibleAccountState(c, tx, userId);
+    // An imported authenticator is good for one thing: being replaced.
+    const taken =
+      mfaRotationState === "required"
+        ? REJECTED
+        : await takeMfaCode(c, tx, { ...input, secretKey, userId });
 
     return {
       applied: taken.kind === "accepted" ? { result: await apply(tx) } : null,
@@ -456,15 +487,24 @@ export const acceptMfaCode = async <T>(
  * token is bound to this browser's device cookie, works once, for 5 minutes
  * and 5 wrong codes. Placing an account hold deletes it.
  *
+ * With an imported authenticator that must be replaced (`imported`) it takes
+ * that app's codes only.
+ *
  * @throws {AccountHeldError} 403 when the account was put on hold meanwhile.
  */
 export const createMfaChallenge = async (
   c: Context,
   {
     admin,
+    imported = false,
     method,
     userId,
-  }: { admin: boolean; method: SignInMethod; userId: number },
+  }: {
+    admin: boolean;
+    imported?: boolean;
+    method: SignInMethod;
+    userId: number;
+  },
 ): Promise<{ challengeToken: string; methods: MfaMethod[] }> => {
   const db = c.get("db");
   const now = new Date();
@@ -488,29 +528,58 @@ export const createMfaChallenge = async (
     await tx.insert(core_mfa_challenges).values({ ...values, authRevision });
   });
 
-  return { challengeToken, methods: ["totp", "recovery"] };
+  return {
+    challengeToken,
+    methods: imported ? ["totp"] : ["totp", "recovery"],
+  };
 };
 
 export interface ConsumedMfaChallenge {
   admin: boolean;
   checkPassword: (result: CompleteSignInResult) => Promise<void>;
+  kind: "verified";
   method: SignInMethod;
   /** Set when a recovery code was spent: how many are left. */
   recoveryCodesLeft: null | number;
   userId: number;
 }
 
-const countFailedAttempt = async (tx: Tx, id: number): Promise<void> => {
+/**
+ * The member proved an imported authenticator. That signs nobody in: a new one
+ * has to be confirmed first, with this token, in the same browser.
+ */
+export interface MfaRotationStarted {
+  expiresAt: Date;
+  kind: "rotation_required";
+  rotationToken: string;
+  /** The new secret in base32: shown once, never stored in clear text. */
+  secret: string;
+  userId: number;
+}
+
+/**
+ * Counts a wrong attempt at a challenge.
+ *
+ * @returns whether that was the last one, so the challenge is gone.
+ */
+export const countFailedAttempt = async (
+  tx: Tx,
+  id: number,
+): Promise<boolean> => {
   const [row] = await tx
     .update(core_mfa_challenges)
     .set({ attempts: sql`${core_mfa_challenges.attempts} + 1` })
     .where(eq(core_mfa_challenges.id, id))
     .returning({ attempts: core_mfa_challenges.attempts });
 
-  if (row && row.attempts >= MFA_CHALLENGE_MAX_ATTEMPTS) {
-    await tx.delete(core_mfa_challenges).where(eq(core_mfa_challenges.id, id));
-  }
+  if (!row || row.attempts < MFA_CHALLENGE_MAX_ATTEMPTS) return false;
+  await tx.delete(core_mfa_challenges).where(eq(core_mfa_challenges.id, id));
+
+  return true;
 };
+
+export const isExpired = ({ expiresAt }: { expiresAt: Date }): boolean =>
+  expiresAt.getTime() <= Date.now();
 
 /** The challenge went away under its own code: takes the code back. */
 class MfaChallengeGoneError extends Error {
@@ -520,8 +589,59 @@ class MfaChallengeGoneError extends Error {
   }
 }
 
-const isExpired = ({ expiresAt }: { expiresAt: Date }): boolean =>
-  expiresAt.getTime() <= Date.now();
+/**
+ * Puts the next step in place of a challenge whose old code was accepted, and
+ * drops every other pending sign-in of the member: only the newest rotation can
+ * finish.
+ */
+const startMfaRotation = async (
+  tx: Tx,
+  {
+    authRevision,
+    challenge,
+    secretKey,
+  }: {
+    authRevision: number;
+    challenge: typeof core_mfa_challenges.$inferSelect;
+    secretKey: CryptoKey;
+  },
+): Promise<MfaRotationStarted> => {
+  const { generateTotpSecret } = await import("@/lib/mfa/totp");
+  const { admin, method, userId } = challenge;
+  const secret = generateTotpSecret();
+  const rotationToken = createRandomToken();
+  const expiresAt = new Date(Date.now() + MFA_ROTATION_TTL_MS);
+
+  const spent = await tx
+    .delete(core_mfa_challenges)
+    .where(eq(core_mfa_challenges.userId, userId))
+    .returning({ id: core_mfa_challenges.id });
+  if (!spent.some(({ id }) => id === challenge.id)) {
+    throw new MfaChallengeGoneError();
+  }
+  await tx.insert(core_mfa_challenges).values({
+    admin,
+    authRevision,
+    deviceBindingHash: challenge.deviceBindingHash,
+    expiresAt,
+    method,
+    rotationSecret: await sealWithKey(
+      secretKey,
+      mfaSecretPurpose(userId),
+      secret,
+    ),
+    tokenHash: await hashSessionToken(rotationToken),
+    userId,
+  });
+
+  return {
+    expiresAt,
+    kind: "rotation_required",
+    rotationToken,
+    secret,
+    userId,
+  };
+};
 
 /**
  * Finishes a challenge from {@link createMfaChallenge} with a code. Wrong
@@ -532,25 +652,40 @@ const isExpired = ({ expiresAt }: { expiresAt: Date }): boolean =>
  * and the challenge together. Placing a hold locks the account first too, so
  * either both are spent before it, or neither is.
  *
+ * The right code of an imported authenticator answers `rotation_required`
+ * instead: never finish that sign-in, hand out the new secret.
+ *
+ * @throws {HTTPException} 403 when the account may not replace an imported
+ * authenticator any more. No code is spent.
  * @throws {MfaLockedError} 423 while the account's authenticator codes are
  * locked.
  */
 export const consumeMfaChallenge = async (
   c: Context,
   { challengeToken, code }: { challengeToken: string; code: string },
-): Promise<ConsumedMfaChallenge | null> => {
+): Promise<ConsumedMfaChallenge | MfaRotationStarted | null> => {
   const db = c.get("db");
   // Only to learn whose account to lock; everything is read again under it.
   const [found] = await db
     .select({
+      admin: core_mfa_challenges.admin,
       authRevision: core_mfa_challenges.authRevision,
       expiresAt: core_mfa_challenges.expiresAt,
       id: core_mfa_challenges.id,
+      method: core_mfa_challenges.method,
+      mfaRotationState: core_users.mfaRotationState,
       userId: core_mfa_challenges.userId,
     })
     .from(core_mfa_challenges)
+    .innerJoin(core_users, eq(core_users.id, core_mfa_challenges.userId))
     .where(
-      eq(core_mfa_challenges.tokenHash, await hashSessionToken(challengeToken)),
+      and(
+        eq(
+          core_mfa_challenges.tokenHash,
+          await hashSessionToken(challengeToken),
+        ),
+        isNull(core_mfa_challenges.rotationSecret),
+      ),
     )
     .limit(1);
   if (!found || isExpired(found)) return null;
@@ -564,9 +699,12 @@ export const consumeMfaChallenge = async (
   const binding = device ? await deviceBindingHash(device.publicId) : null;
 
   bindAuthProof(c, userId, { revision: found.authRevision });
+  // It reads more than the locked rows, so before the transaction too.
+  if (found.mfaRotationState === "required") await assertCanRotateMfa(c, found);
 
   const attempt = async (tx: Tx) => {
-    await lockEligibleAccount(c, tx, userId);
+    const { mfaRotationState, revision: authRevision } =
+      await lockEligibleAccountState(c, tx, userId);
     const [challenge] = await tx
       .select()
       .from(core_mfa_challenges)
@@ -574,6 +712,7 @@ export const consumeMfaChallenge = async (
         and(
           eq(core_mfa_challenges.id, found.id),
           eq(core_mfa_challenges.userId, userId),
+          isNull(core_mfa_challenges.rotationSecret),
         ),
       )
       .for("update");
@@ -596,8 +735,26 @@ export const consumeMfaChallenge = async (
         : undefined;
     if (challenge.method === "password" && !state?.passwordHash) return null;
 
-    const outcome = await takeMfaCode(c, tx, { code, secretKey, userId });
+    const imported = mfaRotationState === "required";
+    const outcome = await takeMfaCode(c, tx, {
+      code,
+      imported,
+      secretKey,
+      userId,
+    });
     if (outcome.kind === "rejected") await countFailedAttempt(tx, challenge.id);
+    if (outcome.kind === "accepted" && imported) {
+      return {
+        challenge,
+        outcome,
+        rotation: await startMfaRotation(tx, {
+          authRevision,
+          challenge,
+          secretKey,
+        }),
+        state,
+      };
+    }
     if (outcome.kind === "accepted") {
       const [spent] = await tx
         .delete(core_mfa_challenges)
@@ -606,7 +763,7 @@ export const consumeMfaChallenge = async (
       if (!spent) throw new MfaChallengeGoneError();
     }
 
-    return { challenge, outcome, state };
+    return { challenge, outcome, rotation: null, state };
   };
 
   let attempted: Awaited<ReturnType<typeof attempt>>;
@@ -624,11 +781,13 @@ export const consumeMfaChallenge = async (
   }
   if (!attempted) return null;
 
-  const { challenge, outcome, state } = attempted;
+  const { challenge, outcome, rotation, state } = attempted;
   const accepted = await settleMfaCode(c, userId, outcome);
   if (!accepted) return null;
+  if (rotation) return rotation;
 
   return {
+    kind: "verified",
     checkPassword: async result => {
       if (state) await checkPasswordSignIn(c, state, challenge.admin, result);
     },

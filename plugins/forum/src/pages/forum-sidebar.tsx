@@ -10,7 +10,7 @@ import { FORUM_PAGE_ZONE_IDS } from "@/editable-pages/forum-page";
 
 import type { Forum, ForumTreeStats } from "./forum-data";
 
-import { ForumTree } from "./forum-tree";
+import { ForumDirectory, ForumTree } from "./forum-tree";
 
 interface SidebarProps {
   stats: ReadonlyMap<number, ForumTreeStats>;
@@ -37,7 +37,7 @@ export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
         !hasWidgets && "lg:sticky lg:top-20",
       )}
     >
-      <details className="group bg-card text-card-foreground min-w-0 rounded-xl border lg:hidden">
+      <details className="group bg-card text-card-foreground ring-border/50 min-w-0 rounded-xl p-1 ring-1 lg:hidden">
         <summary
           className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium"
           id="mobile-tree"
@@ -52,19 +52,16 @@ export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
             className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
           />
         </summary>
-        <div className="flex flex-col gap-2 p-2">
+        <div className="bg-popover text-popover-foreground ring-border rounded-lg p-1 ring-1">
           <ForumTree labelledBy="mobile-tree" nodes={nodes} stats={stats} />
         </div>
       </details>
-      <section className="bg-card text-card-foreground hidden flex-col gap-2 rounded-xl border p-2 shadow-xs lg:flex">
-        <h2
-          className="px-2 pt-2 text-sm font-semibold text-balance"
-          id="forum-tree"
-        >
-          {t("subforums")}
-        </h2>
-        <ForumTree labelledBy="forum-tree" nodes={nodes} stats={stats} />
-      </section>
+      <ForumDirectory
+        className="hidden lg:flex"
+        nodes={nodes}
+        stats={stats}
+        title={t("subforums")}
+      />
       {widgets}
     </aside>
   );

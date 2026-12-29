@@ -5,6 +5,8 @@ import {
   FloppyDiskIcon,
   GlobeIcon,
   PhoneIcon,
+  UserIcon,
+  ListBulletsIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -33,6 +35,14 @@ import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardIcon,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { setFormFieldError, useFormApi } from "@/components/ui/form";
 import { InputGroupAddon } from "@/components/ui/input-group";
 import {
@@ -160,60 +170,62 @@ const ProfileCustomSection = ({
   const tFields = useTranslations("core.profile_fields");
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex min-w-0 flex-col gap-3"
-    >
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold text-balance" id={headingId}>
+    <Card render={<section aria-labelledby={headingId} />}>
+      <CardHeader>
+        <CardIcon>
+          <ListBulletsIcon aria-hidden />
+        </CardIcon>
+        <CardTitle render={<h3 />} id={headingId}>
           {tFields("section_title")}
-        </h3>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {tFields("section_desc")}
-        </p>
+        </CardTitle>
+        <CardDescription>{tFields("section_desc")}</CardDescription>
+      </CardHeader>
+      <div className="flex min-w-0 flex-col gap-(--card-gap) [&_h4]:px-(--card-gap) [&>section]:gap-2">
+        <div className="flex flex-col gap-2 px-(--card-gap) empty:hidden">
+          {missingCount > 0 ? (
+            <Alert variant="warning">
+              <AlertTitle>
+                {tFields("missing_title", { count: missingCount })}
+              </AlertTitle>
+              <AlertDescription>{tFields("missing_desc")}</AlertDescription>
+            </Alert>
+          ) : null}
+          {hasDraft ? (
+            <Alert
+              icon={<ArrowsClockwiseIcon aria-hidden weight="duotone" />}
+              variant="info"
+            >
+              <AlertDescription>{tFields("stale.kept")}</AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+        <ProfileFieldGroups fields={orderedFields}>
+          {items => (
+            <CardPanel className="px-4 sm:px-5">
+              {items.map(field =>
+                !("access" in field) ? (
+                  <React.Fragment key={field.id}>
+                    {rendered[field.key]}
+                  </React.Fragment>
+                ) : field.access === "editable" ? (
+                  <React.Fragment key={field.id}>
+                    {rendered[profileFieldFormKey(field.id)]}
+                    {rendered[profileFieldConfirmKey(field.id)]}
+                  </React.Fragment>
+                ) : (
+                  <React.Fragment key={field.id}>
+                    <div className="py-3">
+                      <ReadonlyProfileField field={field} />
+                    </div>
+                    {rendered[profileFieldConfirmKey(field.id)]}
+                  </React.Fragment>
+                ),
+              )}
+            </CardPanel>
+          )}
+        </ProfileFieldGroups>
       </div>
-      {missingCount > 0 ? (
-        <Alert variant="warning">
-          <AlertTitle>
-            {tFields("missing_title", { count: missingCount })}
-          </AlertTitle>
-          <AlertDescription>{tFields("missing_desc")}</AlertDescription>
-        </Alert>
-      ) : null}
-      {hasDraft ? (
-        <Alert
-          icon={<ArrowsClockwiseIcon aria-hidden weight="duotone" />}
-          variant="info"
-        >
-          <AlertDescription>{tFields("stale.kept")}</AlertDescription>
-        </Alert>
-      ) : null}
-      <ProfileFieldGroups fields={orderedFields}>
-        {items => (
-          <div className="bg-card text-card-foreground ring-border flex min-w-0 flex-col divide-y rounded-lg px-4 ring-1 sm:px-5">
-            {items.map(field =>
-              !("access" in field) ? (
-                <React.Fragment key={field.id}>
-                  {rendered[field.key]}
-                </React.Fragment>
-              ) : field.access === "editable" ? (
-                <React.Fragment key={field.id}>
-                  {rendered[profileFieldFormKey(field.id)]}
-                  {rendered[profileFieldConfirmKey(field.id)]}
-                </React.Fragment>
-              ) : (
-                <React.Fragment key={field.id}>
-                  <div className="py-3">
-                    <ReadonlyProfileField field={field} />
-                  </div>
-                  {rendered[profileFieldConfirmKey(field.id)]}
-                </React.Fragment>
-              ),
-            )}
-          </div>
-        )}
-      </ProfileFieldGroups>
-    </section>
+    </Card>
   );
 };
 
@@ -265,7 +277,7 @@ const ProfileFields = ({ children }: { children: React.ReactNode }) => {
   const submitting = useSelector(form.store, state => state.isSubmitting);
   return (
     <fieldset
-      className="flex min-w-0 flex-col gap-6 disabled:pointer-events-none"
+      className="flex min-w-0 flex-col gap-4 disabled:pointer-events-none"
       disabled={submitting}
     >
       {children}
@@ -527,6 +539,7 @@ const ProfileFormInner = ({
           <ProfileFields>
             <SettingsGroup
               list={false}
+              icon={UserIcon}
               section="personal"
               title={t("personalTitle")}
             >
@@ -562,6 +575,7 @@ const ProfileFormInner = ({
             <SettingsGroup
               description={t("regionDesc")}
               list={false}
+              icon={GlobeIcon}
               section="region"
               title={t("regionTitle")}
             >

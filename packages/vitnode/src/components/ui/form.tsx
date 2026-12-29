@@ -293,6 +293,8 @@ function Form({
   return (
     <FormContext value={context}>
       <form
+        // Before hydration, native submission must keep credentials out of the URL.
+        method="post"
         className={cn("flex flex-col gap-8", className)}
         // The schema validates; the browser's own checks (type="email") would
         // block the submit before the form can reveal and shake its errors.

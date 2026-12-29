@@ -95,6 +95,10 @@ import {
   contentPublicWriteRefusal,
   resolveContentPublicWriteActor,
 } from "./public-write-authorization";
+import {
+  contentPublicWriteFields,
+  contentPublicWriteValues,
+} from "./public-write-values";
 import { publicationMethods } from "./publication";
 import { ContentThreadPlacementError } from "./thread";
 import { isContentBaseRowPublic } from "./visibility";
@@ -277,17 +281,9 @@ export const createContentPublicWriteService = <
   const columns = model.columns as Record<string, PgColumn>;
   const containerSource = contentContainerSourceOf(definition);
 
-  const readable = [
-    ...new Set([...publicWrite.create.fields, ...publicWrite.update.fields]),
-  ];
-  const collectionFields = readable.filter(name =>
-    isContentReferenceCollection(definition.fields[name]),
-  );
+  const readable = contentPublicWriteFields(definition);
   // Tags travel with the values like a collection, submissions included.
   const tagged = definition.tags.enabled;
-  const storedCollections = tagged
-    ? [...collectionFields, CONTENT_TAGS_KEY]
-    : collectionFields;
 
   const deny = (
     reason: ContentPublicWriteDenied["reason"],
@@ -736,26 +732,8 @@ export const createContentPublicWriteService = <
   const valuesOf = async (
     row: Record<string, unknown>,
     tx?: ContentDatabase,
-  ): Promise<Record<string, unknown>> => {
-    const id = requireContentId(definition.idStrategy, row.id, contentTypeId);
-    const collections =
-      storedCollections.length > 0
-        ? await model
-            .service(c)
-            .advancedFields(id as ContentIdOf<TDefinition>, storedCollections, {
-              tx,
-            })
-        : {};
-
-    return {
-      ...Object.fromEntries(
-        readable.map(name => [name, collections[name] ?? row[name] ?? null]),
-      ),
-      ...(tagged
-        ? { [CONTENT_TAGS_KEY]: collections[CONTENT_TAGS_KEY] ?? [] }
-        : {}),
-    };
-  };
+  ): Promise<Record<string, unknown>> =>
+    await contentPublicWriteValues(c, accessModel, row, tx);
 
   const toRecord = async (
     row: Record<string, unknown>,

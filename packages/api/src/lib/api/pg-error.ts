@@ -1,9 +1,11 @@
-/** Postgres error codes VitNode translates into a useful HTTP status. */
+/** Postgres error codes VitNode tells apart. */
 export const PG_ERROR_CODES = {
   foreignKeyViolation: "23503",
   notNullViolation: "23502",
 
   restrictViolation: "23001",
+  undefinedColumn: "42703",
+  undefinedTable: "42P01",
   uniqueViolation: "23505",
 } as const;
 
@@ -64,6 +66,16 @@ export const pgConstraintName = (
   if (typeof constraint === "string" && constraint !== "") return constraint;
 
   return pgConstraintName(cause, depth + 1);
+};
+
+/** The table or column isn't there: a migration hasn't been applied. */
+export const isPgSchemaMissing = (error: unknown): boolean => {
+  const code = pgErrorCode(error);
+
+  return (
+    code === PG_ERROR_CODES.undefinedColumn ||
+    code === PG_ERROR_CODES.undefinedTable
+  );
 };
 
 export const isPgReferenceViolation = (error: unknown): boolean => {

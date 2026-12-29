@@ -5,7 +5,7 @@ import type {
   NavigationHeaderItemConfig,
   NavigationIcon,
   NavigationItemConfig,
-  NavigationLinkConfig,
+  NavigationDropdownLinkConfig,
 } from "@/lib/navigation";
 
 import { isNavigationItemConfig } from "@/lib/navigation";
@@ -18,6 +18,10 @@ export const HEADER_HREF = {
 export type HeaderNavIcon = NavigationIcon | SiteNavigationIconId;
 
 export interface HeaderNavChildItem {
+  /** Optional heading starting a group or the single card beside the link groups. */
+  presentation?:
+    | { type: "group"; heading: string }
+    | { type: "featured"; image?: string };
   description?: string;
   href: string;
   icon?: HeaderNavIcon;
@@ -55,14 +59,21 @@ export const bottomBarLinks = (
 export type HeaderNavTranslate = (key: string) => string | undefined;
 
 const headerNavChildFrom = (
-  link: NavigationLinkConfig,
+  link: NavigationDropdownLinkConfig,
   id: string,
   translate: HeaderNavTranslate,
 ): HeaderNavChildItem => {
   const description =
     link.description === undefined ? undefined : translate(link.description);
 
+  const layout = link.presentation;
+  const presentation =
+    layout?.type === "group"
+      ? { ...layout, heading: translate(layout.heading) ?? layout.heading }
+      : layout;
+
   return {
+    ...(presentation ? { presentation } : {}),
     href: link.href,
     id,
     label: translate(link.title) ?? link.title,
@@ -92,7 +103,7 @@ export const headerNavItemsFrom = ({
   translate: HeaderNavTranslate;
 }): HeaderNavItem[] => {
   const entryOf = (
-    link: NavigationItemConfig | NavigationLinkConfig,
+    link: NavigationItemConfig | NavigationDropdownLinkConfig,
     id: string,
   ): HeaderNavChildItem[] => {
     if (!isNavigationItemConfig(link)) {
